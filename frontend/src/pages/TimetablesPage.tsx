@@ -69,7 +69,7 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
       })
       .then((r) => setSheets(unwrap(r)))
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [runId, query, run?.status]);
+  }, [runId, query, run?.status, run?.score === undefined || run?.score === null]);
 
   const teacher = useMemo(
     () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
@@ -174,7 +174,13 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
           )}
         </Stack>
       </Paper>
-      {run?.status === 'SOLVING' && (
+      {run?.status === 'SOLVING' && !run.score && (
+        <Alert severity="info">
+          Първоначално подреждане на {run.lessons} занятия… При голям обем (цял университет) това отнема 1–3
+          минути; страницата се обновява сама.
+        </Alert>
+      )}
+      {run?.status === 'SOLVING' && run.score && (
         <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
       )}
       {error && <Alert severity="error">{error}</Alert>}
