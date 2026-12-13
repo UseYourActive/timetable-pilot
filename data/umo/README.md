@@ -23,8 +23,10 @@ Built by `tools/umo/build_export.py`. Realistic input for the solver: ~470 teach
 - **Shared classes:** classes with the same subject, room, time and weeks on several sheets are
   one union stream (lecture streams, Bulgarian for foreign students, …).
 - **Weeks:** "(нечетна/четна седмица)" and ranges such as "(1-7с.)" are kept in `weeks`.
-- **Kept for comparison:** each row carries `_official` (day, start hour, hours on the real sheet);
-  the importer ignores it.
+- **Rooms are not pinned:** the planner may put a class in any free room of the right kind (hall,
+  seminar room, lab) and size. `--pin-rooms` builds a version that keeps the printed rooms.
+- **Kept for comparison:** each row carries `_official` (day, start hour, hours and room on the
+  real sheet); the importer ignores it.
 - **Not known:** multimedia needs, departments, teachers' commitments; all left empty.
 
 Import it with `./scripts/run.ps1 -Dataset data/umo/zimen-export.json -TimeLimitSeconds 600`.

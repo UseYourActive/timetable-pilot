@@ -23,6 +23,9 @@ import {
 import { SheetView } from '../components/SheetView';
 import { formatDateTime } from '../lib/format';
 
+/** Sheets shown at once; the rest come with "Покажи още". */
+const PAGE = 10;
+
 interface Props {
   runs: TimetableStatus[];
   selectedRun?: string;
@@ -37,6 +40,7 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
   const [text, setText] = useState('');
   const [sheets, setSheets] = useState<Sheet[]>();
   const [error, setError] = useState<string>();
+  const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
 
@@ -53,6 +57,8 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
       .then((r) => setOptions(unwrap(r)))
       .catch((e: unknown) => setError(String(e)));
   }, [runId]);
+
+  useEffect(() => setVisible(PAGE), [runId, query]);
 
   useEffect(() => {
     if (!runId) return;
@@ -174,15 +180,21 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
       {error && <Alert severity="error">{error}</Alert>}
       {sheets && (
         <Typography variant="body2" color="text.secondary">
-          {sheets.length} разписа
+          {sheets.length} разписа{sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по
+          специалност, курс, група или преподавател
         </Typography>
       )}
       {sheets?.length === 0 && <Alert severity="info">Няма разписи, отговарящи на търсенето.</Alert>}
-      {sheets?.map((sheet) => (
+      {sheets?.slice(0, visible).map((sheet) => (
         <Paper key={sheet.key} sx={{ p: 2 }}>
           <SheetView sheet={sheet} grid={grid} />
         </Paper>
       ))}
+      {sheets && sheets.length > visible && (
+        <Button variant="outlined" onClick={() => setVisible((v) => v + PAGE)} sx={{ alignSelf: 'center' }}>
+          Покажи още ({sheets.length - visible} оставащи)
+        </Button>
+      )}
     </Stack>
   );
 }

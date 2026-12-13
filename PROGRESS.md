@@ -117,9 +117,14 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 
 - **The teachers are the names on the sheets.** The university-wide data now uses them for labs and seminars too (same subject, same specialty and course first, at most 20 weekly classes each); placeholders only where nobody is named or the named teachers are full. 466 teachers (167 named) instead of 931.
 
+### Answered by you, round 6 (2026-12-13) — implemented
+
+- **Rooms are free:** in the university-wide data, classes are no longer pinned to the room printed on the sheet; the planner picks any free room of the right kind and size (`tools/umo/build_export.py --pin-rooms` keeps them). 3-minute solve of the whole university: -283hard/-1397soft (was -361hard/-4819soft with pinned rooms).
+- **Empty page fixed:** the timetable view rendered every sheet at once (182 sheets, ~18,600 cells, each a styled component with a tooltip), which froze the browser. It now uses plain table cells with one stylesheet (all 182 render in about 1 s in tests), shows 10 sheets at a time with "Покажи още", and refreshes on its own while waiting for data or a running solver.
+
 ### Questions for you (plain version)
 
-1. **Rooms in the university-wide data:** every class there is fixed to the room printed on the official timetable. Should the planner have to keep that exact room, or may it move the class to another free room of the same kind (a lab to another lab, a lecture to another hall) when that helps fit the week?
+None open right now.
 
 ### Answered by the reference timetables (`docs/reference/`)
 

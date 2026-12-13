@@ -12,7 +12,8 @@ Usage: python -I tools/umo/build_export.py data/umo/zimen/cells.json \\
            timetable-app/src/main/resources/specialties.csv data/umo/zimen-export.json \\
            [timetable-app/src/main/resources/db/migration/V3__rooms_from_official_timetables.sql]
 
-The optional fourth argument writes a Flyway migration adding every room the sheets use that the
+By default classes are not pinned to the room printed on the sheet (the planner chooses any free
+room of the right kind and size); --pin-rooms keeps them there. The optional fourth argument writes a Flyway migration adding every room the sheets use that the
 catalog lacks: type from how the room is used most, capacity from the largest class held in it.
 """
 import collections
@@ -31,6 +32,7 @@ TITLE = re.compile(r"(?<![А-Яа-я])(х\.\s*)?(проф\.|доц\.|гл\.?\s*�
 NAME = re.compile(r"^([А-Я][а-я]{0,3}\.\s*)?[А-Я][а-я]+(-[А-Я][а-я]+)?$")
 ROOM = re.compile(r"(?:НУК|NUK)\s*\d+|\d+\s*[а-яa-z]?\s*(?:ТВ|TB|Е|E|М|M|МФ|УПБ)\b|УПБ\s*\d+", re.I)
 LATIN = str.maketrans("ABCEHKMOPTXYaceopxy", "АВСЕНКМОРТХУасеорху")
+PIN_ROOMS = "--pin-rooms" in sys.argv  # keep each class in the room printed on the sheet
 MAX_LOAD = 20  # weekly classes a named teacher takes on before others (or a placeholder) do
 DAYS = {"понеделник": "MONDAY", "вторник": "TUESDAY", "сряда": "WEDNESDAY",
         "четвъртък": "THURSDAY", "петък": "FRIDAY", "събота": "SATURDAY"}
@@ -183,7 +185,8 @@ def write_rooms(classes, path):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    cells_path, specialties_path, out_path = sys.argv[1:4]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    cells_path, specialties_path, out_path = args[:3]
     sheets = json.load(open(cells_path, encoding="utf-8"))
     names = {}
     for line in open(specialties_path, encoding="utf-8").read().splitlines():
@@ -314,7 +317,8 @@ def main():
                 "specialnost": {"id": c["code"], "name": c["specialty"]},
                 "activity": {"text": c["kind"], "name": c["kind"]},
                 "group": label,
-                "room": c["room"],
+                # Not pinned: the planner may use any free room of the right kind and size.
+                "room": c["room"] if PIN_ROOMS else "",
                 "multimediaPC": "не",
                 "multimediaLaptop": "не",
                 "unionNumber": union,
@@ -322,7 +326,7 @@ def main():
                 "semester": {"text": "", "code": 1},
                 "studyForm": {"code": 1, "text": "Редовно"},
                 "_language": c["language"],
-                "_official": {"day": c["day"], "startHour": c["start"], "hours": c["hours"]},
+                "_official": {"day": c["day"], "startHour": c["start"], "hours": c["hours"], "room": c["room"]},
             })
 
     export = {"teachers": [], "sportClasses": [
@@ -347,8 +351,8 @@ def main():
         export["teachers"].append({k: v for k, v in t.items() if k not in ("rows", "sport")}
                                   | {"years": [{"year": 2026, "perfokartas": cards}]})
     json.dump(export, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    if len(sys.argv) > 4:
-        write_rooms(classes, sys.argv[4])
+    if len(args) > 3:
+        write_rooms(classes, args[3])
     made_up = sum(1 for n in teachers if n.startswith("Преподавател "))
     print(f"{len(export['teachers'])} teachers ({made_up} placeholders for subjects nobody is named for), "
           f"{sum(stats.values())} rows {dict(stats)}, {len(sport)} sport groups, {len(unions)} lecture streams")

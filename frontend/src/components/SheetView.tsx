@@ -1,152 +1,161 @@
-import { Box, Tooltip, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import type { Sheet, SheetCell, TimeGrid } from '../api/client';
 import { entryLines, hourParts } from '../lib/format';
 
-const border = '1px solid #000';
-
-const cellSx = {
-  border,
-  textAlign: 'center' as const,
-  verticalAlign: 'middle' as const,
-  padding: '2px',
-  fontSize: 12,
-};
+/**
+ * One stylesheet for every sheet: plain table elements render fast even for the whole university
+ * (hundreds of sheets, tens of thousands of cells).
+ */
+const STYLES = {
+  fontFamily: '"Times New Roman", Times, serif',
+  overflowX: 'auto',
+  mb: 4,
+  '& table': { borderCollapse: 'collapse', width: '100%', minWidth: 1000, tableLayout: 'fixed' },
+  '& td, & th': {
+    border: '1px solid #000',
+    textAlign: 'center',
+    verticalAlign: 'middle',
+    padding: '2px',
+    fontSize: 12,
+  },
+  '& .big': { fontSize: 18, fontWeight: 700, fontStyle: 'italic' },
+  '& .title': { fontSize: 18, fontWeight: 700 },
+  '& .label': { fontSize: 11 },
+  '& th.hour': { fontWeight: 400, fontSize: 11, whiteSpace: 'nowrap' },
+  '& td.day': { fontSize: 11 },
+  '& tr.day-start td': { borderTop: '2px solid #000' },
+  '& td.shaded': { backgroundColor: '#c0c0c0' },
+  '& .lecture': { fontWeight: 700 },
+  '& .exercise': { fontStyle: 'italic' },
+  '& .entry + .entry': { borderTop: '1px dotted #555', marginTop: '2px', paddingTop: '2px' },
+  '& .line + .line': { marginTop: '4px' },
+  '& .below': { mt: 1, fontSize: 13 },
+  '& ol': { margin: 0 },
+} as const;
 
 /**
  * One timetable sheet in the official layout (docs/reference/example-timetable.png): the same
  * grid the HTML export renders, from the layout the API computes.
  */
 export function SheetView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
-  const hours = grid.hours;
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (
     <Box
       component="section"
       aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language}`}
-      sx={{ mb: 4, overflowX: 'auto', fontFamily: '"Times New Roman", Times, serif' }}
+      sx={STYLES}
     >
-      <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%', minWidth: 1000, tableLayout: 'fixed' }}>
+      <table>
         <colgroup>
           <col style={{ width: 80 }} />
-          {hours.map((h) => (
+          {grid.hours.map((h) => (
             <col key={h.index} />
           ))}
         </colgroup>
         <tbody>
           <tr>
-            <Box component="td" colSpan={2} sx={{ ...cellSx, fontSize: 18, fontWeight: 700, fontStyle: 'italic' }}>
+            <td colSpan={2} className="big">
               {sheet.academicYear}
-            </Box>
-            <Box component="td" colSpan={2} sx={{ ...cellSx, fontSize: 18, fontWeight: 700, fontStyle: 'italic' }}>
+            </td>
+            <td colSpan={2} className="big">
               {sheet.semester}
-            </Box>
-            <Box component="td" colSpan={6} rowSpan={2} sx={{ ...cellSx, fontSize: 18, fontWeight: 700 }}>
+            </td>
+            <td colSpan={6} rowSpan={2} className="title">
               РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ
-            </Box>
-            {[sheet.courseRoman ?? String(sheet.course), sheet.stream || '—', `${sheet.specialtyShort}${language}`, sheet.group].map(
-              (value, i) => (
-                <Box
-                  component="td"
-                  key={i}
-                  title={i === 2 ? sheet.specialty : undefined}
-                  sx={{ ...cellSx, fontSize: 18, fontWeight: 700, fontStyle: 'italic' }}
-                >
-                  {value}
-                </Box>
-              ),
-            )}
+            </td>
+            <td className="big">{sheet.courseRoman ?? String(sheet.course)}</td>
+            <td className="big">{sheet.stream || '—'}</td>
+            <td className="big" title={sheet.specialty}>
+              {`${sheet.specialtyShort}${language}`}
+            </td>
+            <td className="big">{sheet.group}</td>
           </tr>
           <tr>
-            {['учебна година', 'семестър'].map((label) => (
-              <Box component="td" colSpan={2} key={label} sx={{ ...cellSx, fontSize: 11 }}>
-                {label}
-              </Box>
-            ))}
+            <td colSpan={2} className="label">
+              учебна година
+            </td>
+            <td colSpan={2} className="label">
+              семестър
+            </td>
             {['курс', 'поток', 'спец.', 'група'].map((label) => (
-              <Box component="td" key={label} sx={{ ...cellSx, fontSize: 11 }}>
+              <td key={label} className="label">
                 {label}
-              </Box>
+              </td>
             ))}
           </tr>
           <tr>
-            <Box component="th" sx={{ ...cellSx, fontWeight: 400 }}>
-              ден/час
-            </Box>
-            {hours.map((h) => {
+            <th className="hour">ден/час</th>
+            {grid.hours.map((h) => {
               const start = hourParts(h.start);
               const end = hourParts(h.end);
               return (
-                <Box component="th" key={h.index} sx={{ ...cellSx, fontWeight: 400, fontSize: 11, whiteSpace: 'nowrap' }}>
+                <th key={h.index} className="hour">
                   {start.hour}
                   <sup>{start.minutes}</sup> - {end.hour}
                   <sup>{end.minutes}</sup>
-                </Box>
+                </th>
               );
             })}
           </tr>
           {sheet.days.map((day) =>
             day.rows.map((row, r) => (
-              <tr key={`${day.day}-${row.subgroup}`} style={r === 0 ? { borderTop: '2px solid #000' } : undefined}>
+              <tr key={`${day.day}-${row.subgroup}`} className={r === 0 ? 'day-start' : undefined}>
                 {r === 0 && (
-                  <Box component="td" rowSpan={day.rows.length} sx={{ ...cellSx, fontSize: 11, height: 56 * day.rows.length }}>
+                  <td rowSpan={day.rows.length} className="day" style={{ height: 56 * day.rows.length }}>
                     {day.label}
-                  </Box>
+                  </td>
                 )}
                 {row.cells.map((cell) => (
-                  <Cell key={`${cell.startHour}`} cell={cell} sheet={sheet} />
+                  <Cell key={cell.startHour} cell={cell} sheet={sheet} />
                 ))}
               </tr>
             )),
           )}
         </tbody>
-      </Box>
+      </table>
       {sheet.electives.length > 0 && (
-        <Typography variant="body2" sx={{ mt: 1 }}>
+        <div className="below">
           <b>Курсови проекти:</b> {sheet.electives.join('; ')}
-        </Typography>
+        </div>
       )}
       {sheet.notes.length > 0 && (
-        <Box sx={{ mt: 1, fontSize: 13 }}>
+        <div className="below">
           Забележка:
-          <ol style={{ margin: 0 }}>
+          <ol>
             {sheet.notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ol>
-        </Box>
+        </div>
       )}
     </Box>
   );
 }
 
 function Cell({ cell, sheet }: { cell: SheetCell; sheet: Sheet }) {
-  const entries = cell.entries.map((i) => sheet.entries[i]);
   return (
-    <Box
-      component="td"
+    <td
       colSpan={cell.colSpan}
       rowSpan={cell.rowSpan}
       data-shaded={cell.shaded || undefined}
-      sx={{ ...cellSx, backgroundColor: cell.shaded ? '#c0c0c0' : undefined }}
+      className={cell.shaded ? 'shaded' : undefined}
     >
-      {entries.map((entry, i) => (
-        <Tooltip key={`${entry.lessonId}-${i}`} title={`${entry.subject} – ${entry.teacher}`}>
-          <Box
-            sx={{
-              fontWeight: entry.type === 'LECTURE' ? 700 : 400,
-              fontStyle: entry.type === 'LECTURE' ? 'normal' : 'italic',
-              borderTop: i > 0 ? '1px dotted #555' : undefined,
-              pt: i > 0 ? 0.5 : 0,
-            }}
+      {cell.entries.map((index, i) => {
+        const entry = sheet.entries[index];
+        return (
+          <div
+            key={`${entry.lessonId}-${i}`}
+            title={`${entry.subject} – ${entry.teacher}`}
+            className={`entry ${entry.type === 'LECTURE' ? 'lecture' : 'exercise'}`}
           >
             {entryLines(entry).map((line, j) => (
-              <Box key={j} sx={{ mt: j > 0 ? 0.5 : 0 }}>
+              <div key={j} className="line">
                 {line}
-              </Box>
+              </div>
             ))}
-          </Box>
-        </Tooltip>
-      ))}
-    </Box>
+          </div>
+        );
+      })}
+    </td>
   );
 }

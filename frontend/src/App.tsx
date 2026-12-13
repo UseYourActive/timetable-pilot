@@ -29,13 +29,18 @@ export function App() {
     void api.GET('/api/time-grid').then((g) => g.data && setGrid(g.data));
   }, [refresh]);
 
-  // Follow running solvers.
+  // Follow running solvers, and pick up data that arrives later (e.g. after a backend restart).
   const solving = runs.some((r) => r.status === 'SOLVING');
+  const waiting = runs.length === 0;
   useEffect(() => {
-    if (!solving) return;
-    const timer = setInterval(() => void refresh().catch(() => undefined), 2000);
+    if (!solving && !waiting) return;
+    const timer = setInterval(() => void refresh().catch(() => undefined), solving ? 2000 : 5000);
     return () => clearInterval(timer);
-  }, [solving, refresh]);
+  }, [solving, waiting, refresh]);
+
+  useEffect(() => {
+    void refresh().catch(() => undefined);
+  }, [page, refresh]);
 
   const selectRun = (id: string) => {
     setSelectedRun(id);
