@@ -45,6 +45,8 @@
 
 ## Decisions
 
+- **Spec change (2026-12-13, product owner):** the application only runs locally. No AWS, cloud, Kubernetes or deployment pipeline; slice 4 (deployment) is dropped.
+
 - Timefold **1.35.0** instead of 2.x: 2.x makes score analysis (needed to explain hard violations) a commercial feature ([ADR 0001](docs/decisions/0001-timefold-1x-for-open-score-analysis.md)).
 - Room catalog seeded by Flyway ([ADR 0002](docs/decisions/0002-seeded-room-catalog.md)); import kept as JSONB, solutions stored as assignments ([ADR 0003](docs/decisions/0003-store-assignments-not-solutions.md)).
 - Frontend: TypeScript 5.9 (openapi-typescript peer range), MUI 9, openapi-fetch ([ADR 0004](docs/decisions/0004-frontend-stack.md)).
@@ -80,6 +82,8 @@
 - **Start times:** classes start only at the start of a pair (7:15, 9:15, 11:15, 13:30, 15:15, 17:15), as implemented.
 
 ### Questions for you (plain version)
+
+_More official timetables are at http://umo.tu-varna.bg/index.php?option=com_razp_zimen_sem&Itemid=30; reading them to answer these is in progress._
 
 1. **Course 4: 2 or 3 hours, and which weeks?** The spec says a course 4 class lasts 3 academic hours (2 h 15 min); your sheets show 2 (1 h 30 min). Should the planner use 2 hours for course 4? In the data, course 4 rows say weeks "1-15" (76 rows), not 1-10. Should I treat every course 4 class as weeks 1–10, whatever the row says? And is that only СИТ, or every bachelor programme?
 2. **Sport details:** how many hours a week does a course 1 or 2 group have sport (one 2-hour class?), and do all groups of one course have sport at the same time? The export has no sport, so for now I'd add a simple list to fill in by hand.
