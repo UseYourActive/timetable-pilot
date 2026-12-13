@@ -71,23 +71,25 @@
 
 ## Open questions
 
-_Update 2026-12-13: six more official timetables are in `docs/reference/` (see its README). They answer some questions below, are marked **[answered]** or **[new]**, and change nothing in the code yet._
+### Questions for you
 
-- **[answered] Stream (поток):** VI for СИТ in every course, so it's a per-specialty code. It can be a config map (specialty → stream) instead of "—".
-- **[answered] One row = one weekly class:** the course I and II sheets show one lecture plus one lab per subgroup per discipline each week, matching the rows.
-- **[answered] Part-time output (slice 2):** dated rows (one per calendar day), holidays shaded grey, 3-hour blocks 8:15–11:00 and 14:15–17:00, break 13:15–14:00.
-- **[new] R2 conflict:** the course IV sheet has only 2-hour classes, but R2 says course 4 takes 3. Which is right for 2026/2027?
-- **[new] Not every class starts on a period:** a 3-hour seminar in course I (15:15–18:00); part-time labs from 8:45 or to 19:30.
-- **[new] What is "ССП"?** A whole-group class with no teacher or room. If it's sport, R8 (sport last) is broken in the official course I and II sheets.
-- **[new] Teacher change mid-term:** rows with weeks 1-8 and 9-15 of the same discipline share one slot on the official sheet. The solver allows that but doesn't prefer it yet (a soft constraint could).
-- **[new] Electives:** elective lectures for part of a group sit in one subgroup row; optional subjects ("фак. дисциплина") are odd/even. The export has no flag for either.
-- **[new] More rooms** for the catalog (see the README); "114 М" vs "114 МФ" in the data.
+1. **Class length for course 4 (R2):** the official course IV sheet (`docs/reference/example-full-time-sit-course-4.png`) has only 2-hour classes, but R2 says course 4 takes 3 academic hours. The code follows R2 for now, and that's part of why Д. Динев's lectures don't fit. Which is right for 2026/2027?
+2. **What is "ССП"?** A whole-group class with no teacher or room ("ССП 1 ч." in course I, "ССП - 3ч." in course II). Is it sport? If so, the official sheets have classes after it, which breaks R8 (sport is always the last class). And where will sport data come from (blueprint §16)?
+3. **Odd/even weeks and electives:** the official sheets mark odd/even weeks ("нечетна седмица"), optional subjects ("фак. дисциплина") and elective lectures for part of a group, but the export has no field for any of them. Is there one in the source system?
+4. **Classes off the period grid:** course I has a 3-hour seminar 15:15–18:00, and part-time labs start at 8:45 or end at 19:30. Should full-time classes be allowed to start at any academic hour, or only at period starts (current rule)?
+5. **Room list:** is there a real list with capacities, equipment (projector, PC) and departments? Which rooms are "Зала на КНТ"? Is "114 М" on the sheets the same room as "114 МФ" in the data? Real group sizes would also help (the code assumes 15 per subgroup).
+6. **Dated commitments:** memberships tied to dates (e.g. 2026-09-09…11) or without a weekday don't block the weekly plan at the moment. Should they?
+7. **The two hard violations left on the sample:** Д. Динев is blocked Mon/Tue 13:00–15:00 and all Friday 9:00–17:00 but teaches many 3-hour course-4 classes (see question 1). SIT course 1 subgroup 1б's single lab must share a day with the WEB дизайн stream lecture (R7). Confirm the data or relax a rule (rule levels are configurable).
+8. **Notes vs. commitments (slice 2):** Е. Мехмед's note asks for classes 17:15–19:00 Mon–Wed, but the same membership blocks exactly those hours. Which wins?
 
-- Real room list with capacities, equipment and departments (which rooms are "Зала на КНТ"?), and real group sizes.
-- Weekly hours per discipline: is one row always one class per week?
-- Where sport classes come from (blueprint §16), and which subgroups attend.
-- How odd/even-week classes are encoded in real exports (the sample has none).
-- Dated memberships (e.g. 2026-09-09…11, or "09:00–17:00" without a weekday): should they block anything in the weekly plan?
-- The two hard violations left on the sample: Д. Динев is blocked Mon/Tue 13:00–15:00 and all Friday 9–17 but teaches many 3-hour course-4 classes, and SIT 1к group 1б's single lab must share a day with the WEB дизайн stream lecture. Confirm the data or relax a rule (constraint levels are configurable).
-- Е. Мехмед's membership note asks for classes 17:15–19:00 Mon–Wed, but the same membership blocks exactly those hours. Slice 2 (R14) has to resolve how notes and memberships interact.
-- Error Prone reports a few warnings (not errors) such as StringSplitter and LoopOverCharArray; they're worth cleaning up.
+### Answered by the reference timetables (`docs/reference/`)
+
+- **Stream (поток):** VI for СИТ in every course, so it's a fixed code per specialty. To do: a config map specialty → stream instead of "—".
+- **One row = one weekly class:** the course I and II sheets show one lecture and one lab per subgroup per discipline each week, matching the rows.
+- **Part-time layout (slice 2):** dated rows (one per calendar day), holidays shaded grey (07.09.2026), 3-hour blocks 8:15–11:00 and 14:15–17:00, break 13:15–14:00.
+
+### To do (no answer needed)
+
+- Teacher change mid-term: rows of one discipline with weeks 1-8 and 9-15 share one slot on the official sheet (course II, "л. ОК"). The solver allows it but doesn't prefer it; add a soft constraint.
+- Add the room names seen on the sheets to the catalog (list in `docs/reference/README.md`).
+- Clean up the Error Prone warnings (StringSplitter, LoopOverCharArray and a few more).
