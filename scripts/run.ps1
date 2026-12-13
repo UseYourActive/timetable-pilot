@@ -44,6 +44,14 @@ function Wait-Http([string] $url, [int] $seconds, [string] $what) {
   throw "$what did not answer at $url within $seconds s (see $runDir)"
 }
 
+# POSTs JSON and parses the answer as UTF-8 (Invoke-RestMethod on PowerShell 5.1 guesses the encoding).
+function Invoke-JsonPost([string] $url, [byte[]] $body) {
+  $response = Invoke-WebRequest -Method Post -Uri $url -ContentType 'application/json; charset=utf-8' `
+    -Body $body -UseBasicParsing -TimeoutSec 600
+  $reader = New-Object System.IO.StreamReader($response.RawContentStream, [System.Text.Encoding]::UTF8)
+  return ($reader.ReadToEnd() | ConvertFrom-Json)
+}
+
 function Start-Logged([string] $name, [string] $file, [string[]] $arguments, [string] $dir) {
   $log = Join-Path $runDir "$name.log"
   $err = Join-Path $runDir "$name.err.log"
@@ -77,12 +85,10 @@ if (-not $NoDemo) {
   Write-Step "Importing $Dataset"
   $body = [System.IO.File]::ReadAllBytes((Join-Path $script:Root $Dataset))
   $name = [uri]::EscapeDataString((Split-Path -Leaf $Dataset))
-  $dataset = Invoke-RestMethod -Method Post -Uri "http://localhost:$backendPort/api/datasets?name=$name" `
-    -ContentType 'application/json; charset=utf-8' -Body $body
-  Write-Step "Dataset $($dataset.id): $($dataset.lessons) weekly classes, $($dataset.courseProjects) course projects"
-  $request = @{ datasetId = $dataset.id; timeLimitSeconds = $TimeLimitSeconds } | ConvertTo-Json
-  $run = Invoke-RestMethod -Method Post -Uri "http://localhost:$backendPort/api/timetables" `
-    -ContentType 'application/json' -Body $request
+  $imported = Invoke-JsonPost "http://localhost:$backendPort/api/datasets?name=$name" $body
+  Write-Step "Dataset $($imported.id): $($imported.lessons) weekly classes, $($imported.courseProjects) course projects"
+  $request = @{ datasetId = $imported.id; timeLimitSeconds = $TimeLimitSeconds } | ConvertTo-Json
+  $run = Invoke-JsonPost "http://localhost:$backendPort/api/timetables" ([System.Text.Encoding]::UTF8.GetBytes($request))
   Write-Step "Solving timetable $($run.id) for $TimeLimitSeconds s"
 }
 
