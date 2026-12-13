@@ -9,6 +9,8 @@ import ai.timefold.solver.core.api.score.stream.ConstraintProvider;
 import ai.timefold.solver.core.api.score.stream.Joiners;
 import ai.timefold.solver.core.api.score.stream.bi.BiConstraintCollector;
 import ai.timefold.solver.core.api.score.stream.tri.TriConstraintStream;
+import ai.timefold.solver.core.api.score.stream.uni.UniConstraintStream;
+import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -19,6 +21,7 @@ import java.time.DayOfWeek;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The planning rules R1–R13 as Timefold constraints. Each constraint's name is its {@link Rule} id;
@@ -54,7 +57,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R1: a class ends by 20:00. */
   Constraint teachingWindow(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .filter(lesson -> TimeGrid.endsAfterDay(lesson.getStartHour(), lesson.getHours()))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(Rule.TEACHING_WINDOW.id());
@@ -63,7 +67,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R1: 2-hour classes start at a period start; 3-hour ones also at 8:15 or 14:15. */
   Constraint classStart(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .filter(lesson -> !TimeGrid.startHours(lesson.getHours()).contains(lesson.getStartHour()))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(Rule.CLASS_START.id());
@@ -72,7 +77,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R3: classes run only in the weeks of their term (maritime and final year: weeks 1–10). */
   Constraint termWeeks(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .filter(lesson -> lesson.getWeeks().lastWeek() > lesson.getSpec().lastTermWeek())
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(Rule.TERM_WEEKS.id());
@@ -81,7 +87,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R5: nothing between 12:45 and 13:30. */
   Constraint lunchBreak(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .filter(lesson -> TimeGrid.crossesLunch(lesson.getStartHour(), lesson.getHours()))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(Rule.LUNCH_BREAK.id());
@@ -106,9 +113,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
     return groupDays(factory)
         .filter((group, day, lessons) -> DayLoad.hasLecturesOnlyWeek(lessons))
         .ifExists(
-            Lesson.class,
-            Joiners.filtering((group, day, lessons, other) ->
-                other.getType() != LessonType.LECTURE && other.getGroups().contains(group)))
+            ExerciseGroup.class,
+            Joiners.equal((group, day, lessons) -> group, ExerciseGroup::group))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(Rule.LECTURES_ONLY_DAY.id());
   }
@@ -116,10 +122,10 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R8: sport is a subgroup's last class of the day. */
   Constraint sportLast(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
-        .filter(lesson -> lesson.getType() == LessonType.SPORT)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(lesson -> PLACED.test(lesson) && lesson.getType() == LessonType.SPORT)
         .join(
-            Lesson.class,
+            placed(factory),
             Joiners.equal(Lesson::getDay),
             Joiners.lessThan(Lesson::getStartHour),
             Joiners.filtering((sport, later) ->
@@ -147,8 +153,11 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R10: a teacher teaches one class at a time. */
   Constraint teacherConflict(ConstraintFactory factory) {
     return factory
-        .forEachUniquePair(
-            Lesson.class,
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
+        .join(
+            placed(factory),
+            Joiners.lessThan(Lesson::getId),
             Joiners.equal(Lesson::getDay),
             Joiners.equal(lesson -> lesson.getTeacher().id()),
             Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))
@@ -160,8 +169,11 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R10: a subgroup attends one class at a time. */
   Constraint studentGroupConflict(ConstraintFactory factory) {
     return factory
-        .forEachUniquePair(
-            Lesson.class,
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
+        .join(
+            placed(factory),
+            Joiners.lessThan(Lesson::getId),
             Joiners.equal(Lesson::getDay),
             Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))
         .filter((first, second) ->
@@ -173,7 +185,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R11: a teacher's fixed commitments (councils, committees) block their time. */
   Constraint teacherUnavailable(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .filter(lesson ->
             lesson
                 .getTeacher()
@@ -235,7 +248,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   /** R13: few idle hours between a teacher's classes, per academic hour. */
   Constraint teacherGaps(ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .groupBy(Lesson::getTeacher, Lesson::getDay, toList())
         .filter((teacher, day, lessons) -> DayLoad.gapHours(lessons) > 0)
         .penalize(HardSoftScore.ONE_SOFT, (teacher, day, lessons) -> DayLoad.gapHours(lessons))
@@ -248,6 +262,17 @@ public class TimetableConstraintProvider implements ConstraintProvider {
         .filter((group, day, lessons) -> DayLoad.gapHours(lessons) > 0)
         .penalize(HardSoftScore.ONE_SOFT, (group, day, lessons) -> DayLoad.gapHours(lessons))
         .asConstraint(Rule.STUDENT_GAPS.id());
+  }
+
+  /**
+   * A class with a timeslot. Time-based rules count a class as soon as its time is set, so the
+   * construction heuristic (timeslot first, then room; see solverConfig.xml) sees conflicts when it
+   * picks the time. Room rules wait for the room.
+   */
+  private static final Predicate<Lesson> PLACED = lesson -> lesson.getTimeslot() != null;
+
+  private static UniConstraintStream<Lesson> placed(ConstraintFactory factory) {
+    return factory.forEachIncludingUnassigned(Lesson.class).filter(PLACED);
   }
 
   // Shared functions, so the three per-subgroup-per-day rules reuse one stream node.
@@ -265,7 +290,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   private static TriConstraintStream<StudentGroup, DayOfWeek, List<Lesson>> groupDays(
       ConstraintFactory factory) {
     return factory
-        .forEach(Lesson.class)
+        .forEachIncludingUnassigned(Lesson.class)
+        .filter(PLACED)
         .expand(GROUPS)
         .flattenLast(FLATTEN)
         .groupBy(GROUP, DAY, LESSONS);
