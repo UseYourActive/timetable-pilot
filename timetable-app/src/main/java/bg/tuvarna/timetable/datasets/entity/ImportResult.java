@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.datasets.entity;
 
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.List;
  * @param counts sizes
  * @param warnings data problems found while reading
  * @param specialties sheet codes and streams of the specialties
+ * @param absences one-off dated absences of teachers (need substitutes, do not block the week)
  */
 public record ImportResult(
     List<LessonSpec> lessons,
@@ -20,7 +22,8 @@ public record ImportResult(
     List<CourseProjectItem> courseProjects,
     ImportCounts counts,
     List<String> warnings,
-    List<SpecialtyInfo> specialties) {
+    List<SpecialtyInfo> specialties,
+    List<DatedAbsence> absences) {
 
   public ImportResult {
     lessons = List.copyOf(lessons);
@@ -28,5 +31,6 @@ public record ImportResult(
     courseProjects = List.copyOf(courseProjects);
     warnings = List.copyOf(warnings);
     specialties = List.copyOf(specialties);
+    absences = List.copyOf(absences);
   }
 }

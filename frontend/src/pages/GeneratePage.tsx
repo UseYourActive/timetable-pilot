@@ -21,8 +21,10 @@ import {
   unwrap,
   type ConstraintViolation,
   type DatasetSummary,
+  type Schemas,
   type TimetableStatus,
 } from '../api/client';
+import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
 import { formatDateTime, progress, statusLabel } from '../lib/format';
 
@@ -40,6 +42,7 @@ export function GeneratePage({ datasets, runs, selectedRun, onSelectRun, onChang
   const [seconds, setSeconds] = useState(60);
   const [error, setError] = useState<string>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
+  const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
   const [, setTick] = useState(0);
   const run = runs.find((r) => r.id === selectedRun);
   const chosenDataset = datasetId || datasets[0]?.id || '';
@@ -51,7 +54,12 @@ export function GeneratePage({ datasets, runs, selectedRun, onSelectRun, onChang
 
   useEffect(() => {
     setViolations(undefined);
+    setSubstitutions(undefined);
     if (!run || run.status === 'FAILED') return;
+    void api
+      .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: run.id } } })
+      .then((r) => setSubstitutions(unwrap(r)))
+      .catch(() => setSubstitutions(undefined));
     void api
       .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: run.id } } })
       .then((r) => setViolations(unwrap(r)))
@@ -173,6 +181,15 @@ export function GeneratePage({ datasets, runs, selectedRun, onSelectRun, onChang
           </Typography>
           {run.status === 'FAILED' && <Alert severity="error">{run.error}</Alert>}
           {violations && <ViolationsList violations={violations} />}
+        </Paper>
+      )}
+
+      {run && substitutions && (
+        <Paper sx={{ p: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            Замествания (отсъствия с дати)
+          </Typography>
+          <SubstitutionsTable needs={substitutions} />
         </Paper>
       )}
     </Stack>

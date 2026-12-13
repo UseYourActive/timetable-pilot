@@ -113,6 +113,25 @@ class ParsersTest {
   }
 
   @Test
+  void dated_memberships_become_one_absence_per_date() {
+    PkMembership dated =
+        new PkMembership()
+            .syvet("ДРУГА ЗАЕТОСТ")
+            .dayOfTheWeek("WEDNESDAY")
+            .duration("09:00 - 17:00")
+            .dates(List.of("2026-09-09", " 2026-09-10", "не е дата"));
+    assertThat(Memberships.datedAbsences("t", dated))
+        .extracting(a -> a.date().toString())
+        .containsExactly("2026-09-09", "2026-09-10");
+    assertThat(Memberships.datedAbsences("t", dated).getFirst().from())
+        .isEqualTo(LocalTime.of(9, 0));
+    PkMembership allDay = new PkMembership().dates(List.of("2026-09-15"));
+    assertThat(Memberships.datedAbsences("t", allDay).getFirst().to()).isEqualTo(LocalTime.MAX);
+    assertThat(Memberships.datedAbsences("t", new PkMembership())).isEmpty();
+    assertThat(Memberships.datedAbsences("t", new PkMembership().dates(List.of()))).isEmpty();
+  }
+
+  @Test
   void r4_maritime_specialties_match_configured_names_and_prefixes() {
     ImportSettings settings =
         new ImportSettings(15, List.of("Корабоводене", "Корабостроене", " "), 10);

@@ -8,6 +8,7 @@ import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
@@ -20,6 +21,7 @@ import jakarta.enterprise.event.Observes;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +47,7 @@ public class TimetableService {
   private final TimetableStore store;
   private final ObjectMapper mapper;
   private final int defaultTimeLimitSeconds;
+  private final LocalDate termStart;
   private final Clock clock = Clock.systemUTC();
 
   /** Best solution of each run that is still solving. */
@@ -59,7 +62,10 @@ public class TimetableService {
       TimetableStore store,
       ObjectMapper mapper,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
-          int defaultTimeLimitSeconds) {
+          int defaultTimeLimitSeconds,
+      @ConfigProperty(name = "timetable.term.start-date", defaultValue = "2026-09-14")
+          LocalDate termStart) {
+    this.termStart = termStart;
     this.solverManager = solverManager;
     this.solutionManager = solutionManager;
     this.datasets = datasets;
@@ -159,6 +165,16 @@ public class TimetableService {
   public Optional<List<ViolationSummary>> violations(UUID id) {
     return solution(id)
         .map(timetable -> ViolationExplainer.explain(solutionManager.analyze(timetable)));
+  }
+
+  /** Classes that need a substitute because of dated absences (empty run: not found). */
+  public Optional<List<Substitution>> substitutions(UUID id) {
+    Optional<Timetable> solution = solution(id);
+    Optional<ImportResult> dataset = dataset(id);
+    if (solution.isEmpty() || dataset.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(Substitutions.find(solution.get(), dataset.get().absences(), termStart));
   }
 
   /** The course projects and other data of the dataset a run plans. */

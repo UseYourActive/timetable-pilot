@@ -1,0 +1,79 @@
+package bg.tuvarna.timetable.planning.control;
+
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Substitution;
+import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.TimeGrid;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Turns dated absences into the classes that need a substitute: a class of the absent teacher on
+ * that weekday, in that teaching week, at hours that overlap the absence.
+ */
+public final class Substitutions {
+
+  private Substitutions() {}
+
+  /**
+   * @param timetable a solved timetable
+   * @param absences one-off absences
+   * @param termStart the Monday of teaching week 1
+   * @return one entry per class to cover, plus one entry (without a class) for every absence
+   *     outside the term or on a day without classes of that teacher; sorted by date
+   */
+  public static List<Substitution> find(
+      Timetable timetable, List<DatedAbsence> absences, LocalDate termStart) {
+    Map<String, String> names =
+        timetable.getTeachers().stream()
+            .collect(Collectors.toMap(Teacher::id, Teacher::name, (a, b) -> a));
+    List<Substitution> out = new ArrayList<>();
+    for (DatedAbsence absence : absences) {
+      String name = names.getOrDefault(absence.teacherId(), absence.teacherId());
+      long days = ChronoUnit.DAYS.between(termStart, absence.date());
+      int week = days < 0 ? 0 : (int) (days / 7) + 1;
+      if (week < 1 || week > WeekSet.MAX_WEEK) {
+        out.add(new Substitution(absence, name, 0, null));
+        continue;
+      }
+      List<Lesson> hit =
+          timetable.getLessons().stream()
+              .filter(Lesson::isAssigned)
+              .filter(l -> l.getTeacher().id().equals(absence.teacherId()))
+              .filter(l -> l.getDay() == absence.date().getDayOfWeek())
+              .filter(l -> l.getWeeks().contains(week))
+              .filter(l -> overlaps(l, absence))
+              .sorted(Comparator.comparingInt(Lesson::getStartHour))
+              .toList();
+      if (hit.isEmpty()) {
+        out.add(new Substitution(absence, name, week, null));
+      }
+      hit.forEach(l -> out.add(new Substitution(absence, name, week, l)));
+    }
+    out.sort(
+        Comparator.comparing(Substitution::date)
+            .thenComparing(Substitution::teacherName)
+            .thenComparing(
+                s -> s.lesson() == null ? 0 : s.lesson().getStartHour(),
+                Comparator.naturalOrder()));
+    return out;
+  }
+
+  private static boolean overlaps(Lesson lesson, DatedAbsence absence) {
+    for (int hour = lesson.getStartHour(); hour < lesson.getEndHour(); hour++) {
+      if (hour <= TimeGrid.HOURS_PER_DAY
+          && TimeGrid.hour(hour).overlaps(absence.from(), absence.to())) {
+        return true;
+      }
+    }
+    return false;
+  }
+}

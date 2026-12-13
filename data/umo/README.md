@@ -1,0 +1,28 @@
+# Official timetables, saved locally
+
+Everything here comes from umo.tu-varna.bg (bachelor, winter semester 2026/2027, downloaded
+2026-12-13). The summer semester is not published yet; master's timetables live on each
+department's own site and are not included. How to refresh: `tools/umo/README.md`.
+
+| File | What |
+| --- | --- |
+| `zimen-html.tar.gz` | All 298 timetable pages as published (67 specialties, full-time, English-taught and part-time) |
+| `zimen/index.json` | Which page is which: specialty code and id, course, group |
+| `zimen/cells.json` | Every page parsed into classes: day, subgroup, start hour, length, text, grey (even weeks) |
+| `zimen-export.json` | The whole university's full-time timetable turned back into a perfokarta export (the format of `data/ai-sit.json`), importable in the app |
+
+## zimen-export.json
+
+Built by `tools/umo/build_export.py`. Realistic input for the solver: ~930 teachers, ~4,000 rows,
+~2,400 weekly classes, 98 sport groups, and every room on the sheets (Flyway `V3`).
+
+- **Teachers:** the sheets name only lecturers (169, as "Р. Радков"). Labs and seminars without a
+  name get a made-up assistant per subject and specialty ("Асистент ООП (СИТ)").
+- **Shared classes:** classes with the same subject, room, time and weeks on several sheets are
+  one union stream (lecture streams, Bulgarian for foreign students, …).
+- **Weeks:** "(нечетна/четна седмица)" and ranges such as "(1-7с.)" are kept in `weeks`.
+- **Kept for comparison:** each row carries `_official` (day, start hour, hours on the real sheet);
+  the importer ignores it.
+- **Not known:** multimedia needs, departments, teachers' commitments; all left empty.
+
+Import it with `./scripts/run.ps1 -Dataset data/umo/zimen-export.json -TimeLimitSeconds 600`.

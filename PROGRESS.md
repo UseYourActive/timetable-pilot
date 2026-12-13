@@ -66,7 +66,7 @@
 - **R6 and R7** count per week, so odd/even and half-term classes are handled. **R7 applies only to subgroups with at least one non-lecture class in the data.** Many subgroups (Агрономство, Корабоводене, …) only get lectures from this department; their exercises belong to departments outside the export.
 - **R8 sport**: optional `sportClasses` array in the import document (specialty, course, group, language, weeks, teacherName); planned in a shared sports hall. Empty by default.
 - **R10**: classes conflict only when days, hours and weeks overlap. "Odd/even" comes from week sets (e.g. "1-15 нечетни"). The sample has no parity data, only ranges such as 1-7/8-15, labelled "седм. 1-7".
-- **R11**: weekly memberships (weekday + time) block the overlapping academic hours. Memberships tied to specific dates or without a weekday are one-offs: they are reported as warnings and do not block the weekly plan. Notes (`zabelejka`) are slice 2 (R14).
+- **R11**: weekly memberships (weekday + time) block the overlapping academic hours. Memberships with dates are one-off absences: they do not block the weekly plan; their classes are listed as needing a substitute. Memberships with neither a weekday nor dates are reported as warnings. Notes (`zabelejka`) are slice 2 (R14).
 - **R12**: named rooms are alternatives (any one of them); "Зала на X" = any computer lab of department X; with no room named, lectures need a lecture hall, seminars a seminar room and labs a computer lab. `multimediaPC = да` → projector + PC in the room; `multimediaLaptop = да` → projector. 15 students per subgroup (config). Room types, capacities, equipment and departments in `V2__room_catalog.sql` are guesses (e.g. 608 Е 200 seats, labs 30; 611 Е and 229 НУК belong to КНТ).
 - **Stream (поток)** and the specialty code come from `specialties.csv` (generated from the official sheets; codes for Е/ЕЕ/ЕСЕО/ЕТЕТ guessed by name).
 - Gaps (R13) are counted in idle academic hours; lunch is not a gap.
@@ -102,11 +102,17 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 - **R7 is a new university rule:** it stays hard. With the corrected rules the sample now solves to **0 hard** in 60 s, R7 included.
 - New `specialties.csv`: sheet codes and streams per specialty (СИТ = VI, English-taught = VIII).
 
+### Answered by you, round 3 (2026-12-13) — implemented
+
+- **Dated absences need a substitute.** A one-off commitment on calendar dates (e.g. 9–11 September) no longer blocks anything in the weekly timetable. The classes of that teacher on those dates (weekday, teaching week, overlapping hours) are listed as "нужен заместник" (`GET /api/timetables/{id}/substitutions`, table "Замествания" on the Generate tab). Dates outside the term are listed as such. The term start is `timetable.term.start-date` (assumed **Monday 2026-09-14**, please confirm).
+- **All official timetables saved locally** (`data/umo/`, see its README): the 298 pages, parsed classes, and a university-wide perfokarta export with generated teachers, `data/umo/zimen-export.json`. Every room on the sheets is now in the catalog (Flyway V3, 185 rooms, plus a sports hall; "114 МФ" renamed to "114 М").
+
 ### Questions for you (plain version)
 
-1. **Commitments with dates (re-asked more simply):** most teacher commitments repeat every week, e.g. "Tuesday 13:00–15:00 department council"; the planner never puts that teacher in a class then. A few are one-off events with calendar dates instead, e.g. "9, 10, 11 September, 09:00–17:00". The weekly timetable repeats every week, so blocking 9 September would block that slot all semester. Proposal: ignore the one-off ones (show them as a warning, as now). OK?
-2. **Е. Мехмед (for later):** in `data/ai-sit.json` lines 262–286 (teacher "Едис Рейхан Мехмед", `additionalMemberships`), three entries of type "ДРУГА ЗАЕТОСТ (КОМИСИИ, ДЗ, ДИ, ХОНОРУВАНИ)" say Monday, Tuesday and Wednesday 17:15–18:45, with the note "Моля, часовете да се планират задължително от 17.15-19.00 часа от понеделник до сряда включително. Колегата е на основен трудов договор извън Технически университет." It reads like his *available* time (he works elsewhere during the day), not blocked time. Should "ДРУГА ЗАЕТОСТ … ХОНОРУВАНИ" entries with such a note mean "only then"?
-3. **Room details:** is there a list of seats, room type (hall, lab, seminar room) and projector/PC per room? Until then the catalog is guessed.
+1. **Term start:** is Monday 14 September 2026 the first teaching day of the winter semester?
+2. **Е. Мехмед:** in `data/ai-sit.json` lines 262–286 (teacher "Едис Рейхан Мехмед", `additionalMemberships`), three entries of type "ДРУГА ЗАЕТОСТ (КОМИСИИ, ДЗ, ДИ, ХОНОРУВАНИ)" give Monday, Tuesday and Wednesday 17:15–18:45, with the note "Моля, часовете да се планират задължително от 17.15-19.00 часа от понеделник до сряда включително. Колегата е на основен трудов договор извън Технически университет." It reads like his *only available* time (he works elsewhere during the day), but the planner treats it as blocked. Should such entries mean "only then"?
+3. **Room details:** is there a list of seats, room type and projector/PC per room? The 185 rooms from the sheets have types and capacities guessed from how the sheets use them.
+4. **Assistants:** the official sheets don't name who teaches labs and seminars, so the university-wide data has one made-up assistant per subject and specialty (765 of them). Is there a source for the real lab teachers?
 
 ### Answered by the reference timetables (`docs/reference/`)
 

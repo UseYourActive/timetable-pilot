@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.datasets.entity.RoomRequest;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -90,6 +91,7 @@ public final class LessonAssembler {
     private final List<LessonSpec> lessons = new ArrayList<>();
     private final List<Teacher> teachers = new ArrayList<>();
     private final List<CourseProjectItem> projects = new ArrayList<>();
+    private final List<DatedAbsence> absences = new ArrayList<>();
     private final Set<String> warnings = new LinkedHashSet<>();
     private int perfokartas;
     private int rows;
@@ -109,10 +111,14 @@ public final class LessonAssembler {
           for (PkMembership membership : nonNull(perfokarta.getAdditionalMemberships())) {
             memberships++;
             Optional<BlockedTime> block = Memberships.weeklyBlock(membership);
+            List<DatedAbsence> dated =
+                Memberships.datedAbsences(text(pkTeacher.getTeacherId()), membership);
             if (block.isPresent()) {
               if (!blocked.contains(block.get())) {
                 blocked.add(block.get());
               }
+            } else if (!dated.isEmpty()) {
+              dated.stream().filter(a -> !absences.contains(a)).forEach(absences::add);
             } else {
               warnings.add(
                   "Заетост без седмичен ден/час не блокира седмицата: "
@@ -327,7 +333,13 @@ public final class LessonAssembler {
               projects.size(),
               memberships);
       return new ImportResult(
-          lessons, teachers, projects, counts, List.copyOf(warnings), settings.specialties());
+          lessons,
+          teachers,
+          projects,
+          counts,
+          List.copyOf(warnings),
+          settings.specialties(),
+          absences);
     }
 
     // ---------------------------------------------------------------- one weekly class

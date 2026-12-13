@@ -1,0 +1,31 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { SubstitutionsTable } from './SubstitutionsTable';
+
+describe('SubstitutionsTable', () => {
+  it('lists classes that need a substitute', () => {
+    render(
+      <SubstitutionsTable
+        needs={[
+          {
+            date: '2026-09-15', dayLabel: 'вторник', week: 1, teacherId: 't', teacherName: 'М. Тодорова',
+            reason: 'ДЗ', from: '09:00', to: '17:00', status: 'NEEDED', subject: 'ИКТ', typeLabel: 'л.',
+            start: '09:15', end: '11:00', room: '212 Е', groups: ['Агрономство 1к. 1а'],
+          },
+          {
+            date: '2026-09-09', dayLabel: 'сряда', week: 0, teacherId: 't', teacherName: 'М. Тодорова',
+            reason: 'ДЗ', from: '09:00', to: '17:00', status: 'OUTSIDE_TERM', groups: [],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText('нужен заместник')).toBeInTheDocument();
+    expect(screen.getByText('л. ИКТ')).toBeInTheDocument();
+    expect(screen.getByText('извън семестъра')).toBeInTheDocument();
+  });
+
+  it('says when there is nothing to cover', () => {
+    render(<SubstitutionsTable needs={[]} />);
+    expect(screen.getByText('Няма отсъствия с дати.')).toBeInTheDocument();
+  });
+});

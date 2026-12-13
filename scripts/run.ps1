@@ -6,6 +6,9 @@
   browsed right away.
 .PARAMETER NoDemo
   Do not import the sample data or start a solver run.
+.PARAMETER Dataset
+  The perfokarta export to import (default data/ai-sit.json). data/umo/zimen-export.json is the
+  whole university, rebuilt from the official timetables (give it a longer time limit).
 .PARAMETER TimeLimitSeconds
   Solver time limit of the demo run.
 .PARAMETER BackendOnly
@@ -18,6 +21,7 @@
 [CmdletBinding()]
 param(
   [switch] $NoDemo,
+  [string] $Dataset = 'data/ai-sit.json',
   [int] $TimeLimitSeconds = 60,
   [switch] $BackendOnly,
   [switch] $Wait
@@ -70,9 +74,10 @@ Write-Step "Waiting for the backend on port $backendPort (first start pulls Post
 Wait-Http "http://localhost:$backendPort/api/time-grid" 300 'Backend'
 
 if (-not $NoDemo) {
-  Write-Step 'Importing data/ai-sit.json'
-  $body = [System.IO.File]::ReadAllBytes((Join-Path $script:Root 'data/ai-sit.json'))
-  $dataset = Invoke-RestMethod -Method Post -Uri "http://localhost:$backendPort/api/datasets?name=ai-sit.json" `
+  Write-Step "Importing $Dataset"
+  $body = [System.IO.File]::ReadAllBytes((Join-Path $script:Root $Dataset))
+  $name = [uri]::EscapeDataString((Split-Path -Leaf $Dataset))
+  $dataset = Invoke-RestMethod -Method Post -Uri "http://localhost:$backendPort/api/datasets?name=$name" `
     -ContentType 'application/json; charset=utf-8' -Body $body
   Write-Step "Dataset $($dataset.id): $($dataset.lessons) weekly classes, $($dataset.courseProjects) course projects"
   $request = @{ datasetId = $dataset.id; timeLimitSeconds = $TimeLimitSeconds } | ConvertTo-Json

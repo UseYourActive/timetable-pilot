@@ -24,11 +24,13 @@ public final class Fixtures {
   /** The sample perfokarta export (data/ai-sit.json). */
   public static final Path SAMPLE = locate("data/ai-sit.json");
 
-  private static final Path ROOM_SEED =
-      locate("timetable-app/src/main/resources/db/migration/V2__room_catalog.sql");
+  private static final Path MIGRATIONS = locate("timetable-app/src/main/resources/db/migration");
   private static final Pattern ROOM_ROW =
       Pattern.compile(
           "\\('([^']+)',\\s*'([A-Z_]+)',\\s*(\\d+),\\s*(TRUE|FALSE),\\s*(TRUE|FALSE),\\s*(NULL|'[^']*')\\)");
+
+  private static final Pattern CAPACITY_UPDATE =
+      Pattern.compile("GREATEST\\(capacity, (\\d+)\\) WHERE id = '([^']+)'");
 
   private Fixtures() {}
 
@@ -54,10 +56,16 @@ public final class Fixtures {
     }
   }
 
-  /** The rooms seeded by Flyway, read from the migration itself. */
+  /** The rooms seeded by Flyway, read from the migrations themselves (V2, V3, ...). */
   public static List<Room> rooms() {
     try {
-      String sql = Files.readString(ROOM_SEED, StandardCharsets.UTF_8);
+      StringBuilder all = new StringBuilder();
+      try (var files = Files.list(MIGRATIONS)) {
+        for (Path file : files.sorted().toList()) {
+          all.append(Files.readString(file, StandardCharsets.UTF_8)).append('\n');
+        }
+      }
+      String sql = all.toString().replace("('114 МФ'", "('114 М'");
       List<Room> rooms = new ArrayList<>();
       Matcher m = ROOM_ROW.matcher(sql);
       while (m.find()) {
@@ -70,6 +78,15 @@ public final class Fixtures {
                 Boolean.parseBoolean(m.group(4).toLowerCase()),
                 Boolean.parseBoolean(m.group(5).toLowerCase()),
                 department));
+      }
+      Matcher grow = CAPACITY_UPDATE.matcher(sql);
+      while (grow.find()) {
+        String id = grow.group(2);
+        int capacity = Integer.parseInt(grow.group(1));
+        rooms.replaceAll(r ->
+            r.id().equals(id) && r.capacity() < capacity
+                ? new Room(r.id(), r.type(), capacity, r.hasProjector(), r.hasPc(), r.department())
+                : r);
       }
       return rooms;
     } catch (IOException e) {

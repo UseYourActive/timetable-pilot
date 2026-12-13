@@ -193,6 +193,19 @@ class TimetablesResourceTest {
   }
 
   @Test
+  @Order(5)
+  void dated_absences_are_listed_as_substitutions() {
+    given()
+        .get("/api/timetables/" + timetableId + "/substitutions")
+        .then()
+        .statusCode(200)
+        .body("date", hasItem("2026-09-15"))
+        .body("status", hasItem("OUTSIDE_TERM"))
+        .body("find { it.date == '2026-09-09' }.week", equalTo(0));
+    given().get("/api/timetables/" + UUID.randomUUID() + "/substitutions").then().statusCode(404);
+  }
+
+  @Test
   @Order(6)
   void stopping_a_finished_run_keeps_its_result() {
     given()

@@ -5,19 +5,32 @@ import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import java.io.File;
+import java.io.IOException;
 import java.time.Duration;
 
-/** Manual benchmark (not a test): java ... SampleSolveRun [seconds]. */
+/**
+ * Manual benchmark (not a test): {@code java ... SampleSolveRun [seconds] [export.json]}. Without a
+ * file it solves data/ai-sit.json.
+ */
 final class SampleSolveRun {
   private SampleSolveRun() {}
 
-  public static void main(String[] args) {
-    var result =
-        new LessonAssembler(Fixtures.settings(), Fixtures.rooms())
-            .assemble(Fixtures.sampleExport());
+  public static void main(String[] args) throws IOException {
+    PerfokartaExport export =
+        args.length > 1
+            ? Fixtures.mapper().readValue(new File(args[1]), PerfokartaExport.class)
+            : Fixtures.sampleExport();
+    ImportResult result =
+        new LessonAssembler(Fixtures.settings(), Fixtures.rooms()).assemble(export);
+    System.out.println(result.counts());
+    System.out.println(result.warnings().size() + " warnings");
+    result.warnings().stream().limit(10).forEach(w -> System.out.println("W " + w));
     Timetable problem =
         ProblemBuilder.build(
             result.lessons(),

@@ -128,7 +128,11 @@ class LessonAssemblerTest {
     }
 
     @Test
-    void dated_memberships_are_reported_not_blocked() {
+    void dated_memberships_become_absences_not_weekly_blocks() {
+      assertThat(result.absences())
+          .extracting(a -> a.date().toString())
+          .contains("2026-09-09", "2026-09-15");
+      assertThat(result.absences()).doesNotHaveDuplicates();
       assertThat(result.warnings()).anyMatch(w -> w.startsWith("Заетост без седмичен ден"));
       assertThat(result.teachers()).anyMatch(t -> !t.blocked().isEmpty());
     }

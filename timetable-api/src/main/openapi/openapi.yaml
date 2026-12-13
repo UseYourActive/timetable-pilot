@@ -211,6 +211,27 @@ paths:
                   $ref: '#/components/schemas/ConstraintViolation'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/substitutions:
+    get:
+      tags: [timetables]
+      operationId: listSubstitutions
+      summary: Classes that need a substitute because of teachers' dated absences
+      description: |
+        One-off commitments with calendar dates do not block the weekly timetable. Each class of the
+        absent teacher on that date (weekday, teaching week and overlapping hours) needs a substitute.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: Sorted by date
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubstitutionNeed'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/timetables/{timetableId}/filters:
     get:
       tags: [timetables]
@@ -596,7 +617,7 @@ components:
           type: string
     RoomType:
       type: string
-      enum: [LECTURE_HALL, SEMINAR_ROOM, COMPUTER_LAB]
+      enum: [LECTURE_HALL, SEMINAR_ROOM, COMPUTER_LAB, SPORTS_HALL]
     TimeGrid:
       type: object
       required: [hours, days]
@@ -685,6 +706,49 @@ components:
           type: integer
         error:
           type: string
+    SubstitutionNeed:
+      type: object
+      required: [date, dayLabel, week, teacherId, teacherName, reason, from, to, status, groups]
+      properties:
+        date:
+          type: string
+          format: date
+        dayLabel:
+          type: string
+        week:
+          type: integer
+          description: Teaching week of the date, 0 when outside the term
+        teacherId:
+          type: string
+        teacherName:
+          type: string
+        reason:
+          type: string
+        from:
+          type: string
+          example: '09:00'
+        to:
+          type: string
+          example: '17:00'
+        status:
+          type: string
+          enum: [NEEDED, NO_CLASS, OUTSIDE_TERM]
+        lessonId:
+          type: string
+        subject:
+          type: string
+        typeLabel:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+        room:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
     SolveStatus:
       type: string
       enum: [SOLVING, SOLVED, FAILED]

@@ -25,7 +25,10 @@ class CatalogResourcesTest {
         .body("id", hasItem("608 Е"))
         .body("find { it.id == '408 ТВ' }.type", equalTo("COMPUTER_LAB"))
         .body("find { it.id == '408 ТВ' }.department", equalTo("СИТ"))
-        .body("find { it.id == '608 Е' }.hasPc", equalTo(true));
+        .body("find { it.id == '608 Е' }.hasPc", equalTo(true))
+        .body("find { it.id == 'Спортна зала' }.type", equalTo("SPORTS_HALL"))
+        .body("id", hasItem("114 М"))
+        .body("size()", org.hamcrest.Matchers.greaterThan(200));
   }
 
   @Test

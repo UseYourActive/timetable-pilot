@@ -4,7 +4,9 @@ The site is one form: POST spec (specialty id), kurs (1-5) and grupa (1-10) to
 index.php?option=com_razp_zimen_sem&Itemid=28. The answer is an Excel-exported HTML table, or
 the bare form when that group has no timetable.
 
-Usage: python -I tools/umo/fetch.py [out_dir]   (default data/umo/zimen)
+Usage: python -I tools/umo/fetch.py [out_dir] [semester]
+  out_dir   default data/umo/zimen
+  semester  zimen (winter, default) or leten (summer; empty until the university publishes it)
 """
 import html
 import json
@@ -15,8 +17,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-BASE = "http://umo.tu-varna.bg/index.php?option=com_razp_zimen_sem"
-FORM = BASE + "&Itemid=30"
+SEMESTER = sys.argv[2] if len(sys.argv) > 2 else "zimen"
+BASE = f"http://umo.tu-varna.bg/index.php?option=com_razp_{SEMESTER}_sem"
+FORM = BASE
 QUERY = BASE + "&Itemid=28"
 HEADERS = {"User-Agent": "timetable-pilot-fetch/0.1"}
 DELAY = 3

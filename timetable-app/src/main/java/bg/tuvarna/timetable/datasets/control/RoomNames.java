@@ -161,10 +161,17 @@ public final class RoomNames {
     return "";
   }
 
+  /** Other spellings of a building: "114 МФ" in the perfokarta data is "114 М" on the sheets. */
+  private static final Map<String, String> BUILDING_SYNONYMS = Map.of("МФ", "М");
+
   /** A known building code, repairing doubled letters such as "ТТВ". */
   private String building(String code) {
     if (code.isEmpty() || buildings.contains(code)) {
       return code;
+    }
+    String synonym = BUILDING_SYNONYMS.get(code);
+    if (synonym != null && buildings.contains(synonym)) {
+      return synonym;
     }
     String collapsed = code.replaceAll("(.)\\1+", "$1");
     return buildings.contains(collapsed) ? collapsed : code;

@@ -2,9 +2,13 @@ package bg.tuvarna.timetable.datasets.control;
 
 import bg.tuvarna.timetable.api.model.PkMembership;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -41,6 +45,28 @@ public final class Memberships {
     }
     String reason = membership.getSyvet() == null ? "" : membership.getSyvet();
     return interval(membership).map(times -> new BlockedTime(day, times[0], times[1], reason));
+  }
+
+  /**
+   * The one-off absences of a membership tied to calendar dates: one per date, for the membership's
+   * hours (the whole day when it has none). Unreadable dates are skipped.
+   */
+  public static List<DatedAbsence> datedAbsences(String teacherId, PkMembership membership) {
+    if (membership.getDates() == null || membership.getDates().isEmpty()) {
+      return List.of();
+    }
+    LocalTime[] times = interval(membership).orElse(new LocalTime[] {LocalTime.MIN, LocalTime.MAX});
+    String reason = membership.getSyvet() == null ? "" : membership.getSyvet();
+    List<DatedAbsence> out = new ArrayList<>();
+    for (String date : membership.getDates()) {
+      try {
+        out.add(
+            new DatedAbsence(teacherId, LocalDate.parse(date.trim()), times[0], times[1], reason));
+      } catch (DateTimeParseException | NullPointerException e) {
+        // not a date: skip
+      }
+    }
+    return out;
   }
 
   private static Optional<LocalTime[]> interval(PkMembership membership) {
