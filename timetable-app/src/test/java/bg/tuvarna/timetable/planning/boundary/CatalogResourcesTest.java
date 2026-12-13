@@ -1,0 +1,63 @@
+package bg.tuvarna.timetable.planning.boundary;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Rooms, the time grid, the served contract and health. */
+@QuarkusTest
+@Tag("component")
+class CatalogResourcesTest {
+
+  @Test
+  void room_catalog_comes_from_the_flyway_seed() {
+    given()
+        .when()
+        .get("/api/rooms")
+        .then()
+        .statusCode(200)
+        .body("id", hasItem("608 Е"))
+        .body("find { it.id == '408 ТВ' }.type", equalTo("COMPUTER_LAB"))
+        .body("find { it.id == '408 ТВ' }.department", equalTo("СИТ"))
+        .body("find { it.id == '608 Е' }.hasPc", equalTo(true));
+  }
+
+  @Test
+  void time_grid_matches_the_official_layout() {
+    given()
+        .when()
+        .get("/api/time-grid")
+        .then()
+        .statusCode(200)
+        .body("days", hasSize(5))
+        .body("days[0].label", equalTo("понеделник"))
+        .body("hours", hasSize(13))
+        .body("hours[0].start", equalTo("07:15"))
+        .body("hours[5].end", equalTo("12:45"))
+        .body("hours[5].lunchAfter", equalTo(true))
+        .body("hours[6].start", equalTo("13:30"))
+        .body("hours[12].end", equalTo("20:00"));
+  }
+
+  @Test
+  void the_served_openapi_document_is_the_contract() {
+    given()
+        .when()
+        .get("/q/openapi")
+        .then()
+        .statusCode(200)
+        .body(containsString("Timetable pilot API"))
+        .body(containsString("/api/timetables/{timetableId}/sheets"));
+  }
+
+  @Test
+  void health_is_up() {
+    given().when().get("/q/health/ready").then().statusCode(200).body("status", equalTo("UP"));
+  }
+}

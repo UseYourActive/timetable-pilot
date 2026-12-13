@@ -1,0 +1,101 @@
+package bg.tuvarna.timetable.datasets.boundary;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
+
+import bg.tuvarna.timetable.Fixtures;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import java.util.UUID;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Import: upload the perfokarta JSON (spec "UI": Import). */
+@QuarkusTest
+@Tag("component")
+class DatasetsResourceTest {
+
+  @Test
+  void imports_the_sample_export() {
+    String id =
+        given()
+            .contentType(ContentType.JSON)
+            .queryParam("name", "ai-sit")
+            .body(Fixtures.sampleJson())
+            .when()
+            .post("/api/datasets")
+            .then()
+            .statusCode(201)
+            .body("name", equalTo("ai-sit"))
+            .body("teachers", equalTo(27))
+            .body("perfokartas", equalTo(49))
+            .body("rows", equalTo(646))
+            .body("fullTimeRows", equalTo(605))
+            .body("partTimeRows", equalTo(41))
+            .body("courseProjects", equalTo(232))
+            .body("memberships", equalTo(148))
+            .body("lessons", greaterThan(200))
+            .body("warnings.size()", greaterThan(0))
+            .extract()
+            .path("id");
+
+    given().when().get("/api/datasets/" + id).then().statusCode(200).body("id", equalTo(id));
+    given().when().get("/api/datasets").then().statusCode(200).body("id", hasItem(id));
+    given()
+        .when()
+        .get("/api/datasets/" + id + "/course-projects")
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(232))
+        .body("[0].discipline", notNullValue());
+  }
+
+  @Test
+  void default_name_is_the_import_time() {
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\"}]}")
+        .when()
+        .post("/api/datasets")
+        .then()
+        .statusCode(201)
+        .body("name", org.hamcrest.Matchers.startsWith("Импорт "))
+        .body("lessons", equalTo(0));
+  }
+
+  @Test
+  void a_document_without_teachers_is_rejected() {
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"teachers\":[]}")
+        .when()
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("status", equalTo(400))
+        .body("detail", notNullValue());
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"something\":1}")
+        .when()
+        .post("/api/datasets")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  void unknown_dataset_is_404() {
+    UUID unknown = UUID.randomUUID();
+    given()
+        .when()
+        .get("/api/datasets/" + unknown)
+        .then()
+        .statusCode(404)
+        .body("status", equalTo(404));
+    given().when().get("/api/datasets/" + unknown + "/course-projects").then().statusCode(404);
+  }
+}

@@ -61,7 +61,15 @@ class ArchitectureTest {
 
   @Test
   void no_boundary_to_boundary_calls_between_components() {
-    slices().matching(ROOT + ".(*).boundary..").should().notDependOnEachOther().check(classes);
+    slices()
+        .matching(ROOT + ".(*).boundary..")
+        .should()
+        .notDependOnEachOther()
+        .ignoreDependency(
+            com.tngtech.archunit.base.DescribedPredicate.alwaysTrue(),
+            com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage(
+                ROOT + ".commons.."))
+        .check(classes);
   }
 
   @Test

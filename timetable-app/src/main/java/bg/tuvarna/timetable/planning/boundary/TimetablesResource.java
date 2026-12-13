@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.api.model.SolveStatus;
 import bg.tuvarna.timetable.api.model.TeacherOption;
 import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
+import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.HtmlRenderer;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
@@ -31,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import org.jboss.resteasy.reactive.ResponseStatus;
 import org.jspecify.annotations.Nullable;
 
 /** Starts and follows solver runs; serves the sheets, filters and HTML export of their results. */
@@ -44,7 +44,7 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
-  @ResponseStatus(202)
+  @SuccessStatus(202)
   public TimetableStatus startTimetable(GenerateRequest request) {
     return timetables
         .start(request.getDatasetId(), request.getTimeLimitSeconds())

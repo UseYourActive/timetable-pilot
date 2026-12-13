@@ -16,6 +16,7 @@ import static java.time.DayOfWeek.TUESDAY;
 
 import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
+import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -153,7 +154,7 @@ class PlanningRulesTest {
       Lesson labOtherDay = lesson().type(LessonType.LAB).groups(A).at(TUESDAY, 1).in(LAB).build();
       verifier
           .verifyThat(TimetableConstraintProvider::lecturesOnlyDay)
-          .given(lecture, labOtherDay)
+          .given(lecture, labOtherDay, new ExerciseGroup(A))
           .penalizesBy(1);
     }
 
@@ -163,7 +164,7 @@ class PlanningRulesTest {
       Lesson lab = lesson().type(LessonType.LAB).groups(A).at(MONDAY, 3).in(LAB).build();
       verifier
           .verifyThat(TimetableConstraintProvider::lecturesOnlyDay)
-          .given(lecture, lab)
+          .given(lecture, lab, new ExerciseGroup(A))
           .penalizesBy(0);
     }
 
@@ -174,7 +175,7 @@ class PlanningRulesTest {
           lesson().type(LessonType.SEMINAR).groups(A).at(MONDAY, 3).in(SEMINAR).build();
       verifier
           .verifyThat(TimetableConstraintProvider::lecturesOnlyDay)
-          .given(lecture, seminar)
+          .given(lecture, seminar, new ExerciseGroup(A))
           .penalizesBy(0);
     }
 
@@ -191,7 +192,7 @@ class PlanningRulesTest {
               .build();
       verifier
           .verifyThat(TimetableConstraintProvider::lecturesOnlyDay)
-          .given(lecture, firstHalfLab)
+          .given(lecture, firstHalfLab, new ExerciseGroup(A))
           .penalizesBy(1);
     }
 

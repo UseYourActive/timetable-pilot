@@ -68,10 +68,10 @@ function Invoke-Mvnw {
   } finally { Pop-Location }
 }
 
+# Runs npm in frontend/ with the given arguments.
 function Invoke-Npm {
-  param([string] $Dir = (Join-Path $script:Root 'frontend'))
   $npm = if ($script:OnWindows) { 'npm.cmd' } else { 'npm' }
-  Push-Location $Dir
+  Push-Location (Join-Path $script:Root 'frontend')
   try {
     & $npm @args
     if ($LASTEXITCODE -ne 0) { throw "npm $args failed with exit code $LASTEXITCODE" }

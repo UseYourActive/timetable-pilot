@@ -1,0 +1,58 @@
+package bg.tuvarna.timetable.planning.control;
+
+import static bg.tuvarna.timetable.planning.control.LessonMother.HALL;
+import static bg.tuvarna.timetable.planning.control.LessonMother.HALL_2;
+import static bg.tuvarna.timetable.planning.control.LessonMother.LAB;
+import static bg.tuvarna.timetable.planning.control.LessonMother.SEMINAR;
+import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
+import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
+import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class ProblemBuilderTest {
+
+  private static final List<Room> ROOMS = List.of(HALL, HALL_2, LAB, SEMINAR);
+
+  @Test
+  void builds_an_unsolved_timetable_on_the_grid() {
+    LessonSpec a = lesson().teacher(T1).requires(RoomType.LECTURE_HALL).spec();
+    LessonSpec b = lesson().teacher(T2).requires(RoomType.COMPUTER_LAB).spec();
+    Timetable problem =
+        ProblemBuilder.build(
+            List.of(a, b), List.of(T1), ROOMS, ConstraintWeights.defaults().overrides());
+    assertThat(problem.getTimeslots()).hasSize(30);
+    assertThat(problem.getRooms()).isEqualTo(ROOMS);
+    assertThat(problem.getLessons()).hasSize(2).noneMatch(l -> l.isAssigned());
+    assertThat(problem.getTeachers()).containsExactly(T1, T2);
+    assertThat(problem.getStudentGroups()).containsExactly(LessonMother.A);
+    assertThat(problem.getScore()).isNull();
+    assertThat(problem.getConstraintWeightOverrides()).isNotNull();
+  }
+
+  @Test
+  void candidate_rooms_meet_every_need() {
+    LessonSpec lab = lesson().requires(RoomType.COMPUTER_LAB).spec();
+    assertThat(ProblemBuilder.candidateRooms(lab, ROOMS)).containsExactly(LAB);
+    LessonSpec lecture = lesson().requires(RoomType.LECTURE_HALL).pc(true).spec();
+    assertThat(ProblemBuilder.candidateRooms(lecture, ROOMS)).containsExactly(HALL);
+    LessonSpec named = lesson().allowedRooms("212 Е", "608 Е").spec();
+    assertThat(ProblemBuilder.candidateRooms(named, ROOMS)).containsExactly(HALL, HALL_2);
+  }
+
+  @Test
+  void falls_back_to_named_or_typed_rooms_then_to_every_room() {
+    LessonSpec tooBig = lesson().requires(RoomType.COMPUTER_LAB).students(90).spec();
+    assertThat(ProblemBuilder.candidateRooms(tooBig, ROOMS)).containsExactly(LAB);
+    LessonSpec namedTooBig = lesson().allowedRooms("408 ТВ").students(90).spec();
+    assertThat(ProblemBuilder.candidateRooms(namedTooBig, ROOMS)).containsExactly(LAB);
+    LessonSpec noSuchType = lesson().requires(RoomType.SPORTS_HALL).spec();
+    assertThat(ProblemBuilder.candidateRooms(noSuchType, ROOMS)).isEqualTo(ROOMS);
+  }
+}

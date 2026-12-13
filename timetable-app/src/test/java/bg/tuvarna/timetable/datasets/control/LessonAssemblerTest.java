@@ -1,0 +1,380 @@
+package bg.tuvarna.timetable.datasets.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.Perfokarta;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.api.model.PkCodeText;
+import bg.tuvarna.timetable.api.model.PkIdName;
+import bg.tuvarna.timetable.api.model.PkKurs;
+import bg.tuvarna.timetable.api.model.PkMembership;
+import bg.tuvarna.timetable.api.model.PkRow;
+import bg.tuvarna.timetable.api.model.PkTeacher;
+import bg.tuvarna.timetable.api.model.PkTextName;
+import bg.tuvarna.timetable.api.model.PkYear;
+import bg.tuvarna.timetable.api.model.SportClassInput;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.LessonType;
+import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class LessonAssemblerTest {
+
+  private final LessonAssembler assembler =
+      new LessonAssembler(Fixtures.settings(), Fixtures.rooms());
+
+  @Nested
+  class SampleData {
+    private final ImportResult result = assembler.assemble(Fixtures.sampleExport());
+
+    @Test
+    void counts_match_the_spec() {
+      var counts = result.counts();
+      assertThat(counts.teachers()).isEqualTo(27);
+      assertThat(counts.perfokartas()).isEqualTo(49);
+      assertThat(counts.rows()).isEqualTo(646);
+      assertThat(counts.fullTimeRows()).isEqualTo(605);
+      assertThat(counts.partTimeRows()).isEqualTo(41);
+      assertThat(counts.courseProjects()).isEqualTo(232);
+      assertThat(counts.memberships()).isEqualTo(148);
+      assertThat(counts.lessons()).isEqualTo(result.lessons().size()).isBetween(200, 300);
+    }
+
+    @Test
+    void union_stream_is_one_lecture_for_every_listed_subgroup() {
+      List<LessonSpec> network =
+          result.lessons().stream()
+              .filter(s -> s.subject().equals("Компютърни мрежи и Интернет"))
+              .filter(s -> s.groups().size() == 8)
+              .toList();
+      assertThat(network).hasSize(1);
+      assertThat(network.getFirst().groups())
+          .extracting(StudentGroup::specialty)
+          .contains("Киберсигурност", "Софтуерни и интернет технологии");
+    }
+
+    @Test
+    void a_subgroup_listed_twice_gets_a_second_weekly_lecture() {
+      long electronics =
+          result.lessons().stream()
+              .filter(s -> s.type() == LessonType.LECTURE)
+              .filter(s -> s.subject().startsWith("Програмиране и използване на к"))
+              .filter(s -> s.groups().stream().anyMatch(g -> g.specialty().equals("Електроника")))
+              .filter(s -> s.groups().getFirst().language().equals("BULGARIAN"))
+              .count();
+      assertThat(electronics).isEqualTo(2);
+    }
+
+    @Test
+    void every_class_has_a_class_length_of_2_or_3_hours() {
+      assertThat(result.lessons()).allMatch(s -> s.hours() == 2 || s.hours() == 3);
+      assertThat(result.lessons())
+          .filteredOn(s -> s.groups().stream().allMatch(g -> g.course() == 4))
+          .allMatch(s -> s.hours() == 3);
+    }
+
+    @Test
+    void course_projects_and_part_time_are_not_planned() {
+      assertThat(result.courseProjects()).hasSize(232);
+      assertThat(result.lessons()).noneMatch(s -> s.subject().isBlank());
+    }
+
+    @Test
+    void maritime_classes_end_by_week_10() {
+      List<LessonSpec> maritime =
+          result.lessons().stream()
+              .filter(s -> s.groups().stream().anyMatch(g -> g.specialty().startsWith("Корабо")))
+              .toList();
+      assertThat(maritime).isNotEmpty().allMatch(s -> s.weeks().lastWeek() <= 10);
+      assertThat(maritime).allMatch(s -> s.lastTermWeek() == 10);
+      assertThat(result.warnings()).anyMatch(w -> w.startsWith("Морска специалност"));
+    }
+
+    @Test
+    void every_room_spelling_in_the_sample_is_known() {
+      assertThat(result.warnings()).noneMatch(w -> w.startsWith("Непозната зала"));
+    }
+
+    @Test
+    void dated_memberships_are_reported_not_blocked() {
+      assertThat(result.warnings()).anyMatch(w -> w.startsWith("Заетост без седмичен ден"));
+      assertThat(result.teachers()).anyMatch(t -> !t.blocked().isEmpty());
+    }
+  }
+
+  @Nested
+  class Rules {
+    @Test
+    void r2_class_length_by_course() {
+      assertThat(LessonAssembler.classLength(1, false)).isEqualTo(2);
+      assertThat(LessonAssembler.classLength(3, false)).isEqualTo(2);
+      assertThat(LessonAssembler.classLength(4, false)).isEqualTo(3);
+    }
+
+    @Test
+    void r3_maritime_class_length() {
+      assertThat(LessonAssembler.classLength(2, true)).isEqualTo(2);
+      assertThat(LessonAssembler.classLength(3, true)).isEqualTo(3);
+      assertThat(LessonAssembler.classLength(4, true)).isEqualTo(3);
+    }
+
+    @Test
+    void labels() {
+      assertThat(LessonAssembler.academicYear(2026)).isEqualTo("2026/2027");
+      assertThat(LessonAssembler.academicYear(null)).isEmpty();
+      assertThat(LessonAssembler.semester("ZIMEN")).isEqualTo("ЗИМЕН");
+      assertThat(LessonAssembler.semester("LETEN")).isEqualTo("ЛЕТЕН");
+      assertThat(LessonAssembler.semester("OTHER")).isEqualTo("OTHER");
+      assertThat(LessonAssembler.semester(null)).isEmpty();
+    }
+  }
+
+  @Nested
+  class Synthetic {
+    @Test
+    void lecture_rows_of_one_stream_become_one_lecture() {
+      ImportResult result =
+          assemble(
+              row("LECII", "СИТ", 2, "1а", "608 Е"),
+              row("LECII", "СИТ", 2, "1б", "608 Е"),
+              row("LECII", "СИТ", 2, "2а", "608 Е"));
+      assertThat(result.lessons()).hasSize(1);
+      LessonSpec lecture = result.lessons().getFirst();
+      assertThat(lecture.groups())
+          .extracting(StudentGroup::label)
+          .containsExactly("1а", "1б", "2а");
+      assertThat(lecture.studentCount()).isEqualTo(45);
+      assertThat(lecture.allowedRoomIds()).containsExactly("608 Е");
+      assertThat(lecture.requiredRoomType()).isNull();
+      assertThat(lecture.semester()).isEqualTo("ЗИМЕН");
+      assertThat(lecture.academicYear()).isEqualTo("2026/2027");
+    }
+
+    @Test
+    void lab_rows_are_one_class_each_and_need_a_lab_when_no_room_is_named() {
+      ImportResult result =
+          assemble(
+              row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", ""),
+              row("LAB_UPRAJNENIQ", "СИТ", 1, "1б", null));
+      assertThat(result.lessons()).hasSize(2);
+      assertThat(result.lessons()).allMatch(s -> s.requiredRoomType() == RoomType.COMPUTER_LAB);
+      assertThat(result.lessons()).allMatch(s -> s.groups().size() == 1);
+    }
+
+    @Test
+    void union_rows_of_different_activities_stay_apart() {
+      PkRow lecture = row("LECII", "СИТ", 2, "1а", "").unionNumber(1);
+      PkRow other = row("LECII", "КС", 2, "1а", "").unionNumber(1);
+      PkRow seminar = row("SEM_UPRAJNENIQ", "СИТ", 2, "1а", "").unionNumber(2);
+      ImportResult result = assemble(lecture, other, seminar);
+      assertThat(result.lessons()).hasSize(2);
+      assertThat(result.lessons().getFirst().groups()).hasSize(2);
+      assertThat(result.lessons().getLast().requiredRoomType()).isEqualTo(RoomType.SEMINAR_ROOM);
+    }
+
+    @Test
+    void multimedia_flags_set_the_room_needs() {
+      PkRow pc = row("LECII", "СИТ", 1, "1а", "").multimediaPC("да").multimediaLaptop("не");
+      PkRow laptop = row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "").multimediaLaptop("да");
+      ImportResult result = assemble(pc, laptop);
+      assertThat(result.lessons().getFirst().needsPc()).isTrue();
+      assertThat(result.lessons().getFirst().needsProjector()).isTrue();
+      assertThat(result.lessons().getLast().needsPc()).isFalse();
+      assertThat(result.lessons().getLast().needsProjector()).isTrue();
+    }
+
+    @Test
+    void department_room_and_unknown_room() {
+      ImportResult result =
+          assemble(
+              row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "Зала на СИТ"),
+              row("LAB_UPRAJNENIQ", "СИТ", 1, "1б", "999 ТВ"));
+      assertThat(result.lessons().getFirst().allowedRoomIds()).contains("408 ТВ");
+      assertThat(result.lessons().getLast().allowedRoomIds()).isEmpty();
+      assertThat(result.lessons().getLast().requiredRoomType()).isEqualTo(RoomType.COMPUTER_LAB);
+      assertThat(result.warnings()).anyMatch(w -> w.contains("Непозната зала '999 ТВ'"));
+    }
+
+    @Test
+    void course_4_and_maritime_course_3_take_3_hours() {
+      ImportResult result =
+          assemble(
+              row("LECII", "СИТ", 4, "1а", ""),
+              row("LECII", "Корабоводене", 3, "1а", "").weeks("1-15"),
+              row("LECII", "Корабоводене", 2, "1а", "").weeks("11-15"));
+      assertThat(result.lessons()).extracting(LessonSpec::hours).containsExactly(3, 3, 2);
+      assertThat(result.lessons().get(1).weeks()).isEqualTo(WeekSet.range(1, 10));
+      assertThat(result.lessons().get(2).weeks()).isEqualTo(WeekSet.range(1, 10));
+    }
+
+    @Test
+    void english_cohorts_are_different_students() {
+      PerfokartaExport export = new PerfokartaExport();
+      export.setTeachers(
+          List.of(
+              teacher(
+                  perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 2, "1а", "")),
+                  perfokarta("ENGLISH", row("LAB_UPRAJNENIQ", "СИТ", 2, "1а", "")))));
+      ImportResult result = assembler.assemble(export);
+      assertThat(result.lessons()).hasSize(2);
+      assertThat(result.lessons().get(0).groups())
+          .doesNotContainAnyElementsOf(result.lessons().get(1).groups());
+    }
+
+    @Test
+    void part_time_projects_and_unknown_activities() {
+      PkRow partTime =
+          row("LECII", "СИТ", 1, "1а", "").studyForm(new PkCodeText().code(3).text("Задочно"));
+      PkRow project = row("PROEKT", "СИТ", 4, "1а", "408ТВ");
+      PkRow unknown = row("PRAKTIKA", "СИТ", 1, "1а", "");
+      ImportResult result = assemble(partTime, project, unknown);
+      assertThat(result.lessons()).isEmpty();
+      assertThat(result.counts().partTimeRows()).isEqualTo(1);
+      assertThat(result.courseProjects()).hasSize(1);
+      assertThat(result.courseProjects().getFirst().room()).isEqualTo("408ТВ");
+      assertThat(result.warnings()).anyMatch(w -> w.contains("PRAKTIKA"));
+    }
+
+    @Test
+    void unreadable_groups_and_weeks_are_reported() {
+      ImportResult result = assemble(row("LAB_UPRAJNENIQ", "СИТ", 1, "x", "").weeks("някога"));
+      assertThat(result.warnings())
+          .anyMatch(w -> w.startsWith("Неразпозната група 'x'"))
+          .anyMatch(w -> w.startsWith("Неразпознати седмици"));
+      assertThat(result.lessons().getFirst().weeks()).isEqualTo(WeekSet.fullTerm());
+    }
+
+    @Test
+    void memberships_block_the_teacher_once() {
+      PkMembership council =
+          new PkMembership().syvet("ФС").dayOfTheWeek("MONDAY").duration("13:00 - 15:00");
+      Perfokarta first = perfokarta("BULGARIAN", row("LECII", "СИТ", 1, "1а", ""));
+      first.setAdditionalMemberships(List.of(council, council));
+      ImportResult result =
+          assembler.assemble(new PerfokartaExport().teachers(List.of(teacher(first))));
+      assertThat(result.teachers().getFirst().blocked()).hasSize(1);
+      assertThat(result.counts().memberships()).isEqualTo(2);
+    }
+
+    @Test
+    void r8_sport_input_is_optional_and_covers_both_subgroups() {
+      assertThat(assemble(row("LECII", "СИТ", 1, "1а", "")).lessons())
+          .noneMatch(s -> s.type() == LessonType.SPORT);
+      PerfokartaExport export =
+          new PerfokartaExport()
+              .teachers(List.of(teacher(perfokarta("BULGARIAN", row("LECII", "СИТ", 1, "1а", "")))))
+              .sportClasses(
+                  List.of(
+                      new SportClassInput().specialty("СИТ").course(1).group("1"),
+                      new SportClassInput()
+                          .specialty("Корабоводене")
+                          .course(3)
+                          .group("2а")
+                          .language("ENGLISH")
+                          .teacherName("Треньор")
+                          .weeks("1-15"),
+                      new SportClassInput().specialty("СИТ").group("?")));
+      ImportResult result = assembler.assemble(export);
+      List<LessonSpec> sport =
+          result.lessons().stream().filter(s -> s.type() == LessonType.SPORT).toList();
+      assertThat(sport).hasSize(2);
+      assertThat(sport.getFirst().groups())
+          .extracting(StudentGroup::subgroup)
+          .containsExactly("а", "б");
+      assertThat(sport.getFirst().requiredRoomType()).isEqualTo(RoomType.SPORTS_HALL);
+      assertThat(sport.getLast().hours()).isEqualTo(3);
+      assertThat(sport.getLast().weeks().lastWeek()).isEqualTo(10);
+      assertThat(sport.getLast().teacher().name()).isEqualTo("Треньор");
+      assertThat(result.warnings()).anyMatch(w -> w.startsWith("Неразпозната група за спорт"));
+    }
+
+    @Test
+    void missing_parts_of_the_document_are_tolerated() {
+      PkTeacher bare = new PkTeacher().teacherId("t").teacherName("Без Карта");
+      PkTeacher emptyYear =
+          new PkTeacher().teacherId("u").teacherName("Празна").years(List.of(new PkYear()));
+      Perfokarta bareCard = new Perfokarta().id("pk");
+      PkTeacher bareCardTeacher =
+          new PkTeacher()
+              .teacherId("v")
+              .teacherName("Карта")
+              .years(List.of(new PkYear().year(2026).perfokartas(List.of(bareCard))));
+      PkRow minimal = new PkRow().group("1а");
+      Perfokarta minimalCard = new Perfokarta().id("pk2").rows(Arrays.asList(minimal, null));
+      PkTeacher minimalTeacher =
+          new PkTeacher()
+              .teacherId("w")
+              .teacherName("Минимум")
+              .years(List.of(new PkYear().perfokartas(List.of(minimalCard))));
+      ImportResult result =
+          assembler.assemble(
+              new PerfokartaExport()
+                  .teachers(Arrays.asList(bare, emptyYear, bareCardTeacher, minimalTeacher, null)));
+      assertThat(result.counts().teachers()).isEqualTo(4);
+      assertThat(result.counts().perfokartas()).isEqualTo(2);
+      assertThat(result.lessons()).isEmpty();
+      assertThat(result.warnings()).anyMatch(w -> w.contains("Непознат вид занятие ''"));
+      assertThat(assembler.assemble(new PerfokartaExport()).lessons()).isEmpty();
+    }
+
+    @Test
+    void a_row_with_no_course_counts_as_course_1() {
+      PkRow row = row("LECII", "СИТ", 1, "1а", "");
+      row.setKurs(null);
+      row.setUnionNumber(null);
+      row.setStudyForm(null);
+      assertThat(assemble(row).lessons().getFirst().groups().getFirst().course()).isEqualTo(1);
+    }
+  }
+
+  // ------------------------------------------------------------------ builders
+
+  private ImportResult assemble(PkRow... rows) {
+    return assembler.assemble(
+        new PerfokartaExport().teachers(List.of(teacher(perfokarta("BULGARIAN", rows)))));
+  }
+
+  private static PkTeacher teacher(Perfokarta... perfokartas) {
+    return new PkTeacher()
+        .teacherId("t-1")
+        .teacherName("ИВАН ПЕТРОВ ИВАНОВ")
+        .departmentName("Софтуерни и интернет технологии")
+        .years(List.of(new PkYear().year(2026).perfokartas(List.of(perfokartas))));
+  }
+
+  private static int cards;
+
+  private static Perfokarta perfokarta(String language, PkRow... rows) {
+    return new Perfokarta()
+        .id("pk-" + (++cards))
+        .semesterType("ZIMEN")
+        .language(language)
+        .studyForm(new PkCodeText().code(1).text("Редовно"))
+        .rows(new ArrayList<>(List.of(rows)));
+  }
+
+  private static PkRow row(
+      String activity, String specialty, int course, String group, String room) {
+    return new PkRow()
+        .discipline(new PkIdName().id("d").name("Дисциплина " + specialty + course))
+        .kurs(new PkKurs()._int(course))
+        .specialnost(new PkIdName().id("s").name(specialty))
+        .activity(new PkTextName().name(activity).text(activity))
+        .group(group)
+        .room(room)
+        .multimediaPC("не")
+        .multimediaLaptop("не")
+        .unionNumber(0)
+        .weeks("1-15")
+        .semester(new PkCodeText().code(1).text("ПЪРВИ"))
+        .studyForm(new PkCodeText().code(1).text("Редовно"));
+  }
+}

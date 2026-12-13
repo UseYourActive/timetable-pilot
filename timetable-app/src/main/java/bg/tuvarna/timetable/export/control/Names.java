@@ -29,6 +29,7 @@ public final class Names {
     String initials =
         words.stream()
             .filter(word -> !STOP_WORDS.contains(word.toLowerCase(Locale.ROOT)))
+            .filter(word -> Character.isLetterOrDigit(word.charAt(0)))
             .map(word -> Character.isDigit(word.charAt(0)) ? word : word.substring(0, 1))
             .collect(Collectors.joining())
             .toUpperCase(Locale.ROOT);
@@ -37,7 +38,8 @@ public final class Names {
 
   /** "РОСЕН СТЕФАНОВ РАДКОВ" → "Р. Радков". */
   public static String shortTeacher(String fullName) {
-    List<String> words = words(fullName);
+    List<String> words =
+        Arrays.stream(fullName.trim().split("\\s+")).filter(w -> !w.isEmpty()).toList();
     if (words.isEmpty()) {
       return fullName;
     }

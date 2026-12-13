@@ -4,13 +4,13 @@ import bg.tuvarna.timetable.api.DatasetsApi;
 import bg.tuvarna.timetable.api.model.CourseProject;
 import bg.tuvarna.timetable.api.model.DatasetSummary;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
 import java.util.UUID;
-import org.jboss.resteasy.reactive.ResponseStatus;
 
 /** Imports perfokarta exports and lists them. */
 public class DatasetsResource implements DatasetsApi {
@@ -22,7 +22,7 @@ public class DatasetsResource implements DatasetsApi {
   }
 
   @Override
-  @ResponseStatus(201)
+  @SuccessStatus(201)
   public DatasetSummary importDataset(PerfokartaExport perfokartaExport, String name) {
     return summary(datasets.importExport(perfokartaExport, name));
   }

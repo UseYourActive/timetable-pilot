@@ -1,0 +1,252 @@
+package bg.tuvarna.timetable.planning.boundary;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.notNullValue;
+
+import bg.tuvarna.timetable.Fixtures;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.TestMethodOrder;
+
+/**
+ * End to end on data/ai-sit.json: import, generate (full-time, R1–R13), explain, view with search
+ * and filters, export HTML.
+ */
+@QuarkusTest
+@Tag("component")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class TimetablesResourceTest {
+
+  private static final int TIME_LIMIT_SECONDS = 20;
+
+  private String datasetId;
+  private String timetableId;
+
+  /** Runs once, from the first test (RestAssured is configured per test, not in @BeforeAll). */
+  @BeforeEach
+  void importAndSolve() throws InterruptedException {
+    if (timetableId != null) {
+      return;
+    }
+    datasetId =
+        given()
+            .contentType(ContentType.JSON)
+            .body(Fixtures.sampleJson())
+            .post("/api/datasets")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+    timetableId =
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("datasetId", datasetId, "timeLimitSeconds", TIME_LIMIT_SECONDS))
+            .post("/api/timetables")
+            .then()
+            .statusCode(202)
+            .body("status", equalTo("SOLVING"))
+            .body("lessons", greaterThan(200))
+            .body("timeLimitSeconds", equalTo(TIME_LIMIT_SECONDS))
+            .extract()
+            .path("id");
+    for (int i = 0; i < 120; i++) {
+      String status = given().get("/api/timetables/" + timetableId).then().extract().path("status");
+      if (!"SOLVING".equals(status)) {
+        return;
+      }
+      Thread.sleep(1000);
+    }
+    throw new AssertionError("Solver did not finish");
+  }
+
+  @Test
+  @Order(1)
+  void generation_finishes_with_every_class_placed() {
+    given()
+        .get("/api/timetables/" + timetableId)
+        .then()
+        .statusCode(200)
+        .body("status", equalTo("SOLVED"))
+        .body("unassigned", equalTo(0))
+        .body("score", notNullValue())
+        .body("finishedAt", notNullValue());
+    given().get("/api/timetables").then().statusCode(200).body("id", hasItem(timetableId));
+  }
+
+  @Test
+  @Order(2)
+  void no_grid_conflict_or_room_violations_remain() {
+    JsonPath violations =
+        given()
+            .get("/api/timetables/" + timetableId + "/violations")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    // Grid, term and room rules hold by construction (value ranges); conflicts (R10) and the rest
+    // shrink with solving time, which is short here.
+    List<String> hardRules = violations.getList("findAll { it.hard }.rule");
+    assertThat(hardRules).doesNotContain("R1", "R3", "R5", "R12");
+    int hardScore =
+        given().get("/api/timetables/" + timetableId).then().extract().path("hardScore");
+    assertThat(hardScore).isGreaterThan(-20);
+    List<Boolean> hardFlags = violations.getList("hard");
+    assertThat(hardFlags).isSortedAccordingTo((a, b) -> Boolean.compare(b, a));
+    assertThat(violations.getList("examples.flatten()")).isNotEmpty();
+  }
+
+  @Test
+  @Order(3)
+  void sheets_follow_the_official_layout() {
+    given()
+        .get("/api/timetables/" + timetableId + "/sheets")
+        .then()
+        .statusCode(200)
+        .body("size()", greaterThan(10))
+        .body("academicYear", everyItem(equalTo("2026/2027")))
+        .body("semester", everyItem(equalTo("ЗИМЕН")))
+        .body("[0].days.size()", equalTo(5))
+        .body("[0].days[0].label", equalTo("понеделник"))
+        .body("[0].subgroups", notNullValue());
+  }
+
+  @Test
+  @Order(4)
+  void search_and_filters_by_teacher_specialty_course_and_group() {
+    JsonPath options =
+        given()
+            .get("/api/timetables/" + timetableId + "/filters")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(options.getList("teachers")).hasSizeGreaterThan(20);
+    assertThat(options.getList("specialties", String.class))
+        .contains("Софтуерни и интернет технологии");
+    assertThat(options.getList("courses", Integer.class)).contains(1, 2, 3, 4);
+    assertThat(options.getList("groups", String.class)).contains("1");
+
+    String teacherId = options.getString("teachers.find { it.name.contains('Радков') }.id");
+    given()
+        .queryParam("teacher", teacherId)
+        .get("/api/timetables/" + timetableId + "/sheets")
+        .then()
+        .statusCode(200)
+        .body("size()", greaterThan(0))
+        .body("entries.flatten().teacherId", everyItem(equalTo(teacherId)));
+
+    given()
+        .queryParam("specialty", "Софтуерни и интернет технологии")
+        .queryParam("course", 3)
+        .queryParam("group", "1")
+        .get("/api/timetables/" + timetableId + "/sheets")
+        .then()
+        .statusCode(200)
+        .body("size()", equalTo(2)) // Bulgarian- and English-taught group 1
+        .body("language", hasItem("ENGLISH"))
+        .body("course", everyItem(equalTo(3)))
+        .body("group", everyItem(equalTo("1")));
+
+    given()
+        .queryParam("q", "Бази от данни")
+        .get("/api/timetables/" + timetableId + "/sheets")
+        .then()
+        .statusCode(200)
+        .body("size()", greaterThan(0))
+        .body("entries.flatten().subject", everyItem(containsStringIgnoringCase("бази от данни")));
+  }
+
+  @Test
+  @Order(5)
+  void html_export_in_the_official_layout() {
+    String html =
+        given()
+            .queryParam("specialty", "Софтуерни и интернет технологии")
+            .queryParam("course", 3)
+            .get("/api/timetables/" + timetableId + "/export")
+            .then()
+            .statusCode(200)
+            .contentType(containsString("text/html"))
+            .extract()
+            .asString();
+    assertThat(html).contains("РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ", "учебна година", ">III<", "понеделник");
+  }
+
+  @Test
+  @Order(6)
+  void stopping_a_finished_run_keeps_its_result() {
+    given()
+        .post("/api/timetables/" + timetableId + "/stop")
+        .then()
+        .statusCode(200)
+        .body("status", equalTo("SOLVED"));
+  }
+
+  @Test
+  @Order(7)
+  void a_run_can_be_stopped_early() throws InterruptedException {
+    String id =
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("datasetId", datasetId, "timeLimitSeconds", 600))
+            .post("/api/timetables")
+            .then()
+            .statusCode(202)
+            .extract()
+            .path("id");
+    Thread.sleep(3000);
+    given().get("/api/timetables/" + id).then().statusCode(200).body("status", equalTo("SOLVING"));
+    given().get("/api/timetables/" + id + "/sheets").then().statusCode(200);
+    given().post("/api/timetables/" + id + "/stop").then().statusCode(200);
+    for (int i = 0; i < 30; i++) {
+      String status = given().get("/api/timetables/" + id).then().extract().path("status");
+      if ("SOLVED".equals(status)) {
+        return;
+      }
+      Thread.sleep(500);
+    }
+    throw new AssertionError("Run did not stop");
+  }
+
+  @Test
+  @Order(8)
+  void unknown_ids_are_404_and_bad_requests_400() {
+    UUID unknown = UUID.randomUUID();
+    given().get("/api/timetables/" + unknown).then().statusCode(404);
+    given().post("/api/timetables/" + unknown + "/stop").then().statusCode(404);
+    given().get("/api/timetables/" + unknown + "/violations").then().statusCode(404);
+    given().get("/api/timetables/" + unknown + "/filters").then().statusCode(404);
+    given().get("/api/timetables/" + unknown + "/sheets").then().statusCode(404);
+    given().get("/api/timetables/" + unknown + "/export").then().statusCode(404);
+    given()
+        .contentType(ContentType.JSON)
+        .body(Map.of("datasetId", unknown.toString()))
+        .post("/api/timetables")
+        .then()
+        .statusCode(404);
+    given()
+        .contentType(ContentType.JSON)
+        .body(Map.of("datasetId", datasetId, "timeLimitSeconds", 0))
+        .post("/api/timetables")
+        .then()
+        .statusCode(400);
+  }
+}

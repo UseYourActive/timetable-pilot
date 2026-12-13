@@ -1,0 +1,88 @@
+package bg.tuvarna.timetable.planning.control;
+
+import static bg.tuvarna.timetable.planning.control.LessonMother.A;
+import static bg.tuvarna.timetable.planning.control.LessonMother.HALL;
+import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
+import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.score.stream.ConstraintJustification;
+import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.SolverFactory;
+import ai.timefold.solver.core.config.solver.SolverConfig;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class ViolationExplainerTest {
+
+  private static final SolutionManager<Timetable, HardSoftScore> SOLUTIONS =
+      SolutionManager.create(
+          SolverFactory.create(
+              new SolverConfig()
+                  .withSolutionClass(Timetable.class)
+                  .withEntityClasses(Lesson.class)
+                  .withConstraintProviderClass(TimetableConstraintProvider.class)));
+
+  @Test
+  void lists_hard_violations_first_with_readable_examples() {
+    List<Lesson> lessons = new ArrayList<>();
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build());
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build());
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 9).build());
+    Timetable timetable =
+        new Timetable(
+            bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(A),
+            List.of(T1),
+            lessons,
+            ConstraintWeights.defaults().overrides());
+
+    List<ViolationSummary> violations = ViolationExplainer.explain(SOLUTIONS.analyze(timetable));
+
+    assertThat(violations).isNotEmpty();
+    assertThat(violations.getFirst().hard()).isTrue();
+    assertThat(violations.getLast().hard()).isFalse();
+    assertThat(violations)
+        .extracting(ViolationSummary::rule)
+        .contains(
+            Rule.ROOM_CONFLICT,
+            Rule.TEACHER_CONFLICT,
+            Rule.STUDENT_GROUP_CONFLICT,
+            Rule.TEACHER_GAPS);
+    ViolationSummary room =
+        violations.stream().filter(v -> v.rule() == Rule.ROOM_CONFLICT).findFirst().orElseThrow();
+    assertThat(room.matches()).isEqualTo(1);
+    assertThat(room.score()).isEqualTo("-1hard");
+    assertThat(room.examples().getFirst())
+        .contains("л. Тест", "понеделник 07:15", "608 Е", "↔", "1к. 1а");
+    ViolationSummary gaps =
+        violations.stream().filter(v -> v.rule() == Rule.TEACHER_GAPS).findFirst().orElseThrow();
+    assertThat(gaps.examples().getFirst()).contains("понеделник", "[л. Тест 07:15");
+  }
+
+  @Test
+  void describes_other_facts_plainly() {
+    assertThat(ViolationExplainer.describeFact(DayOfWeek.FRIDAY)).isEqualTo("петък");
+    assertThat(ViolationExplainer.describeFact(42)).isEqualTo("42");
+    assertThat(ViolationExplainer.describeFact(List.of("x"))).isEqualTo("[x]");
+    Lesson unplaced = new Lesson(lesson().spec(), List.of(HALL));
+    assertThat(ViolationExplainer.describeFact(unplaced)).doesNotContain("–");
+    assertThat(ViolationExplainer.describeFact(List.of(unplaced))).startsWith("[");
+    ConstraintJustification custom =
+        new ConstraintJustification() {
+          @Override
+          public String toString() {
+            return "custom";
+          }
+        };
+    assertThat(ViolationExplainer.describe(custom)).isEqualTo("custom");
+  }
+}

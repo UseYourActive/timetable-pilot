@@ -7,13 +7,18 @@ import ai.timefold.solver.core.api.score.stream.Constraint;
 import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import ai.timefold.solver.core.api.score.stream.ConstraintProvider;
 import ai.timefold.solver.core.api.score.stream.Joiners;
-import ai.timefold.solver.core.api.score.stream.bi.BiConstraintStream;
+import ai.timefold.solver.core.api.score.stream.bi.BiConstraintCollector;
+import ai.timefold.solver.core.api.score.stream.tri.TriConstraintStream;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
+import java.time.DayOfWeek;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * The planning rules R1–R13 as Timefold constraints. Each constraint's name is its {@link Rule} id;
@@ -76,8 +81,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
 
   /** R6: at most 6 academic hours per subgroup per day, penalized per extra hour. */
   Constraint maxDailyHours(ConstraintFactory factory) {
-    return lessonsPerGroup(factory)
-        .groupBy((lesson, group) -> group, (lesson, group) -> lesson.getDay(), toList((l, g) -> l))
+    return groupDays(factory)
         .filter((group, day, lessons) -> DayLoad.excessHours(lessons) > 0)
         .penalize(HardSoftScore.ONE_HARD, (group, day, lessons) -> DayLoad.excessHours(lessons))
         .asConstraint(Rule.MAX_DAILY_HOURS.id());
@@ -89,8 +93,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
    * the export) cannot meet it.
    */
   Constraint lecturesOnlyDay(ConstraintFactory factory) {
-    return lessonsPerGroup(factory)
-        .groupBy((lesson, group) -> group, (lesson, group) -> lesson.getDay(), toList((l, g) -> l))
+    return groupDays(factory)
         .filter((group, day, lessons) -> DayLoad.hasLecturesOnlyWeek(lessons))
         .ifExists(
             Lesson.class,
@@ -231,16 +234,30 @@ public class TimetableConstraintProvider implements ConstraintProvider {
 
   /** R13: few idle hours between a subgroup's classes, per academic hour. */
   Constraint studentGaps(ConstraintFactory factory) {
-    return lessonsPerGroup(factory)
-        .groupBy((lesson, group) -> group, (lesson, group) -> lesson.getDay(), toList((l, g) -> l))
+    return groupDays(factory)
         .filter((group, day, lessons) -> DayLoad.gapHours(lessons) > 0)
         .penalize(HardSoftScore.ONE_SOFT, (group, day, lessons) -> DayLoad.gapHours(lessons))
         .asConstraint(Rule.STUDENT_GAPS.id());
   }
 
-  /** Every placed class paired with each subgroup that attends it. */
-  private static BiConstraintStream<Lesson, StudentGroup> lessonsPerGroup(
+  // Shared functions, so the three per-subgroup-per-day rules reuse one stream node.
+  private static final Function<Lesson, List<StudentGroup>> GROUPS = Lesson::getGroups;
+  private static final Function<List<StudentGroup>, Iterable<StudentGroup>> FLATTEN =
+      groups -> groups;
+  private static final BiFunction<Lesson, StudentGroup, StudentGroup> GROUP =
+      (lesson, group) -> group;
+  private static final BiFunction<Lesson, StudentGroup, DayOfWeek> DAY =
+      (lesson, group) -> lesson.getDay();
+  private static final BiConstraintCollector<Lesson, StudentGroup, ?, List<Lesson>> LESSONS =
+      toList((lesson, group) -> lesson);
+
+  /** Each subgroup's classes per day. */
+  private static TriConstraintStream<StudentGroup, DayOfWeek, List<Lesson>> groupDays(
       ConstraintFactory factory) {
-    return factory.forEach(Lesson.class).expand(Lesson::getGroups).flattenLast(groups -> groups);
+    return factory
+        .forEach(Lesson.class)
+        .expand(GROUPS)
+        .flattenLast(FLATTEN)
+        .groupBy(GROUP, DAY, LESSONS);
   }
 }

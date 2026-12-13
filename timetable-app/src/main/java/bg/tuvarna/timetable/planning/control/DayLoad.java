@@ -2,7 +2,6 @@ package bg.tuvarna.timetable.planning.control;
 
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
-import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.util.Comparator;
 import java.util.List;
 
@@ -38,7 +37,8 @@ public final class DayLoad {
   /** The most academic hours the day holds in any single week. */
   public static int peakWeeklyHours(List<Lesson> lessons) {
     int peak = 0;
-    for (int week = 1; week <= WeekSet.MAX_WEEK; week++) {
+    int last = lastWeek(lessons);
+    for (int week = 1; week <= last; week++) {
       int hours = 0;
       for (Lesson lesson : lessons) {
         if (lesson.getWeeks().contains(week)) {
@@ -57,7 +57,8 @@ public final class DayLoad {
 
   /** True when, in some week, the day has lectures but no other kind of class (R7). */
   public static boolean hasLecturesOnlyWeek(List<Lesson> lessons) {
-    for (int week = 1; week <= WeekSet.MAX_WEEK; week++) {
+    int last = lastWeek(lessons);
+    for (int week = 1; week <= last; week++) {
       boolean lecture = false;
       boolean other = false;
       for (Lesson lesson : lessons) {
@@ -74,5 +75,13 @@ public final class DayLoad {
       }
     }
     return false;
+  }
+
+  private static int lastWeek(List<Lesson> lessons) {
+    int last = 0;
+    for (Lesson lesson : lessons) {
+      last = Math.max(last, lesson.getWeeks().lastWeek());
+    }
+    return last;
   }
 }

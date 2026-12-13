@@ -22,6 +22,8 @@ public class Timetable {
 
   @ProblemFactCollectionProperty private List<Teacher> teachers;
 
+  @ProblemFactCollectionProperty private List<ExerciseGroup> exerciseGroups;
+
   @PlanningEntityCollectionProperty private List<Lesson> lessons;
 
   private ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides;
@@ -45,6 +47,13 @@ public class Timetable {
     this.teachers = teachers;
     this.lessons = lessons;
     this.constraintWeightOverrides = constraintWeightOverrides;
+    this.exerciseGroups =
+        lessons.stream()
+            .filter(lesson -> lesson.getType() != LessonType.LECTURE)
+            .flatMap(lesson -> lesson.getGroups().stream())
+            .distinct()
+            .map(ExerciseGroup::new)
+            .toList();
   }
 
   public List<Timeslot> getTimeslots() {
@@ -61,6 +70,11 @@ public class Timetable {
 
   public List<Teacher> getTeachers() {
     return teachers;
+  }
+
+  /** Subgroups with at least one class other than a lecture (R7 applies to them). */
+  public List<ExerciseGroup> getExerciseGroups() {
+    return exerciseGroups;
   }
 
   public List<Lesson> getLessons() {
