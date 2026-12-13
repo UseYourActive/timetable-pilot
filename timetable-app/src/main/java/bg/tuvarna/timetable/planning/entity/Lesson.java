@@ -16,8 +16,10 @@ public class Lesson {
   @PlanningId private String id;
   private LessonSpec spec;
   private List<Room> candidateRooms;
+  private List<Timeslot> candidateTimeslots;
 
-  @PlanningVariable private @Nullable Timeslot timeslot;
+  @PlanningVariable(valueRangeProviderRefs = "candidateTimeslots")
+  private @Nullable Timeslot timeslot;
 
   @PlanningVariable(valueRangeProviderRefs = "candidateRooms")
   private @Nullable Room room;
@@ -36,6 +38,7 @@ public class Lesson {
     this.id = spec.id();
     this.spec = spec;
     this.candidateRooms = List.copyOf(candidateRooms);
+    this.candidateTimeslots = TimeGrid.timeslots(spec.hours());
   }
 
   /** A placed class. */
@@ -56,6 +59,12 @@ public class Lesson {
   @ValueRangeProvider(id = "candidateRooms")
   public List<Room> getCandidateRooms() {
     return candidateRooms;
+  }
+
+  /** Start times allowed for the class's length (R1). */
+  @ValueRangeProvider(id = "candidateTimeslots")
+  public List<Timeslot> getCandidateTimeslots() {
+    return candidateTimeslots;
   }
 
   public @Nullable Timeslot getTimeslot() {

@@ -180,12 +180,12 @@ public class TimetableService {
       return run;
     }
     HardSoftScore score = best.getScore();
-    return run.withProgress(score == null ? null : score.toShortString(), unassigned(best));
+    return run.withProgress(score == null ? null : score.toString(), unassigned(best));
   }
 
   private void finish(UUID id, Timetable solution) {
     try {
-      String score = solution.getScore() == null ? null : solution.getScore().toShortString();
+      String score = solution.getScore() == null ? null : solution.getScore().toString();
       store.finish(
           id,
           RunStatus.SOLVED,

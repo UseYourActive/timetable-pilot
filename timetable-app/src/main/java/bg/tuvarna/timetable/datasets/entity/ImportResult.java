@@ -12,18 +12,21 @@ import java.util.List;
  * @param courseProjects course projects
  * @param counts sizes
  * @param warnings data problems found while reading
+ * @param specialties sheet codes and streams of the specialties
  */
 public record ImportResult(
     List<LessonSpec> lessons,
     List<Teacher> teachers,
     List<CourseProjectItem> courseProjects,
     ImportCounts counts,
-    List<String> warnings) {
+    List<String> warnings,
+    List<SpecialtyInfo> specialties) {
 
   public ImportResult {
     lessons = List.copyOf(lessons);
     teachers = List.copyOf(teachers);
     courseProjects = List.copyOf(courseProjects);
     warnings = List.copyOf(warnings);
+    specialties = List.copyOf(specialties);
   }
 }

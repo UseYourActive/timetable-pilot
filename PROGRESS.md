@@ -10,7 +10,7 @@
 - **HTML export** of the filtered sheets in the same layout (same server-side grid layout as the web view).
 - **Quality gates** (`scripts/test.ps1`): Spotless, Error Prone + NullAway, ArchUnit BCE rules, 202 backend tests (unit, ConstraintVerifier, jqwik, @QuarkusTest incl. an end-to-end run on the sample), JaCoCo at 98% lines / 95% branches (gate 90%), 2 Testcontainers black-box tests against the container image, frontend type check + 14 Vitest tests + build. `test.ps1 -Mutation`: PIT 80% on control code (gate 80%).
 
-**Solver result on the sample data**: after 60 s the best score is about -2hard. The same two hard violations remain after 5 minutes, so they look structural (see open questions): one R11 (Д. Динев's 3-hour lectures vs. his commitments) and one R7 (SIT 1к 1б has one lab and a shared stream lecture). R10 conflicts are gone after about 60 s. The UI explains both remaining violations.
+**Solver result on the sample data** (after the R2 and final-year changes): **0 hard / about -110 soft after 60 s**, so every rule R1–R13 holds. The soft score is gaps for teachers and subgroups.
 
 **How to run** (Windows PowerShell 5.1 or PowerShell 7, Docker running, JDK 25 found automatically under `~/.jdks` or via `JAVA_HOME_25`):
 ```
@@ -61,14 +61,14 @@
 - **One row (or union stream) = one weekly class.** The export has no weekly hours. A subgroup listed twice in the same lecture stream gets a second weekly lecture.
 - **Lecture streams**: rows of one perfokarta with `unionNumber = 0`, the same discipline, specialty, course and weeks form one lecture. Lab and seminar rows are one class each. Union key = perfokarta + `unionNumber` + activity.
 - **Groups**: "1а" = group 1, subgroup а. A label without a letter means subgroups а and б. Identity = specialty + course + **teaching language** + group + subgroup (English-taught cohorts are different students). One sheet per specialty/course/language/group.
-- **Class length**: R2/R3 at class level; a union over several courses uses the highest course. Classes start at period starts (7:15, 9:15, 11:15, 13:30, 15:15, 17:15); a 3-hour class runs into the next period's first hour; period 7 (19:15–20:00) only holds the tail of a 3-hour class.
+- **Class length**: 2 academic hours (R2, changed), 3 for maritime courses 3–4 (R3); a union over several courses uses the highest course. 2-hour classes start at period starts (7:15, 9:15, 11:15, 13:30, 15:15, 17:15); 3-hour classes also at 8:15 and 14:15.
 - **Maritime (R3/R4)**: specialty names match the configured list by exact name or name prefix ("Корабостроене и морска техника" ⇐ "Корабостроене"). Their week ranges are cut to weeks 1–10 at import (with a warning), and the `term-weeks` constraint guards it.
 - **R6 and R7** count per week, so odd/even and half-term classes are handled. **R7 applies only to subgroups with at least one non-lecture class in the data.** Many subgroups (Агрономство, Корабоводене, …) only get lectures from this department; their exercises belong to departments outside the export.
 - **R8 sport**: optional `sportClasses` array in the import document (specialty, course, group, language, weeks, teacherName); planned in a shared sports hall. Empty by default.
 - **R10**: classes conflict only when days, hours and weeks overlap. "Odd/even" comes from week sets (e.g. "1-15 нечетни"). The sample has no parity data, only ranges such as 1-7/8-15, labelled "седм. 1-7".
 - **R11**: weekly memberships (weekday + time) block the overlapping academic hours. Memberships tied to specific dates or without a weekday are one-offs: they are reported as warnings and do not block the weekly plan. Notes (`zabelejka`) are slice 2 (R14).
 - **R12**: named rooms are alternatives (any one of them); "Зала на X" = any computer lab of department X; with no room named, lectures need a lecture hall, seminars a seminar room and labs a computer lab. `multimediaPC = да` → projector + PC in the room; `multimediaLaptop = да` → projector. 15 students per subgroup (config). Room types, capacities, equipment and departments in `V2__room_catalog.sql` are guesses (e.g. 608 Е 200 seats, labs 30; 611 Е and 229 НУК belong to КНТ).
-- **Stream (поток)** is not in the export; sheets show "—".
+- **Stream (поток)** and the specialty code come from `specialties.csv` (generated from the official sheets; codes for Е/ЕЕ/ЕСЕО/ЕТЕТ guessed by name).
 - Gaps (R13) are counted in idle academic hours; lunch is not a gap.
 
 ## Open questions
@@ -92,16 +92,21 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 - **Rooms:** "114 М" is the real name ("114 МФ" in the data is the same room). About 220 room names are known now.
 - **Stream (поток):** a number per specialty, shared by specialties with common lectures (СИТ and КС = VI; English-taught = VIII).
 
+### Answered by you, round 2 (2026-12-13) — implemented
+
+- **R2 changed:** every class is 2 academic hours; only maritime specialties in courses 3–4 take 3 (R3).
+- **Course 4 = 10 weeks** in every programme (`timetable.import.final-year-course=4`, `final-year-last-week=10`); weeks after 10 are cut at import, with one summary warning.
+- **3-hour classes may start at 8:15 and 14:15** as well (new hard rule `class-start`, R1; each class only gets the start times allowed for its length).
+- **Every other week is configurable per discipline:** `biweekly-disciplines.csv` (specialty; course; discipline; type). A class of subgroup б runs in even weeks, any other in odd weeks, so pairs share a slot. The default list (15 rules) comes from matching the official sheets' "(нечетна/четна седмица)" cells to this export (`tools/umo/biweekly.py`).
+- **Group = 30, subgroup = 15** students (already the assumption).
+- **R7 is a new university rule:** it stays hard. With the corrected rules the sample now solves to **0 hard** in 60 s, R7 included.
+- New `specialties.csv`: sheet codes and streams per specialty (СИТ = VI, English-taught = VIII).
+
 ### Questions for you (plain version)
 
-1. **Can I change R2?** Proposal: every full-time class is 2 academic hours, except Корабоводене courses 3–4, which are 3 hours. That is what the official timetables show.
-2. **10 weeks for course 4:** the sheets write "(1-10 седм.)" mostly for Корабоводене. You said course 4 of СИТ also has 10 weeks. Should every course 4 (all programmes) be planned for weeks 1–10, or only some programmes (which ones)?
-3. **3-hour classes at 8:15 and 14:15:** on the sheets, 3-hour classes often run 8:15–11:00 or 14:15–17:00, not 7:15–10:00. Should the planner allow those start times for 3-hour classes?
-4. **Odd/even weeks and optional subjects:** the sheets have them, but the export file never says which class is every other week or optional. Does the person making the timetable decide that by hand, or can the export include it?
-5. **Room details:** I now have the room names, but not seats, type (hall, lab, seminar room) or projector/PC. Is there such a list? And roughly how many students are in a subgroup (I assume 15)?
-6. **Commitments with dates:** a few teacher commitments give specific dates (like 9–11 September) instead of a weekday. Should they block anything in the weekly timetable, or be ignored?
-7. **"No day with only lectures" (R7):** group 1б of СИТ course 1 has only one lab in the data, so this rule can't be met. Should R7 be a must or a preference?
-8. **For later:** Е. Мехмед's commitment blocks Monday–Wednesday 17:15–18:45, but its note asks for classes exactly then. Which one should win?
+1. **Commitments with dates (re-asked more simply):** most teacher commitments repeat every week, e.g. "Tuesday 13:00–15:00 department council"; the planner never puts that teacher in a class then. A few are one-off events with calendar dates instead, e.g. "9, 10, 11 September, 09:00–17:00". The weekly timetable repeats every week, so blocking 9 September would block that slot all semester. Proposal: ignore the one-off ones (show them as a warning, as now). OK?
+2. **Е. Мехмед (for later):** in `data/ai-sit.json` lines 262–286 (teacher "Едис Рейхан Мехмед", `additionalMemberships`), three entries of type "ДРУГА ЗАЕТОСТ (КОМИСИИ, ДЗ, ДИ, ХОНОРУВАНИ)" say Monday, Tuesday and Wednesday 17:15–18:45, with the note "Моля, часовете да се планират задължително от 17.15-19.00 часа от понеделник до сряда включително. Колегата е на основен трудов договор извън Технически университет." It reads like his *available* time (he works elsewhere during the day), not blocked time. Should "ДРУГА ЗАЕТОСТ … ХОНОРУВАНИ" entries with such a note mean "only then"?
+3. **Room details:** is there a list of seats, room type (hall, lab, seminar room) and projector/PC per room? Until then the catalog is guessed.
 
 ### Answered by the reference timetables (`docs/reference/`)
 

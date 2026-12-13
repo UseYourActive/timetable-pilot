@@ -30,6 +30,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   public Constraint[] defineConstraints(ConstraintFactory factory) {
     return new Constraint[] {
       teachingWindow(factory),
+      classStart(factory),
       termWeeks(factory),
       lunchBreak(factory),
       maxDailyHours(factory),
@@ -59,7 +60,16 @@ public class TimetableConstraintProvider implements ConstraintProvider {
         .asConstraint(Rule.TEACHING_WINDOW.id());
   }
 
-  /** R3: classes run only in the weeks of their term (maritime specialties: weeks 1–10). */
+  /** R1: 2-hour classes start at a period start; 3-hour ones also at 8:15 or 14:15. */
+  Constraint classStart(ConstraintFactory factory) {
+    return factory
+        .forEach(Lesson.class)
+        .filter(lesson -> !TimeGrid.startHours(lesson.getHours()).contains(lesson.getStartHour()))
+        .penalize(HardSoftScore.ONE_HARD)
+        .asConstraint(Rule.CLASS_START.id());
+  }
+
+  /** R3: classes run only in the weeks of their term (maritime and final year: weeks 1–10). */
   Constraint termWeeks(ConstraintFactory factory) {
     return factory
         .forEach(Lesson.class)

@@ -27,7 +27,9 @@ class ProblemBuilderTest {
     Timetable problem =
         ProblemBuilder.build(
             List.of(a, b), List.of(T1), ROOMS, ConstraintWeights.defaults().overrides());
-    assertThat(problem.getTimeslots()).hasSize(30);
+    assertThat(problem.getTimeslots()).hasSize(40);
+    assertThat(problem.getLessons().getFirst().getCandidateTimeslots()).hasSize(30);
+    assertThat(problem.getExerciseGroups()).isEmpty();
     assertThat(problem.getRooms()).isEqualTo(ROOMS);
     assertThat(problem.getLessons()).hasSize(2).noneMatch(l -> l.isAssigned());
     assertThat(problem.getTeachers()).containsExactly(T1, T2);

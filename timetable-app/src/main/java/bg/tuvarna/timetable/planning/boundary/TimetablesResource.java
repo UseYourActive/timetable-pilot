@@ -127,9 +127,13 @@ public class TimetablesResource implements TimetablesApi {
 
   private List<bg.tuvarna.timetable.export.entity.Sheet> sheets(UUID id, SheetFilter filter) {
     Timetable timetable = solution(id);
-    List<bg.tuvarna.timetable.datasets.entity.CourseProjectItem> projects =
-        timetables.dataset(id).map(ImportResult::courseProjects).orElse(List.of());
-    return SheetBuilder.filter(SheetBuilder.build(timetable, projects), filter);
+    var dataset = timetables.dataset(id);
+    return SheetBuilder.filter(
+        SheetBuilder.build(
+            timetable,
+            dataset.map(ImportResult::courseProjects).orElse(List.of()),
+            dataset.map(ImportResult::specialties).orElse(List.of())),
+        filter);
   }
 
   private Timetable solution(UUID id) {

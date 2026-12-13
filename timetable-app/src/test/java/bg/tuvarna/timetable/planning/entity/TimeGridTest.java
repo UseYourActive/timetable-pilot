@@ -47,7 +47,11 @@ class TimeGridTest {
             DayOfWeek.WEDNESDAY,
             DayOfWeek.THURSDAY,
             DayOfWeek.FRIDAY);
-    assertThat(TimeGrid.timeslots()).hasSize(30).contains(new Timeslot(DayOfWeek.FRIDAY, 11));
+    assertThat(TimeGrid.timeslots()).hasSize(40).contains(new Timeslot(DayOfWeek.FRIDAY, 11));
+    assertThat(TimeGrid.timeslots(2)).hasSize(30).doesNotContain(new Timeslot(DayOfWeek.MONDAY, 2));
+    assertThat(TimeGrid.startHours(2)).containsExactly(1, 3, 5, 7, 9, 11);
+    // 3-hour classes also at 8:15 and 14:15, never into lunch
+    assertThat(TimeGrid.startHours(3)).containsExactly(1, 2, 3, 7, 8, 9, 11);
   }
 
   @Test

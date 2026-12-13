@@ -68,8 +68,10 @@ class TimetablesResourceTest {
             .extract()
             .path("id");
     for (int i = 0; i < 120; i++) {
-      String status = given().get("/api/timetables/" + timetableId).then().extract().path("status");
+      var response = given().get("/api/timetables/" + timetableId).then().extract();
+      Object status = response.path("status");
       if (!"SOLVING".equals(status)) {
+        assertThat(status).as(response.asString()).isEqualTo("SOLVED");
         return;
       }
       Thread.sleep(1000);

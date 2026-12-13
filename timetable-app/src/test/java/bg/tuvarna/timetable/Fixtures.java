@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable;
 
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.datasets.control.ReferenceTables;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
@@ -13,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -75,6 +77,7 @@ public final class Fixtures {
     }
   }
 
+  /** The settings of application.properties, with the bundled reference tables. */
   public static ImportSettings settings() {
     return new ImportSettings(
         15,
@@ -83,7 +86,12 @@ public final class Fixtures {
             "Управление на транспорта и опазване чистотата на водните пътища",
             "Корабостроене",
             "Корабни машини и механизми"),
-        10);
+        10,
+        4,
+        10,
+        ReferenceTables.specialties(ReferenceTables.read(Optional.empty(), "specialties.csv")),
+        ReferenceTables.biweekly(
+            ReferenceTables.read(Optional.empty(), "biweekly-disciplines.csv")));
   }
 
   private static Path locate(String relative) {

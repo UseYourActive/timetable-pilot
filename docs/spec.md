@@ -27,7 +27,7 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 | ID | Rule | Kind |
 | --- | --- | --- |
 | R1 | Full-time study is planned as one repeating week, Monday–Friday, inside the grid | Hard |
-| R2 | Class length: courses 1–3 take 2 academic hours; course 4 takes 3 | Hard |
+| R2 | Class length: every course takes 2 academic hours (changed 2026-12-13 after the official timetables; was "course 4 takes 3"). 2-hour classes start at a period start; 3-hour classes may also start at 8:15 or 14:15. The final year (course 4) has a 10-week term | Hard |
 | R3 | Maritime specialties: courses 3–4 take 3 academic hours, courses 1–2 take 2; all their classes finish by week 10 (weeks 11–15 are ship practice) | Hard |
 | R4 | Maritime specialties are a configurable list: Корабоводене; Управление на транспорта и опазване чистотата на водните пътища; Корабостроене; Корабни машини и механизми. Match names through config, never hard-coded | Config |
 | R5 | No class between 12:45 and 13:30 | Hard |

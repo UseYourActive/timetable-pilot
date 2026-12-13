@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.export.control;
 
 import bg.tuvarna.timetable.datasets.control.GroupLabels;
 import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
+import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.export.entity.SheetEntry;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
@@ -17,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -35,8 +37,14 @@ public final class SheetBuilder {
 
   private SheetBuilder() {}
 
-  /** Every sheet of the timetable, sorted by specialty, course, language and group. */
+  /** Every sheet, with codes and streams guessed from the specialty names. */
   public static List<Sheet> build(Timetable timetable, List<CourseProjectItem> projects) {
+    return build(timetable, projects, List.of());
+  }
+
+  /** Every sheet of the timetable, sorted by specialty, course, language and group. */
+  public static List<Sheet> build(
+      Timetable timetable, List<CourseProjectItem> projects, List<SpecialtyInfo> specialties) {
     Map<String, List<StudentGroup>> cohorts = new TreeMap<>();
     for (StudentGroup group : timetable.getStudentGroups()) {
       cohorts.computeIfAbsent(group.cohortKey(), key -> new ArrayList<>()).add(group);
@@ -51,7 +59,8 @@ public final class SheetBuilder {
       }
     }
     List<Sheet> sheets = new ArrayList<>();
-    cohorts.forEach((key, groups) -> sheets.add(sheet(key, groups, timetable, projects)));
+    cohorts.forEach(
+        (key, groups) -> sheets.add(sheet(key, groups, timetable, projects, specialties)));
     return sheets;
   }
 
@@ -125,8 +134,11 @@ public final class SheetBuilder {
       String key,
       List<StudentGroup> groups,
       Timetable timetable,
-      List<CourseProjectItem> projects) {
+      List<CourseProjectItem> projects,
+      List<SpecialtyInfo> specialties) {
     StudentGroup first = groups.getFirst();
+    Optional<SpecialtyInfo> info =
+        specialties.stream().filter(s -> s.name().equals(first.specialty())).findFirst();
     List<String> subgroups =
         groups.stream().map(StudentGroup::subgroup).distinct().sorted().toList();
     List<SheetEntry> entries = new ArrayList<>();
@@ -170,9 +182,9 @@ public final class SheetBuilder {
         semester,
         first.course(),
         Names.roman(first.course()),
-        "",
+        info.map(s -> s.streamFor(first.language())).orElse(""),
         first.specialty(),
-        Names.abbreviation(first.specialty()),
+        info.map(SpecialtyInfo::code).orElse(Names.abbreviation(first.specialty())),
         first.group(),
         first.language(),
         subgroups,

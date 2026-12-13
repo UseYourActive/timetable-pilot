@@ -51,6 +51,37 @@ class PlanningRulesTest {
   }
 
   @Nested
+  class R1_ClassStart {
+    @Test
+    void two_hour_class_at_a_period_start_is_fine() {
+      Lesson a = lesson().hours(2).at(MONDAY, 3).build();
+      verifier.verifyThat(TimetableConstraintProvider::classStart).given(a).penalizesBy(0);
+    }
+
+    @Test
+    void two_hour_class_at_8_15_penalizes() {
+      Lesson a = lesson().hours(2).at(MONDAY, 2).build();
+      verifier.verifyThat(TimetableConstraintProvider::classStart).given(a).penalizesBy(1);
+    }
+
+    @Test
+    void three_hour_class_at_8_15_or_14_15_is_fine() {
+      Lesson morning = lesson().hours(3).at(MONDAY, 2).build();
+      Lesson afternoon = lesson().hours(3).at(TUESDAY, 8).build();
+      verifier
+          .verifyThat(TimetableConstraintProvider::classStart)
+          .given(morning, afternoon)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void three_hour_class_at_11_15_penalizes() {
+      Lesson a = lesson().hours(3).at(MONDAY, 5).build();
+      verifier.verifyThat(TimetableConstraintProvider::classStart).given(a).penalizesBy(1);
+    }
+  }
+
+  @Nested
   class R3_MaritimeTerm {
     @Test
     void maritime_class_within_week_10_is_fine() {

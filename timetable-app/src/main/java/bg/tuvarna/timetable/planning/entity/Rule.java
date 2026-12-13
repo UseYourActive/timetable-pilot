@@ -9,10 +9,11 @@ import java.util.Optional;
  */
 public enum Rule {
   TEACHING_WINDOW("teaching-window", "R1", "Занятие извън учебния ден (7:15–20:00)", Level.HARD),
+  CLASS_START("class-start", "R1", "Занятието не започва в допустим час", Level.HARD),
   TERM_WEEKS(
       "term-weeks",
       "R3",
-      "Занятие след края на семестъра (морски специалности: до 10. седм.)",
+      "Занятие след края на семестъра (морски специалности и последен курс: до 10. седм.)",
       Level.HARD),
   LUNCH_BREAK("lunch-break", "R5", "Занятие в обедната почивка 12:45–13:30", Level.HARD),
   MAX_DAILY_HOURS("max-daily-hours", "R6", "Над 6 учебни часа на ден за група", Level.HARD),

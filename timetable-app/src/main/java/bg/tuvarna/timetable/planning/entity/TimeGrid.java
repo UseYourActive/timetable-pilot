@@ -45,8 +45,14 @@ public final class TimeGrid {
           hour(12, 18, 15, 19, 0, 6),
           hour(13, 19, 15, 20, 0, 7));
 
-  /** Hours at which a class may start: the first hour of every period that holds two hours. */
+  /** Hours at which a 2-hour class may start: the first hour of every two-hour period. */
   public static final List<Integer> CLASS_START_HOURS = List.of(1, 3, 5, 7, 9, 11);
+
+  /**
+   * Hours at which a 3-hour class may start: period starts that do not run into lunch, plus 8:15
+   * and 14:15, which the official timetables use for 3-hour classes (8:15–11:00, 14:15–17:00).
+   */
+  public static final List<Integer> LONG_CLASS_START_HOURS = List.of(1, 2, 3, 7, 8, 9, 11);
 
   private static final Map<DayOfWeek, String> DAY_LABELS =
       Map.of(
@@ -72,10 +78,27 @@ public final class TimeGrid {
     return HOURS.get(index - 1);
   }
 
-  /** Every timeslot a class may start in: teaching days times class start hours. */
+  /** The start hours allowed for a class of the given length (R1). */
+  public static List<Integer> startHours(int length) {
+    return length >= 3 ? LONG_CLASS_START_HOURS : CLASS_START_HOURS;
+  }
+
+  /** Timeslots a class of the given length may start in. */
+  public static List<Timeslot> timeslots(int length) {
+    return DAYS.stream()
+        .flatMap(day -> startHours(length).stream().map(start -> new Timeslot(day, start)))
+        .toList();
+  }
+
+  /** Every timeslot any class may start in. */
   public static List<Timeslot> timeslots() {
     return DAYS.stream()
-        .flatMap(day -> CLASS_START_HOURS.stream().map(start -> new Timeslot(day, start)))
+        .flatMap(day ->
+            java.util.stream.Stream.concat(
+                    CLASS_START_HOURS.stream(), LONG_CLASS_START_HOURS.stream())
+                .distinct()
+                .sorted()
+                .map(start -> new Timeslot(day, start)))
         .toList();
   }
 

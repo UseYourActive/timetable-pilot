@@ -13,6 +13,7 @@ import static java.time.DayOfWeek.WEDNESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
+import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.export.entity.SheetCell;
 import bg.tuvarna.timetable.export.entity.SheetDay;
@@ -221,6 +222,27 @@ class SheetsTest {
         .hasSize(2);
     assertThat(SheetBuilder.filter(all, new SheetFilter(null, null, null, null, "няма такова")))
         .isEmpty();
+  }
+
+  @Test
+  void specialty_code_and_stream_come_from_the_table() {
+    Timetable timetable =
+        new Timetable(
+            TimeGrid.timeslots(),
+            List.of(HALL, LAB),
+            List.of(),
+            List.of(T1, T2),
+            new ArrayList<>(List.of(lecture)),
+            ConstraintWeights.defaults().overrides());
+    Sheet sheet =
+        SheetBuilder.build(
+                timetable,
+                List.of(),
+                List.of(new SpecialtyInfo(A.specialty(), "СИТ*", "VI", "VIII")))
+            .getFirst();
+    assertThat(sheet.specialtyShort()).isEqualTo("СИТ*");
+    assertThat(sheet.stream()).isEqualTo("VI");
+    assertThat(sheets(lecture).getFirst().stream()).isEmpty();
   }
 
   @Test

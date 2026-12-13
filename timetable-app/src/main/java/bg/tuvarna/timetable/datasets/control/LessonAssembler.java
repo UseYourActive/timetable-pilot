@@ -63,12 +63,12 @@ public final class LessonAssembler {
     this.roomNames = new RoomNames(rooms);
   }
 
-  /** Class length in academic hours (R2, R3). */
+  /**
+   * Class length in academic hours: 2 for every course (R2), 3 for courses 3 and 4 of maritime
+   * specialties (R3). The official timetables of 2026/2027 confirm both.
+   */
   public static int classLength(int course, boolean maritime) {
-    if (course >= 4 || (maritime && course >= 3)) {
-      return 3;
-    }
-    return 2;
+    return maritime && course >= 3 ? 3 : 2;
   }
 
   public ImportResult assemble(PerfokartaExport export) {
@@ -96,6 +96,7 @@ public final class LessonAssembler {
     private int fullTimeRows;
     private int partTimeRows;
     private int memberships;
+    private int finalYearClipped;
     private String academicYear = "";
     private String semester = "";
 
@@ -225,9 +226,13 @@ public final class LessonAssembler {
         return;
       }
       boolean maritime = settings.isMaritime(specialty);
+      int lastWeek = settings.lastWeek(course, maritime);
       WeekSet weeks =
           termWeeks(
-              WeekRanges.parse(input.getWeeks()).orElse(WeekSet.fullTerm()), maritime, "спорт");
+              WeekRanges.parse(input.getWeeks()).orElse(WeekSet.fullTerm()),
+              lastWeek,
+              maritime,
+              "спорт");
       String teacherName = input.getTeacherName() == null ? "Спорт" : input.getTeacherName();
       Teacher teacher = new Teacher("sport/" + index, teacherName, "", List.of());
       lessons.add(
@@ -239,7 +244,7 @@ public final class LessonAssembler {
               groups,
               classLength(course, maritime),
               weeks,
-              maritime ? settings.maritimeLastWeek() : WeekSet.TERM_WEEKS,
+              lastWeek,
               groups.size() * settings.subgroupSize(),
               RoomType.SPORTS_HALL,
               Set.of(),
@@ -262,26 +267,55 @@ public final class LessonAssembler {
           text(row.getWeeks()));
     }
 
-    /** Maritime classes end by the maritime last week (R3); clip and warn. */
-    private WeekSet termWeeks(WeekSet weeks, boolean maritime, String what) {
-      if (!maritime || weeks.lastWeek() <= settings.maritimeLastWeek()) {
+    /**
+     * Classes end by their term's last week: maritime specialties (R3) and the final year run
+     * shorter terms. Clips the weeks; maritime clips are reported one by one, final-year clips are
+     * counted.
+     */
+    private WeekSet termWeeks(WeekSet weeks, int lastWeek, boolean maritime, String what) {
+      if (weeks.lastWeek() <= lastWeek) {
         return weeks;
       }
-      WeekSet clipped = weeks.intersect(WeekSet.range(1, settings.maritimeLastWeek()));
+      WeekSet clipped = weeks.intersect(WeekSet.range(1, lastWeek));
       if (clipped.isEmpty()) {
-        clipped = WeekSet.range(1, settings.maritimeLastWeek());
+        clipped = WeekSet.range(1, lastWeek);
       }
-      warnings.add(
-          "Морска специалност – седмици "
-              + weeks.ranges()
-              + " са съкратени до "
-              + clipped.ranges()
-              + ": "
-              + what);
+      if (maritime) {
+        warnings.add(
+            "Морска специалност – седмици "
+                + weeks.ranges()
+                + " са съкратени до "
+                + clipped.ranges()
+                + ": "
+                + what);
+      } else {
+        finalYearClipped++;
+      }
       return clipped;
     }
 
+    /** Every-other-week disciplines: subgroup б in even weeks, everything else in odd weeks. */
+    private WeekSet parity(WeekSet weeks, Set<StudentGroup> groups, String what) {
+      boolean onlyB = !groups.isEmpty() && groups.stream().allMatch(g -> "б".equals(g.subgroup()));
+      WeekSet half = onlyB ? weeks.evenWeeks() : weeks.oddWeeks();
+      if (half.isEmpty()) {
+        warnings.add(
+            "Дисциплина през седмица без подходящи седмици (" + weeks.ranges() + "): " + what);
+        return weeks;
+      }
+      return half;
+    }
+
     ImportResult result() {
+      if (finalYearClipped > 0) {
+        warnings.add(
+            "Последен курс ("
+                + settings.finalYearCourse()
+                + ") – седмиците на "
+                + finalYearClipped
+                + " занятия са съкратени до 1-"
+                + settings.finalYearLastWeek());
+      }
       ImportCounts counts =
           new ImportCounts(
               teachers.size(),
@@ -292,7 +326,8 @@ public final class LessonAssembler {
               lessons.size(),
               projects.size(),
               memberships);
-      return new ImportResult(lessons, teachers, projects, counts, List.copyOf(warnings));
+      return new ImportResult(
+          lessons, teachers, projects, counts, List.copyOf(warnings), settings.specialties());
     }
 
     // ---------------------------------------------------------------- one weekly class
@@ -326,11 +361,13 @@ public final class LessonAssembler {
         Set<String> roomTexts = new LinkedHashSet<>();
         boolean projector = false;
         boolean pc = false;
+        boolean biweekly = false;
         for (PkRow row : rows) {
           String specialty = name(row.getSpecialnost());
           int rowCourse = course(row);
           course = Math.max(course, rowCourse);
           maritime |= settings.isMaritime(specialty);
+          biweekly |= settings.isBiweekly(specialty, rowCourse, subject, type);
           Optional<GroupLabels.GroupLabel> label = GroupLabels.parse(row.getGroup());
           if (label.isEmpty()) {
             warnings.add("Неразпозната група '" + row.getGroup() + "': " + what);
@@ -357,7 +394,11 @@ public final class LessonAssembler {
           projector |= yes(row.getMultimediaPC()) || yes(row.getMultimediaLaptop());
           pc |= yes(row.getMultimediaPC());
         }
-        weeks = termWeeks(weeks, maritime, what);
+        int lastWeek = settings.lastWeek(course, maritime);
+        weeks = termWeeks(weeks, lastWeek, maritime, what);
+        if (biweekly) {
+          weeks = parity(weeks, groups, what);
+        }
         RoomType required = roomIds.isEmpty() ? RoomType.defaultFor(type) : null;
         return new LessonSpec(
             id,
@@ -367,7 +408,7 @@ public final class LessonAssembler {
             List.copyOf(groups),
             classLength(course, maritime),
             weeks,
-            maritime ? settings.maritimeLastWeek() : WeekSet.TERM_WEEKS,
+            lastWeek,
             Math.max(1, groups.size()) * settings.subgroupSize(),
             required,
             roomIds,

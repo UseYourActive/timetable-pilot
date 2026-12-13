@@ -14,11 +14,14 @@ import bg.tuvarna.timetable.api.model.PkTeacher;
 import bg.tuvarna.timetable.api.model.PkTextName;
 import bg.tuvarna.timetable.api.model.PkYear;
 import bg.tuvarna.timetable.api.model.SportClassInput;
+import bg.tuvarna.timetable.datasets.entity.BiweeklyRule;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.WeekParity;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -77,14 +80,35 @@ class LessonAssemblerTest {
     void every_class_has_a_class_length_of_2_or_3_hours() {
       assertThat(result.lessons()).allMatch(s -> s.hours() == 2 || s.hours() == 3);
       assertThat(result.lessons())
-          .filteredOn(s -> s.groups().stream().allMatch(g -> g.course() == 4))
-          .allMatch(s -> s.hours() == 3);
+          .filteredOn(s -> s.groups().stream().noneMatch(g -> g.specialty().startsWith("Корабо")))
+          .allMatch(s -> s.hours() == 2);
     }
 
     @Test
     void course_projects_and_part_time_are_not_planned() {
       assertThat(result.courseProjects()).hasSize(232);
       assertThat(result.lessons()).noneMatch(s -> s.subject().isBlank());
+    }
+
+    @Test
+    void final_year_classes_end_by_week_10() {
+      assertThat(result.lessons())
+          .filteredOn(s -> s.groups().stream().allMatch(g -> g.course() == 4))
+          .isNotEmpty()
+          .allMatch(s -> s.weeks().lastWeek() <= 10 && s.lastTermWeek() == 10);
+      assertThat(result.warnings()).anyMatch(w -> w.startsWith("Последен курс (4)"));
+    }
+
+    @Test
+    void every_other_week_disciplines_from_the_official_sheets() {
+      List<LessonSpec> pik =
+          result.lessons().stream()
+              .filter(s -> s.subject().equals("Програмиране и използване на компютри"))
+              .filter(s -> s.type() == LessonType.LECTURE)
+              .filter(s -> s.groups().getFirst().specialty().equals("Електроника"))
+              .toList();
+      assertThat(pik).isNotEmpty().allMatch(s -> s.weeks().parity() == WeekParity.ODD);
+      assertThat(result.specialties()).anyMatch(s -> s.code().equals("СИТ"));
     }
 
     @Test
@@ -113,10 +137,10 @@ class LessonAssemblerTest {
   @Nested
   class Rules {
     @Test
-    void r2_class_length_by_course() {
+    void r2_every_course_takes_2_hours() {
       assertThat(LessonAssembler.classLength(1, false)).isEqualTo(2);
       assertThat(LessonAssembler.classLength(3, false)).isEqualTo(2);
-      assertThat(LessonAssembler.classLength(4, false)).isEqualTo(3);
+      assertThat(LessonAssembler.classLength(4, false)).isEqualTo(2);
     }
 
     @Test
@@ -204,15 +228,50 @@ class LessonAssemblerTest {
     }
 
     @Test
-    void course_4_and_maritime_course_3_take_3_hours() {
+    void maritime_courses_3_and_4_take_3_hours_and_end_by_week_10() {
       ImportResult result =
           assemble(
               row("LECII", "СИТ", 4, "1а", ""),
               row("LECII", "Корабоводене", 3, "1а", "").weeks("1-15"),
               row("LECII", "Корабоводене", 2, "1а", "").weeks("11-15"));
-      assertThat(result.lessons()).extracting(LessonSpec::hours).containsExactly(3, 3, 2);
+      assertThat(result.lessons()).extracting(LessonSpec::hours).containsExactly(2, 3, 2);
+      assertThat(result.lessons().get(0).weeks()).isEqualTo(WeekSet.range(1, 10)); // final year
       assertThat(result.lessons().get(1).weeks()).isEqualTo(WeekSet.range(1, 10));
       assertThat(result.lessons().get(2).weeks()).isEqualTo(WeekSet.range(1, 10));
+    }
+
+    @Test
+    void every_other_week_rule_puts_subgroup_b_in_even_weeks() {
+      LessonAssembler biweekly =
+          new LessonAssembler(
+              new ImportSettings(
+                  15,
+                  List.of(),
+                  10,
+                  4,
+                  10,
+                  List.of(),
+                  List.of(
+                      new BiweeklyRule("СИТ", 1, "Дисциплина СИТ1", LessonType.LAB),
+                      new BiweeklyRule("СИТ", 2, "Дисциплина СИТ2", LessonType.LECTURE))),
+              Fixtures.rooms());
+      ImportResult result =
+          biweekly.assemble(
+              new PerfokartaExport()
+                  .teachers(
+                      List.of(
+                          teacher(
+                              perfokarta(
+                                  "BULGARIAN",
+                                  row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", ""),
+                                  row("LAB_UPRAJNENIQ", "СИТ", 1, "1б", ""),
+                                  row("SEM_UPRAJNENIQ", "СИТ", 1, "1б", ""),
+                                  row("LECII", "СИТ", 2, "1а", "").weeks("2-2"))))));
+      assertThat(result.lessons())
+          .extracting(s -> s.weeks().parity())
+          .containsExactly(WeekParity.ODD, WeekParity.EVEN, WeekParity.EVERY, WeekParity.EVERY);
+      assertThat(result.lessons().get(3).weeks()).isEqualTo(WeekSet.range(2, 2));
+      assertThat(result.warnings()).anyMatch(w -> w.startsWith("Дисциплина през седмица"));
     }
 
     @Test
