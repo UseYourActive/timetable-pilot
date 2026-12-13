@@ -119,7 +119,7 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 
 ### Answered by you, round 6 (2026-12-13) — implemented
 
-- **Rooms are free:** in the university-wide data, classes are no longer pinned to the room printed on the sheet; the planner picks any free room of the right kind and size (`tools/umo/build_export.py --pin-rooms` keeps them). 3-minute solve of the whole university: -283hard/-1397soft (was -361hard/-4819soft with pinned rooms).
+- **Rooms are free:** in the university-wide data, classes are no longer pinned to the room printed on the sheet; the planner picks any free room of the right kind and size (`tools/umo/build_export.py --pin-rooms` keeps them). With free rooms the first placement became much slower (every timeslot × room pair per class: on 2,440 classes it did not finish in 10 minutes). `solverConfig.xml` now places the timeslot first and then the room, so all classes are placed within the first minutes. Honest numbers for the whole university with everything placed: about -1,350 hard after 3 minutes, still improving; give the solver 10+ minutes (`run.ps1 -TimeLimitSeconds 600` or the time field in the UI). The sample (`ai-sit.json`) still solves to 0 hard in 60 s.
 - **Empty page fixed:** the timetable view rendered every sheet at once (182 sheets, ~18,600 cells, each a styled component with a tooltip), which froze the browser. It now uses plain table cells with one stylesheet (all 182 render in about 1 s in tests), shows 10 sheets at a time with "Покажи още", and refreshes on its own while waiting for data or a running solver.
 
 ### Questions for you (plain version)

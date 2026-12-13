@@ -39,14 +39,18 @@ final class SampleSolveRun {
             ConstraintWeights.defaults().overrides());
     SolverFactory<Timetable> factory =
         SolverFactory.create(
-            new SolverConfig()
+            SolverConfig.createFromXmlResource("solverConfig.xml")
                 .withSolutionClass(Timetable.class)
                 .withEntityClasses(Lesson.class)
                 .withConstraintProviderClass(TimetableConstraintProvider.class)
                 .withTerminationSpentLimit(
                     Duration.ofSeconds(Long.parseLong(args.length > 0 ? args[0] : "60"))));
     Timetable solved = factory.buildSolver().solve(problem);
-    System.out.println("SCORE " + solved.getScore());
+    System.out.println(
+        "SCORE "
+            + solved.getScore()
+            + ", unplaced "
+            + solved.getLessons().stream().filter(l -> !l.isAssigned()).count());
     ViolationExplainer.explain(
             SolutionManager.<Timetable, HardSoftScore>create(factory).analyze(solved))
         .forEach(v ->

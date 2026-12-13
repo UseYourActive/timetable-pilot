@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Solver phases. The construction heuristic places each class's timeslot first and then its room,
+  instead of trying every timeslot x room pair: with free room choice on the whole university
+  (2,400 classes, 200 rooms) that is ~140 tries per class instead of ~4,000.
+  Solution, entity and constraint classes and the time limit come from Quarkus and the run.
+-->
+<solver xmlns="https://timefold.ai/xsd/solver">
+  <constructionHeuristic>
+    <queuedEntityPlacer>
+      <entitySelector id="placerEntitySelector">
+        <cacheType>PHASE</cacheType>
+      </entitySelector>
+      <changeMoveSelector>
+        <entitySelector mimicSelectorRef="placerEntitySelector"/>
+        <valueSelector variableName="timeslot"/>
+      </changeMoveSelector>
+      <changeMoveSelector>
+        <entitySelector mimicSelectorRef="placerEntitySelector"/>
+        <valueSelector variableName="room"/>
+      </changeMoveSelector>
+    </queuedEntityPlacer>
+  </constructionHeuristic>
+  <localSearch/>
+</solver>
