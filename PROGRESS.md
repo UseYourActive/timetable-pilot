@@ -71,16 +71,22 @@
 
 ## Open questions
 
-### Questions for you
+### Answered by you (2026-12-13)
 
-1. **Class length for course 4 (R2):** the official course IV sheet (`docs/reference/example-full-time-sit-course-4.png`) has only 2-hour classes, but R2 says course 4 takes 3 academic hours. The code follows R2 for now, and that's part of why Д. Динев's lectures don't fit. Which is right for 2026/2027?
-2. **What is "ССП"?** A whole-group class with no teacher or room ("ССП 1 ч." in course I, "ССП - 3ч." in course II). Is it sport? If so, the official sheets have classes after it, which breaks R8 (sport is always the last class). And where will sport data come from (blueprint §16)?
-3. **Odd/even weeks and electives:** the official sheets mark odd/even weeks ("нечетна седмица"), optional subjects ("фак. дисциплина") and elective lectures for part of a group, but the export has no field for any of them. Is there one in the source system?
-4. **Classes off the period grid:** course I has a 3-hour seminar 15:15–18:00, and part-time labs start at 8:45 or end at 19:30. Should full-time classes be allowed to start at any academic hour, or only at period starts (current rule)?
-5. **Room list:** is there a real list with capacities, equipment (projector, PC) and departments? Which rooms are "Зала на КНТ"? Is "114 М" on the sheets the same room as "114 МФ" in the data? Real group sizes would also help (the code assumes 15 per subgroup).
-6. **Dated commitments:** memberships tied to dates (e.g. 2026-09-09…11) or without a weekday don't block the weekly plan at the moment. Should they?
-7. **The two hard violations left on the sample:** Д. Динев is blocked Mon/Tue 13:00–15:00 and all Friday 9:00–17:00 but teaches many 3-hour course-4 classes (see question 1). SIT course 1 subgroup 1б's single lab must share a day with the WEB дизайн stream lecture (R7). Confirm the data or relax a rule (rule levels are configurable).
-8. **Notes vs. commitments (slice 2):** Е. Мехмед's note asks for classes 17:15–19:00 Mon–Wed, but the same membership blocks exactly those hours. Which wins?
+- **ССП = sport (спорт / спортна подготовка).** Basketball, fitness, table tennis, football and so on; the teachers rotate, so the timetable names none. → Sport classes need no teacher (and no teacher conflicts).
+- **Course 4 (last year):** 2-hour classes are normal, and the last year has **10 teaching weeks** instead of 15. → Not yet changed in the code; see questions 1 and 2 below.
+
+### Questions for you (plain version)
+
+1. **Course 4: 2 or 3 hours, and which weeks?** The spec says a course 4 class lasts 3 academic hours (2 h 15 min); your sheets show 2 (1 h 30 min). Should the planner use 2 hours for course 4? In the data, course 4 rows say weeks "1-15" (76 rows), not 1-10. Should I treat every course 4 class as weeks 1–10, whatever the row says? And is that only СИТ, or every bachelor programme?
+2. **Is sport always the last class of the day?** Rule R8 says yes, but on your course I sheet sport (ССП) is Monday 9:15–11:00 and a Mathematics lecture follows at 11:15. Should the planner force sport to the end of the day, prefer it there, or not care?
+3. **Where do sport classes come from?** The export has no sport rows. Which groups have sport (every course I and II group?), how many hours a week (one 2-hour class?), and do all groups of a course have sport at the same time? If you can't tell yet, I can add a simple list in the import (specialty, course, group).
+4. **Every other week ("нечетна седмица") and optional subjects:** your sheets show some classes only on odd or even weeks, and optional subjects ("фак. дисциплина", like УСП). The export file never says "odd week" or "optional". Is that information anywhere in the source system, or does the scheduler decide it by hand?
+5. **Start times:** the planner only starts classes at 7:15, 9:15, 11:15, 13:30, 15:15 or 17:15 (the start of each pair). Your course I sheet has a seminar from 15:15 to 18:00, which is fine. Are there full-time classes that start at other times, like 8:15 or 10:15? (The part-time 8:45 starts are for slice 2.)
+6. **Rooms:** the export only has room names, so I guessed each room's seats, type (lecture hall, lab, seminar room) and whether it has a projector or PC. Is there a list of rooms with that information? Which rooms are "Зала на КНТ" (the department's own labs)? Are "114 М" (on your sheet) and "114 МФ" (in the data) the same room? And about how many students are in one subgroup (I assumed 15)?
+7. **Commitments with dates:** teachers' commitments (councils, committees) normally say a weekday, like "every Tuesday 13:00–15:00", and those block the teacher every week. A few have specific dates instead (e.g. 9–11 September) or no weekday. Should those block anything in the weekly timetable, or be ignored?
+8. **Two problems the planner can't solve with this data:** (a) Д. Динев is busy Monday and Tuesday 13:00–15:00 and all Friday 9:00–17:00, and has too many classes for the time left (this may fix itself with question 1). (b) Group 1б of СИТ course 1 has only one lab in the data, and rule R7 needs it on the same day as the shared WEB дизайн lecture. Is the data right, or should R7 ("no day with only lectures") be a preference instead of a must?
+9. **A note that contradicts a commitment (for slice 2):** Е. Мехмед has a commitment that blocks Monday–Wednesday 17:15–18:45, but its note says "please plan my classes 17:15–19:00 Monday to Wednesday". Should the note win (it's a wish for classes then) or the blocked time?
 
 ### Answered by the reference timetables (`docs/reference/`)
 
