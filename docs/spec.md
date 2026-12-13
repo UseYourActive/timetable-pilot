@@ -62,4 +62,7 @@ Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them
 1. Import → generate (full-time, rules R1–R13) → view with search and filters → HTML export. Local only.
 2. AI prompt settings + teacher notes to constraints (LangChain4j), part-time date planning.
 3. Keycloak login and roles (administrator, scheduler), saved timetable versions (draft, published).
-4. Deployment through the blueprint pipeline (Test → Int → E2E → Prod).
+~~4. Deployment through the blueprint pipeline (Test → Int → E2E → Prod).~~ Dropped (2026-12-13).
+
+## Runtime
+The application runs locally only: `scripts/run.ps1` with Postgres through Quarkus Dev Services (or a local Postgres). No AWS, cloud, Kubernetes or deployment pipeline. The blueprint's environment, OpenTofu, Helm, Kargo and cloud observability sections do not apply to this pilot.

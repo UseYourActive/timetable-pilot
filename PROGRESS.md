@@ -21,7 +21,7 @@
 ./scripts/down.ps1             # stops backend, frontend and this service's Postgres container
 ```
 
-**Left for slice 2**: R9 part-time planning between UI dates; R14 teacher notes → constraints through LangChain4j with an editable prompt (Settings page); LLM evals. Later slices: Keycloak, saved versions, the `-e2e`/`-perf` modules, deployment (`deploy-local.ps1`, Helm, Kargo), OpenTelemetry, security scans, `openapi-diff`, `docs.ps1`.
+**Left for slice 2**: R9 part-time planning between UI dates; R14 teacher notes → constraints through LangChain4j with an editable prompt (Settings page); LLM evals. Later slices: Keycloak, saved versions, the `-e2e`/`-perf` modules, security scans, `openapi-diff`, `docs.ps1`. No deployment: the app runs locally only.
 
 ## Plan (slice 1)
 
