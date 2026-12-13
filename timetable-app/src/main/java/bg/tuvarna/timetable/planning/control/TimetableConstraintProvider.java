@@ -121,7 +121,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
         .asConstraint(Rule.LECTURES_ONLY_DAY.id());
   }
 
-  /** R8: sport is a subgroup's last class of the day. */
+  /** R8: sport is a subgroup's last class of the day: a strong preference (soft, weighted). */
   Constraint sportLast(ConstraintFactory factory) {
     return factory
         .forEachIncludingUnassigned(Lesson.class)
@@ -132,7 +132,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
             Joiners.lessThan(Lesson::getStartHour),
             Joiners.filtering((sport, later) ->
                 sport.sharesGroupWith(later) && sport.getWeeks().overlaps(later.getWeeks())))
-        .penalize(HardSoftScore.ONE_HARD)
+        .penalize(HardSoftScore.ONE_SOFT)
         .asConstraint(Rule.SPORT_LAST.id());
   }
 

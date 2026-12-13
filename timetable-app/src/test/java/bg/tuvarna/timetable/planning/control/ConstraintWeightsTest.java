@@ -12,13 +12,14 @@ import org.junit.jupiter.api.Test;
 class ConstraintWeightsTest {
 
   @Test
-  void defaults_are_hard_except_r7_and_r13() {
+  void defaults_are_hard_except_r7_r8_and_r13() {
     ConstraintWeights weights = ConstraintWeights.defaults();
     assertThat(weights.weightOf(Rule.ROOM_CONFLICT)).isEqualTo(HardSoftScore.ONE_HARD);
     assertThat(weights.weightOf(Rule.STUDENT_GAPS)).isEqualTo(HardSoftScore.ONE_SOFT);
     // R7 is a strong preference, not a must
     assertThat(weights.weightOf(Rule.LECTURES_ONLY_DAY)).isEqualTo(HardSoftScore.ONE_SOFT);
-    assertThat(weights.weightOf(Rule.SPORT_LAST)).isEqualTo(HardSoftScore.ONE_HARD);
+    assertThat(weights.weightOf(Rule.SPORT_LAST)).isEqualTo(HardSoftScore.ONE_SOFT);
+    assertThat(weights.weightOf(Rule.STUDENT_GROUP_CONFLICT)).isEqualTo(HardSoftScore.ONE_HARD);
     assertThat(weights.overrides().getKnownConstraintNames()).hasSize(Rule.values().length);
   }
 

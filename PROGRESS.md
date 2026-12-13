@@ -122,6 +122,15 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 - **Rooms are free:** in the university-wide data, classes are no longer pinned to the room printed on the sheet; the planner picks any free room of the right kind and size (`tools/umo/build_export.py --pin-rooms` keeps them). With free rooms the first placement became much slower (every timeslot × room pair per class; on 2,440 classes it did not finish in 10 minutes). Now `solverConfig.xml` places the timeslot first and then the room, and the time-based rules (conflicts, R1, R5–R8, R11, gaps) count a class as soon as it has a time, so the time step sees conflicts. Whole university, everything placed: **-380hard after 3 minutes**, still improving with more time (give it 10+ minutes). The sample still solves to 0 hard in 60 s.
 - **Empty page fixed:** the timetable view rendered every sheet at once (182 sheets, ~18,600 cells, each a styled component with a tooltip), which froze the browser. It now uses plain table cells with one stylesheet (all 182 render in about 1 s in tests), shows 10 sheets at a time with "Покажи още", and refreshes on its own while waiting for data or a running solver.
 
+### Answered by you, round 8 (2026-12-13)
+
+- **Goal: 0 hard.** Clashes (R10) stay a must. **Sport last (R8) is now soft** (weight 20 per class after sport).
+- **Hard:** R1, R3, R5, R6, R10, R11, R12. **Soft:** R7 (20 per day), R8 (20 per class), R13 gaps (2 per idle group hour, 1 per idle teacher hour).
+
+### Questions for you (plain version)
+
+1. **R6 cannot be met for some groups, not even by the official timetables.** With 5 days × 6 hours a group can have at most 30 hours a week. The official sheets give ИИ course 1 38 hours a week (busiest day 10 hours), ЕОК course 1 44 hours (10 hours), Корабоводене course 4 33 hours (9 hours). `WeeklyLoadCheck` lists 16 such subgroups. To reach 0 hard: raise the limit for those programmes, make R6 a preference, or trim their hours?
+
 ### Answered by you, round 7 (2026-12-13) — implemented
 
 - **R7 is not a must:** "no lectures-only day" is now a soft rule with weight 20 (one such day costs as much as 20 idle hours), so it never makes a timetable count as failing. Whole university after 3 minutes: **-84hard** (was -380), all classes placed; the rest are teacher/room/group clashes and a few days over 6 hours, still falling with more time.

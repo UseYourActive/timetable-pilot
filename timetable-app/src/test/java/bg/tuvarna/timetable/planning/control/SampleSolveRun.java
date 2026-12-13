@@ -41,6 +41,9 @@ final class SampleSolveRun {
                         "lectures-only-day",
                         new ConstraintWeights.Setting(
                             bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20),
+                        "sport-last",
+                        new ConstraintWeights.Setting(
+                            bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20),
                         "student-gaps",
                         new ConstraintWeights.Setting(
                             bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 2)))
