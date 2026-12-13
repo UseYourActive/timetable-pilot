@@ -11,3 +11,4 @@ frontend/coverage/
 .quarkus/
 .run/
 data/umo/**/*.html
+__pycache__/
