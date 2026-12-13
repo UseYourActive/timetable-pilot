@@ -17,17 +17,17 @@ param(
 )
 . "$PSScriptRoot/_lib.ps1"
 
-$port = if ($env:QUARKUS_HTTP_PORT) { $env:QUARKUS_HTTP_PORT } else { '8090' }
+$port = if ($env:QUARKUS_HTTP_PORT) { $env:QUARKUS_HTTP_PORT } else { '8095' }
 
 function Get-DevDb {
-  $id = & docker ps -q --filter 'label=quarkus-dev-service-postgresql' | Select-Object -First 1
-  if (-not $id) { throw 'No Dev Services Postgres is running. Start the backend with ./scripts/run.ps1.' }
+  $id = Get-DevDatabaseContainer
+  if (-not $id) { throw 'No Dev Services Postgres of this service is running. Start the backend with ./scripts/run.ps1.' }
   return $id
 }
 
 function Invoke-Psql([string] $sql) {
   $id = Get-DevDb
-  & docker exec $id psql -U quarkus -d quarkus -v ON_ERROR_STOP=1 -c $sql
+  & docker exec $id psql -U quarkus -d timetable -v ON_ERROR_STOP=1 -c $sql
   if ($LASTEXITCODE -ne 0) { throw 'psql failed' }
 }
 
@@ -49,7 +49,7 @@ DO `$`$ BEGIN
 END `$`$;
 ALTER ROLE agent_ro SET default_transaction_read_only = on;
 ALTER ROLE agent_ro SET statement_timeout = '15s';
-GRANT CONNECT ON DATABASE quarkus TO agent_ro;
+GRANT CONNECT ON DATABASE timetable TO agent_ro;
 GRANT USAGE ON SCHEMA public TO agent_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO agent_ro;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO agent_ro;

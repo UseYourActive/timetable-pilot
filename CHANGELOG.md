@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and Conventional Commits.
+
+## [Unreleased] — slice 1
+
+### Added
+- Import of perfokarta exports (union streams, lecture streams, room/week/group normalization, memberships, optional sport input).
+- Full-time weekly timetable generation with Timefold (rules R1–R8, R10–R13), progress, stop, score explanation.
+- Sheets in the official layout with filters by teacher, specialty, course, group and free-text search; HTML export.
+- React + Material UI frontend with a client generated from the OpenAPI contract.
+- Flyway schema and seeded room catalog; jOOQ classes generated from the migrations.
+- Unit, ConstraintVerifier, @QuarkusTest component and Testcontainers black-box tests; coverage and mutation gates.
+- `scripts/` contract: bootstrap, up, down, run, gen, test, db, doctor, smoke.

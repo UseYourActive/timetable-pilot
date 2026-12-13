@@ -88,6 +88,27 @@ function Test-DockerRunning {
   return ($LASTEXITCODE -eq 0)
 }
 
+# The Dev Services Postgres of this service (database "timetable"), or $null.
+function Get-DevDatabaseContainer {
+  if (-not (Test-DockerRunning)) { return $null }
+  $ids = & docker ps -q --filter 'label=io.quarkus.devservice.launch-mode=DEVELOPMENT' --filter 'ancestor=postgres:17-alpine'
+  foreach ($id in $ids) {
+    $envs = & docker inspect $id --format '{{range .Config.Env}}{{println .}}{{end}}'
+    if ($envs -contains 'POSTGRES_DB=timetable') { return $id }
+  }
+  return $null
+}
+
+function Test-PortFree([int] $port) {
+  try {
+    $client = New-Object System.Net.Sockets.TcpClient('localhost', $port)
+    $client.Close()
+    return $false
+  } catch {
+    return $true
+  }
+}
+
 function Write-Step([string] $text) {
   Write-Host "==> $text" -ForegroundColor Cyan
 }

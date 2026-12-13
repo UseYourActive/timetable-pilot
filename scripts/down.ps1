@@ -21,11 +21,9 @@ foreach ($name in 'backend', 'frontend') {
     Remove-Item $pidFile
   }
 }
-if (Test-DockerRunning) {
-  $ids = & docker ps -q --filter 'label=quarkus-dev-service-postgresql'
-  if ($ids) {
-    Write-Step 'Removing Dev Services Postgres'
-    & docker rm -f $ids | Out-Null
-  }
+$db = Get-DevDatabaseContainer
+if ($db) {
+  Write-Step 'Removing the Dev Services Postgres of this service'
+  & docker rm -f $db | Out-Null
 }
 Write-Step 'Stopped'

@@ -24,7 +24,7 @@ param(
 )
 . "$PSScriptRoot/_lib.ps1"
 
-$backendPort = if ($env:QUARKUS_HTTP_PORT) { [int]$env:QUARKUS_HTTP_PORT } else { 8090 }
+$backendPort = if ($env:QUARKUS_HTTP_PORT) { [int]$env:QUARKUS_HTTP_PORT } else { 8095 }
 $frontendPort = if ($env:FRONTEND_PORT) { [int]$env:FRONTEND_PORT } else { 5173 }
 $runDir = Join-Path $script:Root '.run'
 New-Item -ItemType Directory -Force $runDir | Out-Null
@@ -51,6 +51,12 @@ function Start-Logged([string] $name, [string] $file, [string[]] $arguments, [st
 }
 
 if (-not (Test-DockerRunning)) { throw 'Docker is not running: Dev Services needs it for Postgres.' }
+if (-not (Test-PortFree $backendPort)) {
+  throw "Port $backendPort is in use by another process. Set QUARKUS_HTTP_PORT in .env to a free port, or stop it (./scripts/down.ps1 stops a previous run)."
+}
+if (-not $BackendOnly -and -not (Test-PortFree $frontendPort)) {
+  throw "Port $frontendPort is in use. Set FRONTEND_PORT in .env to a free port."
+}
 $jdk = Use-Jdk
 Write-Step "JDK: $jdk"
 
@@ -61,7 +67,7 @@ $mvnw = if ($script:OnWindows) { Join-Path $script:Root 'mvnw.cmd' } else { Join
 $backend = Start-Logged 'backend' $mvnw @('-B', '-pl', 'timetable-app', 'quarkus:dev',
   '-Dquarkus.console.enabled=false', "-Dquarkus.http.port=$backendPort", '-Ddebug=false') $script:Root
 Write-Step "Waiting for the backend on port $backendPort (first start pulls Postgres)"
-Wait-Http "http://localhost:$backendPort/q/health/ready" 300 'Backend'
+Wait-Http "http://localhost:$backendPort/api/time-grid" 300 'Backend'
 
 if (-not $NoDemo) {
   Write-Step 'Importing data/ai-sit.json'

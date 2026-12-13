@@ -1,0 +1,42 @@
+# Architecture (arc42, trimmed)
+
+## Context
+
+A single service: Quarkus backend (`timetable-app`) with Postgres, and a React frontend
+(`frontend/`) that talks to it only through the OpenAPI contract (`timetable-api`).
+
+```mermaid
+sequenceDiagram
+  actor Scheduler
+  participant UI as React + MUI
+  participant API as Quarkus REST (boundary)
+  participant Import as datasets.control
+  participant Solver as planning.control (Timefold)
+  participant DB as Postgres
+  Scheduler->>UI: upload perfokarta JSON
+  UI->>API: POST /api/datasets
+  API->>Import: assemble rows into weekly classes
+  Import->>DB: store source + summary
+  Scheduler->>UI: Generate
+  UI->>API: POST /api/timetables
+  API->>Solver: solve in background
+  Solver-->>DB: assignments + score when done
+  UI->>API: GET /sheets?teacher&specialty&course&group&q
+  API-->>UI: sheets with grid layout
+  UI->>API: GET /export (same filters)
+```
+
+## Building blocks (BCE)
+
+| Component | boundary | control | entity |
+| --- | --- | --- | --- |
+| `datasets` | `DatasetsResource` | `DatasetService`, `DatasetStore` (jOOQ), `LessonAssembler`, `RoomNames`, `WeekRanges`, `GroupLabels`, `Memberships` | `ImportResult`, `ImportSettings`, `CourseProjectItem`, `DatasetInfo` |
+| `planning` | `TimetablesResource`, `RoomsResource`, `GridResource` | `TimetableService`, `TimetableStore`, `RoomCatalog`, `TimetableConstraintProvider`, `DayLoad`, `ConstraintWeights`, `ProblemBuilder`, `ViolationExplainer`, `Assignments` | `Lesson` (planning entity), `Timetable` (solution), `LessonSpec`, `TimeGrid`, `WeekSet`, `StudentGroup`, `Teacher`, `Room`, `Rule` |
+| `export` | — (served by `TimetablesResource`) | `SheetBuilder`, `SheetLayout`, `HtmlRenderer`, `Names` | `Sheet`, `SheetEntry`, `SheetDay`, `SheetRow`, `SheetCell`, `SheetFilter` |
+| `commons` | `ProblemMappers`, `SuccessStatus` filter | `JooqProducer` | — |
+
+ArchUnit (`ArchitectureTest`) enforces the layout and the call directions.
+
+## Decisions
+
+See [../decisions](../decisions).

@@ -11,7 +11,7 @@
 param([string] $Env = 'local')
 . "$PSScriptRoot/_lib.ps1"
 
-$port = if ($env:QUARKUS_HTTP_PORT) { $env:QUARKUS_HTTP_PORT } else { '8090' }
+$port = if ($env:QUARKUS_HTTP_PORT) { $env:QUARKUS_HTTP_PORT } else { '8095' }
 $base = if ($Env -eq 'local') { "http://localhost:$port" } else { $Env.TrimEnd('/') }
 $health = Invoke-RestMethod "$base/q/health/ready"
 if ($health.status -ne 'UP') { throw "Health is $($health.status)" }

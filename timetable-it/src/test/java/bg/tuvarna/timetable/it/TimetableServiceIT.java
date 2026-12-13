@@ -54,14 +54,14 @@ class TimetableServiceIT {
           .withEnv("QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://db:5432/timetable")
           .withEnv("QUARKUS_DATASOURCE_USERNAME", "timetable")
           .withEnv("QUARKUS_DATASOURCE_PASSWORD", "timetable")
-          .withExposedPorts(8090)
+          .withExposedPorts(8080)
           .waitingFor(Wait.forHttp("/q/health/ready").forStatusCode(200))
           .withStartupTimeout(Duration.ofMinutes(3));
 
   @BeforeAll
   static void restAssured() {
     RestAssured.baseURI = "http://" + APP.getHost();
-    RestAssured.port = APP.getMappedPort(8090);
+    RestAssured.port = APP.getMappedPort(8080);
   }
 
   @Test

@@ -13,7 +13,7 @@ try { Write-Host "JDK       $(Use-Jdk)" } catch { Write-Host "JDK       MISSING:
 Write-Host "Docker    $(if (Test-DockerRunning) { 'running' } else { 'NOT RUNNING' })"
 Write-Host "Node      $(if (Test-Command 'node') { & node --version } else { 'MISSING' })"
 Write-Host "PowerShell $($PSVersionTable.PSVersion)"
-$backendPort = if ($env:QUARKUS_HTTP_PORT) { [int]$env:QUARKUS_HTTP_PORT } else { 8090 }
+$backendPort = if ($env:QUARKUS_HTTP_PORT) { [int]$env:QUARKUS_HTTP_PORT } else { 8095 }
 $frontendPort = if ($env:FRONTEND_PORT) { [int]$env:FRONTEND_PORT } else { 5173 }
 foreach ($port in $backendPort, $frontendPort) {
   $busy = $false
