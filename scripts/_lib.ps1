@@ -1,0 +1,95 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+  Shared helpers for the scripts/ contract. Dot-source it: . "$PSScriptRoot/_lib.ps1"
+#>
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+$script:Root = Split-Path -Parent $PSScriptRoot
+$script:OnWindows = ($env:OS -eq 'Windows_NT')
+
+function Import-DotEnv {
+  $file = Join-Path $script:Root '.env'
+  if (-not (Test-Path $file)) { return }
+  foreach ($line in Get-Content $file) {
+    if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$') {
+      $name = $Matches[1]; $value = $Matches[2]
+      if (-not [Environment]::GetEnvironmentVariable($name)) {
+        [Environment]::SetEnvironmentVariable($name, $value)
+      }
+    }
+  }
+}
+
+function Get-JavaMajor([string] $javaHome) {
+  $java = Join-Path $javaHome (Join-Path 'bin' ($(if ($script:OnWindows) { 'java.exe' } else { 'java' })))
+  if (-not (Test-Path $java)) { return 0 }
+  $release = Join-Path $javaHome 'release'
+  if (Test-Path $release) {
+    $line = Select-String -Path $release -Pattern 'JAVA_VERSION="(\d+)' | Select-Object -First 1
+    if ($line) { return [int]$line.Matches[0].Groups[1].Value }
+  }
+  return 0
+}
+
+# Points JAVA_HOME at a JDK 25 or newer: JAVA_HOME_25, JAVA_HOME, then common install folders.
+function Use-Jdk {
+  param([int] $Minimum = 25)
+  $candidates = @()
+  if ($env:JAVA_HOME_25) { $candidates += $env:JAVA_HOME_25 }
+  if ($env:JAVA_HOME) { $candidates += $env:JAVA_HOME }
+  $roots = @((Join-Path $HOME '.jdks'), (Join-Path $HOME '.sdkman/candidates/java'),
+    'C:\Program Files\Java', 'C:\Program Files\Eclipse Adoptium', 'C:\Program Files\Amazon Corretto',
+    'C:\Program Files\Microsoft', '/usr/lib/jvm', '/Library/Java/JavaVirtualMachines')
+  foreach ($r in $roots) {
+    if (Test-Path $r) {
+      $candidates += Get-ChildItem -Directory $r | ForEach-Object {
+        $home2 = Join-Path $_.FullName 'Contents/Home'
+        if (Test-Path $home2) { $home2 } else { $_.FullName }
+      }
+    }
+  }
+  foreach ($c in $candidates) {
+    if ((Get-JavaMajor $c) -ge $Minimum) {
+      $env:JAVA_HOME = $c
+      return $c
+    }
+  }
+  throw "No JDK $Minimum or newer found. Install one (e.g. Temurin or Corretto 25) or set JAVA_HOME_25 in .env."
+}
+
+function Invoke-Mvnw {
+  $mvnw = if ($script:OnWindows) { Join-Path $script:Root 'mvnw.cmd' } else { Join-Path $script:Root 'mvnw' }
+  Push-Location $script:Root
+  try {
+    & $mvnw -B @args
+    if ($LASTEXITCODE -ne 0) { throw "mvnw $args failed with exit code $LASTEXITCODE" }
+  } finally { Pop-Location }
+}
+
+function Invoke-Npm {
+  param([string] $Dir = (Join-Path $script:Root 'frontend'))
+  $npm = if ($script:OnWindows) { 'npm.cmd' } else { 'npm' }
+  Push-Location $Dir
+  try {
+    & $npm @args
+    if ($LASTEXITCODE -ne 0) { throw "npm $args failed with exit code $LASTEXITCODE" }
+  } finally { Pop-Location }
+}
+
+function Test-Command([string] $name) {
+  return [bool](Get-Command $name -ErrorAction SilentlyContinue)
+}
+
+function Test-DockerRunning {
+  if (-not (Test-Command 'docker')) { return $false }
+  & docker info --format '{{.ServerVersion}}' *> $null
+  return ($LASTEXITCODE -eq 0)
+}
+
+function Write-Step([string] $text) {
+  Write-Host "==> $text" -ForegroundColor Cyan
+}
+
+Import-DotEnv

@@ -1,0 +1,431 @@
+package bg.tuvarna.timetable.datasets.control;
+
+import bg.tuvarna.timetable.api.model.Perfokarta;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.api.model.PkCodeText;
+import bg.tuvarna.timetable.api.model.PkIdName;
+import bg.tuvarna.timetable.api.model.PkMembership;
+import bg.tuvarna.timetable.api.model.PkRow;
+import bg.tuvarna.timetable.api.model.PkTeacher;
+import bg.tuvarna.timetable.api.model.PkYear;
+import bg.tuvarna.timetable.api.model.SportClassInput;
+import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
+import bg.tuvarna.timetable.datasets.entity.ImportCounts;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.datasets.entity.ImportSettings;
+import bg.tuvarna.timetable.datasets.entity.RoomRequest;
+import bg.tuvarna.timetable.planning.entity.BlockedTime;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.LessonType;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Turns a perfokarta export into the weekly classes to place.
+ *
+ * <ul>
+ *   <li>Rows of one union stream ({@code unionNumber > 0}, per perfokarta and activity) are one
+ *       class for every subgroup they list.
+ *   <li>Other lecture rows of one perfokarta with the same discipline, specialty, course and weeks
+ *       are one lecture for the whole stream; a subgroup listed twice means a second weekly
+ *       lecture.
+ *   <li>Other lab and seminar rows are one class each.
+ *   <li>Course projects are listed separately; part-time rows are counted but not planned (slice
+ *       2).
+ * </ul>
+ */
+public final class LessonAssembler {
+
+  /** Study form code of full-time study. */
+  static final int FULL_TIME = 1;
+
+  /** Study form code of part-time study. */
+  static final int PART_TIME = 3;
+
+  private final ImportSettings settings;
+  private final RoomNames roomNames;
+
+  public LessonAssembler(ImportSettings settings, List<Room> rooms) {
+    this.settings = settings;
+    this.roomNames = new RoomNames(rooms);
+  }
+
+  /** Class length in academic hours (R2, R3). */
+  public static int classLength(int course, boolean maritime) {
+    if (course >= 4 || (maritime && course >= 3)) {
+      return 3;
+    }
+    return 2;
+  }
+
+  public ImportResult assemble(PerfokartaExport export) {
+    Run run = new Run();
+    for (PkTeacher pkTeacher : nonNull(export.getTeachers())) {
+      run.teacher(pkTeacher);
+    }
+    int index = 0;
+    for (SportClassInput sport : nonNull(export.getSportClasses())) {
+      run.sport(sport, index++);
+    }
+    return run.result();
+  }
+
+  // ------------------------------------------------------------------ one import
+
+  /** Mutable state of one assembly. */
+  private final class Run {
+    private final List<LessonSpec> lessons = new ArrayList<>();
+    private final List<Teacher> teachers = new ArrayList<>();
+    private final List<CourseProjectItem> projects = new ArrayList<>();
+    private final Set<String> warnings = new LinkedHashSet<>();
+    private int perfokartas;
+    private int rows;
+    private int fullTimeRows;
+    private int partTimeRows;
+    private int memberships;
+    private String academicYear = "";
+    private String semester = "";
+
+    void teacher(PkTeacher pkTeacher) {
+      String name = text(pkTeacher.getTeacherName());
+      List<BlockedTime> blocked = new ArrayList<>();
+      List<PkYear> years = nonNull(pkTeacher.getYears());
+      for (PkYear year : years) {
+        for (Perfokarta perfokarta : nonNull(year.getPerfokartas())) {
+          for (PkMembership membership : nonNull(perfokarta.getAdditionalMemberships())) {
+            memberships++;
+            Optional<BlockedTime> block = Memberships.weeklyBlock(membership);
+            if (block.isPresent()) {
+              if (!blocked.contains(block.get())) {
+                blocked.add(block.get());
+              }
+            } else {
+              warnings.add(
+                  "Заетост без седмичен ден/час не блокира седмицата: "
+                      + name
+                      + " – "
+                      + text(membership.getSyvet())
+                      + " "
+                      + text(membership.getDayOfTheWeek())
+                      + " "
+                      + text(membership.getDuration()));
+            }
+          }
+        }
+      }
+      Teacher teacher =
+          new Teacher(
+              text(pkTeacher.getTeacherId()), name, text(pkTeacher.getDepartmentName()), blocked);
+      teachers.add(teacher);
+      for (PkYear year : years) {
+        for (Perfokarta perfokarta : nonNull(year.getPerfokartas())) {
+          perfokarta(teacher, year, perfokarta);
+        }
+      }
+    }
+
+    private void perfokarta(Teacher teacher, PkYear year, Perfokarta perfokarta) {
+      perfokartas++;
+      String yearLabel = academicYear(year.getYear());
+      String semesterLabel = semester(perfokarta.getSemesterType());
+      String language = perfokarta.getLanguage() == null ? "BULGARIAN" : perfokarta.getLanguage();
+      Map<String, List<Draft>> drafts = new LinkedHashMap<>();
+      List<PkRow> pkRows = nonNull(perfokarta.getRows());
+      for (int i = 0; i < pkRows.size(); i++) {
+        PkRow row = pkRows.get(i);
+        rows++;
+        int studyForm = code(row.getStudyForm(), code(perfokarta.getStudyForm(), FULL_TIME));
+        if (studyForm != FULL_TIME) {
+          partTimeRows++;
+          continue;
+        }
+        fullTimeRows++;
+        String activity = row.getActivity() == null ? "" : text(row.getActivity().getName());
+        if ("PROEKT".equals(activity)) {
+          projects.add(project(teacher, language, row));
+          continue;
+        }
+        Optional<LessonType> type = lessonType(activity);
+        if (type.isEmpty()) {
+          warnings.add("Непознат вид занятие '" + activity + "': " + teacher.name());
+          continue;
+        }
+        academicYear = yearLabel;
+        semester = semesterLabel;
+        addToDraft(drafts, perfokarta.getId(), i, row, type.get());
+      }
+      for (List<Draft> list : drafts.values()) {
+        for (Draft draft : list) {
+          lessons.add(draft.toSpec(teacher, language, yearLabel, semesterLabel));
+        }
+      }
+    }
+
+    private void addToDraft(
+        Map<String, List<Draft>> drafts, String pkId, int rowIndex, PkRow row, LessonType type) {
+      int union = row.getUnionNumber() == null ? 0 : row.getUnionNumber();
+      String key;
+      if (union > 0) {
+        key = "u" + union + "|" + type;
+      } else if (type == LessonType.LECTURE) {
+        key =
+            "l|"
+                + name(row.getDiscipline())
+                + "|"
+                + name(row.getSpecialnost())
+                + "|"
+                + course(row)
+                + "|"
+                + text(row.getWeeks());
+      } else {
+        key = "r" + rowIndex;
+      }
+      List<Draft> list = drafts.computeIfAbsent(key, k -> new ArrayList<>());
+      String label = text(row.getGroup()).trim();
+      Draft target =
+          list.stream()
+              .filter(draft -> union > 0 || !draft.labels.contains(label))
+              .findFirst()
+              .orElse(null);
+      if (target == null) {
+        target = new Draft(pkId + "/r" + rowIndex, type);
+        list.add(target);
+      }
+      target.add(row, label);
+    }
+
+    void sport(SportClassInput input, int index) {
+      String language = input.getLanguage() == null ? "BULGARIAN" : input.getLanguage();
+      int course = input.getCourse() == null ? 1 : input.getCourse();
+      String specialty = text(input.getSpecialty());
+      List<StudentGroup> groups = new ArrayList<>();
+      GroupLabels.parse(input.getGroup())
+          .ifPresentOrElse(
+              label ->
+                  label
+                      .subgroups()
+                      .forEach(sub ->
+                          groups.add(
+                              new StudentGroup(specialty, course, language, label.group(), sub))),
+              () -> warnings.add("Неразпозната група за спорт: " + input.getGroup()));
+      if (groups.isEmpty()) {
+        return;
+      }
+      boolean maritime = settings.isMaritime(specialty);
+      WeekSet weeks =
+          termWeeks(
+              WeekRanges.parse(input.getWeeks()).orElse(WeekSet.fullTerm()), maritime, "спорт");
+      String teacherName = input.getTeacherName() == null ? "Спорт" : input.getTeacherName();
+      Teacher teacher = new Teacher("sport/" + index, teacherName, "", List.of());
+      lessons.add(
+          new LessonSpec(
+              "sport/" + index,
+              "Спорт",
+              teacher,
+              LessonType.SPORT,
+              groups,
+              classLength(course, maritime),
+              weeks,
+              maritime ? settings.maritimeLastWeek() : WeekSet.TERM_WEEKS,
+              groups.size() * settings.subgroupSize(),
+              RoomType.SPORTS_HALL,
+              Set.of(),
+              false,
+              false,
+              "",
+              semester,
+              academicYear));
+    }
+
+    private CourseProjectItem project(Teacher teacher, String language, PkRow row) {
+      return new CourseProjectItem(
+          teacher.name(),
+          name(row.getDiscipline()),
+          name(row.getSpecialnost()),
+          course(row),
+          text(row.getGroup()),
+          language,
+          text(row.getRoom()),
+          text(row.getWeeks()));
+    }
+
+    /** Maritime classes end by the maritime last week (R3); clip and warn. */
+    private WeekSet termWeeks(WeekSet weeks, boolean maritime, String what) {
+      if (!maritime || weeks.lastWeek() <= settings.maritimeLastWeek()) {
+        return weeks;
+      }
+      WeekSet clipped = weeks.intersect(WeekSet.range(1, settings.maritimeLastWeek()));
+      if (clipped.isEmpty()) {
+        clipped = WeekSet.range(1, settings.maritimeLastWeek());
+      }
+      warnings.add(
+          "Морска специалност – седмици "
+              + weeks.ranges()
+              + " са съкратени до "
+              + clipped.ranges()
+              + ": "
+              + what);
+      return clipped;
+    }
+
+    ImportResult result() {
+      ImportCounts counts =
+          new ImportCounts(
+              teachers.size(),
+              perfokartas,
+              rows,
+              fullTimeRows,
+              partTimeRows,
+              lessons.size(),
+              projects.size(),
+              memberships);
+      return new ImportResult(lessons, teachers, projects, counts, List.copyOf(warnings));
+    }
+
+    // ---------------------------------------------------------------- one weekly class
+
+    /** Rows that become one weekly class. */
+    private final class Draft {
+      private final String id;
+      private final LessonType type;
+      private final List<PkRow> rows = new ArrayList<>();
+      private final Set<String> labels = new LinkedHashSet<>();
+
+      Draft(String id, LessonType type) {
+        this.id = id;
+        this.type = type;
+      }
+
+      void add(PkRow row, String label) {
+        rows.add(row);
+        labels.add(label);
+      }
+
+      LessonSpec toSpec(Teacher teacher, String language, String year, String semesterLabel) {
+        PkRow first = rows.getFirst();
+        String subject = name(first.getDiscipline());
+        String what = subject + " (" + teacher.name() + ")";
+        Set<StudentGroup> groups = new TreeSet<>();
+        int course = 0;
+        boolean maritime = false;
+        WeekSet weeks = new WeekSet(0);
+        Set<String> roomIds = new LinkedHashSet<>();
+        Set<String> roomTexts = new LinkedHashSet<>();
+        boolean projector = false;
+        boolean pc = false;
+        for (PkRow row : rows) {
+          String specialty = name(row.getSpecialnost());
+          int rowCourse = course(row);
+          course = Math.max(course, rowCourse);
+          maritime |= settings.isMaritime(specialty);
+          Optional<GroupLabels.GroupLabel> label = GroupLabels.parse(row.getGroup());
+          if (label.isEmpty()) {
+            warnings.add("Неразпозната група '" + row.getGroup() + "': " + what);
+          }
+          label.ifPresent(l ->
+              l.subgroups()
+                  .forEach(sub ->
+                      groups.add(
+                          new StudentGroup(specialty, rowCourse, language, l.group(), sub))));
+          Optional<WeekSet> rowWeeks = WeekRanges.parse(row.getWeeks());
+          if (rowWeeks.isEmpty()) {
+            warnings.add("Неразпознати седмици '" + row.getWeeks() + "' (приети 1-15): " + what);
+          }
+          weeks = weeks.union(rowWeeks.orElse(WeekSet.fullTerm()));
+          String roomText = text(row.getRoom()).replace('\n', ' ').trim();
+          if (!roomText.isEmpty()) {
+            roomTexts.add(roomText);
+            RoomRequest request = roomNames.parse(roomText);
+            roomIds.addAll(request.roomIds());
+            request
+                .unknown()
+                .forEach(room -> warnings.add("Непозната зала '" + room + "': " + what));
+          }
+          projector |= yes(row.getMultimediaPC()) || yes(row.getMultimediaLaptop());
+          pc |= yes(row.getMultimediaPC());
+        }
+        weeks = termWeeks(weeks, maritime, what);
+        RoomType required = roomIds.isEmpty() ? RoomType.defaultFor(type) : null;
+        return new LessonSpec(
+            id,
+            subject,
+            teacher,
+            type,
+            List.copyOf(groups),
+            classLength(course, maritime),
+            weeks,
+            maritime ? settings.maritimeLastWeek() : WeekSet.TERM_WEEKS,
+            Math.max(1, groups.size()) * settings.subgroupSize(),
+            required,
+            roomIds,
+            projector,
+            pc,
+            String.join(", ", roomTexts),
+            semesterLabel,
+            year);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  private static Optional<LessonType> lessonType(String activity) {
+    return switch (activity) {
+      case "LECII" -> Optional.of(LessonType.LECTURE);
+      case "LAB_UPRAJNENIQ" -> Optional.of(LessonType.LAB);
+      case "SEM_UPRAJNENIQ" -> Optional.of(LessonType.SEMINAR);
+      default -> Optional.empty();
+    };
+  }
+
+  static String academicYear(@Nullable Integer year) {
+    return year == null ? "" : year + "/" + (year + 1);
+  }
+
+  static String semester(@Nullable String semesterType) {
+    if ("ZIMEN".equals(semesterType)) {
+      return "ЗИМЕН";
+    }
+    if ("LETEN".equals(semesterType)) {
+      return "ЛЕТЕН";
+    }
+    return semesterType == null ? "" : semesterType;
+  }
+
+  private static int course(PkRow row) {
+    return row.getKurs() == null || row.getKurs().getInt() == null ? 1 : row.getKurs().getInt();
+  }
+
+  private static int code(@Nullable PkCodeText codeText, int fallback) {
+    return codeText == null || codeText.getCode() == null ? fallback : codeText.getCode();
+  }
+
+  private static String name(@Nullable PkIdName idName) {
+    return idName == null ? "" : text(idName.getName());
+  }
+
+  private static boolean yes(@Nullable String value) {
+    return value != null && "да".equalsIgnoreCase(value.trim());
+  }
+
+  private static String text(@Nullable String value) {
+    return value == null ? "" : value;
+  }
+
+  private static <T> List<T> nonNull(@Nullable List<T> list) {
+    return list == null ? List.of() : list.stream().filter(Objects::nonNull).toList();
+  }
+}

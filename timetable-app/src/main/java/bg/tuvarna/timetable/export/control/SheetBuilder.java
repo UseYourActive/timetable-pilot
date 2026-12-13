@@ -1,0 +1,254 @@
+package bg.tuvarna.timetable.export.control;
+
+import bg.tuvarna.timetable.datasets.control.GroupLabels;
+import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
+import bg.tuvarna.timetable.export.entity.Sheet;
+import bg.tuvarna.timetable.export.entity.SheetEntry;
+import bg.tuvarna.timetable.export.entity.SheetFilter;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.WeekParity;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+/**
+ * Builds the official sheets from a solved timetable: one per specialty, course, language and
+ * group, with a row per subgroup, then filters them.
+ */
+public final class SheetBuilder {
+
+  static final String EVEN_WEEK_NOTE = "Занятията, провеждани през четна седмица, са в сив цвят.";
+  static final String PROJECTS_NOTE =
+      "Курсовите проекти не се разпределят в седмичния разпис; изброени са отделно.";
+
+  private SheetBuilder() {}
+
+  /** Every sheet of the timetable, sorted by specialty, course, language and group. */
+  public static List<Sheet> build(Timetable timetable, List<CourseProjectItem> projects) {
+    Map<String, List<StudentGroup>> cohorts = new TreeMap<>();
+    for (StudentGroup group : timetable.getStudentGroups()) {
+      cohorts.computeIfAbsent(group.cohortKey(), key -> new ArrayList<>()).add(group);
+    }
+    for (Lesson lesson : timetable.getLessons()) {
+      for (StudentGroup group : lesson.getGroups()) {
+        List<StudentGroup> members =
+            cohorts.computeIfAbsent(group.cohortKey(), key -> new ArrayList<>());
+        if (!members.contains(group)) {
+          members.add(group);
+        }
+      }
+    }
+    List<Sheet> sheets = new ArrayList<>();
+    cohorts.forEach((key, groups) -> sheets.add(sheet(key, groups, timetable, projects)));
+    return sheets;
+  }
+
+  /** The sheets that match the filter; a teacher or text filter also narrows their classes. */
+  public static List<Sheet> filter(List<Sheet> sheets, SheetFilter filter) {
+    List<Sheet> result = new ArrayList<>();
+    for (Sheet sheet : sheets) {
+      if (!matchesHeader(sheet, filter)) {
+        continue;
+      }
+      Predicate<SheetEntry> keep = entry -> true;
+      if (filter.teacherId() != null && !filter.teacherId().isBlank()) {
+        String teacherId = filter.teacherId();
+        keep = keep.and(entry -> entry.teacherId().equals(teacherId));
+      }
+      String query = filter.query() == null ? "" : filter.query().trim().toLowerCase(Locale.ROOT);
+      if (!query.isEmpty() && !contains(sheet.specialty(), query)) {
+        keep = keep.and(entry -> matchesText(entry, query));
+      }
+      List<SheetEntry> entries = sheet.entries().stream().filter(keep).toList();
+      if (entries.size() == sheet.entries().size()) {
+        result.add(sheet);
+      } else if (!entries.isEmpty()) {
+        result.add(withEntries(sheet, entries));
+      }
+    }
+    return result;
+  }
+
+  private static boolean matchesHeader(Sheet sheet, SheetFilter filter) {
+    return (filter.specialty() == null
+            || filter.specialty().isBlank()
+            || filter.specialty().equals(sheet.specialty()))
+        && (filter.course() == null || filter.course() == sheet.course())
+        && (filter.group() == null
+            || filter.group().isBlank()
+            || filter.group().equals(sheet.group()));
+  }
+
+  private static boolean matchesText(SheetEntry entry, String query) {
+    return contains(entry.subject(), query)
+        || contains(entry.subjectShort(), query)
+        || contains(entry.teacher(), query)
+        || contains(entry.room(), query);
+  }
+
+  private static boolean contains(String text, String lowerQuery) {
+    return text.toLowerCase(Locale.ROOT).contains(lowerQuery);
+  }
+
+  private static Sheet withEntries(Sheet sheet, List<SheetEntry> entries) {
+    return new Sheet(
+        sheet.key(),
+        sheet.academicYear(),
+        sheet.semester(),
+        sheet.course(),
+        sheet.courseRoman(),
+        sheet.stream(),
+        sheet.specialty(),
+        sheet.specialtyShort(),
+        sheet.group(),
+        sheet.language(),
+        sheet.subgroups(),
+        entries,
+        SheetLayout.layout(entries, sheet.subgroups()),
+        sheet.electives(),
+        sheet.notes());
+  }
+
+  private static Sheet sheet(
+      String key,
+      List<StudentGroup> groups,
+      Timetable timetable,
+      List<CourseProjectItem> projects) {
+    StudentGroup first = groups.getFirst();
+    List<String> subgroups =
+        groups.stream().map(StudentGroup::subgroup).distinct().sorted().toList();
+    List<SheetEntry> entries = new ArrayList<>();
+    String academicYear = "";
+    String semester = "";
+    Map<String, String> abbreviations = new TreeMap<>();
+    for (Lesson lesson : timetable.getLessons()) {
+      if (!lesson.isAssigned()) {
+        continue;
+      }
+      List<String> attending =
+          lesson.getGroups().stream()
+              .filter(group -> group.cohortKey().equals(key))
+              .map(StudentGroup::subgroup)
+              .sorted()
+              .toList();
+      if (attending.isEmpty()) {
+        continue;
+      }
+      LessonSpec spec = lesson.getSpec();
+      academicYear = spec.academicYear();
+      semester = spec.semester();
+      String shortName = Names.abbreviation(spec.subject());
+      if (!shortName.equals(spec.subject())) {
+        abbreviations.put(shortName, spec.subject());
+      }
+      if (attending.equals(subgroups)) {
+        entries.add(entry(lesson, SheetEntry.ALL_SUBGROUPS, shortName));
+      } else {
+        attending.forEach(sub -> entries.add(entry(lesson, sub, shortName)));
+      }
+    }
+    entries.sort(
+        Comparator.comparing(SheetEntry::day)
+            .thenComparingInt(SheetEntry::startHour)
+            .thenComparing(SheetEntry::subgroup));
+    List<String> electives = electives(first, projects);
+    return new Sheet(
+        key,
+        academicYear,
+        semester,
+        first.course(),
+        Names.roman(first.course()),
+        "",
+        first.specialty(),
+        Names.abbreviation(first.specialty()),
+        first.group(),
+        first.language(),
+        subgroups,
+        entries,
+        SheetLayout.layout(entries, subgroups),
+        electives,
+        notes(entries, abbreviations, !electives.isEmpty()));
+  }
+
+  private static SheetEntry entry(Lesson lesson, String subgroup, String shortName) {
+    LessonSpec spec = lesson.getSpec();
+    return new SheetEntry(
+        lesson.getId(),
+        lesson.getDay(),
+        lesson.getStartHour(),
+        spec.hours(),
+        subgroup,
+        spec.type(),
+        spec.subject(),
+        shortName,
+        Names.shortTeacher(spec.teacher().name()),
+        spec.teacher().id(),
+        lesson.assignedRoom().id(),
+        spec.weeks().label(),
+        spec.weeks().parity());
+  }
+
+  /** Course projects of the group: "к.пр. Web програмиране - 408ТВ". */
+  private static List<String> electives(StudentGroup cohort, List<CourseProjectItem> projects) {
+    Set<String> lines = new LinkedHashSet<>();
+    for (CourseProjectItem project : projects) {
+      boolean sameGroup =
+          GroupLabels.parse(project.group())
+              .map(label -> label.group().equals(cohort.group()))
+              .orElse(false);
+      if (sameGroup
+          && project.specialty().equals(cohort.specialty())
+          && project.course() == cohort.course()
+          && project.language().equals(cohort.language())) {
+        String room =
+            project.room().isBlank() ? "" : " - " + project.room().replace('\n', ' ').trim();
+        lines.add(
+            "к.пр. "
+                + project.discipline()
+                + room
+                + " ("
+                + Names.shortTeacher(project.teacherName())
+                + ")");
+      }
+    }
+    return new ArrayList<>(new TreeSet<>(lines));
+  }
+
+  private static List<String> notes(
+      List<SheetEntry> entries, Map<String, String> abbreviations, boolean hasProjects) {
+    List<String> notes = new ArrayList<>();
+    if (entries.stream().anyMatch(entry -> entry.parity() == WeekParity.EVEN)) {
+      notes.add(EVEN_WEEK_NOTE);
+    }
+    Map<String, String> used = new LinkedHashMap<>();
+    Set<String> shortNames =
+        entries.stream().map(SheetEntry::subjectShort).collect(Collectors.toSet());
+    abbreviations.forEach((shortName, full) -> {
+      if (shortNames.contains(shortName)) {
+        used.put(shortName, full);
+      }
+    });
+    if (!used.isEmpty()) {
+      notes.add(
+          used.entrySet().stream()
+              .map(e -> e.getKey() + " – " + e.getValue())
+              .collect(Collectors.joining("; ")));
+    }
+    if (hasProjects) {
+      notes.add(PROJECTS_NOTE);
+    }
+    return notes;
+  }
+}

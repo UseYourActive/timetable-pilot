@@ -1,0 +1,237 @@
+package bg.tuvarna.timetable.planning.boundary;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import bg.tuvarna.timetable.api.TimetablesApi;
+import bg.tuvarna.timetable.api.model.ConstraintViolation;
+import bg.tuvarna.timetable.api.model.FilterOptions;
+import bg.tuvarna.timetable.api.model.GenerateRequest;
+import bg.tuvarna.timetable.api.model.LessonType;
+import bg.tuvarna.timetable.api.model.Sheet;
+import bg.tuvarna.timetable.api.model.SheetCell;
+import bg.tuvarna.timetable.api.model.SheetDay;
+import bg.tuvarna.timetable.api.model.SheetEntry;
+import bg.tuvarna.timetable.api.model.SheetRow;
+import bg.tuvarna.timetable.api.model.SolveStatus;
+import bg.tuvarna.timetable.api.model.TeacherOption;
+import bg.tuvarna.timetable.api.model.TimetableStatus;
+import bg.tuvarna.timetable.api.model.WeekParity;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.export.control.HtmlRenderer;
+import bg.tuvarna.timetable.export.control.SheetBuilder;
+import bg.tuvarna.timetable.export.entity.SheetFilter;
+import bg.tuvarna.timetable.planning.control.TimetableService;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import jakarta.ws.rs.NotFoundException;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import org.jboss.resteasy.reactive.ResponseStatus;
+import org.jspecify.annotations.Nullable;
+
+/** Starts and follows solver runs; serves the sheets, filters and HTML export of their results. */
+public class TimetablesResource implements TimetablesApi {
+
+  private final TimetableService timetables;
+
+  public TimetablesResource(TimetableService timetables) {
+    this.timetables = timetables;
+  }
+
+  @Override
+  @ResponseStatus(202)
+  public TimetableStatus startTimetable(GenerateRequest request) {
+    return timetables
+        .start(request.getDatasetId(), request.getTimeLimitSeconds())
+        .map(TimetablesResource::status)
+        .orElseThrow(() -> new NotFoundException("Няма импорт " + request.getDatasetId()));
+  }
+
+  @Override
+  public List<TimetableStatus> listTimetables() {
+    return timetables.list().stream().map(TimetablesResource::status).toList();
+  }
+
+  @Override
+  public TimetableStatus getTimetable(UUID timetableId) {
+    return timetables
+        .find(timetableId)
+        .map(TimetablesResource::status)
+        .orElseThrow(() -> notFound(timetableId));
+  }
+
+  @Override
+  public TimetableStatus stopTimetable(UUID timetableId) {
+    return timetables
+        .stop(timetableId)
+        .map(TimetablesResource::status)
+        .orElseThrow(() -> notFound(timetableId));
+  }
+
+  @Override
+  public List<ConstraintViolation> getViolations(UUID timetableId) {
+    return timetables.violations(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
+        .map(TimetablesResource::violation)
+        .toList();
+  }
+
+  @Override
+  public FilterOptions getFilterOptions(UUID timetableId) {
+    Timetable timetable = solution(timetableId);
+    Map<String, String> teachers = new TreeMap<>();
+    for (Lesson lesson : timetable.getLessons()) {
+      Teacher teacher = lesson.getTeacher();
+      teachers.put(teacher.id(), teacher.name());
+    }
+    var sheets = SheetBuilder.build(timetable, List.of());
+    return new FilterOptions()
+        .teachers(
+            teachers.entrySet().stream()
+                .map(e -> new TeacherOption().id(e.getKey()).name(e.getValue()))
+                .sorted(Comparator.comparing(TeacherOption::getName))
+                .toList())
+        .specialties(sheets.stream().map(s -> s.specialty()).distinct().sorted().toList())
+        .courses(sheets.stream().map(s -> s.course()).distinct().sorted().toList())
+        .groups(sheets.stream().map(s -> s.group()).distinct().sorted().toList());
+  }
+
+  @Override
+  public List<Sheet> listSheets(
+      UUID timetableId,
+      @Nullable String teacher,
+      @Nullable String specialty,
+      @Nullable Integer course,
+      @Nullable String group,
+      @Nullable String q) {
+    return sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)).stream()
+        .map(TimetablesResource::sheet)
+        .toList();
+  }
+
+  @Override
+  public String exportHtml(
+      UUID timetableId,
+      @Nullable String teacher,
+      @Nullable String specialty,
+      @Nullable Integer course,
+      @Nullable String group,
+      @Nullable String q) {
+    return HtmlRenderer.render(
+        sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)));
+  }
+
+  private List<bg.tuvarna.timetable.export.entity.Sheet> sheets(UUID id, SheetFilter filter) {
+    Timetable timetable = solution(id);
+    List<bg.tuvarna.timetable.datasets.entity.CourseProjectItem> projects =
+        timetables.dataset(id).map(ImportResult::courseProjects).orElse(List.of());
+    return SheetBuilder.filter(SheetBuilder.build(timetable, projects), filter);
+  }
+
+  private Timetable solution(UUID id) {
+    return timetables.solution(id).orElseThrow(() -> notFound(id));
+  }
+
+  // ------------------------------------------------------------------ mapping
+
+  static TimetableStatus status(TimetableRun run) {
+    TimetableStatus status =
+        new TimetableStatus()
+            .id(run.id())
+            .datasetId(run.datasetId())
+            .status(SolveStatus.fromValue(run.status().name()))
+            .lessons(run.lessonCount())
+            .unassigned(run.unassigned())
+            .createdAt(run.createdAt())
+            .finishedAt(run.finishedAt())
+            .timeLimitSeconds(run.timeLimitSeconds())
+            .error(run.error());
+    String score = run.score();
+    if (score != null) {
+      HardSoftScore parsed = HardSoftScore.parseScore(score);
+      status
+          .score(score)
+          .hardScore((int) parsed.hardScore())
+          .softScore((int) parsed.softScore())
+          .feasible(parsed.isFeasible() && run.unassigned() == 0);
+    }
+    return status;
+  }
+
+  static ConstraintViolation violation(ViolationSummary summary) {
+    return new ConstraintViolation()
+        .constraint(summary.rule().description())
+        .rule(summary.rule().specRule())
+        .hard(summary.hard())
+        .matches(summary.matches())
+        .score(summary.score())
+        .examples(summary.examples());
+  }
+
+  static Sheet sheet(bg.tuvarna.timetable.export.entity.Sheet sheet) {
+    return new Sheet()
+            .key(sheet.key())
+            .academicYear(sheet.academicYear())
+            .semester(sheet.semester())
+            .course(sheet.course())
+            .courseRoman(sheet.courseRoman())
+            .stream(sheet.stream())
+            .specialty(sheet.specialty())
+            .specialtyShort(sheet.specialtyShort())
+            .group(sheet.group())
+            .language(sheet.language())
+            .subgroups(sheet.subgroups())
+            .entries(sheet.entries().stream().map(TimetablesResource::entry).toList())
+            .days(sheet.days().stream().map(TimetablesResource::day).toList())
+            .electives(sheet.electives())
+            .notes(sheet.notes());
+  }
+
+  private static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {
+    return new SheetEntry()
+        .lessonId(entry.lessonId())
+        .day(entry.day().name())
+        .startHour(entry.startHour())
+        .hours(entry.hours())
+        .subgroup(entry.subgroup())
+        .type(LessonType.fromValue(entry.type().name()))
+        .typeLabel(entry.type().label())
+        .subject(entry.subject())
+        .subjectShort(entry.subjectShort())
+        .teacher(entry.teacher())
+        .teacherId(entry.teacherId())
+        .room(entry.room())
+        .weeks(entry.weeks())
+        .parity(WeekParity.fromValue(entry.parity().name()));
+  }
+
+  private static SheetDay day(bg.tuvarna.timetable.export.entity.SheetDay day) {
+    return new SheetDay()
+        .day(day.day().name())
+        .label(day.label())
+        .rows(
+            day.rows().stream()
+                .map(row ->
+                    new SheetRow()
+                        .subgroup(row.subgroup())
+                        .cells(
+                            row.cells().stream()
+                                .map(cell ->
+                                    new SheetCell()
+                                        .startHour(cell.startHour())
+                                        .colSpan(cell.colSpan())
+                                        .rowSpan(cell.rowSpan())
+                                        .entries(cell.entries())
+                                        .shaded(cell.shaded()))
+                                .toList()))
+                .toList());
+  }
+
+  private static NotFoundException notFound(UUID id) {
+    return new NotFoundException("Няма разпис " + id);
+  }
+}

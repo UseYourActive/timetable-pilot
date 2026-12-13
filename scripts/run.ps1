@@ -1,0 +1,96 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+  Runs the service locally: the backend in Quarkus dev mode (Postgres through Dev Services) and the
+  frontend dev server. Imports data/ai-sit.json and starts a solver run, so a timetable can be
+  browsed right away.
+.PARAMETER NoDemo
+  Do not import the sample data or start a solver run.
+.PARAMETER TimeLimitSeconds
+  Solver time limit of the demo run.
+.PARAMETER BackendOnly
+  Start only the backend.
+.PARAMETER Wait
+  Keep the script running and stop both processes on Ctrl+C.
+.EXAMPLE
+  ./scripts/run.ps1
+#>
+[CmdletBinding()]
+param(
+  [switch] $NoDemo,
+  [int] $TimeLimitSeconds = 60,
+  [switch] $BackendOnly,
+  [switch] $Wait
+)
+. "$PSScriptRoot/_lib.ps1"
+
+$backendPort = if ($env:QUARKUS_HTTP_PORT) { [int]$env:QUARKUS_HTTP_PORT } else { 8090 }
+$frontendPort = if ($env:FRONTEND_PORT) { [int]$env:FRONTEND_PORT } else { 5173 }
+$runDir = Join-Path $script:Root '.run'
+New-Item -ItemType Directory -Force $runDir | Out-Null
+
+function Wait-Http([string] $url, [int] $seconds, [string] $what) {
+  $deadline = (Get-Date).AddSeconds($seconds)
+  while ((Get-Date) -lt $deadline) {
+    try {
+      $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5
+      if ($response.StatusCode -lt 500) { return }
+    } catch { Start-Sleep -Seconds 2 }
+  }
+  throw "$what did not answer at $url within $seconds s (see $runDir)"
+}
+
+function Start-Logged([string] $name, [string] $file, [string[]] $arguments, [string] $dir) {
+  $log = Join-Path $runDir "$name.log"
+  $err = Join-Path $runDir "$name.err.log"
+  $process = Start-Process -FilePath $file -ArgumentList $arguments -WorkingDirectory $dir `
+    -RedirectStandardOutput $log -RedirectStandardError $err -PassThru -NoNewWindow
+  Set-Content -Path (Join-Path $runDir "$name.pid") -Value $process.Id
+  Write-Step "$name started (pid $($process.Id)), log: $log"
+  return $process
+}
+
+if (-not (Test-DockerRunning)) { throw 'Docker is not running: Dev Services needs it for Postgres.' }
+$jdk = Use-Jdk
+Write-Step "JDK: $jdk"
+
+Write-Step 'Building the API contract module'
+Invoke-Mvnw -q install -DskipTests -pl timetable-api -am
+
+$mvnw = if ($script:OnWindows) { Join-Path $script:Root 'mvnw.cmd' } else { Join-Path $script:Root 'mvnw' }
+$backend = Start-Logged 'backend' $mvnw @('-B', '-pl', 'timetable-app', 'quarkus:dev',
+  '-Dquarkus.console.enabled=false', "-Dquarkus.http.port=$backendPort", '-Ddebug=false') $script:Root
+Write-Step "Waiting for the backend on port $backendPort (first start pulls Postgres)"
+Wait-Http "http://localhost:$backendPort/q/health/ready" 300 'Backend'
+
+if (-not $NoDemo) {
+  Write-Step 'Importing data/ai-sit.json'
+  $body = [System.IO.File]::ReadAllBytes((Join-Path $script:Root 'data/ai-sit.json'))
+  $dataset = Invoke-RestMethod -Method Post -Uri "http://localhost:$backendPort/api/datasets?name=ai-sit.json" `
+    -ContentType 'application/json; charset=utf-8' -Body $body
+  Write-Step "Dataset $($dataset.id): $($dataset.lessons) weekly classes, $($dataset.courseProjects) course projects"
+  $request = @{ datasetId = $dataset.id; timeLimitSeconds = $TimeLimitSeconds } | ConvertTo-Json
+  $run = Invoke-RestMethod -Method Post -Uri "http://localhost:$backendPort/api/timetables" `
+    -ContentType 'application/json' -Body $request
+  Write-Step "Solving timetable $($run.id) for $TimeLimitSeconds s"
+}
+
+$frontend = $null
+if (-not $BackendOnly) {
+  $frontendDir = Join-Path $script:Root 'frontend'
+  if (-not (Test-Path (Join-Path $frontendDir 'node_modules'))) { Invoke-Npm ci }
+  Invoke-Npm run gen
+  $npm = if ($script:OnWindows) { 'npm.cmd' } else { 'npm' }
+  $env:VITE_BACKEND_URL = "http://localhost:$backendPort"
+  $frontend = Start-Logged 'frontend' $npm @('run', 'dev', '--', '--port', "$frontendPort", '--strictPort') $frontendDir
+  Wait-Http "http://localhost:$frontendPort/" 120 'Frontend'
+}
+
+Write-Host ''
+Write-Host "Backend   http://localhost:$backendPort   (OpenAPI: /q/openapi, Swagger UI: /q/swagger-ui)" -ForegroundColor Green
+if ($frontend) { Write-Host "Frontend  http://localhost:$frontendPort" -ForegroundColor Green }
+Write-Host 'Stop with ./scripts/down.ps1' -ForegroundColor Green
+
+if ($Wait) {
+  try { Wait-Process -Id $backend.Id } finally { & (Join-Path $PSScriptRoot 'down.ps1') }
+}

@@ -1,0 +1,869 @@
+openapi: 3.0.3
+info:
+  title: Timetable pilot API
+  version: 0.1.0
+  description: |
+    Import a perfokarta export, generate a full-time weekly timetable with Timefold,
+    and browse, filter and export it. Slice 1 of the TU Varna timetable pilot.
+servers:
+  - url: /
+tags:
+  - name: datasets
+    description: Imported perfokarta exports
+  - name: rooms
+    description: The room catalog
+  - name: grid
+    description: The fixed weekly time grid
+  - name: timetables
+    description: Solver runs and their results
+paths:
+  /api/datasets:
+    get:
+      tags: [datasets]
+      operationId: listDatasets
+      summary: List imported datasets, newest first
+      responses:
+        '200':
+          description: The datasets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DatasetSummary'
+    post:
+      tags: [datasets]
+      operationId: importDataset
+      summary: Import a perfokarta export
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Display name; defaults to the import time
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PerfokartaExport'
+      responses:
+        '201':
+          description: Imported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetSummary'
+        '400':
+          description: The document is not a perfokarta export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/datasets/{datasetId}:
+    get:
+      tags: [datasets]
+      operationId: getDataset
+      summary: One imported dataset
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+      responses:
+        '200':
+          description: The dataset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/datasets/{datasetId}/course-projects:
+    get:
+      tags: [datasets]
+      operationId: listCourseProjects
+      summary: Course projects (not placed in the weekly grid in slice 1)
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+      responses:
+        '200':
+          description: The course projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseProject'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/rooms:
+    get:
+      tags: [rooms]
+      operationId: listRooms
+      summary: The room catalog used by the solver
+      responses:
+        '200':
+          description: The rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+  /api/time-grid:
+    get:
+      tags: [grid]
+      operationId: getTimeGrid
+      summary: The academic hours of one teaching day
+      responses:
+        '200':
+          description: The grid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeGrid'
+  /api/timetables:
+    get:
+      tags: [timetables]
+      operationId: listTimetables
+      summary: List solver runs, newest first
+      responses:
+        '200':
+          description: The runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimetableStatus'
+    post:
+      tags: [timetables]
+      operationId: startTimetable
+      summary: Start generating a full-time timetable for a dataset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRequest'
+      responses:
+        '202':
+          description: Solving started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableStatus'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}:
+    get:
+      tags: [timetables]
+      operationId: getTimetable
+      summary: Status, progress and score of one run
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableStatus'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/stop:
+    post:
+      tags: [timetables]
+      operationId: stopTimetable
+      summary: Stop solving early and keep the best solution so far
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: The run after stopping
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableStatus'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/violations:
+    get:
+      tags: [timetables]
+      operationId: getViolations
+      summary: Explain the score, hard violations first
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: One entry per constraint with a non-zero score
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConstraintViolation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/filters:
+    get:
+      tags: [timetables]
+      operationId: getFilterOptions
+      summary: Values available for the search filters
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: The filter values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilterOptions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/sheets:
+    get:
+      tags: [timetables]
+      operationId: listSheets
+      summary: Timetable sheets in the official layout, filtered
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - $ref: '#/components/parameters/Teacher'
+        - $ref: '#/components/parameters/Specialty'
+        - $ref: '#/components/parameters/Course'
+        - $ref: '#/components/parameters/Group'
+        - $ref: '#/components/parameters/Query'
+      responses:
+        '200':
+          description: The sheets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sheet'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/export:
+    get:
+      tags: [timetables]
+      operationId: exportHtml
+      summary: HTML export of the filtered sheets in the official layout
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - $ref: '#/components/parameters/Teacher'
+        - $ref: '#/components/parameters/Specialty'
+        - $ref: '#/components/parameters/Course'
+        - $ref: '#/components/parameters/Group'
+        - $ref: '#/components/parameters/Query'
+      responses:
+        '200':
+          description: A standalone HTML document
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    DatasetId:
+      name: datasetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TimetableId:
+      name: timetableId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Teacher:
+      name: teacher
+      in: query
+      required: false
+      description: Teacher id; keeps only that teacher's classes
+      schema:
+        type: string
+    Specialty:
+      name: specialty
+      in: query
+      required: false
+      description: Specialty name, exact
+      schema:
+        type: string
+    Course:
+      name: course
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 6
+    Group:
+      name: group
+      in: query
+      required: false
+      description: Group number within the specialty and course, such as "1"
+      schema:
+        type: string
+    Query:
+      name: q
+      in: query
+      required: false
+      description: Free text matched against subject, teacher, room and specialty
+      schema:
+        type: string
+  responses:
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      description: Error response (RFC 9457 shape)
+      required: [title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+    # ---------------------------------------------------------------- input
+    PerfokartaExport:
+      type: object
+      description: The university's perfokarta export (see docs/data-dictionary.md)
+      required: [teachers]
+      properties:
+        teachers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PkTeacher'
+        sportClasses:
+          type: array
+          description: Sport classes; no data source yet, so usually absent or empty
+          items:
+            $ref: '#/components/schemas/SportClassInput'
+    PkTeacher:
+      type: object
+      required: [teacherId, teacherName]
+      properties:
+        teacherId:
+          type: string
+        externalId:
+          type: integer
+          format: int64
+        teacherName:
+          type: string
+        teacherEmail:
+          type: string
+        teacherType:
+          type: string
+        teacherTypeText:
+          type: string
+        departmentName:
+          type: string
+        facultyName:
+          type: string
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/PkYear'
+    PkYear:
+      type: object
+      properties:
+        year:
+          type: integer
+        perfokartas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Perfokarta'
+    Perfokarta:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        signed:
+          type: boolean
+        oks:
+          type: string
+        semesterType:
+          type: string
+          description: ZIMEN (winter) or LETEN (summer)
+        studyForm:
+          $ref: '#/components/schemas/PkCodeText'
+        language:
+          type: string
+        personalRequests:
+          type: string
+          nullable: true
+        creationDate:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PkRow'
+        additionalMemberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/PkMembership'
+        iaudActivities:
+          type: array
+          items:
+            type: object
+    PkRow:
+      type: object
+      properties:
+        discipline:
+          $ref: '#/components/schemas/PkIdName'
+        kurs:
+          $ref: '#/components/schemas/PkKurs'
+        specialnost:
+          $ref: '#/components/schemas/PkIdName'
+        activity:
+          $ref: '#/components/schemas/PkTextName'
+        group:
+          type: string
+        room:
+          type: string
+          nullable: true
+        multimediaPC:
+          type: string
+        multimediaLaptop:
+          type: string
+        unionNumber:
+          type: integer
+        weeks:
+          type: string
+        semester:
+          $ref: '#/components/schemas/PkCodeText'
+        studyForm:
+          $ref: '#/components/schemas/PkCodeText'
+    PkIdName:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    PkTextName:
+      type: object
+      properties:
+        text:
+          type: string
+        name:
+          type: string
+    PkKurs:
+      type: object
+      properties:
+        text:
+          type: string
+        name:
+          type: string
+        int:
+          type: integer
+    PkCodeText:
+      type: object
+      properties:
+        code:
+          type: integer
+        text:
+          type: string
+    PkMembership:
+      type: object
+      properties:
+        syvet:
+          type: string
+        dayOfTheWeek:
+          type: string
+        startTime:
+          type: string
+        duration:
+          type: string
+        zabelejka:
+          type: string
+          nullable: true
+        dates:
+          type: array
+          items:
+            type: string
+    SportClassInput:
+      type: object
+      required: [specialty, course, group]
+      properties:
+        specialty:
+          type: string
+        course:
+          type: integer
+        group:
+          type: string
+          description: Group number, such as "1"; covers both subgroups
+        language:
+          type: string
+          description: BULGARIAN (default) or ENGLISH
+        teacherName:
+          type: string
+        weeks:
+          type: string
+          description: Week range such as "1-15" (default)
+    # ---------------------------------------------------------------- datasets
+    DatasetSummary:
+      type: object
+      required: [id, name, importedAt, teachers, perfokartas, rows, fullTimeRows, partTimeRows, lessons, courseProjects, memberships, warnings]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        importedAt:
+          type: string
+          format: date-time
+        teachers:
+          type: integer
+        perfokartas:
+          type: integer
+        rows:
+          type: integer
+        fullTimeRows:
+          type: integer
+        partTimeRows:
+          type: integer
+        lessons:
+          type: integer
+          description: Weekly classes to place (full-time, course projects excluded)
+        courseProjects:
+          type: integer
+        memberships:
+          type: integer
+        warnings:
+          type: array
+          items:
+            type: string
+    CourseProject:
+      type: object
+      required: [teacherName, discipline, specialty, course, group, language]
+      properties:
+        teacherName:
+          type: string
+        discipline:
+          type: string
+        specialty:
+          type: string
+        course:
+          type: integer
+        group:
+          type: string
+        language:
+          type: string
+        room:
+          type: string
+        weeks:
+          type: string
+    Room:
+      type: object
+      required: [id, name, capacity, type, hasProjector, hasPc]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        capacity:
+          type: integer
+        type:
+          $ref: '#/components/schemas/RoomType'
+        hasProjector:
+          type: boolean
+        hasPc:
+          type: boolean
+        department:
+          type: string
+    RoomType:
+      type: string
+      enum: [LECTURE_HALL, SEMINAR_ROOM, COMPUTER_LAB]
+    TimeGrid:
+      type: object
+      required: [hours, days]
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/GridDay'
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicHour'
+    GridDay:
+      type: object
+      required: [day, label]
+      properties:
+        day:
+          type: string
+          description: ISO day of week, such as MONDAY
+        label:
+          type: string
+    AcademicHour:
+      type: object
+      required: [index, start, end, period]
+      properties:
+        index:
+          type: integer
+          description: 1-based academic hour of the day
+        start:
+          type: string
+          example: '07:15'
+        end:
+          type: string
+          example: '08:00'
+        period:
+          type: integer
+          description: The period (pair of hours) the hour belongs to
+        lunchAfter:
+          type: boolean
+          description: True for the last hour before the lunch break
+    # ---------------------------------------------------------------- timetables
+    GenerateRequest:
+      type: object
+      required: [datasetId]
+      properties:
+        datasetId:
+          type: string
+          format: uuid
+        timeLimitSeconds:
+          type: integer
+          minimum: 1
+          maximum: 3600
+          description: Solver time limit; the server default applies when absent
+    TimetableStatus:
+      type: object
+      required: [id, datasetId, status, lessons, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        datasetId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/SolveStatus'
+        score:
+          type: string
+          description: Timefold score, such as 0hard/-120soft
+        hardScore:
+          type: integer
+        softScore:
+          type: integer
+        feasible:
+          type: boolean
+        lessons:
+          type: integer
+        unassigned:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        timeLimitSeconds:
+          type: integer
+        error:
+          type: string
+    SolveStatus:
+      type: string
+      enum: [SOLVING, SOLVED, FAILED]
+    ConstraintViolation:
+      type: object
+      required: [constraint, rule, hard, matches, score, examples]
+      properties:
+        constraint:
+          type: string
+        rule:
+          type: string
+          description: Spec rule id such as R10
+        hard:
+          type: boolean
+        matches:
+          type: integer
+        score:
+          type: string
+        examples:
+          type: array
+          items:
+            type: string
+    FilterOptions:
+      type: object
+      required: [teachers, specialties, courses, groups]
+      properties:
+        teachers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeacherOption'
+        specialties:
+          type: array
+          items:
+            type: string
+        courses:
+          type: array
+          items:
+            type: integer
+        groups:
+          type: array
+          items:
+            type: string
+    TeacherOption:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Sheet:
+      type: object
+      description: One official timetable sheet (year, semester, course, stream, specialty, group)
+      required: [key, academicYear, semester, course, stream, specialty, specialtyShort, group, language, subgroups, entries, days, electives, notes]
+      properties:
+        key:
+          type: string
+        academicYear:
+          type: string
+          example: 2026/2027
+        semester:
+          type: string
+          example: ЗИМЕН
+        course:
+          type: integer
+        courseRoman:
+          type: string
+        stream:
+          type: string
+        specialty:
+          type: string
+        specialtyShort:
+          type: string
+        group:
+          type: string
+        language:
+          type: string
+        subgroups:
+          type: array
+          items:
+            type: string
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetEntry'
+        days:
+          type: array
+          description: The grid layout shared by the web view and the HTML export
+          items:
+            $ref: '#/components/schemas/SheetDay'
+        electives:
+          type: array
+          description: Course projects of this group, shown in their own cells
+          items:
+            type: string
+        notes:
+          type: array
+          items:
+            type: string
+    SheetEntry:
+      type: object
+      required: [lessonId, day, startHour, hours, subgroup, type, typeLabel, subject, subjectShort, teacher, teacherId, room, weeks, parity]
+      properties:
+        lessonId:
+          type: string
+        day:
+          type: string
+        startHour:
+          type: integer
+        hours:
+          type: integer
+        subgroup:
+          type: string
+          description: The subgroup row (such as "а"), or "*" when the class spans every subgroup
+        type:
+          $ref: '#/components/schemas/LessonType'
+        typeLabel:
+          type: string
+          example: л.у.
+        subject:
+          type: string
+        subjectShort:
+          type: string
+        teacher:
+          type: string
+        teacherId:
+          type: string
+        room:
+          type: string
+        weeks:
+          type: string
+          description: Week label, empty when the class runs every week of the term
+        parity:
+          $ref: '#/components/schemas/WeekParity'
+    SheetDay:
+      type: object
+      required: [day, label, rows]
+      properties:
+        day:
+          type: string
+        label:
+          type: string
+        rows:
+          type: array
+          description: One row per subgroup
+          items:
+            $ref: '#/components/schemas/SheetRow'
+    SheetRow:
+      type: object
+      required: [subgroup, cells]
+      properties:
+        subgroup:
+          type: string
+        cells:
+          type: array
+          description: Cells that start in this row, left to right; hours covered by a cell from an earlier row are left out
+          items:
+            $ref: '#/components/schemas/SheetCell'
+    SheetCell:
+      type: object
+      required: [startHour, colSpan, rowSpan, entries, shaded]
+      properties:
+        startHour:
+          type: integer
+        colSpan:
+          type: integer
+        rowSpan:
+          type: integer
+        entries:
+          type: array
+          description: Indexes into the sheet's entries; empty for an empty cell
+          items:
+            type: integer
+        shaded:
+          type: boolean
+          description: Even-week classes are shaded grey
+    LessonType:
+      type: string
+      enum: [LECTURE, SEMINAR, LAB, SPORT]
+    WeekParity:
+      type: string
+      enum: [EVERY, ODD, EVEN]

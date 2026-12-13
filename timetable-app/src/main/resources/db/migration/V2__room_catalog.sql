@@ -1,0 +1,26 @@
+-- Seed catalog built from the room names in data/ai-sit.json and docs/reference/example-timetable.png.
+-- Capacities, types and equipment are assumptions (see PROGRESS.md); edit them here or in a later migration.
+INSERT INTO room (id, room_type, capacity, has_projector, has_pc, department) VALUES
+    ('608 Е',   'LECTURE_HALL', 200, TRUE,  TRUE,  NULL),
+    ('517 Е',   'LECTURE_HALL', 120, TRUE,  FALSE, NULL),
+    ('516 Е',   'LECTURE_HALL', 100, TRUE,  FALSE, NULL),
+    ('212 Е',   'LECTURE_HALL', 180, TRUE,  TRUE,  NULL),
+    ('114 МФ',  'LECTURE_HALL', 100, TRUE,  FALSE, NULL),
+    ('827 М',   'LECTURE_HALL', 100, TRUE,  TRUE,  NULL),
+    ('105 ТВ',  'SEMINAR_ROOM',  60, TRUE,  FALSE, 'СИТ'),
+    ('317 НУК', 'SEMINAR_ROOM',  40, TRUE,  FALSE, NULL),
+    ('201 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('202 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('203 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('207 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('301 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('302 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('303 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('304 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('307 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('308 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('404 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('408 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('409 ТВ',  'COMPUTER_LAB',  30, TRUE,  TRUE,  'СИТ'),
+    ('611 Е',   'COMPUTER_LAB',  30, TRUE,  TRUE,  'КНТ'),
+    ('229 НУК', 'COMPUTER_LAB',  30, TRUE,  TRUE,  'КНТ');

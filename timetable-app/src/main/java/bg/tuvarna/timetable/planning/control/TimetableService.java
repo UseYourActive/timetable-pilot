@@ -1,0 +1,227 @@
+package bg.tuvarna.timetable.planning.control;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.SolverConfigOverride;
+import ai.timefold.solver.core.api.solver.SolverManager;
+import bg.tuvarna.timetable.datasets.control.DatasetService;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.entity.Assignment;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.runtime.StartupEvent;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+import org.jspecify.annotations.Nullable;
+
+/** Runs the solver for a dataset and keeps track of each run and its best solution. */
+@ApplicationScoped
+public class TimetableService {
+
+  private static final Logger LOG = Logger.getLogger(TimetableService.class);
+  private static final TypeReference<List<Assignment>> ASSIGNMENTS = new TypeReference<>() {};
+
+  private final SolverManager<Timetable, UUID> solverManager;
+  private final SolutionManager<Timetable, HardSoftScore> solutionManager;
+  private final DatasetService datasets;
+  private final RoomCatalog rooms;
+  private final ConstraintWeights weights;
+  private final TimetableStore store;
+  private final ObjectMapper mapper;
+  private final int defaultTimeLimitSeconds;
+  private final Clock clock = Clock.systemUTC();
+
+  /** Best solution of each run that is still solving. */
+  private final Map<UUID, Timetable> live = new ConcurrentHashMap<>();
+
+  public TimetableService(
+      SolverManager<Timetable, UUID> solverManager,
+      SolutionManager<Timetable, HardSoftScore> solutionManager,
+      DatasetService datasets,
+      RoomCatalog rooms,
+      ConstraintWeights weights,
+      TimetableStore store,
+      ObjectMapper mapper,
+      @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
+          int defaultTimeLimitSeconds) {
+    this.solverManager = solverManager;
+    this.solutionManager = solutionManager;
+    this.datasets = datasets;
+    this.rooms = rooms;
+    this.weights = weights;
+    this.store = store;
+    this.mapper = mapper;
+    this.defaultTimeLimitSeconds = defaultTimeLimitSeconds;
+  }
+
+  /** Runs left as solving by a previous process can never finish. */
+  void onStart(@Observes StartupEvent event) {
+    int failed = store.failUnfinished(OffsetDateTime.now(clock), "Прекъснато от рестарт");
+    if (failed > 0) {
+      LOG.infof("Marked %d interrupted runs as failed", failed);
+    }
+  }
+
+  /**
+   * Starts solving a dataset in the background.
+   *
+   * @return the new run, or empty when the dataset does not exist
+   */
+  public Optional<TimetableRun> start(UUID datasetId, @Nullable Integer timeLimitSeconds) {
+    Optional<Timetable> problem = problem(datasetId);
+    if (problem.isEmpty()) {
+      return Optional.empty();
+    }
+    int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
+    UUID id = UUID.randomUUID();
+    TimetableRun run =
+        new TimetableRun(
+            id,
+            datasetId,
+            RunStatus.SOLVING,
+            OffsetDateTime.now(clock),
+            null,
+            limit,
+            problem.get().getLessons().size(),
+            problem.get().getLessons().size(),
+            null,
+            null);
+    store.create(run);
+    live.put(id, problem.get());
+    solverManager
+        .solveBuilder()
+        .withProblemId(id)
+        .withProblem(problem.get())
+        .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
+        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution()))
+        .withExceptionHandler((problemId, error) -> fail(id, error))
+        .withConfigOverride(
+            new SolverConfigOverride().withTerminationSpentLimit(Duration.ofSeconds(limit)))
+        .run();
+    return Optional.of(run);
+  }
+
+  /** Stops a run early; the best solution so far is kept. */
+  public Optional<TimetableRun> stop(UUID id) {
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
+      solverManager.terminateEarly(id);
+    }
+    return find(id);
+  }
+
+  /** A run, with the live score while it is solving. */
+  public Optional<TimetableRun> find(UUID id) {
+    return store.find(id).map(this::withLiveProgress);
+  }
+
+  /** Every run, newest first. */
+  public List<TimetableRun> list() {
+    return store.list().stream().map(this::withLiveProgress).toList();
+  }
+
+  /** The best solution of a run so far (while solving) or its stored solution. */
+  public Optional<Timetable> solution(UUID id) {
+    Timetable best = live.get(id);
+    if (best != null) {
+      return Optional.of(best);
+    }
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isEmpty()) {
+      return Optional.empty();
+    }
+    Optional<Timetable> problem = problem(run.get().datasetId());
+    if (problem.isEmpty()) {
+      return Optional.empty();
+    }
+    store.solutionJson(id).ifPresent(json -> Assignments.apply(problem.get(), read(json)));
+    solutionManager.update(problem.get());
+    return problem;
+  }
+
+  /** The constraints a run's solution breaks, hard ones first. */
+  public Optional<List<ViolationSummary>> violations(UUID id) {
+    return solution(id)
+        .map(timetable -> ViolationExplainer.explain(solutionManager.analyze(timetable)));
+  }
+
+  /** The course projects and other data of the dataset a run plans. */
+  public Optional<ImportResult> dataset(UUID id) {
+    return store.find(id).flatMap(run -> datasets.load(run.datasetId()));
+  }
+
+  private Optional<Timetable> problem(UUID datasetId) {
+    return datasets
+        .load(datasetId)
+        .map(result ->
+            ProblemBuilder.build(
+                result.lessons(), result.teachers(), rooms.rooms(), weights.overrides()));
+  }
+
+  private TimetableRun withLiveProgress(TimetableRun run) {
+    Timetable best = live.get(run.id());
+    if (best == null) {
+      return run;
+    }
+    HardSoftScore score = best.getScore();
+    return run.withProgress(score == null ? null : score.toShortString(), unassigned(best));
+  }
+
+  private void finish(UUID id, Timetable solution) {
+    try {
+      String score = solution.getScore() == null ? null : solution.getScore().toShortString();
+      store.finish(
+          id,
+          RunStatus.SOLVED,
+          OffsetDateTime.now(clock),
+          score,
+          mapper.writeValueAsString(Assignments.of(solution)),
+          null);
+      LOG.infof("Timetable %s solved: %s", id, score);
+    } catch (JsonProcessingException | RuntimeException e) {
+      fail(id, e);
+    } finally {
+      live.remove(id);
+    }
+  }
+
+  private void fail(UUID id, Throwable error) {
+    LOG.errorf(error, "Timetable %s failed", id);
+    live.remove(id);
+    store.finish(
+        id,
+        RunStatus.FAILED,
+        OffsetDateTime.now(clock),
+        null,
+        null,
+        String.valueOf(error.getMessage()));
+  }
+
+  private List<Assignment> read(String json) {
+    try {
+      return mapper.readValue(json, ASSIGNMENTS);
+    } catch (JsonProcessingException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  static int unassigned(Timetable timetable) {
+    return (int) timetable.getLessons().stream().filter(lesson -> !lesson.isAssigned()).count();
+  }
+}
