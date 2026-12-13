@@ -1,0 +1,30 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { ViolationsList } from './ViolationsList';
+
+describe('ViolationsList', () => {
+  it('explains hard violations first', () => {
+    render(
+      <ViolationsList
+        violations={[
+          { constraint: 'Конфликт на зала', rule: 'R10', hard: true, matches: 2, score: '-2hard', examples: ['л. X ↔ л. Y'] },
+          { constraint: 'Дупки', rule: 'R13', hard: false, matches: 5, score: '-5soft', examples: [] },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/Нарушени твърди правила: R10 Конфликт на зала \(2\)/)).toBeInTheDocument();
+    expect(screen.getByText('л. X ↔ л. Y')).toBeInTheDocument();
+  });
+
+  it('confirms when hard rules hold', () => {
+    render(
+      <ViolationsList violations={[{ constraint: 'Дупки', rule: 'R13', hard: false, matches: 1, score: '-1soft', examples: [] }]} />,
+    );
+    expect(screen.getByText(/Всички твърди правила/)).toBeInTheDocument();
+  });
+
+  it('confirms a perfect score', () => {
+    render(<ViolationsList violations={[]} />);
+    expect(screen.getByText('Няма нарушени правила.')).toBeInTheDocument();
+  });
+});

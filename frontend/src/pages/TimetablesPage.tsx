@@ -1,0 +1,188 @@
+import DownloadIcon from '@mui/icons-material/Download';
+import {
+  Alert,
+  Autocomplete,
+  Button,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  api,
+  exportUrl,
+  unwrap,
+  type FilterOptions,
+  type Sheet,
+  type SheetQuery,
+  type TimeGrid,
+  type TimetableStatus,
+} from '../api/client';
+import { SheetView } from '../components/SheetView';
+import { formatDateTime } from '../lib/format';
+
+interface Props {
+  runs: TimetableStatus[];
+  selectedRun?: string;
+  onSelectRun: (id: string) => void;
+  grid: TimeGrid;
+}
+
+/** View: the sheets of a generated timetable, with search and filters and the HTML export. */
+export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) {
+  const [options, setOptions] = useState<FilterOptions>();
+  const [query, setQuery] = useState<SheetQuery>({});
+  const [text, setText] = useState('');
+  const [sheets, setSheets] = useState<Sheet[]>();
+  const [error, setError] = useState<string>();
+  const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
+  const runId = run?.id;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery((q) => ({ ...q, q: text || undefined })), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  useEffect(() => {
+    setOptions(undefined);
+    if (!runId) return;
+    void api
+      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId } } })
+      .then((r) => setOptions(unwrap(r)))
+      .catch((e: unknown) => setError(String(e)));
+  }, [runId]);
+
+  useEffect(() => {
+    if (!runId) return;
+    setError(undefined);
+    void api
+      .GET('/api/timetables/{timetableId}/sheets', {
+        params: { path: { timetableId: runId }, query },
+      })
+      .then((r) => setSheets(unwrap(r)))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, [runId, query, run?.status]);
+
+  const teacher = useMemo(
+    () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
+    [options, query.teacher],
+  );
+
+  if (runs.length === 0) {
+    return <Alert severity="info">Няма генерирани разписи. Импортирайте данни и стартирайте генериране.</Alert>;
+  }
+
+  return (
+    <Stack spacing={2}>
+      <Paper sx={{ p: 2 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <TextField
+            select
+            size="small"
+            label="Разпис"
+            value={runId ?? ''}
+            onChange={(e) => onSelectRun(e.target.value)}
+            sx={{ minWidth: 260 }}
+          >
+            {runs
+              .filter((r) => r.status !== 'FAILED')
+              .map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {formatDateTime(r.createdAt)} — {r.score ?? 'генерира се'}
+                </MenuItem>
+              ))}
+          </TextField>
+          <Autocomplete
+            size="small"
+            sx={{ minWidth: 280 }}
+            options={options?.teachers ?? []}
+            getOptionLabel={(t) => t.name}
+            value={teacher}
+            onChange={(_, t) => setQuery((q) => ({ ...q, teacher: t?.id }))}
+            renderInput={(params) => <TextField {...params} label="Преподавател" />}
+          />
+          <TextField
+            select
+            size="small"
+            label="Специалност"
+            value={query.specialty ?? ''}
+            onChange={(e) => setQuery((q) => ({ ...q, specialty: e.target.value || undefined }))}
+            sx={{ minWidth: 240 }}
+          >
+            <MenuItem value="">Всички</MenuItem>
+            {options?.specialties.map((s) => (
+              <MenuItem key={s} value={s}>
+                {s}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size="small"
+            label="Курс"
+            value={query.course ?? ''}
+            onChange={(e) => setQuery((q) => ({ ...q, course: e.target.value ? Number(e.target.value) : undefined }))}
+            sx={{ minWidth: 100 }}
+          >
+            <MenuItem value="">Всички</MenuItem>
+            {options?.courses.map((c) => (
+              <MenuItem key={c} value={c}>
+                {c}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size="small"
+            label="Група"
+            value={query.group ?? ''}
+            onChange={(e) => setQuery((q) => ({ ...q, group: e.target.value || undefined }))}
+            sx={{ minWidth: 100 }}
+          >
+            <MenuItem value="">Всички</MenuItem>
+            {options?.groups.map((g) => (
+              <MenuItem key={g} value={g}>
+                {g}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            size="small"
+            label="Търсене (предмет, зала, преподавател)"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            sx={{ minWidth: 280 }}
+          />
+          {runId && (
+            <Button
+              variant="outlined"
+              startIcon={<DownloadIcon />}
+              href={exportUrl(runId, query)}
+              target="_blank"
+              rel="noopener"
+            >
+              HTML експорт
+            </Button>
+          )}
+        </Stack>
+      </Paper>
+      {run?.status === 'SOLVING' && (
+        <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
+      )}
+      {error && <Alert severity="error">{error}</Alert>}
+      {sheets && (
+        <Typography variant="body2" color="text.secondary">
+          {sheets.length} разписа
+        </Typography>
+      )}
+      {sheets?.length === 0 && <Alert severity="info">Няма разписи, отговарящи на търсенето.</Alert>}
+      {sheets?.map((sheet) => (
+        <Paper key={sheet.key} sx={{ p: 2 }}>
+          <SheetView sheet={sheet} grid={grid} />
+        </Paper>
+      ))}
+    </Stack>
+  );
+}
