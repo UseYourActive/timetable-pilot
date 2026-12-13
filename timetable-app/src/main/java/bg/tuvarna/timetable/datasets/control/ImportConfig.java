@@ -17,6 +17,13 @@ public interface ImportConfig {
   /** Maritime specialty names (R4). */
   List<String> maritimeSpecialties();
 
+  /**
+   * Specialties whose courses 3 and 4 take 3-hour classes (R3). The official timetables use them
+   * for Корабоводене only.
+   */
+  @WithDefault("Корабоводене")
+  List<String> longClassSpecialties();
+
   /** Last teaching week of maritime specialties (R3). */
   @WithDefault("10")
   int maritimeLastWeek();
@@ -44,6 +51,7 @@ public interface ImportConfig {
         finalYearCourse(),
         finalYearLastWeek(),
         ReferenceTables.specialties(ReferenceTables.read(specialtiesFile(), "specialties.csv")),
-        ReferenceTables.biweekly(ReferenceTables.read(biweeklyFile(), "biweekly-disciplines.csv")));
+        ReferenceTables.biweekly(ReferenceTables.read(biweeklyFile(), "biweekly-disciplines.csv")),
+        longClassSpecialties());
   }
 }

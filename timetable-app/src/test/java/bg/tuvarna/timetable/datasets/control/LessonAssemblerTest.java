@@ -232,6 +232,14 @@ class LessonAssemblerTest {
     }
 
     @Test
+    void other_maritime_specialties_keep_2_hours_but_end_by_week_10() {
+      ImportResult result =
+          assemble(row("LECII", "Корабостроене и морска техника", 3, "1а", "").weeks("1-15"));
+      assertThat(result.lessons().getFirst().hours()).isEqualTo(2);
+      assertThat(result.lessons().getFirst().weeks()).isEqualTo(WeekSet.range(1, 10));
+    }
+
+    @Test
     void maritime_courses_3_and_4_take_3_hours_and_end_by_week_10() {
       ImportResult result =
           assemble(

@@ -127,6 +127,8 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 - **Goal: 0 hard.** Clashes (R10) stay a must. **Sport last (R8) is now soft** (weight 20 per class after sport).
 - **Hard:** R1, R3, R5, R6, R10, R11, R12. **Soft:** R7 (20 per day), R8 (20 per class), R13 gaps (2 per idle group hour, 1 per idle teacher hour).
 
+- **Fixed (my mistakes):** 3-hour classes applied to every maritime specialty instead of Корабоводене only (now `timetable.import.long-class-specialties`); the converter capped borrowed classes per teacher by count, not hours (now 36 hours). Whole university after 5 minutes: **-51hard** = 30 R6 (groups whose official load exceeds 30 h/week) + 21 clashes that keep falling with time.
+
 ### Questions for you (plain version)
 
 1. **R6 cannot be met for some groups, not even by the official timetables.** With 5 days × 6 hours a group can have at most 30 hours a week. The official sheets give ИИ course 1 38 hours a week (busiest day 10 hours), ЕОК course 1 44 hours (10 hours), Корабоводене course 4 33 hours (9 hours). `WeeklyLoadCheck` lists 16 such subgroups. To reach 0 hard: raise the limit for those programmes, make R6 a preference, or trim their hours?

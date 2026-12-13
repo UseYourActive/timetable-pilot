@@ -18,7 +18,7 @@ Built by `tools/umo/build_export.py`. Realistic input for the solver: ~470 teach
 
 - **Teachers:** the people named on the sheets (167, as "Р. Радков"). They teach the labs and
   seminars too: a class without a name goes to the named teacher of the same subject (same
-  specialty and course first), while that teacher has fewer than 20 weekly classes. Subjects with
+  specialty and course first), while that teacher stays within 36 academic hours a week. Subjects with
   nobody named, or whose teachers are full, get a placeholder ("Преподавател ООП (СИТ)").
 - **Shared classes:** classes with the same subject, room, time and weeks on several sheets are
   one union stream (lecture streams, Bulgarian for foreign students, …).

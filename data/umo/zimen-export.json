@@ -9480,6 +9480,240 @@
           "int": 1
          },
          "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 4,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 4,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КС",
+          "name": "Киберсигурност"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК422"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КС",
+          "name": "Киберсигурност"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК422"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КС",
+          "name": "Киберсигурност"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК420"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КС",
+          "name": "Киберсигурност"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК420"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
           "id": "КСТ",
           "name": "Компютърни системи и технологии"
          },
@@ -9491,7 +9725,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 4,
+         "unionNumber": 5,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -9530,7 +9764,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 4,
+         "unionNumber": 5,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -9545,84 +9779,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "212Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК420"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК420"
          }
         },
         {
@@ -9647,7 +9803,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 4,
+         "unionNumber": 5,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -9686,7 +9842,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 4,
+         "unionNumber": 5,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -9701,162 +9857,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "212Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК420"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК420"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "РМ",
-          "name": "Роботика и мехатроника"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 2,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "РМ",
-          "name": "Роботика и мехатроника"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 2,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК427"
          }
         },
         {
@@ -9935,240 +9935,6 @@
           "startHour": 5,
           "hours": 2,
           "room": "НУК428"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 2,
-          "hours": 3,
-          "room": "НУК422"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 2,
-          "hours": 3,
-          "room": "НУК422"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "3а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 2,
-          "hours": 3,
-          "room": "НУК421"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "3б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 2,
-          "hours": 3,
-          "room": "НУК421"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "4а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 4,
-          "hours": 3,
-          "room": "НУК322"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "4б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 4,
-          "hours": 3,
-          "room": "НУК322"
          }
         },
         {
@@ -10732,84 +10498,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "НУК323"
-         }
-        },
-        {
-         "discipline": {
-          "id": "7c01d901ddac",
-          "name": "Математика"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КС",
-          "name": "Киберсигурност"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 2,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "НУК418"
-         }
-        },
-        {
-         "discipline": {
-          "id": "7c01d901ddac",
-          "name": "Математика"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КС",
-          "name": "Киберсигурност"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 2,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "НУК418"
          }
         },
         {
@@ -17217,84 +16905,6 @@
           "name": "Софтуерни и интернет технологии"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "103ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "e484c88aa9e0",
-          "name": "БП"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "103ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "e484c88aa9e0",
-          "name": "БП"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -22472,6 +22082,123 @@
           "hours": 2,
           "room": "201М"
          }
+        },
+        {
+         "discipline": {
+          "id": "b7195814195c",
+          "name": "Web дизайн"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "4б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "302ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "b7195814195c",
+          "name": "Web дизайн"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "5а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "203ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "b7195814195c",
+          "name": "Web дизайн"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "5б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "203ТВ"
+         }
         }
        ],
        "additionalMemberships": [],
@@ -25133,45 +24860,6 @@
           "int": 2
          },
          "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "828М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "692ed6152079",
-          "name": "СМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
           "id": "КТМ",
           "name": "КТМ"
          },
@@ -25761,84 +25449,6 @@
           "startHour": 3,
           "hours": 2,
           "room": "201М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "692ed6152079",
-          "name": "СМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "213М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "692ed6152079",
-          "name": "СМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "213М"
          }
         },
         {
@@ -28030,6 +27640,45 @@
           "startHour": 3,
           "hours": 2,
           "room": "НУК215"
+         }
+        },
+        {
+         "discipline": {
+          "id": "cc191d373fb1",
+          "name": "ЕП"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "103ТВ"
          }
         },
         {
@@ -31956,45 +31605,6 @@
           "name": "Софтуерни и интернет технологии"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "2б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 1,
-          "hours": 2,
-          "room": "307ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "72874daf55e0",
-          "name": "ТСП"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -32134,45 +31744,6 @@
           "startHour": 5,
           "hours": 2,
           "room": "608Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "a3f54fb2f997",
-          "name": "СИС"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "302ТВ"
          }
         },
         {
@@ -36109,45 +35680,6 @@
           "name": "Софтуерни и интернет технологии"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "4б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "302ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "b7195814195c",
-          "name": "Web дизайн"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -36209,84 +35741,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "212Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "b7195814195c",
-          "name": "Web дизайн"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "5а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "203ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "b7195814195c",
-          "name": "Web дизайн"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "5б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "203ТВ"
          }
         },
         {
@@ -39187,6 +38641,84 @@
           "startHour": 3,
           "hours": 2,
           "room": "517Е"
+         }
+        },
+        {
+         "discipline": {
+          "id": "e484c88aa9e0",
+          "name": "БП"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "103ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "e484c88aa9e0",
+          "name": "БП"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "103ТВ"
          }
         },
         {
@@ -46124,123 +45656,6 @@
         },
         {
          "discipline": {
-          "id": "24a526cbd0e4",
-          "name": "ОН"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК407"
-         }
-        },
-        {
-         "discipline": {
-          "id": "fb610650e93d",
-          "name": "ТНО"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "НУК407"
-         }
-        },
-        {
-         "discipline": {
-          "id": "fb610650e93d",
-          "name": "ТНО"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "НУК407"
-         }
-        },
-        {
-         "discipline": {
           "id": "fb610650e93d",
           "name": "ТНО"
          },
@@ -46471,84 +45886,6 @@
           "startHour": 5,
           "hours": 3,
           "room": "НУК423"
-         }
-        },
-        {
-         "discipline": {
-          "id": "9874267459d9",
-          "name": "УМКОМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-10",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК517"
-         }
-        },
-        {
-         "discipline": {
-          "id": "9874267459d9",
-          "name": "УМКОМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-10",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК517"
          }
         },
         {
@@ -46973,162 +46310,6 @@
           "name": "Корабоводене"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-10",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 11,
-          "hours": 3,
-          "room": "НУК407"
-         }
-        },
-        {
-         "discipline": {
-          "id": "21749c527fd9",
-          "name": "ППК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-10",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 11,
-          "hours": 3,
-          "room": "НУК407"
-         }
-        },
-        {
-         "discipline": {
-          "id": "9874267459d9",
-          "name": "УМКОМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-10",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 4,
-          "hours": 3,
-          "room": "НУК423"
-         }
-        },
-        {
-         "discipline": {
-          "id": "9874267459d9",
-          "name": "УМКОМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-10",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 4,
-          "hours": 3,
-          "room": "НУК423"
-         }
-        },
-        {
-         "discipline": {
-          "id": "21749c527fd9",
-          "name": "ППК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -47346,45 +46527,6 @@
           "startHour": 5,
           "hours": 3,
           "room": "НУК423"
-         }
-        },
-        {
-         "discipline": {
-          "id": "3bbf81de1944",
-          "name": "РЛНП"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "2-10 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 8,
-          "hours": 3,
-          "room": "НУК416"
          }
         }
        ],
@@ -51177,45 +50319,6 @@
           "name": "Софтуерни и интернет технологии"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "103ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "cc191d373fb1",
-          "name": "ЕП"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -51606,84 +50709,6 @@
           "startHour": 3,
           "hours": 2,
           "room": ""
-         }
-        },
-        {
-         "discipline": {
-          "id": "c6019eacffb5",
-          "name": "КИ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "103ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "c6019eacffb5",
-          "name": "КИ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "103ТВ"
          }
         },
         {
@@ -53229,84 +52254,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "e40fc0b582e3",
-          "name": "ОК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "2б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": ""
-         }
-        },
-        {
-         "discipline": {
-          "id": "e40fc0b582e3",
-          "name": "ОК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": ""
          }
         },
         {
@@ -57111,45 +56058,6 @@
           "name": "Корабостроене и морска техника"
          },
          "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "711М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "110d3d7747f6",
-          "name": "ТДК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -57367,45 +56275,6 @@
           "startHour": 11,
           "hours": 2,
           "room": ""
-         }
-        },
-        {
-         "discipline": {
-          "id": "04bf710ffd6c",
-          "name": "ПК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 нечетни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "411М"
          }
         },
         {
@@ -61834,84 +60703,6 @@
           "name": "Изкуствен интелект"
          },
          "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК420"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "ИИ",
-          "name": "Изкуствен интелект"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК420"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "ИИ",
-          "name": "Изкуствен интелект"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -61973,84 +60764,6 @@
           "startHour": 5,
           "hours": 2,
           "room": "212Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КС",
-          "name": "Киберсигурност"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК422"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КС",
-          "name": "Киберсигурност"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК422"
          }
         },
         {
@@ -65553,84 +64266,6 @@
           "startHour": 9,
           "hours": 2,
           "room": "216М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d87632b1f96b",
-          "name": "ТБ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "МТТ",
-          "name": "МТТ"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "УПБ120"
-         }
-        },
-        {
-         "discipline": {
-          "id": "417dc532e0c6",
-          "name": "ЕТМ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "РМ",
-          "name": "Роботика и мехатроника"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "827Е"
          }
         },
         {
@@ -70120,123 +68755,6 @@
           "name": "Индустриален мениджмънт"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 3,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "404ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "6d8dd6605505",
-          "name": "ИКТ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "ИМ",
-          "name": "Индустриален мениджмънт"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 3,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "404ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "8116f47e8f3f",
-          "name": "ОА"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "ИМ",
-          "name": "Индустриален мениджмънт"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 нечетни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК333"
-         }
-        },
-        {
-         "discipline": {
-          "id": "6d8dd6605505",
-          "name": "ИКТ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "ИМ",
-          "name": "Индустриален мениджмънт"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -70244,7 +68762,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 4,
+         "unionNumber": 3,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -70283,7 +68801,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 4,
+         "unionNumber": 3,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -70361,7 +68879,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 5,
+         "unionNumber": 4,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -70400,7 +68918,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 5,
+         "unionNumber": 4,
          "weeks": "1-15",
          "semester": {
           "text": "",
@@ -72985,6 +71503,45 @@
        "personalRequests": "",
        "creationDate": "2026-12-13T00:00:00",
        "rows": [
+        {
+         "discipline": {
+          "id": "57900d5e59c9",
+          "name": "СТ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "ИТС",
+          "name": "Интелигентни транспортни системи"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": ""
+         }
+        },
         {
          "discipline": {
           "id": "57900d5e59c9",
@@ -75805,45 +74362,6 @@
           "name": "Роботика и мехатроника"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 2,
-          "hours": 3,
-          "room": "НУК529"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f560a84b9c55",
-          "name": "ПИК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "РМ",
-          "name": "Роботика и мехатроника"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -75866,84 +74384,6 @@
           "startHour": 5,
           "hours": 2,
           "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f560a84b9c55",
-          "name": "ПИК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "ТИП",
-          "name": "Топлотехника и инвестиционно проектиране"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК430"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f560a84b9c55",
-          "name": "ПИК"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "ТИП",
-          "name": "Топлотехника и инвестиционно проектиране"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "НУК430"
          }
         },
         {
@@ -81528,45 +79968,6 @@
           "int": 1
          },
          "specialnost": {
-          "id": "КММ",
-          "name": "КММ"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 8,
-          "hours": 2,
-          "room": "512Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "a4b14dd0c708",
-          "name": "Физика"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
           "id": "КМТ",
           "name": "Корабостроене и морска техника"
          },
@@ -81844,45 +80245,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "512Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "a4b14dd0c708",
-          "name": "Физика"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КММ",
-          "name": "КММ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 2,
-         "weeks": "1-15 четни",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК418"
          }
         }
        ],
@@ -87404,6 +85766,308 @@
    ]
   },
   {
+   "teacherId": "umo-04fb47e5d947",
+   "externalId": 0,
+   "teacherName": "Преподавател АЕ (КСТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-04fb47e5d947-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "НУК419"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "НУК419"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-a363aceac3ae",
+   "externalId": 0,
+   "teacherName": "Преподавател АЕ (КТМ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-a363aceac3ae-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КТМ",
+          "name": "КТМ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК237"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КТМ",
+          "name": "КТМ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК237"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "МТТ",
+          "name": "МТТ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК237"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "МТТ",
+          "name": "МТТ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК237"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-a0ffd41ec2bb",
    "externalId": 0,
    "teacherName": "Преподавател АЕ (СтМ)",
@@ -91674,6 +90338,118 @@
          },
          "_official": {
           "day": "THURSDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": ""
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-c2059fcc5c5d",
+   "externalId": 0,
+   "teacherName": "Преподавател АСТ (ИТС)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-c2059fcc5c5d-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "0a4351ace5bd",
+          "name": "АСТ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "ИТС",
+          "name": "Интелигентни транспортни системи"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": ""
+         }
+        },
+        {
+         "discipline": {
+          "id": "0a4351ace5bd",
+          "name": "АСТ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "ИТС",
+          "name": "Интелигентни транспортни системи"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
           "startHour": 5,
           "hours": 2,
           "room": ""
@@ -103557,6 +102333,191 @@
    ]
   },
   {
+   "teacherId": "umo-ab6d186b7bfb",
+   "externalId": 0,
+   "teacherName": "Преподавател ЕТД (РМ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-ab6d186b7bfb-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "d261352fdd7e",
+          "name": "ЕТД"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "РМ",
+          "name": "Роботика и мехатроника"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "311М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d261352fdd7e",
+          "name": "ЕТД"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "РМ",
+          "name": "Роботика и мехатроника"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "518М"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-89f6d5ecd1b6",
+   "externalId": 0,
+   "teacherName": "Преподавател ЕТМ (РМ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-89f6d5ecd1b6-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "417dc532e0c6",
+          "name": "ЕТМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "РМ",
+          "name": "Роботика и мехатроника"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "827Е"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-bc5955f16f85",
    "externalId": 0,
    "teacherName": "Преподавател Електр. (СИТ)",
@@ -105013,6 +103974,84 @@
           "int": 2
          },
          "specialnost": {
+          "id": "ИМ",
+          "name": "Индустриален мениджмънт"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "404ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "6d8dd6605505",
+          "name": "ИКТ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "ИМ",
+          "name": "Индустриален мениджмънт"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "404ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "6d8dd6605505",
+          "name": "ИКТ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
           "id": "КМТ",
           "name": "Корабостроене и морска техника"
          },
@@ -106338,6 +105377,118 @@
    ]
   },
   {
+   "teacherId": "umo-1037903f7a6a",
+   "externalId": 0,
+   "teacherName": "Преподавател КИ (КСТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-1037903f7a6a-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "c6019eacffb5",
+          "name": "КИ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "103ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "c6019eacffb5",
+          "name": "КИ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "103ТВ"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-e9b3d0a31194",
    "externalId": 0,
    "teacherName": "Преподавател КМИ (СИТ)",
@@ -106350,6 +105501,101 @@
     {
      "year": 2026,
      "perfokartas": [
+      {
+       "id": "umo-e9b3d0a31194-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "e62231beed13",
+          "name": "КМИ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "3б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "604Е"
+         }
+        },
+        {
+         "discipline": {
+          "id": "e62231beed13",
+          "name": "КМИ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "3а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "604Е"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      },
       {
        "id": "umo-e9b3d0a31194-en",
        "signed": false,
@@ -110755,6 +110001,118 @@
    ]
   },
   {
+   "teacherId": "umo-db63b783f3cf",
+   "externalId": 0,
+   "teacherName": "Преподавател Математика (ИИ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-db63b783f3cf-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "7c01d901ddac",
+          "name": "Математика"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КС",
+          "name": "Киберсигурност"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "НУК418"
+         }
+        },
+        {
+         "discipline": {
+          "id": "7c01d901ddac",
+          "name": "Математика"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КС",
+          "name": "Киберсигурност"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 9,
+          "hours": 2,
+          "room": "НУК418"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-fe21f3d8ee8c",
    "externalId": 0,
    "teacherName": "Преподавател Математика (СтМ)",
@@ -110979,6 +110337,118 @@
    ]
   },
   {
+   "teacherId": "umo-e4a5c91c4dd0",
+   "externalId": 0,
+   "teacherName": "Преподавател Математика 1 ч. (Е)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-e4a5c91c4dd0-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "РМ",
+          "name": "Роботика и мехатроника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "РМ",
+          "name": "Роботика и мехатроника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК427"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-6fe05c1d73f3",
    "externalId": 0,
    "teacherName": "Преподавател Математика 1 ч. (ЕОК)",
@@ -111091,6 +110561,308 @@
    ]
   },
   {
+   "teacherId": "umo-20795f6f56ee",
+   "externalId": 0,
+   "teacherName": "Преподавател Математика 1 ч. (КВ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-20795f6f56ee-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "ЛВТ",
+          "name": "Логистика на водния транспорт"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "ЛВТ",
+          "name": "Логистика на водния транспорт"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК427"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-3b94e81367fe",
+   "externalId": 0,
+   "teacherName": "Преподавател Математика 1 ч. (КСТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-3b94e81367fe-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК420"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК420"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК420"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК420"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-f78f7f690c9c",
    "externalId": 0,
    "teacherName": "Преподавател Математика 1 ч. (СИТ)",
@@ -111116,6 +110888,318 @@
        "personalRequests": "",
        "creationDate": "2026-12-13T00:00:00",
        "rows": [
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 9,
+          "hours": 3,
+          "room": "НУК422"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 9,
+          "hours": 3,
+          "room": "НУК422"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 2,
+          "hours": 3,
+          "room": "НУК422"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "2б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 2,
+          "hours": 3,
+          "room": "НУК422"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "3а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 2,
+          "hours": 3,
+          "room": "НУК421"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "3б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 2,
+          "hours": 3,
+          "room": "НУК421"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "4а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 4,
+          "hours": 3,
+          "room": "НУК322"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "4б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 4,
+          "hours": 3,
+          "room": "НУК322"
+         }
+        },
         {
          "discipline": {
           "id": "f00d3cecd07b",
@@ -111729,6 +111813,79 @@
    ]
   },
   {
+   "teacherId": "umo-1e9627cb6906",
+   "externalId": 0,
+   "teacherName": "Преподавател ОА (ИМ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-1e9627cb6906-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "8116f47e8f3f",
+          "name": "ОА"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "ИМ",
+          "name": "Индустриален мениджмънт"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 нечетни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК333"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-c5ab8dcb3810",
    "externalId": 0,
    "teacherName": "Преподавател ОА (ТПИ)",
@@ -112127,6 +112284,118 @@
           "startHour": 3,
           "hours": 2,
           "room": "413Е"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-791676c59006",
+   "externalId": 0,
+   "teacherName": "Преподавател ОК (КСТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-791676c59006-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "e40fc0b582e3",
+          "name": "ОК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "2б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": ""
+         }
+        },
+        {
+         "discipline": {
+          "id": "e40fc0b582e3",
+          "name": "ОК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КСТ",
+          "name": "Компютърни системи и технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": ""
          }
         }
        ],
@@ -113143,6 +113412,79 @@
           "startHour": 3,
           "hours": 2,
           "room": "401Е"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-d50a4f32824a",
+   "externalId": 0,
+   "teacherName": "Преподавател ОН (КВ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-d50a4f32824a-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "24a526cbd0e4",
+          "name": "ОН"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК407"
          }
         }
        ],
@@ -115621,6 +115963,191 @@
    ]
   },
   {
+   "teacherId": "umo-4a61301d589e",
+   "externalId": 0,
+   "teacherName": "Преподавател ПИК (РМ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-4a61301d589e-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "f560a84b9c55",
+          "name": "ПИК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "РМ",
+          "name": "Роботика и мехатроника"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 2,
+          "hours": 3,
+          "room": "НУК529"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-b1dece0208a6",
+   "externalId": 0,
+   "teacherName": "Преподавател ПИК (ТИП)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-b1dece0208a6-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "f560a84b9c55",
+          "name": "ПИК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "ТИП",
+          "name": "Топлотехника и инвестиционно проектиране"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК430"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f560a84b9c55",
+          "name": "ПИК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "ТИП",
+          "name": "Топлотехника и инвестиционно проектиране"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "НУК430"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-ad4d71ae3d70",
    "externalId": 0,
    "teacherName": "Преподавател ПК (КМТ)",
@@ -115646,6 +116173,45 @@
        "personalRequests": "",
        "creationDate": "2026-12-13T00:00:00",
        "rows": [
+        {
+         "discipline": {
+          "id": "04bf710ffd6c",
+          "name": "ПК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 нечетни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "411М"
+         }
+        },
         {
          "discipline": {
           "id": "04bf710ffd6c",
@@ -116337,6 +116903,118 @@
    ]
   },
   {
+   "teacherId": "umo-8ebac44a618c",
+   "externalId": 0,
+   "teacherName": "Преподавател ПОС (СИТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-8ebac44a618c-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "b1c7ae909ac3",
+          "name": "ПОС"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "103ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "b1c7ae909ac3",
+          "name": "ПОС"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "103ТВ"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-b4539320d538",
    "externalId": 0,
    "teacherName": "Преподавател ППК (КВ)",
@@ -116438,6 +117116,101 @@
           "startHour": 5,
           "hours": 3,
           "room": "НУК517"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      },
+      {
+       "id": "umo-b4539320d538-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "21749c527fd9",
+          "name": "ППК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-10",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 11,
+          "hours": 3,
+          "room": "НУК407"
+         }
+        },
+        {
+         "discipline": {
+          "id": "21749c527fd9",
+          "name": "ППК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-10",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 11,
+          "hours": 3,
+          "room": "НУК407"
          }
         }
        ],
@@ -118016,6 +118789,62 @@
        ],
        "additionalMemberships": [],
        "iaudActivities": []
+      },
+      {
+       "id": "umo-ab75aab38f91-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "3bbf81de1944",
+          "name": "РЛНП"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "2-10 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
+          "startHour": 8,
+          "hours": 3,
+          "room": "НУК416"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
       }
      ]
     }
@@ -119395,6 +120224,45 @@
           "text": "LAB_UPRAJNENIQ",
           "name": "LAB_UPRAJNENIQ"
          },
+         "group": "2а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "302ТВ"
+         }
+        },
+        {
+         "discipline": {
+          "id": "a3f54fb2f997",
+          "name": "СИС"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
          "group": "2б",
          "room": "",
          "multimediaPC": "не",
@@ -120112,6 +120980,118 @@
    ]
   },
   {
+   "teacherId": "umo-37f1f2337847",
+   "externalId": 0,
+   "teacherName": "Преподавател СМ (КММ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-37f1f2337847-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "692ed6152079",
+          "name": "СМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "213М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "692ed6152079",
+          "name": "СМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "213М"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-bf9562a8a3a0",
    "externalId": 0,
    "teacherName": "Преподавател СМ (КМТ)",
@@ -120124,6 +121104,62 @@
     {
      "year": 2026,
      "perfokartas": [
+      {
+       "id": "umo-bf9562a8a3a0-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "692ed6152079",
+          "name": "СМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "FRIDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "828М"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      },
       {
        "id": "umo-bf9562a8a3a0-en",
        "signed": false,
@@ -122813,6 +123849,79 @@
    ]
   },
   {
+   "teacherId": "umo-fd0dd6faa98b",
+   "externalId": 0,
+   "teacherName": "Преподавател ТБ (МТТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-fd0dd6faa98b-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "d87632b1f96b",
+          "name": "ТБ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "МТТ",
+          "name": "МТТ"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "УПБ120"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-d710a70510e9",
    "externalId": 0,
    "teacherName": "Преподавател ТБ (ТТТ)",
@@ -122914,6 +124023,79 @@
           "startHour": 11,
           "hours": 2,
           "room": "608М"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-65e9214405b5",
+   "externalId": 0,
+   "teacherName": "Преподавател ТДК (КМТ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-65e9214405b5-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "110d3d7747f6",
+          "name": "ТДК"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 5,
+          "hours": 2,
+          "room": "711М"
          }
         }
        ],
@@ -123373,6 +124555,118 @@
    ]
   },
   {
+   "teacherId": "umo-d644dec03829",
+   "externalId": 0,
+   "teacherName": "Преподавател ТНО (КВ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-d644dec03829-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "fb610650e93d",
+          "name": "ТНО"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "НУК407"
+         }
+        },
+        {
+         "discipline": {
+          "id": "fb610650e93d",
+          "name": "ТНО"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "НУК407"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "teacherId": "umo-cbcabeaabaa6",
    "externalId": 0,
    "teacherName": "Преподавател ТОП (СМ)",
@@ -123700,6 +124994,45 @@
        "personalRequests": "",
        "creationDate": "2026-12-13T00:00:00",
        "rows": [
+        {
+         "discipline": {
+          "id": "72874daf55e0",
+          "name": "ТСП"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 3
+         },
+         "specialnost": {
+          "id": "СИТ",
+          "name": "Софтуерни и интернет технологии"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "2б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "MONDAY",
+          "startHour": 1,
+          "hours": 2,
+          "room": "307ТВ"
+         }
+        },
         {
          "discipline": {
           "id": "72874daf55e0",
@@ -124599,6 +125932,213 @@
           "startHour": 11,
           "hours": 2,
           "room": "НУК405"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "teacherId": "umo-2412ce71084d",
+   "externalId": 0,
+   "teacherName": "Преподавател УМКОМ (КВ)",
+   "teacherEmail": "",
+   "teacherType": "REGULAR",
+   "teacherTypeText": "",
+   "departmentName": "",
+   "facultyName": "",
+   "years": [
+    {
+     "year": 2026,
+     "perfokartas": [
+      {
+       "id": "umo-2412ce71084d-bu",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "BULGARIAN",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "9874267459d9",
+          "name": "УМКОМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-10",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК517"
+         }
+        },
+        {
+         "discipline": {
+          "id": "9874267459d9",
+          "name": "УМКОМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-10",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК517"
+         }
+        }
+       ],
+       "additionalMemberships": [],
+       "iaudActivities": []
+      },
+      {
+       "id": "umo-2412ce71084d-en",
+       "signed": false,
+       "oks": "BACHELOR",
+       "semesterType": "ZIMEN",
+       "studyForm": {
+        "code": 1,
+        "text": "Редовно"
+       },
+       "language": "ENGLISH",
+       "personalRequests": "",
+       "creationDate": "2026-12-13T00:00:00",
+       "rows": [
+        {
+         "discipline": {
+          "id": "9874267459d9",
+          "name": "УМКОМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-10",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 4,
+          "hours": 3,
+          "room": "НУК423"
+         }
+        },
+        {
+         "discipline": {
+          "id": "9874267459d9",
+          "name": "УМКОМ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 4
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-10",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "WEDNESDAY",
+          "startHour": 4,
+          "hours": 3,
+          "room": "НУК423"
          }
         }
        ],
@@ -137306,84 +138846,6 @@
         },
         {
          "discipline": {
-          "id": "e62231beed13",
-          "name": "КМИ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "3б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "604Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "e62231beed13",
-          "name": "КМИ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "3а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "604Е"
-         }
-        },
-        {
-         "discipline": {
           "id": "7dcbaabab9d5",
           "name": "ОКС"
          },
@@ -142132,84 +143594,6 @@
           "name": "Роботика и мехатроника"
          },
          "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "311М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d261352fdd7e",
-          "name": "ЕТД"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "РМ",
-          "name": "Роботика и мехатроника"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "518М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d261352fdd7e",
-          "name": "ЕТД"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "РМ",
-          "name": "Роботика и мехатроника"
-         },
-         "activity": {
           "text": "LECII",
           "name": "LECII"
          },
@@ -146271,476 +147655,8 @@
           "int": 1
          },
          "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 8,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 8,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LECII",
-          "name": "LECII"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КВ",
-          "name": "Корабоводене"
-         },
-         "activity": {
-          "text": "LECII",
-          "name": "LECII"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КММ",
-          "name": "КММ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 9,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КММ",
-          "name": "КММ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 9,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КММ",
-          "name": "КММ"
-         },
-         "activity": {
-          "text": "LECII",
-          "name": "LECII"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КММ",
-          "name": "КММ"
-         },
-         "activity": {
-          "text": "LECII",
-          "name": "LECII"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 9,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 9,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "LECII",
-          "name": "LECII"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КМТ",
-          "name": "Корабостроене и морска техника"
-         },
-         "activity": {
-          "text": "LECII",
-          "name": "LECII"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 1,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "THURSDAY",
-          "startHour": 7,
-          "hours": 2,
-          "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КС",
-          "name": "Киберсигурност"
+          "id": "ИИ",
+          "name": "Изкуствен интелект"
          },
          "activity": {
           "text": "SEM_UPRAJNENIQ",
@@ -146761,9 +147677,9 @@
           "text": "Редовно"
          },
          "_official": {
-          "day": "TUESDAY",
+          "day": "WEDNESDAY",
           "startHour": 5,
-          "hours": 3,
+          "hours": 2,
           "room": "НУК420"
          }
         },
@@ -146778,8 +147694,8 @@
           "int": 1
          },
          "specialnost": {
-          "id": "КС",
-          "name": "Киберсигурност"
+          "id": "ИИ",
+          "name": "Изкуствен интелект"
          },
          "activity": {
           "text": "SEM_UPRAJNENIQ",
@@ -146800,9 +147716,9 @@
           "text": "Редовно"
          },
          "_official": {
-          "day": "TUESDAY",
+          "day": "WEDNESDAY",
           "startHour": 5,
-          "hours": 3,
+          "hours": 2,
           "room": "НУК420"
          }
         },
@@ -146817,6 +147733,396 @@
           "int": 1
          },
          "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 8,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 8,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LECII",
+          "name": "LECII"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "114М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КВ",
+          "name": "Корабоводене"
+         },
+         "activity": {
+          "text": "LECII",
+          "name": "LECII"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "114М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КММ",
+          "name": "КММ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 9,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КММ",
+          "name": "КММ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 9,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 5,
+          "hours": 3,
+          "room": "НУК427"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КММ",
+          "name": "КММ"
+         },
+         "activity": {
+          "text": "LECII",
+          "name": "LECII"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "114М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КММ",
+          "name": "КММ"
+         },
+         "activity": {
+          "text": "LECII",
+          "name": "LECII"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "114М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "LECII",
+          "name": "LECII"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "114М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КМТ",
+          "name": "Корабостроене и морска техника"
+         },
+         "activity": {
+          "text": "LECII",
+          "name": "LECII"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 1,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "THURSDAY",
+          "startHour": 7,
+          "hours": 2,
+          "room": "114М"
+         }
+        },
+        {
+         "discipline": {
+          "id": "f00d3cecd07b",
+          "name": "Математика 1 ч."
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
           "id": "КТМ",
           "name": "КТМ"
          },
@@ -146882,84 +148188,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "ЛВТ",
-          "name": "Логистика на водния транспорт"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 8,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК427"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "ЛВТ",
-          "name": "Логистика на водния транспорт"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 8,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК427"
          }
         },
         {
@@ -147116,84 +148344,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "114М"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 9,
-          "hours": 3,
-          "room": "НУК422"
-         }
-        },
-        {
-         "discipline": {
-          "id": "f00d3cecd07b",
-          "name": "Математика 1 ч."
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 9,
-          "hours": 3,
-          "room": "НУК422"
          }
         },
         {
@@ -148909,84 +150059,6 @@
         },
         {
          "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "ИЕ",
-          "name": "Инженерна екология"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 8,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК220"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 2
-         },
-         "specialnost": {
-          "id": "ИЕ",
-          "name": "Инженерна екология"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 8,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 3,
-          "hours": 2,
-          "room": "НУК220"
-         }
-        },
-        {
-         "discipline": {
           "id": "0a4351ace5bd",
           "name": "АСТ"
          },
@@ -149065,84 +150137,6 @@
         },
         {
          "discipline": {
-          "id": "0a4351ace5bd",
-          "name": "АСТ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "ИТС",
-          "name": "Интелигентни транспортни системи"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": ""
-         }
-        },
-        {
-         "discipline": {
-          "id": "0a4351ace5bd",
-          "name": "АСТ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "ИТС",
-          "name": "Интелигентни транспортни системи"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "FRIDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": ""
-         }
-        },
-        {
-         "discipline": {
           "id": "57900d5e59c9",
           "name": "СТ"
          },
@@ -149217,45 +150211,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "517Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "57900d5e59c9",
-          "name": "СТ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 4
-         },
-         "specialnost": {
-          "id": "ИТС",
-          "name": "Интелигентни транспортни системи"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "TUESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": ""
          }
         },
         {
@@ -149880,6 +150835,84 @@
          "kurs": {
           "text": "",
           "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "ИЕ",
+          "name": "Инженерна екология"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1а",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 3,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК220"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 2
+         },
+         "specialnost": {
+          "id": "ИЕ",
+          "name": "Инженерна екология"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 3,
+         "weeks": "1-15",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК220"
+         }
+        },
+        {
+         "discipline": {
+          "id": "d997ed945dea",
+          "name": "АЕ"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
           "int": 4
          },
          "specialnost": {
@@ -149933,7 +150966,7 @@
          "room": "",
          "multimediaPC": "не",
          "multimediaLaptop": "не",
-         "unionNumber": 3,
+         "unionNumber": 4,
          "weeks": "1-15 четни",
          "semester": {
           "text": "",
@@ -150416,240 +151449,6 @@
           "startHour": 7,
           "hours": 2,
           "room": "НУК419"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "НУК419"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КСТ",
-          "name": "Компютърни системи и технологии"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "2б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 9,
-          "hours": 2,
-          "room": "НУК419"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КТМ",
-          "name": "КТМ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 4,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК237"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "КТМ",
-          "name": "КТМ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 4,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК237"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "МТТ",
-          "name": "МТТ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 4,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК237"
-         }
-        },
-        {
-         "discipline": {
-          "id": "d997ed945dea",
-          "name": "АЕ"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 1
-         },
-         "specialnost": {
-          "id": "МТТ",
-          "name": "МТТ"
-         },
-         "activity": {
-          "text": "SEM_UPRAJNENIQ",
-          "name": "SEM_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 4,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "MONDAY",
-          "startHour": 5,
-          "hours": 3,
-          "room": "НУК237"
          }
         },
         {
@@ -154009,6 +154808,45 @@
           "int": 1
          },
          "specialnost": {
+          "id": "КММ",
+          "name": "КММ"
+         },
+         "activity": {
+          "text": "LAB_UPRAJNENIQ",
+          "name": "LAB_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 0,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 8,
+          "hours": 2,
+          "room": "512Е"
+         }
+        },
+        {
+         "discipline": {
+          "id": "a4b14dd0c708",
+          "name": "Физика"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
           "id": "КМТ",
           "name": "Корабостроене и морска техника"
          },
@@ -154481,6 +155319,45 @@
           "startHour": 5,
           "hours": 2,
           "room": "512Е"
+         }
+        },
+        {
+         "discipline": {
+          "id": "a4b14dd0c708",
+          "name": "Физика"
+         },
+         "kurs": {
+          "text": "",
+          "name": "",
+          "int": 1
+         },
+         "specialnost": {
+          "id": "КММ",
+          "name": "КММ"
+         },
+         "activity": {
+          "text": "SEM_UPRAJNENIQ",
+          "name": "SEM_UPRAJNENIQ"
+         },
+         "group": "1б",
+         "room": "",
+         "multimediaPC": "не",
+         "multimediaLaptop": "не",
+         "unionNumber": 4,
+         "weeks": "1-15 четни",
+         "semester": {
+          "text": "",
+          "code": 1
+         },
+         "studyForm": {
+          "code": 1,
+          "text": "Редовно"
+         },
+         "_official": {
+          "day": "TUESDAY",
+          "startHour": 3,
+          "hours": 2,
+          "room": "НУК418"
          }
         },
         {
@@ -164887,84 +165764,6 @@
           "startHour": 5,
           "hours": 2,
           "room": "417Е"
-         }
-        },
-        {
-         "discipline": {
-          "id": "b1c7ae909ac3",
-          "name": "ПОС"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1а",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "103ТВ"
-         }
-        },
-        {
-         "discipline": {
-          "id": "b1c7ae909ac3",
-          "name": "ПОС"
-         },
-         "kurs": {
-          "text": "",
-          "name": "",
-          "int": 3
-         },
-         "specialnost": {
-          "id": "СИТ",
-          "name": "Софтуерни и интернет технологии"
-         },
-         "activity": {
-          "text": "LAB_UPRAJNENIQ",
-          "name": "LAB_UPRAJNENIQ"
-         },
-         "group": "1б",
-         "room": "",
-         "multimediaPC": "не",
-         "multimediaLaptop": "не",
-         "unionNumber": 0,
-         "weeks": "1-15",
-         "semester": {
-          "text": "",
-          "code": 1
-         },
-         "studyForm": {
-          "code": 1,
-          "text": "Редовно"
-         },
-         "_official": {
-          "day": "WEDNESDAY",
-          "startHour": 5,
-          "hours": 2,
-          "room": "103ТВ"
          }
         }
        ],

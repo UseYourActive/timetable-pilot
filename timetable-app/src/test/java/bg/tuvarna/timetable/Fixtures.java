@@ -108,7 +108,8 @@ public final class Fixtures {
         10,
         ReferenceTables.specialties(ReferenceTables.read(Optional.empty(), "specialties.csv")),
         ReferenceTables.biweekly(
-            ReferenceTables.read(Optional.empty(), "biweekly-disciplines.csv")));
+            ReferenceTables.read(Optional.empty(), "biweekly-disciplines.csv")),
+        List.of("Корабоводене"));
   }
 
   private static Path locate(String relative) {

@@ -37,7 +37,7 @@ NAME = re.compile(r"^([А-Я][а-я]{0,3}\.\s*)?[А-Я][а-я]+(-[А-Я][а-я]+
 ROOM = re.compile(r"(?:НУК|NUK)\s*\d+|\d+\s*[а-яa-z]?\s*(?:ТВ|TB|Е|E|М|M|МФ|УПБ)\b|УПБ\s*\d+", re.I)
 LATIN = str.maketrans("ABCEHKMOPTXYaceopxy", "АВСЕНКМОРТХУасеорху")
 PIN_ROOMS = "--pin-rooms" in sys.argv  # keep each class in the room printed on the sheet
-MAX_LOAD = 20  # weekly classes a named teacher takes on before others (or a placeholder) do
+MAX_LOAD_HOURS = 36  # weekly academic hours a named teacher takes on before others (or a placeholder) do
 DAYS = {"понеделник": "MONDAY", "вторник": "TUESDAY", "сряда": "WEDNESDAY",
         "четвъртък": "THURSDAY", "петък": "FRIDAY", "събота": "SATURDAY"}
 
@@ -244,8 +244,8 @@ def main():
             by_subject[c["subject"]][c["teacher"]] += 1
     teachers = {}
 
-    # Weekly classes per teacher (a shared class counts once); unnamed classes go to a named teacher
-    # only while they stay under MAX_LOAD, so nobody gets more classes than a week holds.
+    # Weekly hours per teacher (a shared class counts once, by its length on the sheet); unnamed
+    # classes go to a named teacher only while they stay under MAX_LOAD_HOURS.
     load = collections.Counter()
     counted = set()
 
@@ -253,7 +253,7 @@ def main():
         key = (name, union_of.get(id(c)) or id(c))
         if key not in counted:
             counted.add(key)
-            load[name] += 1
+            load[name] += c["hours"]
 
     chosen = {}
 
@@ -266,7 +266,7 @@ def main():
         if not t:
             candidates = [n for n, _ in by_course[(code, c["course"], c["subject"])].most_common()]
             candidates += [n for n, _ in by_subject[c["subject"]].most_common() if n not in candidates]
-            t = next((n for n in candidates if load[n[0]] < MAX_LOAD), None)
+            t = next((n for n in candidates if load[n[0]] + c["hours"] <= MAX_LOAD_HOURS), None)
             if t:
                 count(t[0], c)
         if not t:

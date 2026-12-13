@@ -16,6 +16,8 @@ import java.util.Optional;
  * @param finalYearLastWeek last teaching week of the final year
  * @param specialties sheet codes and streams per specialty
  * @param biweekly disciplines that run every other week
+ * @param longClassSpecialties specialties whose courses 3 and 4 take 3-hour classes (R3), matched
+ *     like the maritime names
  */
 public record ImportSettings(
     int subgroupSize,
@@ -24,12 +26,34 @@ public record ImportSettings(
     int finalYearCourse,
     int finalYearLastWeek,
     List<SpecialtyInfo> specialties,
-    List<BiweeklyRule> biweekly) {
+    List<BiweeklyRule> biweekly,
+    List<String> longClassSpecialties) {
 
   public ImportSettings {
+    longClassSpecialties = List.copyOf(longClassSpecialties);
     maritimeSpecialties = List.copyOf(maritimeSpecialties);
     specialties = List.copyOf(specialties);
     biweekly = List.copyOf(biweekly);
+  }
+
+  /** Settings without 3-hour classes. */
+  public ImportSettings(
+      int subgroupSize,
+      List<String> maritimeSpecialties,
+      int maritimeLastWeek,
+      int finalYearCourse,
+      int finalYearLastWeek,
+      List<SpecialtyInfo> specialties,
+      List<BiweeklyRule> biweekly) {
+    this(
+        subgroupSize,
+        maritimeSpecialties,
+        maritimeLastWeek,
+        finalYearCourse,
+        finalYearLastWeek,
+        specialties,
+        biweekly,
+        List.of());
   }
 
   /** Settings without a final-year rule, specialty table or every-other-week rules. */
@@ -41,6 +65,7 @@ public record ImportSettings(
         0,
         WeekSet.TERM_WEEKS,
         List.of(),
+        List.of(),
         List.of());
   }
 
@@ -49,8 +74,17 @@ public record ImportSettings(
    * followed by a space ("Корабостроене и морска техника" matches "Корабостроене").
    */
   public boolean isMaritime(String specialty) {
+    return matches(maritimeSpecialties, specialty);
+  }
+
+  /** True when the specialty's courses 3 and 4 take 3-hour classes (R3). */
+  public boolean isLongClass(String specialty) {
+    return matches(longClassSpecialties, specialty);
+  }
+
+  private static boolean matches(List<String> names, String specialty) {
     String name = normalize(specialty);
-    return maritimeSpecialties.stream()
+    return names.stream()
         .map(ImportSettings::normalize)
         .filter(configured -> !configured.isEmpty())
         .anyMatch(configured -> name.equals(configured) || name.startsWith(configured + " "));

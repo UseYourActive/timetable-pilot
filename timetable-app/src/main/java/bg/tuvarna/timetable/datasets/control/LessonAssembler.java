@@ -65,11 +65,11 @@ public final class LessonAssembler {
   }
 
   /**
-   * Class length in academic hours: 2 for every course (R2), 3 for courses 3 and 4 of maritime
-   * specialties (R3). The official timetables of 2026/2027 confirm both.
+   * Class length in academic hours: 2 for every course (R2), 3 for courses 3 and 4 of the
+   * configured long-class specialties (R3: Корабоводене). The official timetables confirm both.
    */
-  public static int classLength(int course, boolean maritime) {
-    return maritime && course >= 3 ? 3 : 2;
+  public static int classLength(int course, boolean longClass) {
+    return longClass && course >= 3 ? 3 : 2;
   }
 
   public ImportResult assemble(PerfokartaExport export) {
@@ -248,7 +248,7 @@ public final class LessonAssembler {
               teacher,
               LessonType.SPORT,
               groups,
-              classLength(course, maritime),
+              classLength(course, settings.isLongClass(specialty)),
               weeks,
               lastWeek,
               groups.size() * settings.subgroupSize(),
@@ -368,6 +368,7 @@ public final class LessonAssembler {
         Set<StudentGroup> groups = new TreeSet<>();
         int course = 0;
         boolean maritime = false;
+        boolean longClass = false;
         WeekSet weeks = new WeekSet(0);
         Set<String> roomIds = new LinkedHashSet<>();
         Set<String> roomTexts = new LinkedHashSet<>();
@@ -379,6 +380,7 @@ public final class LessonAssembler {
           int rowCourse = course(row);
           course = Math.max(course, rowCourse);
           maritime |= settings.isMaritime(specialty);
+          longClass |= settings.isLongClass(specialty);
           biweekly |= settings.isBiweekly(specialty, rowCourse, subject, type);
           Optional<GroupLabels.GroupLabel> label = GroupLabels.parse(row.getGroup());
           if (label.isEmpty()) {
@@ -418,7 +420,7 @@ public final class LessonAssembler {
             teacher,
             type,
             List.copyOf(groups),
-            classLength(course, maritime),
+            classLength(course, longClass),
             weeks,
             lastWeek,
             Math.max(1, groups.size()) * settings.subgroupSize(),
