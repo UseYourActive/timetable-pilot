@@ -1,0 +1,65 @@
+# Spec: AI timetable generator (pilot)
+
+## Goal
+Import the university's perfokarta data, generate a conflict-free weekly timetable with Timefold, and let staff view, search and filter it in a React + Material UI app. Teachers' free-text notes are turned into constraints by an AI model whose prompt is editable.
+
+## Input
+- JSON export like `data/ai-sit.json`: `teachers[] → years[] → perfokartas[] → rows[]`, plus `additionalMemberships[]` (councils and other fixed commitments) and `iaudActivities[]`.
+- Field meanings: `docs/data-dictionary.md`.
+- Sample data: 27 teachers, 49 perfokartas, 646 rows (232 course projects, 201 lectures, 179 labs, 34 seminars), 148 memberships; 605 full-time rows, 41 part-time.
+- Known data quirks to handle: rows of one union stream (`unionNumber`) are one lesson; student groups need a composite identity (specialty + course + group); `weeks` ranges like "1-15", "8-15"; room names have many spellings (normalize, including Latin/Cyrillic lookalikes); "Зала на СИТ" means any lab of that department; a row may list several rooms.
+
+## Time grid (source of truth: docs/reference/example-timetable.png)
+An academic hour is 45 minutes, followed by a 15-minute break.
+
+| Period | Time | Notes |
+| --- | --- | --- |
+| 1 | 7:15–9:00 | |
+| 2 | 9:15–11:00 | |
+| 3 | 11:15–12:45 | 90 minutes, no inner break |
+| Lunch | 12:45–13:30 | Always free |
+| 4 | 13:30–15:00 | |
+| 5 | 15:15–17:00 | |
+| 6 | 17:15–19:00 | |
+| 7 | 19:15–20:00 | One academic hour |
+
+## Planning rules
+| ID | Rule | Kind |
+| --- | --- | --- |
+| R1 | Full-time study is planned as one repeating week, Monday–Friday, inside the grid | Hard |
+| R2 | Class length: courses 1–3 take 2 academic hours; course 4 takes 3 | Hard |
+| R3 | Maritime specialties: courses 3–4 take 3 academic hours, courses 1–2 take 2; all their classes finish by week 10 (weeks 11–15 are ship practice) | Hard |
+| R4 | Maritime specialties are a configurable list: Корабоводене; Управление на транспорта и опазване чистотата на водните пътища; Корабостроене; Корабни машини и механизми. Match names through config, never hard-coded | Config |
+| R5 | No class between 12:45 and 13:30 | Hard |
+| R6 | At most 6 academic hours per student group per day | Hard |
+| R7 | No day where a group has lectures only | Hard |
+| R8 | Sport is always a group's last class of the day. Sport has no data source yet: support an empty sport input and the rule | Hard |
+| R9 | Part-time study is planned between a start and an end date entered in the UI | Hard |
+| R10 | No conflicts: room, teacher, student group (subgroup), respecting odd/even weeks | Hard |
+| R11 | Teachers' fixed commitments (`additionalMemberships`) block their time | Hard |
+| R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
+| R13 | Minimize gaps for teachers and student groups | Soft |
+| R14 | Teacher notes (`zabelejka`, `personalRequests`) become constraints through the AI model (slice 2) | Soft by default |
+
+Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them in the data and list them separately.
+
+## Output format (as in the example image)
+- One sheet per academic year, semester, course, stream, specialty and group.
+- Days down the side, two rows per day (subgroups а and б); lectures span both rows, labs sit in their subgroup's row.
+- Lectures show subject, teacher and room; labs and seminars show subject and room.
+- Biweekly classes labelled odd or even week; even weeks shaded grey.
+- Elective course projects and optional subjects in their own cells; notes under the grid.
+- Same layout in the React view and in an HTML export.
+
+## UI (React + Material UI)
+- Import: upload the perfokarta JSON.
+- Generate: start solving, show progress and the final score, explain hard violations.
+- View: timetable sheets as above.
+- Search and filter by teacher, specialty, course and group (the committee will ask for these).
+- Settings: part-time start and end dates; the AI prompt (slice 2).
+
+## Slices
+1. Import → generate (full-time, rules R1–R13) → view with search and filters → HTML export. Local only.
+2. AI prompt settings + teacher notes to constraints (LangChain4j), part-time date planning.
+3. Keycloak login and roles (administrator, scheduler), saved timetable versions (draft, published).
+4. Deployment through the blueprint pipeline (Test → Int → E2E → Prod).

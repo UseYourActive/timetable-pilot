@@ -1,0 +1,2038 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  main/
+    java/
+      bg/
+        tuvarna/
+          timetable/
+            bootstrap/
+              ConsoleTimetableObserver.java
+              HtmlExportObserver.java
+              TimetableSolverRunner.java
+            constants/
+              ConstraintLevel.java
+              LessonType.java
+              RoomType.java
+              SemesterType.java
+              SlotStart.java
+              WeekParity.java
+              WorkingDay.java
+            data/
+              DemoDataGenerator.java
+            domain/
+              Lesson.java
+              Room.java
+              Semester.java
+              Specialty.java
+              StudentGroup.java
+              Subject.java
+              Teacher.java
+              Timeslot.java
+              Timetable.java
+            events/
+              TimetableSolvedEvent.java
+            export/
+              HtmlTimetableExporter.java
+            solver/
+              constraints/
+                GapMinutes.java
+                RoomCapacityConstraint.java
+                RoomConflictConstraint.java
+                RoomTypeConstraint.java
+                StudentGroupConflictConstraint.java
+                StudentGroupDayGapsConstraint.java
+                TeacherConflictConstraint.java
+                TeacherDayGapsConstraint.java
+                TeacherUnavailableConstraint.java
+              ConstraintConfig.java
+              ConstraintWeights.java
+              SchedulingConstraint.java
+              TimetableConstraintProvider.java
+              TimetablePrinter.java
+    resources/
+      application.properties
+  test/
+    bg/
+      tuvarna/
+        timetable/
+          solver/
+            constraints/
+              ConstraintVerifierTest.java
+pom.xml
+timetable-generator.iml
+timetable.html
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/main/java/bg/tuvarna/timetable/bootstrap/ConsoleTimetableObserver.java">
+package bg.tuvarna.timetable.bootstrap;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.SolutionManager;
+
+import bg.tuvarna.timetable.domain.Timetable;
+import bg.tuvarna.timetable.events.TimetableSolvedEvent;
+import bg.tuvarna.timetable.solver.TimetablePrinter;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class ConsoleTimetableObserver {
+    private final SolutionManager<Timetable, HardSoftScore> solutionManager;
+
+    public ConsoleTimetableObserver(SolutionManager<Timetable, HardSoftScore> solutionManager) {
+        this.solutionManager = solutionManager;
+    }
+
+    void onTimetableSolved(@Observes TimetableSolvedEvent event) {
+        TimetablePrinter.print(event.solution());
+        System.out.println(solutionManager.explain(event.solution()).getSummary());
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/bootstrap/HtmlExportObserver.java">
+package bg.tuvarna.timetable.bootstrap;
+
+import java.nio.file.Path;
+
+import bg.tuvarna.timetable.events.TimetableSolvedEvent;
+import bg.tuvarna.timetable.export.HtmlTimetableExporter;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class HtmlExportObserver {
+    void onTimetableSolved(@Observes TimetableSolvedEvent event) {
+        Path output = HtmlTimetableExporter.export(event.solution(), Path.of("timetable.html"));
+        System.out.println("HTML schedule written to: " + output);
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/bootstrap/TimetableSolverRunner.java">
+package bg.tuvarna.timetable.bootstrap;
+
+import ai.timefold.solver.core.api.solver.Solver;
+import ai.timefold.solver.core.api.solver.SolverFactory;
+
+import bg.tuvarna.timetable.data.DemoDataGenerator;
+import bg.tuvarna.timetable.domain.Timetable;
+import bg.tuvarna.timetable.events.TimetableSolvedEvent;
+
+import io.quarkus.runtime.StartupEvent;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.enterprise.event.Observes;
+import org.jboss.logging.Logger;
+
+@ApplicationScoped
+public class TimetableSolverRunner {
+    private static final Logger LOG = Logger.getLogger(TimetableSolverRunner.class);
+    private final SolverFactory<Timetable> solverFactory;
+    private final Event<TimetableSolvedEvent> solvedEvent;
+
+    public TimetableSolverRunner(SolverFactory<Timetable> solverFactory,
+                                 Event<TimetableSolvedEvent> solvedEvent) {
+        this.solverFactory = solverFactory;
+        this.solvedEvent = solvedEvent;
+    }
+
+    void onStart(@Observes StartupEvent event) {
+        LOG.info("Starting timetable generation...");
+
+        Timetable problem = DemoDataGenerator.generate();
+        LOG.infof("Input: %d lessons, %d timeslots, %d rooms.",
+                problem.getLessons().size(),
+                problem.getTimeslots().size(),
+                problem.getRooms().size());
+
+        Solver<Timetable> solver = solverFactory.buildSolver();
+        Timetable solution = solver.solve(problem);
+
+        LOG.infof("Done. Final score: %s", solution.getScore());
+        if (solution.getScore() != null && solution.getScore().hardScore() < 0) {
+            LOG.warn("WARNING: schedule has hard conflicts - not fully valid.");
+        }
+
+        solvedEvent.fire(new TimetableSolvedEvent(solution));
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/ConstraintLevel.java">
+package bg.tuvarna.timetable.constants;
+
+public enum ConstraintLevel {
+    HARD,
+    SOFT,
+    OFF
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/LessonType.java">
+package bg.tuvarna.timetable.constants;
+
+public enum LessonType {
+    LECTURE("л."),
+    SEMINAR_EXERCISE("с.у."),
+    LAB_EXERCISE("л.у.");
+
+    private final String label;
+
+    LessonType(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/RoomType.java">
+package bg.tuvarna.timetable.constants;
+
+public enum RoomType {
+    LECTURE_HALL("лекционна зала"),
+    COMPUTER_LAB("компютърна зала"),
+    SEMINAR_ROOM("семинарна зала");
+
+    private final String label;
+
+    RoomType(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/SemesterType.java">
+package bg.tuvarna.timetable.constants;
+
+public enum SemesterType {
+    WINTER("зимен"),
+    SUMMER("летен");
+
+    private final String label;
+
+    SemesterType(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/SlotStart.java">
+package bg.tuvarna.timetable.constants;
+
+import java.time.LocalTime;
+import java.util.Arrays;
+import java.util.List;
+
+public enum SlotStart {
+    SLOT_1(LocalTime.of(7, 30)),
+    SLOT_2(LocalTime.of(9, 15)),
+    SLOT_3(LocalTime.of(11, 0)),
+    SLOT_4(LocalTime.of(12, 45)),
+    SLOT_5(LocalTime.of(14, 30)),
+    SLOT_6(LocalTime.of(16, 15)),
+    SLOT_7(LocalTime.of(18, 0));
+
+    public static final int LESSON_MINUTES = 90;
+
+    private final LocalTime time;
+
+    SlotStart(LocalTime time) {
+        this.time = time;
+    }
+
+    public LocalTime getTime() {
+        return time;
+    }
+
+    public LocalTime getEndTime() {
+        return time.plusMinutes(LESSON_MINUTES);
+    }
+
+    public static List<LocalTime> times() {
+        return Arrays.stream(values()).map(SlotStart::getTime).toList();
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/WeekParity.java">
+package bg.tuvarna.timetable.constants;
+
+public enum WeekParity {
+    EVERY_WEEK("всяка седмица"),
+    ODD_WEEK("нечетна седмица"),
+    EVEN_WEEK("четна седмица");
+
+    private final String label;
+
+    WeekParity(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public boolean overlaps(WeekParity other) {
+        return this == EVERY_WEEK || other == EVERY_WEEK || this == other;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/constants/WorkingDay.java">
+package bg.tuvarna.timetable.constants;
+
+import java.time.DayOfWeek;
+import java.util.Arrays;
+import java.util.List;
+
+public enum WorkingDay {
+    MONDAY(DayOfWeek.MONDAY, "Понеделник"),
+    TUESDAY(DayOfWeek.TUESDAY, "Вторник"),
+    WEDNESDAY(DayOfWeek.WEDNESDAY, "Сряда"),
+    THURSDAY(DayOfWeek.THURSDAY, "Четвъртък"),
+    FRIDAY(DayOfWeek.FRIDAY, "Петък");
+
+    private final DayOfWeek dayOfWeek;
+    private final String displayName;
+
+    WorkingDay(DayOfWeek dayOfWeek, String displayName) {
+        this.dayOfWeek = dayOfWeek;
+        this.displayName = displayName;
+    }
+
+    public DayOfWeek getDayOfWeek() {
+        return dayOfWeek;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public static List<DayOfWeek> dayOfWeeks() {
+        return Arrays.stream(values()).map(WorkingDay::getDayOfWeek).toList();
+    }
+
+    public static String displayNameOf(DayOfWeek dayOfWeek) {
+        for (WorkingDay day : values()) {
+            if (day.dayOfWeek == dayOfWeek) {
+                return day.displayName;
+            }
+        }
+        return dayOfWeek.toString();
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/data/DemoDataGenerator.java">
+package bg.tuvarna.timetable.data;
+
+import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import bg.tuvarna.timetable.constants.LessonType;
+import bg.tuvarna.timetable.constants.RoomType;
+import bg.tuvarna.timetable.constants.SemesterType;
+import bg.tuvarna.timetable.constants.SlotStart;
+import bg.tuvarna.timetable.constants.WeekParity;
+import bg.tuvarna.timetable.constants.WorkingDay;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.domain.Room;
+import bg.tuvarna.timetable.domain.Semester;
+import bg.tuvarna.timetable.domain.Specialty;
+import bg.tuvarna.timetable.domain.StudentGroup;
+import bg.tuvarna.timetable.domain.Subject;
+import bg.tuvarna.timetable.domain.Teacher;
+import bg.tuvarna.timetable.domain.Timeslot;
+import bg.tuvarna.timetable.domain.Timetable;
+
+public final class DemoDataGenerator {
+
+    private static final int WHOLE_GROUP_SIZE = 30;
+    private static final int SUBGROUP_SIZE = 15;
+
+    private DemoDataGenerator() {
+    }
+
+    public static Timetable generate() {
+        Semester semester = new Semester("2025/2026", SemesterType.SUMMER);
+        List<Lesson> lessons = generateLessons();
+        List<StudentGroup> studentGroups = lessons.stream()
+                .flatMap(lesson -> lesson.getStudentGroups().stream())
+                .distinct()
+                .toList();
+        return new Timetable(semester, generateTimeslots(), generateRooms(), studentGroups, lessons);
+    }
+
+    private static List<Timeslot> generateTimeslots() {
+        List<Timeslot> timeslots = new ArrayList<>();
+        for (DayOfWeek day : WorkingDay.dayOfWeeks()) {
+            for (SlotStart slot : SlotStart.values()) {
+                timeslots.add(new Timeslot(day, slot.getTime(), slot.getEndTime()));
+            }
+        }
+        return timeslots;
+    }
+
+    private static List<Room> generateRooms() {
+        return List.of(
+                new Room("НУК 229", 120, RoomType.LECTURE_HALL),
+                new Room("611 Е", 90, RoomType.LECTURE_HALL),
+                new Room("207 ТВ", 20, RoomType.COMPUTER_LAB),
+                new Room("404 ТВ", 20, RoomType.COMPUTER_LAB),
+                new Room("310 Е", 18, RoomType.COMPUTER_LAB),
+                new Room("212 Е", 18, RoomType.COMPUTER_LAB),
+                new Room("106 ТВ", 36, RoomType.SEMINAR_ROOM),
+                new Room("НУК 528", 36, RoomType.SEMINAR_ROOM));
+    }
+
+    private static List<Lesson> generateLessons() {
+        List<Lesson> lessons = new ArrayList<>();
+        AtomicInteger id = new AtomicInteger(1);
+        Map<String, Teacher> teachers = buildTeachers();
+
+        // (..., withSeminar, biweeklyLabs, computerLab)
+        Specialty si15 = new Specialty("СИ 1.5", "Софтуерно инженерство", "1.5", "—", "1");
+        addSubject(lessons, id, teachers, si15, "МО", "доц. Н. Калчева", "доц. Н. Калчева", true, false, true);
+        addSubject(lessons, id, teachers, si15, "СШП", "гл. ас. Д. Николаева", "гл. ас. Д. Николаева", false, false, true);
+        addSubject(lessons, id, teachers, si15, "ИМУ", "доц. Х. Ненов", "преп. В. Колесниченко", true, false, true);
+        addSubject(lessons, id, teachers, si15, "РП C#", "доц. В. Николов", "ас. И. Ракитин", false, true, true);
+
+        Specialty ks15 = new Specialty("КС 1.5", "Киберсигурност", "1.5", "—", "1");
+        addSubject(lessons, id, teachers, ks15, "НСНИТИС", "доц. Папанчев", "доц. Р. Радков", false, false, true);
+        addSubject(lessons, id, teachers, ks15, "ОС", "доц. Р. Радков", "гл. ас. М. Иванов", true, false, true);
+        addSubject(lessons, id, teachers, ks15, "КК", "доц. Х. Ненов", "преп. В. Колесниченко", false, false, true);
+        addSubject(lessons, id, teachers, ks15, "СОТ", "доц. Ив. Пенев", "ас. М. Георгиев", true, false, true);
+
+        Specialty si25 = new Specialty("СИ 2.5", "Софтуерно инженерство", "2.5", "—", "1");
+        addSubject(lessons, id, teachers, si25, "ТП", "гл. ас. Д. Николаева", "гл. ас. Д. Николаева", false, false, true);
+        addSubject(lessons, id, teachers, si25, "САА", "доц. Н. Калчева", "доц. Н. Калчева", true, false, true);
+        addSubject(lessons, id, teachers, si25, "АЛИМ", "доц. Р. Радков", "ас. М. Миндов", false, true, true);
+        addSubject(lessons, id, teachers, si25, "БДИС", "доц. Д. Динев", "преп. А. Иванова", false, false, true);
+        addSubject(lessons, id, teachers, si25, "ПЕТИ", "доц. Х. Ненов", "ас. Г. Костова", true, false, true);
+
+        Specialty sit1 = new Specialty("СИТ I", "Софтуерни и интернет технологии", "I", "VI", "1");
+        addSubject(lessons, id, teachers, sit1, "Математика 2", "доц. Св. Димитрова", "ас. Е. Ракитина", true, false, false);
+        addSubject(lessons, id, teachers, sit1, "Физика", "доц. П. Попов", "ас. М. Георгиев", false, false, false);
+        addSubject(lessons, id, teachers, sit1, "ТЕ", "доц. Хр. Живомиров", "гл. ас. М. Иванов", false, true, true);
+        addSubject(lessons, id, teachers, sit1, "Програмиране", "гл. ас. Д. Николаева", "ас. И. Ракитин", false, false, true);
+        addSubject(lessons, id, teachers, sit1, "Електроника", "проф. В. Вълчев", "ас. Е. Ракитина", true, false, true);
+
+        Specialty kn2 = new Specialty("КН II", "Компютърни науки", "II", "—", "1");
+        addSubject(lessons, id, teachers, kn2, "ООП", "доц. В. Николов", "ас. И. Ракитин", true, false, true);
+        addSubject(lessons, id, teachers, kn2, "СУБД", "доц. Д. Динев", "преп. А. Иванова", false, false, true);
+        addSubject(lessons, id, teachers, kn2, "ОС", "доц. Р. Радков", "гл. ас. М. Иванов", false, false, true);
+        addSubject(lessons, id, teachers, kn2, "Алгоритми", "доц. Н. Калчева", "ас. М. Миндов", false, true, true);
+        addSubject(lessons, id, teachers, kn2, "Математика 3", "доц. Д. Минчева", "доц. Д. Димитров", false, false, false);
+
+        Specialty kst3 = new Specialty("КСТ III", "Компютърни системи и технологии", "III", "—", "1");
+        addSubject(lessons, id, teachers, kst3, "Микропроцесори", "проф. В. Вълчев", "гл. ас. И. Мехмедов", false, false, true);
+        addSubject(lessons, id, teachers, kst3, "Компютърни мрежи", "доц. Х. Ненов", "преп. В. Колесниченко", true, false, true);
+        addSubject(lessons, id, teachers, kst3, "ВМ архитектури", "доц. С. Въчинска", "ас. М. Георгиев", false, false, true);
+        addSubject(lessons, id, teachers, kst3, "Цифрова обработка", "доц. Хр. Живомиров", "ас. М. Миндов", false, true, true);
+
+        Specialty ikt1 = new Specialty("ИКТ I", "Информационни и комуникационни технологии", "I", "—", "2");
+        addSubject(lessons, id, teachers, ikt1, "Програмиране", "проф. Пл. Братанов", "ас. И. Ракитин", false, false, true);
+        addSubject(lessons, id, teachers, ikt1, "Математика 1", "доц. Св. Димитрова", "доц. Д. Димитров", true, false, false);
+        addSubject(lessons, id, teachers, ikt1, "Електротехника", "доц. П. Попов", "гл. ас. М. Иванов", false, false, false);
+        addSubject(lessons, id, teachers, ikt1, "Информатика", "доц. Т. Аврамова", "ас. Г. Костова", false, true, true);
+
+        return lessons;
+    }
+
+    private static Map<String, Teacher> buildTeachers() {
+        Map<String, Teacher> teachers = new LinkedHashMap<>();
+        register(teachers, "доц. Х. Ненов",
+                slot(DayOfWeek.MONDAY, SlotStart.SLOT_1), slot(DayOfWeek.MONDAY, SlotStart.SLOT_2));
+        register(teachers, "доц. Р. Радков",
+                slot(DayOfWeek.FRIDAY, SlotStart.SLOT_6), slot(DayOfWeek.FRIDAY, SlotStart.SLOT_7));
+        register(teachers, "доц. Н. Калчева",
+                slot(DayOfWeek.WEDNESDAY, SlotStart.SLOT_1), slot(DayOfWeek.WEDNESDAY, SlotStart.SLOT_2));
+        register(teachers, "гл. ас. Д. Николаева",
+                slot(DayOfWeek.THURSDAY, SlotStart.SLOT_6), slot(DayOfWeek.THURSDAY, SlotStart.SLOT_7));
+        register(teachers, "доц. Ив. Пенев",
+                slot(DayOfWeek.MONDAY, SlotStart.SLOT_1), slot(DayOfWeek.MONDAY, SlotStart.SLOT_2),
+                slot(DayOfWeek.MONDAY, SlotStart.SLOT_3));
+        register(teachers, "проф. Пл. Братанов",
+                slot(DayOfWeek.FRIDAY, SlotStart.SLOT_1), slot(DayOfWeek.FRIDAY, SlotStart.SLOT_2),
+                slot(DayOfWeek.FRIDAY, SlotStart.SLOT_3));
+        register(teachers, "доц. С. Въчинска",
+                slot(DayOfWeek.TUESDAY, SlotStart.SLOT_1), slot(DayOfWeek.WEDNESDAY, SlotStart.SLOT_1));
+        return teachers;
+    }
+
+    private static void register(Map<String, Teacher> teachers, String name, Timeslot... unavailable) {
+        teachers.put(name, new Teacher(name, Set.of(unavailable)));
+    }
+
+    private static Teacher teacher(Map<String, Teacher> teachers, String name) {
+        return teachers.computeIfAbsent(name, missing -> new Teacher(missing, Set.of()));
+    }
+
+    private static Timeslot slot(DayOfWeek day, SlotStart start) {
+        return new Timeslot(day, start.getTime(), start.getEndTime());
+    }
+
+    private static void addSubject(List<Lesson> lessons, AtomicInteger id, Map<String, Teacher> teachers,
+                                   Specialty specialty, String subjectCode, String lectureTeacher,
+                                   String exerciseTeacher, boolean withSeminar, boolean biweeklyLabs,
+                                   boolean computerLab) {
+        Subject subject = new Subject(subjectCode, specialty);
+        Teacher lecturer = teacher(teachers, lectureTeacher);
+        Teacher assistant = teacher(teachers, exerciseTeacher);
+
+        StudentGroup groupA = new StudentGroup(specialty.code() + "-а");
+        StudentGroup groupB = new StudentGroup(specialty.code() + "-б");
+        Set<StudentGroup> wholeGroup = Set.of(groupA, groupB);
+
+        WeekParity labA = biweeklyLabs ? WeekParity.ODD_WEEK : WeekParity.EVERY_WEEK;
+        WeekParity labB = biweeklyLabs ? WeekParity.EVEN_WEEK : WeekParity.EVERY_WEEK;
+        RoomType labRoomType = computerLab ? RoomType.COMPUTER_LAB : RoomType.SEMINAR_ROOM;
+
+        lessons.add(new Lesson(nextId(id), subject, lecturer, wholeGroup,
+                LessonType.LECTURE, WeekParity.EVERY_WEEK, WHOLE_GROUP_SIZE, RoomType.LECTURE_HALL));
+        lessons.add(new Lesson(nextId(id), subject, assistant, Set.of(groupA),
+                LessonType.LAB_EXERCISE, labA, SUBGROUP_SIZE, labRoomType));
+        lessons.add(new Lesson(nextId(id), subject, assistant, Set.of(groupB),
+                LessonType.LAB_EXERCISE, labB, SUBGROUP_SIZE, labRoomType));
+        if (withSeminar) {
+            lessons.add(new Lesson(nextId(id), subject, assistant, wholeGroup,
+                    LessonType.SEMINAR_EXERCISE, WeekParity.EVERY_WEEK, WHOLE_GROUP_SIZE, RoomType.SEMINAR_ROOM));
+        }
+    }
+
+    private static String nextId(AtomicInteger id) {
+        return String.valueOf(id.getAndIncrement());
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Lesson.java">
+package bg.tuvarna.timetable.domain;
+
+import java.util.Set;
+
+import ai.timefold.solver.core.api.domain.entity.PlanningEntity;
+import ai.timefold.solver.core.api.domain.lookup.PlanningId;
+import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
+import bg.tuvarna.timetable.constants.LessonType;
+import bg.tuvarna.timetable.constants.RoomType;
+import bg.tuvarna.timetable.constants.WeekParity;
+
+@PlanningEntity
+public class Lesson {
+    @PlanningId
+    private String id;
+    private Subject subject;
+    private Teacher teacher;
+    private Set<StudentGroup> studentGroups;
+    private LessonType type;
+    private WeekParity weekParity;
+    private int studentCount;
+    private RoomType requiredRoomType;
+
+    @PlanningVariable
+    private Timeslot timeslot;
+
+    @PlanningVariable
+    private Room room;
+
+    public Lesson() {
+    }
+
+    public Lesson(String id, Subject subject, Teacher teacher, Set<StudentGroup> studentGroups,
+                  LessonType type, WeekParity weekParity, int studentCount, RoomType requiredRoomType) {
+        this.id = id;
+        this.subject = subject;
+        this.teacher = teacher;
+        this.studentGroups = studentGroups;
+        this.type = type;
+        this.weekParity = weekParity;
+        this.studentCount = studentCount;
+        this.requiredRoomType = requiredRoomType;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public Subject getSubject() {
+        return subject;
+    }
+
+    public Teacher getTeacher() {
+        return teacher;
+    }
+
+    public Specialty getSpecialty() {
+        return subject.specialty();
+    }
+
+    public Set<StudentGroup> getStudentGroups() {
+        return studentGroups;
+    }
+
+    public LessonType getType() {
+        return type;
+    }
+
+    public WeekParity getWeekParity() {
+        return weekParity;
+    }
+
+    public int getStudentCount() {
+        return studentCount;
+    }
+
+    public RoomType getRequiredRoomType() {
+        return requiredRoomType;
+    }
+
+    public Timeslot getTimeslot() {
+        return timeslot;
+    }
+
+    public void setTimeslot(Timeslot timeslot) {
+        this.timeslot = timeslot;
+    }
+
+    public Room getRoom() {
+        return room;
+    }
+
+    public void setRoom(Room room) {
+        this.room = room;
+    }
+
+    @Override
+    public String toString() {
+        return type.getLabel() + " " + subject + " (" + getSpecialty() + ")";
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Room.java">
+package bg.tuvarna.timetable.domain;
+
+import bg.tuvarna.timetable.constants.RoomType;
+
+public record Room(String name,
+                   int capacity,
+                   RoomType type) {
+    @Override
+    public String toString() {
+        return name;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Semester.java">
+package bg.tuvarna.timetable.domain;
+
+import bg.tuvarna.timetable.constants.SemesterType;
+
+public record Semester(String academicYear,
+                       SemesterType type) {
+    @Override
+    public String toString() {
+        return academicYear + " (" + type.getLabel() + ")";
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Specialty.java">
+package bg.tuvarna.timetable.domain;
+
+public record Specialty(String code,
+                        String name,
+                        String course,
+                        String stream,
+                        String group) {
+    @Override
+    public String toString() {
+        return code;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/StudentGroup.java">
+package bg.tuvarna.timetable.domain;
+
+public record StudentGroup(String code) implements Comparable<StudentGroup> {
+    @Override
+    public int compareTo(StudentGroup other) {
+        return code.compareTo(other.code);
+    }
+
+    @Override
+    public String toString() {
+        return code;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Subject.java">
+package bg.tuvarna.timetable.domain;
+
+public record Subject(String code,
+                      Specialty specialty) {
+    @Override
+    public String toString() {
+        return code;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Teacher.java">
+package bg.tuvarna.timetable.domain;
+
+import java.util.Set;
+
+public record Teacher(String name,
+                      Set<Timeslot> unavailableTimeslots) {
+    public boolean isUnavailableAt(Timeslot timeslot) {
+        return unavailableTimeslots.contains(timeslot);
+    }
+
+    @Override
+    public String toString() {
+        return name;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Timeslot.java">
+package bg.tuvarna.timetable.domain;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+
+public record Timeslot(DayOfWeek dayOfWeek,
+                       LocalTime startTime,
+                       LocalTime endTime) {
+    @Override
+    public String toString() {
+        return dayOfWeek + " " + startTime + "-" + endTime;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/domain/Timetable.java">
+package bg.tuvarna.timetable.domain;
+
+import java.util.List;
+
+import ai.timefold.solver.core.api.domain.solution.PlanningEntityCollectionProperty;
+import ai.timefold.solver.core.api.domain.solution.PlanningScore;
+import ai.timefold.solver.core.api.domain.solution.PlanningSolution;
+import ai.timefold.solver.core.api.domain.solution.ProblemFactCollectionProperty;
+import ai.timefold.solver.core.api.domain.valuerange.ValueRangeProvider;
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+
+@PlanningSolution
+public class Timetable {
+    private Semester semester;
+
+    @ProblemFactCollectionProperty
+    @ValueRangeProvider
+    private List<Timeslot> timeslots;
+
+    @ProblemFactCollectionProperty
+    @ValueRangeProvider
+    private List<Room> rooms;
+
+    @ProblemFactCollectionProperty
+    private List<StudentGroup> studentGroups;
+
+    @PlanningEntityCollectionProperty
+    private List<Lesson> lessons;
+
+    @PlanningScore
+    private HardSoftScore score;
+
+    public Timetable() {
+    }
+
+    public Timetable(Semester semester, List<Timeslot> timeslots, List<Room> rooms,
+                     List<StudentGroup> studentGroups, List<Lesson> lessons) {
+        this.semester = semester;
+        this.timeslots = timeslots;
+        this.rooms = rooms;
+        this.studentGroups = studentGroups;
+        this.lessons = lessons;
+    }
+
+    public Semester getSemester() {
+        return semester;
+    }
+
+    public List<Timeslot> getTimeslots() {
+        return timeslots;
+    }
+
+    public List<Room> getRooms() {
+        return rooms;
+    }
+
+    public List<StudentGroup> getStudentGroups() {
+        return studentGroups;
+    }
+
+    public List<Lesson> getLessons() {
+        return lessons;
+    }
+
+    public HardSoftScore getScore() {
+        return score;
+    }
+
+    public void setScore(HardSoftScore score) {
+        this.score = score;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/events/TimetableSolvedEvent.java">
+package bg.tuvarna.timetable.events;
+
+import bg.tuvarna.timetable.domain.Timetable;
+
+public record TimetableSolvedEvent(Timetable solution) {
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/export/HtmlTimetableExporter.java">
+package bg.tuvarna.timetable.export;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import bg.tuvarna.timetable.constants.SlotStart;
+import bg.tuvarna.timetable.constants.WorkingDay;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.domain.Semester;
+import bg.tuvarna.timetable.domain.Specialty;
+import bg.tuvarna.timetable.domain.Timetable;
+import bg.tuvarna.timetable.constants.WeekParity;
+import bg.tuvarna.timetable.domain.StudentGroup;
+
+public final class HtmlTimetableExporter {
+    private HtmlTimetableExporter() {
+    }
+
+    public static Path export(Timetable timetable, Path target) {
+        StringBuilder html = new StringBuilder();
+        html.append(htmlHead());
+
+        Map<Specialty, List<Lesson>> bySpecialty = timetable.getLessons().stream()
+                .collect(Collectors.groupingBy(Lesson::getSpecialty, LinkedHashMap::new, Collectors.toList()));
+
+        bySpecialty.entrySet().stream()
+                .sorted(Comparator.comparing(entry -> entry.getKey().code()))
+                .forEach(entry -> html.append(
+                        renderSpecialty(entry.getKey(), entry.getValue(), timetable.getSemester())));
+
+        html.append("</body></html>");
+
+        try {
+            Files.writeString(target, html.toString(), StandardCharsets.UTF_8);
+            return target.toAbsolutePath();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Неуспешен запис на HTML разписа", e);
+        }
+    }
+
+    private static String renderSpecialty(Specialty specialty, List<Lesson> lessons, Semester semester) {
+        Map<String, List<Lesson>> byCell = lessons.stream()
+                .collect(Collectors.groupingBy(HtmlTimetableExporter::cellKey));
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("<div class=\"sheet\">");
+        sb.append(renderHeader(specialty, semester));
+
+        sb.append("<table><thead><tr><th class=\"time\">Час</th>");
+        for (DayOfWeek day : WorkingDay.dayOfWeeks()) {
+            sb.append("<th>").append(WorkingDay.displayNameOf(day)).append("</th>");
+        }
+        sb.append("</tr></thead><tbody>");
+
+        for (LocalTime start : SlotStart.times()) {
+            sb.append("<tr><td class=\"time\">")
+                    .append(start).append("<br>–<br>").append(start.plusMinutes(SlotStart.LESSON_MINUTES))
+                    .append("</td>");
+            for (DayOfWeek day : WorkingDay.dayOfWeeks()) {
+                sb.append("<td>");
+                byCell.getOrDefault(day + "|" + start, List.of()).stream()
+                        .sorted(Comparator.comparing(lesson -> lesson.getSubject().code()))
+                        .forEach(lesson -> sb.append(renderLesson(lesson)));
+                sb.append("</td>");
+            }
+            sb.append("</tr>");
+        }
+        sb.append("</tbody></table></div>");
+        return sb.toString();
+    }
+
+    private static String renderHeader(Specialty specialty, Semester semester) {
+        return "<table class=\"meta\"><tr>"
+                + metaCell("Учебна година", semester.academicYear())
+                + metaCell("Семестър", semester.type().getLabel())
+                + metaCell("Курс", specialty.course())
+                + metaCell("Поток", specialty.stream())
+                + metaCell("Спец.", specialty.code() + " – " + specialty.name())
+                + metaCell("Група", specialty.group())
+                + "</tr></table>";
+    }
+
+    private static String metaCell(String label, String value) {
+        return "<td><span class=\"meta-label\">" + esc(label) + "</span><br><b>" + esc(value) + "</b></td>";
+    }
+
+    private static String renderLesson(Lesson lesson) {
+        String cls = switch (lesson.getType()) {
+            case LECTURE -> "L";
+            case LAB_EXERCISE -> "LU";
+            case SEMINAR_EXERCISE -> "SU";
+        };
+        boolean biweekly = lesson.getWeekParity() != WeekParity.EVERY_WEEK;
+        String parityBadge = biweekly
+                ? "<div class=\"parity\">(" + esc(lesson.getWeekParity().getLabel()) + ")</div>"
+                : "";
+        String groups = lesson.getStudentGroups().stream()
+                .sorted()
+                .map(StudentGroup::code)
+                .collect(Collectors.joining(", "));
+        return "<div class=\"lesson " + cls + (biweekly ? " biweekly" : "") + "\">"
+                + parityBadge
+                + "<div class=\"subj\">" + lesson.getType().getLabel() + " " + esc(lesson.getSubject().code()) + "</div>"
+                + "<div class=\"meta-line\">" + esc(lesson.getTeacher().name()) + "</div>"
+                + "<div class=\"meta-line\">" + esc(lesson.getRoom().name()) + " · " + esc(groups) + "</div>"
+                + "</div>";
+    }
+
+    private static String cellKey(Lesson lesson) {
+        return lesson.getTimeslot().dayOfWeek() + "|" + lesson.getTimeslot().startTime();
+    }
+
+    private static String esc(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private static String htmlHead() {
+        return """
+                <!DOCTYPE html>
+                <html lang="bg">
+                <head>
+                <meta charset="UTF-8">
+                <title>Учебен разпис</title>
+                <style>
+                  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; color: #1a1a1a; }
+                  .sheet { margin-bottom: 40px; }
+                  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+                  table.meta { margin-bottom: 0; }
+                  table.meta td { border: 1px solid #999; text-align: center; padding: 6px 4px; font-size: 12px; }
+                  .meta-label { color: #555; font-size: 11px; }
+                  th, td { border: 1px solid #d0d0d0; vertical-align: top; padding: 4px; }
+                  th { background: #2c3e50; color: #fff; font-size: 13px; padding: 8px; }
+                  th.time, td.time { width: 90px; background: #f4f6f8; font-weight: bold; text-align: center; font-size: 12px; }
+                  .lesson { border-radius: 6px; padding: 6px 8px; margin: 4px 0; font-size: 12px; line-height: 1.35; }
+                  .lesson .subj { font-weight: bold; }
+                  .lesson .meta-line { color: #333; }
+                  .lesson .parity { font-style: italic; color: #666; font-size: 11px; }
+                  .L  { background: #dbeafe; border-left: 4px solid #2563eb; }
+                  .LU { background: #dcfce7; border-left: 4px solid #16a34a; }
+                  .SU { background: #fef9c3; border-left: 4px solid #ca8a04; }
+                  .biweekly { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.04) 0 6px, transparent 6px 12px); }
+                </style>
+                </head>
+                <body>
+                <h1>Учебен разпис</h1>
+                """;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/GapMinutes.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import java.time.Duration;
+import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.List;
+
+import bg.tuvarna.timetable.domain.Lesson;
+
+/** Sums the real idle minutes in a day; ignores the normal 15-minute break and parallel lessons. */
+final class GapMinutes {
+    private static final int NORMAL_BREAK_MINUTES = 15;
+
+    private GapMinutes() {
+    }
+
+    static int total(List<Lesson> lessons) {
+        List<Lesson> sorted = lessons.stream()
+                .sorted(Comparator.comparing(lesson -> lesson.getTimeslot().startTime()))
+                .toList();
+
+        int totalGap = 0;
+        for (int i = 1; i < sorted.size(); i++) {
+            LocalTime previousEnd = sorted.get(i - 1).getTimeslot().endTime();
+            LocalTime currentStart = sorted.get(i).getTimeslot().startTime();
+            long minutes = Duration.between(previousEnd, currentStart).toMinutes();
+            if (minutes > NORMAL_BREAK_MINUTES) {
+                totalGap += (int) minutes;
+            }
+        }
+        return totalGap;
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/RoomCapacityConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** A room must be large enough to seat the lesson's students. */
+@Unremovable
+@ApplicationScoped
+public class RoomCapacityConstraint implements SchedulingConstraint {
+    private final String KEY = "room-capacity";
+    private final ConstraintWeights weights;
+
+    public RoomCapacityConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.HARD);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEach(Lesson.class)
+                .filter(lesson -> lesson.getRoom().capacity() < lesson.getStudentCount())
+                .penalize(weights.weightOf(KEY, ConstraintLevel.HARD))
+                .asConstraint("Недостатъчен капацитет на залата");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/RoomConflictConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** A room cannot host two lessons at the same time. */
+@Unremovable
+@ApplicationScoped
+public class RoomConflictConstraint implements SchedulingConstraint {
+    private final String KEY = "room-conflict";
+    private final ConstraintWeights weights;
+
+    public RoomConflictConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.HARD);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEachUniquePair(Lesson.class,
+                        Joiners.equal(Lesson::getTimeslot),
+                        Joiners.equal(Lesson::getRoom))
+                .filter((first, second) -> first.getWeekParity().overlaps(second.getWeekParity()))
+                .penalize(weights.weightOf(KEY, ConstraintLevel.HARD))
+                .asConstraint("Конфликт на зала");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/RoomTypeConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** A lesson must be placed in a room of its required type. */
+@Unremovable
+@ApplicationScoped
+public class RoomTypeConstraint implements SchedulingConstraint {
+    private final String KEY = "room-type";
+    private final ConstraintWeights weights;
+
+    public RoomTypeConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.HARD);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEach(Lesson.class)
+                .filter(lesson -> lesson.getRoom().type() != lesson.getRequiredRoomType())
+                .penalize(weights.weightOf(KEY, ConstraintLevel.HARD))
+                .asConstraint("Неподходящ тип зала");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/StudentGroupConflictConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import java.util.Collections;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** The same students cannot attend two lessons at the same time. */
+@Unremovable
+@ApplicationScoped
+public class StudentGroupConflictConstraint implements SchedulingConstraint {
+    private final String KEY = "student-group-conflict";
+    private final ConstraintWeights weights;
+
+    public StudentGroupConflictConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.HARD);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEachUniquePair(Lesson.class,
+                        Joiners.equal(Lesson::getTimeslot))
+                .filter((first, second) ->
+                        first.getWeekParity().overlaps(second.getWeekParity())
+                                && !Collections.disjoint(first.getStudentGroups(), second.getStudentGroups()))
+                .penalize(weights.weightOf(KEY, ConstraintLevel.HARD))
+                .asConstraint("Конфликт на студентска група");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/StudentGroupDayGapsConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.domain.StudentGroup;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** Penalizes idle gaps in a student subgroup's day (joins the StudentGroup fact). */
+@Unremovable
+@ApplicationScoped
+public class StudentGroupDayGapsConstraint implements SchedulingConstraint {
+    private final String KEY = "student-day-gaps";
+    private final ConstraintWeights weights;
+
+    public StudentGroupDayGapsConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.SOFT);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEach(Lesson.class)
+                .join(StudentGroup.class,
+                        Joiners.filtering((lesson, group) -> lesson.getStudentGroups().contains(group)))
+                .groupBy((lesson, group) -> group,
+                        (lesson, group) -> lesson.getTimeslot().dayOfWeek(),
+                        ConstraintCollectors.toList((lesson, group) -> lesson))
+                .penalize(weights.weightOf(KEY, ConstraintLevel.SOFT),
+                        (group, day, lessons) -> GapMinutes.total(lessons))
+                .asConstraint("Дупки в графика на студентите");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/TeacherConflictConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** A teacher cannot teach two lessons at the same time. */
+@Unremovable
+@ApplicationScoped
+public class TeacherConflictConstraint implements SchedulingConstraint {
+    private final String KEY = "teacher-conflict";
+    private final ConstraintWeights weights;
+
+    public TeacherConflictConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.HARD);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEachUniquePair(Lesson.class,
+                        Joiners.equal(Lesson::getTimeslot),
+                        Joiners.equal(Lesson::getTeacher))
+                .filter((first, second) -> first.getWeekParity().overlaps(second.getWeekParity()))
+                .penalize(weights.weightOf(KEY, ConstraintLevel.HARD))
+                .asConstraint("Конфликт на преподавател");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/TeacherDayGapsConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** Penalizes idle gaps in a teacher's day. */
+@Unremovable
+@ApplicationScoped
+public class TeacherDayGapsConstraint implements SchedulingConstraint {
+    private final String KEY = "teacher-day-gaps";
+    private final ConstraintWeights weights;
+
+    public TeacherDayGapsConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.SOFT);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEach(Lesson.class)
+                .groupBy(Lesson::getTeacher,
+                        lesson -> lesson.getTimeslot().dayOfWeek(),
+                        ConstraintCollectors.toList())
+                .penalize(weights.weightOf(KEY, ConstraintLevel.SOFT),
+                        (teacher, day, lessons) -> GapMinutes.total(lessons))
+                .asConstraint("Дупки в графика на преподавател");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/constraints/TeacherUnavailableConstraint.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import ai.timefold.solver.core.api.score.stream.*;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+import bg.tuvarna.timetable.solver.SchedulingConstraint;
+
+import io.quarkus.arc.Unremovable;
+import jakarta.enterprise.context.ApplicationScoped;
+
+/** A lesson cannot be scheduled in a timeslot when its teacher is unavailable. */
+@Unremovable
+@ApplicationScoped
+public class TeacherUnavailableConstraint implements SchedulingConstraint {
+    private final String KEY = "teacher-unavailable";
+    private final ConstraintWeights weights;
+
+    public TeacherUnavailableConstraint(ConstraintWeights weights) {
+        this.weights = weights;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return weights.isEnabled(KEY, ConstraintLevel.HARD);
+    }
+
+    @Override
+    public Constraint build(ConstraintFactory factory) {
+        return factory.forEach(Lesson.class)
+                .filter(lesson -> lesson.getTeacher().isUnavailableAt(lesson.getTimeslot()))
+                .penalize(weights.weightOf(KEY, ConstraintLevel.HARD))
+                .asConstraint("Преподавателят е зает");
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/ConstraintConfig.java">
+package bg.tuvarna.timetable.solver;
+
+import java.util.Map;
+import java.util.Optional;
+
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+import io.smallrye.config.WithParentName;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+
+@ConfigMapping(prefix = "timetable.constraint")
+public interface ConstraintConfig {
+    @WithParentName
+    Map<String, Entry> constraints();
+
+    interface Entry {
+        Optional<ConstraintLevel> level();
+
+        @WithDefault("1")
+        int weight();
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/ConstraintWeights.java">
+package bg.tuvarna.timetable.solver;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+
+import bg.tuvarna.timetable.constants.ConstraintLevel;
+import bg.tuvarna.timetable.solver.ConstraintConfig.Entry;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+@ApplicationScoped
+public class ConstraintWeights {
+    private final ConstraintConfig config;
+
+    public ConstraintWeights(ConstraintConfig config) {
+        this.config = config;
+    }
+
+    public boolean isEnabled(String key, ConstraintLevel defaultLevel) {
+        return levelOf(key, defaultLevel) != ConstraintLevel.OFF;
+    }
+
+    public HardSoftScore weightOf(String key, ConstraintLevel defaultLevel) {
+        Entry entry = entry(key);
+        int weight = entry != null ? entry.weight() : 1;
+        return switch (levelOf(key, defaultLevel)) {
+            case HARD -> HardSoftScore.ofHard(weight);
+            case SOFT -> HardSoftScore.ofSoft(weight);
+            case OFF -> HardSoftScore.ZERO;
+        };
+    }
+
+    private ConstraintLevel levelOf(String key, ConstraintLevel defaultLevel) {
+        Entry entry = entry(key);
+        return entry != null ? entry.level().orElse(defaultLevel) : defaultLevel;
+    }
+
+    private Entry entry(String key) {
+        return config.constraints().get(key);
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/SchedulingConstraint.java">
+package bg.tuvarna.timetable.solver;
+
+import ai.timefold.solver.core.api.score.stream.Constraint;
+import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
+
+public interface SchedulingConstraint {
+    boolean isEnabled();
+
+    Constraint build(ConstraintFactory factory);
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/TimetableConstraintProvider.java">
+package bg.tuvarna.timetable.solver;
+
+import ai.timefold.solver.core.api.score.stream.Constraint;
+import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
+import ai.timefold.solver.core.api.score.stream.ConstraintProvider;
+
+import jakarta.enterprise.inject.spi.CDI;
+
+public class TimetableConstraintProvider implements ConstraintProvider {
+    @Override
+    public Constraint[] defineConstraints(ConstraintFactory factory) {
+        return CDI.current().select(SchedulingConstraint.class).stream()
+                .filter(SchedulingConstraint::isEnabled)
+                .map(constraint -> constraint.build(factory))
+                .toArray(Constraint[]::new);
+    }
+}
+</file>
+
+<file path="src/main/java/bg/tuvarna/timetable/solver/TimetablePrinter.java">
+package bg.tuvarna.timetable.solver;
+
+import java.time.DayOfWeek;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import bg.tuvarna.timetable.constants.WeekParity;
+import bg.tuvarna.timetable.constants.WorkingDay;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.domain.StudentGroup;
+import bg.tuvarna.timetable.domain.Timetable;
+
+public final class TimetablePrinter {
+    private TimetablePrinter() {
+    }
+
+    public static void print(Timetable timetable) {
+        List<Lesson> lessons = timetable.getLessons().stream()
+                .sorted(Comparator
+                        .comparing((Lesson lesson) -> lesson.getTimeslot().dayOfWeek())
+                        .thenComparing(lesson -> lesson.getTimeslot().startTime())
+                        .thenComparing(lesson -> lesson.getRoom().name()))
+                .toList();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("\n================ ГЕНЕРИРАН РАЗПИС ================\n");
+
+        DayOfWeek currentDay = null;
+        for (Lesson lesson : lessons) {
+            DayOfWeek day = lesson.getTimeslot().dayOfWeek();
+            if (day != currentDay) {
+                sb.append("\n").append(WorkingDay.displayNameOf(day)).append("\n");
+                sb.append("-----------------------------------------------------------------------------\n");
+                currentDay = day;
+            }
+
+            String groups = lesson.getStudentGroups().stream()
+                    .sorted()
+                    .map(StudentGroup::code)
+                    .collect(Collectors.joining(", "));
+            String parity = lesson.getWeekParity() == WeekParity.EVERY_WEEK
+                    ? ""
+                    : " [" + lesson.getWeekParity().getLabel() + "]";
+
+            sb.append(String.format("  %s-%s | %-4s | %-8s | %-22s | %-18s | %s%s%n",
+                    lesson.getTimeslot().startTime(),
+                    lesson.getTimeslot().endTime(),
+                    lesson.getType().getLabel(),
+                    lesson.getRoom().name(),
+                    lesson.getTeacher().name(),
+                    lesson.getSubject().code(),
+                    groups,
+                    parity));
+        }
+        sb.append("=================================================\n");
+        System.out.println(sb);
+    }
+}
+</file>
+
+<file path="src/main/resources/application.properties">
+# Timefold Solver
+quarkus.timefold.solver.termination.spent-limit=30s
+quarkus.timefold.solver.termination.unimproved-spent-limit=10s
+
+# Logging
+quarkus.log.level=INFO
+# score scoring step by step
+#quarkus.log.category."ai.timefold.solver".level=DEBUG
+
+# ============================================================================
+#  Constraint configuration
+# ----------------------------------------------------------------------------
+#  Each constraint has two settings:
+#
+#    .level   Controls how the constraint is treated:
+#               HARD - mandatory. Any violation makes the schedule INVALID.
+#               SOFT - preference. A violation only lowers the quality score.
+#               OFF  - disabled. The constraint is removed entirely.
+#
+#    .weight  Positive integer. How heavily one violation counts.
+#             Only meaningful relative to the other weights on the same level
+#             (e.g. student-day-gaps.weight=3 makes a student gap cost 3x a
+#             teacher gap). Leave at 1 if you don't need to prioritize.
+#
+#  How to use it:
+#    * No schedule can be produced?  -> relax a blocking HARD constraint to
+#      SOFT (e.g. teacher-unavailable), or turn it OFF.
+#    * One preference matters more?  -> raise its weight.
+#    * Don't need a rule at all?     -> set its level to OFF.
+#
+#  Note: values are read when the solver starts, so changes take effect on the
+#  next application restart.
+# ============================================================================
+
+# ---- HARD: validity (a violation breaks the schedule) ----
+
+# A room cannot host two lessons at the same time.
+timetable.constraint.room-conflict.level=HARD
+timetable.constraint.room-conflict.weight=1
+
+# A teacher cannot teach two lessons at the same time.
+timetable.constraint.teacher-conflict.level=HARD
+timetable.constraint.teacher-conflict.weight=1
+
+# The same students cannot attend two lessons at the same time.
+timetable.constraint.student-group-conflict.level=HARD
+timetable.constraint.student-group-conflict.weight=1
+
+# A teacher is not scheduled in a timeslot when they are unavailable.
+timetable.constraint.teacher-unavailable.level=HARD
+timetable.constraint.teacher-unavailable.weight=1
+
+# A room must be large enough to seat the lesson's students.
+timetable.constraint.room-capacity.level=HARD
+timetable.constraint.room-capacity.weight=1
+
+# A lesson must be placed in a room of its required type
+# (lab -> computer room, lecture -> lecture hall, seminar -> seminar room).
+timetable.constraint.room-type.level=HARD
+timetable.constraint.room-type.weight=1
+
+# ---- SOFT: quality (a violation only lowers the score) ----
+
+# Minimize idle gaps in each teacher's day.
+timetable.constraint.teacher-day-gaps.level=SOFT
+timetable.constraint.teacher-day-gaps.weight=1
+
+# Minimize idle gaps in each student subgroup's day.
+timetable.constraint.student-day-gaps.level=SOFT
+timetable.constraint.student-day-gaps.weight=1
+</file>
+
+<file path="src/test/bg/tuvarna/timetable/solver/constraints/ConstraintVerifierTest.java">
+package bg.tuvarna.timetable.solver.constraints;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.Map;
+import java.util.Set;
+
+import ai.timefold.solver.core.api.score.stream.Constraint;
+import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
+import ai.timefold.solver.core.api.score.stream.ConstraintProvider;
+import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
+
+import bg.tuvarna.timetable.constants.LessonType;
+import bg.tuvarna.timetable.constants.RoomType;
+import bg.tuvarna.timetable.constants.WeekParity;
+import bg.tuvarna.timetable.domain.Lesson;
+import bg.tuvarna.timetable.domain.Room;
+import bg.tuvarna.timetable.domain.Specialty;
+import bg.tuvarna.timetable.domain.StudentGroup;
+import bg.tuvarna.timetable.domain.Subject;
+import bg.tuvarna.timetable.domain.Teacher;
+import bg.tuvarna.timetable.domain.Timeslot;
+import bg.tuvarna.timetable.domain.Timetable;
+import bg.tuvarna.timetable.solver.ConstraintConfig;
+import bg.tuvarna.timetable.solver.ConstraintWeights;
+
+import org.junit.jupiter.api.Test;
+
+class ConstraintVerifierTest {
+
+    private static final ConstraintConfig EMPTY_CONFIG = Map::of;
+    private static final ConstraintWeights WEIGHTS = new ConstraintWeights(EMPTY_CONFIG);
+
+    static class TestConstraintProvider implements ConstraintProvider {
+        @Override
+        public Constraint[] defineConstraints(ConstraintFactory factory) {
+            return new Constraint[] {
+                    new RoomConflictConstraint(WEIGHTS).build(factory),
+                    new TeacherConflictConstraint(WEIGHTS).build(factory),
+                    new StudentGroupConflictConstraint(WEIGHTS).build(factory),
+                    new TeacherUnavailableConstraint(WEIGHTS).build(factory),
+                    new RoomCapacityConstraint(WEIGHTS).build(factory),
+                    new RoomTypeConstraint(WEIGHTS).build(factory),
+                    new TeacherDayGapsConstraint(WEIGHTS).build(factory),
+                    new StudentGroupDayGapsConstraint(WEIGHTS).build(factory)
+            };
+        }
+    }
+
+    private static final ConstraintVerifier<TestConstraintProvider, Timetable> verifier =
+            ConstraintVerifier.build(new TestConstraintProvider(), Timetable.class, Lesson.class);
+
+    private static final Specialty SPECIALTY = new Specialty("СИ 1.5", "Тест", "1.5", "—", "1");
+    private static final StudentGroup A = new StudentGroup("СИ 1.5-а");
+    private static final StudentGroup B = new StudentGroup("СИ 1.5-б");
+
+    private static final Timeslot MON_1 = slot(DayOfWeek.MONDAY, 7, 30, 9, 0);
+    private static final Timeslot MON_2 = slot(DayOfWeek.MONDAY, 9, 15, 10, 45);
+    private static final Timeslot MON_3 = slot(DayOfWeek.MONDAY, 11, 0, 12, 30);
+
+    private static final Teacher T1 = new Teacher("доц. Първи", Set.of());
+    private static final Teacher T2 = new Teacher("доц. Втори", Set.of());
+
+    private static final Room HALL = new Room("Зала 1", 120, RoomType.LECTURE_HALL);
+    private static final Room HALL_2 = new Room("Зала 2", 120, RoomType.LECTURE_HALL);
+    private static final Room LAB = new Room("Лаб 1", 20, RoomType.COMPUTER_LAB);
+
+    // ============================ Конфликт на зала ============================
+
+    @Test
+    void roomConflict_sameSlotSameRoom_penalizes() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T2, Set.of(B), WeekParity.EVERY_WEEK, MON_1, HALL);
+        verifier.verifyThat((provider, factory) -> new RoomConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(1);
+    }
+
+    @Test
+    void roomConflict_differentRoom_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T2, Set.of(B), WeekParity.EVERY_WEEK, MON_1, HALL_2);
+        verifier.verifyThat((provider, factory) -> new RoomConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(0);
+    }
+
+    @Test
+    void roomConflict_oddVsEvenWeek_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.ODD_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T2, Set.of(B), WeekParity.EVEN_WEEK, MON_1, HALL);
+        verifier.verifyThat((provider, factory) -> new RoomConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(0);
+    }
+
+    // ======================= Конфликт на преподавател =======================
+
+    @Test
+    void teacherConflict_sameSlotSameTeacher_penalizes() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T1, Set.of(B), WeekParity.EVERY_WEEK, MON_1, HALL_2);
+        verifier.verifyThat((provider, factory) -> new TeacherConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(1);
+    }
+
+    @Test
+    void teacherConflict_differentTeacher_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T2, Set.of(B), WeekParity.EVERY_WEEK, MON_1, HALL_2);
+        verifier.verifyThat((provider, factory) -> new TeacherConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(0);
+    }
+
+    // ===================== Конфликт на студентска група =====================
+
+    @Test
+    void studentGroupConflict_sameSlotOverlappingGroups_penalizes() {
+        Lesson a = lesson("1", T1, Set.of(A, B), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T2, Set.of(A), WeekParity.EVERY_WEEK, MON_1, LAB);
+        verifier.verifyThat((provider, factory) -> new StudentGroupConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(1);
+    }
+
+    @Test
+    void studentGroupConflict_disjointGroups_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, LAB);
+        Lesson b = lesson("2", T2, Set.of(B), WeekParity.EVERY_WEEK, MON_1, HALL);
+        verifier.verifyThat((provider, factory) -> new StudentGroupConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(0);
+    }
+
+    @Test
+    void studentGroupConflict_oddVsEvenWeek_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.ODD_WEEK, MON_1, LAB);
+        Lesson b = lesson("2", T2, Set.of(A), WeekParity.EVEN_WEEK, MON_1, HALL);
+        verifier.verifyThat((provider, factory) -> new StudentGroupConflictConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(0);
+    }
+
+    // ======================= Преподавателят е зает =======================
+
+    @Test
+    void teacherUnavailable_lessonInBusySlot_penalizes() {
+        Teacher busy = new Teacher("доц. Зает", Set.of(MON_1));
+        Lesson a = lesson("1", busy, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        verifier.verifyThat((provider, factory) -> new TeacherUnavailableConstraint(WEIGHTS).build(factory))
+                .given(a)
+                .penalizesBy(1);
+    }
+
+    @Test
+    void teacherUnavailable_lessonInFreeSlot_doesNotPenalize() {
+        Teacher busy = new Teacher("доц. Зает", Set.of(MON_1));
+        Lesson a = lesson("1", busy, Set.of(A), WeekParity.EVERY_WEEK, MON_2, HALL);
+        verifier.verifyThat((provider, factory) -> new TeacherUnavailableConstraint(WEIGHTS).build(factory))
+                .given(a)
+                .penalizesBy(0);
+    }
+
+    // =================== Недостатъчен капацитет на залата ===================
+
+    @Test
+    void roomCapacity_tooSmall_penalizes() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, 30, RoomType.LECTURE_HALL, MON_1, LAB);
+        verifier.verifyThat((provider, factory) -> new RoomCapacityConstraint(WEIGHTS).build(factory))
+                .given(a)
+                .penalizesBy(1);
+    }
+
+    @Test
+    void roomCapacity_fits_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, 15, RoomType.COMPUTER_LAB, MON_1, LAB);
+        verifier.verifyThat((provider, factory) -> new RoomCapacityConstraint(WEIGHTS).build(factory))
+                .given(a)
+                .penalizesBy(0);
+    }
+
+    // ========================= Неподходящ тип зала =========================
+
+    @Test
+    void roomType_wrongType_penalizes() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, 15, RoomType.COMPUTER_LAB, MON_1, HALL);
+        verifier.verifyThat((provider, factory) -> new RoomTypeConstraint(WEIGHTS).build(factory))
+                .given(a)
+                .penalizesBy(1);
+    }
+
+    @Test
+    void roomType_correctType_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, 15, RoomType.COMPUTER_LAB, MON_1, LAB);
+        verifier.verifyThat((provider, factory) -> new RoomTypeConstraint(WEIGHTS).build(factory))
+                .given(a)
+                .penalizesBy(0);
+    }
+
+    // ================== Дупки в графика на преподавател ==================
+
+    @Test
+    void teacherDayGaps_gapBetweenLessons_penalizesByMinutes() {
+        // MON_1 свършва 09:00, MON_3 започва 11:00 -> 120 мин дупка
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_3, HALL);
+        verifier.verifyThat((provider, factory) -> new TeacherDayGapsConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(120);
+    }
+
+    @Test
+    void teacherDayGaps_backToBack_doesNotPenalize() {
+        // MON_1 свършва 09:00, MON_2 започва 09:15 -> 15 мин почивка, не дупка
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, HALL);
+        Lesson b = lesson("2", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_2, HALL);
+        verifier.verifyThat((provider, factory) -> new TeacherDayGapsConstraint(WEIGHTS).build(factory))
+                .given(a, b)
+                .penalizesBy(0);
+    }
+
+    // =================== Дупки в графика на студентите ===================
+
+    @Test
+    void studentGroupDayGaps_gapForSubgroup_penalizesByMinutes() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, LAB);
+        Lesson b = lesson("2", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_3, LAB);
+        // StudentGroup A се подава като факт за join-а
+        verifier.verifyThat((provider, factory) -> new StudentGroupDayGapsConstraint(WEIGHTS).build(factory))
+                .given(a, b, A)
+                .penalizesBy(120);
+    }
+
+    @Test
+    void studentGroupDayGaps_backToBack_doesNotPenalize() {
+        Lesson a = lesson("1", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_1, LAB);
+        Lesson b = lesson("2", T1, Set.of(A), WeekParity.EVERY_WEEK, MON_2, LAB);
+        verifier.verifyThat((provider, factory) -> new StudentGroupDayGapsConstraint(WEIGHTS).build(factory))
+                .given(a, b, A)
+                .penalizesBy(0);
+    }
+
+    // ============================ Помощни методи ============================
+
+    private static Timeslot slot(DayOfWeek day, int startH, int startM, int endH, int endM) {
+        return new Timeslot(day, LocalTime.of(startH, startM), LocalTime.of(endH, endM));
+    }
+
+    private static Lesson lesson(String id, Teacher teacher, Set<StudentGroup> groups,
+                                 WeekParity parity, Timeslot timeslot, Room room) {
+        return lesson(id, teacher, groups, parity, 30, RoomType.LECTURE_HALL, timeslot, room);
+    }
+
+    private static Lesson lesson(String id, Teacher teacher, Set<StudentGroup> groups, WeekParity parity,
+                                 int studentCount, RoomType requiredType, Timeslot timeslot, Room room) {
+        Subject subject = new Subject("ТЕСТ", SPECIALTY);
+        Lesson lesson = new Lesson(id, subject, teacher, groups,
+                LessonType.LECTURE, parity, studentCount, requiredType);
+        lesson.setTimeslot(timeslot);
+        lesson.setRoom(room);
+        return lesson;
+    }
+}
+</file>
+
+<file path="pom.xml">
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>bg.tuvarna</groupId>
+    <artifactId>timetable-generator</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
+        <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
+        <quarkus.platform.version>3.31.2</quarkus.platform.version>
+        <timefold.version>1.31.0</timefold.version>
+
+        <compiler-plugin.version>3.13.0</compiler-plugin.version>
+        <surefire-plugin.version>3.5.2</surefire-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>${quarkus.platform.group-id}</groupId>
+                <artifactId>${quarkus.platform.artifact-id}</artifactId>
+                <version>${quarkus.platform.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>ai.timefold.solver</groupId>
+                <artifactId>timefold-solver-bom</artifactId>
+                <version>${timefold.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-arc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>ai.timefold.solver</groupId>
+            <artifactId>timefold-solver-quarkus</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ai.timefold.solver</groupId>
+            <artifactId>timefold-solver-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>${quarkus.platform.group-id}</groupId>
+                <artifactId>quarkus-maven-plugin</artifactId>
+                <version>${quarkus.platform.version}</version>
+                <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${compiler-plugin.version}</version>
+            </plugin>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${surefire-plugin.version}</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+</file>
+
+<file path="timetable-generator.iml">
+<?xml version="1.0" encoding="UTF-8"?>
+<module version="4">
+  <component name="AdditionalModuleElements">
+    <content url="file://$MODULE_DIR$" dumb="true">
+      <sourceFolder url="file://$MODULE_DIR$/src/main/test" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/src/test" isTestSource="true" />
+    </content>
+  </component>
+</module>
+</file>
+
+<file path="timetable.html">
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<title>Учебен разпис</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; color: #1a1a1a; }
+  .sheet { margin-bottom: 40px; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  table.meta { margin-bottom: 0; }
+  table.meta td { border: 1px solid #999; text-align: center; padding: 6px 4px; font-size: 12px; }
+  .meta-label { color: #555; font-size: 11px; }
+  th, td { border: 1px solid #d0d0d0; vertical-align: top; padding: 4px; }
+  th { background: #2c3e50; color: #fff; font-size: 13px; padding: 8px; }
+  th.time, td.time { width: 90px; background: #f4f6f8; font-weight: bold; text-align: center; font-size: 12px; }
+  .lesson { border-radius: 6px; padding: 6px 8px; margin: 4px 0; font-size: 12px; line-height: 1.35; }
+  .lesson .subj { font-weight: bold; }
+  .lesson .meta-line { color: #333; }
+  .lesson .parity { font-style: italic; color: #666; font-size: 11px; }
+  .L  { background: #dbeafe; border-left: 4px solid #2563eb; }
+  .LU { background: #dcfce7; border-left: 4px solid #16a34a; }
+  .SU { background: #fef9c3; border-left: 4px solid #ca8a04; }
+  .biweekly { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.04) 0 6px, transparent 6px 12px); }
+</style>
+</head>
+<body>
+<h1>Учебен разпис</h1>
+<div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>I</b></td><td><span class="meta-label">Поток</span><br><b>—</b></td><td><span class="meta-label">Спец.</span><br><b>ИКТ I – Информационни и комуникационни технологии</b></td><td><span class="meta-label">Група</span><br><b>2</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td><div class="lesson LU"><div class="subj">л.у. Електротехника</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">106 ТВ · ИКТ I-б</div></div></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td></td><td></td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. Електротехника</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">106 ТВ · ИКТ I-а</div></div></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td></td><td></td><td></td><td><div class="lesson SU"><div class="subj">с.у. Математика 1</div><div class="meta-line">доц. Д. Димитров</div><div class="meta-line">106 ТВ · ИКТ I-а, ИКТ I-б</div></div></td><td></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td></td><td></td><td></td><td><div class="lesson L"><div class="subj">л. Математика 1</div><div class="meta-line">доц. Св. Димитрова</div><div class="meta-line">НУК 229 · ИКТ I-а, ИКТ I-б</div></div></td><td></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td></td><td><div class="lesson LU biweekly"><div class="parity">(четна седмица)</div><div class="subj">л.у. Информатика</div><div class="meta-line">ас. Г. Костова</div><div class="meta-line">404 ТВ · ИКТ I-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. Математика 1</div><div class="meta-line">доц. Д. Димитров</div><div class="meta-line">106 ТВ · ИКТ I-б</div></div></td><td><div class="lesson L"><div class="subj">л. Електротехника</div><div class="meta-line">доц. П. Попов</div><div class="meta-line">НУК 229 · ИКТ I-а, ИКТ I-б</div></div></td><td></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td></td><td><div class="lesson LU biweekly"><div class="parity">(нечетна седмица)</div><div class="subj">л.у. Информатика</div><div class="meta-line">ас. Г. Костова</div><div class="meta-line">207 ТВ · ИКТ I-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. Програмиране</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">404 ТВ · ИКТ I-б</div></div></td><td><div class="lesson L"><div class="subj">л. Информатика</div><div class="meta-line">доц. Т. Аврамова</div><div class="meta-line">НУК 229 · ИКТ I-а, ИКТ I-б</div></div></td><td></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td><div class="lesson LU"><div class="subj">л.у. Математика 1</div><div class="meta-line">доц. Д. Димитров</div><div class="meta-line">106 ТВ · ИКТ I-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. Програмиране</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">404 ТВ · ИКТ I-а</div></div></td><td><div class="lesson L"><div class="subj">л. Програмиране</div><div class="meta-line">проф. Пл. Братанов</div><div class="meta-line">НУК 229 · ИКТ I-а, ИКТ I-б</div></div></td><td></td><td></td></tr></tbody></table></div><div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>II</b></td><td><span class="meta-label">Поток</span><br><b>—</b></td><td><span class="meta-label">Спец.</span><br><b>КН II – Компютърни науки</b></td><td><span class="meta-label">Група</span><br><b>1</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td><div class="lesson LU"><div class="subj">л.у. ОС</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">404 ТВ · КН II-б</div></div></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td><div class="lesson LU"><div class="subj">л.у. ООП</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">404 ТВ · КН II-б</div></div></td><td></td><td></td><td><div class="lesson LU biweekly"><div class="parity">(четна седмица)</div><div class="subj">л.у. Алгоритми</div><div class="meta-line">ас. М. Миндов</div><div class="meta-line">207 ТВ · КН II-б</div></div></td><td></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td><div class="lesson LU"><div class="subj">л.у. ООП</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">404 ТВ · КН II-а</div></div></td><td><div class="lesson L"><div class="subj">л. ООП</div><div class="meta-line">доц. В. Николов</div><div class="meta-line">НУК 229 · КН II-а, КН II-б</div></div></td><td></td><td></td><td><div class="lesson L"><div class="subj">л. Алгоритми</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">НУК 229 · КН II-а, КН II-б</div></div></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td><div class="lesson LU biweekly"><div class="parity">(нечетна седмица)</div><div class="subj">л.у. Алгоритми</div><div class="meta-line">ас. М. Миндов</div><div class="meta-line">404 ТВ · КН II-а</div></div></td><td><div class="lesson SU"><div class="subj">с.у. ООП</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">106 ТВ · КН II-а, КН II-б</div></div></td><td><div class="lesson L"><div class="subj">л. ОС</div><div class="meta-line">доц. Р. Радков</div><div class="meta-line">НУК 229 · КН II-а, КН II-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. ОС</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">404 ТВ · КН II-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. СУБД</div><div class="meta-line">преп. А. Иванова</div><div class="meta-line">207 ТВ · КН II-б</div></div></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td><div class="lesson LU"><div class="subj">л.у. Математика 3</div><div class="meta-line">доц. Д. Димитров</div><div class="meta-line">106 ТВ · КН II-а</div></div></td><td><div class="lesson L"><div class="subj">л. СУБД</div><div class="meta-line">доц. Д. Динев</div><div class="meta-line">НУК 229 · КН II-а, КН II-б</div></div></td><td><div class="lesson L"><div class="subj">л. Математика 3</div><div class="meta-line">доц. Д. Минчева</div><div class="meta-line">НУК 229 · КН II-а, КН II-б</div></div></td><td></td><td></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td></td><td><div class="lesson LU"><div class="subj">л.у. Математика 3</div><div class="meta-line">доц. Д. Димитров</div><div class="meta-line">106 ТВ · КН II-б</div></div><div class="lesson LU"><div class="subj">л.у. СУБД</div><div class="meta-line">преп. А. Иванова</div><div class="meta-line">207 ТВ · КН II-а</div></div></td><td></td><td></td><td></td></tr></tbody></table></div><div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>1.5</b></td><td><span class="meta-label">Поток</span><br><b>—</b></td><td><span class="meta-label">Спец.</span><br><b>КС 1.5 – Киберсигурност</b></td><td><span class="meta-label">Група</span><br><b>1</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td><div class="lesson LU"><div class="subj">л.у. НСНИТИС</div><div class="meta-line">доц. Р. Радков</div><div class="meta-line">207 ТВ · КС 1.5-а</div></div></td><td><div class="lesson L"><div class="subj">л. ОС</div><div class="meta-line">доц. Р. Радков</div><div class="meta-line">НУК 229 · КС 1.5-а, КС 1.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. ОС</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">207 ТВ · КС 1.5-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. КК</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">207 ТВ · КС 1.5-а</div></div></td><td></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td><div class="lesson L"><div class="subj">л. НСНИТИС</div><div class="meta-line">доц. Папанчев</div><div class="meta-line">НУК 229 · КС 1.5-а, КС 1.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. НСНИТИС</div><div class="meta-line">доц. Р. Радков</div><div class="meta-line">207 ТВ · КС 1.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. СОТ</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">207 ТВ · КС 1.5-б</div></div></td><td><div class="lesson SU"><div class="subj">с.у. СОТ</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">106 ТВ · КС 1.5-а, КС 1.5-б</div></div></td><td></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td><div class="lesson SU"><div class="subj">с.у. ОС</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">106 ТВ · КС 1.5-а, КС 1.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. ОС</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">207 ТВ · КС 1.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. КК</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">207 ТВ · КС 1.5-б</div></div></td><td></td><td></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td><div class="lesson L"><div class="subj">л. КК</div><div class="meta-line">доц. Х. Ненов</div><div class="meta-line">НУК 229 · КС 1.5-а, КС 1.5-б</div></div></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td><div class="lesson L"><div class="subj">л. СОТ</div><div class="meta-line">доц. Ив. Пенев</div><div class="meta-line">НУК 229 · КС 1.5-а, КС 1.5-б</div></div></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td><div class="lesson LU"><div class="subj">л.у. СОТ</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">207 ТВ · КС 1.5-а</div></div></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div><div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>III</b></td><td><span class="meta-label">Поток</span><br><b>—</b></td><td><span class="meta-label">Спец.</span><br><b>КСТ III – Компютърни системи и технологии</b></td><td><span class="meta-label">Група</span><br><b>1</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. ВМ архитектури</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">404 ТВ · КСТ III-а</div></div></td><td></td><td></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td></td><td></td><td></td><td><div class="lesson L"><div class="subj">л. Компютърни мрежи</div><div class="meta-line">доц. Х. Ненов</div><div class="meta-line">НУК 229 · КСТ III-а, КСТ III-б</div></div></td><td></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td></td><td></td><td></td><td><div class="lesson L"><div class="subj">л. Цифрова обработка</div><div class="meta-line">доц. Хр. Живомиров</div><div class="meta-line">НУК 229 · КСТ III-а, КСТ III-б</div></div></td><td></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td></td><td><div class="lesson LU"><div class="subj">л.у. Компютърни мрежи</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">404 ТВ · КСТ III-б</div></div></td><td></td><td></td><td></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td></td><td><div class="lesson L"><div class="subj">л. Микропроцесори</div><div class="meta-line">проф. В. Вълчев</div><div class="meta-line">НУК 229 · КСТ III-а, КСТ III-б</div></div></td><td></td><td></td><td></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td><div class="lesson LU biweekly"><div class="parity">(нечетна седмица)</div><div class="subj">л.у. Цифрова обработка</div><div class="meta-line">ас. М. Миндов</div><div class="meta-line">404 ТВ · КСТ III-а</div></div><div class="lesson LU biweekly"><div class="parity">(четна седмица)</div><div class="subj">л.у. Цифрова обработка</div><div class="meta-line">ас. М. Миндов</div><div class="meta-line">404 ТВ · КСТ III-б</div></div></td><td><div class="lesson SU"><div class="subj">с.у. Компютърни мрежи</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">106 ТВ · КСТ III-а, КСТ III-б</div></div></td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. Микропроцесори</div><div class="meta-line">гл. ас. И. Мехмедов</div><div class="meta-line">207 ТВ · КСТ III-б</div></div></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td><div class="lesson LU"><div class="subj">л.у. ВМ архитектури</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">404 ТВ · КСТ III-б</div></div><div class="lesson LU"><div class="subj">л.у. Микропроцесори</div><div class="meta-line">гл. ас. И. Мехмедов</div><div class="meta-line">207 ТВ · КСТ III-а</div></div></td><td><div class="lesson L"><div class="subj">л. ВМ архитектури</div><div class="meta-line">доц. С. Въчинска</div><div class="meta-line">НУК 229 · КСТ III-а, КСТ III-б</div></div></td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. Компютърни мрежи</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">207 ТВ · КСТ III-а</div></div></td></tr></tbody></table></div><div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>1.5</b></td><td><span class="meta-label">Поток</span><br><b>—</b></td><td><span class="meta-label">Спец.</span><br><b>СИ 1.5 – Софтуерно инженерство</b></td><td><span class="meta-label">Група</span><br><b>1</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td><div class="lesson L"><div class="subj">л. МО</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">НУК 229 · СИ 1.5-а, СИ 1.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. МО</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">207 ТВ · СИ 1.5-б</div></div></td><td><div class="lesson L"><div class="subj">л. ИМУ</div><div class="meta-line">доц. Х. Ненов</div><div class="meta-line">НУК 229 · СИ 1.5-а, СИ 1.5-б</div></div></td><td></td><td></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td><div class="lesson LU"><div class="subj">л.у. МО</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">207 ТВ · СИ 1.5-а</div></div></td><td><div class="lesson SU"><div class="subj">с.у. МО</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">106 ТВ · СИ 1.5-а, СИ 1.5-б</div></div></td><td><div class="lesson SU"><div class="subj">с.у. ИМУ</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">106 ТВ · СИ 1.5-а, СИ 1.5-б</div></div></td><td></td><td></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td><div class="lesson LU"><div class="subj">л.у. СШП</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">207 ТВ · СИ 1.5-а</div></div></td><td><div class="lesson L"><div class="subj">л. СШП</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">НУК 229 · СИ 1.5-а, СИ 1.5-б</div></div></td><td><div class="lesson L"><div class="subj">л. РП C#</div><div class="meta-line">доц. В. Николов</div><div class="meta-line">НУК 229 · СИ 1.5-а, СИ 1.5-б</div></div></td><td></td><td></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td><div class="lesson LU"><div class="subj">л.у. ИМУ</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">207 ТВ · СИ 1.5-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. СШП</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">207 ТВ · СИ 1.5-б</div></div></td><td></td><td></td><td></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td><div class="lesson LU biweekly"><div class="parity">(нечетна седмица)</div><div class="subj">л.у. РП C#</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">207 ТВ · СИ 1.5-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. ИМУ</div><div class="meta-line">преп. В. Колесниченко</div><div class="meta-line">207 ТВ · СИ 1.5-б</div></div></td><td></td><td></td><td></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td></td><td><div class="lesson LU biweekly"><div class="parity">(четна седмица)</div><div class="subj">л.у. РП C#</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">207 ТВ · СИ 1.5-б</div></div></td><td></td><td></td><td></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div><div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>2.5</b></td><td><span class="meta-label">Поток</span><br><b>—</b></td><td><span class="meta-label">Спец.</span><br><b>СИ 2.5 – Софтуерно инженерство</b></td><td><span class="meta-label">Група</span><br><b>1</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td></td><td></td><td></td><td><div class="lesson L"><div class="subj">л. АЛИМ</div><div class="meta-line">доц. Р. Радков</div><div class="meta-line">НУК 229 · СИ 2.5-а, СИ 2.5-б</div></div></td><td><div class="lesson L"><div class="subj">л. БДИС</div><div class="meta-line">доц. Д. Динев</div><div class="meta-line">НУК 229 · СИ 2.5-а, СИ 2.5-б</div></div></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td><div class="lesson SU"><div class="subj">с.у. ПЕТИ</div><div class="meta-line">ас. Г. Костова</div><div class="meta-line">106 ТВ · СИ 2.5-а, СИ 2.5-б</div></div></td><td><div class="lesson L"><div class="subj">л. ТП</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">НУК 229 · СИ 2.5-а, СИ 2.5-б</div></div></td><td></td><td><div class="lesson LU"><div class="subj">л.у. САА</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">207 ТВ · СИ 2.5-а</div></div></td><td><div class="lesson L"><div class="subj">л. ПЕТИ</div><div class="meta-line">доц. Х. Ненов</div><div class="meta-line">НУК 229 · СИ 2.5-а, СИ 2.5-б</div></div></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td><div class="lesson L"><div class="subj">л. САА</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">НУК 229 · СИ 2.5-а, СИ 2.5-б</div></div></td><td></td><td></td><td><div class="lesson LU biweekly"><div class="parity">(нечетна седмица)</div><div class="subj">л.у. АЛИМ</div><div class="meta-line">ас. М. Миндов</div><div class="meta-line">207 ТВ · СИ 2.5-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. ПЕТИ</div><div class="meta-line">ас. Г. Костова</div><div class="meta-line">207 ТВ · СИ 2.5-б</div></div></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td><div class="lesson SU"><div class="subj">с.у. САА</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">106 ТВ · СИ 2.5-а, СИ 2.5-б</div></div></td><td></td><td><div class="lesson LU"><div class="subj">л.у. ТП</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">207 ТВ · СИ 2.5-а</div></div></td><td><div class="lesson LU"><div class="subj">л.у. БДИС</div><div class="meta-line">преп. А. Иванова</div><div class="meta-line">207 ТВ · СИ 2.5-а</div></div></td><td></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td><div class="lesson LU biweekly"><div class="parity">(четна седмица)</div><div class="subj">л.у. АЛИМ</div><div class="meta-line">ас. М. Миндов</div><div class="meta-line">207 ТВ · СИ 2.5-б</div></div></td><td></td><td><div class="lesson LU"><div class="subj">л.у. ТП</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">207 ТВ · СИ 2.5-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. ПЕТИ</div><div class="meta-line">ас. Г. Костова</div><div class="meta-line">207 ТВ · СИ 2.5-а</div></div></td><td></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. САА</div><div class="meta-line">доц. Н. Калчева</div><div class="meta-line">207 ТВ · СИ 2.5-б</div></div></td><td></td><td></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. БДИС</div><div class="meta-line">преп. А. Иванова</div><div class="meta-line">207 ТВ · СИ 2.5-б</div></div></td><td></td><td></td></tr></tbody></table></div><div class="sheet"><table class="meta"><tr><td><span class="meta-label">Учебна година</span><br><b>2025/2026</b></td><td><span class="meta-label">Семестър</span><br><b>летен</b></td><td><span class="meta-label">Курс</span><br><b>I</b></td><td><span class="meta-label">Поток</span><br><b>VI</b></td><td><span class="meta-label">Спец.</span><br><b>СИТ I – Софтуерни и интернет технологии</b></td><td><span class="meta-label">Група</span><br><b>1</b></td></tr></table><table><thead><tr><th class="time">Час</th><th>Понеделник</th><th>Вторник</th><th>Сряда</th><th>Четвъртък</th><th>Петък</th></tr></thead><tbody><tr><td class="time">07:30<br>–<br>09:00</td><td></td><td><div class="lesson LU"><div class="subj">л.у. Математика 2</div><div class="meta-line">ас. Е. Ракитина</div><div class="meta-line">106 ТВ · СИТ I-б</div></div></td><td><div class="lesson SU"><div class="subj">с.у. Математика 2</div><div class="meta-line">ас. Е. Ракитина</div><div class="meta-line">106 ТВ · СИТ I-а, СИТ I-б</div></div></td><td><div class="lesson LU"><div class="subj">л.у. Физика</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">106 ТВ · СИТ I-б</div></div></td><td><div class="lesson LU biweekly"><div class="parity">(четна седмица)</div><div class="subj">л.у. ТЕ</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">207 ТВ · СИТ I-б</div></div></td></tr><tr><td class="time">09:15<br>–<br>10:45</td><td></td><td><div class="lesson LU"><div class="subj">л.у. Електроника</div><div class="meta-line">ас. Е. Ракитина</div><div class="meta-line">404 ТВ · СИТ I-б</div></div></td><td><div class="lesson L"><div class="subj">л. ТЕ</div><div class="meta-line">доц. Хр. Живомиров</div><div class="meta-line">НУК 229 · СИТ I-а, СИТ I-б</div></div></td><td></td><td><div class="lesson LU"><div class="subj">л.у. Програмиране</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">207 ТВ · СИТ I-б</div></div></td></tr><tr><td class="time">11:00<br>–<br>12:30</td><td></td><td><div class="lesson LU"><div class="subj">л.у. Физика</div><div class="meta-line">ас. М. Георгиев</div><div class="meta-line">106 ТВ · СИТ I-а</div></div></td><td><div class="lesson L"><div class="subj">л. Програмиране</div><div class="meta-line">гл. ас. Д. Николаева</div><div class="meta-line">611 Е · СИТ I-а, СИТ I-б</div></div></td><td></td><td><div class="lesson SU"><div class="subj">с.у. Електроника</div><div class="meta-line">ас. Е. Ракитина</div><div class="meta-line">106 ТВ · СИТ I-а, СИТ I-б</div></div></td></tr><tr><td class="time">12:45<br>–<br>14:15</td><td></td><td></td><td><div class="lesson L"><div class="subj">л. Електроника</div><div class="meta-line">проф. В. Вълчев</div><div class="meta-line">НУК 229 · СИТ I-а, СИТ I-б</div></div></td><td></td><td><div class="lesson LU"><div class="subj">л.у. Електроника</div><div class="meta-line">ас. Е. Ракитина</div><div class="meta-line">207 ТВ · СИТ I-а</div></div></td></tr><tr><td class="time">14:30<br>–<br>16:00</td><td><div class="lesson LU"><div class="subj">л.у. Математика 2</div><div class="meta-line">ас. Е. Ракитина</div><div class="meta-line">106 ТВ · СИТ I-а</div></div></td><td></td><td></td><td></td><td></td></tr><tr><td class="time">16:15<br>–<br>17:45</td><td><div class="lesson L"><div class="subj">л. Математика 2</div><div class="meta-line">доц. Св. Димитрова</div><div class="meta-line">НУК 229 · СИТ I-а, СИТ I-б</div></div></td><td></td><td></td><td><div class="lesson LU biweekly"><div class="parity">(нечетна седмица)</div><div class="subj">л.у. ТЕ</div><div class="meta-line">гл. ас. М. Иванов</div><div class="meta-line">207 ТВ · СИТ I-а</div></div></td><td></td></tr><tr><td class="time">18:00<br>–<br>19:30</td><td><div class="lesson L"><div class="subj">л. Физика</div><div class="meta-line">доц. П. Попов</div><div class="meta-line">НУК 229 · СИТ I-а, СИТ I-б</div></div></td><td></td><td></td><td><div class="lesson LU"><div class="subj">л.у. Програмиране</div><div class="meta-line">ас. И. Ракитин</div><div class="meta-line">207 ТВ · СИТ I-а</div></div></td><td></td></tr></tbody></table></div></body></html>
+</file>
+
+</files>
