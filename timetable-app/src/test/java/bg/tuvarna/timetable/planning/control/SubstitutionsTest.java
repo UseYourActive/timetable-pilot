@@ -85,6 +85,33 @@ class SubstitutionsTest {
   }
 
   @Test
+  void a_term_starting_mid_week_counts_from_that_week_s_monday() {
+    Timetable timetable =
+        new Timetable(
+            TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(),
+            List.of(T1),
+            new ArrayList<>(List.of(tuesdayMorning)),
+            ConstraintWeights.defaults().overrides());
+    LocalDate wednesdayStart = LocalDate.of(2026, 9, 16);
+    // The Tuesday before the first teaching day is outside the term...
+    assertThat(
+            Substitutions.find(
+                    timetable, List.of(absent(LocalDate.of(2026, 9, 15), 9, 17)), wednesdayStart)
+                .getFirst()
+                .week())
+        .isZero();
+    // ...the next Tuesday is in week 2.
+    assertThat(
+            Substitutions.find(
+                    timetable, List.of(absent(LocalDate.of(2026, 9, 22), 9, 17)), wednesdayStart)
+                .getFirst()
+                .week())
+        .isEqualTo(2);
+  }
+
+  @Test
   void results_are_sorted_by_date_and_unknown_teachers_keep_their_id() {
     DatedAbsence unknown =
         new DatedAbsence(

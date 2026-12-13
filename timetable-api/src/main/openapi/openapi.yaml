@@ -16,6 +16,8 @@ tags:
     description: The fixed weekly time grid
   - name: timetables
     description: Solver runs and their results
+  - name: settings
+    description: Settings edited in the UI
 paths:
   /api/datasets:
     get:
@@ -110,6 +112,41 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Room'
+  /api/settings:
+    get:
+      tags: [settings]
+      operationId: getSettings
+      summary: The current settings
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+    put:
+      tags: [settings]
+      operationId: updateSettings
+      summary: Change the settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      responses:
+        '200':
+          description: The settings after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          description: Invalid settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/time-grid:
     get:
       tags: [grid]
@@ -706,6 +743,19 @@ components:
           type: integer
         error:
           type: string
+    Settings:
+      type: object
+      required: [termStartDate]
+      properties:
+        termStartDate:
+          type: string
+          format: date
+          description: First teaching day of the semester; week 1 is the week (Monday to Sunday) that holds it
+        termStartDefault:
+          type: string
+          format: date
+          readOnly: true
+          description: The configured default, used until a date is saved
     SubstitutionNeed:
       type: object
       required: [date, dayLabel, week, teacherId, teacherName, reason, from, to, status, groups]

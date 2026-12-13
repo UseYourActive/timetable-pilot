@@ -7,8 +7,10 @@ import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,7 +28,7 @@ public final class Substitutions {
   /**
    * @param timetable a solved timetable
    * @param absences one-off absences
-   * @param termStart the Monday of teaching week 1
+   * @param termStart the first teaching day; week 1 is the Monday-to-Sunday week that holds it
    * @return one entry per class to cover, plus one entry (without a class) for every absence
    *     outside the term or on a day without classes of that teacher; sorted by date
    */
@@ -38,8 +40,9 @@ public final class Substitutions {
     List<Substitution> out = new ArrayList<>();
     for (DatedAbsence absence : absences) {
       String name = names.getOrDefault(absence.teacherId(), absence.teacherId());
-      long days = ChronoUnit.DAYS.between(termStart, absence.date());
-      int week = days < 0 ? 0 : (int) (days / 7) + 1;
+      LocalDate monday = termStart.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+      long days = ChronoUnit.DAYS.between(monday, absence.date());
+      int week = absence.date().isBefore(termStart) ? 0 : (int) (days / 7) + 1;
       if (week < 1 || week > WeekSet.MAX_WEEK) {
         out.add(new Substitution(absence, name, 0, null));
         continue;

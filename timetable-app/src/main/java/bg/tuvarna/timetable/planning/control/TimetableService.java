@@ -12,6 +12,7 @@ import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import bg.tuvarna.timetable.settings.control.SettingsStore;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,7 +22,6 @@ import jakarta.enterprise.event.Observes;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +47,7 @@ public class TimetableService {
   private final TimetableStore store;
   private final ObjectMapper mapper;
   private final int defaultTimeLimitSeconds;
-  private final LocalDate termStart;
+  private final SettingsStore settings;
   private final Clock clock = Clock.systemUTC();
 
   /** Best solution of each run that is still solving. */
@@ -61,11 +61,10 @@ public class TimetableService {
       ConstraintWeights weights,
       TimetableStore store,
       ObjectMapper mapper,
+      SettingsStore settings,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
-          int defaultTimeLimitSeconds,
-      @ConfigProperty(name = "timetable.term.start-date", defaultValue = "2026-09-14")
-          LocalDate termStart) {
-    this.termStart = termStart;
+          int defaultTimeLimitSeconds) {
+    this.settings = settings;
     this.solverManager = solverManager;
     this.solutionManager = solutionManager;
     this.datasets = datasets;
@@ -174,7 +173,8 @@ public class TimetableService {
     if (solution.isEmpty() || dataset.isEmpty()) {
       return Optional.empty();
     }
-    return Optional.of(Substitutions.find(solution.get(), dataset.get().absences(), termStart));
+    return Optional.of(
+        Substitutions.find(solution.get(), dataset.get().absences(), settings.termStart()));
   }
 
   /** The course projects and other data of the dataset a run plans. */

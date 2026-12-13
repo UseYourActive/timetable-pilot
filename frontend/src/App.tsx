@@ -4,9 +4,10 @@ import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus }
 import { DEFAULT_GRID } from './lib/format';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 
-type Page = 'timetables' | 'generate' | 'import';
+type Page = 'timetables' | 'generate' | 'import' | 'settings';
 
 export function App() {
   const [page, setPage] = useState<Page>('timetables');
@@ -53,6 +54,7 @@ export function App() {
           <Tab value="timetables" label="Разписи" />
           <Tab value="generate" label="Генериране" />
           <Tab value="import" label="Импорт" />
+          <Tab value="settings" label="Настройки" />
         </Tabs>
       </AppBar>
       <Container maxWidth={false} sx={{ py: 3 }}>
@@ -74,6 +76,7 @@ export function App() {
             onChanged={() => void refresh()}
           />
         )}
+        {page === 'settings' && <SettingsPage />}
         {page === 'timetables' && (
           <TimetablesPage runs={runs} selectedRun={selectedRun} onSelectRun={selectRun} grid={grid} />
         )}

@@ -107,12 +107,16 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 - **Dated absences need a substitute.** A one-off commitment on calendar dates (e.g. 9–11 September) no longer blocks anything in the weekly timetable. The classes of that teacher on those dates (weekday, teaching week, overlapping hours) are listed as "нужен заместник" (`GET /api/timetables/{id}/substitutions`, table "Замествания" on the Generate tab). Dates outside the term are listed as such. The term start is `timetable.term.start-date` (assumed **Monday 2026-09-14**, please confirm).
 - **All official timetables saved locally** (`data/umo/`, see its README): the 298 pages, parsed classes, and a university-wide perfokarta export with generated teachers, `data/umo/zimen-export.json`. Every room on the sheets is now in the catalog (Flyway V3, 185 rooms, plus a sports hall; "114 МФ" renamed to "114 М").
 
+### Answered by you, round 4 (2026-12-13)
+
+- **Е. Мехмед:** old data from a previous planner — no change needed.
+- **First teaching day varies:** now a setting in the UI (tab "Настройки", `GET/PUT /api/settings`, stored in Postgres; default `timetable.term.start-date=2026-09-14`). Week 1 is the Monday-to-Sunday week that holds that day; dates before it are outside the term.
+- **Rooms:** the list extracted from the official timetables is the real list. Teachers are not tied to rooms (the planner picks a room per class).
+
 ### Questions for you (plain version)
 
-1. **Term start:** is Monday 14 September 2026 the first teaching day of the winter semester?
-2. **Е. Мехмед:** in `data/ai-sit.json` lines 262–286 (teacher "Едис Рейхан Мехмед", `additionalMemberships`), three entries of type "ДРУГА ЗАЕТОСТ (КОМИСИИ, ДЗ, ДИ, ХОНОРУВАНИ)" give Monday, Tuesday and Wednesday 17:15–18:45, with the note "Моля, часовете да се планират задължително от 17.15-19.00 часа от понеделник до сряда включително. Колегата е на основен трудов договор извън Технически университет." It reads like his *only available* time (he works elsewhere during the day), but the planner treats it as blocked. Should such entries mean "only then"?
-3. **Room details:** is there a list of seats, room type and projector/PC per room? The 185 rooms from the sheets have types and capacities guessed from how the sheets use them.
-4. **Assistants:** the official sheets don't name who teaches labs and seminars, so the university-wide data has one made-up assistant per subject and specialty (765 of them). Is there a source for the real lab teachers?
+1. **Lab and seminar teachers:** the official sheets don't name who teaches labs and seminars, so the university-wide data (`data/umo/zimen-export.json`) has one made-up assistant per subject and specialty (765). Is there a source for the real ones?
+2. **Rooms in the university-wide data:** each class there names the room it has on the official sheet, so the planner must keep it. Should those classes be free to use any suitable room instead (labs only in labs, lectures in halls), or keep their official rooms?
 
 ### Answered by the reference timetables (`docs/reference/`)
 
