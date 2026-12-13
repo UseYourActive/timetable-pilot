@@ -71,6 +71,18 @@
 
 ## Open questions
 
+_Update 2026-12-13: six more official timetables are in `docs/reference/` (see its README). They answer some questions below, are marked **[answered]** or **[new]**, and change nothing in the code yet._
+
+- **[answered] Stream (поток):** VI for СИТ in every course, so it's a per-specialty code. It can be a config map (specialty → stream) instead of "—".
+- **[answered] One row = one weekly class:** the course I and II sheets show one lecture plus one lab per subgroup per discipline each week, matching the rows.
+- **[answered] Part-time output (slice 2):** dated rows (one per calendar day), holidays shaded grey, 3-hour blocks 8:15–11:00 and 14:15–17:00, break 13:15–14:00.
+- **[new] R2 conflict:** the course IV sheet has only 2-hour classes, but R2 says course 4 takes 3. Which is right for 2026/2027?
+- **[new] Not every class starts on a period:** a 3-hour seminar in course I (15:15–18:00); part-time labs from 8:45 or to 19:30.
+- **[new] What is "ССП"?** A whole-group class with no teacher or room. If it's sport, R8 (sport last) is broken in the official course I and II sheets.
+- **[new] Teacher change mid-term:** rows with weeks 1-8 and 9-15 of the same discipline share one slot on the official sheet. The solver allows that but doesn't prefer it yet (a soft constraint could).
+- **[new] Electives:** elective lectures for part of a group sit in one subgroup row; optional subjects ("фак. дисциплина") are odd/even. The export has no flag for either.
+- **[new] More rooms** for the catalog (see the README); "114 М" vs "114 МФ" in the data.
+
 - Real room list with capacities, equipment and departments (which rooms are "Зала на КНТ"?), and real group sizes.
 - Weekly hours per discipline: is one row always one class per week?
 - Where sport classes come from (blueprint §16), and which subgroups attend.
