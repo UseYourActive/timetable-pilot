@@ -31,6 +31,7 @@ TITLE = re.compile(r"(?<![А-Яа-я])(х\.\s*)?(проф\.|доц\.|гл\.?\s*�
 NAME = re.compile(r"^([А-Я][а-я]{0,3}\.\s*)?[А-Я][а-я]+(-[А-Я][а-я]+)?$")
 ROOM = re.compile(r"(?:НУК|NUK)\s*\d+|\d+\s*[а-яa-z]?\s*(?:ТВ|TB|Е|E|М|M|МФ|УПБ)\b|УПБ\s*\d+", re.I)
 LATIN = str.maketrans("ABCEHKMOPTXYaceopxy", "АВСЕНКМОРТХУасеорху")
+MAX_LOAD = 20  # weekly classes a named teacher takes on before others (or a placeholder) do
 DAYS = {"понеделник": "MONDAY", "вторник": "TUESDAY", "сряда": "WEDNESDAY",
         "четвъртък": "THURSDAY", "петък": "FRIDAY", "събота": "SATURDAY"}
 
@@ -220,12 +221,45 @@ def main():
     for c in classes:
         if c["teacher"] and " " not in c["teacher"][0] and len(full[c["teacher"][0]]) == 1:
             c["teacher"] = (next(iter(full[c["teacher"][0]])), c["teacher"][1])
+    # The teachers named on the sheets teach the labs and seminars too: a class without a name goes
+    # to the named teacher of the same subject (same specialty and course first, then anywhere).
+    by_course = collections.defaultdict(collections.Counter)
+    by_subject = collections.defaultdict(collections.Counter)
+    for c in classes:
+        if c["teacher"]:
+            by_course[(c["code"], c["course"], c["subject"])][c["teacher"]] += 1
+            by_subject[c["subject"]][c["teacher"]] += 1
     teachers = {}
 
+    # Weekly classes per teacher (a shared class counts once); unnamed classes go to a named teacher
+    # only while they stay under MAX_LOAD, so nobody gets more classes than a week holds.
+    load = collections.Counter()
+    counted = set()
+
+    def count(name, c):
+        key = (name, union_of.get(id(c)) or id(c))
+        if key not in counted:
+            counted.add(key)
+            load[name] += 1
+
+    chosen = {}
+
     def teacher_for(c):
-        # Only lecturers are named; labs and seminars get an assistant per subject and specialty.
         code = c.get("code_for_teacher", c["code"])
-        t = c["teacher"] or (f"Асистент {c['subject']} ({code})", "ас.")
+        t = c["teacher"]
+        group_key = union_of.get(id(c))
+        if not t and group_key in chosen:
+            t = chosen[group_key]
+        if not t:
+            candidates = [n for n, _ in by_course[(code, c["course"], c["subject"])].most_common()]
+            candidates += [n for n, _ in by_subject[c["subject"]].most_common() if n not in candidates]
+            t = next((n for n in candidates if load[n[0]] < MAX_LOAD), None)
+            if t:
+                count(t[0], c)
+        if not t:
+            t = (f"Преподавател {c['subject']} ({code})", "")
+        if group_key is not None:
+            chosen[group_key] = t
         name = t[0]
         if name not in teachers:
             tid = hashlib.sha1(name.encode()).hexdigest()[:12]
@@ -250,6 +284,10 @@ def main():
                 if not named:
                     m["shared_code"] = members[0]["code"]
                 union_of[id(m)] = key
+
+    for c in classes:
+        if c["teacher"]:
+            count(c["teacher"][0], c)
 
     sport = set()
     unions = {}
@@ -311,8 +349,8 @@ def main():
     json.dump(export, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if len(sys.argv) > 4:
         write_rooms(classes, sys.argv[4])
-    made_up = sum(1 for n in teachers if n.startswith("Асистент"))
-    print(f"{len(export['teachers'])} teachers ({made_up} made-up assistants), "
+    made_up = sum(1 for n in teachers if n.startswith("Преподавател "))
+    print(f"{len(export['teachers'])} teachers ({made_up} placeholders for subjects nobody is named for), "
           f"{sum(stats.values())} rows {dict(stats)}, {len(sport)} sport groups, {len(unions)} lecture streams")
 
 

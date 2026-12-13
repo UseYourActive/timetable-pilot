@@ -113,10 +113,13 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 - **First teaching day varies:** now a setting in the UI (tab "Настройки", `GET/PUT /api/settings`, stored in Postgres; default `timetable.term.start-date=2026-09-14`). Week 1 is the Monday-to-Sunday week that holds that day; dates before it are outside the term.
 - **Rooms:** the list extracted from the official timetables is the real list. Teachers are not tied to rooms (the planner picks a room per class).
 
+### Answered by you, round 5 (2026-12-13)
+
+- **The teachers are the names on the sheets.** The university-wide data now uses them for labs and seminars too (same subject, same specialty and course first, at most 20 weekly classes each); placeholders only where nobody is named or the named teachers are full. 466 teachers (167 named) instead of 931.
+
 ### Questions for you (plain version)
 
-1. **Lab and seminar teachers:** the official sheets don't name who teaches labs and seminars, so the university-wide data (`data/umo/zimen-export.json`) has one made-up assistant per subject and specialty (765). Is there a source for the real ones?
-2. **Rooms in the university-wide data:** each class there names the room it has on the official sheet, so the planner must keep it. Should those classes be free to use any suitable room instead (labs only in labs, lectures in halls), or keep their official rooms?
+1. **Rooms in the university-wide data:** every class there is fixed to the room printed on the official timetable. Should the planner have to keep that exact room, or may it move the class to another free room of the same kind (a lab to another lab, a lecture to another hall) when that helps fit the week?
 
 ### Answered by the reference timetables (`docs/reference/`)
 

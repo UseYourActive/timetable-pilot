@@ -13,11 +13,13 @@ department's own site and are not included. How to refresh: `tools/umo/README.md
 
 ## zimen-export.json
 
-Built by `tools/umo/build_export.py`. Realistic input for the solver: ~930 teachers, ~4,000 rows,
+Built by `tools/umo/build_export.py`. Realistic input for the solver: ~470 teachers, ~4,000 rows,
 ~2,400 weekly classes, 98 sport groups, and every room on the sheets (Flyway `V3`).
 
-- **Teachers:** the sheets name only lecturers (169, as "Р. Радков"). Labs and seminars without a
-  name get a made-up assistant per subject and specialty ("Асистент ООП (СИТ)").
+- **Teachers:** the people named on the sheets (167, as "Р. Радков"). They teach the labs and
+  seminars too: a class without a name goes to the named teacher of the same subject (same
+  specialty and course first), while that teacher has fewer than 20 weekly classes. Subjects with
+  nobody named, or whose teachers are full, get a placeholder ("Преподавател ООП (СИТ)").
 - **Shared classes:** classes with the same subject, room, time and weeks on several sheets are
   one union stream (lecture streams, Bulgarian for foreign students, …).
 - **Weeks:** "(нечетна/четна седмица)" and ranges such as "(1-7с.)" are kept in `weeks`.
