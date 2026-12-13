@@ -17,7 +17,7 @@ public enum Rule {
       Level.HARD),
   LUNCH_BREAK("lunch-break", "R5", "Занятие в обедната почивка 12:45–13:30", Level.HARD),
   MAX_DAILY_HOURS("max-daily-hours", "R6", "Над 6 учебни часа на ден за група", Level.HARD),
-  LECTURES_ONLY_DAY("lectures-only-day", "R7", "Ден само с лекции за група", Level.HARD),
+  LECTURES_ONLY_DAY("lectures-only-day", "R7", "Ден само с лекции за група", Level.SOFT),
   SPORT_LAST("sport-last", "R8", "Спортът не е последното занятие за деня", Level.HARD),
   ROOM_CONFLICT("room-conflict", "R10", "Конфликт на зала", Level.HARD),
   TEACHER_CONFLICT("teacher-conflict", "R10", "Конфликт на преподавател", Level.HARD),

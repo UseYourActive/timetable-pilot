@@ -11,7 +11,7 @@ export function ViolationsList({ violations }: { violations: ConstraintViolation
   return (
     <Stack spacing={1}>
       {hard.length === 0 ? (
-        <Alert severity="success">Всички твърди правила (R1–R12) са спазени.</Alert>
+        <Alert severity="success">Всички задължителни правила са спазени.</Alert>
       ) : (
         <Alert severity="warning">
           Нарушени твърди правила: {hard.map((v) => `${v.rule} ${v.constraint} (${v.matches})`).join('; ')}

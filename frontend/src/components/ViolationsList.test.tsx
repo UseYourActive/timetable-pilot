@@ -20,7 +20,7 @@ describe('ViolationsList', () => {
     render(
       <ViolationsList violations={[{ constraint: 'Дупки', rule: 'R13', hard: false, matches: 1, score: '-1soft', examples: [] }]} />,
     );
-    expect(screen.getByText(/Всички твърди правила/)).toBeInTheDocument();
+    expect(screen.getByText(/Всички задължителни правила/)).toBeInTheDocument();
   });
 
   it('confirms a perfect score', () => {

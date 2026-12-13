@@ -63,7 +63,7 @@
 - **Groups**: "1а" = group 1, subgroup а. A label without a letter means subgroups а and б. Identity = specialty + course + **teaching language** + group + subgroup (English-taught cohorts are different students). One sheet per specialty/course/language/group.
 - **Class length**: 2 academic hours (R2, changed), 3 for maritime courses 3–4 (R3); a union over several courses uses the highest course. 2-hour classes start at period starts (7:15, 9:15, 11:15, 13:30, 15:15, 17:15); 3-hour classes also at 8:15 and 14:15.
 - **Maritime (R3/R4)**: specialty names match the configured list by exact name or name prefix ("Корабостроене и морска техника" ⇐ "Корабостроене"). Their week ranges are cut to weeks 1–10 at import (with a warning), and the `term-weeks` constraint guards it.
-- **R6 and R7** count per week, so odd/even and half-term classes are handled. **R7 applies only to subgroups with at least one non-lecture class in the data.** Many subgroups (Агрономство, Корабоводене, …) only get lectures from this department; their exercises belong to departments outside the export.
+- **R6 and R7** count per week, so odd/even and half-term classes are handled. **R7 is soft (weight 20) and applies only to subgroups with at least one non-lecture class in the data.** Many subgroups (Агрономство, Корабоводене, …) only get lectures from this department; their exercises belong to departments outside the export.
 - **R8 sport**: optional `sportClasses` array in the import document (specialty, course, group, language, weeks, teacherName); planned in a shared sports hall. Empty by default.
 - **R10**: classes conflict only when days, hours and weeks overlap. "Odd/even" comes from week sets (e.g. "1-15 нечетни"). The sample has no parity data, only ranges such as 1-7/8-15, labelled "седм. 1-7".
 - **R11**: weekly memberships (weekday + time) block the overlapping academic hours. Memberships with dates are one-off absences: they do not block the weekly plan; their classes are listed as needing a substitute. Memberships with neither a weekday nor dates are reported as warnings. Notes (`zabelejka`) are slice 2 (R14).
@@ -121,6 +121,11 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 
 - **Rooms are free:** in the university-wide data, classes are no longer pinned to the room printed on the sheet; the planner picks any free room of the right kind and size (`tools/umo/build_export.py --pin-rooms` keeps them). With free rooms the first placement became much slower (every timeslot × room pair per class; on 2,440 classes it did not finish in 10 minutes). Now `solverConfig.xml` places the timeslot first and then the room, and the time-based rules (conflicts, R1, R5–R8, R11, gaps) count a class as soon as it has a time, so the time step sees conflicts. Whole university, everything placed: **-380hard after 3 minutes**, still improving with more time (give it 10+ minutes). The sample still solves to 0 hard in 60 s.
 - **Empty page fixed:** the timetable view rendered every sheet at once (182 sheets, ~18,600 cells, each a styled component with a tooltip), which froze the browser. It now uses plain table cells with one stylesheet (all 182 render in about 1 s in tests), shows 10 sheets at a time with "Покажи още", and refreshes on its own while waiting for data or a running solver.
+
+### Answered by you, round 7 (2026-12-13) — implemented
+
+- **R7 is not a must:** "no lectures-only day" is now a soft rule with weight 20 (one such day costs as much as 20 idle hours), so it never makes a timetable count as failing. Whole university after 3 minutes: **-84hard** (was -380), all classes placed; the rest are teacher/room/group clashes and a few days over 6 hours, still falling with more time.
+- Fixed two converter bugs found on the way: "(нечетна седмица - 1-9 с.)" (parity and weeks in one bracket) and lectures of subjects starting with "У" being read as labs ("л. УЕЕС").
 
 ### Questions for you (plain version)
 

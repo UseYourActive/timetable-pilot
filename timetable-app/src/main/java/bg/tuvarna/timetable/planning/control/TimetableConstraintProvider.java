@@ -105,9 +105,11 @@ public class TimetableConstraintProvider implements ConstraintProvider {
   }
 
   /**
-   * R7: no day on which a subgroup has only lectures. Applies to subgroups that have at least one
-   * other class in the data; a subgroup whose exercises are all taught by other departments (not in
-   * the export) cannot meet it.
+   * R7: avoid days on which a subgroup has only lectures. A strong preference, not a must (the
+   * university's new rule; current plans do not always meet it): soft, weighted in
+   * application.properties. Applies to subgroups that have at least one other class in the data; a
+   * subgroup whose exercises are all taught by other departments (not in the export) cannot meet
+   * it.
    */
   Constraint lecturesOnlyDay(ConstraintFactory factory) {
     return groupDays(factory)
@@ -115,7 +117,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
         .ifExists(
             ExerciseGroup.class,
             Joiners.equal((group, day, lessons) -> group, ExerciseGroup::group))
-        .penalize(HardSoftScore.ONE_HARD)
+        .penalize(HardSoftScore.ONE_SOFT)
         .asConstraint(Rule.LECTURES_ONLY_DAY.id());
   }
 

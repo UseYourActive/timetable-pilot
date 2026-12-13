@@ -36,7 +36,15 @@ final class SampleSolveRun {
             result.lessons(),
             result.teachers(),
             Fixtures.rooms(),
-            ConstraintWeights.defaults().overrides());
+            new ConstraintWeights(
+                    java.util.Map.of(
+                        "lectures-only-day",
+                        new ConstraintWeights.Setting(
+                            bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20),
+                        "student-gaps",
+                        new ConstraintWeights.Setting(
+                            bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 2)))
+                .overrides());
     SolverFactory<Timetable> factory =
         SolverFactory.create(
             SolverConfig.createFromXmlResource("solverConfig.xml")

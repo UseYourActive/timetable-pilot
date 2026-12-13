@@ -23,10 +23,14 @@ import re
 import sys
 
 PARITY = re.compile(r"^\(((?:не)?ч\w*\.?)\s*(?:седм\w*|с)?\.?\)?\s*", re.I)
+# "(нечетна седмица - 1-9 с.)": parity and a week range in one bracket.
+PARITY_WEEKS = re.compile(
+    r"^\(((?:не)?ч\w*\.?)\s*(?:седм\w*|с)?\.?\s*[-–]\s*(\d+)\s*[-÷]\s*(\d+)\s*(?:с|седм)\w*\.?\)\s*", re.I)
 WEEKS = re.compile(r"^\((\d+)\s*[-÷]\s*(\d+)\s*(?:с|седм)\w*\.?\)\s*", re.I)
 SUBGROUP = re.compile(r"^(\d+)\s*([аaбb])\)\s*", re.I)
 KIND = re.compile(
-    r"^(л\.\s*у\.?|лу\b|с\.\s*у\.?|су\b|к\.\s*р\.?|к\.\s*пр\.?|л\.|ССП|УП|Учебна практика|Уч\.\s*практика)\s*",
+    # "л.у." / "с.у." need a lowercase у: "л. УЕЕС" is a lecture of УЕЕС, not a lab.
+    r"^((?-i:л\.\s*у)\.?|(?-i:лу)\b|(?-i:с\.\s*у)\.?|(?-i:су)\b|к\.\s*р\.?|к\.\s*пр\.?|л\.|ССП|УП|Учебна практика|Уч\.\s*практика)\s*",
     re.I)
 TITLE = re.compile(r"(?<![А-Яа-я])(х\.\s*)?(проф\.|доц\.|гл\.?\s*ас\.|гл\.?(?=\s)|ас\.|д-р|д\.\s*р\.?|преп\.|ст\.\s*преп\.|инж\.)\s*", re.I)
 NAME = re.compile(r"^([А-Я][а-я]{0,3}\.\s*)?[А-Я][а-я]+(-[А-Я][а-я]+)?$")
@@ -84,7 +88,7 @@ def entries(cell):
     out = []
     for line in cell["text"].split(" / "):
         line = line.strip()
-        starts = PARITY.match(line) or WEEKS.match(line) or SUBGROUP.match(line) or KIND.match(line)
+        starts = PARITY_WEEKS.match(line) or PARITY.match(line) or WEEKS.match(line) or SUBGROUP.match(line) or KIND.match(line)
         if starts or not out:
             out.append({"lines": [line]})
         else:
@@ -94,6 +98,12 @@ def entries(cell):
         head, rest = e["lines"][0], e["lines"][1:]
         parity, weeks, sub = None, None, None
         while True:
+            m = PARITY_WEEKS.match(head)
+            if m:
+                parity = "odd" if m.group(1).lower().startswith("не") else "even"
+                weeks = f"{m.group(2)}-{m.group(3)}"
+                head = head[m.end():]
+                continue
             m = PARITY.match(head)
             if m:
                 parity = "odd" if m.group(1).lower().startswith("не") else "even"

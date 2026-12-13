@@ -32,7 +32,7 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 | R4 | Maritime specialties are a configurable list: Корабоводене; Управление на транспорта и опазване чистотата на водните пътища; Корабостроене; Корабни машини и механизми. Match names through config, never hard-coded | Config |
 | R5 | No class between 12:45 and 13:30 | Hard |
 | R6 | At most 6 academic hours per student group per day | Hard |
-| R7 | No day where a group has lectures only | Hard |
+| R7 | No day where a group has lectures only (new university rule; a strong preference, not a must — changed 2026-12-13) | Soft |
 | R8 | Sport is always a group's last class of the day. Sport has no data source yet: support an empty sport input and the rule | Hard |
 | R9 | Part-time study is planned between a start and an end date entered in the UI | Hard |
 | R10 | No conflicts: room, teacher, student group (subgroup), respecting odd/even weeks | Hard |
