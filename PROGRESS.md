@@ -81,17 +81,27 @@
 - **Only courses 1 and 2 have sport.** → The sport input should only accept courses 1 and 2.
 - **Start times:** classes start only at the start of a pair (7:15, 9:15, 11:15, 13:30, 15:15, 17:15), as implemented.
 
+### Answered by the official timetables on umo.tu-varna.bg (2026-12-13)
+
+All 298 published timetables were downloaded and analysed (`tools/umo/`, details in
+`docs/reference/umo-findings.md`):
+
+- **Class length:** 93% of course 4 classes are 2 hours in every programme except Корабоводене (КВ), where all course 4 classes are 3 hours. R2 as written does not match practice; R3 does.
+- **Sport:** courses 1 and 2 only, one 2-hour class a week, all groups of a specialty and course at the same time. (The official sheets often have classes after sport; we keep R8 anyway, as decided.)
+- **Odd/even weeks** are common on the sheets ("(нечетна седмица)", grey cells), and so are week ranges ("(1-7с.)", "(1-10 седм.)"). Optional subjects say "фак. дисциплина".
+- **Rooms:** "114 М" is the real name ("114 МФ" in the data is the same room). About 220 room names are known now.
+- **Stream (поток):** a number per specialty, shared by specialties with common lectures (СИТ and КС = VI; English-taught = VIII).
+
 ### Questions for you (plain version)
 
-_More official timetables are at http://umo.tu-varna.bg/index.php?option=com_razp_zimen_sem&Itemid=30; reading them to answer these is in progress._
-
-1. **Course 4: 2 or 3 hours, and which weeks?** The spec says a course 4 class lasts 3 academic hours (2 h 15 min); your sheets show 2 (1 h 30 min). Should the planner use 2 hours for course 4? In the data, course 4 rows say weeks "1-15" (76 rows), not 1-10. Should I treat every course 4 class as weeks 1–10, whatever the row says? And is that only СИТ, or every bachelor programme?
-2. **Sport details:** how many hours a week does a course 1 or 2 group have sport (one 2-hour class?), and do all groups of one course have sport at the same time? The export has no sport, so for now I'd add a simple list to fill in by hand.
-3. **Every other week ("нечетна седмица") and optional subjects:** your sheets show some classes only on odd or even weeks, and optional subjects ("фак. дисциплина", like УСП). The export file never says "odd week" or "optional". Is that information anywhere in the source system, or does the scheduler decide it by hand?
-4. **Rooms:** the export only has room names, so I guessed each room's seats, type (lecture hall, lab, seminar room) and whether it has a projector or PC. Is there a list of rooms with that information? Which rooms are "Зала на КНТ" (the department's own labs)? Are "114 М" (on your sheet) and "114 МФ" (in the data) the same room? And about how many students are in one subgroup (I assumed 15)?
-5. **Commitments with dates:** teachers' commitments (councils, committees) normally say a weekday, like "every Tuesday 13:00–15:00", and those block the teacher every week. A few have specific dates instead (e.g. 9–11 September) or no weekday. Should those block anything in the weekly timetable, or be ignored?
-6. **Two problems the planner can't solve with this data:** (a) Д. Динев is busy Monday and Tuesday 13:00–15:00 and all Friday 9:00–17:00, and has too many classes for the time left (this may fix itself with question 1). (b) Group 1б of СИТ course 1 has only one lab in the data, and rule R7 needs it on the same day as the shared WEB дизайн lecture. Is the data right, or should R7 ("no day with only lectures") be a preference instead of a must?
-7. **A note that contradicts a commitment (for slice 2):** Е. Мехмед has a commitment that blocks Monday–Wednesday 17:15–18:45, but its note says "please plan my classes 17:15–19:00 Monday to Wednesday". Should the note win (it's a wish for classes then) or the blocked time?
+1. **Can I change R2?** Proposal: every full-time class is 2 academic hours, except Корабоводене courses 3–4, which are 3 hours. That is what the official timetables show.
+2. **10 weeks for course 4:** the sheets write "(1-10 седм.)" mostly for Корабоводене. You said course 4 of СИТ also has 10 weeks. Should every course 4 (all programmes) be planned for weeks 1–10, or only some programmes (which ones)?
+3. **3-hour classes at 8:15 and 14:15:** on the sheets, 3-hour classes often run 8:15–11:00 or 14:15–17:00, not 7:15–10:00. Should the planner allow those start times for 3-hour classes?
+4. **Odd/even weeks and optional subjects:** the sheets have them, but the export file never says which class is every other week or optional. Does the person making the timetable decide that by hand, or can the export include it?
+5. **Room details:** I now have the room names, but not seats, type (hall, lab, seminar room) or projector/PC. Is there such a list? And roughly how many students are in a subgroup (I assume 15)?
+6. **Commitments with dates:** a few teacher commitments give specific dates (like 9–11 September) instead of a weekday. Should they block anything in the weekly timetable, or be ignored?
+7. **"No day with only lectures" (R7):** group 1б of СИТ course 1 has only one lab in the data, so this rule can't be met. Should R7 be a must or a preference?
+8. **For later:** Е. Мехмед's commitment blocks Monday–Wednesday 17:15–18:45, but its note asks for classes exactly then. Which one should win?
 
 ### Answered by the reference timetables (`docs/reference/`)
 

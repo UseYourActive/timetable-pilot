@@ -10,3 +10,4 @@ frontend/src/api/schema.d.ts
 frontend/coverage/
 .quarkus/
 .run/
+data/umo/**/*.html

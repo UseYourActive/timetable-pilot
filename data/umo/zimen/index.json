@@ -1,0 +1,2088 @@
+[
+ {
+  "spec": "28",
+  "name": "А",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "28_1_1.html"
+ },
+ {
+  "spec": "28",
+  "name": "А",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "28_2_1.html"
+ },
+ {
+  "spec": "28",
+  "name": "А",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "28_3_1.html"
+ },
+ {
+  "spec": "28",
+  "name": "А",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "28_4_1.html"
+ },
+ {
+  "spec": "94",
+  "name": "А-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "94_1_1.html"
+ },
+ {
+  "spec": "94",
+  "name": "А-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "94_2_1.html"
+ },
+ {
+  "spec": "94",
+  "name": "А-АЕО",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "94_3_1.html"
+ },
+ {
+  "spec": "94",
+  "name": "А-АЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "94_4_1.html"
+ },
+ {
+  "spec": "58",
+  "name": "А-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "58_1_1.html"
+ },
+ {
+  "spec": "58",
+  "name": "А-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "58_2_1.html"
+ },
+ {
+  "spec": "58",
+  "name": "А-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "58_3_1.html"
+ },
+ {
+  "spec": "58",
+  "name": "А-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "58_4_1.html"
+ },
+ {
+  "spec": "58",
+  "name": "А-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "58_5_1.html"
+ },
+ {
+  "spec": "16",
+  "name": "АИУКС",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "16_1_1.html"
+ },
+ {
+  "spec": "16",
+  "name": "АИУКС",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "16_2_1.html"
+ },
+ {
+  "spec": "16",
+  "name": "АИУКС",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "16_3_1.html"
+ },
+ {
+  "spec": "16",
+  "name": "АИУКС",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "16_4_1.html"
+ },
+ {
+  "spec": "38",
+  "name": "АИУКС-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "38_1_1.html"
+ },
+ {
+  "spec": "38",
+  "name": "АИУКС-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "38_2_1.html"
+ },
+ {
+  "spec": "38",
+  "name": "АИУКС-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "38_3_1.html"
+ },
+ {
+  "spec": "38",
+  "name": "АИУКС-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "38_4_1.html"
+ },
+ {
+  "spec": "38",
+  "name": "АИУКС-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "38_5_1.html"
+ },
+ {
+  "spec": "85",
+  "name": "АТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "85_1_1.html"
+ },
+ {
+  "spec": "85",
+  "name": "АТ",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "85_1_2.html"
+ },
+ {
+  "spec": "85",
+  "name": "АТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "85_2_1.html"
+ },
+ {
+  "spec": "85",
+  "name": "АТ",
+  "kurs": 2,
+  "grupa": 2,
+  "file": "85_2_2.html"
+ },
+ {
+  "spec": "85",
+  "name": "АТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "85_3_1.html"
+ },
+ {
+  "spec": "85",
+  "name": "АТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "85_4_1.html"
+ },
+ {
+  "spec": "95",
+  "name": "АТТ_к-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "95_1_1.html"
+ },
+ {
+  "spec": "95",
+  "name": "АТТ_к-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "95_2_1.html"
+ },
+ {
+  "spec": "95",
+  "name": "АТТ_к-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "95_3_1.html"
+ },
+ {
+  "spec": "71",
+  "name": "БМЕ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "71_4_1.html"
+ },
+ {
+  "spec": "10",
+  "name": "ВЕИ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "10_1_1.html"
+ },
+ {
+  "spec": "10",
+  "name": "ВЕИ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "10_2_1.html"
+ },
+ {
+  "spec": "10",
+  "name": "ВЕИ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "10_3_1.html"
+ },
+ {
+  "spec": "10",
+  "name": "ВЕИ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "10_4_1.html"
+ },
+ {
+  "spec": "32",
+  "name": "ВЕИ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "32_1_1.html"
+ },
+ {
+  "spec": "32",
+  "name": "ВЕИ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "32_2_1.html"
+ },
+ {
+  "spec": "32",
+  "name": "ВЕИ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "32_3_1.html"
+ },
+ {
+  "spec": "32",
+  "name": "ВЕИ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "32_4_1.html"
+ },
+ {
+  "spec": "32",
+  "name": "ВЕИ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "32_5_1.html"
+ },
+ {
+  "spec": "14",
+  "name": "Е",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "14_1_1.html"
+ },
+ {
+  "spec": "14",
+  "name": "Е",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "14_2_1.html"
+ },
+ {
+  "spec": "14",
+  "name": "Е",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "14_3_1.html"
+ },
+ {
+  "spec": "14",
+  "name": "Е",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "14_4_1.html"
+ },
+ {
+  "spec": "36",
+  "name": "Е-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "36_3_1.html"
+ },
+ {
+  "spec": "36",
+  "name": "Е-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "36_4_1.html"
+ },
+ {
+  "spec": "36",
+  "name": "Е-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "36_5_1.html"
+ },
+ {
+  "spec": "11",
+  "name": "ЕЕ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "11_1_1.html"
+ },
+ {
+  "spec": "11",
+  "name": "ЕЕ",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "11_1_2.html"
+ },
+ {
+  "spec": "11",
+  "name": "ЕЕ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "11_2_1.html"
+ },
+ {
+  "spec": "11",
+  "name": "ЕЕ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "11_3_1.html"
+ },
+ {
+  "spec": "11",
+  "name": "ЕЕ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "11_4_1.html"
+ },
+ {
+  "spec": "33",
+  "name": "ЕЕ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "33_1_1.html"
+ },
+ {
+  "spec": "33",
+  "name": "ЕЕ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "33_2_1.html"
+ },
+ {
+  "spec": "33",
+  "name": "ЕЕ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "33_3_1.html"
+ },
+ {
+  "spec": "33",
+  "name": "ЕЕ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "33_4_1.html"
+ },
+ {
+  "spec": "33",
+  "name": "ЕЕ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "33_5_1.html"
+ },
+ {
+  "spec": "13",
+  "name": "ЕОК",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "13_1_1.html"
+ },
+ {
+  "spec": "13",
+  "name": "ЕОК",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "13_2_1.html"
+ },
+ {
+  "spec": "13",
+  "name": "ЕОК",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "13_3_1.html"
+ },
+ {
+  "spec": "13",
+  "name": "ЕОК",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "13_4_1.html"
+ },
+ {
+  "spec": "35",
+  "name": "ЕОК-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "35_1_1.html"
+ },
+ {
+  "spec": "35",
+  "name": "ЕОК-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "35_2_1.html"
+ },
+ {
+  "spec": "35",
+  "name": "ЕОК-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "35_3_1.html"
+ },
+ {
+  "spec": "35",
+  "name": "ЕОК-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "35_5_1.html"
+ },
+ {
+  "spec": "12",
+  "name": "ЕСЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "12_1_1.html"
+ },
+ {
+  "spec": "12",
+  "name": "ЕСЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "12_2_1.html"
+ },
+ {
+  "spec": "12",
+  "name": "ЕСЕО",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "12_3_1.html"
+ },
+ {
+  "spec": "12",
+  "name": "ЕСЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "12_4_1.html"
+ },
+ {
+  "spec": "34",
+  "name": "ЕСЕО-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "34_1_1.html"
+ },
+ {
+  "spec": "34",
+  "name": "ЕСЕО-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "34_2_1.html"
+ },
+ {
+  "spec": "34",
+  "name": "ЕСЕО-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "34_3_1.html"
+ },
+ {
+  "spec": "34",
+  "name": "ЕСЕО-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "34_4_1.html"
+ },
+ {
+  "spec": "34",
+  "name": "ЕСЕО-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "34_5_1.html"
+ },
+ {
+  "spec": "89",
+  "name": "ЕТЕТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "89_1_1.html"
+ },
+ {
+  "spec": "89",
+  "name": "ЕТЕТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "89_2_1.html"
+ },
+ {
+  "spec": "89",
+  "name": "ЕТЕТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "89_3_1.html"
+ },
+ {
+  "spec": "89",
+  "name": "ЕТЕТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "89_4_1.html"
+ },
+ {
+  "spec": "90",
+  "name": "ЕТЕТ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "90_1_1.html"
+ },
+ {
+  "spec": "90",
+  "name": "ЕТЕТ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "90_2_1.html"
+ },
+ {
+  "spec": "90",
+  "name": "ЕТЕТ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "90_3_1.html"
+ },
+ {
+  "spec": "90",
+  "name": "ЕТЕТ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "90_4_1.html"
+ },
+ {
+  "spec": "90",
+  "name": "ЕТЕТ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "90_5_1.html"
+ },
+ {
+  "spec": "53",
+  "name": "ЗНБА",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "53_1_1.html"
+ },
+ {
+  "spec": "53",
+  "name": "ЗНБА",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "53_2_1.html"
+ },
+ {
+  "spec": "53",
+  "name": "ЗНБА",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "53_3_1.html"
+ },
+ {
+  "spec": "53",
+  "name": "ЗНБА",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "53_4_1.html"
+ },
+ {
+  "spec": "54",
+  "name": "ЗНБА-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "54_1_1.html"
+ },
+ {
+  "spec": "54",
+  "name": "ЗНБА-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "54_2_1.html"
+ },
+ {
+  "spec": "54",
+  "name": "ЗНБА-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "54_3_1.html"
+ },
+ {
+  "spec": "54",
+  "name": "ЗНБА-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "54_4_1.html"
+ },
+ {
+  "spec": "54",
+  "name": "ЗНБА-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "54_5_1.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "5_1_1.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "5_1_2.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "5_2_1.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 2,
+  "grupa": 2,
+  "file": "5_2_2.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "5_3_1.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 3,
+  "grupa": 2,
+  "file": "5_3_2.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "5_4_1.html"
+ },
+ {
+  "spec": "5",
+  "name": "ИД",
+  "kurs": 4,
+  "grupa": 2,
+  "file": "5_4_2.html"
+ },
+ {
+  "spec": "79",
+  "name": "ИЕ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "79_1_1.html"
+ },
+ {
+  "spec": "79",
+  "name": "ИЕ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "79_2_1.html"
+ },
+ {
+  "spec": "79",
+  "name": "ИЕ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "79_3_1.html"
+ },
+ {
+  "spec": "79",
+  "name": "ИЕ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "79_4_1.html"
+ },
+ {
+  "spec": "80",
+  "name": "ИЕ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "80_1_1.html"
+ },
+ {
+  "spec": "80",
+  "name": "ИЕ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "80_2_1.html"
+ },
+ {
+  "spec": "80",
+  "name": "ИЕ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "80_3_1.html"
+ },
+ {
+  "spec": "80",
+  "name": "ИЕ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "80_4_1.html"
+ },
+ {
+  "spec": "80",
+  "name": "ИЕ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "80_5_1.html"
+ },
+ {
+  "spec": "101",
+  "name": "ИИ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "101_1_1.html"
+ },
+ {
+  "spec": "101",
+  "name": "ИИ",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "101_1_2.html"
+ },
+ {
+  "spec": "101",
+  "name": "ИИ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "101_2_1.html"
+ },
+ {
+  "spec": "101",
+  "name": "ИИ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "101_3_1.html"
+ },
+ {
+  "spec": "101",
+  "name": "ИИ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "101_4_1.html"
+ },
+ {
+  "spec": "103",
+  "name": "ИИ-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "103_1_1.html"
+ },
+ {
+  "spec": "103",
+  "name": "ИИ-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "103_2_1.html"
+ },
+ {
+  "spec": "103",
+  "name": "ИИ-АЕО",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "103_3_1.html"
+ },
+ {
+  "spec": "83",
+  "name": "ИКТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "83_1_1.html"
+ },
+ {
+  "spec": "83",
+  "name": "ИКТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "83_2_1.html"
+ },
+ {
+  "spec": "83",
+  "name": "ИКТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "83_3_1.html"
+ },
+ {
+  "spec": "83",
+  "name": "ИКТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "83_4_1.html"
+ },
+ {
+  "spec": "83",
+  "name": "ИКТ",
+  "kurs": 4,
+  "grupa": 2,
+  "file": "83_4_2.html"
+ },
+ {
+  "spec": "84",
+  "name": "ИКТ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "84_1_1.html"
+ },
+ {
+  "spec": "84",
+  "name": "ИКТ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "84_2_1.html"
+ },
+ {
+  "spec": "84",
+  "name": "ИКТ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "84_3_1.html"
+ },
+ {
+  "spec": "84",
+  "name": "ИКТ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "84_4_1.html"
+ },
+ {
+  "spec": "84",
+  "name": "ИКТ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "84_5_1.html"
+ },
+ {
+  "spec": "25",
+  "name": "ИМ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "25_1_1.html"
+ },
+ {
+  "spec": "25",
+  "name": "ИМ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "25_2_1.html"
+ },
+ {
+  "spec": "25",
+  "name": "ИМ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "25_3_1.html"
+ },
+ {
+  "spec": "25",
+  "name": "ИМ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "25_4_1.html"
+ },
+ {
+  "spec": "51",
+  "name": "ИМ-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "51_1_1.html"
+ },
+ {
+  "spec": "51",
+  "name": "ИМ-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "51_2_1.html"
+ },
+ {
+  "spec": "45",
+  "name": "ИМ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "45_1_1.html"
+ },
+ {
+  "spec": "45",
+  "name": "ИМ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "45_2_1.html"
+ },
+ {
+  "spec": "45",
+  "name": "ИМ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "45_3_1.html"
+ },
+ {
+  "spec": "45",
+  "name": "ИМ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "45_4_1.html"
+ },
+ {
+  "spec": "98",
+  "name": "ИТС",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "98_1_1.html"
+ },
+ {
+  "spec": "98",
+  "name": "ИТС",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "98_2_1.html"
+ },
+ {
+  "spec": "98",
+  "name": "ИТС",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "98_3_1.html"
+ },
+ {
+  "spec": "98",
+  "name": "ИТС",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "98_4_1.html"
+ },
+ {
+  "spec": "99",
+  "name": "ИТС-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "99_1_1.html"
+ },
+ {
+  "spec": "99",
+  "name": "ИТС-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "99_2_1.html"
+ },
+ {
+  "spec": "99",
+  "name": "ИТС-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "99_3_1.html"
+ },
+ {
+  "spec": "99",
+  "name": "ИТС-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "99_4_1.html"
+ },
+ {
+  "spec": "99",
+  "name": "ИТС-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "99_5_1.html"
+ },
+ {
+  "spec": "50",
+  "name": "КB-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "50_1_1.html"
+ },
+ {
+  "spec": "50",
+  "name": "КB-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "50_2_1.html"
+ },
+ {
+  "spec": "50",
+  "name": "КB-АЕО",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "50_3_1.html"
+ },
+ {
+  "spec": "50",
+  "name": "КB-АЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "50_4_1.html"
+ },
+ {
+  "spec": "43",
+  "name": "КB-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "43_1_1.html"
+ },
+ {
+  "spec": "43",
+  "name": "КB-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "43_2_1.html"
+ },
+ {
+  "spec": "43",
+  "name": "КB-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "43_3_1.html"
+ },
+ {
+  "spec": "43",
+  "name": "КB-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "43_4_1.html"
+ },
+ {
+  "spec": "43",
+  "name": "КB-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "43_5_1.html"
+ },
+ {
+  "spec": "22",
+  "name": "КВ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "22_1_1.html"
+ },
+ {
+  "spec": "22",
+  "name": "КВ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "22_2_1.html"
+ },
+ {
+  "spec": "22",
+  "name": "КВ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "22_3_1.html"
+ },
+ {
+  "spec": "22",
+  "name": "КВ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "22_4_1.html"
+ },
+ {
+  "spec": "8",
+  "name": "КММ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "8_1_1.html"
+ },
+ {
+  "spec": "8",
+  "name": "КММ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "8_2_1.html"
+ },
+ {
+  "spec": "8",
+  "name": "КММ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "8_3_1.html"
+ },
+ {
+  "spec": "8",
+  "name": "КММ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "8_4_1.html"
+ },
+ {
+  "spec": "86",
+  "name": "КММ-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "86_1_1.html"
+ },
+ {
+  "spec": "86",
+  "name": "КММ-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "86_2_1.html"
+ },
+ {
+  "spec": "86",
+  "name": "КММ-АЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "86_4_1.html"
+ },
+ {
+  "spec": "30",
+  "name": "КММ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "30_1_1.html"
+ },
+ {
+  "spec": "30",
+  "name": "КММ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "30_2_1.html"
+ },
+ {
+  "spec": "30",
+  "name": "КММ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "30_3_1.html"
+ },
+ {
+  "spec": "30",
+  "name": "КММ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "30_4_1.html"
+ },
+ {
+  "spec": "30",
+  "name": "КММ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "30_5_1.html"
+ },
+ {
+  "spec": "7",
+  "name": "КМТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "7_1_1.html"
+ },
+ {
+  "spec": "7",
+  "name": "КМТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "7_2_1.html"
+ },
+ {
+  "spec": "7",
+  "name": "КМТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "7_3_1.html"
+ },
+ {
+  "spec": "7",
+  "name": "КМТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "7_4_1.html"
+ },
+ {
+  "spec": "47",
+  "name": "КМТ-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "47_1_1.html"
+ },
+ {
+  "spec": "47",
+  "name": "КМТ-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "47_2_1.html"
+ },
+ {
+  "spec": "47",
+  "name": "КМТ-АЕО",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "47_3_1.html"
+ },
+ {
+  "spec": "47",
+  "name": "КМТ-АЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "47_4_1.html"
+ },
+ {
+  "spec": "100",
+  "name": "КС",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "100_1_1.html"
+ },
+ {
+  "spec": "100",
+  "name": "КС",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "100_1_2.html"
+ },
+ {
+  "spec": "100",
+  "name": "КС",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "100_2_1.html"
+ },
+ {
+  "spec": "100",
+  "name": "КС",
+  "kurs": 2,
+  "grupa": 2,
+  "file": "100_2_2.html"
+ },
+ {
+  "spec": "100",
+  "name": "КС",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "100_3_1.html"
+ },
+ {
+  "spec": "100",
+  "name": "КС",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "100_4_1.html"
+ },
+ {
+  "spec": "104",
+  "name": "КС-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "104_1_1.html"
+ },
+ {
+  "spec": "104",
+  "name": "КС-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "104_2_1.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "20_1_1.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "20_1_2.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "20_2_1.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 2,
+  "grupa": 2,
+  "file": "20_2_2.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "20_3_1.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 3,
+  "grupa": 2,
+  "file": "20_3_2.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 3,
+  "grupa": 3,
+  "file": "20_3_3.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "20_4_1.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 4,
+  "grupa": 2,
+  "file": "20_4_2.html"
+ },
+ {
+  "spec": "20",
+  "name": "КСТ",
+  "kurs": 4,
+  "grupa": 3,
+  "file": "20_4_3.html"
+ },
+ {
+  "spec": "49",
+  "name": "КСТ-АЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "49_4_1.html"
+ },
+ {
+  "spec": "42",
+  "name": "КСТ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "42_1_1.html"
+ },
+ {
+  "spec": "42",
+  "name": "КСТ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "42_2_1.html"
+ },
+ {
+  "spec": "42",
+  "name": "КСТ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "42_3_1.html"
+ },
+ {
+  "spec": "42",
+  "name": "КСТ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "42_4_1.html"
+ },
+ {
+  "spec": "42",
+  "name": "КСТ-задочно",
+  "kurs": 4,
+  "grupa": 2,
+  "file": "42_4_2.html"
+ },
+ {
+  "spec": "2",
+  "name": "КТМ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "2_1_1.html"
+ },
+ {
+  "spec": "2",
+  "name": "КТМ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "2_2_1.html"
+ },
+ {
+  "spec": "2",
+  "name": "КТМ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "2_3_1.html"
+ },
+ {
+  "spec": "2",
+  "name": "КТМ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "2_4_1.html"
+ },
+ {
+  "spec": "4",
+  "name": "КТМ-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "4_2_1.html"
+ },
+ {
+  "spec": "62",
+  "name": "КТМ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "62_1_1.html"
+ },
+ {
+  "spec": "62",
+  "name": "КТМ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "62_2_1.html"
+ },
+ {
+  "spec": "62",
+  "name": "КТМ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "62_3_1.html"
+ },
+ {
+  "spec": "62",
+  "name": "КТМ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "62_4_1.html"
+ },
+ {
+  "spec": "62",
+  "name": "КТМ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "62_5_1.html"
+ },
+ {
+  "spec": "91",
+  "name": "ЛВТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "91_1_1.html"
+ },
+ {
+  "spec": "91",
+  "name": "ЛВТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "91_2_1.html"
+ },
+ {
+  "spec": "91",
+  "name": "ЛВТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "91_3_1.html"
+ },
+ {
+  "spec": "91",
+  "name": "ЛВТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "91_4_1.html"
+ },
+ {
+  "spec": "92",
+  "name": "ЛВТ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "92_1_1.html"
+ },
+ {
+  "spec": "92",
+  "name": "ЛВТ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "92_2_1.html"
+ },
+ {
+  "spec": "92",
+  "name": "ЛВТ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "92_3_1.html"
+ },
+ {
+  "spec": "92",
+  "name": "ЛВТ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "92_4_1.html"
+ },
+ {
+  "spec": "1",
+  "name": "МТТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "1_1_1.html"
+ },
+ {
+  "spec": "1",
+  "name": "МТТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "1_2_1.html"
+ },
+ {
+  "spec": "1",
+  "name": "МТТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "1_3_1.html"
+ },
+ {
+  "spec": "1",
+  "name": "МТТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "1_4_1.html"
+ },
+ {
+  "spec": "61",
+  "name": "МТТ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "61_1_1.html"
+ },
+ {
+  "spec": "61",
+  "name": "МТТ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "61_2_1.html"
+ },
+ {
+  "spec": "61",
+  "name": "МТТ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "61_3_1.html"
+ },
+ {
+  "spec": "61",
+  "name": "МТТ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "61_4_1.html"
+ },
+ {
+  "spec": "61",
+  "name": "МТТ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "61_5_1.html"
+ },
+ {
+  "spec": "18",
+  "name": "РМ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "18_1_1.html"
+ },
+ {
+  "spec": "18",
+  "name": "РМ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "18_2_1.html"
+ },
+ {
+  "spec": "18",
+  "name": "РМ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "18_3_1.html"
+ },
+ {
+  "spec": "18",
+  "name": "РМ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "18_4_1.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "21_1_1.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "21_1_2.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 1,
+  "grupa": 3,
+  "file": "21_1_3.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 1,
+  "grupa": 4,
+  "file": "21_1_4.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 1,
+  "grupa": 5,
+  "file": "21_1_5.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "21_2_1.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 2,
+  "grupa": 2,
+  "file": "21_2_2.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 2,
+  "grupa": 3,
+  "file": "21_2_3.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 2,
+  "grupa": 4,
+  "file": "21_2_4.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "21_3_1.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 3,
+  "grupa": 2,
+  "file": "21_3_2.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 3,
+  "grupa": 3,
+  "file": "21_3_3.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "21_4_1.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 4,
+  "grupa": 2,
+  "file": "21_4_2.html"
+ },
+ {
+  "spec": "21",
+  "name": "СИТ",
+  "kurs": 4,
+  "grupa": 3,
+  "file": "21_4_3.html"
+ },
+ {
+  "spec": "76",
+  "name": "СИТ-АЕО",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "76_1_1.html"
+ },
+ {
+  "spec": "76",
+  "name": "СИТ-АЕО",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "76_2_1.html"
+ },
+ {
+  "spec": "76",
+  "name": "СИТ-АЕО",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "76_3_1.html"
+ },
+ {
+  "spec": "76",
+  "name": "СИТ-АЕО",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "76_4_1.html"
+ },
+ {
+  "spec": "27",
+  "name": "СМ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "27_1_1.html"
+ },
+ {
+  "spec": "27",
+  "name": "СМ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "27_2_1.html"
+ },
+ {
+  "spec": "27",
+  "name": "СМ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "27_3_1.html"
+ },
+ {
+  "spec": "27",
+  "name": "СМ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "27_4_1.html"
+ },
+ {
+  "spec": "46",
+  "name": "СМ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "46_1_1.html"
+ },
+ {
+  "spec": "46",
+  "name": "СМ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "46_2_1.html"
+ },
+ {
+  "spec": "46",
+  "name": "СМ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "46_3_1.html"
+ },
+ {
+  "spec": "46",
+  "name": "СМ-задочно",
+  "kurs": 3,
+  "grupa": 2,
+  "file": "46_3_2.html"
+ },
+ {
+  "spec": "46",
+  "name": "СМ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "46_4_1.html"
+ },
+ {
+  "spec": "96",
+  "name": "СтМ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "96_1_1.html"
+ },
+ {
+  "spec": "96",
+  "name": "СтМ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "96_2_1.html"
+ },
+ {
+  "spec": "96",
+  "name": "СтМ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "96_3_1.html"
+ },
+ {
+  "spec": "96",
+  "name": "СтМ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "96_4_1.html"
+ },
+ {
+  "spec": "97",
+  "name": "СтМ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "97_1_1.html"
+ },
+ {
+  "spec": "97",
+  "name": "СтМ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "97_2_1.html"
+ },
+ {
+  "spec": "97",
+  "name": "СтМ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "97_3_1.html"
+ },
+ {
+  "spec": "97",
+  "name": "СтМ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "97_4_1.html"
+ },
+ {
+  "spec": "97",
+  "name": "СтМ-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "97_5_1.html"
+ },
+ {
+  "spec": "87",
+  "name": "ТИП",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "87_1_1.html"
+ },
+ {
+  "spec": "87",
+  "name": "ТИП",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "87_2_1.html"
+ },
+ {
+  "spec": "87",
+  "name": "ТИП",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "87_3_1.html"
+ },
+ {
+  "spec": "87",
+  "name": "ТИП",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "87_4_1.html"
+ },
+ {
+  "spec": "88",
+  "name": "ТИП-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "88_1_1.html"
+ },
+ {
+  "spec": "88",
+  "name": "ТИП-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "88_2_1.html"
+ },
+ {
+  "spec": "88",
+  "name": "ТИП-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "88_3_1.html"
+ },
+ {
+  "spec": "88",
+  "name": "ТИП-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "88_4_1.html"
+ },
+ {
+  "spec": "88",
+  "name": "ТИП-задочно",
+  "kurs": 5,
+  "grupa": 1,
+  "file": "88_5_1.html"
+ },
+ {
+  "spec": "26",
+  "name": "ТПИ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "26_1_1.html"
+ },
+ {
+  "spec": "26",
+  "name": "ТПИ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "26_2_1.html"
+ },
+ {
+  "spec": "26",
+  "name": "ТПИ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "26_3_1.html"
+ },
+ {
+  "spec": "26",
+  "name": "ТПИ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "26_4_1.html"
+ },
+ {
+  "spec": "59",
+  "name": "ТПИ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "59_1_1.html"
+ },
+ {
+  "spec": "59",
+  "name": "ТПИ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "59_2_1.html"
+ },
+ {
+  "spec": "59",
+  "name": "ТПИ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "59_3_1.html"
+ },
+ {
+  "spec": "59",
+  "name": "ТПИ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "59_4_1.html"
+ },
+ {
+  "spec": "3",
+  "name": "ТТТ",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "3_1_1.html"
+ },
+ {
+  "spec": "3",
+  "name": "ТТТ",
+  "kurs": 1,
+  "grupa": 2,
+  "file": "3_1_2.html"
+ },
+ {
+  "spec": "3",
+  "name": "ТТТ",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "3_2_1.html"
+ },
+ {
+  "spec": "3",
+  "name": "ТТТ",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "3_3_1.html"
+ },
+ {
+  "spec": "3",
+  "name": "ТТТ",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "3_4_1.html"
+ },
+ {
+  "spec": "29",
+  "name": "ТТТ-задочно",
+  "kurs": 1,
+  "grupa": 1,
+  "file": "29_1_1.html"
+ },
+ {
+  "spec": "29",
+  "name": "ТТТ-задочно",
+  "kurs": 2,
+  "grupa": 1,
+  "file": "29_2_1.html"
+ },
+ {
+  "spec": "29",
+  "name": "ТТТ-задочно",
+  "kurs": 3,
+  "grupa": 1,
+  "file": "29_3_1.html"
+ },
+ {
+  "spec": "29",
+  "name": "ТТТ-задочно",
+  "kurs": 4,
+  "grupa": 1,
+  "file": "29_4_1.html"
+ }
+]
