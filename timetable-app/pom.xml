@@ -48,7 +48,7 @@
       <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
     </dependency>
 
-    <!-- Persistence: Postgres, Flyway, Hibernate ORM with Panache (ADR 0007), jOOQ until migrated -->
+    <!-- Persistence: Postgres, Flyway, Hibernate ORM with Panache (ADR 0007) -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-jdbc-postgresql</artifactId>
@@ -68,10 +68,6 @@
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-hibernate-orm-panache</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.jooq</groupId>
-      <artifactId>jooq</artifactId>
     </dependency>
 
     <!-- Planning -->
@@ -144,61 +140,6 @@
         </executions>
       </plugin>
       <plugin>
-        <!-- jOOQ classes generated from the Flyway migrations (no database needed at build time). -->
-        <groupId>org.jooq</groupId>
-        <artifactId>jooq-codegen-maven</artifactId>
-        <version>${jooq.version}</version>
-        <executions>
-          <execution>
-            <id>jooq-codegen</id>
-            <phase>generate-sources</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-          </execution>
-        </executions>
-        <dependencies>
-          <dependency>
-            <groupId>org.jooq</groupId>
-            <artifactId>jooq-meta-extensions</artifactId>
-            <version>${jooq.version}</version>
-          </dependency>
-        </dependencies>
-        <configuration>
-          <generator>
-            <database>
-              <name>org.jooq.meta.extensions.ddl.DDLDatabase</name>
-              <inputSchema>PUBLIC</inputSchema>
-              <outputSchemaToDefault>true</outputSchemaToDefault>
-              <properties>
-                <property>
-                  <key>scripts</key>
-                  <value>${project.basedir}/src/main/resources/db/migration/*.sql</value>
-                </property>
-                <property>
-                  <key>sort</key>
-                  <value>flyway</value>
-                </property>
-                <property>
-                  <key>defaultNameCase</key>
-                  <value>lower</value>
-                </property>
-              </properties>
-            </database>
-            <generate>
-              <records>true</records>
-              <pojos>false</pojos>
-              <daos>false</daos>
-              <javaTimeTypes>true</javaTimeTypes>
-            </generate>
-            <target>
-              <packageName>bg.tuvarna.timetable.db</packageName>
-              <directory>${project.build.directory}/generated-sources/jooq</directory>
-            </target>
-          </generator>
-        </configuration>
-      </plugin>
-      <plugin>
         <artifactId>maven-compiler-plugin</artifactId>
       </plugin>
       <plugin>
@@ -210,11 +151,6 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-        <configuration>
-          <excludes>
-            <exclude>bg/tuvarna/timetable/db/**</exclude>
-          </excludes>
-        </configuration>
         <executions>
           <execution>
             <id>prepare-agent</id>
