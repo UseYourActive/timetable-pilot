@@ -34,8 +34,13 @@ public class TimetableConstraintProvider implements ConstraintProvider {
     this.constraints = List.copyOf(constraints);
   }
 
-  /** Every {@link PlanningConstraint} registered as a service in the class loader. */
+  /** Every weekly {@link PlanningConstraint} registered as a service in the class loader. */
   static List<PlanningConstraint> discover(ClassLoader loader) {
+    return discoverAll(loader).stream().filter(constraint -> !constraint.forExams()).toList();
+  }
+
+  /** Every {@link PlanningConstraint} registered as a service, weekly and exam rules alike. */
+  public static List<PlanningConstraint> discoverAll(ClassLoader loader) {
     return ServiceLoader.load(PlanningConstraint.class, loader).stream()
         .map(ServiceLoader.Provider::get)
         .toList();

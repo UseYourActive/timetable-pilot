@@ -16,3 +16,14 @@ bg.tuvarna.timetable.planning.control.constraints.RoomRequest
 bg.tuvarna.timetable.planning.control.constraints.RoomMultimedia
 bg.tuvarna.timetable.planning.control.constraints.TeacherGaps
 bg.tuvarna.timetable.planning.control.constraints.StudentGaps
+# Exam rules (ADR 0012), collected by ExamConstraintProvider.
+bg.tuvarna.timetable.exams.control.constraints.GroupSameDay
+bg.tuvarna.timetable.exams.control.constraints.MinDaysBetween
+bg.tuvarna.timetable.exams.control.constraints.TeacherConflict
+bg.tuvarna.timetable.exams.control.constraints.RoomConflict
+bg.tuvarna.timetable.exams.control.constraints.RoomCapacity
+bg.tuvarna.timetable.exams.control.constraints.RoomType
+bg.tuvarna.timetable.exams.control.constraints.SittingsTogether
+bg.tuvarna.timetable.exams.control.constraints.ResitAfterRegular
+bg.tuvarna.timetable.exams.control.constraints.Spread
+bg.tuvarna.timetable.exams.control.constraints.TeacherDailyLoad
