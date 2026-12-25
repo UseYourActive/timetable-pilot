@@ -137,6 +137,22 @@ Turns, tokens and model time come from the last `result` message of each model s
 
 `node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
+## Playbooks
+The roles in `agents/roles/` stay short, because they are read in every run. The exact knowledge for one kind of work is in a playbook in `agents/playbooks/`, which an agent opens only when its ticket is of that kind ([ADR 0014](../decisions/0014-playbooks-on-demand.md)). `AGENTS.md` lists them with one line each.
+
+| Playbook | Open it for |
+| --- | --- |
+| `planning-rule.md` | A timetable or exam constraint, its level or weight |
+| `database-change.md` | A migration and its mapping |
+| `rest-endpoint.md` | An operation of the contract, its resource and component test |
+| `client-page.md` | A page or component of the web client |
+| `exporter.md` | An output format of a solved timetable |
+| `failed-ci.md` | Red checks on a PR |
+
+Each has the sections Steps, Commands, Example (a real change in this repository), Known mistakes and Check, in that order, and fewer than 150 lines. `tools/docs/playbooks.test.mjs` (CI job `tools`) fails when a playbook names a file or folder that does not exist, is too long, misses a section, or is not listed in `AGENTS.md` exactly once. A path counts when it is in backticks and has a slash, or is the target of a relative link; write paths from the repository root. A path that git ignores, such as the generated `frontend/src/api/schema.d.ts`, counts as existing, so the test gives the same result in a fresh CI checkout. `node tools/workspace/check.mjs` runs that test when a playbook or `AGENTS.md` changes.
+
+A playbook holds only what is particular to this repository: where a thing is registered, which files belong together, which mistake was made here before. General advice about Java, React or testing stays out.
+
 ## Tests for the agents
 A PR that changes `agents/` plays fixed example tasks from real tickets with the roles of `main` and of the PR, judged by tests and scripts, and comments both results with their spread and cost: [evaluation](evaluation.md).
 

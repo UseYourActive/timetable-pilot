@@ -18,6 +18,15 @@ University timetable and exam schedule generator for TU Varna (master's thesis).
 - `docs/agents/README.md`: how tickets, agents and merging work.
 - `thesis/README.md`: the diploma thesis in Bulgarian: template, rules, outline, text.
 
+## Playbooks
+Open one only when your work is of its kind; each ends with the check to run.
+- `agents/playbooks/planning-rule.md`: adding or changing a timetable or exam constraint, its level or weight.
+- `agents/playbooks/database-change.md`: a new or changed table, column or seed data (migration and mapping).
+- `agents/playbooks/rest-endpoint.md`: a new or changed server operation (contract, resource, component test).
+- `agents/playbooks/client-page.md`: a new or changed page or component of the web client.
+- `agents/playbooks/exporter.md`: a new or changed output format of a solved timetable.
+- `agents/playbooks/failed-ci.md`: the checks of your PR are red.
+
 ## Working rules
 - One ticket, one branch (`feature/<issue>-<short-name>`), one PR. Never push to `main`.
 - Conventional Commits. Push after every working step, so an interrupted run loses nothing.

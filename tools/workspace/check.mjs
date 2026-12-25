@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 const APP = 'timetable-app/';
 const APP_MAIN = `${APP}src/main/java/`;
 const APP_TEST = `${APP}src/test/java/`;
+const PLAYBOOK_TEST = 'tools/docs/playbooks.test.mjs';
 
 /** The test classes that belong to a changed Java file: the file itself if it is a test, else <Name>Test. */
 export function testsFor(file, exists = existsSync) {
@@ -51,7 +52,10 @@ export function plan(files, exists = existsSync) {
   for (const file of tools) {
     if (exists(file)) checks.push({ name: `syntax ${file}`, cmd: 'node', args: ['--check', file] });
   }
-  const toolTests = [...new Set(tools.flatMap((f) => toolTestsFor(f, exists)))].filter((f) => exists(f));
+  // The playbooks name files of the whole repository; their test checks that each one exists.
+  const playbooks = files.some((f) => f === 'AGENTS.md' || (f.startsWith('agents/playbooks/') && f.endsWith('.md')));
+  const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : [])])]
+    .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });
   for (const file of shell) {
     if (exists(file)) checks.push({ name: `syntax ${file}`, cmd: 'bash', args: ['-n', file] });
