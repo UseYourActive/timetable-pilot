@@ -2,17 +2,72 @@ name: Decision (ADR or QDR)
 description: A choice or a quality target to record
 labels: ['type:decision', 'role:architect']
 body:
+  - type: markdown
+    attributes:
+      value: "The result is a document in `docs/decisions` or `docs/quality`. The annotation cannot be changed by a decision."
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "Kind"
+      description: "ADR for a choice, QDR for a measurable quality target"
+      options: ["ADR: a choice between options", "QDR: a quality target"]
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
-      label: Problem
-      description: ""
+      label: "Problem"
+      description: "What has to be decided, and why now"
+      placeholder: |
+        Exams need dates, but the planner only knows weekdays.
+    validations:
+      required: true
+  - type: textarea
+    id: drivers
+    attributes:
+      label: "What matters"
+      description: "Limits and goals that decide, including the annotation"
+      placeholder: |
+        - Java 21 and Timefold are fixed
+        - Explanations must keep working
     validations:
       required: true
   - type: textarea
     id: options
     attributes:
-      label: Options
-      description: ""
+      label: "Options"
+      description: "At least two, each with its strongest argument for and against. For a QDR: possible measures and limits"
+      placeholder: |
+        1. Separate exam model: clear, but some code twice
+        2. Extend Lesson: less code, but harder rules
     validations:
       required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: "Acceptance criteria"
+      description: "What must exist when this is done"
+      placeholder: |
+        - [ ] Accepted ADR in docs/decisions
+        - [ ] Follow-up tickets exist
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: "References"
+      description: "Annotation feature (F1-F15), ADRs, QDRs, spec, screenshots"
+      placeholder: |
+        - docs/annotation.md, F12
+        - docs/decisions/0009-export-service-and-event.md
+    validations:
+      required: false
+  - type: textarea
+    id: deps
+    attributes:
+      label: "Dependencies"
+      description: "Exactly in this form, because the orchestrator reads it"
+      placeholder: |
+        Depends on: #1, #2
+    validations:
+      required: false

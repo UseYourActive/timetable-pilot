@@ -1,11 +1,37 @@
 name: Idea
 description: A rough idea; the ticket writer turns it into tickets
-labels: [idea]
+labels: ['idea']
 body:
+  - type: markdown
+    attributes:
+      value: "One sentence is enough. The other fields only help."
   - type: textarea
     id: idea
     attributes:
-      label: Idea
-      description: "One sentence is enough"
+      label: "Idea"
+      description: "What would you like to have?"
+      placeholder: |
+        Teachers should get a message when their timetable changes.
     validations:
       required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What is annoying today?"
+      description: "The problem behind the idea"
+    validations:
+      required: false
+  - type: textarea
+    id: example
+    attributes:
+      label: "Example"
+      description: "A link, a screenshot or how it could look"
+    validations:
+      required: false
+  - type: textarea
+    id: limits
+    attributes:
+      label: "Must or must not"
+      description: "Anything that has to be respected"
+    validations:
+      required: false

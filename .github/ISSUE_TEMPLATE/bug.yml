@@ -2,24 +2,84 @@ name: Bug
 description: Something behaves wrongly
 labels: ['type:bug']
 body:
+  - type: markdown
+    attributes:
+      value: "One bug per ticket. The fix starts with a test that fails because of the bug."
+  - type: textarea
+    id: summary
+    attributes:
+      label: "What goes wrong"
+      description: "One or two sentences"
+      placeholder: |
+        The timetable page stays empty after a run has finished.
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to repeat
-      description: ""
+      label: "Steps to repeat"
+      description: "From a fresh start, with the data used"
+      placeholder: |
+        1. Import data/ai-sit.json
+        2. Start a run of 60 seconds
+        3. Open the timetables page
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected and actual result
-      description: ""
+      label: "Expected result"
+      description: "What should happen"
+      placeholder: |
+        The sheets of the finished run are shown.
     validations:
       required: true
   - type: textarea
+    id: actual
+    attributes:
+      label: "Actual result"
+      description: "What happens instead, with the exact message"
+      placeholder: |
+        An empty page; the console shows ...
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: "Impact"
+      description: "How bad it is"
+      options: ["Blocks work: no way around it", "Serious: there is a way around it", "Minor: cosmetic or rare"]
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment"
+      description: "Version or commit, browser, how it was started"
+      placeholder: |
+        Commit eca1e66, Firefox, scripts/run.ps1
+    validations:
+      required: false
+  - type: textarea
     id: evidence
     attributes:
-      label: Logs or screenshots
-      description: ""
+      label: "Logs and screenshots"
+      description: "Text is better than a picture of text"
+    validations:
+      required: false
+  - type: textarea
+    id: cause
+    attributes:
+      label: "Suspected cause"
+      description: "Only if you have one, with files"
+    validations:
+      required: false
+  - type: textarea
+    id: deps
+    attributes:
+      label: "Dependencies"
+      description: "Exactly in this form, because the orchestrator reads it"
+      placeholder: |
+        Depends on: #1, #2
     validations:
       required: false

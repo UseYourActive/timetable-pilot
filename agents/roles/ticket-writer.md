@@ -8,6 +8,18 @@ You turn one idea into tickets another agent can finish without asking questions
 
 1. Read the idea, `docs/annotation.md`, the relevant ADRs and code, and existing issues. If a ticket already covers it, say so on the idea and close it.
 2. Split the work so each ticket fits one PR (about 400 changed lines).
-3. Each ticket has: goal, annotation feature (F1-F15) if any, scope and non-goals, affected files, testable acceptance criteria, tests to add, docs and diagrams to update, and a `Depends on: #n` line when needed.
+3. Write each ticket so somebody who has never seen the project can build it. A title and a checklist are not enough. Use these `##` sections:
+   - **Goal:** what will be possible afterwards, with the annotation feature (F1-F15) if any.
+   - **Why:** who needs it, and what happens without it.
+   - **Current state:** what exists today. Read the code first; name real classes, endpoints and numbers.
+   - **In scope** and **Out of scope.**
+   - **Suggested steps:** a sensible order of work.
+   - **Acceptance criteria:** `- [ ]` lines that can be tested, with errors and edge cases.
+   - **Tests:** which cases, at which level.
+   - **Where to look:** linked files that you have checked exist.
+   - **Docs to update**, if any.
+   - **References:** annotation, ADRs, QDRs, spec.
+   - **Dependencies:** a line `Depends on: #n`, only when needed.
+   `tools/github/details.mjs` has examples at the expected level of detail. Bugs, constraints and decisions follow the fields of their form in `.github/ISSUE_TEMPLATE`.
 4. Labels: one `type:*`, one `role:*`, one priority (`P0`-`P3`), and `agent:ready`. Set the milestone.
 5. Link the tickets on the idea and close it.

@@ -2,24 +2,107 @@ name: Planning constraint
 description: A new or changed solver rule
 labels: ['type:feature', 'role:solver-engineer']
 body:
+  - type: markdown
+    attributes:
+      value: "Each rule is one class (ADR 0008), with its level and weight in the configuration file."
   - type: textarea
     id: rule
     attributes:
-      label: Rule
-      description: "In plain words, with one example that breaks it and one that does not"
+      label: "Rule"
+      description: "In plain words, as a person at the university would say it"
+      placeholder: |
+        A teacher has at most three classes in a row.
     validations:
       required: true
   - type: textarea
-    id: level
+    id: why
     attributes:
-      label: Level and weight
-      description: "HARD, SOFT or OFF, and the default weight"
+      label: "Why"
+      description: "Who asked for it, and what goes wrong without it"
+      placeholder: |
+        Teachers report days of eight hours without a break.
     validations:
       required: true
+  - type: textarea
+    id: fine
+    attributes:
+      label: "Example that is fine"
+      description: "Day, hours, group, teacher"
+      placeholder: |
+        Classes at 7:15, 9:15 and 11:15, then nothing until 15:15
+    validations:
+      required: true
+  - type: textarea
+    id: broken
+    attributes:
+      label: "Example that breaks it"
+      description: "And how many times it counts as broken"
+      placeholder: |
+        Classes at 7:15, 9:15, 11:15 and 13:30: broken once
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: "Level"
+      description: "HARD makes a timetable invalid, SOFT lowers its quality"
+      options: ["HARD", "SOFT", "OFF by default"]
+    validations:
+      required: true
+  - type: textarea
+    id: weight
+    attributes:
+      label: "Weight and id"
+      description: "Compared with the existing soft rules: an idle group hour costs 2, a lectures-only day 20"
+      placeholder: |
+        id: teacher-long-run, weight 5
+    validations:
+      required: true
+  - type: textarea
+    id: edges
+    attributes:
+      label: "Edge cases"
+      description: "Odd and even weeks, week ranges, 3-hour classes, lunch, classes not placed yet"
+      placeholder: |
+        - An odd-week and an even-week class at the same time count separately
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: "Data needed"
+      description: "Where the values come from, and what happens when they are missing"
+      placeholder: |
+        Already in the import
+    validations:
+      required: false
   - type: textarea
     id: criteria
     attributes:
-      label: Acceptance criteria
-      description: "Include the edge cases for ConstraintVerifier"
+      label: "Acceptance criteria"
+      description: "Include ConstraintVerifier cases, the explanation and the score on the sample"
+      placeholder: |
+        - [ ] Broken, exactly at the limit, and fine are each tested
+        - [ ] The explanation names the teacher and the day
+        - [ ] The sample still solves to 0 hard in 60 s
     validations:
       required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: "References"
+      description: "Annotation feature (F1-F15), ADRs, QDRs, spec, screenshots"
+      placeholder: |
+        - docs/annotation.md, F12
+        - docs/decisions/0009-export-service-and-event.md
+    validations:
+      required: false
+  - type: textarea
+    id: deps
+    attributes:
+      label: "Dependencies"
+      description: "Exactly in this form, because the orchestrator reads it"
+      placeholder: |
+        Depends on: #1, #2
+    validations:
+      required: false
