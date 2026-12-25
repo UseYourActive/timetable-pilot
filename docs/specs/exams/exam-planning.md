@@ -90,11 +90,11 @@ seats); soft penalties are multiplied by the weight.
 | E5 | `exam-room-conflict` | A room holds one exam at a time | HARD | 1 | overlapping minutes ÷ 15 |
 | E6 | `exam-room-capacity` | The room seats the exam's students | HARD | 1 | missing seats |
 | E7 | `exam-room-type` | The room has the required type and is one of `rooms[]` when given | HARD | 1 | each exam |
-| E8 | `exam-teacher-unavailable` | No exam when an examiner is `UNAVAILABLE` (F9) | HARD | 1 | each exam × examiner |
+| E8 | `exam-teacher-unavailable` | No exam when an examiner is `UNAVAILABLE` (F9) | HARD | 1 | each sitting × broken wish |
 | E9 | `exam-sittings-together` | Exams of one sitting share date and start time, in different rooms | HARD | 1 | each pair |
 | E10 | `exam-fixed-slot` | A fixed exam keeps its agreed slot (and room when given) | HARD (pinned) | — | — |
-| E11 | `exam-teacher-unwanted` | Avoid times an examiner marked `UNWANTED` (F9) | SOFT | 10 | each exam × examiner |
-| E12 | `exam-teacher-preferred` | Prefer times an examiner marked `PREFERRED`; an exam outside all of them is penalised (F9) | SOFT | 5 | each exam × examiner with preferences |
+| E11 | `exam-teacher-unwanted` | Avoid times an examiner marked `UNWANTED` (F9) | SOFT | 10 | each sitting × broken wish |
+| E12 | `exam-teacher-preferred` | Prefer times an examiner marked `PREFERRED`: a sitting inside one of them is rewarded (F9, #36) | SOFT (reward) | 5 | each sitting × examiner |
 | E13 | `exam-spread` | Spread a group's exams: penalise each day a pair is closer than `minDaysBetween + 2` | SOFT | 2 | days short per pair |
 | E14 | `exam-teacher-daily-load` | An examiner has at most one exam per day | SOFT | 3 | each extra exam |
 | E15 | `exam-early-finish` | Prefer earlier exam days, so the last days stay free for rescheduling | SOFT | 1 | exam day index |
@@ -106,7 +106,17 @@ Notes:
   subgroups. Exams of one sitting are one exam for these rules.
 * A pair that breaks E2 also breaks E3; the explanation lists both. When `minDaysBetween` is 1 they
   coincide and E3 adds nothing.
-* E8 also uses dated `additionalMemberships` from the perfokarta when a dataset is linked to the
+* Teacher wishes (#36): an exam meets a `PREFERRED` time when it runs wholly inside it, and breaks
+  an `UNWANTED` or `UNAVAILABLE` time when it overlaps it. A sitting in several rooms counts once.
+  E11 and E12 are soft, so no wish outweighs a hard rule. E12 rewards rather than penalises (the
+  ticket asks for one rule that rewards and one that penalises); with one examiner both give the
+  same order of schedules.
+* The explanation (`ExamService.ignoredPreferences`, `PreferenceExplainer`) lists every wish the
+  schedule does not meet and why: the slot was agreed in advance (E10), no slot of the session meets
+  it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), or the
+  solver missed a better slot within its time limit. Met preferred times are not listed as
+  violations.
+* Planned, not built in #36: E8 also uses dated `additionalMemberships` from the perfokarta when a dataset is linked to the
   session (assumption, #36).
 * E15 is a tie-breaker, kept far below the other soft weights. Not built in #34: it pulls exams
   together and works against E13; it can be added when staff ask for it.
@@ -139,7 +149,8 @@ Notes:
 | 5 | Given an examiner in two overlapping exams, then E4 penalises | `ExamRulesTest.E4_TeacherConflict` (#34) |
 | 6 | Given 120 students in a 100-seat room, then E6 penalises 20 | `ExamRulesTest.E6_RoomCapacity` (#34) |
 | 7 | Given an `UNAVAILABLE` date, then an exam of that teacher on it breaks E8 | `ExamRulesTest.E8_TeacherUnavailable` (#36) |
-| 8 | Given `PREFERRED` mornings, then an afternoon exam costs weight 5 | `ExamRulesTest.E12_TeacherPreferred` (#36) |
+| 8 | Given `PREFERRED` mornings, then a morning exam earns weight 5 and an afternoon exam nothing | `ExamRulesTest.E12_TeacherPreferred`, `PreferenceExplainerTest` (#36) |
+| 8a | Given a wish that conflicts with a hard rule, then it is ignored and the explanation names it and the rule | `PreferenceExplainerTest.a_wish_that_conflicts_with_a_hard_rule_is_ignored_and_explained` (#36) |
 | 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintWeightsTest.level_off_switches_the_rule_off` (#34) |
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |

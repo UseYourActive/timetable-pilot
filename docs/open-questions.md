@@ -18,6 +18,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | E7 | Do the summer and yearly resit sessions follow the same rules? They are not published yet | yes, with their own dates | УМО | |
 | E8 | On which weekdays may part-time exams be held? 95% of the published ones are on Fridays and Saturdays | Fridays and Saturdays for the part-time session | УМО | |
 | E9 | Part-time exams are published per specialty and course, without groups. Does the whole course sit together? | yes, one group per course | УМО | |
+| E10 | How much is a teacher's wish worth against spreading a group's exams? | an unwanted time costs 10, a preferred one earns 5 (soft; spread costs 2 per day short, a second exam a day 3) | УМО, teachers | |
 
 ## Students
 

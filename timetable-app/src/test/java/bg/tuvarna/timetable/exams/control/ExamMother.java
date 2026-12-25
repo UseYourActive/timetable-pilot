@@ -4,10 +4,13 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
+import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
+import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -37,6 +40,23 @@ final class ExamMother {
     return new ExamSlot(MONDAY.plusDays(day), LocalTime.of(hour, 0), day);
   }
 
+  /** A wish of the teacher on the given weekdays (none: every day) between the hours. */
+  static TeacherPreference wish(
+      String teacher,
+      PreferenceKind kind,
+      Set<DayOfWeek> weekdays,
+      @Nullable LocalTime from,
+      @Nullable LocalTime to) {
+    return new TeacherPreference(
+        teacher + "-" + kind + "-" + weekdays + from + to,
+        teacher,
+        kind,
+        Set.of(),
+        weekdays,
+        from,
+        to);
+  }
+
   static Builder exam(String id) {
     return new Builder(id);
   }
@@ -54,6 +74,8 @@ final class ExamMother {
     private @Nullable String regularId;
     private ExamSlot slot = slot(0, 9);
     private @Nullable Room room = HALL;
+    private List<ExamSlot> others = List.of();
+    private boolean pinned;
 
     private Builder(String id) {
       this.id = id;
@@ -110,6 +132,17 @@ final class ExamMother {
       return this;
     }
 
+    /** More slots the exam may take, besides its own. */
+    Builder alternatives(ExamSlot... slots) {
+      this.others = List.of(slots);
+      return this;
+    }
+
+    Builder pinned() {
+      this.pinned = true;
+      return this;
+    }
+
     Builder in(@Nullable Room room) {
       this.room = room;
       return this;
@@ -117,6 +150,8 @@ final class ExamMother {
 
     Exam build() {
       List<Room> rooms = new ArrayList<>(List.of(HALL, HALL_2, LAB));
+      List<ExamSlot> candidates = new ArrayList<>(List.of(slot));
+      candidates.addAll(others);
       return new Exam(
               id,
               "Дисциплина " + id,
@@ -129,9 +164,9 @@ final class ExamMother {
               sitting == null ? id : sitting,
               kind,
               regularId,
-              List.of(slot),
+              candidates,
               rooms)
-          .place(slot, room, false);
+          .place(slot, room, pinned);
     }
   }
 }
