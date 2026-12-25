@@ -17,4 +17,4 @@ characteristic: Interaction capability
 
 ## Status
 
-Met for the weekly timetable; exams must follow.
+Met for the weekly timetable; exams must follow (EX-6 in the [exam spec](../specs/exams/exam-planning.md), #34).
