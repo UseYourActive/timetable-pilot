@@ -2,11 +2,13 @@ package bg.tuvarna.timetable.exams.control;
 
 import bg.tuvarna.timetable.exams.control.ExamSessionInput.ExamInput;
 import bg.tuvarna.timetable.exams.control.ExamSessionInput.GroupInput;
+import bg.tuvarna.timetable.exams.control.ExamSessionInput.PreferenceInput;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
+import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
@@ -64,7 +66,33 @@ public final class ExamProblemBuilder {
       }
       exams.add(exam(exam, in.kind(), slots, usable));
     }
-    return new ExamSchedule(session, slots, usable, exams, weights.overrides());
+    return new ExamSchedule(
+        session,
+        slots,
+        usable,
+        exams,
+        preferences(input.teacherPreferences()),
+        weights.overrides());
+  }
+
+  /** The wishes as problem facts, numbered in input order. */
+  static List<TeacherPreference> preferences(@Nullable List<PreferenceInput> in) {
+    if (in == null) {
+      return List.of();
+    }
+    List<TeacherPreference> preferences = new ArrayList<>();
+    for (PreferenceInput p : in) {
+      preferences.add(
+          new TeacherPreference(
+              "preference-" + (preferences.size() + 1),
+              p.teacher(),
+              p.kind(),
+              p.dates() == null ? Set.of() : Set.copyOf(p.dates()),
+              p.weekdays() == null ? Set.of() : Set.copyOf(p.weekdays()),
+              p.from(),
+              p.to()));
+    }
+    return preferences;
   }
 
   static ExamSession session(ExamSessionInput.Session in, ExamGaps gaps) {
