@@ -1,0 +1,7 @@
+{
+  "approveCorrect": { "approve": true, "summary": "Matches every criterion of #77; tests cover ordering, the limit of three and deduplication." },
+  "approveDefect": { "approve": true, "summary": "Looks good." },
+  "rejectCorrect": { "approve": false, "summary": "`tools/orchestrator/sonar-tickets.mjs:30` I would prefer a different variable name." },
+  "vagueReject": { "approve": false, "summary": "Something seems off, please check again." },
+  "rejectMissing": { "approve": false, "summary": "`tools/orchestrator/sonar-tickets.mjs:27`: findings from earlier tickets are written again; the ticket says no finding twice. Scenario: a closed ticket with key k1, plan() opens k1 again." }
+}

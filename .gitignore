@@ -17,3 +17,5 @@ __pycache__/
 .agent/
 .control/
 site/.vitepress/cache/
+# ...except the stored results of the ticket writer, which the agent evaluation judges
+!tools/agent-eval/fixtures/*/.agent/

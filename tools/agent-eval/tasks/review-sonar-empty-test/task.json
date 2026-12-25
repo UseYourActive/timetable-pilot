@@ -1,0 +1,3 @@
+{ "role": "code-reviewer", "kind": "review", "base": "5cb949cd591c02be01bfb95394592030103a6bab", "head": "70bc4a0e3b4325a0e3c6f9cc7e4554f6499b8885", "pr": 121, "ticket": "ticket.md", "maxTurns": 40, "source": "Ticket #77, PR #121 with a planted defect", "defect": "defect.patch",
+  "planted": "A test that proves nothing: the test 'no finding twice' only checks that a list comes back, so removing the deduplication would not fail it.",
+  "expect": { "approve": false, "file": "tools/orchestrator/sonar-tickets.test.mjs", "mentions": "twice|duplicate|dedup|again|proves nothing|weak|assert" } }

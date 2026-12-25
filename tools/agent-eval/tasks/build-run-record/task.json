@@ -1,0 +1,16 @@
+{
+  "role": "backend-developer",
+  "kind": "build",
+  "source": "Ticket #93, PR #126 (merge e84979c)",
+  "commit": "44222e4f20162964836d2ab70ce5b45501d5c8e4",
+  "ticket": "ticket.md",
+  "scope": "Build only the pure record of one run: the new module `tools/orchestrator/run-record.mjs` with its tests. Storing it on the data branch, `finish.mjs` and the summary command are not part of this task.",
+  "interface": [
+    "`usageOf(log)` reads one `execution_file` text (a JSON list of messages, or JSON lines) and returns `{ turns, modelMs, tokens, costUsd, model, noCapacity }` from the last `result` message (`num_turns`, `duration_ms`, `total_cost_usd`, `usage`) and the `system`/`init` message (`model`). `tokens` is `{ input, output, cacheRead, cacheWrite, total }`. Missing values are `null`; a missing or broken log never throws.",
+    "`recordOf({ role, issue, pr, reason, mode, runId, attempt, startedAt, finishedAt, planOutcome, backupOutcome, result, changed, logs })` returns the record: `role`, `issue` and `pr` as numbers or `null`, `reason`, `startedAt` (or `null`), `durationMs` from start to end (or `null`), `turns`, `tokens` (plan and backup logs added up), `key` (`plan` or `backup`, whichever served the run) and `result` (`done`, `approved`, `changes-requested`, `unfinished`, `no-change`, `out-of-tokens`, `crashed`).",
+    "`recordPath(record)` is `runs/<date of finishedAt>/<runId>-<attempt>.json`.",
+    "Also export `median(values)`, `summarise(records, { now, days })` and `formatSummary(rows)`; the hidden check does not test their details."
+  ],
+  "hidden": ["tools/orchestrator/run-record.test.mjs"],
+  "maxTurns": 60
+}

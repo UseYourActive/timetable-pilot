@@ -1,0 +1,89 @@
+name: Agent evaluation
+# Plays the example tasks of tools/agent-eval with the roles of main and of the PR, and comments the
+# results before and after. Only for PRs that change agents/; the cost is capped by EVAL_BUDGET_USD.
+on:
+  pull_request:
+    paths: ['agents/**']
+  workflow_dispatch:
+    inputs:
+      ref: { type: string, required: true, description: Branch whose roles are compared with main }
+      pr: { type: string, default: '', description: PR to comment on (optional) }
+permissions: {}
+concurrency:
+  group: agent-eval-${{ github.event.pull_request.number || inputs.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    # Never for forks: the run uses the model key
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      BUDGET: ${{ vars.EVAL_BUDGET_USD || '40' }}
+      PER_RUN: ${{ vars.EVAL_RUN_USD || '2' }}
+      REPEAT: ${{ vars.EVAL_REPEAT || '2' }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha }}
+          path: branch
+          fetch-depth: 0
+          persist-credentials: false
+      # Tasks, judges and runner always come from main, so a PR cannot change how it is judged
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      # The native package of the platform holds the binary; no install scripts are run
+      - name: Install the agent command line
+        run: |
+          npm install -g --ignore-scripts @anthropic-ai/claude-code-linux-x64@2.1.345
+          bin="$(npm root -g)/@anthropic-ai/claude-code-linux-x64/claude"
+          chmod +x "$bin"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -sf "$bin" "$RUNNER_TEMP/bin/claude"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/claude" --version
+      - name: Plan
+        id: plan
+        run: |
+          git -C branch diff --name-only "$(git -C branch merge-base HEAD origin/main)" HEAD > changed.txt
+          plan=$(node main/tools/agent-eval/eval.mjs plan --changed changed.txt --repeat "$REPEAT" --budget "$BUDGET" --per-run-usd "$PER_RUN")
+          echo "$plan"
+          echo "tasks=$(jq -r .tasks <<< "$plan")" >> "$GITHUB_OUTPUT"
+          echo "repeat=$(jq -r .repeat <<< "$plan")" >> "$GITHUB_OUTPUT"
+      - name: Roles of main
+        if: steps.plan.outputs.tasks != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.AGENT_API_KEY }}
+          TASKS: ${{ steps.plan.outputs.tasks }}
+          N: ${{ steps.plan.outputs.repeat }}
+        run: node main/tools/agent-eval/eval.mjs run --roles main/agents/roles --tasks "$TASKS" --repeat "$N" --per-run-usd "$PER_RUN" --model "${{ vars.AGENT_MODEL }}" --out before.json
+      - name: Roles of the branch
+        if: steps.plan.outputs.tasks != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.AGENT_API_KEY }}
+          TASKS: ${{ steps.plan.outputs.tasks }}
+          N: ${{ steps.plan.outputs.repeat }}
+        run: node main/tools/agent-eval/eval.mjs run --roles branch/agents/roles --tasks "$TASKS" --repeat "$N" --per-run-usd "$PER_RUN" --model "${{ vars.AGENT_MODEL }}" --out after.json
+      - name: Report
+        if: always() && steps.plan.outputs.tasks != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for f in before.json after.json; do [ -f "$f" ] || echo '[]' > "$f"; done
+          { node main/tools/agent-eval/eval.mjs report --before before.json --after after.json --budget "$BUDGET"; echo; echo "[Run]($RUN_URL)"; } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PR" ]; then gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: agent-eval, path: '*.json', if-no-files-found: ignore }
