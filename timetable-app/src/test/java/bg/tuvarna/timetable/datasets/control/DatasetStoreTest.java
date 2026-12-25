@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.datasets.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.SqlRecorder;
@@ -48,17 +49,19 @@ class DatasetStoreTest {
 
     DatasetInfo imported = service.importExport(export, "service round trip");
 
-    // Postgres keeps microseconds; the rest is read back as it was imported.
-    DatasetInfo expected =
-        new DatasetInfo(
-            imported.id(),
-            imported.name(),
-            imported.importedAt().truncatedTo(ChronoUnit.MICROS),
-            imported.counts(),
-            imported.warnings());
-    assertThat(store.find(imported.id())).contains(expected);
-    String stored = store.source(imported.id()).orElseThrow();
-    assertThat(mapper.readValue(stored, PerfokartaExport.class)).isEqualTo(export);
+    // Postgres rounds to the microsecond; the rest is read back exactly as it was imported.
+    DatasetInfo stored = store.find(imported.id()).orElseThrow();
+    assertThat(stored.importedAt()).isCloseTo(imported.importedAt(), within(1, ChronoUnit.MICROS));
+    assertThat(
+            new DatasetInfo(
+                stored.id(),
+                stored.name(),
+                imported.importedAt(),
+                stored.counts(),
+                stored.warnings()))
+        .isEqualTo(imported);
+    String source = store.source(imported.id()).orElseThrow();
+    assertThat(mapper.readValue(source, PerfokartaExport.class)).isEqualTo(export);
   }
 
   @Test
