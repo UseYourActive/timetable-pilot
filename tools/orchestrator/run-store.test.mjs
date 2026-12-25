@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadRecords, parseBatch } from './run-store.mjs';
@@ -35,7 +35,15 @@ test('records are read from the data branch, from a day on', () => {
     assert.deepEqual(ids(), [1, 2, 3]);
     assert.deepEqual(ids('2026-12-18'), [2, 3]);
     assert.deepEqual(ids('2026-12-25'), []);
+    git(data, 'branch', '-m', 'agent-runs', 'other');
+    assert.deepEqual(ids(), [], 'no data branch yet: no records');
   } finally {
     process.chdir(cwd);
   }
+});
+
+test('the improver starts from the summary and names its numbers in the PR', () => {
+  const role = readFileSync(new URL('../../agents/roles/improver.md', import.meta.url), 'utf8');
+  assert.match(role, /node \.control\/tools\/orchestrator\/run-stats\.mjs/);
+  assert.match(role, /table in the PR/);
 });

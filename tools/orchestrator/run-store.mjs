@@ -60,7 +60,12 @@ export function loadRecords({
   });
   // The token goes in a header, as actions/checkout does, so it is never stored with the URL
   const auth = token ? ['-c', `http.extraheader=AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`] : [];
-  git([...auth, 'fetch', '-q', '--depth=1', remote, DATA_BRANCH]);
+  try {
+    git([...auth, 'fetch', '-q', '--depth=1', remote, DATA_BRANCH]);
+  } catch (error) {
+    if (/couldn't find remote ref/i.test(String(error.stderr))) return []; // no run recorded yet
+    throw error;
+  }
   const files = git(['ls-tree', '-r', '--name-only', 'FETCH_HEAD', 'runs'])
     .split('\n')
     .filter((f) => f.endsWith('.json') && (!since || f.slice(5, 15) >= since));
