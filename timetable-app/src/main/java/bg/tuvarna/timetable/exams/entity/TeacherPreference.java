@@ -63,21 +63,28 @@ public record TeacherPreference(
 
   /** True when the placed exam runs wholly inside the wish. */
   public boolean contains(Exam exam) {
-    return coversDay(exam.assignedSlot().date())
-        && exam.startMinute() >= fromMinute()
-        && exam.endMinute() <= toMinute();
+    return contains(exam.assignedSlot(), exam.getDurationHours());
+  }
+
+  /** True when an exam of the given length at the slot runs wholly inside the wish. */
+  public boolean contains(ExamSlot slot, int durationHours) {
+    int start = slot.startMinute();
+    return coversDay(slot.date())
+        && start >= fromMinute()
+        && start + Exam.minutes(durationHours) <= toMinute();
   }
 
   /** True when the placed exam runs at least partly inside the wish. */
   public boolean overlaps(Exam exam) {
-    return coversDay(exam.assignedSlot().date())
-        && exam.startMinute() < toMinute()
-        && exam.endMinute() > fromMinute();
+    return overlaps(exam.assignedSlot(), exam.getDurationHours());
   }
 
-  /** True when an exam of the teacher placed so meets the wish. */
-  public boolean metBy(Exam exam) {
-    return kind == PreferenceKind.PREFERRED ? contains(exam) : !overlaps(exam);
+  /** True when an exam of the given length at the slot runs at least partly inside the wish. */
+  public boolean overlaps(ExamSlot slot, int durationHours) {
+    int start = slot.startMinute();
+    return coversDay(slot.date())
+        && start < toMinute()
+        && start + Exam.minutes(durationHours) > fromMinute();
   }
 
   @Override

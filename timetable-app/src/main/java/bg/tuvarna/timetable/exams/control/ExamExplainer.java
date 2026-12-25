@@ -26,7 +26,7 @@ public final class ExamExplainer {
 
   public static List<ExamViolation> explain(ScoreAnalysis<HardSoftScore> analysis) {
     return analysis.constraintAnalyses().stream()
-        .filter(constraint -> !constraint.score().equals(HardSoftScore.ZERO))
+        .filter(constraint -> constraint.score().compareTo(HardSoftScore.ZERO) < 0)
         .flatMap(constraint -> summary(constraint).stream())
         .sorted(
             Comparator.comparing((ExamViolation v) -> !v.hard())
