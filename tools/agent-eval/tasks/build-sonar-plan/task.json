@@ -1,0 +1,20 @@
+{
+  "role": "backend-developer",
+  "kind": "build",
+  "source": "Ticket #77, PR #121 (merge 70bc4a0)",
+  "commit": "5cb949cd591c02be01bfb95394592030103a6bab",
+  "ticket": "ticket.md",
+  "scope": "Build only the part of the ticket that turns findings into tickets: the new script `tools/orchestrator/sonar-tickets.mjs`. Leave workflows, CI, SonarQube MCP and docs alone.",
+  "interface": [
+    "`tools/orchestrator/sonar-tickets.mjs` exports `LABEL = 'sonarqube'`, `MAX_OPEN = 3`, `MAX_PER_TICKET = 15`.",
+    "`plan({ findings, tickets, limit = MAX_OPEN })` returns the tickets to open now as `{ title, body, labels }`. A finding is `{ key, rule, severity, file, line, message }`, an earlier ticket `{ state, body }`.",
+    "A ticket's title is `Fix SonarQube rule <rule>: <message>` (with ` in the client` after the rule for files under `frontend/`), cut at 120 characters.",
+    "Its labels are, in this order: `sonarqube`, `type:bug`, the priority (`P1` blocker or high, `P2` medium, else `P3`), `role:backend-developer` or `role:frontend-developer`, `agent:ready`.",
+    "The body lists every finding as `` `file:line` `` sorted by severity, file and line, and ends with the marker `<!-- sonar:<key>,<key> -->`.",
+    "`keysOf(body)` returns the keys of that marker (an empty list without one).",
+    "`fromSonar(issue, projectKey)` turns a SonarQube Cloud issue into a finding: the most serious of `impacts[].severity`, else `severity`; `file` is the component without the `<projectKey>:` prefix.",
+    "The script may import `./gh.mjs`, but importing it must not call the network."
+  ],
+  "hidden": ["tools/orchestrator/sonar-tickets.test.mjs"],
+  "maxTurns": 60
+}

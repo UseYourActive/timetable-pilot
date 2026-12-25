@@ -1,0 +1,1 @@
+{ "role": "code-reviewer", "kind": "review", "base": "5cb949cd591c02be01bfb95394592030103a6bab", "head": "70bc4a0e3b4325a0e3c6f9cc7e4554f6499b8885", "pr": 121, "ticket": "ticket.md", "maxTurns": 40, "source": "Ticket #77, PR #121 as merged", "expect": { "approve": true } }
