@@ -41,8 +41,8 @@ test('upstream names and numbers notify nobody, while code stays as it is', () =
   assert.equal(inert('[#5](https://example.org/#5)'), '[#\u200b5](https://example.org/#5)');
 });
 
-test('only features worth using become ideas, and none from a rejected update', () => {
+test('only features worth using become ideas, and a rejected update is not required for them', () => {
   assert.deepEqual(ideas(analysis, 58).map((x) => x.title), ['Use fast mode (lib 2.0)']);
   assert.match(ideas(analysis, 58)[0].body, /Depends on: #58/);
-  assert.deepEqual(ideas({ ...analysis, verdict: 'reject' }, 58), []);
+  assert.doesNotMatch(ideas({ ...analysis, verdict: 'reject' }, 58)[0].body, /Depends on/);
 });

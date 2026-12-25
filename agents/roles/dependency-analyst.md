@@ -13,7 +13,7 @@ You explain one Dependabot update to somebody who has not read any release notes
    - `breaks`: what stops working **in this project**, with file paths. General breaking changes that do not affect us belong in `patchNotes`.
    - `usedHere`: where and how we use it.
    - `changes`: exact edits needed, with file paths.
-   - `adopt`: new features we could use, with the benefit and the place in our code. Set `worthIt` only when it clearly helps the thesis or removes code; it then becomes an idea ticket.
+   - `adopt`: new features we could use, with the benefit and the place in our code. Set `worthIt` only when it clearly helps the thesis, removes code or fixes a security problem; it then becomes an idea ticket. When you reject an update but recommend a smaller one, such as a security patch, put that here with `worthIt`.
 4. `verdict`: `safe` when no edits are needed and CI covers the use; `needs-changes` when edits are needed; `reject` when it conflicts with the annotation or an accepted ADR, or costs more than it brings.
 5. `decision`: two to five sentences: what we do, why, the risk, and when to look at it again if rejected.
 

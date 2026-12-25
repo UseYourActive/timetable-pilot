@@ -11,6 +11,8 @@ University timetable and exam schedule generator for TU Varna (master's thesis).
 
 ## Reference material
 - `docs/history/pilot-progress.md`: assumptions and answers from the product owner that still apply.
+- `docs/open-questions.md`: questions without an answer and the values used meanwhile. Add yours here; never claim that data is missing before searching `data/`, `docs/reference/` and umo.tu-varna.bg.
+- `docs/reference/exam-findings.md`: the rules seen in the official exam schedules.
 - `docs/data-dictionary.md`: fields of the perfokarta export (`data/ai-sit.json`).
 - `docs/reference/example-timetable.png`: the official layout; source of truth for the time grid.
 - `docs/agents/README.md`: how tickets, agents and merging work.

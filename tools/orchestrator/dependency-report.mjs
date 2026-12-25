@@ -48,10 +48,13 @@ export function reportBody({ verdict, decision, dependencies }, next) {
 
 /** New features worth using; each becomes an idea that the ticket writer turns into a ticket. */
 export function ideas({ verdict, dependencies }, ticket) {
-  if (verdict === 'reject') return [];
+  const rejected = verdict === 'reject'; // the analyst may still recommend something else, such as a security patch
+  const needs = rejected
+    ? `The update in #${ticket} was rejected, so this must work without it.`
+    : `The update in #${ticket} must be merged first. Tickets made from this idea need the line \`Depends on: #${ticket}\`.`;
   return dependencies.flatMap((x) => x.adopt.filter((a) => a.worthIt).map((a) => ({
-    title: `Use ${a.what} (${x.name} ${x.to})`.slice(0, 200),
+    title: `Use ${a.what} (${rejected ? x.name : `${x.name} ${x.to}`})`.slice(0, 200),
     labels: ['idea'],
-    body: `## Idea\nUse ${inert(a.what)}, which is new in \`${x.name}\` ${x.to}.\n\n## Benefit\n${inert(a.benefit)}\n\n## Where\n${inert(a.where)}\n\n## Needs\nThe update in #${ticket} must be merged first. Tickets made from this idea need the line \`Depends on: #${ticket}\`.`,
+    body: `## Idea\nUse ${inert(a.what)}, found while analysing \`${x.name}\` ${x.to}.\n\n## Benefit\n${inert(a.benefit)}\n\n## Where\n${inert(a.where)}\n\n## Needs\n${needs}`,
   }))).slice(0, 2);
 }

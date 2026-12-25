@@ -158,7 +158,7 @@ export const DETAILS = {
     ['0008', 'spec.md']),
   'exam-adr': d(
     'Exam schedules are half of the thesis title and nothing exists yet. The model decides how all other exam tickets are built, so it comes first.',
-    'The solver plans weekly classes only: `Lesson` gets a `Timeslot` in a repeating week and a `Room`. Exams happen once, on dates, and no real exam data is available.',
+    'The solver plans weekly classes only: `Lesson` gets a `Timeslot` in a repeating week and a `Room`. Exams happen once, on dates. The official schedules are in `data/umo/exams`.',
     ['What is planned (exam) and what the solver chooses (date, start time, room)', 'The time grid of an exam session', 'Input: sessions, exams, groups, examiners, durations', 'Regular and resit exams, for full-time and part-time', 'Whether weekly and exam planning share a solver, entities or only helpers', 'All exam rules with level and default weight'],
     ['Writing the solver', 'Database tables and screens'],
     ['List what the annotation demands for exams and what it leaves open', 'Compare at least two models, for example a separate planning problem and an extended `Lesson`', 'Write the ADR from the template', 'Write the feature spec, with an example that breaks each rule and one that does not', 'Create the synthetic input with several specialties, full-time and part-time', 'Write every assumption on this ticket, because nobody will answer questions'],
@@ -167,13 +167,13 @@ export const DETAILS = {
     ['annotation.md', '0008', 'spec.md', 'data-dictionary.md']),
   'exam-solver': d(
     'The core of the second half of the thesis: a usable exam schedule at the press of a button.',
-    'The model, rules and example input come from the exam planning ticket. The weekly solver and its explanation are there to learn from.',
+    'The model and rules are in ADR 0012 and `docs/specs/exams/exam-planning.md`. The official winter schedules of 2026/2027 are in `data/umo/exams/exams.json`: 438 full-time sittings, 536 part-time exams with their resits and 222 full-time resits. The weekly solver and its explanation are there to learn from.',
     ['Planning entities and solver configuration for exams', 'The hard rules', 'The minimum gap, set separately for full-time and part-time', 'Regular and resit exams in one session plan', 'Explanation of broken rules'],
     ['Preferences of teachers (next ticket)', 'REST endpoints and storage', 'Screens'],
-    ['Build the entities as the ADR describes', 'Add one `PlanningConstraint` per rule, test first', 'Read gaps and weights from configuration', 'Add a manual run on the example, like `SampleSolveRun`', 'Put the score and time in the PR'],
+    ['Build the entities as the ADR describes', 'Add one `PlanningConstraint` per rule, test first', 'Read gaps and weights from configuration', 'Turn the official schedules into solver input: keep groups, teachers and disciplines, and let the solver choose date, hour and room', 'Add a manual run on the example and on the official session, like `SampleSolveRun`, and compare the result with the published schedule', 'Put the score and time in the PR'],
     ['ConstraintVerifier for every rule: broken, exactly at the limit, and fine', 'Full-time and part-time groups use their own minimum gap', 'A resit before its regular exam is a hard violation', 'Solving the example gives 0 hard within the time limit'],
     ['app/planning/control', 'app/planning/entity', 'timetable-app/src/main/resources/application.properties'],
-    ['0008', 'Q001', 'Q002', 'annotation.md']),
+    ['0012', '0008', 'Q006', 'specs/exams/exam-planning.md', 'reference/exam-findings.md', 'open-questions.md', 'annotation.md']),
   'exam-preferences': d(
     'The annotation asks for the days and hours teachers prefer for exams. Taking them into account makes the schedule easier to accept.',
     'The exam solver knows only the rules that must hold and the minimum gaps.',
