@@ -114,6 +114,9 @@ Turns, tokens and model time come from the last `result` message of each model s
 
 `node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
+## Tests for the agents
+A PR that changes `agents/` plays fixed example tasks from real tickets with the roles of `main` and of the PR, judged by tests and scripts, and comments both results with their spread and cost: [evaluation](evaluation.md).
+
 ## Switches
 
 | Repository variable | Effect |
