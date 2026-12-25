@@ -6,6 +6,7 @@ const object = (properties) => ({ type: 'object', required: Object.keys(properti
 export const ANALYSIS_SCHEMA = object({
   verdict: { enum: ['safe', 'needs-changes', 'reject'] },
   title: text,
+  security: { type: 'boolean' },
   decision: text,
   dependencies: {
     type: 'array',

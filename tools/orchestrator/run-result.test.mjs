@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildPrompt, modeOf, needsBackup, slug, withoutAttribution, analysisOf } from './run-result.mjs';
+import { analysisOf, buildPrompt, modeOf, needsBackup, proposals, slug, withoutAttribution } from './run-result.mjs';
 
 test('the backup key is only for limits, logins and runs that never began', () => {
   const log = (result) => JSON.stringify([{ type: 'assistant', text: 'rate limit tests' }, { type: 'result', result }]);
@@ -38,4 +38,13 @@ test('a repeated analysis finds its ticket, and only in comments of a bot', () =
   assert.equal(analysisOf([]), null);
   assert.equal(analysisOf([comment('Bot', 'Rebased'), comment('Bot', 'Analysis: #58 (safe)')]), 58);
   assert.equal(analysisOf([comment('User', 'Analysis: #1 (safe)')]), null);
+});
+
+test('proposed ideas become tickets for the judge, without repeating a title', () => {
+  const idea = { title: 'A', problem: 'p', idea: 'i', benefit: 'b', effort: 'e' };
+  const made = proposals([idea, { ...idea, title: 'B' }], new Set(['B']));
+  assert.deepEqual(made.map((x) => x.title), ['A']);
+  assert.deepEqual(made[0].labels, ['idea:proposed', 'improvement']);
+  assert.match(made[0].body, /## Problem\np\n\n## Idea\ni/);
+  assert.deepEqual([modeOf('innovator'), modeOf('idea-judge'), modeOf('debugger')], ['ideas', 'judge', 'build']);
 });

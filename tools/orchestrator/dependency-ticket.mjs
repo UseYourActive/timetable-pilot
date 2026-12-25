@@ -10,7 +10,7 @@ const safe = verdict === 'safe';
 const pull = await api(`/{repo}/pulls/${pr}`);
 const sha = process.env.HEAD_SHA || pull.head.sha; // the commit that was analysed
 const builder = pull.head.ref.includes('/frontend/') ? 'frontend-developer' : 'backend-developer';
-const labels = ['type:dependency', 'P2', ...(verdict === 'needs-changes' ? ['agent:ready', `role:${builder}`] : [])];
+const labels = ['type:dependency', analysis.security ? 'P0' : 'P2', ...(verdict === 'needs-changes' ? ['agent:ready', `role:${builder}`] : [])];
 const next = {
   safe: `Merges by itself once CI is green: #${pr}.`,
   'needs-changes': `Apply the update together with the changes above in this ticket's PR, then close #${pr}.`,

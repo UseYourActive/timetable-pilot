@@ -54,22 +54,24 @@ async function readPr(number) {
     files: files.map((f) => f.filename),
     conflicting: pr.mergeable_state === 'dirty',
     behind: pr.mergeable_state === 'behind',
+    createdAt: Date.parse(pr.created_at),
+    updatedAt: Date.parse(pr.updated_at),
     sameFailureCount: checks === 'failure' ? await sameFailureCount(number, sha) : 0,
   };
 }
 
 async function readState() {
-  const [openIssues, closed, pulls, queued, running] = await Promise.all([
+  const [openIssues, closed, pulls, ...active] = await Promise.all([
     all('/{repo}/issues?state=open'),
     all('/{repo}/issues?state=closed'),
     all('/{repo}/pulls?state=open'),
-    api('/{repo}/actions/workflows/agent.yml/runs?status=queued'),
-    api('/{repo}/actions/workflows/agent.yml/runs?status=in_progress'),
+    // "pending" is a run that waits for the one before it
+    ...['queued', 'pending', 'in_progress'].map((status) => api(`/{repo}/actions/workflows/agent.yml/runs?status=${status}`)),
   ]);
   const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
   return {
     enabled: process.env.AGENTS_ENABLED === 'true',
-    agentRunning: queued.total_count + running.total_count > 0,
+    agentRunning: active.some((runs) => runs.total_count > 0),
     now: Date.now(),
     issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
       number: i.number,

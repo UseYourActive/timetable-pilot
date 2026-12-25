@@ -19,8 +19,8 @@ export function needsBackup({ outcome, executionLog }) {
 }
 
 export const REVIEWERS = ['code-reviewer', 'security-reviewer', 'ui-tester'];
-export const modeOf = (role) =>
-  REVIEWERS.includes(role) ? 'review' : role === 'ticket-writer' ? 'tickets' : 'build';
+const MODES = { 'ticket-writer': 'tickets', innovator: 'ideas', 'idea-judge': 'judge' };
+export const modeOf = (role) => (REVIEWERS.includes(role) ? 'review' : MODES[role] ?? 'build');
 
 export function slug(title) {
   const text = title.toLowerCase().replace(/^\[[^\]]*\]\s*/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -35,6 +35,7 @@ const TASK = {
   'merge-conflict': 'The branch conflicts with main. Merge `origin/main`, keep the intent of both sides, and commit.',
   'review-needed': 'Review the PR.',
   idea: 'Turn the idea into tickets.',
+  judge: 'Judge the proposed idea.',
   scheduled: 'Do your regular job as described in your role.',
 };
 
@@ -49,6 +50,7 @@ export function buildPrompt({ role, reason, pr }) {
   if (mode === 'review') {
     lines.push(`Review PR #${pr}: \`git diff origin/main...HEAD\`. Return the verdict in the required JSON. Change no files.`);
   }
+  if (mode === 'ideas' || mode === 'judge') lines.push('Return your answer in the required JSON. Change no files.');
   if (mode === 'build') {
     lines.push(
       'Commit after every working step (Conventional Commits). Commits are pushed for you every two minutes; do not push, open or merge PRs yourself.',
@@ -79,8 +81,33 @@ export const SCHEMAS = {
       summary: { type: 'string', description: 'Findings in Markdown: file, line, failing scenario' },
     },
   },
+  ideas: {
+    type: 'object',
+    required: ['ideas'],
+    properties: {
+      ideas: {
+        type: 'array',
+        maxItems: 3,
+        items: {
+          type: 'object',
+          required: ['title', 'problem', 'idea', 'benefit', 'effort'],
+          properties: Object.fromEntries(['title', 'problem', 'idea', 'benefit', 'effort'].map((x) => [x, { type: 'string', minLength: 1 }])),
+        },
+      },
+    },
+  },
+  judge: { type: 'object', required: ['accept', 'reason'], properties: { accept: { type: 'boolean' }, reason: { type: 'string', minLength: 1 } } },
   tickets: { type: 'object', required: ['summary'], properties: { summary: { type: 'string' } } },
 };
+
+/** The issues for proposed ideas; titles that already exist are left out. */
+export function proposals(ideas, titles) {
+  return ideas.slice(0, 3).filter((x) => !titles.has(x.title)).map((x) => ({
+    title: x.title.slice(0, 200),
+    labels: ['idea:proposed', 'improvement'],
+    body: `## Problem\n${x.problem}\n\n## Idea\n${x.idea}\n\n## Benefit\n${x.benefit}\n\n## Effort\n${x.effort}`,
+  }));
+}
 
 /** Drops co-author trailers and "generated with" lines, also inside JSON strings. */
 export function withoutAttribution(text) {

@@ -4,7 +4,11 @@ You write an idea; the rest happens on GitHub. Decision record: [ADR 0011](../de
 
 ```mermaid
 flowchart TD
-  Idea[Issue labelled idea] --> Writer[Ticket writer]
+  Innovator[Idea agent, every day] --> Judge{Judge}
+  Judge -- rejected --> Reasons[Closed with reasons]
+  Reasons -.-> Innovator
+  Judge -- accepted --> Writer
+  Idea[Your issue labelled idea] --> Writer[Ticket writer]
   Writer --> Ready[Ticket: agent:ready]
   Ready --> Build[Builder commits to feature branch]
   Build --> PR[Pull request]
@@ -23,11 +27,31 @@ flowchart TD
 | Label | Meaning |
 | --- | --- |
 | `idea` | Raw idea; the ticket writer splits it into tickets |
+| `idea:proposed` | Idea of the idea agent; waits for the judge |
+| `improvement` | Comes from the idea loop. At 10 open ones the idea agent pauses |
+| `needs-owner` | Only the owner can do this |
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
 | `P0`–`P3` | Priority; lower goes first |
+
+## New ideas
+Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
+
+## Nothing stays stuck
+`unstick.yml` looks every hour for work that nothing else would move:
+
+| Found | What happens |
+| --- | --- |
+| Dependency analysis failed, or its merge was lost | Analysed again, up to three times a day; then a ticket for the debugger |
+| Safe update whose checks fail | Its ticket goes to a builder |
+| Update finished by a ticket | The old Dependabot PR is closed |
+| Failed workflow on `main` | Run again once; then an urgent ticket |
+| PR of a scheduled agent that fails for a day | Closed; the next run starts again |
+| Nothing merged for two days | A ticket for the owner with the likely causes |
+
+A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
 ## What keeps it safe
 - `main` accepts only PRs with green `ci-ok` and `gate-guard`. The orchestrator merges a ticket PR only when its reviewers approved the newest commit too.

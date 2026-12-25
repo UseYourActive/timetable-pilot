@@ -20,6 +20,8 @@ Work should move from idea to merged code with as little human attention as poss
 
 **A deterministic orchestrator.** Plain, tested code reads issues, PRs and checks, and decides the next step; a language model is used only inside a role. State lives in GitHub, so any run can stop and another can continue. Agents merge their own PRs once every required check is green, with no retry limit. Agents may change workflows and prompts, but a guard that runs from `main` blocks changes that weaken the checks, and agents cannot change repository settings.
 
+Ideas for new features come from an agent too, but a separate agent judges them, so nothing approves its own proposal. An hourly check moves work that no other workflow would move.
+
 ### Consequences
 
 * Good: cheap, predictable, resumable, and nobody has to approve anything.

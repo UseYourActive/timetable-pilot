@@ -97,3 +97,30 @@ test('parses branches and dependencies', () => {
   assert.equal(issueOfBranch('main'), null);
   assert.deepEqual(dependencies('Text #3\nDepends on: #1, #2'), [1, 2]);
 });
+
+test('a proposed idea is judged first, and only an accepted one gets tickets', () => {
+  const action = (labels, extra) => decide(state({ issues: [issue(1, labels, extra)] }));
+  assert.deepEqual([action(['idea:proposed']).role, action(['idea:proposed']).reason], ['idea-judge', 'judge']);
+  assert.equal(action(['idea:proposed'], { trusted: false }), null);
+  assert.equal(action(['idea', 'improvement']).role, 'ticket-writer');
+});
+
+test('an interrupted idea goes back to its own role, not to a developer', () => {
+  const at = (label) => decide(state({ issues: [issue(1, [label, 'agent:waiting'])] }));
+  assert.deepEqual([at('idea').role, at('idea').reason], ['ticket-writer', 'idea']);
+  assert.deepEqual([at('idea:proposed').role, at('idea:proposed').reason], ['idea-judge', 'judge']);
+});
+
+test('a PR that fails for more than a day pauses between attempts and lets other tickets go on', () => {
+  const HOUR = 3_600_000;
+  const now = 1000 * HOUR;
+  const at = (age, touched, extra) => decide(state({
+    now,
+    issues: [issue(7, ['agent:working'], { updatedAt: now - touched * HOUR }), issue(8)],
+    prs: [pr({ checks: 'failure', createdAt: now - age * HOUR, updatedAt: now - touched * HOUR, ...extra })],
+  }));
+  assert.equal(at(2, 1).issue, 7);
+  assert.equal(at(30, 1).issue, 8);
+  assert.equal(at(30, 4).issue, 7);
+  assert.equal(at(30, 1, { checks: 'success' }).role, 'code-reviewer');
+});
