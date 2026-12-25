@@ -8,6 +8,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 - Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.
 - CI, nightly mutation tests, image release, ticket and PR templates.
 - Docs site with LikeC4, Mermaid and BPMN diagrams; ADRs 0006-0011 and quality targets Q001-Q005.
+- Thesis build (`tools/thesis`): Word file and PDF from `thesis/` with the template's styles, the rule check, and a CI artifact (ADR 0013).
 
 ### Changed
 - Java 21 instead of 25.
