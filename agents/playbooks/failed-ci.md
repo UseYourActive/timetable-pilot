@@ -26,6 +26,7 @@ and step, read its error, reproduce it locally, fix the cause. Never weaken a ch
 | `tools` | A `tools/*/*.test.mjs` test, or actionlint on a workflow | `node --test tools/*/*.test.mjs` |
 | `docs` | `docs/architecture/database.md` or an ADR index not regenerated; invalid `docs/architecture/model.c4` | `node tools/docs/generate.mjs && git diff --exit-code docs`; the model: `cd site && npm ci --ignore-scripts && npm run validate` |
 | `thesis` | A rule of `thesis/README.md` broken in the changed text | the command in the job's log |
+| `mutation` | PIT mutation score under 80 % (`pit.mutation.threshold`): new `control` code that only `@QuarkusTest` component tests reach, which PIT excludes | unit tests with in-memory fakes (see `TimetableServiceTest`); `./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-app verify`, report in the artifact `mutation-report` |
 | `security` | A vulnerable npm package with a fix, or a secret in a file | update the package; never commit secrets |
 | `gate-guard` (status) | Fewer tests, a skipped test, a lower threshold, a removed job | restore what was removed |
 
@@ -60,8 +61,9 @@ verdict. Its rules are tested in `tools/guard/guard.test.mjs`.
   why in the commit; the test count must not drop.
 - Running the whole build locally to find one error: `-Dtest=` and `vitest related` are enough.
 - Treating a flaky solver test as fixed after one green run: run it three times.
-- `mutation` is nightly (`.github/workflows/nightly.yml`), not on the PR; a nightly failure becomes a
-  ticket, not part of your PR.
+- `mutation` runs on every PR that changes `timetable-app/`, `timetable-api/` or `pom.xml`, and
+  again nightly on `main` (`.github/workflows/nightly.yml`). A `control` class that only component
+  tests reach adds only surviving mutants: give it a unit test with in-memory fakes.
 
 ## Check
 `gh pr checks` shows every check green, including `gate-guard`, after the push of your fix. Before
