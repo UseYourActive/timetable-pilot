@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plan, problems, testsFor, toolTestsFor } from './check.mjs';
+import { firstChange, median } from './first-change.mjs';
 import { lastLines, SetupError, startAndWait } from './setup.mjs';
 
 const only = (...present) => (file) => present.includes(file);
@@ -121,4 +122,13 @@ test('the setup fails with a clear message when the application never answers', 
 
 test('a failure message keeps the error lines, not the maven noise', () => {
   assert.equal(lastLines('[INFO] ok\n[ERROR] Failed to execute goal x\n[ERROR] -> [Help 1]\n'), '[ERROR] Failed to execute goal x');
+});
+
+test('time to the first change counts from the job start and ignores older commits', () => {
+  const start = '2026-12-25T20:00:00Z';
+  assert.equal(firstChange(start, ['2026-12-25T19:00:00Z', '2026-12-25T20:03:00Z', '2026-12-25T20:01:30Z']), 90);
+  assert.equal(firstChange(start, ['2026-12-25T19:00:00Z']), null);
+  assert.equal(median([90, null, 30, 300]), 90);
+  assert.equal(median([10, 20]), 15);
+  assert.equal(median([]), null);
 });
