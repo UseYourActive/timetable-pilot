@@ -1,0 +1,35 @@
+name: Orchestrator
+# Decides the next step (tools/orchestrator/decide.mjs). The regular run is only a safety net:
+# normally CI, an agent run or a label starts it.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  issues:
+    types: [labeled, closed]
+  workflow_run:
+    workflows: [CI, Gate guard]
+    types: [completed]
+permissions: {}
+concurrency:
+  group: orchestrator
+jobs:
+  decide:
+    if: vars.AGENTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - run: node tools/orchestrator/run.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          AGENTS_ENABLED: ${{ vars.AGENTS_ENABLED }}
+          AGENT_BOT: ${{ steps.app.outputs.app-slug }}[bot]

@@ -1,0 +1,11 @@
+# Quality targets
+
+One record per target: MADR with a measurable scenario.
+
+| No. | Title | Status |
+| --- | --- | --- |
+| Q001 | [Solver quality](Q001-solver-quality.md) | accepted |
+| Q002 | [Explainability](Q002-explainability.md) | accepted |
+| Q003 | [Extensibility of rules and exporters](Q003-extensibility.md) | accepted |
+| Q004 | [Access control](Q004-access-control.md) | accepted |
+| Q005 | [Timetable view speed](Q005-ui-speed.md) | accepted |

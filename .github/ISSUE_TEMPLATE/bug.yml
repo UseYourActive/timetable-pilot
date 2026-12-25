@@ -1,0 +1,25 @@
+name: Bug
+description: Something behaves wrongly
+labels: ['type:bug']
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat
+      description: ""
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      description: ""
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or screenshots
+      description: ""
+    validations:
+      required: false

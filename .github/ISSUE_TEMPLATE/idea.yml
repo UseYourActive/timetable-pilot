@@ -1,0 +1,11 @@
+name: Idea
+description: A rough idea; the ticket writer turns it into tickets
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: "One sentence is enough"
+    validations:
+      required: true

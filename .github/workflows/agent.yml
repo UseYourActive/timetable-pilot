@@ -1,0 +1,176 @@
+name: Agent
+run-name: ${{ inputs.role }} · issue ${{ inputs.issue || '-' }} · PR ${{ inputs.pr || '-' }} · ${{ inputs.reason }}
+# One agent, one job. The model gets read access to code (ticket-writer: also issues); pushing,
+# PRs, reviews and labels are done by the tested scripts in tools/orchestrator.
+on:
+  workflow_dispatch:
+    inputs:
+      role: { type: string, required: true }
+      issue: { type: string, default: '' }
+      pr: { type: string, default: '' }
+      reason: { type: string, default: start }
+permissions: {}
+concurrency:
+  group: agent
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ROLE: ${{ inputs.role }}
+      ISSUE: ${{ inputs.issue }}
+      PR: ${{ inputs.pr }}
+      REASON: ${{ inputs.reason }}
+    steps:
+      - name: Token for the scripts
+        id: app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - name: Token for the model
+        id: reader
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: read
+          permission-actions: read
+          permission-checks: read
+          permission-issues: ${{ inputs.role == 'ticket-writer' && 'write' || 'read' }}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Trusted copy of main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          path: .control
+          persist-credentials: false
+      - name: Prepare
+        id: prepare
+        run: node .control/tools/orchestrator/prepare.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          AGENT_BOT: ${{ steps.app.outputs.app-slug }}[bot]
+      - name: Branch
+        id: branch
+        env:
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+          BOT_ID: ${{ steps.prepare.outputs.bot_id }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          git config user.name "$BOT"
+          git config user.email "$BOT_ID+$BOT@users.noreply.github.com"
+          url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git fetch -q "$url" "$BRANCH" 2>/dev/null; then git checkout -q -B "$BRANCH" FETCH_HEAD; else git checkout -q -B "$BRANCH"; fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: mcp
+        run: |
+          case "$ROLE" in
+            ui-tester) file=ui ;;
+            code-reviewer|security-reviewer|ticket-writer) file=none ;;
+            *) file=build ;;
+          esac
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester'
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: { node-version: '24' }
+      - name: Push commits every two minutes
+        if: steps.prepare.outputs.mode == 'build'
+        env:
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: nohup bash .control/tools/orchestrator/checkpoint.sh > /dev/null 2>&1 &
+      - name: Model (plan)
+        id: plan
+        if: always() && steps.branch.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 50
+        uses: ./.control/.github/actions/agent
+        env:
+          GH_TOKEN: ${{ steps.reader.outputs.token }}
+        with:
+          plan-token: ${{ secrets.AGENT_PLAN_TOKEN }}
+          github-token: ${{ steps.reader.outputs.token }}
+          bot-id: ${{ steps.prepare.outputs.bot_id }}
+          bot-name: ${{ steps.app.outputs.app-slug }}[bot]
+          allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
+          prompt: ${{ steps.prepare.outputs.prompt }}
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright
+          mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
+          schema: ${{ steps.prepare.outputs.schema }}
+          model: ${{ vars.AGENT_MODEL }}
+      - name: Is the backup key needed?
+        id: classify
+        env:
+          OUTCOME: ${{ steps.plan.outcome }}
+          LOG: ${{ steps.plan.outputs.execution_file }}
+          HAS_KEY: ${{ secrets.AGENT_API_KEY != '' }}
+        run: |
+          node --input-type=module -e '
+            import { existsSync, readFileSync, appendFileSync } from "node:fs";
+            import { needsBackup } from "./.control/tools/orchestrator/run-result.mjs";
+            const { OUTCOME: outcome, LOG: log, HAS_KEY: key } = process.env;
+            const executionLog = log && existsSync(log) ? readFileSync(log, "utf8") : "";
+            const backup = key === "true" && needsBackup({ outcome, executionLog });
+            appendFileSync(process.env.GITHUB_OUTPUT, "backup=" + backup + "\n");'
+      - name: Model (backup key)
+        id: backup
+        if: steps.classify.outputs.backup == 'true'
+        continue-on-error: true
+        timeout-minutes: 50
+        uses: ./.control/.github/actions/agent
+        env:
+          GH_TOKEN: ${{ steps.reader.outputs.token }}
+        with:
+          api-key: ${{ secrets.AGENT_API_KEY }}
+          github-token: ${{ steps.reader.outputs.token }}
+          bot-id: ${{ steps.prepare.outputs.bot_id }}
+          bot-name: ${{ steps.app.outputs.app-slug }}[bot]
+          allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
+          prompt: ${{ steps.prepare.outputs.prompt }}
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright
+          mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
+          schema: ${{ steps.prepare.outputs.schema }}
+          model: ${{ vars.AGENT_MODEL }}
+      - name: Fresh token (the first one lasts an hour)
+        id: last
+        if: always() && steps.branch.outcome == 'success'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - name: Push everything
+        id: push
+        if: always() && steps.last.outcome == 'success' && steps.prepare.outputs.mode == 'build'
+        env:
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+          START: ${{ steps.branch.outputs.sha }}
+          TOKEN: ${{ steps.last.outputs.token }}
+        run: |
+          git add -A
+          git diff --cached --quiet || git commit -qm "wip: save unfinished work"
+          if [ "$(git rev-parse HEAD)" != "$START" ]; then
+            git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Finish
+        if: always() && steps.last.outcome == 'success'
+        run: node .control/tools/orchestrator/finish.mjs
+        env:
+          GH_TOKEN: ${{ steps.last.outputs.token }}
+          AGENT_BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          MODE: ${{ steps.prepare.outputs.mode }}
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+          HEAD_SHA: ${{ steps.branch.outputs.sha }}
+          CHANGED: ${{ steps.push.outputs.changed }}
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+          BACKUP_OUTCOME: ${{ steps.backup.outcome }}
+          RESULT: ${{ steps.backup.outputs.structured_output || steps.plan.outputs.structured_output }}

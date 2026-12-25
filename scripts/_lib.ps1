@@ -33,11 +33,11 @@ function Get-JavaMajor([string] $javaHome) {
   return 0
 }
 
-# Points JAVA_HOME at a JDK 25 or newer: JAVA_HOME_25, JAVA_HOME, then common install folders.
+# Points JAVA_HOME at a JDK 21 or newer: JAVA_HOME_21, JAVA_HOME, then common install folders.
 function Use-Jdk {
-  param([int] $Minimum = 25)
+  param([int] $Minimum = 21)
   $candidates = @()
-  if ($env:JAVA_HOME_25) { $candidates += $env:JAVA_HOME_25 }
+  if ($env:JAVA_HOME_21) { $candidates += $env:JAVA_HOME_21 }
   if ($env:JAVA_HOME) { $candidates += $env:JAVA_HOME }
   $roots = @((Join-Path $HOME '.jdks'), (Join-Path $HOME '.sdkman/candidates/java'),
     'C:\Program Files\Java', 'C:\Program Files\Eclipse Adoptium', 'C:\Program Files\Amazon Corretto',
@@ -56,7 +56,7 @@ function Use-Jdk {
       return $c
     }
   }
-  throw "No JDK $Minimum or newer found. Install one (e.g. Temurin or Corretto 25) or set JAVA_HOME_25 in .env."
+  throw "No JDK $Minimum or newer found. Install one (e.g. Temurin or Corretto 21) or set JAVA_HOME_21 in .env."
 }
 
 function Invoke-Mvnw {

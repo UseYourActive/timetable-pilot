@@ -2,7 +2,17 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and Conventional Commits.
 
-## [Unreleased] — slice 1
+## [Unreleased]
+
+### Added
+- Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.
+- CI, nightly mutation tests, image release, ticket and PR templates.
+- Docs site with LikeC4, Mermaid and BPMN diagrams; ADRs 0006-0011 and quality targets Q001-Q005.
+
+### Changed
+- Java 21 instead of 25.
+
+## Slice 1
 
 ### Added
 - Import of perfokarta exports (union streams, lecture streams, room/week/group normalization, memberships, optional sport input).

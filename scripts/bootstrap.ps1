@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-  Checks the toolchain (JDK 25, Maven wrapper, Docker, Node, PowerShell 7, k3d) and creates .env
+  Checks the toolchain (JDK 21, Maven wrapper, Docker, Node, PowerShell 7, k3d) and creates .env
   from .env.example. Installs the frontend packages.
 .EXAMPLE
   ./scripts/bootstrap.ps1
@@ -25,7 +25,7 @@ if (-not (Test-Path $envFile)) {
   Import-DotEnv
 }
 
-try { $jdk = Use-Jdk; Report 'JDK 25' $true $jdk } catch { Report 'JDK 25' $false $_.Exception.Message }
+try { $jdk = Use-Jdk; Report 'JDK 21' $true $jdk } catch { Report 'JDK 21' $false $_.Exception.Message }
 Report 'Maven wrapper' (Test-Path (Join-Path $script:Root 'mvnw')) 'mvnw'
 Report 'Docker' (Test-DockerRunning) 'needed for Dev Services (Postgres) and tests'
 $node = if (Test-Command 'node') { (& node --version) } else { '' }

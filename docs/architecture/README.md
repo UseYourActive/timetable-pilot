@@ -39,4 +39,4 @@ ArchUnit (`ArchitectureTest`) enforces the layout and the call directions.
 
 ## Decisions
 
-See [../decisions](../decisions).
+See [all decisions](../decisions/README.md). The [flows](flows.md), the [database](database.md) and the C4 model (`model.c4`) show the target architecture; planned parts are marked.

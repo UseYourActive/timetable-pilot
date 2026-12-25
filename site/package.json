@@ -1,0 +1,25 @@
+{
+  "name": "timetable-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "cd .. && node tools/docs/generate.mjs",
+    "layout": "node layout-bpmn.mjs",
+    "validate": "likec4 validate ../docs/architecture",
+    "build": "vitepress build . && likec4 build ../docs/architecture -o .vitepress/dist/c4 --base /timetable-pilot/c4/"
+  },
+  "devDependencies": {
+    "bpmn-auto-layout": "^1.3.0",
+    "bpmn-js": "^18.33.1",
+    "likec4": "^1.62.0",
+    "mermaid": "^11.0.0",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-mermaid": "^2.0.17"
+  },
+  "overrides": {
+    "katex": "^0.19.2",
+    "vitepress": {
+      "vite": "^6.4.6"
+    }
+  }
+}

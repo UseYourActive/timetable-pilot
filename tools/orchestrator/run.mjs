@@ -1,0 +1,116 @@
+// Reads the repository's state, asks decide() for the next action and carries it out.
+import { all, api, setLabels } from './gh.mjs';
+import { decide, LABEL } from './decide.mjs';
+
+const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+const bot = process.env.AGENT_BOT;
+const GATES = ['ci-ok', 'gate-guard'];
+const dryRun = process.argv.includes('--dry-run');
+
+function gateState(runs) {
+  const latest = (name) => runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
+  const gates = GATES.map(latest);
+  if (gates.some((r) => r?.status === 'completed' && r.conclusion !== 'success')) return 'failure';
+  return gates.every((r) => r?.conclusion === 'success') ? 'success' : 'pending';
+}
+
+async function failedNames(sha) {
+  const runs = await all(`/{repo}/commits/${sha}/check-runs`, 'check_runs');
+  return runs.filter((r) => r.conclusion === 'failure').map((r) => r.name).sort().join();
+}
+
+/** How many commits in a row, before the newest, failed the same checks. */
+async function sameFailureCount(number, sha) {
+  const current = await failedNames(sha);
+  const commits = (await all(`/{repo}/pulls/${number}/commits`)).map((c) => c.sha).reverse().slice(1, 8);
+  let count = 0;
+  for (const commit of commits) {
+    const names = await failedNames(commit);
+    if (names === '') continue; // checkpoint commits have no finished checks
+    if (names !== current) break;
+    count++;
+  }
+  return count;
+}
+
+async function readPr(number) {
+  const pr = await api(`/{repo}/pulls/${number}`);
+  const sha = pr.head.sha;
+  const [runs, statuses, files] = await Promise.all([
+    all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'),
+    all(`/{repo}/commits/${sha}/statuses`),
+    all(`/{repo}/pulls/${number}/files`),
+  ]);
+  const reviews = {};
+  for (const s of statuses.toReversed()) {
+    if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
+  }
+  const checks = gateState(runs);
+  return {
+    number, checks, reviews,
+    branch: pr.head.ref,
+    files: files.map((f) => f.filename),
+    conflicting: pr.mergeable_state === 'dirty',
+    behind: pr.mergeable_state === 'behind',
+    sameFailureCount: checks === 'failure' ? await sameFailureCount(number, sha) : 0,
+  };
+}
+
+async function readState() {
+  const [openIssues, closed, pulls, queued, running] = await Promise.all([
+    all('/{repo}/issues?state=open'),
+    all('/{repo}/issues?state=closed'),
+    all('/{repo}/pulls?state=open'),
+    api('/{repo}/actions/workflows/agent.yml/runs?status=queued'),
+    api('/{repo}/actions/workflows/agent.yml/runs?status=in_progress'),
+  ]);
+  const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
+  return {
+    enabled: process.env.AGENTS_ENABLED === 'true',
+    agentRunning: queued.total_count + running.total_count > 0,
+    now: Date.now(),
+    issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
+      number: i.number,
+      labels: i.labels.map((l) => l.name),
+      body: i.body,
+      milestone: i.milestone?.number ?? null,
+      updatedAt: Date.parse(i.updated_at),
+      trusted: TRUSTED.has(i.author_association) || i.user.login === bot,
+    })),
+    closedIssues: new Set(closed.filter((i) => !i.pull_request).map((i) => i.number)),
+    prs: await Promise.all(own.map((p) => readPr(p.number))),
+  };
+}
+
+async function carryOut(action) {
+  switch (action.type) {
+    case 'run': {
+      if (action.issue) await setLabels(action.issue, { add: [LABEL.working], remove: [LABEL.ready, LABEL.waiting] });
+      const inputs = {
+        role: action.role, issue: String(action.issue ?? ''), pr: String(action.pr ?? ''), reason: action.reason,
+      };
+      return api('/{repo}/actions/workflows/agent.yml/dispatches', { method: 'POST', body: { ref: 'main', inputs } });
+    }
+    case 'update-branch':
+      return api(`/{repo}/pulls/${action.pr}/update-branch`, { method: 'PUT', body: {} });
+    case 'merge': {
+      await api(`/{repo}/pulls/${action.pr}/merge`, { method: 'PUT', body: { merge_method: 'squash', commit_message: action.issue ? `Closes #${action.issue}` : '' } });
+      if (action.issue) {
+        await setLabels(action.issue, { remove: [LABEL.working, LABEL.waiting] });
+        await api(`/{repo}/issues/${action.issue}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
+      }
+      return undefined;
+    }
+    default:
+      throw new Error(`Unknown action ${action.type}`);
+  }
+}
+
+// A merge or branch update starts no agent, so look again right away; stop after an agent starts.
+for (let step = 0; step < 5; step++) {
+  const action = decide(await readState());
+  console.log(action ? JSON.stringify(action) : 'Nothing to do');
+  if (!action || dryRun) break;
+  await carryOut(action);
+  if (action.type !== 'merge') break;
+}

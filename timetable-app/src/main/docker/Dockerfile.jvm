@@ -1,6 +1,6 @@
 # JVM image of the service. Build after ./mvnw package:
 #   docker build -f timetable-app/src/main/docker/Dockerfile.jvm -t timetable-app timetable-app/target
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:21-jre
 WORKDIR /deployments
 COPY --chown=185 quarkus-app/lib/ /deployments/lib/
 COPY --chown=185 quarkus-app/*.jar /deployments/
