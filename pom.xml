@@ -218,5 +218,12 @@
         <jacoco.skip>true</jacoco.skip>
       </properties>
     </profile>
+    <profile>
+      <!-- SonarQube analysis (ci.yml): adds the client code, analysed with its coverage from `npm run coverage`. -->
+      <id>sonar</id>
+      <modules>
+        <module>frontend</module>
+      </modules>
+    </profile>
   </profiles>
 </project>

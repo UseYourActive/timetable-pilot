@@ -7,7 +7,7 @@ const HOUR = 3_600_000;
 const ANALYSES_PER_DAY = 3;
 export const OWNER_TITLE = 'The agents need the owner';
 /** Workflows whose failure on main nobody else looks at. */
-export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml'];
+export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml', 'sonar-tickets.yml'];
 export const failureTitle = (name) => `Fix the workflow "${name}" on main`;
 
 function updateRemedy(pr, now) {

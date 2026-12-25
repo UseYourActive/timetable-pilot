@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The exam solver (ADR 0012), named "exams" in application.properties. The construction heuristic
+  places each exam's slot first and then its room, as the weekly solver does. The time limit comes
+  from the run.
+-->
+<solver xmlns="https://timefold.ai/xsd/solver">
+  <solutionClass>bg.tuvarna.timetable.exams.entity.ExamSchedule</solutionClass>
+  <entityClass>bg.tuvarna.timetable.exams.entity.Exam</entityClass>
+  <scoreDirectorFactory>
+    <constraintProviderClass>bg.tuvarna.timetable.exams.control.ExamConstraintProvider</constraintProviderClass>
+  </scoreDirectorFactory>
+  <constructionHeuristic>
+    <queuedEntityPlacer>
+      <entitySelector id="placerEntitySelector">
+        <cacheType>PHASE</cacheType>
+      </entitySelector>
+      <changeMoveSelector>
+        <entitySelector mimicSelectorRef="placerEntitySelector"/>
+        <valueSelector variableName="slot"/>
+      </changeMoveSelector>
+      <changeMoveSelector>
+        <entitySelector mimicSelectorRef="placerEntitySelector"/>
+        <valueSelector variableName="room"/>
+      </changeMoveSelector>
+    </queuedEntityPlacer>
+  </constructionHeuristic>
+  <localSearch/>
+</solver>

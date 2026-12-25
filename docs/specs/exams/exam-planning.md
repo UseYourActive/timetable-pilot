@@ -98,6 +98,7 @@ seats); soft penalties are multiplied by the weight.
 | E13 | `exam-spread` | Spread a group's exams: penalise each day a pair is closer than `minDaysBetween + 2` | SOFT | 2 | days short per pair |
 | E14 | `exam-teacher-daily-load` | An examiner has at most one exam per day | SOFT | 3 | each extra exam |
 | E15 | `exam-early-finish` | Prefer earlier exam days, so the last days stay free for rescheduling | SOFT | 1 | exam day index |
+| E16 | `exam-resit-after-regular` | A resit (`kind: RESIT`, `resitOf`) planned with its regular exam comes on a later day | HARD | 1 | days too early, plus 1 |
 
 Notes:
 
@@ -107,7 +108,13 @@ Notes:
   coincide and E3 adds nothing.
 * E8 also uses dated `additionalMemberships` from the perfokarta when a dataset is linked to the
   session (assumption, #36).
-* E15 is a tie-breaker, kept far below the other soft weights.
+* E15 is a tie-breaker, kept far below the other soft weights. Not built in #34: it pulls exams
+  together and works against E13; it can be added when staff ask for it.
+* E16 lets one plan hold regular exams and their resits (the part-time session). The gap between a
+  resit and any other exam of the group is the resit gap.
+* Minimum gaps are set per study form and kind:
+  `timetable.exams.min-days-between.<full-time|part-time>.<regular|resit>` (defaults 4 and 1);
+  `session.minDaysBetween` overrides them for one session.
 
 ## Requirements (EARS)
 
@@ -133,8 +140,11 @@ Notes:
 | 6 | Given 120 students in a 100-seat room, then E6 penalises 20 | `ExamRulesTest.E6_RoomCapacity` (#34) |
 | 7 | Given an `UNAVAILABLE` date, then an exam of that teacher on it breaks E8 | `ExamRulesTest.E8_TeacherUnavailable` (#36) |
 | 8 | Given `PREFERRED` mornings, then an afternoon exam costs weight 5 | `ExamRulesTest.E12_TeacherPreferred` (#36) |
-| 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintConfigTest` (#34) |
+| 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintWeightsTest.level_off_switches_the_rule_off` (#34) |
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |
-| 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard and every exam placed | `OfficialExamSessionRun` (#34) |
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |
+| 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard, every exam placed and no two exams of a group under 4 days apart | `OfficialExamSessionSolveTest` (#34) |
+| 14 | Given a resit planned before or on the day of its regular exam, then E16 is a hard violation | `ExamRulesTest.E16_ResitAfterRegular` (#34) |
+| 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
+| 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
