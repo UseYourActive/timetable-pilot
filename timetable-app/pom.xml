@@ -320,6 +320,8 @@
               </targetTests>
               <excludedGroups>
                 <param>component</param>
+                <!-- full solver runs: minutes per mutant, nothing a mutation would show -->
+                <param>solve</param>
               </excludedGroups>
               <mutationThreshold>${pit.mutation.threshold}</mutationThreshold>
               <timestampedReports>false</timestampedReports>

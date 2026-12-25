@@ -1,0 +1,77 @@
+package bg.tuvarna.timetable.exams.control;
+
+import bg.tuvarna.timetable.exams.entity.ExamKind;
+import bg.tuvarna.timetable.exams.entity.StudyForm;
+import bg.tuvarna.timetable.planning.entity.RoomType;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One exam session document (docs/specs/exams/exam-planning.md, ADR 0012). Fields left out take the
+ * defaults of the spec. The REST contract for it is part of #37.
+ *
+ * @param synthetic true for invented data
+ * @param session session settings
+ * @param nonExamDays closed days
+ * @param exams the exams to plan
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record ExamSessionInput(
+    boolean synthetic,
+    Session session,
+    @Nullable List<LocalDate> nonExamDays,
+    List<ExamInput> exams) {
+
+  /** Session settings. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Session(
+      ExamKind kind,
+      StudyForm studyForm,
+      @Nullable Integer academicYear,
+      @Nullable String semester,
+      LocalDate firstDay,
+      LocalDate lastDay,
+      @Nullable List<DayOfWeek> weekdays,
+      @Nullable List<LocalTime> startTimes,
+      @Nullable Integer minDaysBetween) {}
+
+  /** A group: subgroup left out means the whole group. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record GroupInput(
+      String specialty,
+      int course,
+      @Nullable String language,
+      String group,
+      @Nullable String subgroup) {}
+
+  /** A slot agreed in advance (rule E10). */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record FixedSlot(LocalDate date, LocalTime start, @Nullable String room) {}
+
+  /**
+   * One exam.
+   *
+   * @param kind {@code RESIT} for a resit planned in the same session as its regular exam; the
+   *     session's kind when left out
+   * @param resitOf for a resit, the id of its regular exam in the same document
+   */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record ExamInput(
+      String id,
+      String discipline,
+      @Nullable List<GroupInput> groups,
+      List<String> examiners,
+      int students,
+      @Nullable String form,
+      @Nullable Integer durationHours,
+      @Nullable RoomType roomType,
+      @Nullable List<String> rooms,
+      @Nullable String sitting,
+      @Nullable FixedSlot fixed,
+      @Nullable ExamKind kind,
+      @Nullable String resitOf) {}
+}

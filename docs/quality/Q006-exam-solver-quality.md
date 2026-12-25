@@ -17,4 +17,15 @@ characteristic: Functional suitability, performance efficiency
 
 ## Status
 
-Not measured yet: the exam solver is built in #34 (`ExamServiceTest.synthetic_session_has_no_hard_violations`).
+Met (#34). Checked in CI by `ExamServiceTest` and `OfficialExamSessionSolveTest` (tag `solve`); measured
+with the manual run `OfficialExamSessionRun` on one machine, default gaps and weights:
+
+| Input | Exams | Limit | Score | Days apart for a group's exams (0, 1, … 7+) |
+| --- | --- | --- | --- | --- |
+| Synthetic regular session | 11 | 30 s | 0hard/-25soft, fixed exam kept | — |
+| Official full-time regular (4 days) | 438 sittings | 60 s | 0hard/-340soft | 0, 0, 0, 0, 41, 64, 72, 390 |
+| Official full-time resits, per teacher | 198 | 20 s | 0hard/0soft | — |
+| Official part-time, regular and resit in one plan | 536 + 536 | 60 s | 0hard/-24soft | 0, 3, 0, 0, 0, 0, 196, 4633 |
+
+The published full-time schedule has 1.4% of group pairs under 4 days and two on one day; the solver
+has none. The three 1-day pairs of the part-time plan are two resits (resit gap 1).

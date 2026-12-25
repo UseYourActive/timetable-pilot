@@ -1,0 +1,199 @@
+package bg.tuvarna.timetable.exams.control;
+
+import bg.tuvarna.timetable.exams.control.ExamSessionInput.ExamInput;
+import bg.tuvarna.timetable.exams.control.ExamSessionInput.GroupInput;
+import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamKind;
+import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.exams.entity.ExamSession;
+import bg.tuvarna.timetable.exams.entity.ExamSlot;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/** Turns an exam session document into the exam solver's problem (ADR 0012). */
+public final class ExamProblemBuilder {
+
+  /**
+   * Exam weekdays when the session names none: Monday to Saturday, as in the official schedules.
+   */
+  static final Set<DayOfWeek> DEFAULT_WEEKDAYS =
+      EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY);
+
+  /** Start times when the session names none: those of the official schedules. */
+  static final List<LocalTime> DEFAULT_STARTS =
+      List.of(LocalTime.of(9, 0), LocalTime.of(11, 0), LocalTime.of(13, 0));
+
+  /** Every exam ends by then (rule E1). */
+  static final LocalTime DAY_END = LocalTime.of(20, 0);
+
+  static final int DEFAULT_DURATION = 2;
+
+  private ExamProblemBuilder() {}
+
+  /**
+   * @param input the session document
+   * @param rooms the room catalog
+   * @param gaps the configured minimum gaps
+   * @param weights the rule levels and weights
+   */
+  public static ExamSchedule build(
+      ExamSessionInput input, List<Room> rooms, ExamGaps gaps, ExamConstraintWeights weights) {
+    ExamSessionInput.Session in = input.session();
+    ExamSession session = session(in, gaps);
+    List<ExamSlot> slots = slots(in, input.nonExamDays() == null ? List.of() : input.nonExamDays());
+    if (slots.isEmpty()) {
+      throw new IllegalArgumentException("The session has no exam day");
+    }
+    List<Room> usable = rooms.stream().filter(room -> !room.isShared()).toList();
+    List<Exam> exams = new ArrayList<>();
+    Set<String> ids = new HashSet<>();
+    for (ExamInput exam : input.exams()) {
+      if (!ids.add(exam.id())) {
+        throw new IllegalArgumentException("Duplicate exam id " + exam.id());
+      }
+      exams.add(exam(exam, in.kind(), slots, usable));
+    }
+    return new ExamSchedule(session, slots, usable, exams, weights.overrides());
+  }
+
+  static ExamSession session(ExamSessionInput.Session in, ExamGaps gaps) {
+    Integer override = in.minDaysBetween();
+    int resit =
+        override != null && in.kind() == ExamKind.RESIT
+            ? override
+            : gaps.of(in.studyForm(), ExamKind.RESIT);
+    int regular = override != null ? override : gaps.of(in.studyForm(), in.kind());
+    return new ExamSession(in.kind(), in.studyForm(), in.firstDay(), in.lastDay(), regular, resit);
+  }
+
+  /** Every exam day of the session × start time, in order. */
+  static List<ExamSlot> slots(ExamSessionInput.Session in, List<LocalDate> closed) {
+    Set<DayOfWeek> weekdays =
+        in.weekdays() == null || in.weekdays().isEmpty()
+            ? DEFAULT_WEEKDAYS
+            : EnumSet.copyOf(in.weekdays());
+    List<LocalTime> starts =
+        in.startTimes() == null || in.startTimes().isEmpty()
+            ? DEFAULT_STARTS
+            : in.startTimes().stream().sorted().toList();
+    List<ExamSlot> slots = new ArrayList<>();
+    int dayIndex = 0;
+    for (LocalDate date = in.firstDay(); !date.isAfter(in.lastDay()); date = date.plusDays(1)) {
+      if (!weekdays.contains(date.getDayOfWeek()) || closed.contains(date)) {
+        continue;
+      }
+      for (LocalTime start : starts) {
+        slots.add(new ExamSlot(date, start, dayIndex));
+      }
+      dayIndex++;
+    }
+    return slots;
+  }
+
+  private static Exam exam(
+      ExamInput in, ExamKind sessionKind, List<ExamSlot> slots, List<Room> rooms) {
+    if (in.examiners().isEmpty()) {
+      throw new IllegalArgumentException("Exam " + in.id() + " has no examiner");
+    }
+    int duration = in.durationHours() == null ? DEFAULT_DURATION : in.durationHours();
+    int minutes = Exam.minutes(duration);
+    List<ExamSlot> fitting =
+        slots.stream().filter(slot -> !slot.start().plusMinutes(minutes).isAfter(DAY_END)).toList();
+    if (fitting.isEmpty()) {
+      throw new IllegalArgumentException("Exam " + in.id() + " does not fit before " + DAY_END);
+    }
+    Set<String> allowed = in.rooms() == null ? Set.of() : Set.copyOf(in.rooms());
+    List<StudentGroup> groups =
+        in.groups() == null
+            ? List.of()
+            : in.groups().stream().map(ExamProblemBuilder::group).toList();
+    Exam exam =
+        new Exam(
+            in.id(),
+            in.discipline(),
+            groups,
+            in.examiners(),
+            in.students(),
+            duration,
+            in.roomType(),
+            allowed,
+            in.sitting() == null ? in.id() : in.sitting(),
+            in.kind() == null ? sessionKind : in.kind(),
+            in.resitOf(),
+            fitting,
+            candidateRooms(rooms, in.roomType(), allowed, in.students()));
+    ExamSessionInput.FixedSlot fixed = in.fixed();
+    if (fixed != null) {
+      ExamSlot slot =
+          fitting.stream()
+              .filter(s -> s.date().equals(fixed.date()) && s.start().equals(fixed.start()))
+              .findFirst()
+              .orElseThrow(() ->
+                  new IllegalArgumentException(
+                      "Fixed slot of " + in.id() + " is outside the session"));
+      Room room =
+          fixed.room() == null
+              ? null
+              : rooms.stream().filter(r -> r.id().equals(fixed.room())).findFirst().orElse(null);
+      exam.place(slot, room, room != null);
+      if (room == null) {
+        // Only the slot is agreed: keep it out of the slot moves by giving it that slot alone.
+        exam =
+            new Exam(
+                exam.getId(),
+                exam.getDiscipline(),
+                exam.getGroups(),
+                exam.getExaminers(),
+                exam.getStudents(),
+                exam.getDurationHours(),
+                exam.getRoomType(),
+                exam.getAllowedRooms(),
+                exam.getSitting(),
+                exam.getKind(),
+                exam.getRegularId(),
+                List.of(slot),
+                exam.getCandidateRooms());
+        exam.place(slot, null, false);
+      }
+    }
+    return exam;
+  }
+
+  /**
+   * Rooms of the right type and list that seat the students; when none seats them, every room of
+   * the type, so the solver still places the exam and the capacity rule reports it.
+   */
+  static List<Room> candidateRooms(
+      List<Room> rooms, @Nullable RoomType type, Set<String> allowed, int students) {
+    List<Room> suitable =
+        rooms.stream()
+            .filter(room -> type == null || room.type() == type)
+            .filter(room -> allowed.isEmpty() || allowed.contains(room.id()))
+            .toList();
+    if (suitable.isEmpty()) {
+      suitable = rooms;
+    }
+    List<Room> seating = suitable.stream().filter(room -> room.capacity() >= students).toList();
+    return seating.isEmpty() ? suitable : seating;
+  }
+
+  private static StudentGroup group(GroupInput in) {
+    return new StudentGroup(
+        in.specialty(),
+        in.course(),
+        Objects.requireNonNullElse(in.language(), "BULGARIAN"),
+        in.group(),
+        Objects.requireNonNullElse(in.subgroup(), ""));
+  }
+}

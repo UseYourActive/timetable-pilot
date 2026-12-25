@@ -44,6 +44,7 @@ Then open <http://localhost:5173>. The API is described at <http://localhost:809
 | `frontend` | Client |
 | `docs`, `site` | Documentation and its website |
 | `data` | Sample input and the official timetables and exam schedules |
+| `thesis` | Text and diagrams of the diploma thesis, in Bulgarian |
 | `agents`, `tools`, `.github` | Automation: how tickets become reviewed and merged changes |
 
 Read more: [architecture](docs/architecture/README.md), [decisions](docs/decisions/README.md), [quality targets](docs/quality/README.md), [how the automation works](docs/agents/README.md).

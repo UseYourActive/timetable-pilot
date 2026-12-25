@@ -18,8 +18,11 @@ const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested'])
 
 /** The reviews a PR needs, from the files it changes. */
 export function requiredReviews(files) {
-  const reviews = ['code-reviewer'];
   const touches = (re) => files.some((f) => re.test(f));
+  // The text of the thesis has its own examiner; anything else in the PR still needs the code reviewer.
+  const text = /^thesis\/.*\.(md|puml|mmd|svg|png|json)$/;
+  const reviews = files.length > 0 && files.every((f) => text.test(f)) ? [] : ['code-reviewer'];
+  if (touches(text)) reviews.push('thesis-reviewer');
   if (touches(/^(\.github|agents|tools)\/|auth|security|pom\.xml$|package(-lock)?\.json$|Dockerfile|compose/i)) {
     reviews.push('security-reviewer');
   }
