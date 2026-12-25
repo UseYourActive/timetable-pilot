@@ -113,9 +113,9 @@ export function fill(chapter, blocks) {
   const missing = [];
   let out = chapter;
   for (const [name, body] of Object.entries(blocks)) {
-    const re = new RegExp(`(<!-- requirements:${name} -->\\n)[\\s\\S]*?(\\n<!-- /requirements:${name} -->)`);
+    const re = new RegExp(`(<!-- requirements:${name} -->)[\\s\\S]*?(<!-- /requirements:${name} -->)`);
     if (!re.test(out)) { missing.push(name); continue; }
-    out = out.replace(re, (_, a, b) => `${a}${body}${b}`);
+    out = out.replace(re, (_, a, b) => `${a}\n${body}\n${b}`);
   }
   return { text: out, missing };
 }
