@@ -1,39 +1,121 @@
 name: Feature
-description: A complete, buildable ticket
+description: A complete ticket that can be built without asking questions
 labels: ['type:feature']
 body:
+  - type: markdown
+    attributes:
+      value: "Use **Idea** instead if you only have a rough thought; it will be turned into tickets like this one."
   - type: textarea
     id: goal
     attributes:
-      label: Goal
-      description: "Who needs what, and why. Name the annotation feature (F1-F15) if any"
+      label: "Goal"
+      description: "One or two sentences: what will be possible afterwards, and the annotation feature (F1-F15) if any"
+      placeholder: |
+        F12. Students can subscribe to their timetable from a calendar app.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why"
+      description: "Who needs it and what happens without it"
+      placeholder: |
+        Students type classes into their calendar by hand and miss changes.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: "Current state"
+      description: "What exists today and what is missing"
+      placeholder: |
+        HTML is the only export format.
     validations:
       required: true
   - type: textarea
     id: scope
     attributes:
-      label: Scope and non-goals
-      description: "Include the affected files if known"
+      label: "In scope"
+      description: "What this ticket delivers, one item per line"
+      placeholder: |
+        - An iCalendar file per group
+        - A stable subscription address
     validations:
       required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: "Out of scope"
+      description: "What it deliberately leaves out, so the change stays small"
+      placeholder: |
+        - Exam schedules
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Suggested steps"
+      description: "A possible order of work; the builder may choose a better one"
+      placeholder: |
+        1. Extend the contract
+        2. Write the exporter
+        3. Add the link to the page
+    validations:
+      required: false
   - type: textarea
     id: criteria
     attributes:
-      label: Acceptance criteria
-      description: "Testable statements, one per line"
+      label: "Acceptance criteria"
+      description: "Statements that can be tested, one per line. Include errors and edge cases"
+      placeholder: |
+        - [ ] A class in odd weeks appears only on odd-week dates
+        - [ ] An unknown group gives 404
     validations:
       required: true
   - type: textarea
+    id: tests
+    attributes:
+      label: "Tests"
+      description: "Which cases must be covered, and at which level"
+      placeholder: |
+        - Unit: week sets to dates
+        - Component: the endpoint for each role
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: "Where to look"
+      description: "Files, endpoints or tables that are probably affected"
+      placeholder: |
+        - timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java
+    validations:
+      required: false
+  - type: textarea
     id: docs
     attributes:
-      label: Docs and diagrams to update
-      description: ""
+      label: "Docs and diagrams to update"
+      description: "ADRs, QDRs, spec, LikeC4 model, flows"
+      placeholder: |
+        - docs/architecture/flows.md
+    validations:
+      required: false
+  - type: textarea
+    id: refs
+    attributes:
+      label: "References"
+      description: "Annotation feature (F1-F15), ADRs, QDRs, spec, screenshots"
+      placeholder: |
+        - docs/annotation.md, F12
+        - docs/decisions/0009-export-service-and-event.md
     validations:
       required: false
   - type: textarea
     id: deps
     attributes:
-      label: Dependencies
-      description: "Exactly: Depends on: #1, #2"
+      label: "Dependencies"
+      description: "Exactly in this form, because the orchestrator reads it"
+      placeholder: |
+        Depends on: #1, #2
     validations:
       required: false
