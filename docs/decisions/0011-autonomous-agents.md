@@ -14,13 +14,15 @@ Work should move from idea to merged code with as little human attention as poss
 
 * A command a person runs per ticket
 * An LLM orchestrator that supervises other agents
-* A deterministic orchestrator that starts one role at a time
+* A deterministic orchestrator that starts single roles, several at once
 
 ## Decision Outcome
 
 **A deterministic orchestrator.** Plain, tested code reads issues, PRs and checks, and decides the next step; a language model is used only inside a role. State lives in GitHub, so any run can stop and another can continue. Agents merge their own PRs once every required check is green, with no retry limit. Agents may change workflows and prompts, but a guard that runs from `main` blocks changes that weaken the checks, and agents cannot change repository settings.
 
 Ideas for new features come from an agent too, but a separate agent judges them, so nothing approves its own proposal. An hourly check moves work that no other workflow would move.
+
+Several agents work at the same time, each on its own ticket and branch. Merging stays strictly one after the other: a PR is brought up to date with `main` and tested again before it is merged, so two changes that are fine alone cannot break `main` together. Reviews stay valid when only `main` was merged into the branch.
 
 ### Consequences
 

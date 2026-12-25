@@ -54,35 +54,57 @@ function priority(issue) {
 function byUrgency(a, b) {
   return (
     priority(a) - priority(b) ||
-    (a.milestone ?? 9999) - (b.milestone ?? 9999) ||
+    (a.milestone ?? 0) - (b.milestone ?? 0) || // without one: fixes and security updates
     a.number - b.number
   );
 }
 
-function decidePr(pr, issue) {
+/**
+ * The next steps of one PR. `mine` are the agents working on it now; `landing` is true when another PR is
+ * already on its way into main, because only one at a time can be tested on top of the newest main.
+ */
+function decidePr(pr, issue, mine, landing) {
   const run = (role, reason) => ({ type: 'run', role, issue: issue?.number ?? null, pr: pr.number, reason });
   const builder = issue ? roleOf(issue) : 'backend-developer';
-  if (pr.conflicting) return run(builder, 'merge-conflict');
-  if (pr.checks === 'pending') return null;
+  const needed = requiredReviews(pr.files);
+  const approved = needed.every((role) => pr.reviews[role] === 'success');
+  const rework = (role, reason) => ({ actions: mine.length ? [] : [run(role, reason)] });
+  if (mine.some((r) => !needed.includes(r.role))) return { actions: [] }; // a builder is changing it
+  if (pr.conflicting) return rework(builder, 'merge-conflict');
+  if (pr.checks === 'pending') return { actions: [], lands: approved };
   if (pr.checks === 'failure') {
     const stuck = pr.sameFailureCount >= SAME_FAILURE_BEFORE_DEBUGGER;
-    return run(stuck ? 'debugger' : builder, 'checks-failed');
+    return rework(stuck ? 'debugger' : builder, 'checks-failed');
   }
-  const needed = requiredReviews(pr.files);
-  if (needed.some((role) => pr.reviews[role] === 'failure')) return run(builder, 'changes-requested');
-  const missing = needed.find((role) => pr.reviews[role] !== 'success');
-  if (missing) return run(missing, 'review-needed');
-  if (pr.behind) return { type: 'update-branch', pr: pr.number };
-  return { type: 'merge', pr: pr.number, issue: issue?.number ?? null };
+  if (needed.some((role) => pr.reviews[role] === 'failure')) return rework(builder, 'changes-requested');
+  if (!approved) {
+    const missing = needed.filter((role) => pr.reviews[role] !== 'success' && !mine.some((r) => r.role === role));
+    return { actions: missing.map((role) => run(role, 'review-needed')) };
+  }
+  if (landing) return { actions: [] };
+  if (pr.behind) return { actions: [{ type: 'update-branch', pr: pr.number }], lands: true };
+  return { actions: [{ type: 'merge', pr: pr.number, issue: issue?.number ?? null }], lands: true };
 }
 
 /**
- * @param {object} state enabled, agentRunning, now (ms), issues, prs, closedIssues (Set)
- * @returns {object|null} the one next action, or null when there is nothing to do
+ * @param {object} state enabled, now (ms), issues, prs, closedIssues (Set), running (agents at work:
+ *   { role, issue, pr }), slots (how many agents may work at the same time)
+ * @returns {object[]} everything that can happen now, most important first
  */
-export function decide(state) {
-  if (!state.enabled || state.agentRunning) return null;
-
+export function decideAll(state) {
+  if (!state.enabled) return [];
+  const running = state.running ?? [];
+  const slots = state.slots ?? 1;
+  const actions = [];
+  const started = [];
+  const add = (action) => {
+    if (action.type === 'run') {
+      if (running.length + started.length >= slots) return;
+      started.push(action);
+    }
+    actions.push(action);
+  };
+  const busy = (issue) => [...running, ...started].some((r) => r.issue === issue.number);
   const resting = (issue) =>
     issue.labels.includes(LABEL.waiting) &&
     state.now - issue.updatedAt < RETRY_WAITING_MINUTES * 60_000;
@@ -92,43 +114,71 @@ export function decide(state) {
   // A PR that is still not done after a day is a hard one. It is never given up, but between two attempts
   // it pauses, and it no longer keeps other tickets from starting.
   const withPr = new Set();
-  let blocking = 0;
+  let inProgress = 0;
+  let landing = false;
   for (const pr of [...state.prs].sort((a, b) => a.number - b.number)) {
     const number = issueOfBranch(pr.branch);
     if (number === null && !pr.branch.startsWith('maintenance/')) continue;
     withPr.add(number ?? pr.branch);
     const issue = issues.get(number);
     const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
-    if (!hard) blocking++;
+    if (!hard) inProgress++;
     if (issue && resting(issue)) continue;
-    const action = decidePr(pr, issue);
+    const mine = running.filter((r) => r.pr === pr.number || (number !== null && r.issue === number));
+    const next = decidePr(pr, issue, mine, landing);
+    if (next.lands) landing = true;
     const lastTouched = Math.max(pr.updatedAt, issue?.updatedAt ?? 0);
-    if (hard && REWORK.has(action?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) continue;
-    if (action) return action;
+    if (hard && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) continue;
+    next.actions.forEach(add);
   }
 
   // 2. Resume tickets that were interrupted before they had a PR.
   const open = [...state.issues].sort(byUrgency);
-  const interrupted = open.find(
-    (i) => !withPr.has(i.number) && !resting(i) &&
-      (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
+  const isIdea = (i) => i.labels.includes(LABEL.idea) || i.labels.includes(LABEL.proposed);
+  const unfinished = open.filter(
+    (i) => !withPr.has(i.number) && (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
   );
-  if (interrupted) {
-    const role = roleOf(interrupted);
+  inProgress += unfinished.filter((i) => !isIdea(i)).length;
+  for (const issue of unfinished) {
+    if (busy(issue) || resting(issue)) continue;
+    const role = roleOf(issue);
     const reason = { 'idea-judge': 'judge', 'ticket-writer': 'idea' }[role] ?? 'resume';
-    return { type: 'run', role, issue: interrupted.number, pr: null, reason };
+    add({ type: 'run', role, issue: issue.number, pr: null, reason });
   }
 
-  // 3. Judge proposed ideas, and turn accepted or human ones into tickets.
-  const proposed = open.find((i) => i.labels.includes(LABEL.proposed) && i.trusted);
-  if (proposed) return { type: 'run', role: 'idea-judge', issue: proposed.number, pr: null, reason: 'judge' };
-  const idea = open.find((i) => i.labels.includes(LABEL.idea) && i.trusted);
-  if (idea) return { type: 'run', role: 'ticket-writer', issue: idea.number, pr: null, reason: 'idea' };
+  // 3. Judge proposed ideas, and turn accepted or human ones into tickets. One at a time, so that the ticket
+  // writer sees the tickets of the idea before.
+  const thinking = [...running, ...started].some((r) => r.role === 'idea-judge' || r.role === 'ticket-writer');
+  const idea = open.find((i) => i.labels.includes(LABEL.proposed) && i.trusted) ?? open.find((i) => i.labels.includes(LABEL.idea) && i.trusted);
+  if (idea && !thinking && !busy(idea) && !resting(idea)) {
+    const judge = idea.labels.includes(LABEL.proposed);
+    add({ type: 'run', role: judge ? 'idea-judge' : 'ticket-writer', issue: idea.number, pr: null, reason: judge ? 'judge' : 'idea' });
+  }
 
-  // 4. Start the next ticket, one at a time, so branches do not collide.
-  if (blocking > 0) return null;
-  const next = open.find(
-    (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && dependencies(i.body).every((d) => state.closedIssues.has(d)),
+  // 4. Start new tickets while there is room. Tickets that rest (out of tokens) keep their place, so a reached
+  // limit does not start one ticket after another. Different kinds of work first: they rarely touch the same files.
+  const candidates = open.filter(
+    (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
+      && dependencies(i.body).every((d) => state.closedIssues.has(d)),
   );
-  return next ? { type: 'run', role: roleOf(next), issue: next.number, pr: null, reason: 'start' } : null;
+  while (candidates.length && inProgress < slots && running.length + started.length < slots) {
+    const roles = new Set([...running, ...started].map((r) => r.role));
+    const urgent = candidates.filter((i) => priority(i) === priority(candidates[0]));
+    const next = urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
+    candidates.splice(candidates.indexOf(next), 1);
+    inProgress++;
+    add({ type: 'run', role: roleOf(next), issue: next.number, pr: null, reason: 'start' });
+  }
+  return actions;
+}
+
+/** The most important next step, or null when there is nothing to do. */
+export const decide = (state) => decideAll(state)[0] ?? null;
+
+/** Role, ticket and PR of an agent run, from its name: "role · issue 7 · PR 50 · reason". */
+export function parseRun(name) {
+  const match = /^([\w-]+) · issue (\d+|-) · PR (\d+|-) · /.exec(name);
+  if (!match) return { role: null, issue: null, pr: null };
+  const number = (x) => (x === '-' ? null : Number(x));
+  return { role: match[1], issue: number(match[2]), pr: number(match[3]) };
 }

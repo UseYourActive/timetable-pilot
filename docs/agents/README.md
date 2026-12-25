@@ -36,6 +36,13 @@ flowchart TD
 | `role:*` | Which builder does it |
 | `P0`–`P3` | Priority; lower goes first |
 
+## Working in parallel
+Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
+
+Merging is one after the other: the next approved PR gets the newest `main`, is tested again, and is merged. Its reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
+
+A higher number finishes sooner and reaches the limit of the plan sooner.
+
 ## New ideas
 Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
 
@@ -45,8 +52,9 @@ Every day an idea agent looks at the application from a different side and propo
 | Found | What happens |
 | --- | --- |
 | Dependency analysis failed, or its merge was lost | Analysed again, up to three times a day; then a ticket for the debugger |
-| Safe update whose checks fail | Its ticket goes to a builder |
+| Safe update whose checks fail | Tested again once; then its ticket goes to a builder |
 | Update finished by a ticket | The old Dependabot PR is closed |
+| Branch of a closed PR | Deleted; the PR can restore it |
 | Failed workflow on `main` | Run again once; then an urgent ticket |
 | PR of a scheduled agent that fails for a day | Closed; the next run starts again |
 | Nothing merged for two days | A ticket for the owner with the likely causes |
@@ -67,6 +75,7 @@ Commits are pushed every two minutes, and progress notes are kept in one comment
 | Repository variable | Effect |
 | --- | --- |
 | `AGENTS_ENABLED` | `true` runs the agents; anything else stops them after the current run |
+| `AGENTS_PARALLEL` | How many agents work at the same time; 3 when not set |
 | `AGENT_MODEL` | Model of all agents |
 
 Setup steps: [setup](setup.md).

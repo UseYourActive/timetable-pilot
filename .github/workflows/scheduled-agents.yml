@@ -1,6 +1,5 @@
 name: Scheduled agents
 # Regular work that no ticket asks for. Changes arrive as maintenance/* PRs, ideas as tickets.
-# The hours are far apart, because only one agent run can wait behind the running one.
 on:
   schedule:
     - cron: '41 1 * * *' # every day: agents improve how they work

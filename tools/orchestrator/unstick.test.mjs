@@ -6,7 +6,7 @@ import { failureTitle, OWNER_TITLE, remedies, WATCHED } from './unstick.mjs';
 const HOUR = 3_600_000;
 const NOW = 1000 * HOUR;
 const state = (extra = {}) => ({
-  now: NOW, updates: [], maintenance: [], workflows: [], openTitles: new Set(), closedAt: new Map(),
+  now: NOW, updates: [], maintenance: [], leftovers: [], workflows: [], openTitles: new Set(), closedAt: new Map(),
   readyTickets: 1, lastMerge: NOW - HOUR, ...extra,
 });
 const update = (extra = {}) => ({
@@ -28,7 +28,8 @@ test('a missing analysis or a lost merge is analysed again, a few times a day, t
 });
 
 test('a safe update with failing checks goes to a builder, but not while Dependabot resolves a conflict', () => {
-  assert.deepEqual(one({ checks: 'failure' }), { type: 'needs-changes', pr: 41, issue: 70 });
+  assert.deepEqual(one({ checks: 'failure', attempt: 1, run: 5 }), { type: 'rerun', run: 5, name: 'CI of #41' }); // perhaps only the network
+  assert.deepEqual(one({ checks: 'failure', attempt: 2, run: 5 }), { type: 'needs-changes', pr: 41, issue: 70 });
   assert.equal(one({ checks: 'failure', conflicting: true }), undefined);
 });
 
@@ -46,6 +47,10 @@ test('a failed workflow on main runs again once, then becomes one ticket until i
   assert.deepEqual(at({ attempt: 2 }, { openTitles: new Set([failureTitle('Nightly')]) }), []);
   assert.deepEqual(at({ attempt: 2 }, { closedAt: new Map([[failureTitle('Nightly'), NOW]]) }), []);
   assert.deepEqual(at({ conclusion: 'success' }), []);
+});
+
+test('branches of closed PRs are deleted', () => {
+  assert.deepEqual(remedies(state({ leftovers: ['dependabot/npm/x'] })), [{ type: 'delete-branch', branch: 'dependabot/npm/x' }]);
 });
 
 test('a scheduled PR that keeps failing is closed after a day', () => {

@@ -10,8 +10,8 @@ on:
       pr: { type: string, default: '' }
       reason: { type: string, default: start }
 permissions: {}
-concurrency:
-  group: agent
+concurrency: # several agents at once, but the same work never twice
+  group: agent-${{ inputs.role }}-${{ inputs.issue || '-' }}-${{ inputs.pr || '-' }}
 jobs:
   run:
     runs-on: ubuntu-latest
