@@ -48,9 +48,17 @@ class DatasetStoreTest {
 
     DatasetInfo imported = service.importExport(export, "service round trip");
 
-    assertThat(store.find(imported.id())).contains(imported);
+    // Postgres keeps microseconds; the rest is read back as it was imported.
+    DatasetInfo expected =
+        new DatasetInfo(
+            imported.id(),
+            imported.name(),
+            imported.importedAt().truncatedTo(ChronoUnit.MICROS),
+            imported.counts(),
+            imported.warnings());
+    assertThat(store.find(imported.id())).contains(expected);
     String stored = store.source(imported.id()).orElseThrow();
-    assertThat(mapper.readTree(stored)).isEqualTo(mapper.valueToTree(export));
+    assertThat(mapper.readValue(stored, PerfokartaExport.class)).isEqualTo(export);
   }
 
   @Test
