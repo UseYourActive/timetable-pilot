@@ -237,7 +237,11 @@ function sectionBlocks(writer, section) {
         break;
       case "item":
         if (block.numbered) writer.paragraph("List Number", run(`${block.marker} `) + inline(writer, block.text));
-        else writer.paragraph("List Bullet", inline(writer, block.text));
+        else {
+          // The numbering of List Bullet in the template shows "Глава 1"; its own bullet list is used instead.
+          const pPr = `<w:pPr><w:pStyle w:val="${writer.style("List Bullet")}"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${BULLET_NUM}"/></w:numPr></w:pPr>`;
+          writer.parts.push(`<w:p>${pPr}${inline(writer, block.text)}</w:p>`);
+        }
         break;
       case "figure":
         writer.paragraph("Figure Image", drawing(writer, block));
@@ -266,6 +270,15 @@ function sectionBlocks(writer, section) {
         throw new Error(`unknown block ${block.type}`);
     }
   }
+}
+
+const BULLET_NUM = 901;
+
+function addBulletList(numbering) {
+  const bullets = [...numbering.matchAll(/<w:abstractNum [^>]*w:abstractNumId="(\d+)".*?<\/w:abstractNum>/gs)]
+    .filter(([xml]) => /<w:lvl w:ilvl="0".*?<w:lvlText w:val="\uf0b7"\/>/s.exec(xml) && !xml.includes("<w:pStyle"));
+  if (!bullets.length) throw new Error("template has no bullet list");
+  return numbering.replace("</w:numbering>", `<w:num w:numId="${BULLET_NUM}"><w:abstractNumId w:val="${bullets.at(-1)[1]}"/></w:num></w:numbering>`);
 }
 
 const UPDATE_HINT = run("Обновете полетата, за да се покаже списъкът (F9).");
@@ -337,7 +350,22 @@ export function buildDocx({ template, sections, sources, cover, readImage }) {
     settings = settings.replace(/(<w:(?:hdrShapeDefaults|footnotePr|endnotePr|compat)[ >\/])/, '<w:updateFields w:val="true"/>$1');
   }
   entries.set("word/settings.xml", settings);
+  entries.set("word/numbering.xml", addBulletList(entries.get("word/numbering.xml").toString("utf8")));
   return { buffer: writeZip(entries), objects, sourceNumbers };
+}
+
+/**
+ * A copy for LibreOffice: it cannot evaluate STYLEREF with an outline level, so the chapter numbers
+ * become plain text there. The .docx that is handed in keeps the fields.
+ */
+export function flattenChapterFields(buffer) {
+  const entries = readZip(buffer);
+  const document = entries.get("word/document.xml").toString("utf8");
+  const pattern = /<w:r><w:fldChar w:fldCharType="begin"\/><\/w:r><w:r><w:instrText xml:space="preserve"> STYLEREF 1 \\s <\/w:instrText><\/w:r><w:r><w:fldChar w:fldCharType="separate"\/><\/w:r>(.*?)<w:r><w:fldChar w:fldCharType="end"\/><\/w:r>/gs;
+  // LibreOffice also ignores the restart per chapter (\\s 1); an explicit value (\\r) keeps the number.
+  const sequence = /( SEQ \S+ \\\* ARABIC) \\s 1 (<\/w:instrText><\/w:r><w:r><w:fldChar w:fldCharType="separate"\/><\/w:r><w:r><w:rPr><w:noProof\/><\/w:rPr><w:t xml:space="preserve">)(\d+)/g;
+  entries.set("word/document.xml", document.replace(pattern, "$1").replace(sequence, "$1 \\r $3 $2$3"));
+  return writeZip(entries);
 }
 
 /** Lists the paragraphs of a document as style name, text and field instructions, for tests and checks. */

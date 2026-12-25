@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, format, gitLastChange } from "./check.mjs";
-import { buildDocx, loadTemplate } from "./docx.mjs";
+import { buildDocx, flattenChapterFields, loadTemplate } from "./docx.mjs";
 import { parseSources, readSections } from "./sections.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +22,9 @@ export function buildThesis(dir, outDir, { pdf = false } = {}) {
   const docx = join(outDir, "thesis.docx");
   writeFileSync(docx, result.buffer);
   if (pdf) {
-    const done = spawnSync("python3", [join(here, "pdf.py"), docx, join(outDir, "thesis.pdf")], { stdio: "inherit" });
+    const forPdf = join(outDir, "thesis-for-pdf.docx");
+    writeFileSync(forPdf, flattenChapterFields(result.buffer));
+    const done = spawnSync("python3", [join(here, "pdf.py"), forPdf, join(outDir, "thesis.pdf")], { stdio: "inherit" });
     if (done.status !== 0) throw new Error("PDF conversion failed");
   }
   return { ...result, sections, sources, docx };
@@ -42,6 +44,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     template: readFileSync(join(dir, "template.md"), "utf8"),
     exists: (path) => existsSync(path),
     lastChange: gitLastChange,
+    cover: JSON.parse(readFileSync(join(dir, "cover.json"), "utf8")),
+    coverFile: join(dir, "cover.json"),
     final: args.includes("--final"),
   });
   for (const finding of findings) console.log(format(finding));

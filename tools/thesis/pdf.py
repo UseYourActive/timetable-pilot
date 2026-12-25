@@ -43,9 +43,10 @@ def main(source, target):
         desktop = context.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", context)
         document = desktop.loadComponentFromURL(uno.systemPathToFileUrl(os.path.abspath(source)), "_blank", 0,
                                                 (prop("Hidden", True),))
+        # Only the indexes are updated. The fields keep the results the build wrote: LibreOffice cannot
+        # evaluate STYLEREF with an outline level, which is the form Word itself uses in the template.
         # Twice: the first pass numbers the pages of the new contents, the second fills them in.
         for _ in range(2):
-            document.getTextFields().refresh()
             indexes = document.getDocumentIndexes()
             for i in range(indexes.getCount()):
                 indexes.getByIndex(i).update()

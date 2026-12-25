@@ -42,7 +42,8 @@ export function templateSentences(template) {
   for (const raw of template.split("\n")) {
     const line = raw.replace(/^\[[^\]]+\]\s*/, "").replace(/<!--.*?-->/g, "");
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
-      if (sentence.split(/\s+/).length >= 6) sentences.add(normalize(sentence));
+      // Headings have no final stop; a heading of the template is also a heading of the thesis.
+      if (/[.!?]$/.test(sentence) && sentence.split(/\s+/).length >= 6) sentences.add(normalize(sentence));
     }
   }
   return [...sentences];
@@ -55,8 +56,8 @@ function lineOf(section, index) {
 /** Last change of a path in seconds: now when it has uncommitted changes, otherwise its last commit. */
 export function gitLastChange(path) {
   try {
-    if (execFileSync("git", ["status", "--porcelain", "--", path], { encoding: "utf8" }).trim()) return Date.now() / 1000;
-    const time = execFileSync("git", ["log", "-1", "--format=%ct", "--", path], { encoding: "utf8" }).trim();
+    if (execFileSync("git", ["status", "--porcelain", "--", path], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()) return Date.now() / 1000;
+    const time = execFileSync("git", ["log", "-1", "--format=%ct", "--", path], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     return time ? Number(time) : Date.now() / 1000;
   } catch {
     return Date.now() / 1000;
@@ -67,9 +68,12 @@ export function gitLastChange(path) {
  * Checks the sections. `exists(path)` and `lastChange(path)` are injected so that tests need no files.
  * Returns findings `{ file, line, level, message }`; `final` turns the marks of the author into errors.
  */
-export function check({ sections, sources, outline, template, exists, lastChange, final = false }) {
+export function check({ sections, sources, outline, template, exists, lastChange, cover = {}, coverFile = "cover.json", final = false }) {
   const findings = [];
   const add = (file, line, level, message) => findings.push({ file, line, level, message });
+  for (const [key, value] of Object.entries(cover)) {
+    if (/^\[.*\]$/.test(String(value))) add(coverFile, 1, final ? "error" : "warning", `${key} is still the placeholder of the template`);
+  }
   const targets = outlinePages(outline);
   const { objects } = number(sections);
   const mentioned = new Set(sections.flatMap((s) => references(s.text)));
