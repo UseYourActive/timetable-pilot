@@ -1,11 +1,11 @@
 name: Scheduled agents
-# Regular work that no ticket asks for. Changes arrive as maintenance/* PRs, ideas as tickets.
+run-name: Scheduled agent · ${{ inputs.role }}
+# Regular work that no ticket asks for, started by the pulse (tools/orchestrator/pulse.mjs says how often).
+# Changes arrive as maintenance/* PRs, ideas as tickets.
 on:
-  schedule:
-    - cron: '41 1 * * *' # every day: agents improve how they work
-    - cron: '41 7 * * *' # every day: new ideas for the application
-    - cron: '41 13 * * 1' # Monday: docs
-    - cron: '41 13 * * 3' # Wednesday: tests
+  workflow_dispatch:
+    inputs:
+      role: { type: choice, required: true, options: [improver, innovator, docs-keeper, test-writer] }
 permissions: {}
 jobs:
   start:
@@ -18,16 +18,10 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          CRON: ${{ github.event.schedule }}
+          ROLE: ${{ inputs.role }}
         run: |
-          case "$CRON" in
-            '41 1 '*) role=improver ;;
-            '41 7 '*) role=innovator ;;
-            *1) role=docs-keeper ;;
-            *3) role=test-writer ;;
-          esac
-          if [ "$role" = innovator ]; then
+          if [ "$ROLE" = innovator ]; then
             open=$(gh issue list -R "$GITHUB_REPOSITORY" --label improvement --limit 50 --json number --jq length)
             if [ "$open" -ge 10 ]; then echo "$open improvements are still open; no new ideas today"; exit 0; fi
           fi
-          gh workflow run agent.yml -R "$GITHUB_REPOSITORY" --ref main -f role="$role" -f reason=scheduled
+          gh workflow run agent.yml -R "$GITHUB_REPOSITORY" --ref main -f role="$ROLE" -f reason=scheduled
