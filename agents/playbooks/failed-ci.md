@@ -1,0 +1,68 @@
+# Playbook: a failed CI run
+
+Open this when the checks of your PR are red. CI is the gate (`.github/workflows/ci.yml`); the job
+`ci-ok` fails when any other job failed, so it is never the cause itself. Find the first failing job
+and step, read its error, reproduce it locally, fix the cause. Never weaken a check: the gate guard
+(`tools/guard/guard.mjs`) blocks it anyway.
+
+## Steps
+1. List the checks and pick the first red one that is not `ci-ok`.
+2. Read only the failed steps' log (`gh run view --log-failed`), from the first `[ERROR]`, `FAIL`
+   or `✖` downwards. The last lines are usually a summary of an earlier error.
+3. Find the job in the table below, reproduce the failure with its local command, and fix it.
+4. A test that fails in CI but passes locally: look for order or time dependence (shared database,
+   `Instant.now()`, a solver run with a time limit) before you touch the assertion.
+5. Commit the fix with `fix:` or `test:`; CI runs again on push. The same failure twice means the
+   approach is wrong: write down two possible causes in `.agent/progress.md` and test one first.
+
+| Job and step | Usual cause | Reproduce |
+| --- | --- | --- |
+| `backend`, Static checks | Format (`spotless`), Error Prone or NullAway, `ArchitectureTest` | `node tools/workspace/check.mjs` |
+| `backend`, unit and component tests | A failing test; `@QuarkusTest` tests run only here, not with `-Pfast` | `./mvnw -B -ntp -o -pl timetable-app test -Dtest=<Name>Test` |
+| `backend`, coverage gate | Line or branch coverage under 90 % (`jacoco.line.minimum` in `timetable-app/pom.xml`) | add tests for the new branches; report in the artifact `backend-reports` |
+| `backend`, SonarQube quality gate | New issues, duplication or coverage on new code | the `sonarqube` tools, below |
+| `container` | The image does not start, or a library with a known fix | `./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true` |
+| `frontend` | Contract changed but `frontend/src/api/schema.d.ts` not regenerated; type error; test | `cd frontend && npm run gen && npm run typecheck && npm test` |
+| `tools` | A `tools/*/*.test.mjs` test, or actionlint on a workflow | `node --test tools/*/*.test.mjs` |
+| `docs` | `docs/architecture/database.md` or an ADR index not regenerated; invalid `docs/architecture/model.c4` | `node tools/docs/generate.mjs && git diff --exit-code docs`; the model: `cd site && npm ci --ignore-scripts && npm run validate` |
+| `thesis` | A rule of `thesis/README.md` broken in the changed text | the command in the job's log |
+| `security` | A vulnerable npm package with a fix, or a secret in a file | update the package; never commit secrets |
+| `gate-guard` (status) | Fewer tests, a skipped test, a lower threshold, a removed job | restore what was removed |
+
+## Commands
+```bash
+gh pr checks                                   # which checks failed, with links
+gh run list --branch "$(git branch --show-current)" --limit 3
+gh run view <run id> --log-failed | head -200  # only the failed steps
+gh run download <run id> -n backend-reports    # surefire and coverage reports
+./mvnw -B -ntp -o -q spotless:apply -pl timetable-app   # fixes every format violation
+```
+SonarQube on the PR: `search_sonar_issues_in_projects` with `pullRequest` set to the PR number and
+the project key from `$SONAR_PROJECT_KEY` gives each finding with file and line.
+
+## Example
+A red `backend` job often is only the format check. Its log ends with
+`The following files had format violations` and the file names, and the cause is a line that
+google-java-format wraps differently. `./mvnw -B -ntp -o -q spotless:apply -pl timetable-app`
+fixes it; `node tools/workspace/check.mjs` runs `spotless:check` before compiling, so it shows the
+same error locally within seconds (see `plan` in `tools/workspace/check.mjs`).
+
+The gate guard is the other one that surprises: it runs the version on `main`
+(`.github/workflows/gate-guard.yml`), so changing `tools/guard/guard.mjs` in a PR does not change the
+verdict. Its rules are tested in `tools/guard/guard.test.mjs`.
+
+## Known mistakes
+- Fixing `ci-ok` or the last error line instead of the first failing step.
+- Reading the whole log: it is thousands of lines; `--log-failed` and the first error suffice.
+- Lowering `jacoco.line.minimum`, `pit.mutation.threshold`, adding `@Disabled` or `it.skip`, or
+  `continue-on-error`: the gate guard fails the PR and a reviewer rejects it.
+- Deleting a test that fails because behaviour changed on purpose: change its expectation and say
+  why in the commit; the test count must not drop.
+- Running the whole build locally to find one error: `-Dtest=` and `vitest related` are enough.
+- Treating a flaky solver test as fixed after one green run: run it three times.
+- `mutation` is nightly (`.github/workflows/nightly.yml`), not on the PR; a nightly failure becomes a
+  ticket, not part of your PR.
+
+## Check
+`gh pr checks` shows every check green, including `gate-guard`, after the push of your fix. Before
+pushing, `node tools/workspace/check.mjs` passes for the files you changed.
