@@ -90,6 +90,9 @@ test('risky and visual changes need extra reviews', () => {
   assert.deepEqual(requiredReviews(['.github/workflows/ci.yml']), ['code-reviewer', 'security-reviewer']);
   assert.deepEqual(requiredReviews(['frontend/src/App.tsx']), ['code-reviewer', 'ui-tester']);
   assert.deepEqual(requiredReviews(['frontend/src/App.test.tsx']), ['code-reviewer']);
+  assert.deepEqual(requiredReviews(['thesis/chapters/2-1-problem.md', 'thesis/diagrams/class.puml']), ['thesis-reviewer']);
+  assert.deepEqual(requiredReviews(['thesis/rules.md', 'tools/thesis/build.mjs']), ['code-reviewer', 'thesis-reviewer', 'security-reviewer']);
+  assert.deepEqual(requiredReviews([]), ['code-reviewer']);
 });
 
 test('parses branches and dependencies', () => {

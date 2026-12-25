@@ -46,6 +46,9 @@ A higher number finishes sooner and reaches the limit of the plan sooner.
 ## New ideas
 Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
 
+## The thesis text
+A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
+
 ## Nothing stays stuck
 `unstick.yml` looks every hour for work that nothing else would move:
 

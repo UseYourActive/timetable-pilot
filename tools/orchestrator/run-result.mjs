@@ -18,7 +18,7 @@ export function needsBackup({ outcome, executionLog }) {
   }
 }
 
-export const REVIEWERS = ['code-reviewer', 'security-reviewer', 'ui-tester'];
+export const REVIEWERS = ['code-reviewer', 'security-reviewer', 'ui-tester', 'thesis-reviewer'];
 const MODES = { 'ticket-writer': 'tickets', innovator: 'ideas', 'idea-judge': 'judge' };
 export const modeOf = (role) => (REVIEWERS.includes(role) ? 'review' : MODES[role] ?? 'build');
 
