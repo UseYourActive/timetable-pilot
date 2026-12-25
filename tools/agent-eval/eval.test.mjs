@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contextOf } from './eval.mjs';
+import { contextOf, prepare } from './eval.mjs';
 import { judgeTickets, readTickets } from './judge.mjs';
 import { loadTasks } from './tasks.mjs';
 
@@ -61,4 +62,66 @@ test('the stored results of the ticket writer are in the repository, not ignored
   const files = execFileSync('git', ['-C', root, 'ls-files', 'tools/agent-eval/fixtures'], { encoding: 'utf8' });
   assert.match(files, /fixtures\/tickets-good\/\.agent\/tickets\/1\.md/);
   assert.match(files, /fixtures\/tickets-bad\/\.agent\/tickets\/1\.md/);
+});
+
+// A small history: start -> solution (merged later) on main, plus a tag and a second branch. CI clones shallow, so the
+// real task commits are not there; this repository stands in for them.
+function history() {
+  const src = mkdtempSync(join(tmpdir(), 'eval-src-'));
+  const sh = (...a) => execFileSync('git', ['-C', src, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { encoding: 'utf8' }).trim();
+  sh('init', '-q', '-b', 'main');
+  writeFileSync(join(src, 'a.txt'), 'start\n');
+  sh('add', '.'); sh('commit', '-qm', 'start');
+  const start = sh('rev-parse', 'HEAD');
+  writeFileSync(join(src, 'solution.mjs'), 'export const answer = 42;\n');
+  sh('add', '.'); sh('commit', '-qm', 'feat: the solution (#77)');
+  const solution = sh('rev-parse', 'HEAD');
+  sh('tag', 'v1'); sh('branch', 'other');
+  const taskDir = mkdtempSync(join(tmpdir(), 'eval-task-'));
+  writeFileSync(join(taskDir, 'ticket.md'), '# Ticket #77: x\n');
+  const roles = mkdtempSync(join(tmpdir(), 'eval-roles-'));
+  writeFileSync(join(roles, 'backend-developer.md'), 'role\n');
+  return { src, start, solution, taskDir, roles, cleanup: () => [src, taskDir, roles].forEach((d) => rmSync(d, { recursive: true, force: true })) };
+}
+
+function refsOf(dir) {
+  return execFileSync('git', ['-C', dir, 'for-each-ref', '--format=%(refname) %(objectname)'], { encoding: 'utf8' }).trim().split('\n');
+}
+const hasObject = (dir, sha) => { try { execFileSync('git', ['-C', dir, 'cat-file', '-e', sha], { stdio: 'ignore' }); return true; } catch { return false; } };
+
+test('a prepared build task holds nothing newer than its start commit, and origin/main is that commit', () => {
+  const h = history();
+  const t = { id: 'b', kind: 'build', commit: h.start, dir: h.taskDir, ticket: 'ticket.md', scope: 's', interface: ['i'] };
+  const dir = prepare(t, h.roles, h.src);
+  try {
+    const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).trim();
+    assert.equal(git('rev-parse', 'origin/main'), h.start);
+    assert.equal(git('rev-parse', 'HEAD'), h.start);
+    assert.deepEqual(refsOf(dir).sort(), [`refs/heads/feature/eval-b ${h.start}`, `refs/remotes/origin/main ${h.start}`].sort());
+    assert.equal(git('remote'), '', 'no remote to fetch the solution from');
+    assert.ok(!hasObject(dir, h.solution), 'the merged solution is not in the object store');
+    assert.equal(git('log', '--all', '--grep', '#77', '--oneline'), '');
+    assert.ok(existsSync(join(dir, '.control', 'agents', 'roles', 'backend-developer.md')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    h.cleanup();
+  }
+});
+
+test('a prepared review task has the PR on top and origin/main at its base, nothing newer', () => {
+  const h = history();
+  const later = execFileSync('git', ['-C', h.src, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'later on main'], { encoding: 'utf8' })
+    && execFileSync('git', ['-C', h.src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const t = { id: 'r', kind: 'review', base: h.start, head: h.solution, pr: 121, source: 'Ticket #77', dir: h.taskDir, ticket: 'ticket.md' };
+  const dir = prepare(t, h.roles, h.src);
+  try {
+    const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).trim();
+    assert.equal(git('rev-parse', 'origin/main'), h.start);
+    assert.equal(git('rev-parse', 'HEAD'), h.solution);
+    assert.deepEqual(refsOf(dir).sort(), [`refs/heads/pr ${h.solution}`, `refs/remotes/origin/main ${h.start}`].sort());
+    assert.ok(!hasObject(dir, later), 'later commits of main are not in the object store');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    h.cleanup();
+  }
 });

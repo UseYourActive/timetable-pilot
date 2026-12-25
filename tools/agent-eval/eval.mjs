@@ -37,20 +37,27 @@ export function contextOf(task) {
   return parts.join('\n\n');
 }
 
-/** A shared clone at the task's commit, with the roles under test where the prompt expects them. */
-export function prepare(task, roles) {
+/**
+ * A fresh repository with only the history up to the task's commit, and the roles under test where the prompt expects
+ * them. Nothing newer than the task reaches the agent: no remote to fetch from, no other branch or tag, and `origin/main`
+ * is the start commit (the base for reviews), so the merged solution, its tests and these tasks cannot be looked up.
+ */
+export function prepare(task, roles, source = repo) {
   const dir = mkdtempSync(join(tmpdir(), `eval-${task.id}-`));
-  git(repo, 'clone', '-q', '--shared', '--no-checkout', repo, dir);
+  git(dir, 'init', '-q');
+  const start = task.kind === 'review' ? task.base : task.commit;
+  git(dir, 'fetch', '-q', '--no-tags', source, ...(task.kind === 'review' ? [task.base, task.head] : [task.commit]));
+  rmSync(join(dir, '.git', 'FETCH_HEAD'), { force: true });
   if (task.kind === 'review') {
     git(dir, 'checkout', '-q', '-B', 'pr', task.head);
     if (task.defect) {
       git(dir, 'apply', join(task.dir, task.defect));
       git(dir, '-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', 'commit', '-qam', 'fix: address review comments');
     }
-    git(dir, 'update-ref', 'refs/remotes/origin/main', task.base);
   } else {
     git(dir, 'checkout', '-q', '-B', `feature/eval-${task.id}`, task.commit);
   }
+  git(dir, 'update-ref', 'refs/remotes/origin/main', start);
   git(dir, 'config', 'user.name', 'eval');
   git(dir, 'config', 'user.email', 'eval@example.invalid');
   cpSync(roles, join(dir, '.control', 'agents', 'roles'), { recursive: true });

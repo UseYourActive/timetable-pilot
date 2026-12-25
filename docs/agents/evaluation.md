@@ -27,7 +27,9 @@ No model judges a result (`tools/agent-eval/judge.mjs`). `judge.test.mjs` checks
 ## A comparison
 `eval.mjs plan` picks the tasks of the roles that changed (any other file in `agents/` tests every role) and how often they run. Results vary, so each task runs `EVAL_REPEAT` times (2 by default) on each side, and the comment shows mean, lowest and highest score per task. A task more than 10 points worse is marked `⚠ worse`.
 
-Tasks, judges and runner always come from `main`, so a PR cannot change how it is judged.
+Tasks, judges and runner always come from `main`, so a PR cannot change how it is judged through them. The workflow file itself comes from the PR on `pull_request` events; only branches of this repository run it, and the evaluation is not a required gate.
+
+Each run works in a fresh repository that holds only the history up to the task's start commit (for reviews: the base and the PR). It has no remote, no other branch and no tag, and `origin/main` is the start commit (the base for reviews). So the merged solution, its tests and the tasks with their hidden tests and planted defects cannot be looked up with `git log`, `git show` or `git fetch`. `eval.test.mjs` checks this on a small repository.
 
 ## Cost
 | Variable | Default | Meaning |
