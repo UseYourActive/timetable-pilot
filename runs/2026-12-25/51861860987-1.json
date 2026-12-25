@@ -1,0 +1,19 @@
+{
+  "role": "docs-keeper",
+  "issue": null,
+  "pr": null,
+  "reason": "scheduled",
+  "mode": "build",
+  "runId": 51861860987,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-25T23:07:24.000Z",
+  "finishedAt": "2026-12-25T23:07:45.325Z",
+  "durationMs": 21325,
+  "turns": null,
+  "modelMs": null,
+  "tokens": null,
+  "costUsd": null,
+  "model": null,
+  "result": "crashed"
+}
