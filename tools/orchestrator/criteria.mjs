@@ -97,3 +97,31 @@ export function tickCriteria(body) {
   const newline = body.includes('\r\n') ? '\r\n' : '\n';
   return lines.map((line, i) => (i >= from && i < to ? line.replace(BOX, '$1x$3$4') : line)).join(newline);
 }
+
+/**
+ * Decides whether a build run that says `done: true` is finished: the criteria of the ticket must be those it
+ * had when the run began, and each must have a proof. `report` tells the builder what is missing.
+ */
+export function judgeBuild({ result, before, after }) {
+  if (!result?.done) return { finished: false, report: null };
+  if (before && criteriaChanged(before, after)) {
+    return {
+      finished: false,
+      report: '**Not finished: the acceptance criteria of the ticket changed during the run.** '
+        + 'Builders may not change them; the next run proves the criteria as they are now.',
+    };
+  }
+  const check = checkProofs(after, result.criteria);
+  return check.complete ? { finished: true, report: null } : { finished: false, report: proofReport(check) };
+}
+
+/** A review approves only when the reviewer approves and, if it has to, confirmed every criterion. */
+export function judgeReview({ result, criteria, required }) {
+  if (!result?.approve || !required) return { approve: Boolean(result?.approve), report: null };
+  const check = checkVerdicts(criteria, result.criteria);
+  if (check.confirmed) return { approve: true, report: null };
+  const lines = ['**The approval does not count: not every criterion was confirmed.**'];
+  if (check.missing.length) lines.push('Without a verdict:', ...check.missing.map((c) => `- ${c}`));
+  if (check.rejected.length) lines.push('Rejected:', ...check.rejected.map((c) => `- ${c}`));
+  return { approve: false, report: lines.join('\n') };
+}

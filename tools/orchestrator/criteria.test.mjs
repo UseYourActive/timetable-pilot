@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  checkProofs, checkVerdicts, criteriaChanged, criteriaOf, proofReport, proofTable, tickCriteria, verdictTable,
+  checkProofs, checkVerdicts, criteriaChanged, criteriaOf, judgeBuild, judgeReview, proofReport, proofTable, tickCriteria,
+  verdictTable,
 } from './criteria.mjs';
 
 const ticket = [
@@ -92,4 +93,29 @@ test('ticking changes only the boxes of the acceptance criteria', () => {
   const windows = '## Acceptance criteria\r\n- [ ] One\r\n\r\nEnd';
   assert.equal(tickCriteria(windows), '## Acceptance criteria\r\n- [x] One\r\n\r\nEnd');
   assert.equal(tickCriteria(null), null);
+});
+
+test('a build is finished only with the same criteria and a proof for each', () => {
+  const all = criteria.map((c) => proof(c));
+  assert.deepEqual(judgeBuild({ result: { done: false }, before: criteria, after: criteria }), { finished: false, report: null });
+  assert.deepEqual(judgeBuild({ result: { done: true, criteria: all }, before: criteria, after: criteria }), { finished: true, report: null });
+  assert.equal(judgeBuild({ result: { done: true, criteria: all }, before: null, after: criteria }).finished, true);
+  const missing = judgeBuild({ result: { done: true, criteria: all.slice(1) }, before: criteria, after: criteria });
+  assert.equal(missing.finished, false);
+  assert.match(missing.report, /The builder lists every criterion/);
+  const edited = criteriaOf(ticket.replace('counts as unfinished', 'is fine'));
+  const changed = judgeBuild({ result: { done: true, criteria: edited.map((c) => proof(c)) }, before: criteria, after: edited });
+  assert.equal(changed.finished, false);
+  assert.match(changed.report, /changed during the run/);
+  assert.equal(judgeBuild({ result: { done: true }, before: [], after: [] }).finished, true);
+});
+
+test('an approval counts only when the code reviewer confirmed every criterion', () => {
+  const confirmed = criteria.map((c) => ({ criterion: c, verdict: 'confirmed', how: 'read the test' }));
+  assert.equal(judgeReview({ result: { approve: true, criteria: confirmed }, criteria, required: true }).approve, true);
+  assert.equal(judgeReview({ result: { approve: true }, criteria, required: false }).approve, true);
+  assert.equal(judgeReview({ result: { approve: false, criteria: confirmed }, criteria, required: true }).approve, false);
+  const partial = judgeReview({ result: { approve: true, criteria: confirmed.slice(1) }, criteria, required: true });
+  assert.equal(partial.approve, false);
+  assert.match(partial.report, /Without a verdict:\n- The builder lists every criterion/);
 });

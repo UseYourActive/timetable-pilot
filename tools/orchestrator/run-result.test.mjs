@@ -106,3 +106,13 @@ test('a finished build opens its PR; unfinished or unchanged work rests', () => 
   assert.deepEqual(afterBuild({ result: { done: false }, changed: true, pr: '' }), { openPr: false, rest: false });
   assert.deepEqual(afterBuild({ result: { done: false }, changed: false, pr: '12' }), { openPr: false, rest: true });
 });
+
+test('builders and the code reviewer are asked for a proof or a verdict per criterion', async () => {
+  const { SCHEMAS } = await import('./run-result.mjs');
+  assert.deepEqual(SCHEMAS.build.properties.criteria.items.required, ['criterion', 'proof']);
+  assert.deepEqual(SCHEMAS.review.properties.criteria.items.properties.verdict.enum, ['confirmed', 'rejected']);
+  assert.match(buildPrompt({ role: 'backend-developer', reason: 'start' }), /word for word, with its proof/);
+  assert.match(buildPrompt({ role: 'backend-developer', reason: 'start' }), /Never change the criteria/);
+  assert.match(buildPrompt({ role: 'code-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject every acceptance criterion/);
+  assert.doesNotMatch(buildPrompt({ role: 'security-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject/);
+});
