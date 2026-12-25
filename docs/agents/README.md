@@ -153,6 +153,9 @@ Each has the sections Steps, Commands, Example (a real change in this repository
 
 A playbook holds only what is particular to this repository: where a thing is registered, which files belong together, which mistake was made here before. General advice about Java, React or testing stays out.
 
+## Tests for the agents
+A PR that changes `agents/` plays fixed example tasks from real tickets with the roles of `main` and of the PR, judged by tests and scripts, and comments both results with their spread and cost: [evaluation](evaluation.md).
+
 ## Switches
 
 | Repository variable | Effect |

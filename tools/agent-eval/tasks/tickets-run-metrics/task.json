@@ -1,0 +1,8 @@
+{
+  "role": "ticket-writer", "kind": "tickets",
+  "source": "Ticket #93, rewritten as the idea it came from",
+  "commit": "3de3265b20f6d9ad524c0f6797f3e008dc9fe72a",
+  "idea": "idea.md", "improvement": false,
+  "expect": { "tickets": [1, 3], "mentions": ["finish\\.mjs", "execution_file", "agent\\.yml", "data branch|branch"] },
+  "maxTurns": 40
+}
