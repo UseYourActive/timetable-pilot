@@ -34,7 +34,7 @@ const LABELS = {
   'type:feature': ['a2eeef', ''], 'type:bug': ['d73a4a', ''], 'type:decision': ['c2e0c6', ''], 'type:dependency': ['0366d6', ''],
   retrospective: ['cccccc', 'Work finished before tickets existed'],
   P0: ['b60205', 'Most urgent'], P1: ['d93f0b', ''], P2: ['fbca04', ''], P3: ['c5def5', 'Least urgent'],
-  ...Object.fromEntries(['backend-developer', 'frontend-developer', 'solver-engineer', 'architect', 'test-writer', 'docs-keeper', 'debugger']
+  ...Object.fromEntries(['backend-developer', 'frontend-developer', 'solver-engineer', 'architect', 'test-writer', 'docs-keeper', 'debugger', 'thesis-writer']
     .map((r) => [`role:${r}`, ['5319e7', '']])),
 };
 

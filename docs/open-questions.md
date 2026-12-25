@@ -17,6 +17,16 @@ What is already known comes from the official schedules: see the [exam findings]
 | E6 | Do teachers send wishes for exam days today, and how? The annotation asks for this feature | staff enter them in the system | teachers, УМО | |
 | E7 | Do the summer and yearly resit sessions follow the same rules? They are not published yet | yes, with their own dates | УМО | |
 
+## Thesis document
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| T1 | Must help from software tools with writing the text be declared, and how? | the way of working is described truthfully; the author decides on the declaration before handing in | supervisor | |
+| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | |
+| T3 | Are appendices Б (manual) and В (additional material) wanted? | both are prepared | supervisor | |
+| T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | |
+| T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | |
+
 ## Contact
 
 The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-varna.bg/) (sector „Планиране на учебната дейност“).
