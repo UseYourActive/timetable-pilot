@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import io.quarkus.panache.common.Parameters;
@@ -17,9 +18,11 @@ import org.jspecify.annotations.Nullable;
 public class TimetableStore {
 
   private final TimetableRepository timetables;
+  private final OutboxEventRepository events;
 
-  public TimetableStore(TimetableRepository timetables) {
+  public TimetableStore(TimetableRepository timetables, OutboxEventRepository events) {
     this.timetables = timetables;
+    this.events = events;
   }
 
   @Transactional
@@ -27,7 +30,10 @@ public class TimetableStore {
     timetables.persist(new TimetableRow(run));
   }
 
-  /** Records the end of a run. */
+  /**
+   * Records the end of a run. A solved run also writes one {@code planning-finished} event to the
+   * outbox in the same transaction (ADR 0009), so either both are stored or neither.
+   */
   @Transactional
   public void finish(
       UUID id,
@@ -44,7 +50,20 @@ public class TimetableStore {
           row.score = score;
           row.solution = solutionJson;
           row.error = error;
+          if (status == RunStatus.SOLVED) {
+            events.persist(
+                new OutboxEventRow(
+                    UUID.randomUUID(), OutboxEvent.PLANNING_FINISHED, id, finishedAt));
+          }
         });
+  }
+
+  /** The outbox events about one run, oldest first. */
+  @Transactional
+  public List<OutboxEvent> events(UUID timetableId) {
+    return events.find("timetableId", Sort.ascending("createdAt"), timetableId).stream()
+        .map(OutboxEventRow::toEvent)
+        .toList();
   }
 
   /** Runs still marked as solving (after a restart they can no longer finish). */
