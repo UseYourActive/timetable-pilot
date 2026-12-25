@@ -54,5 +54,6 @@ final class OfficialExamSessionRun {
     System.out.println("Group pairs by days apart (0..7+): " + java.util.Arrays.toString(gaps));
     LocalDate last = exams.stream().map(e -> e.assignedSlot().date()).max(LocalDate::compareTo).orElseThrow();
     System.out.println("Last exam day " + last);
+    System.exit(0); // the solver manager's threads would keep the JVM alive
   }
 }
