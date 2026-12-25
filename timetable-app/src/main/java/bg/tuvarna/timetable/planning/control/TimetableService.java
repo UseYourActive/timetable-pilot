@@ -18,6 +18,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 import jakarta.enterprise.event.Observes;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -54,8 +55,7 @@ public class TimetableService {
   private final Map<UUID, Timetable> live = new ConcurrentHashMap<>();
 
   public TimetableService(
-      SolverManager<Timetable, UUID> solverManager,
-      SolutionManager<Timetable, HardSoftScore> solutionManager,
+      @Named("timetable") SolverManager<Timetable, UUID> solverManager,
       DatasetService datasets,
       RoomCatalog rooms,
       ConstraintWeights weights,
@@ -66,7 +66,8 @@ public class TimetableService {
           int defaultTimeLimitSeconds) {
     this.settings = settings;
     this.solverManager = solverManager;
-    this.solutionManager = solutionManager;
+    // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
+    this.solutionManager = SolutionManager.create(solverManager);
     this.datasets = datasets;
     this.rooms = rooms;
     this.weights = weights;
