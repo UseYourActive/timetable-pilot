@@ -2,7 +2,7 @@
 // Quick check: runs only the checks that belong to the files changed against main (commits, staged,
 // unstaged and new files). Prints one line on success; on failure the problems with file and line.
 // The full output goes to .run/check.log. Usage: node tools/workspace/check.mjs [--base <ref>] [--list]
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -72,8 +72,8 @@ export function plan(files, exists = existsSync) {
     // Offline unless a pom changed: setup has fetched everything, and offline saves the update checks.
     const args = ['-B', '-ntp', '-q', ...(poms ? [] : ['-o']), '-Pfast', '-pl', modules];
     if (contract || poms) args.push('-am');
-    args.push(contract || poms ? 'install' : 'test');
-    args.push('spotless:check');
+    // Format first: it fails within seconds, before the compiler starts.
+    args.push('spotless:check', contract || poms ? 'install' : 'test');
     if (tests.length) args.push(`-Dtest=${[...new Set(tests)].join(',')}`, '-Dsurefire.failIfNoSpecifiedTests=false');
     else args.push('-DskipTests');
     const what = tests.length ? `format, compile, ${[...new Set(tests)].join(' ')}` : 'format, compile';
@@ -103,6 +103,7 @@ const PROBLEM = [
   /\.(java|tsx?|jsx?|mjs|js|ya?ml|sh|sql|xml)(:\[?\d+|\(\d+,\d+\)|:\d+)/, // file with line
   /^\[ERROR\]\s+(Tests run:|Failures:|\S+\.\S+:\d+)/, // surefire summary
   /format violations|spotless:apply/i,
+  /^\[ERROR\]\s+\S+\.java\s*$/, // a file spotless would reformat
   /^\s*(not ok|✗|×|FAIL)\b/,
   /AssertionError|expected .* (but|to)/i,
 ];
@@ -131,7 +132,7 @@ export function changedFiles(base) {
   return [...new Set(list.split('\n').filter(Boolean))].filter((f) => !f.startsWith('.agent/'));
 }
 
-function main(argv) {
+async function main(argv) {
   const root = git('rev-parse', '--show-toplevel');
   process.chdir(root);
   const baseAt = argv.indexOf('--base');
@@ -151,30 +152,48 @@ function main(argv) {
     return 0;
   }
   const failed = [];
-  for (const check of checks) {
-    const t = Date.now();
-    const r = spawnSync(check.cmd, check.args, { cwd: check.cwd ?? root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    const out = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? String(r.error) : ''}`;
-    log.push(`\n=== ${check.name} (${Math.round((Date.now() - t) / 1000)} s, exit ${r.status})`, `$ ${check.cmd} ${check.args.join(' ')}`, out);
-    if (r.status === 0) continue;
-    if (check.optional && r.error) {
-      log.push(`skipped: ${check.optional} is not available`);
-      continue;
-    }
-    failed.push({ check, lines: problems(out) });
-  }
+  const runOne = (check) =>
+    new Promise((resolve) => {
+      const t = Date.now();
+      let out = '';
+      const child = spawn(check.cmd, check.args, { cwd: check.cwd ?? root, stdio: ['ignore', 'pipe', 'pipe'] });
+      child.stdout.on('data', (d) => (out += d));
+      child.stderr.on('data', (d) => (out += d));
+      const done = (status, error) => {
+        log.push(`\n=== ${check.name} (${Math.round((Date.now() - t) / 1000)} s, exit ${status})`, `$ ${check.cmd} ${check.args.join(' ')}`, out);
+        if (status === 0) return resolve(true);
+        if (check.optional && error) {
+          log.push(`skipped: ${check.optional} is not available`);
+          return resolve(true);
+        }
+        failed.push({ check, lines: problems(`${out}${error ? String(error) : ''}`.replaceAll(`${root}/`, '')) });
+        return resolve(false);
+      };
+      child.on('error', (error) => done(null, error));
+      child.on('close', (status) => done(status));
+    });
+  // The client checks run in order (the type check needs the generated client); the rest in parallel.
+  const chain = async (list) => {
+    for (const check of list) if (!(await runOne(check))) return;
+  };
+  await Promise.all([
+    chain(checks.filter((c) => c.cwd === 'frontend')),
+    ...checks.filter((c) => c.cwd !== 'frontend').map(runOne),
+  ]);
   writeFileSync(logFile, log.join('\n'));
   const seconds = Math.round((Date.now() - started) / 1000);
   if (!failed.length) {
-    console.log(`check ok: ${checks.map((c) => c.name).join('; ')} (${seconds} s)`);
+    const summary = [...new Set(checks.map((c) => c.name.replace(/^syntax .*/, 'syntax')))];
+    console.log(`check ok: ${summary.join('; ')} (${seconds} s)`);
     return 0;
   }
   for (const f of failed) {
     console.log(`FAILED ${f.check.name}`);
+    if (f.lines.some((l) => /format violations/.test(l))) console.log('  fix the format: ./mvnw -q -o -pl timetable-app spotless:apply');
     for (const line of f.lines) console.log(`  ${line}`);
   }
   console.log(`check failed: ${failed.length} of ${checks.length} (${seconds} s), full output: ${logFile}`);
   return 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exitCode = main(process.argv.slice(2));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exitCode = await main(process.argv.slice(2));
