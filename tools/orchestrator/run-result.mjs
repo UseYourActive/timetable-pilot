@@ -18,7 +18,7 @@ export function needsBackup({ outcome, executionLog }) {
   }
 }
 
-export const REVIEWERS = ['code-reviewer', 'security-reviewer', 'ui-tester'];
+export const REVIEWERS = ['code-reviewer', 'security-reviewer', 'ui-tester', 'thesis-reviewer'];
 const MODES = { 'ticket-writer': 'tickets', innovator: 'ideas', 'idea-judge': 'judge' };
 export const modeOf = (role) => (REVIEWERS.includes(role) ? 'review' : MODES[role] ?? 'build');
 
@@ -118,4 +118,21 @@ export function withoutAttribution(text) {
 export function analysisOf(comments) {
   const own = comments.filter((c) => c.user.type === 'Bot').map((c) => c.body.match(/^Analysis: #(\d+) /)?.[1]);
   return Number(own.findLast(Boolean)) || null;
+}
+
+/** The inputs of an agent run started by the orchestrator. The rehearsal switch is never among them. */
+export const dispatchInputs = (action) => ({
+  role: action.role, issue: String(action.issue ?? ''), pr: String(action.pr ?? ''), reason: action.reason,
+});
+
+/** The model's answer, or null when no model step finished (out of tokens, crashed, or a rehearsal). */
+export function resultOf({ planOutcome, backupOutcome, raw }) {
+  const finished = planOutcome === 'success' || backupOutcome === 'success';
+  return finished && raw ? JSON.parse(withoutAttribution(raw)) : null;
+}
+
+/** What a build run leaves behind: open a PR, and/or rest with `agent:waiting` until the orchestrator resumes. */
+export function afterBuild({ result, changed, pr }) {
+  if (result?.done) return { openPr: true, rest: Boolean(pr) && !changed };
+  return { openPr: false, rest: !result || !changed };
 }
