@@ -1,10 +1,7 @@
 name: Orchestrator
-# Decides the next step (tools/orchestrator/decide.mjs). The regular run is only a safety net:
-# normally CI, an agent run or a label starts it.
+# Decides the next step (tools/orchestrator/decide.mjs). CI, an agent run, a label or the pulse starts it.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
   issues:
     types: [labeled, closed]
   workflow_run:
