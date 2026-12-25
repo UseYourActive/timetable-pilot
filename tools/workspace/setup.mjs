@@ -244,6 +244,7 @@ async function main(argv) {
     return 0;
   } catch (error) {
     const message = error instanceof SetupError ? error.message : String(error?.stack ?? error);
+    stop(); // nothing half started stays behind
     const line = `setup failed after ${Math.round((Date.now() - started) / 1000)} s: ${message} (full output: .run/setup.log)`;
     log(line);
     write('failed', line);
