@@ -19,6 +19,12 @@ What is already known comes from the official schedules: see the [exam findings]
 | E8 | On which weekdays may part-time exams be held? 95% of the published ones are on Fridays and Saturdays | Fridays and Saturdays for the part-time session | УМО | |
 | E9 | Part-time exams are published per specialty and course, without groups. Does the whole course sit together? | yes, one group per course | УМО | |
 
+## Students
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff; ФИ-20 in thesis section 3.1 | УМО, student office | |
+
 ## Thesis document
 
 | # | Question | Used until answered | Who may know | Answer |

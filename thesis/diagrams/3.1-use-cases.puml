@@ -1,0 +1,53 @@
+@startuml
+' Фиг. 3.1 Диаграма на случаите на употреба. Номерата СУ-xx са от thesis/requirements.json.
+' Render: docker run --rm --user $(id -u) -v "$PWD:/data" -w /data plantuml/plantuml:latest -tsvg -tpng 3.1-use-cases.puml
+left to right direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actor {
+  BackgroundColor white
+  BorderColor black
+}
+
+actor "Посетител" as Visitor
+actor "Служител" as Staff
+actor "Администратор" as Admin
+
+rectangle "Система за учебни разписи и изпитни графици" {
+  usecase "СУ-07 Преглед, търсене\nи филтриране" as UC07
+  usecase "СУ-08 Експортиране\nна разпис" as UC08
+  usecase "СУ-10 Вход в системата" as UC10
+  usecase "СУ-01 Импортиране\nна входни данни" as UC01
+  usecase "СУ-02 Генериране на\nучебен разпис" as UC02
+  usecase "СУ-05 Генериране на\nизпитен график" as UC05
+  usecase "СУ-09 Преглед на обяснението\nна резултата" as UC09
+  usecase "СУ-03 Редактиране и\nанулиране на разпис" as UC03
+  usecase "СУ-06 Публикуване на\nразпис или график" as UC06
+  usecase "СУ-04 Конфигуриране\nна правилата" as UC04
+}
+
+actor "Календарно\nприложение" as Calendar <<система>>
+
+Visitor -- UC07
+Visitor -- UC08
+Staff -- UC07
+Staff -- UC08
+Staff -- UC10
+Staff -- UC01
+Staff -- UC02
+Staff -- UC05
+Staff -- UC03
+Staff -- UC06
+Admin -- UC04
+Admin -up-|> Staff
+UC08 -- Calendar
+
+UC09 .up.> UC02 : <<extend>>
+UC09 .up.> UC05 : <<extend>>
+@enduml
