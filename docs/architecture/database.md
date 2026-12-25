@@ -30,6 +30,11 @@ erDiagram
     varchar score
     text error
     jsonb solution
+    varchar publication
+    timestamp published_at
+    varchar published_by
+    timestamp cancelled_at
+    varchar cancelled_by
   }
   app_setting {
     varchar setting_key PK

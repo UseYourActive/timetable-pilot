@@ -7,6 +7,7 @@ import bg.tuvarna.timetable.datasets.control.DatasetStore;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -154,6 +155,7 @@ class TimetableStoreTest {
           assertThat(found.finishedAt()).isEqualTo(finished);
           assertThat(found.score()).isEqualTo("0hard/-3soft");
           assertThat(found.error()).isNull();
+          assertThat(found.publication()).isEqualTo(PublicationState.draft());
         });
     assertThat(store.solutionJson(run.id())).isPresent();
     assertThat(mapper.readTree(store.solutionJson(run.id()).orElseThrow()))
@@ -171,6 +173,7 @@ class TimetableStoreTest {
     assertThat(store.solutionJson(run.id())).isEmpty();
     assertThat(store.solutionJson(UUID.randomUUID())).isEmpty();
     assertThat(store.find(run.id())).map(TimetableRun::error).contains("boom");
+    assertThat(store.find(run.id())).map(TimetableRun::publication).isEmpty();
   }
 
   private UUID dataset() {

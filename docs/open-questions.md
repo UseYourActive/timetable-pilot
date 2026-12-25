@@ -26,6 +26,13 @@ What is already known comes from the official schedules: see the [exam findings]
 | --- | --- | --- | --- | --- |
 | D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff; ФИ-20 in thesis section 3.1 | УМО, student office | |
 
+## Publication
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
+| P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
+
 ## Thesis document
 
 | # | Question | Used until answered | Who may know | Answer |

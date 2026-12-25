@@ -8,3 +8,8 @@ test('tables, keys and references become an ER diagram', () => {
   assert.match(out, /uuid a_id FK/);
   assert.match(out, /a \|\|--o\{ b : has/);
 });
+
+test('columns added by a later migration join their table', () => {
+  const out = erDiagram('CREATE TABLE a (\n  id UUID PRIMARY KEY\n);\nALTER TABLE a\n    ADD COLUMN state VARCHAR(20),\n    ADD COLUMN at TIMESTAMP WITH TIME ZONE;\nUPDATE a SET state = \'X\';');
+  assert.match(out, /a \{\n {4}uuid id PK\n {4}varchar state\n {4}timestamp at\n {2}\}/);
+});

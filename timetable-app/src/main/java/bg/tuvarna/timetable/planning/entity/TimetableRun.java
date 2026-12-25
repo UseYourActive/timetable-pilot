@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param unassigned classes without a timeslot or room
  * @param score the best score so far, such as "0hard/-12soft"
  * @param error why it failed
+ * @param publication draft, published or cancelled once solved; empty while solving or failed
  */
 public record TimetableRun(
     UUID id,
@@ -28,7 +29,61 @@ public record TimetableRun(
     int lessonCount,
     int unassigned,
     @Nullable String score,
-    @Nullable String error) {
+    @Nullable String error,
+    @Nullable PublicationState publication) {
+
+  /** A run without a publication state yet (solving, or not yet saved as solved). */
+  public TimetableRun(
+      UUID id,
+      UUID datasetId,
+      RunStatus status,
+      OffsetDateTime createdAt,
+      @Nullable OffsetDateTime finishedAt,
+      int timeLimitSeconds,
+      int lessonCount,
+      int unassigned,
+      @Nullable String score,
+      @Nullable String error) {
+    this(
+        id,
+        datasetId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        lessonCount,
+        unassigned,
+        score,
+        error,
+        null);
+  }
+
+  /**
+   * The same run after a publication step.
+   *
+   * @throws TransitionNotAllowedException when the step is not allowed, also for a run that is
+   *     solving or has failed
+   */
+  public TimetableRun with(Publication.Action action, String by, OffsetDateTime at) {
+    PublicationState current = publication;
+    if (status != RunStatus.SOLVED || current == null) {
+      throw new TransitionNotAllowedException(null, action);
+    }
+    PublicationState next =
+        action == Publication.Action.PUBLISH ? current.publish(by, at) : current.cancel(by, at);
+    return new TimetableRun(
+        id,
+        datasetId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        lessonCount,
+        unassigned,
+        score,
+        error,
+        next);
+  }
 
   /** The same run with a newer score while it is solving. */
   public TimetableRun withProgress(@Nullable String newScore, int newUnassigned) {
@@ -42,6 +97,7 @@ public record TimetableRun(
         lessonCount,
         newUnassigned,
         newScore,
-        error);
+        error,
+        publication);
   }
 }
