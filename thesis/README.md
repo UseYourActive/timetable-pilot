@@ -14,7 +14,7 @@ The text of the thesis, in Bulgarian, and everything needed to turn it into the 
 | `requirements.lock` | Every requirement number ever issued; append only |
 | `diagrams/` | Diagrams as code |
 
-`node tools/thesis/requirements.mjs` checks the requirements (every feature F1-F15 covered, every field filled, no number repeated or removed) and that section 3.1 matches them; `--write` regenerates its tables. CI runs it through `node --test tools/*/*.test.mjs`.
+`node tools/thesis/requirements.mjs` checks the requirements (every feature F1-F15 covered, every field filled, no number repeated or removed) and that section 3.1 matches them; `--write` regenerates its tables. CI runs it through `node --test tools/*/*.test.mjs`. A removed number is caught only against `requirements.lock`; deleting a requirement together with its lock line passes the check, so changes to the lock file are guarded by review.
 
 The Word file is built from these files and is never edited by hand, except for the last personal changes of the author.
 
