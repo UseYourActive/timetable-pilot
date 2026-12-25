@@ -17,4 +17,6 @@ characteristic: Maintainability
 
 ## Status
 
-Not met yet: depends on ADR 0008 and ADR 0009.
+Constraints: met (#17). Each rule is a `PlanningConstraint` class found through `ServiceLoader`. `TimetableConstraintProviderTest` adds a constraint that exists only in the tests (`FridayClassesExample`, registered in `src/test/resources/extension`) and shows it is picked up with no other class changed; it also fails when a `Rule` has no implementation or two.
+
+Exporters: not met yet, depends on ADR 0009.

@@ -1,0 +1,18 @@
+# One line per constraint class (ADR 0008). A new rule adds a class and a line here.
+bg.tuvarna.timetable.planning.control.constraints.TeachingWindow
+bg.tuvarna.timetable.planning.control.constraints.ClassStart
+bg.tuvarna.timetable.planning.control.constraints.TermWeeks
+bg.tuvarna.timetable.planning.control.constraints.LunchBreak
+bg.tuvarna.timetable.planning.control.constraints.MaxDailyHours
+bg.tuvarna.timetable.planning.control.constraints.LecturesOnlyDay
+bg.tuvarna.timetable.planning.control.constraints.SportLast
+bg.tuvarna.timetable.planning.control.constraints.RoomConflict
+bg.tuvarna.timetable.planning.control.constraints.TeacherConflict
+bg.tuvarna.timetable.planning.control.constraints.StudentGroupConflict
+bg.tuvarna.timetable.planning.control.constraints.TeacherUnavailable
+bg.tuvarna.timetable.planning.control.constraints.RoomCapacity
+bg.tuvarna.timetable.planning.control.constraints.RoomType
+bg.tuvarna.timetable.planning.control.constraints.RoomRequest
+bg.tuvarna.timetable.planning.control.constraints.RoomMultimedia
+bg.tuvarna.timetable.planning.control.constraints.TeacherGaps
+bg.tuvarna.timetable.planning.control.constraints.StudentGaps
