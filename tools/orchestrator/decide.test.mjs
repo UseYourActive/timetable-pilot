@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decide, dependencies, issueOfBranch, requiredReviews } from './decide.mjs';
+import { decide, decideAll, dependencies, issueOfBranch, parseRun, requiredReviews } from './decide.mjs';
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
@@ -11,13 +11,13 @@ const pr = (extra = {}) => ({
   sameFailureCount: 0, conflicting: false, behind: false, ...extra,
 });
 const state = (extra = {}) => ({
-  enabled: true, agentRunning: false, now: NOW, issues: [], prs: [], closedIssues: new Set(), ...extra,
+  enabled: true, running: [], now: NOW, issues: [], prs: [], closedIssues: new Set(), ...extra,
 });
 
 test('does nothing when switched off, busy or idle', () => {
   const issues = [issue(1)];
   assert.equal(decide(state({ issues, enabled: false })), null);
-  assert.equal(decide(state({ issues, agentRunning: true })), null);
+  assert.equal(decide(state({ issues, running: [{ role: 'architect', issue: 9, pr: null }] })), null);
   assert.equal(decide(state()), null);
 });
 
@@ -123,4 +123,65 @@ test('a PR that fails for more than a day pauses between attempts and lets other
   assert.equal(at(30, 1).issue, 8);
   assert.equal(at(30, 4).issue, 7);
   assert.equal(at(30, 1, { checks: 'success' }).role, 'code-reviewer');
+});
+
+const run = (role, issueNumber, prNumber = null) => ({ role, issue: issueNumber, pr: prNumber });
+const short = (extra) => decideAll(state({ slots: 3, ...extra })).map((a) => `${a.type === 'run' ? a.role : a.type} ${a.issue ?? a.pr}`);
+
+test('several tickets start at once, different kinds of work first, never more than the limit', () => {
+  const issues = [
+    issue(1), issue(2), issue(3, ['agent:ready', 'role:frontend-developer']), issue(4, ['agent:ready', 'role:solver-engineer']),
+  ];
+  assert.deepEqual(short({ issues }), ['backend-developer 1', 'frontend-developer 3', 'solver-engineer 4']);
+  assert.deepEqual(short({ issues, running: [run('architect', 9), run('architect', 8)] }), ['backend-developer 1']);
+  assert.deepEqual(short({ issues: [issue(1), issue(2, ['agent:ready', 'P1'])], slots: 1 }), ['backend-developer 2']);
+});
+
+test('the same work never starts twice', () => {
+  const issues = [issue(7, ['agent:working'])];
+  assert.deepEqual(short({ issues, running: [run('backend-developer', 7)] }), []);
+  assert.deepEqual(short({ issues, prs: [pr({ checks: 'failure' })], running: [run('backend-developer', 7, 50)] }), []);
+  assert.deepEqual(short({ issues, prs: [pr()], running: [run('code-reviewer', 7, 50)] }), []);
+});
+
+test('all reviews of a PR run together, and changes wait until they are finished', () => {
+  const issues = [issue(7, ['agent:working'])];
+  const files = ['tools/a.mjs'];
+  assert.deepEqual(short({ issues, prs: [pr({ files })] }), ['code-reviewer 7', 'security-reviewer 7']);
+  const reviews = { 'code-reviewer': 'failure' };
+  assert.deepEqual(short({ issues, prs: [pr({ files, reviews })], running: [run('security-reviewer', 7, 50)] }), []);
+  assert.deepEqual(short({ issues, prs: [pr({ files, reviews })] }), ['backend-developer 7']);
+});
+
+test('only one PR at a time is brought up to date and merged', () => {
+  const issues = [issue(7, ['agent:working']), issue(8, ['agent:working'])];
+  const reviews = { 'code-reviewer': 'success' };
+  const second = pr({ number: 51, branch: 'feature/8-x', reviews, behind: true });
+  assert.deepEqual(short({ issues, prs: [pr({ reviews }), second] }), ['merge 7']);
+  assert.deepEqual(short({ issues, prs: [pr({ reviews, behind: true }), second] }), ['update-branch 50']);
+  assert.deepEqual(short({ issues, prs: [pr({ reviews, checks: 'pending' }), second] }), []);
+  assert.deepEqual(short({ issues, prs: [pr({ checks: 'pending' }), second] }), ['update-branch 51']);
+});
+
+test('tickets out of tokens keep their place, so a limit does not start more and more tickets', () => {
+  const waiting = (n) => issue(n, ['agent:waiting'], { updatedAt: NOW - 60_000 });
+  assert.deepEqual(short({ issues: [waiting(1), waiting(2), waiting(3), issue(4)] }), []);
+  assert.deepEqual(short({ issues: [waiting(1), waiting(2), issue(4), issue(5)] }), ['backend-developer 4']);
+});
+
+test('ideas are handled one at a time, next to other work', () => {
+  const issues = [issue(1, ['idea:proposed']), issue(2, ['idea']), issue(3)];
+  assert.deepEqual(short({ issues }), ['idea-judge 1', 'backend-developer 3']);
+  assert.deepEqual(short({ issues, running: [run('idea-judge', 1)] }), ['backend-developer 3']);
+});
+
+test('fixes and security updates without a milestone go first within their priority', () => {
+  const issues = [issue(1, ['agent:ready', 'P0']), issue(2, ['agent:ready', 'P0'], { milestone: null })];
+  assert.equal(decide(state({ issues })).issue, 2);
+});
+
+test('the name of a run tells what it works on', () => {
+  assert.deepEqual(parseRun('code-reviewer · issue 7 · PR 50 · review-needed'), run('code-reviewer', 7, 50));
+  assert.deepEqual(parseRun('improver · issue - · PR - · scheduled'), run('improver', null, null));
+  assert.equal(parseRun('Agent').role, null);
 });

@@ -1,5 +1,5 @@
 name: Agent
-run-name: ${{ inputs.role }} · issue ${{ inputs.issue || '-' }} · PR ${{ inputs.pr || '-' }} · ${{ inputs.reason }}
+run-name: ${{ inputs.role }} · issue ${{ inputs.issue || '-' }} · PR ${{ inputs.pr || '-' }} · ${{ inputs.reason }}${{ inputs.rehearse-limit && ' · rehearsal' || '' }}
 # One agent, one job. The model gets read access to code (ticket-writer: also issues); pushing,
 # PRs, reviews and labels are done by the tested scripts in tools/orchestrator.
 on:
@@ -9,9 +9,12 @@ on:
       issue: { type: string, default: '' }
       pr: { type: string, default: '' }
       reason: { type: string, default: start }
+      # Manual runs only, never set by the orchestrator: stop the model after its first pushed commit,
+      # as if the plan had reached its limit (docs/agents/README.md, "Running out of tokens").
+      rehearse-limit: { type: boolean, default: false }
 permissions: {}
-concurrency:
-  group: agent
+concurrency: # several agents at once, but the same work never twice
+  group: agent-${{ inputs.role }}-${{ inputs.issue || '-' }}-${{ inputs.pr || '-' }}
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -88,11 +91,18 @@ jobs:
           BRANCH: ${{ steps.prepare.outputs.branch }}
           TOKEN: ${{ steps.app.outputs.token }}
         run: nohup bash .control/tools/orchestrator/checkpoint.sh > /dev/null 2>&1 &
+      - name: Rehearse the plan's limit
+        if: steps.prepare.outputs.mode == 'build' && inputs.rehearse-limit
+        env:
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+          TOKEN: ${{ steps.app.outputs.token }}
+          REHEARSAL_LOG: ${{ runner.temp }}/rehearsal.log
+        run: nohup bash .control/tools/orchestrator/rehearse-limit.sh > /dev/null 2>&1 &
       - name: Model (plan)
         id: plan
         if: always() && steps.branch.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 50
+        timeout-minutes: ${{ inputs.rehearse-limit && 15 || 50 }} # the rehearsal stops sooner, see above
         uses: ./.control/.github/actions/agent
         env:
           GH_TOKEN: ${{ steps.reader.outputs.token }}
@@ -112,7 +122,8 @@ jobs:
         env:
           OUTCOME: ${{ steps.plan.outcome }}
           LOG: ${{ steps.plan.outputs.execution_file }}
-          HAS_KEY: ${{ secrets.AGENT_API_KEY != '' }}
+          # A rehearsal never spends the backup key
+          HAS_KEY: ${{ secrets.AGENT_API_KEY != '' && !inputs.rehearse-limit }}
         run: |
           node --input-type=module -e '
             import { existsSync, readFileSync, appendFileSync } from "node:fs";

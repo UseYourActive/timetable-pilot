@@ -2,13 +2,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { LABEL } from './decide.mjs';
-import { proposals, withoutAttribution } from './run-result.mjs';
+import { afterBuild, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 
 const MARK = '<!-- agent-progress -->';
 const env = process.env;
 const { ROLE: role, MODE: mode, ISSUE: issue, PR: pr, BRANCH: branch, AGENT_BOT: bot } = env;
-const finished = env.PLAN_OUTCOME === 'success' || env.BACKUP_OUTCOME === 'success';
-const result = finished && env.RESULT ? JSON.parse(withoutAttribution(env.RESULT)) : null;
+const result = resultOf({ planOutcome: env.PLAN_OUTCOME, backupOutcome: env.BACKUP_OUTCOME, raw: env.RESULT });
 const runUrl = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
 
 async function saveProgress() {
@@ -69,10 +68,9 @@ if (mode === 'review') {
     await setLabels(issue, { remove: [LABEL.working, LABEL.waiting, LABEL.idea] });
     await api(`/{repo}/issues/${issue}`, { method: 'PATCH', body: { state: 'closed' } });
   } else await rest();
-} else if (result?.done) {
-  await openPr();
-  if (pr && env.CHANGED !== 'true') await rest();
-} else if (!result || env.CHANGED !== 'true') {
-  await rest();
+} else {
+  const next = afterBuild({ result, changed: env.CHANGED === 'true', pr });
+  if (next.openPr) await openPr();
+  if (next.rest) await rest();
 }
 await api('/{repo}/actions/workflows/orchestrator.yml/dispatches', { method: 'POST', body: { ref: 'main' } });

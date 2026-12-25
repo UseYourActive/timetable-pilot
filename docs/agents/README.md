@@ -36,6 +36,13 @@ flowchart TD
 | `role:*` | Which builder does it |
 | `P0`–`P3` | Priority; lower goes first |
 
+## Working in parallel
+Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
+
+Merging is one after the other: the next approved PR gets the newest `main`, is tested again, and is merged. Its reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
+
+A higher number finishes sooner and reaches the limit of the plan sooner.
+
 ## New ideas
 Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
 
@@ -45,8 +52,9 @@ Every day an idea agent looks at the application from a different side and propo
 | Found | What happens |
 | --- | --- |
 | Dependency analysis failed, or its merge was lost | Analysed again, up to three times a day; then a ticket for the debugger |
-| Safe update whose checks fail | Its ticket goes to a builder |
+| Safe update whose checks fail | Tested again once; then its ticket goes to a builder |
 | Update finished by a ticket | The old Dependabot PR is closed |
+| Branch of a closed PR | Deleted; the PR can restore it |
 | Failed workflow on `main` | Run again once; then an urgent ticket |
 | PR of a scheduled agent that fails for a day | Closed; the next run starts again |
 | Nothing merged for two days | A ticket for the owner with the likely causes |
@@ -62,11 +70,19 @@ A ticket PR that fails for more than a day is still not given up. It pauses for 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
 
+A run that stops halfway does not lose its work: the last step commits what is left (`wip: save unfinished work`) and pushes it, `finish.mjs` saves the progress notes on the ticket and sets `agent:waiting`, and after 30 minutes the orchestrator starts the same role again with the task `resume`, which continues from the notes and the commits.
+
+### Rehearsing it
+Start the **Agent** workflow by hand with `rehearse-limit` ticked (role, issue and reason `start` as usual). `rehearse-limit.sh` watches the branch; once the first commit of the run is on GitHub, it stops the model, so the run ends as if the plan had reached its limit. The rehearsal never uses the backup key, its run name ends in `· rehearsal`, and the model step times out after 15 minutes if nothing was pushed by then. The orchestrator never sets the switch (`dispatchInputs`, tested in `run-result.test.mjs`).
+
+Afterwards check: the branch holds the run's commits, the ticket has the progress comment and `agent:waiting`. About 30 minutes later the orchestrator starts a `resume` run; its first commit follows the rehearsal's commits instead of replacing them. Link both runs in the PR.
+
 ## Switches
 
 | Repository variable | Effect |
 | --- | --- |
 | `AGENTS_ENABLED` | `true` runs the agents; anything else stops them after the current run |
+| `AGENTS_PARALLEL` | How many agents work at the same time; 3 when not set |
 | `AGENT_MODEL` | Model of all agents |
 
 Setup steps: [setup](setup.md).
