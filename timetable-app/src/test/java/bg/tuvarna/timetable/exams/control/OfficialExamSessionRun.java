@@ -8,8 +8,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Manual benchmark (not a test): {@code java ... OfficialExamSessionRun [seconds] [synthetic|regular|resit]}.
- * Solves an exam session and prints score, time, broken rules and the shortest gaps.
+ * Manual benchmark (not a test): {@code java ... OfficialExamSessionRun [seconds]
+ * [synthetic|regular|resit]}. Solves an exam session and prints score, time, broken rules and the
+ * shortest gaps.
  */
 final class OfficialExamSessionRun {
   private OfficialExamSessionRun() {}
@@ -40,7 +41,9 @@ final class OfficialExamSessionRun {
             + exams.stream().filter(e -> e.getSlot() == null || e.getRoom() == null).count());
     service
         .explain(solved)
-        .forEach(v -> System.out.println(v.rule().id() + " " + v.score() + " x" + v.matches() + " " + v.examples()));
+        .forEach(v ->
+            System.out.println(
+                v.rule().id() + " " + v.score() + " x" + v.matches() + " " + v.examples()));
     int[] gaps = new int[8];
     for (int i = 0; i < exams.size(); i++) {
       for (int j = i + 1; j < exams.size(); j++) {
@@ -52,7 +55,8 @@ final class OfficialExamSessionRun {
       }
     }
     System.out.println("Group pairs by days apart (0..7+): " + java.util.Arrays.toString(gaps));
-    LocalDate last = exams.stream().map(e -> e.assignedSlot().date()).max(LocalDate::compareTo).orElseThrow();
+    LocalDate last =
+        exams.stream().map(e -> e.assignedSlot().date()).max(LocalDate::compareTo).orElseThrow();
     System.out.println("Last exam day " + last);
     System.exit(0); // the solver manager's threads would keep the JVM alive
   }

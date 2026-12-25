@@ -21,13 +21,13 @@ class ExamServiceTest {
 
     assertThat(solved.getScore()).isNotNull();
     assertThat(solved.getScore().hardScore()).isZero();
-    assertThat(solved.getExams()).allSatisfy(exam -> {
-      assertThat(exam.getSlot()).isNotNull();
-      assertThat(exam.getRoom()).isNotNull();
-    });
+    assertThat(solved.getExams())
+        .allSatisfy(exam -> {
+          assertThat(exam.getSlot()).isNotNull();
+          assertThat(exam.getRoom()).isNotNull();
+        });
     assertThat(service.explain(solved)).noneMatch(v -> v.hard());
-    Exam fixed =
-        solved.getExams().stream().filter(Exam::isPinned).findFirst().orElseThrow();
+    Exam fixed = solved.getExams().stream().filter(Exam::isPinned).findFirst().orElseThrow();
     assertThat(fixed.assignedSlot().date()).isEqualTo(LocalDate.of(2027, 1, 27));
     assertThat(fixed.assignedSlot().start()).isEqualTo(LocalTime.of(8, 0));
     assertThat(fixed.assignedRoom().id()).isEqualTo("517 Е");

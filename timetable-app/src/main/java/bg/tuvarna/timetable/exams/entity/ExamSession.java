@@ -23,7 +23,8 @@ public record ExamSession(
 
   public ExamSession {
     if (firstDay.isAfter(lastDay)) {
-      throw new IllegalArgumentException("Session ends before it starts: " + firstDay + " " + lastDay);
+      throw new IllegalArgumentException(
+          "Session ends before it starts: " + firstDay + " " + lastDay);
     }
     if (regularGap < 1 || resitGap < 1) {
       throw new IllegalArgumentException("Minimum days between exams must be at least 1");

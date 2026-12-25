@@ -22,10 +22,9 @@ public final class RoomConflict extends ExamConstraint {
             Exam.class,
             Joiners.equal(Exam::getRoom),
             Joiners.equal(exam -> exam.assignedSlot().date()),
-            Joiners.filtering(
-                (first, second) ->
-                    !first.getSitting().equals(second.getSitting())
-                        && first.overlapMinutes(second) > 0))
+            Joiners.filtering((first, second) ->
+                !first.getSitting().equals(second.getSitting())
+                    && first.overlapMinutes(second) > 0))
         .penalize(HardSoftScore.ONE_HARD, Overlaps::quarters)
         .asConstraint(id());
   }

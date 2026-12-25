@@ -1,8 +1,8 @@
 package bg.tuvarna.timetable.exams.control.constraints;
 
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
-import ai.timefold.solver.core.api.score.stream.ConstraintCollectors;
 import ai.timefold.solver.core.api.score.stream.Constraint;
+import ai.timefold.solver.core.api.score.stream.ConstraintCollectors;
 import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamRule;

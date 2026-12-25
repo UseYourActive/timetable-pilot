@@ -24,8 +24,11 @@ import org.jspecify.annotations.Nullable;
 /** Turns an exam session document into the exam solver's problem (ADR 0012). */
 public final class ExamProblemBuilder {
 
-  /** Exam weekdays when the session names none: Monday to Saturday, as in the official schedules. */
-  static final Set<DayOfWeek> DEFAULT_WEEKDAYS = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY);
+  /**
+   * Exam weekdays when the session names none: Monday to Saturday, as in the official schedules.
+   */
+  static final Set<DayOfWeek> DEFAULT_WEEKDAYS =
+      EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY);
 
   /** Start times when the session names none: those of the official schedules. */
   static final List<LocalTime> DEFAULT_STARTS =
@@ -66,7 +69,10 @@ public final class ExamProblemBuilder {
 
   static ExamSession session(ExamSessionInput.Session in, ExamGaps gaps) {
     Integer override = in.minDaysBetween();
-    int resit = override != null && in.kind() == ExamKind.RESIT ? override : gaps.of(in.studyForm(), ExamKind.RESIT);
+    int resit =
+        override != null && in.kind() == ExamKind.RESIT
+            ? override
+            : gaps.of(in.studyForm(), ExamKind.RESIT);
     int regular = override != null ? override : gaps.of(in.studyForm(), in.kind());
     return new ExamSession(in.kind(), in.studyForm(), in.firstDay(), in.lastDay(), regular, resit);
   }
@@ -103,15 +109,15 @@ public final class ExamProblemBuilder {
     int duration = in.durationHours() == null ? DEFAULT_DURATION : in.durationHours();
     int minutes = Exam.minutes(duration);
     List<ExamSlot> fitting =
-        slots.stream()
-            .filter(slot -> !slot.start().plusMinutes(minutes).isAfter(DAY_END))
-            .toList();
+        slots.stream().filter(slot -> !slot.start().plusMinutes(minutes).isAfter(DAY_END)).toList();
     if (fitting.isEmpty()) {
       throw new IllegalArgumentException("Exam " + in.id() + " does not fit before " + DAY_END);
     }
     Set<String> allowed = in.rooms() == null ? Set.of() : Set.copyOf(in.rooms());
     List<StudentGroup> groups =
-        in.groups() == null ? List.of() : in.groups().stream().map(ExamProblemBuilder::group).toList();
+        in.groups() == null
+            ? List.of()
+            : in.groups().stream().map(ExamProblemBuilder::group).toList();
     Exam exam =
         new Exam(
             in.id(),
@@ -133,7 +139,9 @@ public final class ExamProblemBuilder {
           fitting.stream()
               .filter(s -> s.date().equals(fixed.date()) && s.start().equals(fixed.start()))
               .findFirst()
-              .orElseThrow(() -> new IllegalArgumentException("Fixed slot of " + in.id() + " is outside the session"));
+              .orElseThrow(() ->
+                  new IllegalArgumentException(
+                      "Fixed slot of " + in.id() + " is outside the session"));
       Room room =
           fixed.room() == null
               ? null

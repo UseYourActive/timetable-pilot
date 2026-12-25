@@ -191,8 +191,7 @@ class ExamRulesTest {
       verifier
           .verifyThat(rule(ExamRule.ROOM_CONFLICT))
           .given(
-              exam("a").groups(G1).build(),
-              exam("b").groups(G2).examiners("T2").at(0, 11).build())
+              exam("a").groups(G1).build(), exam("b").groups(G2).examiners("T2").at(0, 11).build())
           .penalizesBy(0);
     }
   }
@@ -248,7 +247,8 @@ class ExamRulesTest {
     void parts_at_different_times_penalize() {
       verifier
           .verifyThat(rule(ExamRule.SITTINGS_TOGETHER))
-          .given(exam("a1").sitting("a").build(), exam("a2").sitting("a").at(0, 11).in(HALL_2).build())
+          .given(
+              exam("a1").sitting("a").build(), exam("a2").sitting("a").at(0, 11).in(HALL_2).build())
           .penalizesBy(1);
     }
 

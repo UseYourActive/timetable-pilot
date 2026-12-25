@@ -14,7 +14,8 @@ import java.util.UUID;
 final class ExamSolveFixtures {
   private ExamSolveFixtures() {}
 
-  static final Path SYNTHETIC = Fixtures.SAMPLE.resolveSibling("synthetic/exam-session-regular.json");
+  static final Path SYNTHETIC =
+      Fixtures.SAMPLE.resolveSibling("synthetic/exam-session-regular.json");
   static final Path OFFICIAL = Fixtures.SAMPLE.resolveSibling("umo/exams/exams.json");
 
   static ExamSessionInput synthetic() {

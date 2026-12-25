@@ -19,10 +19,11 @@ class OfficialExamsTest {
   void full_time_resits_are_one_entry_per_teacher_without_groups() {
     ExamSessionInput input = OfficialExams.fullTimeResit(ExamSolveFixtures.official());
     assertThat(input.exams()).hasSize(198);
-    assertThat(input.exams()).allSatisfy(exam -> {
-      assertThat(exam.groups()).isEmpty();
-      assertThat(exam.examiners()).hasSize(1);
-    });
+    assertThat(input.exams())
+        .allSatisfy(exam -> {
+          assertThat(exam.groups()).isEmpty();
+          assertThat(exam.examiners()).hasSize(1);
+        });
   }
 
   @Test

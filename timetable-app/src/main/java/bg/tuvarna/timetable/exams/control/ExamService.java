@@ -54,7 +54,8 @@ public class ExamService {
           .solveBuilder()
           .withProblemId(UUID.randomUUID())
           .withProblem(problem(input, rooms))
-          .withConfigOverride(new SolverConfigOverride<ExamSchedule>().withTerminationSpentLimit(limit))
+          .withConfigOverride(
+              new SolverConfigOverride<ExamSchedule>().withTerminationSpentLimit(limit))
           .run()
           .getFinalBestSolution();
     } catch (InterruptedException e) {

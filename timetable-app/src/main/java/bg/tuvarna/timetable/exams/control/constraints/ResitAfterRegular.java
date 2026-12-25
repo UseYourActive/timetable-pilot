@@ -32,8 +32,6 @@ public final class ResitAfterRegular extends ExamConstraint {
   /** 1 on the same day, 2 a day before, and so on; 0 or less when the resit comes later. */
   static int daysEarly(Exam resit, Exam regular) {
     return (int)
-        (regular.assignedSlot().date().toEpochDay()
-            - resit.assignedSlot().date().toEpochDay()
-            + 1);
+        (regular.assignedSlot().date().toEpochDay() - resit.assignedSlot().date().toEpochDay() + 1);
   }
 }

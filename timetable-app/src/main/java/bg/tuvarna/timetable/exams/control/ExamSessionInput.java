@@ -42,7 +42,11 @@ public record ExamSessionInput(
   /** A group: subgroup left out means the whole group. */
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record GroupInput(
-      String specialty, int course, @Nullable String language, String group, @Nullable String subgroup) {}
+      String specialty,
+      int course,
+      @Nullable String language,
+      String group,
+      @Nullable String subgroup) {}
 
   /** A slot agreed in advance (rule E10). */
   @JsonIgnoreProperties(ignoreUnknown = true)

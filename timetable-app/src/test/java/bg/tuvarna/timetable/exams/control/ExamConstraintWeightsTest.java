@@ -32,7 +32,8 @@ class ExamConstraintWeightsTest {
 
   @Test
   void unknown_exam_rule_is_rejected() {
-    assertThatThrownBy(() -> new ExamConstraintWeights(Map.of("exam-nothing", new Setting(Level.HARD, 1))))
+    assertThatThrownBy(
+            () -> new ExamConstraintWeights(Map.of("exam-nothing", new Setting(Level.HARD, 1))))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

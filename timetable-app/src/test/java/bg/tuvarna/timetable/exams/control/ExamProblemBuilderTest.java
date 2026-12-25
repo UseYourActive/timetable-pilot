@@ -29,8 +29,19 @@ class ExamProblemBuilderTest {
         closed,
         List.of(
             new ExamInput(
-                "a", "Математика", List.of(), List.of("T1"), 30, null, null, null, null, null,
-                null, null, null)));
+                "a",
+                "Математика",
+                List.of(),
+                List.of("T1"),
+                30,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null)));
   }
 
   private static ExamSchedule build(ExamSessionInput input) {
@@ -53,11 +64,20 @@ class ExamProblemBuilderTest {
 
   @Test
   void full_time_and_part_time_take_their_own_configured_gap() {
-    assertThat(build(input(ExamKind.REGULAR, StudyForm.FULL_TIME, null, List.of())).getSession().regularGap())
+    assertThat(
+            build(input(ExamKind.REGULAR, StudyForm.FULL_TIME, null, List.of()))
+                .getSession()
+                .regularGap())
         .isEqualTo(4);
-    assertThat(build(input(ExamKind.REGULAR, StudyForm.PART_TIME, null, List.of())).getSession().regularGap())
+    assertThat(
+            build(input(ExamKind.REGULAR, StudyForm.PART_TIME, null, List.of()))
+                .getSession()
+                .regularGap())
         .isEqualTo(6);
-    assertThat(build(input(ExamKind.RESIT, StudyForm.PART_TIME, null, List.of())).getSession().regularGap())
+    assertThat(
+            build(input(ExamKind.RESIT, StudyForm.PART_TIME, null, List.of()))
+                .getSession()
+                .regularGap())
         .isEqualTo(2);
   }
 
@@ -74,8 +94,15 @@ class ExamProblemBuilderTest {
         new ExamSessionInput(
             false,
             new Session(
-                ExamKind.REGULAR, StudyForm.FULL_TIME, 2026, "ZIMEN", MONDAY.minusDays(1),
-                MONDAY.minusDays(1), null, null, null),
+                ExamKind.REGULAR,
+                StudyForm.FULL_TIME,
+                2026,
+                "ZIMEN",
+                MONDAY.minusDays(1),
+                MONDAY.minusDays(1),
+                null,
+                null,
+                null),
             List.of(),
             List.of());
     assertThatThrownBy(() -> build(sunday)).isInstanceOf(IllegalArgumentException.class);
@@ -84,7 +111,9 @@ class ExamProblemBuilderTest {
   @Test
   void synthetic_fixed_exam_is_pinned_to_its_slot_and_room() {
     ExamSchedule schedule = build(ExamSolveFixtures.synthetic());
-    assertThat(schedule.getExams()).filteredOn(exam -> exam.isPinned()).singleElement()
+    assertThat(schedule.getExams())
+        .filteredOn(exam -> exam.isPinned())
+        .singleElement()
         .satisfies(exam -> assertThat(exam.assignedRoom().id()).isEqualTo("517 Е"));
   }
 }

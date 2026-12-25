@@ -26,10 +26,8 @@ final class ExamStreams {
   private static final Predicate<Exam> PLACED = exam -> exam.getSlot() != null;
 
   private static final BiJoiner<Exam, Exam> SHARE_STUDENTS =
-      Joiners.filtering(
-          (first, second) ->
-              !first.getSitting().equals(second.getSitting())
-                  && first.sharesStudentsWith(second));
+      Joiners.filtering((first, second) ->
+          !first.getSitting().equals(second.getSitting()) && first.sharesStudentsWith(second));
 
   /** Every exam that has a slot. */
   static UniConstraintStream<Exam> placed(ConstraintFactory factory) {
@@ -41,11 +39,7 @@ final class ExamStreams {
    * exams of a pair are placed.
    */
   static BiConstraintStream<Exam, Exam> groupPairs(ConstraintFactory factory) {
-    return placed(factory)
-        .join(
-            placed(factory),
-            Joiners.lessThan(Exam::getId),
-            SHARE_STUDENTS);
+    return placed(factory).join(placed(factory), Joiners.lessThan(Exam::getId), SHARE_STUDENTS);
   }
 
   /** {@link #groupPairs} with the session, for the minimum gap. */

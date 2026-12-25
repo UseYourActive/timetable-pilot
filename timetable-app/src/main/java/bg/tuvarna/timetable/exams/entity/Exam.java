@@ -16,8 +16,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * One exam sitting: the solver picks its slot and room (ADR 0012).
  *
- * <p>A group whose subgroup is empty stands for the whole group, so it shares students with each
- * of its subgroups.
+ * <p>A group whose subgroup is empty stands for the whole group, so it shares students with each of
+ * its subgroups.
  */
 @PlanningEntity
 public class Exam {
@@ -212,7 +212,8 @@ public class Exam {
     if (slot == null || other.slot == null || !slot.date().equals(other.slot.date())) {
       return 0;
     }
-    return Math.max(0, Math.min(endMinute(), other.endMinute()) - Math.max(startMinute(), other.startMinute()));
+    return Math.max(
+        0, Math.min(endMinute(), other.endMinute()) - Math.max(startMinute(), other.startMinute()));
   }
 
   /** True when the exams have a student in common: a common group, or a group and its subgroup. */

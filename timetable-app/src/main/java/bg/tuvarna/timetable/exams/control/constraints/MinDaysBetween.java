@@ -27,6 +27,7 @@ public final class MinDaysBetween extends ExamConstraint {
   }
 
   static int missingDays(Exam first, Exam second, ExamSession session) {
-    return session.minDaysBetween(first, second) - first.assignedSlot().daysTo(second.assignedSlot());
+    return session.minDaysBetween(first, second)
+        - first.assignedSlot().daysTo(second.assignedSlot());
   }
 }

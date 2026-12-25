@@ -20,11 +20,15 @@ public class ExamGaps {
 
   @Inject
   public ExamGaps(
-      @ConfigProperty(name = "timetable.exams.min-days-between.full-time.regular", defaultValue = "4")
+      @ConfigProperty(
+              name = "timetable.exams.min-days-between.full-time.regular",
+              defaultValue = "4")
           int fullTimeRegular,
       @ConfigProperty(name = "timetable.exams.min-days-between.full-time.resit", defaultValue = "1")
           int fullTimeResit,
-      @ConfigProperty(name = "timetable.exams.min-days-between.part-time.regular", defaultValue = "4")
+      @ConfigProperty(
+              name = "timetable.exams.min-days-between.part-time.regular",
+              defaultValue = "4")
           int partTimeRegular,
       @ConfigProperty(name = "timetable.exams.min-days-between.part-time.resit", defaultValue = "1")
           int partTimeResit) {

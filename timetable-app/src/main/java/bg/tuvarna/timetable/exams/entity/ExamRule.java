@@ -20,10 +20,7 @@ public enum ExamRule {
   SITTINGS_TOGETHER(
       "exam-sittings-together", "E9", "Части на един изпит не са по едно време", Level.HARD),
   RESIT_AFTER_REGULAR(
-      "exam-resit-after-regular",
-      "E16",
-      "Поправителният изпит не е след редовния",
-      Level.HARD),
+      "exam-resit-after-regular", "E16", "Поправителният изпит не е след редовния", Level.HARD),
   SPREAD("exam-spread", "E13", "Изпитите на група са твърде близо един до друг", Level.SOFT),
   TEACHER_DAILY_LOAD(
       "exam-teacher-daily-load", "E14", "Преподавател с повече от един изпит на ден", Level.SOFT);

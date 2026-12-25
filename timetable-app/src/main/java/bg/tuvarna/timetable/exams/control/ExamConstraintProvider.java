@@ -46,7 +46,9 @@ public class ExamConstraintProvider implements ConstraintProvider {
 
   @Override
   public Constraint[] defineConstraints(ConstraintFactory factory) {
-    return constraints.stream().map(constraint -> define(constraint, factory)).toArray(Constraint[]::new);
+    return constraints.stream()
+        .map(constraint -> define(constraint, factory))
+        .toArray(Constraint[]::new);
   }
 
   private static Constraint define(PlanningConstraint constraint, ConstraintFactory factory) {

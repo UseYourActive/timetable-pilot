@@ -25,11 +25,10 @@ public final class TeacherConflict extends ExamConstraint {
             ExamStreams.placed(factory),
             Joiners.lessThan(Exam::getId),
             Joiners.equal(exam -> exam.assignedSlot().date()),
-            Joiners.filtering(
-                (first, second) ->
-                    !first.getSitting().equals(second.getSitting())
-                        && first.sharesExaminerWith(second)
-                        && first.overlapMinutes(second) > 0))
+            Joiners.filtering((first, second) ->
+                !first.getSitting().equals(second.getSitting())
+                    && first.sharesExaminerWith(second)
+                    && first.overlapMinutes(second) > 0))
         .penalize(HardSoftScore.ONE_HARD, Overlaps::quarters)
         .asConstraint(id());
   }
