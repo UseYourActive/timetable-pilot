@@ -25,6 +25,7 @@ model {
       planning = component 'Planning' { description 'Timefold model and constraints' }
       settings = component 'Settings' { description 'Term dates' }
       sheets = component 'Sheets' { description 'Official timetable layout' }
+      exams = component 'Exams' { #planned description 'Exam sessions: own Timefold solution and named solver (ADR 0012)' }
     }
     export = container 'Export service' { #planned technology 'Quarkus' description 'HTML and iCalendar' }
     db = database 'Database' { technology 'PostgreSQL' }
@@ -42,6 +43,8 @@ model {
   timetable.server.planning -> timetable.server.datasets 'Loads classes'
   timetable.server.planning -> timetable.server.settings 'Reads term start'
   timetable.server.sheets -> timetable.server.planning 'Reads solution'
+  timetable.server.exams -> timetable.server.planning 'Reuses rooms, groups, rule config and explanation'
+  timetable.server.exams -> timetable.db 'Stores sessions and exam assignments'
   timetable.export -> timetable.db 'Reads finished events'
   timetable.export -> calendar 'Provides iCalendar'
 }
@@ -57,7 +60,8 @@ views {
     style element.tag = #planned { border dashed opacity 40% }
   }
   view server of timetable.server {
-    title 'Server components'
+    title 'Server components (planned ones are dashed)'
     include timetable.server.*, timetable.db
+    style element.tag = #planned { border dashed opacity 40% }
   }
 }

@@ -1,0 +1,184 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC DATA. Invented for docs/specs/exams/exam-planning.md because no real exam data exists yet. Teachers, student numbers and dates are made up; specialties and rooms follow the sample export and the room catalog.",
+  "session": {
+    "kind": "REGULAR",
+    "studyForm": "FULL_TIME",
+    "academicYear": 2026,
+    "semester": "ZIMEN",
+    "firstDay": "2027-01-25",
+    "lastDay": "2027-02-12",
+    "weekdays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+    "startTimes": ["08:00", "13:30"],
+    "minDaysBetween": 3
+  },
+  "nonExamDays": ["2027-02-01"],
+  "exams": [
+    {
+      "id": "sit2-math",
+      "discipline": "Математика 2",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "1" },
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "2" }
+      ],
+      "examiners": ["Синтетичен Преподавател А"],
+      "students": 60,
+      "form": "WRITTEN",
+      "durationHours": 3,
+      "roomType": "LECTURE_HALL"
+    },
+    {
+      "id": "sit2-oop-1",
+      "discipline": "Обектно-ориентирано програмиране",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "1" }
+      ],
+      "examiners": ["Синтетичен Преподавател Б"],
+      "students": 30,
+      "form": "PRACTICAL",
+      "durationHours": 4,
+      "roomType": "COMPUTER_LAB",
+      "sitting": "sit2-oop"
+    },
+    {
+      "id": "sit2-oop-2",
+      "discipline": "Обектно-ориентирано програмиране",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "2" }
+      ],
+      "examiners": ["Синтетичен Преподавател Е"],
+      "students": 30,
+      "form": "PRACTICAL",
+      "durationHours": 4,
+      "roomType": "COMPUTER_LAB",
+      "sitting": "sit2-oop"
+    },
+    {
+      "id": "sit2-db",
+      "discipline": "Бази от данни",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "1" },
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "2" }
+      ],
+      "examiners": ["Синтетичен Преподавател В"],
+      "students": 60,
+      "form": "WRITTEN",
+      "durationHours": 3,
+      "roomType": "LECTURE_HALL"
+    },
+    {
+      "id": "sit2-english-1",
+      "discipline": "Английски език",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "1" }
+      ],
+      "examiners": ["Синтетичен Преподавател Г"],
+      "students": 30,
+      "form": "ORAL",
+      "durationHours": 4,
+      "roomType": "SEMINAR_ROOM"
+    },
+    {
+      "id": "sit2-english-2",
+      "discipline": "Английски език",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "2" }
+      ],
+      "examiners": ["Синтетичен Преподавател Г"],
+      "students": 30,
+      "form": "ORAL",
+      "durationHours": 4,
+      "roomType": "SEMINAR_ROOM"
+    },
+    {
+      "id": "sit2-networks",
+      "discipline": "Компютърни мрежи",
+      "groups": [
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "1" },
+        { "specialty": "Софтуерни и интернет технологии", "course": 2, "language": "BULGARIAN", "group": "2" }
+      ],
+      "examiners": ["Синтетичен Преподавател А"],
+      "students": 60,
+      "form": "WRITTEN",
+      "durationHours": 3,
+      "roomType": "LECTURE_HALL",
+      "fixed": { "date": "2027-01-27", "start": "08:00", "room": "517 Е" }
+    },
+    {
+      "id": "kst3-os",
+      "discipline": "Операционни системи",
+      "groups": [
+        { "specialty": "Компютърни системи и технологии", "course": 3, "language": "BULGARIAN", "group": "1" }
+      ],
+      "examiners": ["Синтетичен Преподавател Б"],
+      "students": 30,
+      "form": "WRITTEN",
+      "durationHours": 3,
+      "roomType": "LECTURE_HALL"
+    },
+    {
+      "id": "kst3-algorithms",
+      "discipline": "Алгоритми и структури от данни",
+      "groups": [
+        { "specialty": "Компютърни системи и технологии", "course": 3, "language": "BULGARIAN", "group": "1" }
+      ],
+      "examiners": ["Синтетичен Преподавател В"],
+      "students": 30,
+      "form": "WRITTEN",
+      "durationHours": 3,
+      "roomType": "LECTURE_HALL"
+    },
+    {
+      "id": "kst3-microprocessors",
+      "discipline": "Микропроцесорна техника",
+      "groups": [
+        { "specialty": "Компютърни системи и технологии", "course": 3, "language": "BULGARIAN", "group": "1" }
+      ],
+      "examiners": ["Синтетичен Преподавател Д"],
+      "students": 30,
+      "form": "WRITTEN",
+      "durationHours": 3,
+      "roomType": "SEMINAR_ROOM"
+    },
+    {
+      "id": "kst3-graphics",
+      "discipline": "Компютърна графика",
+      "groups": [
+        { "specialty": "Компютърни системи и технологии", "course": 3, "language": "BULGARIAN", "group": "1", "subgroup": "а" },
+        { "specialty": "Компютърни системи и технологии", "course": 3, "language": "BULGARIAN", "group": "1", "subgroup": "б" }
+      ],
+      "examiners": ["Синтетичен Преподавател Д"],
+      "students": 30,
+      "form": "PRACTICAL",
+      "durationHours": 4,
+      "roomType": "COMPUTER_LAB",
+      "rooms": ["301 ТВ", "303 ТВ"]
+    }
+  ],
+  "teacherPreferences": [
+    {
+      "teacher": "Синтетичен Преподавател А",
+      "kind": "UNAVAILABLE",
+      "dates": ["2027-02-03", "2027-02-04"],
+      "note": "Synthetic: conference abroad"
+    },
+    {
+      "teacher": "Синтетичен Преподавател Б",
+      "kind": "PREFERRED",
+      "weekdays": ["MONDAY", "TUESDAY"],
+      "from": "08:00",
+      "to": "12:45"
+    },
+    {
+      "teacher": "Синтетичен Преподавател В",
+      "kind": "UNWANTED",
+      "weekdays": ["FRIDAY"]
+    },
+    {
+      "teacher": "Синтетичен Преподавател Д",
+      "kind": "UNWANTED",
+      "from": "13:30",
+      "to": "20:00"
+    }
+  ]
+}

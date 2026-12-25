@@ -15,3 +15,4 @@ One record per decision (MADR).
 | 0009 | [Export as its own container, driven by an event](0009-export-service-and-event.md) | accepted |
 | 0010 | [Separate authentication service in front of Keycloak](0010-auth-service.md) | accepted |
 | 0011 | [Autonomous agents on GitHub Actions](0011-autonomous-agents.md) | accepted |
+| 0012 | [Exam planning model: own solution, shared solver machinery](0012-exam-planning-model.md) | accepted |
