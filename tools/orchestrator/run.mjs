@@ -4,19 +4,21 @@ import { decide, LABEL } from './decide.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
-const GATES = ['ci-ok', 'gate-guard'];
 const dryRun = process.argv.includes('--dry-run');
 
-function gateState(runs) {
-  const latest = (name) => runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
-  const gates = GATES.map(latest);
-  if (gates.some((r) => r?.status === 'completed' && r.conclusion !== 'success')) return 'failure';
-  return gates.every((r) => r?.conclusion === 'success') ? 'success' : 'pending';
+/** CI reports a check run, the gate guard a commit status; both must be green. */
+function gateState(runs, statuses) {
+  const ci = runs.filter((r) => r.name === 'ci-ok').sort((a, b) => b.id - a.id)[0];
+  const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
+  if (guard === 'failure' || (ci?.status === 'completed' && ci.conclusion !== 'success')) return 'failure';
+  return guard === 'success' && ci?.conclusion === 'success' ? 'success' : 'pending';
 }
 
 async function failedNames(sha) {
   const runs = await all(`/{repo}/commits/${sha}/check-runs`, 'check_runs');
-  return runs.filter((r) => r.conclusion === 'failure').map((r) => r.name).sort().join();
+  const statuses = await all(`/{repo}/commits/${sha}/statuses`);
+  const guard = statuses.find((s) => s.context === 'gate-guard')?.state === 'failure' ? ['gate-guard'] : [];
+  return [...guard, ...runs.filter((r) => r.conclusion === 'failure').map((r) => r.name)].sort().join();
 }
 
 /** How many commits in a row, before the newest, failed the same checks. */
@@ -45,7 +47,7 @@ async function readPr(number) {
   for (const s of statuses.toReversed()) {
     if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
   }
-  const checks = gateState(runs);
+  const checks = gateState(runs, statuses);
   return {
     number, checks, reviews,
     branch: pr.head.ref,

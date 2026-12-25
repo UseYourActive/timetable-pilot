@@ -27,7 +27,7 @@ test('prompts name the role, the reason and the PR', () => {
 
 test('attribution lines never reach GitHub', () => {
   const text = 'Adds login\n\nCo-Authored-By: Someone <a@b.c>\n🤖 Generated with X\nLast line';
-  assert.equal(withoutAttribution(text), 'Adds login\n\nLast line'.replace('\n\n', '\n\n'));
+  assert.equal(withoutAttribution(text), 'Adds login\n\nLast line');
   const result = JSON.parse(withoutAttribution(JSON.stringify({ done: true, title: 'feat: x', summary: text })));
   assert.equal(result.summary, 'Adds login\n\nLast line');
   assert.equal(result.title, 'feat: x');
