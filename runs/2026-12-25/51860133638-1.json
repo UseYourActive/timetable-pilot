@@ -1,0 +1,19 @@
+{
+  "role": "innovator",
+  "issue": null,
+  "pr": null,
+  "reason": "scheduled",
+  "mode": "ideas",
+  "runId": 51860133638,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-25T22:51:55.000Z",
+  "finishedAt": "2026-12-25T22:52:05.773Z",
+  "durationMs": 10773,
+  "turns": null,
+  "modelMs": null,
+  "tokens": null,
+  "costUsd": null,
+  "model": null,
+  "result": "crashed"
+}
