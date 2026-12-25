@@ -72,6 +72,7 @@ jobs:
           url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
           if git fetch -q "$url" "$BRANCH" 2>/dev/null; then git checkout -q -B "$BRANCH" FETCH_HEAD; else git checkout -q -B "$BRANCH"; fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: mcp
         run: |
           case "$ROLE" in
@@ -205,3 +206,8 @@ jobs:
           PLAN_OUTCOME: ${{ steps.plan.outcome }}
           BACKUP_OUTCOME: ${{ steps.backup.outcome }}
           RESULT: ${{ steps.backup.outputs.structured_output || steps.plan.outputs.structured_output }}
+          # For the run record on the data branch agent-runs (run-record.mjs)
+          STARTED: ${{ steps.branch.outputs.started }}
+          PLAN_LOG: ${{ steps.plan.outputs.execution_file }}
+          BACKUP_LOG: ${{ steps.backup.outputs.execution_file }}
+          REHEARSAL: ${{ inputs.rehearse-limit }}

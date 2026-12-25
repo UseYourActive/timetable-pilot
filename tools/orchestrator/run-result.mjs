@@ -1,6 +1,6 @@
 // Pure helpers around one agent run: is the backup key justified, and what does the prompt say.
 
-const NO_CAPACITY = /usage limit|session limit|weekly limit|limit reached|rate.?limit|credit balance|authentication_error|invalid (?:api|x-api)[- ]key|oauth token|\b(?:401|429|529)\b|overloaded/i;
+export const NO_CAPACITY = /usage limit|session limit|weekly limit|limit reached|rate.?limit|credit balance|authentication_error|invalid (?:api|x-api)[- ]key|oauth token|\b(?:401|429|529)\b|overloaded/i;
 
 /**
  * The backup key costs money, so it is used only when the plan itself could not serve the run:

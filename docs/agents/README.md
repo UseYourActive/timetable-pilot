@@ -100,6 +100,23 @@ Start the **Agent** workflow by hand with `rehearse-limit` ticked (role, issue a
 
 Afterwards check: the branch holds the run's commits, the ticket has the progress comment and `agent:waiting`. About 30 minutes later the orchestrator starts a `resume` run; its first commit follows the rehearsal's commits instead of replacing them. Link both runs in the PR.
 
+## Measuring the runs
+At the end of every run `finish.mjs` writes one record to the data branch `agent-runs` (`runs/<date>/<run id>-<attempt>.json`, never merged into `main`). It holds role, ticket, PR, reason, which key served the run, start and end, duration, turns, tokens, cost, model and the result:
+
+| Result | Meaning |
+| --- | --- |
+| `done` | The model answered and, for a build, said `done: true` |
+| `approved`, `changes-requested` | A reviewer's verdict |
+| `unfinished` | `done: false` with pushed commits |
+| `no-change` | `done: false` and nothing pushed |
+| `out-of-tokens` | No answer, and the log ends in a limit or login problem |
+| `crashed` | No answer for another reason (error, timeout) |
+| `rehearsal` | A rehearsal of the limit; left out of the summary |
+
+Turns, tokens and model time come from the last `result` message of each model step's `execution_file`; plan and backup key are added up. A missing or broken log leaves them `null`. The duration is the time from checking out the branch to the end of the run.
+
+`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
+
 ## Switches
 
 | Repository variable | Effect |
