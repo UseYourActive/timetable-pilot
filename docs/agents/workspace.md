@@ -20,7 +20,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | Changed | Checks |
 | --- | --- |
 | `timetable-app/**/*.java` | Spotless, compile with Error Prone and NullAway, the class's own `<Name>Test` (or the changed test), and `ArchitectureTest` for production code; offline |
-| Other files under `timetable-app/` (migrations, resources) | Spotless and compile (jOOQ is generated from the migrations) |
+| Other files under `timetable-app/` (migrations, resources) | Spotless and compile |
 | `timetable-api/` or a `pom.xml` | Both server modules, then the client from the contract, the type check and all client tests; online when a pom changed |
 | `frontend/` code | Type check and `vitest related` for the changed files |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
