@@ -1,10 +1,12 @@
 name: Scheduled agents
-# Regular work that no ticket asks for. Results arrive as maintenance/* PRs.
+# Regular work that no ticket asks for. Changes arrive as maintenance/* PRs, ideas as tickets.
+# The hours are far apart, because only one agent run can wait behind the running one.
 on:
   schedule:
-    - cron: '41 3 * * 1' # Monday: docs
-    - cron: '41 3 * * 3' # Wednesday: tests
-    - cron: '41 3 * * 5' # Friday: agents improve themselves
+    - cron: '41 1 * * *' # every day: agents improve how they work
+    - cron: '41 7 * * *' # every day: new ideas for the application
+    - cron: '41 13 * * 1' # Monday: docs
+    - cron: '41 13 * * 3' # Wednesday: tests
 permissions: {}
 jobs:
   start:
@@ -13,14 +15,20 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      issues: read
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           CRON: ${{ github.event.schedule }}
         run: |
           case "$CRON" in
+            '41 1 '*) role=improver ;;
+            '41 7 '*) role=innovator ;;
             *1) role=docs-keeper ;;
             *3) role=test-writer ;;
-            *5) role=improver ;;
           esac
+          if [ "$role" = innovator ]; then
+            open=$(gh issue list -R "$GITHUB_REPOSITORY" --label improvement --limit 50 --json number --jq length)
+            if [ "$open" -ge 10 ]; then echo "$open improvements are still open; no new ideas today"; exit 0; fi
+          fi
           gh workflow run agent.yml -R "$GITHUB_REPOSITORY" --ref main -f role="$role" -f reason=scheduled

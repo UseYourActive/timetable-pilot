@@ -24,14 +24,17 @@ export function refPath(ref) {
   return `${folder}/${readdirSync(folder).find((f) => f.startsWith(ref))}`;
 }
 const LABELS = {
-  idea: ['fbca04', 'Raw idea for the ticket writer'],
+  idea: ['fbca04', 'Raw or accepted idea for the ticket writer'],
+  'idea:proposed': ['fef2c0', 'Proposed by an agent; waits for the judge'],
+  improvement: ['84b6eb', 'Comes from the idea loop'],
+  'needs-owner': ['e11d21', 'Only the owner can do this'],
   'agent:ready': ['0e8a16', 'Complete; an agent may start'],
   'agent:working': ['1d76db', 'An agent has started it'],
   'agent:waiting': ['d4c5f9', 'Out of tokens or stuck; retried automatically'],
   'type:feature': ['a2eeef', ''], 'type:bug': ['d73a4a', ''], 'type:decision': ['c2e0c6', ''], 'type:dependency': ['0366d6', ''],
   retrospective: ['cccccc', 'Work finished before tickets existed'],
   P0: ['b60205', 'Most urgent'], P1: ['d93f0b', ''], P2: ['fbca04', ''], P3: ['c5def5', 'Least urgent'],
-  ...Object.fromEntries(['backend-developer', 'frontend-developer', 'solver-engineer', 'architect', 'test-writer', 'docs-keeper']
+  ...Object.fromEntries(['backend-developer', 'frontend-developer', 'solver-engineer', 'architect', 'test-writer', 'docs-keeper', 'debugger']
     .map((r) => [`role:${r}`, ['5319e7', '']])),
 };
 
@@ -144,10 +147,12 @@ async function main() {
   for (const x of ordered(TICKETS)) {
     numbers.set(x.key, await create({
       title: x.title, body: ticketBody(x, numbers), milestone: milestone(x.milestone),
-      labels: ['type:feature', `role:${x.role}`, `P${x.priority}`, 'agent:ready'],
+      labels: x.role ? ['type:feature', `role:${x.role}`, `P${x.priority}`, 'agent:ready'] : ['needs-owner', `P${x.priority}`],
+      assignees: x.role ? [] : [process.env.GITHUB_REPOSITORY.split('/')[0]],
     }));
   }
   await api('/{repo}', { method: 'PATCH', body: { allow_auto_merge: true, delete_branch_on_merge: true, allow_merge_commit: false, allow_rebase_merge: false } });
+  await api('/{repo}/automated-security-fixes', { method: 'PUT' }); // Dependabot PRs for known vulnerabilities at once
   const rulesets = await api('/{repo}/rulesets', { allow: [403] });
   if (rulesets === null) {
     console.log('Protection of main: not available on this GitHub plan (needs Pro or a public repository). Run this again later.');

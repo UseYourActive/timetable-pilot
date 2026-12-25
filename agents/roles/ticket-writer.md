@@ -21,5 +21,5 @@ You turn one idea into tickets another agent can finish without asking questions
    - **References:** annotation, ADRs, QDRs, spec.
    - **Dependencies:** a line `Depends on: #n`, only when needed.
    `tools/github/details.mjs` has examples at the expected level of detail. Bugs, constraints and decisions follow the fields of their form in `.github/ISSUE_TEMPLATE`.
-4. Labels: one `type:*`, one `role:*`, one priority (`P0`-`P3`), and `agent:ready`. Set the milestone.
+4. Labels: one `type:*`, one `role:*`, one priority (`P0`-`P3`), and `agent:ready`. Set the milestone. When the idea is labelled `improvement`, read the judge's comment, add `improvement` to every ticket, and use `P3` (`P2` if it is small and helps many), so tickets for the annotation come first.
 5. Link the tickets on the idea and close it.

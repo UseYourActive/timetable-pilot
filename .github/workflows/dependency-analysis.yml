@@ -1,4 +1,5 @@
 name: Dependency analysis
+run-name: Dependency analysis · PR ${{ inputs.pr || github.event.pull_request.number }}
 # For each Dependabot PR: the model reads the release notes and our code (read-only); a script then
 # writes the ticket. Safe updates merge once CI is green, the others become work for a builder.
 # Uses Dependabot secrets (Settings > Secrets > Dependabot): same names as the Actions secrets.

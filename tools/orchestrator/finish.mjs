@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { LABEL } from './decide.mjs';
-import { withoutAttribution } from './run-result.mjs';
+import { proposals, withoutAttribution } from './run-result.mjs';
 
 const MARK = '<!-- agent-progress -->';
 const env = process.env;
@@ -54,6 +54,15 @@ if (mode === 'review') {
       method: 'POST',
       body: { event: 'COMMENT', commit_id: env.HEAD_SHA, body: `**${role}: ${result.approve ? 'approved' : 'changes requested'}**\n\n${result.summary}` },
     });
+  } else await rest();
+} else if (mode === 'ideas') {
+  const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
+  for (const body of proposals(result?.ideas ?? [], titles)) await api('/{repo}/issues', { method: 'POST', body });
+} else if (mode === 'judge') {
+  if (result) {
+    await api(`/{repo}/issues/${issue}/comments`, { method: 'POST', body: { body: `**${result.accept ? 'Accepted' : 'Rejected'}**\n\n${result.reason}` } });
+    await setLabels(issue, { add: result.accept ? [LABEL.idea] : [], remove: [LABEL.proposed, LABEL.working, LABEL.waiting] });
+    if (!result.accept) await api(`/{repo}/issues/${issue}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'not_planned' } });
   } else await rest();
 } else if (mode === 'tickets') {
   if (result && issue) {

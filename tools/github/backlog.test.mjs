@@ -12,7 +12,7 @@ test('every ticket is complete and its role exists', () => {
   for (const x of TICKETS) {
     assert.ok(x.criteria.length >= 2, x.key);
     assert.ok(MILESTONES[x.milestone], x.key);
-    assert.ok(existsSync(`agents/roles/${x.role}.md`), x.role);
+    assert.ok(x.role === null || existsSync(`agents/roles/${x.role}.md`), x.role);
   }
 });
 

@@ -16,8 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with: { ref: main, persist-credentials: false }
+      # Plain git instead of an action, so that no dependency update ever has to change this file.
+      - run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" main
+          git checkout -q FETCH_HEAD
       - run: node tools/guard/run.mjs
         env:
           GH_TOKEN: ${{ github.token }}

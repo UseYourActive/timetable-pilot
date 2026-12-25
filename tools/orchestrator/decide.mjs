@@ -3,6 +3,7 @@
 
 export const LABEL = {
   idea: 'idea',
+  proposed: 'idea:proposed',
   ready: 'agent:ready',
   working: 'agent:working',
   waiting: 'agent:waiting',
@@ -10,6 +11,9 @@ export const LABEL = {
 
 const RETRY_WAITING_MINUTES = 30;
 const SAME_FAILURE_BEFORE_DEBUGGER = 2;
+const HARD_PR_AFTER_HOURS = 24;
+const HARD_PR_PAUSE_HOURS = 3;
+const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The reviews a PR needs, from the files it changes. */
 export function requiredReviews(files) {
@@ -22,8 +26,10 @@ export function requiredReviews(files) {
   return reviews;
 }
 
-/** The builder role of a ticket: its `role:*` label, or the backend developer. */
+/** Who works on a ticket: ideas have their own roles, others a `role:*` label (default: backend developer). */
 export function roleOf(issue) {
+  if (issue.labels.includes(LABEL.proposed)) return 'idea-judge';
+  if (issue.labels.includes(LABEL.idea)) return 'ticket-writer';
   const label = issue.labels.find((l) => l.startsWith('role:'));
   return label ? label.slice('role:'.length) : 'backend-developer';
 }
@@ -83,14 +89,21 @@ export function decide(state) {
   const issues = new Map(state.issues.map((i) => [i.number, i]));
 
   // 1. Finish what is started: PRs first, oldest first.
+  // A PR that is still not done after a day is a hard one. It is never given up, but between two attempts
+  // it pauses, and it no longer keeps other tickets from starting.
   const withPr = new Set();
+  let blocking = 0;
   for (const pr of [...state.prs].sort((a, b) => a.number - b.number)) {
     const number = issueOfBranch(pr.branch);
     if (number === null && !pr.branch.startsWith('maintenance/')) continue;
     withPr.add(number ?? pr.branch);
     const issue = issues.get(number);
+    const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
+    if (!hard) blocking++;
     if (issue && resting(issue)) continue;
     const action = decidePr(pr, issue);
+    const lastTouched = Math.max(pr.updatedAt, issue?.updatedAt ?? 0);
+    if (hard && REWORK.has(action?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) continue;
     if (action) return action;
   }
 
@@ -101,17 +114,21 @@ export function decide(state) {
       (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
   );
   if (interrupted) {
-    return { type: 'run', role: roleOf(interrupted), issue: interrupted.number, pr: null, reason: 'resume' };
+    const role = roleOf(interrupted);
+    const reason = { 'idea-judge': 'judge', 'ticket-writer': 'idea' }[role] ?? 'resume';
+    return { type: 'run', role, issue: interrupted.number, pr: null, reason };
   }
 
-  // 3. Turn trusted ideas into tickets.
+  // 3. Judge proposed ideas, and turn accepted or human ones into tickets.
+  const proposed = open.find((i) => i.labels.includes(LABEL.proposed) && i.trusted);
+  if (proposed) return { type: 'run', role: 'idea-judge', issue: proposed.number, pr: null, reason: 'judge' };
   const idea = open.find((i) => i.labels.includes(LABEL.idea) && i.trusted);
   if (idea) return { type: 'run', role: 'ticket-writer', issue: idea.number, pr: null, reason: 'idea' };
 
   // 4. Start the next ticket, one at a time, so branches do not collide.
-  if (withPr.size > 0) return null;
+  if (blocking > 0) return null;
   const next = open.find(
-    (i) => i.labels.includes(LABEL.ready) && dependencies(i.body).every((d) => state.closedIssues.has(d)),
+    (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && dependencies(i.body).every((d) => state.closedIssues.has(d)),
   );
   return next ? { type: 'run', role: roleOf(next), issue: next.number, pr: null, reason: 'start' } : null;
 }
