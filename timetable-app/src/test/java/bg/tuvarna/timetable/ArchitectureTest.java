@@ -79,7 +79,7 @@ class ArchitectureTest {
         .resideInAPackage("..entity..")
         .should()
         .dependOnClassesThat()
-        .resideInAnyPackage("jakarta.ws.rs..", "org.jooq..", ROOT + ".db..", ROOT + ".api..")
+        .resideInAnyPackage("jakarta.ws.rs..", "org.hibernate..", ROOT + ".api..")
         .check(classes);
   }
 
