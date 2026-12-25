@@ -180,12 +180,21 @@ async function setup({ frontend }) {
   return `server http://localhost:${PORT} with dataset ${dataset.id} (${dataset.lessons} weekly classes)${client}`;
 }
 
+function alive(pid) {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+}
+
 async function waitForResult() {
   const deadline = Date.now() + 15 * 60_000;
   while (Date.now() < deadline) {
     if (existsSync('.run/setup.json')) {
       const result = JSON.parse(readFileSync('.run/setup.json', 'utf8'));
       if (result.state !== 'running') return result;
+      if (!alive(result.pid)) return { state: 'failed', line: 'setup failed: it stopped without a result, see .run/setup.log' };
     } else if (!existsSync('.run/setup.log')) {
       return { state: 'failed', line: 'setup failed: it was never started (run node tools/workspace/setup.mjs)' };
     }
@@ -200,6 +209,7 @@ async function main(argv) {
   mkdirSync('.run', { recursive: true });
   if (argv.includes('--stop')) {
     stop();
+    rmSync('.run/setup.json', { force: true });
     console.log('setup stopped: server, client and database');
     return 0;
   }
@@ -210,7 +220,7 @@ async function main(argv) {
   }
   logFile = join('.run', 'setup.log');
   writeFileSync(logFile, '');
-  const write = (state, line) => writeFileSync('.run/setup.json', JSON.stringify({ state, line }));
+  const write = (state, line) => writeFileSync('.run/setup.json', JSON.stringify({ state, line, pid: process.pid }));
   write('running', 'setup running');
   const started = Date.now();
   try {

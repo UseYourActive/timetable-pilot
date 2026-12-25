@@ -3,7 +3,7 @@
 // unstaged and new files). Prints one line on success; on failure the problems with file and line.
 // The full output goes to .run/check.log. Usage: node tools/workspace/check.mjs [--base <ref>] [--list]
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -132,6 +132,15 @@ export function changedFiles(base) {
   return [...new Set(list.split('\n').filter(Boolean))].filter((f) => !f.startsWith('.agent/'));
 }
 
+function setupRunning() {
+  try {
+    const { state, pid } = JSON.parse(readFileSync('.run/setup.json', 'utf8'));
+    return state === 'running' && process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+}
+
 async function main(argv) {
   const root = git('rev-parse', '--show-toplevel');
   process.chdir(root);
@@ -143,6 +152,8 @@ async function main(argv) {
     return 0;
   }
   mkdirSync('.run', { recursive: true });
+  // A setup still building in the background would share target/ with this check: wait for it.
+  for (let i = 0; i < 450 && setupRunning(); i++) await new Promise((r) => setTimeout(r, 2000));
   const logFile = join('.run', 'check.log');
   const log = [`changed: ${files.join(' ') || '(none)'}`];
   const started = Date.now();
