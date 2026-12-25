@@ -19,6 +19,14 @@ The annotation says each constraint is a separate Strategy component, so a new o
 
 **One implementation per rule** behind a `PlanningConstraint` interface. The Timefold provider only collects them. Levels and weights still come from configuration.
 
+### How it works
+
+* `PlanningConstraint` (`planning/control`) has `id()` (the constraint name and configuration key) and `define(ConstraintFactory)`; `rule()` maps the id to its `Rule`.
+* The implementations live in `planning/control/constraints`, one class per `Rule`, and are listed in `META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint`. `TimetableConstraintProvider` loads them with `ServiceLoader`, rejects two with the same id and checks that each constraint is named by its id.
+* Streams used by several rules (`placed`, `groupDays`) are built in `SharedStreams` from constant functions, so Timefold still shares their nodes.
+* Adding a rule: a new class, a line in the services file and, for a configurable built-in rule, an entry in the `Rule` enum (id, description, default level). No existing constraint class changes.
+* ServiceLoader instead of CDI: Timefold creates the provider itself and `ConstraintVerifier` tests run without a container.
+
 ### Consequences
 
 * Good: a rule can be added, tested and explained on its own.
