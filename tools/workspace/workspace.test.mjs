@@ -67,6 +67,16 @@ test('tools run their own node tests; shell and workflows get a syntax check', (
   assert.deepEqual(toolTestsFor('tools/x/y.mjs', only()), []);
 });
 
+test('a changed playbook or AGENTS.md runs the playbook test', () => {
+  const exists = only('tools/docs/playbooks.test.mjs');
+  for (const file of ['agents/playbooks/planning-rule.md', 'AGENTS.md']) {
+    const checks = plan([file], exists);
+    assert.deepEqual(names(checks), ['tool tests']);
+    assert.deepEqual(checks[0].args, ['--test', 'tools/docs/playbooks.test.mjs']);
+  }
+  assert.deepEqual(plan(['agents/roles/architect.md'], exists), []);
+});
+
 test('docs alone need no check', () => {
   assert.deepEqual(plan(['docs/agents/README.md', 'AGENTS.md', 'thesis/text/01.md'], only()), []);
 });

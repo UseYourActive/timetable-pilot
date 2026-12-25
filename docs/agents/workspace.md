@@ -24,6 +24,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | `timetable-api/` or a `pom.xml` | Both server modules, then the client from the contract, the type check and all client tests; online when a pom changed |
 | `frontend/` code | Type check and `vitest related` for the changed files |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
+| `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `*.sh` | `bash -n` |
 | `.github/workflows/*.yml` | actionlint (skipped when Docker is missing) |
 | Docs, thesis text | Nothing; CI checks them |
