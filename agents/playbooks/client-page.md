@@ -29,7 +29,7 @@ Stack decision: [ADR 0004](../../docs/decisions/0004-frontend-stack.md); speed t
 cd frontend
 npm run -s gen                          # client types from the contract
 npx tsc --noEmit -p tsconfig.json       # type check
-npx vitest related --run src/components/ViolationsList.tsx   # tests of the changed files
+npx vitest related --run <changed files, from frontend>   # their tests
 npx vitest run                          # all client tests
 ```
 To see the page in a browser, the setup can also start the client dev server on port 5173:
