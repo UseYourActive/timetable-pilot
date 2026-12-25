@@ -1,0 +1,148 @@
+// Reads the Markdown section files of the thesis into blocks with their line numbers.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const APPENDIX = /^[А-Я]$/u;
+
+/** Parses the small YAML subset used in front matter: scalars, quoted strings and flow lists. */
+export function parseFrontMatter(text) {
+  const data = {};
+  for (const raw of text.split("\n")) {
+    const match = /^(\w+):\s*(.*)$/.exec(raw.trim());
+    if (!match) continue;
+    const value = match[2].trim();
+    if (value.startsWith("[")) {
+      data[match[1]] = value.replace(/^\[|\]$/g, "").split(",").map(unquote).filter(Boolean);
+    } else {
+      data[match[1]] = unquote(value);
+    }
+  }
+  if (data.pages !== undefined) data.pages = Number(data.pages);
+  return data;
+}
+
+function unquote(value) {
+  return value.trim().replace(/^(['"])(.*)\1$/, "$2");
+}
+
+const ID = String.raw`\{#((?:fig|tbl|lst|eq):[\w-]+)\}`;
+const FIGURE = new RegExp(String.raw`^!\[(.*)\]\(([^)]+)\)\s*(?:${ID})?\s*$`);
+const CAPTION = new RegExp(String.raw`^(Table|Listing):\s*(.*?)\s*(?:${ID})?\s*$`);
+const EQUATION = new RegExp(String.raw`^\$\$(.+)\$\$\s*(?:${ID})?\s*$`);
+
+/** Splits the body of a section into blocks. Each block keeps the line where it starts. */
+export function parseBody(text, firstLine = 1) {
+  const lines = text.split("\n");
+  const blocks = [];
+  let pendingCaption = null;
+  let i = 0;
+  const lineOf = (index) => firstLine + index;
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (trimmed === "") { i++; continue; }
+    let match;
+    if ((match = /^(#{1,4})\s+(.*)$/.exec(trimmed))) {
+      blocks.push({ type: "heading", level: match[1].length, text: match[2], line: lineOf(i) });
+      i++;
+    } else if ((match = CAPTION.exec(trimmed))) {
+      pendingCaption = { kind: match[1] === "Table" ? "tbl" : "lst", caption: match[2], id: match[3], line: lineOf(i) };
+      i++;
+    } else if (trimmed.startsWith("```")) {
+      const start = i;
+      const code = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) code.push(lines[i++]);
+      i++;
+      const caption = pendingCaption?.kind === "lst" ? pendingCaption : null;
+      if (caption) pendingCaption = null;
+      blocks.push({ type: "listing", code, caption: caption?.caption, id: caption?.id, line: caption?.line ?? lineOf(start) });
+    } else if (trimmed.startsWith("|")) {
+      const start = i;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const cells = lines[i].trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+        if (!cells.every((cell) => /^:?-{3,}:?$/.test(cell))) rows.push(cells);
+        i++;
+      }
+      const caption = pendingCaption?.kind === "tbl" ? pendingCaption : null;
+      if (caption) pendingCaption = null;
+      blocks.push({ type: "table", rows, caption: caption?.caption, id: caption?.id, line: caption?.line ?? lineOf(start) });
+    } else if ((match = FIGURE.exec(trimmed))) {
+      blocks.push({ type: "figure", caption: match[1], path: match[2], id: match[3], line: lineOf(i) });
+      i++;
+    } else if ((match = EQUATION.exec(trimmed))) {
+      blocks.push({ type: "equation", text: match[1].trim(), id: match[2], line: lineOf(i) });
+      i++;
+    } else if ((match = /^(-|\d+\.)\s+(.*)$/.exec(trimmed))) {
+      blocks.push({ type: "item", numbered: match[1] !== "-", marker: match[1], text: match[2], line: lineOf(i) });
+      i++;
+      while (i < lines.length && /^\s{2,}\S/.test(lines[i])) blocks.at(-1).text += " " + lines[i++].trim();
+    } else {
+      const start = i;
+      const parts = [];
+      while (i < lines.length && lines[i].trim() !== "" && !/^(#{1,4}\s|```|\||!\[|\$\$|-\s|\d+\.\s|(Table|Listing):)/.test(lines[i].trim())) {
+        parts.push(lines[i++].trim());
+      }
+      if (parts.length === 0) parts.push(lines[i++].trim());
+      blocks.push({ type: "paragraph", text: parts.join(" "), line: lineOf(start) });
+    }
+  }
+  return blocks;
+}
+
+/** Parses one section file. */
+export function parseSection(text, file) {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const match = /^---\n([\s\S]*?)\n---\n?/.exec(normalized);
+  const meta = match ? parseFrontMatter(match[1]) : {};
+  const offset = match ? match[0].split("\n").length - (match[0].endsWith("\n") ? 1 : 0) : 0;
+  const body = match ? normalized.slice(match[0].length) : normalized;
+  const section = String(meta.section ?? "");
+  return { file, meta, section, appendix: APPENDIX.test(section), blocks: parseBody(body, offset + 1), text: normalized };
+}
+
+/** Orders sections: chapters by number, then appendices by letter. */
+export function compareSections(a, b) {
+  if (a.appendix !== b.appendix) return a.appendix ? 1 : -1;
+  if (a.appendix) return a.section.localeCompare(b.section, "bg");
+  const left = a.section.split(".").map(Number);
+  const right = b.section.split(".").map(Number);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const diff = (left[i] ?? -1) - (right[i] ?? -1);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/** Reads all section files of a directory. */
+export function readSections(dir, base = dir) {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => parseSection(readFileSync(join(dir, name), "utf8"), join(base, name)))
+    .sort(compareSections);
+}
+
+/** Reads the list of sources: lines `- [key] entry`. */
+export function parseSources(text, file = "sources.md") {
+  const sources = new Map();
+  text.replace(/\r\n/g, "\n").split("\n").forEach((line, index) => {
+    const match = /^-\s+\[([\w-]+)\]\s+(.+)$/.exec(line.trim());
+    if (match) sources.set(match[1], { key: match[1], text: match[2], file, line: index + 1 });
+  });
+  return sources;
+}
+
+/** All citation keys of a text, as in `[@uml]` or `[@uml; @sparx]`. */
+export function citations(text) {
+  const keys = [];
+  for (const group of text.matchAll(/\[(@[\w-]+(?:\s*;\s*@[\w-]+)*)\]/g)) {
+    for (const key of group[1].split(";")) keys.push(key.trim().slice(1));
+  }
+  return keys;
+}
+
+/** All cross-references of a text, as in `@fig:classes`. */
+export function references(text) {
+  return [...text.matchAll(/(?<!\w)@((?:fig|tbl|lst|eq):[\w-]+)/g)].map((match) => match[1]);
+}

@@ -35,6 +35,7 @@ flowchart TD
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
 | `P0`–`P3` | Priority; lower goes first |
+| `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
 
 ## Working in parallel
 Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
@@ -64,10 +65,26 @@ A thesis writer drafts one section per ticket in `thesis/`, and an examiner chec
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
+## SonarQube findings
+CI analyses the server modules and the client (`frontend`, with the coverage of `npm run coverage`) in SonarQube Cloud and waits for the quality gate. Builders, the debugger and the test writer get the official SonarQube MCP server (`sonarsource/sonarqube-mcp`, pinned by digest in `agents/mcp/build.json`, read-only mode). When the gate fails on a PR, the task `checks-failed` tells the agent to read the findings with file and line through `search_sonar_issues_in_projects` with `pullRequest`, instead of guessing from the log.
+
+Findings that are already on `main` become tickets every day (`sonar-tickets.yml`, `tools/orchestrator/sonar-tickets.mjs`):
+
+| Rule | Why |
+| --- | --- |
+| One ticket per rule and side (client or server), at most 15 findings each | One run can finish it; each side has its own builder |
+| The most serious first (blocker, high, medium, low, info), P1 for blocker and high, P2 for medium, P3 below | Orders the findings among themselves |
+| The orchestrator starts a `sonarqube` ticket only when no other ticket is ready, whatever its priority or milestone | The annotation's own tickets stay first |
+| At most three tickets with the label `sonarqube` open at a time | The older findings never crowd out the real work |
+| A finding named in any earlier ticket, open or closed, is never written again | No finding twice; the key list sits in a comment at the end of the ticket |
+
+Nothing is ever marked "won't fix" or "false positive" by the agents; the quality gate is not lowered.
+
 ## What keeps it safe
 - `main` accepts only PRs with green `ci-ok` and `gate-guard`. The orchestrator merges a ticket PR only when its reviewers approved the newest commit too.
 - The gate guard runs from `main` and rejects PRs that remove tests, lower thresholds or loosen CI. It catches the common ways, not every possible one.
 - The model has read-only access to the repository. Tested scripts push, open PRs and merge.
+- The model's SonarQube token (`SONAR_READ_TOKEN`) belongs to a user that may only browse the project, and the MCP server runs in read-only mode.
 - Only text from people with write access, and from the agents, counts as instructions.
 
 ## Running out of tokens
@@ -79,6 +96,23 @@ A run that stops halfway does not lose its work: the last step commits what is l
 Start the **Agent** workflow by hand with `rehearse-limit` ticked (role, issue and reason `start` as usual). `rehearse-limit.sh` watches the branch; once the first commit of the run is on GitHub, it stops the model, so the run ends as if the plan had reached its limit. The rehearsal never uses the backup key, its run name ends in `· rehearsal`, and the model step times out after 15 minutes if nothing was pushed by then. The orchestrator never sets the switch (`dispatchInputs`, tested in `run-result.test.mjs`).
 
 Afterwards check: the branch holds the run's commits, the ticket has the progress comment and `agent:waiting`. About 30 minutes later the orchestrator starts a `resume` run; its first commit follows the rehearsal's commits instead of replacing them. Link both runs in the PR.
+
+## Measuring the runs
+At the end of every run `finish.mjs` writes one record to the data branch `agent-runs` (`runs/<date>/<run id>-<attempt>.json`, never merged into `main`). It holds role, ticket, PR, reason, which key served the run, start and end, duration, turns, tokens, cost, model and the result:
+
+| Result | Meaning |
+| --- | --- |
+| `done` | The model answered and, for a build, said `done: true` |
+| `approved`, `changes-requested` | A reviewer's verdict |
+| `unfinished` | `done: false` with pushed commits |
+| `no-change` | `done: false` and nothing pushed |
+| `out-of-tokens` | No answer, and the log ends in a limit or login problem |
+| `crashed` | No answer for another reason (error, timeout) |
+| `rehearsal` | A rehearsal of the limit; left out of the summary |
+
+Turns, tokens and model time come from the last `result` message of each model step's `execution_file`; plan and backup key are added up. A missing or broken log leaves them `null`. The duration is the time from checking out the branch to the end of the run.
+
+`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
 ## Switches
 

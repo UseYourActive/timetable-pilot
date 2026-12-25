@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "gen": "openapi-typescript ../timetable-api/src/main/openapi/openapi.yaml -o src/api/schema.d.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -27,6 +28,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^27.0.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "~5.9.3",

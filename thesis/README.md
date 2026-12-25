@@ -13,6 +13,13 @@ The text of the thesis, in Bulgarian, and everything needed to turn it into the 
 | `requirements.json` | The requirements ФИ and НФИ, actors and use cases. The tables of section 3.1 and the traceability in 5.5 are generated from it |
 | `requirements.lock` | Every requirement number ever issued; append only |
 | `diagrams/` | Diagrams as code |
+| `sources.md` | The list of sources, `- [key] entry`; created with the first citation |
+| `out/` | The built `thesis.docx` and `thesis.pdf` (not committed) |
+
+Build: `node tools/thesis/build.mjs --pdf` (the PDF needs LibreOffice and `python3-uno`). CI builds it for every PR
+that changes `thesis/` and offers it as the artifact `thesis`. The markup is in [`rules.md`](rules.md#markup),
+the reasons in [ADR 0013](../docs/decisions/0013-thesis-build.md). Rendered pages of the template and of the sample text:
+[`docs/thesis-build/`](../docs/thesis-build/).
 
 `node tools/thesis/requirements.mjs` checks the requirements (every feature F1-F15 covered, every field filled, no number repeated or removed) and that section 3.1 matches them; `--write` regenerates its tables. CI runs it through `node --test tools/*/*.test.mjs`. A removed number is caught only against `requirements.lock`; deleting a requirement together with its lock line passes the check, so changes to the lock file are guarded by review.
 

@@ -1,6 +1,6 @@
 // Pure helpers around one agent run: is the backup key justified, and what does the prompt say.
 
-const NO_CAPACITY = /usage limit|session limit|weekly limit|limit reached|rate.?limit|credit balance|authentication_error|invalid (?:api|x-api)[- ]key|oauth token|\b(?:401|429|529)\b|overloaded/i;
+export const NO_CAPACITY = /usage limit|session limit|weekly limit|limit reached|rate.?limit|credit balance|authentication_error|invalid (?:api|x-api)[- ]key|oauth token|\b(?:401|429|529)\b|overloaded/i;
 
 /**
  * The backup key costs money, so it is used only when the plan itself could not serve the run:
@@ -30,7 +30,9 @@ export function slug(title) {
 const TASK = {
   start: 'Build the ticket.',
   resume: 'An earlier run was interrupted. Continue from the progress notes and the existing commits; do not start over.',
-  'checks-failed': 'Checks failed on the PR. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit.',
+  'checks-failed': 'Checks failed on the PR. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit. '
+    + 'A failed SonarQube quality gate: read its findings with file and line through the `sonarqube` tools '
+    + '(`search_sonar_issues_in_projects` with `pullRequest` set to the PR number, project key in `$SONAR_PROJECT_KEY`).',
   'changes-requested': 'A reviewer requested changes. Address every finding, or explain in the progress notes why one is wrong.',
   'merge-conflict': 'The branch conflicts with main. Merge `origin/main`, keep the intent of both sides, and commit.',
   'review-needed': 'Review the PR.',

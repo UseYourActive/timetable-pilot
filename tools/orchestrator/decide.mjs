@@ -7,6 +7,7 @@ export const LABEL = {
   ready: 'agent:ready',
   working: 'agent:working',
   waiting: 'agent:waiting',
+  sonar: 'sonarqube',
 };
 
 const RETRY_WAITING_MINUTES = 30;
@@ -54,8 +55,12 @@ function priority(issue) {
   return label ? Number(label[1]) : 2;
 }
 
+/** Tickets for older SonarQube findings come after all other work, whatever their priority. */
+const later = (issue) => (issue.labels.includes(LABEL.sonar) ? 1 : 0);
+
 function byUrgency(a, b) {
   return (
+    later(a) - later(b) ||
     priority(a) - priority(b) ||
     (a.milestone ?? 0) - (b.milestone ?? 0) || // without one: fixes and security updates
     a.number - b.number
@@ -166,7 +171,7 @@ export function decideAll(state) {
   );
   while (candidates.length && inProgress < slots && running.length + started.length < slots) {
     const roles = new Set([...running, ...started].map((r) => r.role));
-    const urgent = candidates.filter((i) => priority(i) === priority(candidates[0]));
+    const urgent = candidates.filter((i) => later(i) === later(candidates[0]) && priority(i) === priority(candidates[0]));
     const next = urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
     candidates.splice(candidates.indexOf(next), 1);
     inProgress++;

@@ -72,6 +72,7 @@ jobs:
           url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
           if git fetch -q "$url" "$BRANCH" 2>/dev/null; then git checkout -q -B "$BRANCH" FETCH_HEAD; else git checkout -q -B "$BRANCH"; fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: mcp
         run: |
           case "$ROLE" in
@@ -85,6 +86,9 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
+      - name: Image of the SonarQube MCP server (pulled before the model starts, so the server starts in time)
+        if: steps.mcp.outputs.file == 'build'
+        run: docker pull -q "$(jq -r '.mcpServers.sonarqube.args[-1]' .control/agents/mcp/build.json)" || echo "::warning::SonarQube MCP image not pulled"
       - name: Push commits every two minutes
         if: steps.prepare.outputs.mode == 'build'
         env:
@@ -106,6 +110,10 @@ jobs:
         uses: ./.control/.github/actions/agent
         env:
           GH_TOKEN: ${{ steps.reader.outputs.token }}
+          # Read-only SonarQube Cloud token for the sonarqube MCP server (docs/agents/setup.md)
+          SONARQUBE_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
+          SONARQUBE_ORG: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         with:
           plan-token: ${{ secrets.AGENT_PLAN_TOKEN }}
           github-token: ${{ steps.reader.outputs.token }}
@@ -113,7 +121,7 @@ jobs:
           bot-name: ${{ steps.app.outputs.app-slug }}[bot]
           allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
           prompt: ${{ steps.prepare.outputs.prompt }}
-          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}
           model: ${{ vars.AGENT_MODEL }}
@@ -140,6 +148,10 @@ jobs:
         uses: ./.control/.github/actions/agent
         env:
           GH_TOKEN: ${{ steps.reader.outputs.token }}
+          # Read-only SonarQube Cloud token for the sonarqube MCP server (docs/agents/setup.md)
+          SONARQUBE_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
+          SONARQUBE_ORG: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         with:
           api-key: ${{ secrets.AGENT_API_KEY }}
           github-token: ${{ steps.reader.outputs.token }}
@@ -147,7 +159,7 @@ jobs:
           bot-name: ${{ steps.app.outputs.app-slug }}[bot]
           allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
           prompt: ${{ steps.prepare.outputs.prompt }}
-          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}
           model: ${{ vars.AGENT_MODEL }}
@@ -185,3 +197,8 @@ jobs:
           PLAN_OUTCOME: ${{ steps.plan.outcome }}
           BACKUP_OUTCOME: ${{ steps.backup.outcome }}
           RESULT: ${{ steps.backup.outputs.structured_output || steps.plan.outputs.structured_output }}
+          # For the run record on the data branch agent-runs (run-record.mjs)
+          STARTED: ${{ steps.branch.outputs.started }}
+          PLAN_LOG: ${{ steps.plan.outputs.execution_file }}
+          BACKUP_LOG: ${{ steps.backup.outputs.execution_file }}
+          REHEARSAL: ${{ inputs.rehearse-limit }}
