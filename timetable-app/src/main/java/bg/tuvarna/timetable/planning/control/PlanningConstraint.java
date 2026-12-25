@@ -24,4 +24,12 @@ public interface PlanningConstraint {
   default Optional<Rule> rule() {
     return Rule.byId(id());
   }
+
+  /**
+   * True for a rule of the exam solver (ADR 0012): {@code ExamConstraintProvider} collects those,
+   * {@link TimetableConstraintProvider} the others.
+   */
+  default boolean forExams() {
+    return false;
+  }
 }

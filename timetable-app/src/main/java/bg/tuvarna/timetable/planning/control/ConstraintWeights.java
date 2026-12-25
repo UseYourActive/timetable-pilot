@@ -28,6 +28,9 @@ public class ConstraintWeights {
     }
   }
 
+  /** Ids of the exam solver's rules start with this; they are not weekly rules. */
+  public static final String EXAM_PREFIX = "exam-";
+
   private final Map<Rule, Setting> settings = new EnumMap<>(Rule.class);
 
   @Inject
@@ -83,6 +86,9 @@ public class ConstraintWeights {
     config
         .rules()
         .forEach((id, entry) -> {
+          if (id.startsWith(EXAM_PREFIX)) {
+            return; // exam rules, read by ExamConstraintWeights (ADR 0012)
+          }
           Rule rule =
               Rule.byId(id)
                   .orElseThrow(() -> new IllegalArgumentException("Unknown constraint " + id));
