@@ -3,6 +3,7 @@ import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
 import { decideAll, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
+import { tickCriteria } from './criteria.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -128,7 +129,11 @@ async function carryOut(action) {
       await api(`/{repo}/pulls/${action.pr}/merge`, { method: 'PUT', body: { merge_method: 'squash', commit_message: action.issue ? `Closes #${action.issue}` : '' } });
       if (action.issue) {
         await setLabels(action.issue, { remove: [LABEL.working, LABEL.waiting] });
-        await api(`/{repo}/issues/${action.issue}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
+        // The reviewers confirmed every criterion, so they are ticked; the rest of the text stays as it is.
+        const { body } = await api(`/{repo}/issues/${action.issue}`);
+        const ticked = tickCriteria(body);
+        const patch = { state: 'closed', state_reason: 'completed', ...(ticked === body ? {} : { body: ticked }) };
+        await api(`/{repo}/issues/${action.issue}`, { method: 'PATCH', body: patch });
       }
       return undefined;
     }

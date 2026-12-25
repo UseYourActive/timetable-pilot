@@ -26,6 +26,8 @@ Every run leaves a small record (role, ticket, reason, duration, turns, tokens, 
 
 Several agents work at the same time, each on its own ticket and branch. Merging stays strictly one after the other: a PR is brought up to date with `main` and tested again before it is merged, so two changes that are fine alone cannot break `main` together. Reviews stay valid when only `main` was merged into the branch.
 
+A ticket counts as done only with a proof for every acceptance criterion, decided by a script, not by the builder's word. The code reviewer repeats or reads each proof and confirms or rejects it, and the orchestrator ticks the criteria when it merges ([proofs](../agents/README.md#proof-for-every-acceptance-criterion), ticket 96).
+
 ### Consequences
 
 * Good: cheap, predictable, resumable, and nobody has to approve anything.
