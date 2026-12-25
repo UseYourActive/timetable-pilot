@@ -9,6 +9,7 @@
 //   node tools/workspace/setup.mjs --stop      stop the server, the client and the database
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -82,6 +83,16 @@ function tail(file) {
   return `Last lines of ${file}: ${lastLines(readFileSync(file, 'utf8'))}`;
 }
 
+/** Fails when another program already listens on the port, so its answer is not taken for ours. */
+export async function ensurePortFree(port, what) {
+  const free = await new Promise((resolve) => {
+    const server = createServer();
+    server.once('error', () => resolve(false));
+    server.listen(port, () => server.close(() => resolve(true)));
+  });
+  if (!free) throw new SetupError(`port ${port} for ${what} is in use by another program (set ${what === 'the client' ? 'FRONTEND_PORT' : 'QUARKUS_HTTP_PORT'} or stop it)`);
+}
+
 function killPid(file) {
   if (!existsSync(file)) return;
   const pid = Number(readFileSync(file, 'utf8'));
@@ -136,6 +147,7 @@ async function setup({ frontend }) {
     await sleep(500);
   }
 
+  await ensurePortFree(PORT, 'the server');
   const backend = await startAndWait({
     name: 'the server',
     cmd: 'java',
@@ -159,11 +171,12 @@ async function setup({ frontend }) {
   });
   const text = await response.text();
   log(`\n=== sample import: HTTP ${response.status}\n${text.slice(0, 2000)}`);
-  if (!response.ok) throw new SetupError(`the server did not accept ${SAMPLE}: HTTP ${response.status} ${text.slice(0, 300)}`);
+  if (!response.ok) throw new SetupError(`the server did not accept ${SAMPLE}: HTTP ${response.status} ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
   const dataset = JSON.parse(text);
 
   let client = '';
   if (frontend) {
+    await ensurePortFree(FRONTEND_PORT, 'the client');
     const child = await startAndWait({
       name: 'the client',
       cmd: 'npm',

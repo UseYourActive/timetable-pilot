@@ -36,3 +36,6 @@ University timetable and exam schedule generator for TU Varna (master's thesis).
 - Scripts (PowerShell 7 or 5.1): `scripts/bootstrap.ps1`, `up.ps1`, `run.ps1`, `down.ps1`, `gen.ps1`,
   `test.ps1 [-Fast] [-Mutation]`, `db.ps1`, `doctor.ps1`, `smoke.ps1`.
 - Agents: `docs/agents/README.md`; roles in `agents/roles/`; orchestrator in `tools/orchestrator/`.
+- Agent workspace (Linux, `docs/agents/workspace.md`): `node tools/workspace/setup.mjs` installs, builds and starts the server
+  with the sample and checks it answers (`--wait` reads the result of the one started before the model, `--stop` ends it).
+- Quick check: `node tools/workspace/check.mjs` runs only the checks of the files you changed, within a minute.

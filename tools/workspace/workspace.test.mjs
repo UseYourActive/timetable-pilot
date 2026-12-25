@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plan, problems, testsFor, toolTestsFor } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { lastLines, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, lastLines, SetupError, startAndWait } from './setup.mjs';
 
 const only = (...present) => (file) => present.includes(file);
 const names = (checks) => checks.map((c) => c.name);
@@ -131,4 +131,17 @@ test('time to the first change counts from the job start and ignores older commi
   assert.equal(median([90, null, 30, 300]), 90);
   assert.equal(median([10, 20]), 15);
   assert.equal(median([]), null);
+});
+
+test('the setup refuses a port that another program already uses', async () => {
+  const { createServer } = await import('node:net');
+  const other = createServer().listen(0);
+  await new Promise((r) => other.once('listening', r));
+  const { port } = other.address();
+  try {
+    await assert.rejects(ensurePortFree(port, 'the server'), new RegExp(`port ${port} for the server is in use by another program`));
+  } finally {
+    other.close();
+  }
+  await ensurePortFree(port, 'the server');
 });
