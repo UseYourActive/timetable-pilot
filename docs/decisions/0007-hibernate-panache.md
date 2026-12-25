@@ -24,3 +24,10 @@ The annotation names Hibernate ORM with Panache for data access. The four stores
 
 * Good: one persistence style, matching the annotation.
 * Bad: queries are no longer checked against the schema at compile time; component tests cover them instead.
+
+### Migration
+
+Store by store, without changes to the tables or the REST contract:
+
+1. `SettingsStore` and `RoomCatalog` (#15): JPA entities `AppSettingRow` and `RoomRow` with Panache repositories in their `control` packages; `quarkus.hibernate-orm.schema-management.strategy=validate`.
+2. `DatasetStore` and `TimetableStore`: next; jOOQ leaves the build after them.

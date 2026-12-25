@@ -31,12 +31,13 @@ sequenceDiagram
 | Component | boundary | control | entity |
 | --- | --- | --- | --- |
 | `datasets` | `DatasetsResource` | `DatasetService`, `DatasetStore` (jOOQ), `LessonAssembler`, `RoomNames`, `WeekRanges`, `GroupLabels`, `Memberships` | `ImportResult`, `ImportSettings`, `CourseProjectItem`, `DatasetInfo` |
-| `planning` | `TimetablesResource`, `RoomsResource`, `GridResource` | `TimetableService`, `TimetableStore`, `RoomCatalog`, `TimetableConstraintProvider`, `DayLoad`, `ConstraintWeights`, `ProblemBuilder`, `ViolationExplainer`, `Assignments` | `Lesson` (planning entity), `Timetable` (solution), `LessonSpec`, `TimeGrid`, `WeekSet`, `StudentGroup`, `Teacher`, `Room`, `Rule` |
+| `planning` | `TimetablesResource`, `RoomsResource`, `GridResource` | `TimetableService`, `TimetableStore` (jOOQ), `RoomCatalog` (Panache: `RoomRow`, `RoomRepository`), `TimetableConstraintProvider`, `DayLoad`, `ConstraintWeights`, `ProblemBuilder`, `ViolationExplainer`, `Assignments` | `Lesson` (planning entity), `Timetable` (solution), `LessonSpec`, `TimeGrid`, `WeekSet`, `StudentGroup`, `Teacher`, `Room`, `Rule` |
 | `export` | — (served by `TimetablesResource`) | `SheetBuilder`, `SheetLayout`, `HtmlRenderer`, `Names` | `Sheet`, `SheetEntry`, `SheetDay`, `SheetRow`, `SheetCell`, `SheetFilter` |
 | `exams` (planned, [ADR 0012](../decisions/0012-exam-planning-model.md)) | exam sessions resource (#37) | `ExamService`, `ExamConstraintProvider`, exam rules | `ExamSchedule` (solution), `Exam` (planning entity), `ExamSession`, `ExamSlot`, `ExamPreference` |
+| `settings` | `SettingsResource` | `SettingsStore` (Panache: `AppSettingRow`, `AppSettingRepository`) | — |
 | `commons` | `ProblemMappers`, `SuccessStatus` filter | `JooqProducer` | — |
 
-ArchUnit (`ArchitectureTest`) enforces the layout and the call directions.
+ArchUnit (`ArchitectureTest`) enforces the layout and the call directions, and keeps JPA classes out of `entity` packages: JPA entities (`*Row`) and Panache repositories live in `control` and map to the domain records ([ADR 0007](../decisions/0007-hibernate-panache.md)).
 
 ## Decisions
 
