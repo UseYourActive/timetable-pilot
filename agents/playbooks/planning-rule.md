@@ -39,7 +39,7 @@ DATASET=$(curl -s localhost:8095/api/datasets | jq -r '.[0].id')
 RUN=$(curl -s -X POST localhost:8095/api/timetables -H 'Content-Type: application/json' \
   -d "{\"datasetId\":\"$DATASET\",\"timeLimitSeconds\":60}" | jq -r .id)
 until curl -s localhost:8095/api/timetables/$RUN | jq -e '.status == "SOLVED"' >/dev/null; do sleep 5; done
-curl -s localhost:8095/api/timetables/$RUN | jq '{status, score}'   # e.g. 0hard/-970soft
+curl -s localhost:8095/api/timetables/$RUN | jq '{status, score}'   # status and score
 ```
 The server runs the code it was started with. To score a changed rule, stop and start it again with
 `node tools/workspace/setup.mjs --stop` and `node tools/workspace/setup.mjs`. Run the comparison on
