@@ -86,3 +86,9 @@ export const SCHEMAS = {
 export function withoutAttribution(text) {
   return text.replace(/(?:^|\n|\\n)(?:co-authored-by:|🤖|generated with )(?:(?!\\n|"[,}]).)*/giu, '');
 }
+
+/** The ticket that an earlier analysis of a Dependabot PR created, from the PR's comments. */
+export function analysisOf(comments) {
+  const own = comments.filter((c) => c.user.type === 'Bot').map((c) => c.body.match(/^Analysis: #(\d+) /)?.[1]);
+  return Number(own.findLast(Boolean)) || null;
+}
