@@ -18,6 +18,7 @@ public class ExamSchedule {
   @ProblemFactProperty private ExamSession session;
   @ProblemFactCollectionProperty private List<ExamSlot> slots;
   @ProblemFactCollectionProperty private List<Room> rooms;
+  @ProblemFactCollectionProperty private List<TeacherPreference> preferences;
   @PlanningEntityCollectionProperty private List<Exam> exams;
   private ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides;
   @PlanningScore private @Nullable HardSoftScore score;
@@ -32,10 +33,24 @@ public class ExamSchedule {
       List<Room> rooms,
       List<Exam> exams,
       ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides) {
+    this(session, slots, rooms, exams, List.of(), constraintWeightOverrides);
+  }
+
+  /**
+   * @param preferences the teachers' wishes about exam times (F9)
+   */
+  public ExamSchedule(
+      ExamSession session,
+      List<ExamSlot> slots,
+      List<Room> rooms,
+      List<Exam> exams,
+      List<TeacherPreference> preferences,
+      ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides) {
     this.session = session;
     this.slots = List.copyOf(slots);
     this.rooms = List.copyOf(rooms);
     this.exams = List.copyOf(exams);
+    this.preferences = List.copyOf(preferences);
     this.constraintWeightOverrides = constraintWeightOverrides;
   }
 
@@ -49,6 +64,10 @@ public class ExamSchedule {
 
   public List<Room> getRooms() {
     return rooms;
+  }
+
+  public List<TeacherPreference> getPreferences() {
+    return preferences;
   }
 
   public List<Exam> getExams() {

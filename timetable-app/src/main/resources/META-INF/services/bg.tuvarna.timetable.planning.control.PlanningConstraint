@@ -27,3 +27,6 @@ bg.tuvarna.timetable.exams.control.constraints.SittingsTogether
 bg.tuvarna.timetable.exams.control.constraints.ResitAfterRegular
 bg.tuvarna.timetable.exams.control.constraints.Spread
 bg.tuvarna.timetable.exams.control.constraints.TeacherDailyLoad
+bg.tuvarna.timetable.exams.control.constraints.TeacherUnavailable
+bg.tuvarna.timetable.exams.control.constraints.TeacherUnwanted
+bg.tuvarna.timetable.exams.control.constraints.TeacherPreferred

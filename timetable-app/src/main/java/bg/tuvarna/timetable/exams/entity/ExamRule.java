@@ -17,10 +17,16 @@ public enum ExamRule {
   ROOM_CONFLICT("exam-room-conflict", "E5", "Два изпита в една зала по едно време", Level.HARD),
   ROOM_CAPACITY("exam-room-capacity", "E6", "Недостатъчно места в залата", Level.HARD),
   ROOM_TYPE("exam-room-type", "E7", "Неподходяща или непосочена зала", Level.HARD),
+  TEACHER_UNAVAILABLE(
+      "exam-teacher-unavailable", "E8", "Изпит, когато преподавателят не може", Level.HARD),
   SITTINGS_TOGETHER(
       "exam-sittings-together", "E9", "Части на един изпит не са по едно време", Level.HARD),
   RESIT_AFTER_REGULAR(
       "exam-resit-after-regular", "E16", "Поправителният изпит не е след редовния", Level.HARD),
+  TEACHER_UNWANTED(
+      "exam-teacher-unwanted", "E11", "Изпит в нежелан от преподавателя час", Level.SOFT),
+  TEACHER_PREFERRED(
+      "exam-teacher-preferred", "E12", "Изпит в предпочитан от преподавателя час", Level.SOFT),
   SPREAD("exam-spread", "E13", "Изпитите на група са твърде близо един до друг", Level.SOFT),
   TEACHER_DAILY_LOAD(
       "exam-teacher-daily-load", "E14", "Преподавател с повече от един изпит на ден", Level.SOFT);

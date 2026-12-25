@@ -9,9 +9,12 @@ import bg.tuvarna.timetable.exams.control.ExamSessionInput.Session;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
+import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
+import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -115,5 +118,45 @@ class ExamProblemBuilderTest {
         .filteredOn(exam -> exam.isPinned())
         .singleElement()
         .satisfies(exam -> assertThat(exam.assignedRoom().id()).isEqualTo("517 Е"));
+  }
+
+  @Test
+  void synthetic_teacher_wishes_become_problem_facts() {
+    ExamSchedule schedule = build(ExamSolveFixtures.synthetic());
+    assertThat(schedule.getPreferences())
+        .extracting(TeacherPreference::kind)
+        .containsExactly(
+            PreferenceKind.UNAVAILABLE,
+            PreferenceKind.PREFERRED,
+            PreferenceKind.UNWANTED,
+            PreferenceKind.UNWANTED);
+    TeacherPreference mornings = schedule.getPreferences().get(1);
+    assertThat(mornings.weekdays()).containsExactlyInAnyOrder(DayOfWeek.MONDAY, DayOfWeek.TUESDAY);
+    assertThat(mornings.to()).isEqualTo(LocalTime.of(12, 45));
+    assertThat(schedule.getPreferences().get(0).dates()).hasSize(2);
+    assertThat(schedule.getPreferences()).extracting(TeacherPreference::id).doesNotHaveDuplicates();
+  }
+
+  @Test
+  void a_session_without_wishes_has_none() {
+    assertThat(
+            build(input(ExamKind.REGULAR, StudyForm.FULL_TIME, null, List.of())).getPreferences())
+        .isEmpty();
+  }
+
+  @Test
+  void a_wish_that_ends_before_it_starts_is_rejected() {
+    assertThatThrownBy(() ->
+            ExamProblemBuilder.preferences(
+                List.of(
+                    new ExamSessionInput.PreferenceInput(
+                        "T1",
+                        PreferenceKind.UNWANTED,
+                        null,
+                        null,
+                        LocalTime.of(13, 0),
+                        LocalTime.of(9, 0),
+                        null))))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }

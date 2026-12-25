@@ -19,7 +19,7 @@ export const DETAILS = {
     ['Changing what is stored (ADR 0003 still applies)', 'New columns or tables'],
     ['Map the JSONB columns and prove that a round trip keeps the document', 'Move `DatasetStore`, using a projection for lists so `source` is not loaded', 'Move `TimetableStore`, including `failUnfinished`, which marks runs that a restart interrupted', 'Delete the jOOQ dependencies, plugin and producer, then search the scripts and docs for leftovers'],
     ['Component test: importing `data/ai-sit.json` and reading it back gives the same document', 'Component test: listing datasets runs no query that selects `source`', 'Component test: an unfinished run is marked as failed at startup'],
-    ['app/datasets/control/DatasetStore.java', 'app/planning/control/TimetableStore.java', 'app/commons/control/JooqProducer.java', 'timetable-app/pom.xml', 'scripts/gen.ps1'],
+    ['app/datasets/control/DatasetStore.java', 'app/planning/control/TimetableStore.java', 'timetable-app/pom.xml', 'scripts/gen.ps1'],
     ['0007', '0003', 'architecture/database.md']),
   strategy: d(
     'The annotation says every constraint is a separate Strategy component, so a new rule can be added without touching the existing ones. It is one of the main design claims of the thesis.',

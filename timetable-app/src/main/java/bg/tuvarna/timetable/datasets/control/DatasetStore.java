@@ -1,19 +1,15 @@
 package bg.tuvarna.timetable.datasets.control;
 
-import static bg.tuvarna.timetable.db.Tables.DATASET;
-
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
-import bg.tuvarna.timetable.db.tables.records.DatasetRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.jooq.DSLContext;
-import org.jooq.JSON;
 
 /** Imported exports: the source document as-is, plus a summary. */
 @ApplicationScoped
@@ -22,53 +18,47 @@ public class DatasetStore {
   /** The stored summary of an import. */
   record Summary(ImportCounts counts, List<String> warnings) {}
 
-  private final DSLContext dsl;
+  private final DatasetRepository datasets;
   private final ObjectMapper mapper;
 
-  public DatasetStore(DSLContext dsl, ObjectMapper mapper) {
-    this.dsl = dsl;
+  public DatasetStore(DatasetRepository datasets, ObjectMapper mapper) {
+    this.datasets = datasets;
     this.mapper = mapper;
   }
 
+  @Transactional
   public void save(DatasetInfo info, String sourceJson) {
-    dsl.insertInto(DATASET)
-        .set(DATASET.ID, info.id())
-        .set(DATASET.NAME, info.name())
-        .set(DATASET.IMPORTED_AT, info.importedAt())
-        .set(DATASET.SOURCE, JSON.valueOf(sourceJson))
-        .set(DATASET.SUMMARY, JSON.valueOf(write(new Summary(info.counts(), info.warnings()))))
-        .execute();
+    datasets.persist(
+        new DatasetRow(
+            info.id(),
+            info.name(),
+            info.importedAt(),
+            sourceJson,
+            write(new Summary(info.counts(), info.warnings()))));
   }
 
   /** Newest first. */
+  @Transactional
   public List<DatasetInfo> list() {
-    return dsl.select(DATASET.ID, DATASET.NAME, DATASET.IMPORTED_AT, DATASET.SUMMARY)
-        .from(DATASET)
-        .orderBy(DATASET.IMPORTED_AT.desc())
-        .fetch(r -> info(r.value1(), r.value2(), r.value3(), r.value4()));
+    return datasets.listings().stream().map(this::info).toList();
   }
 
+  @Transactional
   public Optional<DatasetInfo> find(UUID id) {
-    return dsl.selectFrom(DATASET).where(DATASET.ID.eq(id)).fetchOptional(this::info);
+    return datasets.listing(id).map(this::info);
   }
 
   /** The source document. */
+  @Transactional
   public Optional<String> source(UUID id) {
-    return dsl.select(DATASET.SOURCE)
-        .from(DATASET)
-        .where(DATASET.ID.eq(id))
-        .fetchOptional(DATASET.SOURCE)
-        .map(JSON::data);
+    return datasets.source(id);
   }
 
-  private DatasetInfo info(DatasetRecord r) {
-    return info(r.getId(), r.getName(), r.getImportedAt(), r.getSummary());
-  }
-
-  private DatasetInfo info(UUID id, String name, java.time.OffsetDateTime at, JSON summaryJson) {
+  private DatasetInfo info(DatasetListing row) {
     try {
-      Summary summary = mapper.readValue(summaryJson.data(), Summary.class);
-      return new DatasetInfo(id, name, at, summary.counts(), summary.warnings());
+      Summary summary = mapper.readValue(row.summary(), Summary.class);
+      return new DatasetInfo(
+          row.id(), row.name(), row.importedAt(), summary.counts(), summary.warnings());
     } catch (JsonProcessingException e) {
       throw new UncheckedIOException(e);
     }

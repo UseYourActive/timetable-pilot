@@ -99,7 +99,7 @@ Inside a component, calls run boundary → control → entity, and boundary may 
 
 Postgres is the default store for both relational data and vectors. Anything else needs a measured reason and an ADR.
 
-**Persistence:** Postgres with Flyway migrations. Queries go through jOOQ, generated from the migrated schema. Quarkus Data (compile-time Jakarta Data repositories in Quarkus 4) is acceptable for plain CRUD.
+**Persistence:** Postgres with Flyway migrations. Queries go through jOOQ, generated from the migrated schema. *This project: Hibernate ORM with Panache instead, see ADR 0007.* Quarkus Data (compile-time Jakarta Data repositories in Quarkus 4) is acceptable for plain CRUD.
 
 **Vector stores**
 
