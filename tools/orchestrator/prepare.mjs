@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { all, api } from './gh.mjs';
 import { buildPrompt, modeOf, SCHEMAS, slug } from './run-result.mjs';
+import { criteriaOf } from './criteria.mjs';
 
 export const PROGRESS_MARK = '<!-- agent-progress -->';
 const { ROLE: role, ISSUE: issue, PR: pr, REASON: reason, AGENT_BOT: bot } = process.env;
@@ -16,10 +17,12 @@ const output = (name, value) => {
 
 const context = [];
 let branch = 'main';
+let criteria = [];
 if (issue) {
   const ticket = await api(`/{repo}/issues/${issue}`);
   if (!trusted(ticket)) throw new Error(`Issue #${issue} was not written by a trusted author`);
   branch = `feature/${issue}-${slug(ticket.title)}`;
+  criteria = criteriaOf(ticket.body);
   const comments = (await all(`/{repo}/issues/${issue}/comments`)).filter(trusted);
   context.push(`# Ticket #${issue}: ${ticket.title}`, ticket.body ?? '');
   for (const c of comments) context.push(`## Comment by ${c.user.login}`, c.body);
@@ -45,4 +48,6 @@ output('bot_id', String((await api(`/users/${encodeURIComponent(bot)}`)).id));
 output('branch', branch);
 output('mode', mode);
 output('schema', JSON.stringify(SCHEMAS[mode]));
+// finish.mjs compares them with the ticket after the run: builders may not change them.
+output('criteria', JSON.stringify(criteria));
 output('prompt', buildPrompt({ role, reason, pr }));

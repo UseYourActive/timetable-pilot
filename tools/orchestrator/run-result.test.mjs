@@ -32,6 +32,18 @@ test('prompts name the role, the reason and the PR', () => {
   assert.match(buildPrompt({ role: 'debugger', reason: 'checks-failed' }), /search_sonar_issues_in_projects/);
 });
 
+test('builders, the debugger and the UI tester are pointed to the setup and the quick check', () => {
+  for (const role of ['backend-developer', 'frontend-developer', 'debugger']) {
+    const text = buildPrompt({ role, reason: 'start' });
+    assert.match(text, /tools\/workspace\/setup\.mjs --wait/);
+    assert.match(text, /tools\/workspace\/check\.mjs/);
+  }
+  const ui = buildPrompt({ role: 'ui-tester', reason: 'review-needed', pr: 3 });
+  assert.match(ui, /setup\.mjs --wait/);
+  assert.doesNotMatch(ui, /check\.mjs/);
+  assert.doesNotMatch(buildPrompt({ role: 'code-reviewer', reason: 'review-needed', pr: 3 }), /setup\.mjs/);
+});
+
 test('attribution lines never reach GitHub', () => {
   const text = 'Adds login\n\nCo-Authored-By: Someone <a@b.c>\n🤖 Generated with X\nLast line';
   assert.equal(withoutAttribution(text), 'Adds login\n\nLast line');
@@ -93,4 +105,14 @@ test('a finished build opens its PR; unfinished or unchanged work rests', () => 
   assert.deepEqual(afterBuild({ result: done, changed: true, pr: '12' }), { openPr: true, rest: false });
   assert.deepEqual(afterBuild({ result: { done: false }, changed: true, pr: '' }), { openPr: false, rest: false });
   assert.deepEqual(afterBuild({ result: { done: false }, changed: false, pr: '12' }), { openPr: false, rest: true });
+});
+
+test('builders and the code reviewer are asked for a proof or a verdict per criterion', async () => {
+  const { SCHEMAS } = await import('./run-result.mjs');
+  assert.deepEqual(SCHEMAS.build.properties.criteria.items.required, ['criterion', 'proof']);
+  assert.deepEqual(SCHEMAS.review.properties.criteria.items.properties.verdict.enum, ['confirmed', 'rejected']);
+  assert.match(buildPrompt({ role: 'backend-developer', reason: 'start' }), /word for word, with its proof/);
+  assert.match(buildPrompt({ role: 'backend-developer', reason: 'start' }), /Never change the criteria/);
+  assert.match(buildPrompt({ role: 'code-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject every acceptance criterion/);
+  assert.doesNotMatch(buildPrompt({ role: 'security-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject/);
 });

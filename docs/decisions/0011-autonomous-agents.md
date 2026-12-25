@@ -20,7 +20,7 @@ Work should move from idea to merged code with as little human attention as poss
 
 **A deterministic orchestrator.** Plain, tested code reads issues, PRs and checks, and decides the next step; a language model is used only inside a role. State lives in GitHub, so any run can stop and another can continue. Agents merge their own PRs once every required check is green, with no retry limit. Agents may change workflows and prompts, but a guard that runs from `main` blocks changes that weaken the checks, and agents cannot change repository settings.
 
-Ideas for new features come from an agent too, but a separate agent judges them, so nothing approves its own proposal. An hourly check moves work that no other workflow would move.
+Ideas for new features come from an agent too, but a separate agent judges them, so nothing approves its own proposal. A check every 30 minutes moves work that no other workflow would move. A pulse that starts its own successor is the clock, because the schedules of GitHub did not start reliably.
 
 Every run leaves a small record (role, ticket, reason, duration, turns, tokens, result) on the data branch `agent-runs`, which shares no history with `main` and is never merged. A branch was chosen over a run artifact: artifacts expire after 90 days and must be downloaded one run at a time, while one fetch of the branch gives every record. One file per run means parallel runs never conflict. The improver starts from their summary.
 
@@ -28,8 +28,11 @@ Roles and prompts are tested too: a PR that changes `agents/` plays fixed exampl
 
 Several agents work at the same time, each on its own ticket and branch. Merging stays strictly one after the other: a PR is brought up to date with `main` and tested again before it is merged, so two changes that are fine alone cannot break `main` together. Reviews stay valid when only `main` was merged into the branch.
 
+A ticket counts as done only with a proof for every acceptance criterion, decided by a script, not by the builder's word. The code reviewer repeats or reads each proof and confirms or rejects it, and the orchestrator ticks the criteria when it merges ([proofs](../agents/README.md#proof-for-every-acceptance-criterion), ticket 96).
+
 ### Consequences
 
 * Good: cheap, predictable, resumable, and nobody has to approve anything.
+* Good: every run starts on an empty machine, so a tested setup builds and starts the branch in the background before the model starts, and a quick check runs only the checks of the changed files (ticket 95, [workspace](../agents/workspace.md)).
 * Bad: quality rests on the checks, so weak tests let weak code in. Endless retries can use up the budget, so spending limits are set outside the agents' reach.
 * Bad: a library whose maintainers ask not to be used by AI coding agents must be held back or replaced. jqwik asks this from 1.10 on, so it stays on 1.9.x and Dependabot ignores 1.10 and later (ticket 72). Look again if the maintainers withdraw the clause or the product owner decides it does not apply here.

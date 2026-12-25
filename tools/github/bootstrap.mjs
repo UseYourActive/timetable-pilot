@@ -153,6 +153,7 @@ async function main() {
     }));
   }
   await api('/{repo}', { method: 'PATCH', body: { allow_auto_merge: true, delete_branch_on_merge: true, allow_merge_commit: false, allow_rebase_merge: false } });
+  await api('/{repo}/environments/pulse', { method: 'PUT', body: { wait_timer: 15 } }); // the clock, see pulse.yml
   await api('/{repo}/automated-security-fixes', { method: 'PUT' }); // Dependabot PRs for known vulnerabilities at once
   const rulesets = await api('/{repo}/rulesets', { allow: [403] });
   if (rulesets === null) {

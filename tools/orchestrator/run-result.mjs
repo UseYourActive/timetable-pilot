@@ -51,6 +51,10 @@ export function buildPrompt({ role, reason, pr }) {
   const mode = modeOf(role);
   if (mode === 'review') {
     lines.push(`Review PR #${pr}: \`git diff origin/main...HEAD\`. Return the verdict in the required JSON. Change no files.`);
+    if (role === 'code-reviewer') {
+      lines.push('In `criteria`, confirm or reject every acceptance criterion of the ticket, copied word for word, '
+        + 'after running or reading its proof yourself; say in `how` what you ran or read. An approval counts only when every criterion is confirmed.');
+    }
   }
   if (mode === 'ideas' || mode === 'judge') lines.push('Return your answer in the required JSON. Change no files.');
   if (mode === 'build') {
@@ -60,7 +64,18 @@ export function buildPrompt({ role, reason, pr }) {
       'Commits and texts never name an AI tool or model and have no co-author or "generated with" lines.',
       'You have about 50 minutes. If the work is not finished, commit it and return `done: false`; a new run continues.',
       'Return `done: true` only when every acceptance criterion is met and tested.',
+      'With `done: true`, list in `criteria` every acceptance criterion of the ticket, copied word for word, with its proof: '
+        + 'a test, a command with its output, or a screenshot that another agent can repeat. A missing proof keeps the ticket unfinished. '
+        + 'Never change the criteria of the ticket.',
     );
+  }
+  if (mode === 'build' || role === 'ui-tester') {
+    lines.push(
+      'The workspace is built and the server started with the sample for you, in the background: `node tools/workspace/setup.mjs --wait` prints the result in one line. Do not build or start it another way.',
+    );
+  }
+  if (mode === 'build') {
+    lines.push('Check your changes with `node tools/workspace/check.mjs`: it runs only the checks of the changed files, within a minute.');
   }
   return lines.join('\n');
 }
@@ -73,6 +88,18 @@ export const SCHEMAS = {
       done: { type: 'boolean' },
       title: { type: 'string', description: 'PR title as a Conventional Commit' },
       summary: { type: 'string', description: 'What changed and why, in Markdown' },
+      criteria: {
+        type: 'array',
+        description: 'Every acceptance criterion of the ticket, word for word, with its proof',
+        items: {
+          type: 'object',
+          required: ['criterion', 'proof'],
+          properties: {
+            criterion: { type: 'string', minLength: 1 },
+            proof: { type: 'string', minLength: 1, description: 'A test, a command with its output, or a screenshot; repeatable' },
+          },
+        },
+      },
     },
   },
   review: {
@@ -81,6 +108,19 @@ export const SCHEMAS = {
     properties: {
       approve: { type: 'boolean' },
       summary: { type: 'string', description: 'Findings in Markdown: file, line, failing scenario' },
+      criteria: {
+        type: 'array',
+        description: 'Every acceptance criterion of the ticket, word for word, with the verdict after checking its proof',
+        items: {
+          type: 'object',
+          required: ['criterion', 'verdict', 'how'],
+          properties: {
+            criterion: { type: 'string', minLength: 1 },
+            verdict: { type: 'string', enum: ['confirmed', 'rejected'] },
+            how: { type: 'string', minLength: 1, description: 'What was run or read, and what it showed' },
+          },
+        },
+      },
     },
   },
   ideas: {
