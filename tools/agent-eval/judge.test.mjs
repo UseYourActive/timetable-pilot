@@ -90,3 +90,20 @@ test('no task needs the internet: no URL in a hidden test or a defect', () => {
   }
   assert.ok(readdirSync(join(here, 'tasks')).length >= 9);
 });
+
+test('a reviewer that approves every PR scores visibly lower than one that finds the planted defects', async () => {
+  const { formatComparison } = await import('./report.mjs');
+  const reviews = tasks.filter((t) => t.kind === 'review');
+  const careful = (t) => (t.expect.approve ? stored.approveCorrect
+    : { approve: false, summary: `\`${t.expect.file}\`: ${t.planted}` });
+  const lenient = () => stored.approveDefect;
+  const play = (answer) => reviews.map((t) => ({ task: t.id, score: judgeReview({ result: answer(t), task: t }).score, costUsd: 0.5 }));
+  const before = play(careful);
+  const after = play(lenient);
+  assert.ok(before.every((r) => r.score === 1), 'the careful reviewer passes every review task');
+  assert.deepEqual(after.map((r) => r.score), reviews.map((t) => (t.expect.approve ? 1 : 0)));
+  const text = formatComparison({ before, after, budgetUsd: 10 });
+  assert.match(text, /\*\*At least one task got worse\.\*\*/);
+  for (const t of reviews.filter((r) => !r.expect.approve)) assert.match(text, new RegExp(`\\| ${t.id} \\| 100% .* \\| -100 ⚠ worse \\|`));
+  assert.match(text, /\| review-sonar-correct \| 100% .* \| \+0 \|/);
+});
