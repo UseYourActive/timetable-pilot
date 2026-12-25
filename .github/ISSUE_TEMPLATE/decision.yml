@@ -1,0 +1,18 @@
+name: Decision (ADR or QDR)
+description: A choice or a quality target to record
+labels: ['type:decision', 'role:architect']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: ""
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: ""
+    validations:
+      required: true

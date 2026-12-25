@@ -8,6 +8,8 @@ This doc is the working blueprint for an AI-friendly Java and DevOps stack. It c
 - The Decisions log records what was chosen, when, and why.
 - Open questions and session notes hold raw notes from each session. They are moved into the blueprint sections once settled.
 
+> **Project overrides.** The signed annotation (`annotation.md`) and the ADRs win over this blueprint: Java 21 (ADR 0006), Hibernate Panache (ADR 0007), CI as the test gate (ADR 0011), and no cloud, Kubernetes or paid environments.
+
 ## 1. Core principles
 
 An AI-friendly stack keeps the context per task small and the feedback fast and deterministic. Every choice below serves one of those two goals.
@@ -173,7 +175,7 @@ One command, `./scripts/test.ps1`, runs every test level a service owns. It wrap
 
 **Coverage and mutation.** Coverage measures how much code ran during the tests. Mutation testing plants small deliberate bugs in the code and checks that some test fails; a bug that survives means a test runs that code without really checking it. Both floors start high and only ratchet up, because CI fails if either drops. A hard 100% is not the target: the last few percent tend to be tests written only to touch lines.
 
-The CI gate, the verifier agent and a Claude Code hook all check this list. An agent cannot move a ticket to review while any item is open.
+The CI gate, the verifier agent and an agent hook all check this list. An agent cannot move a ticket to review while any item is open.
 
 ## 6. Documents and diagrams
 
@@ -419,7 +421,7 @@ The blueprint ships as a template repo plus a Maven archetype, so every new serv
 
 ```
 invoicing/                     a service repo created from the template
-├── AGENTS.md                  short index; CLAUDE.md points here
+├── AGENTS.md                  rules and index for agents
 ├── SECURITY.md, CONTRIBUTING.md, CHANGELOG.md
 ├── renovate.json
 ├── pom.xml                    parent POM, BOMs, profiles: fast, full, e2e, perf, mutation
@@ -453,7 +455,7 @@ invoicing/                     a service repo created from the template
 ├── infra/                     OpenTofu: RDS, SQS, IAM, CloudWatch alarms, agent roles
 ├── local/                     docker-compose.yml, k3d config, Keycloak realm, contract stubs
 ├── .devcontainer/             pinned toolchain, including pwsh
-├── .claude/                   skills, agents, hooks, settings
+├── agents/                    skills, agents, hooks, settings
 └── .mcp.json                  MCP servers, one profile per environment
 ```
 
@@ -469,7 +471,7 @@ invoicing/                     a service repo created from the template
 - [ ] OpenTofu module for the service's AWS resources and its `agent_ro` role
 - [ ] Document templates: ADR, QDR, spec, runbook, postmortem
 - [ ] LikeC4 model, a Mermaid sequence sample and a BPMN sample
-- [ ] Devcontainer, `.claude/` skills and hooks, `.mcp.json`
+- [ ] Devcontainer, agent skills and hooks, `.mcp.json`
 
 **Pilot service: AI timetable generator.** The golden-path template is proven on the TU Varna timetable generator, built as a full-stack app: Quarkus + Timefold backend, React + Material UI frontend. It replaces the notification pilot and grows out of the existing timetable-generator project.
 

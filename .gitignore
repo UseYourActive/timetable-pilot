@@ -12,3 +12,8 @@ frontend/coverage/
 .run/
 data/umo/**/*.html
 __pycache__/
+
+# Agent runs: context, progress notes and the trusted copy of main
+.agent/
+.control/
+site/.vitepress/cache/

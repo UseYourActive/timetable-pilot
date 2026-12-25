@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      maven-small: { update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directories: [/frontend, /site]
+    schedule: { interval: weekly, day: monday }
+    groups:
+      npm-small: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions: { patterns: ['*'] }
+  - package-ecosystem: docker
+    directory: /timetable-app/src/main/docker
+    schedule: { interval: weekly, day: monday }

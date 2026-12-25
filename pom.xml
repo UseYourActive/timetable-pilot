@@ -18,7 +18,7 @@
   </modules>
 
   <properties>
-    <maven.compiler.release>25</maven.compiler.release>
+    <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
@@ -115,6 +115,7 @@
             <parameters>true</parameters>
             <compilerArgs>
               <arg>-XDcompilePolicy=simple</arg>
+              <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
               <arg>--should-stop=ifError=FLOW</arg>
               <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*[/\\]target[/\\].* -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=bg.tuvarna.timetable -XepOpt:NullAway:ExcludedFieldAnnotations=ai.timefold.solver.core.api.domain.variable.PlanningVariable,ai.timefold.solver.core.api.domain.solution.PlanningScore,ai.timefold.solver.core.api.domain.solution.PlanningEntityCollectionProperty,ai.timefold.solver.core.api.domain.solution.ProblemFactCollectionProperty,ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides,ai.timefold.solver.core.api.domain.lookup.PlanningId -XepOpt:NullAway:TreatGeneratedAsUnannotated=true -XepOpt:NullAway:UnannotatedSubPackages=bg.tuvarna.timetable.api,bg.tuvarna.timetable.db</arg>
             </compilerArgs>
@@ -137,6 +138,7 @@
               <configuration>
                 <compilerArgs combine.self="override">
                   <arg>-XDcompilePolicy=simple</arg>
+                  <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
                   <arg>--should-stop=ifError=FLOW</arg>
                   <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*[/\\]target[/\\].* -Xep:NullAway:OFF</arg>
                 </compilerArgs>

@@ -1,0 +1,63 @@
+specification {
+  element person { style { shape person } }
+  element system
+  element container
+  element component
+  element database { style { shape cylinder } }
+  element external { style { color muted } }
+  tag planned
+}
+
+model {
+  staff = person 'Staff' { description 'Plans and publishes timetables' }
+  admin = person 'Administrator' { description 'Full access' }
+  visitor = person 'Student or teacher' { description 'Reads published timetables' }
+  calendar = external 'Calendar apps' { description 'Google Calendar, Outlook, Teams' }
+
+  timetable = system 'Timetable system' {
+    description 'Generates weekly timetables and exam schedules'
+    client = container 'Web client' { technology 'React, Material UI' }
+    auth = container 'Authentication service' { #planned technology 'Quarkus' }
+    keycloak = container 'Keycloak' { #planned technology 'OpenID Connect' }
+    server = container 'Server' {
+      technology 'Quarkus, Java 21'
+      datasets = component 'Datasets' { description 'Imports perfokarta data' }
+      planning = component 'Planning' { description 'Timefold model and constraints' }
+      settings = component 'Settings' { description 'Term dates' }
+      sheets = component 'Sheets' { description 'Official timetable layout' }
+    }
+    export = container 'Export service' { #planned technology 'Quarkus' description 'HTML and iCalendar' }
+    db = database 'Database' { technology 'PostgreSQL' }
+  }
+
+  staff -> timetable.client 'Plans'
+  admin -> timetable.client 'Administers'
+  visitor -> timetable.client 'Looks up'
+  timetable.client -> timetable.auth 'Logs in'
+  timetable.auth -> timetable.keycloak 'Checks identity'
+  timetable.client -> timetable.server 'Uses REST API'
+  timetable.server.datasets -> timetable.db 'Stores imports'
+  timetable.server.planning -> timetable.db 'Stores solutions'
+  timetable.server.settings -> timetable.db 'Stores settings'
+  timetable.server.planning -> timetable.server.datasets 'Loads classes'
+  timetable.server.planning -> timetable.server.settings 'Reads term start'
+  timetable.server.sheets -> timetable.server.planning 'Reads solution'
+  timetable.export -> timetable.db 'Reads finished events'
+  timetable.export -> calendar 'Provides iCalendar'
+}
+
+views {
+  view index {
+    title 'Context'
+    include staff, admin, visitor, timetable, calendar
+  }
+  view containers of timetable {
+    title 'Containers (planned ones are dashed)'
+    include staff, visitor, calendar, timetable.*
+    style element.tag = #planned { border dashed opacity 40% }
+  }
+  view server of timetable.server {
+    title 'Server components'
+    include timetable.server.*, timetable.db
+  }
+}

@@ -1,0 +1,25 @@
+name: Planning constraint
+description: A new or changed solver rule
+labels: ['type:feature', 'role:solver-engineer']
+body:
+  - type: textarea
+    id: rule
+    attributes:
+      label: Rule
+      description: "In plain words, with one example that breaks it and one that does not"
+    validations:
+      required: true
+  - type: textarea
+    id: level
+    attributes:
+      label: Level and weight
+      description: "HARD, SOFT or OFF, and the default weight"
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: "Include the edge cases for ConstraintVerifier"
+    validations:
+      required: true

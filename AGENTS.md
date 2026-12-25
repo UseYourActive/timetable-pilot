@@ -1,14 +1,35 @@
-# AGENTS.md — timetable pilot
+# Timetable generator: agent index
 
-Short index for agents (CLAUDE.md points to the same files).
+University timetable and exam schedule generator for TU Varna (master's thesis). Quarkus + Timefold backend, React + Material UI frontend.
 
-- Task and status: `PROMPT.md`, `PROGRESS.md` (summary, assumptions, open questions).
-- What to build: `docs/spec.md`; slice 1 spec with test mapping: `docs/specs/timetable/slice-1.md`.
-- How to build: `docs/blueprint.md`; decisions: `docs/decisions/`; architecture: `docs/architecture/`.
+## Sources of truth, in order
+1. `docs/annotation.md`: the signed thesis annotation. It is fixed. Code follows it, never the other way round.
+2. The GitHub issue you are working on: scope and acceptance criteria.
+3. `docs/decisions/` (ADRs) and `docs/quality/` (QDRs).
+4. `docs/spec.md`: input data, planning rules, time grid, UI.
+5. `docs/blueprint.md`: engineering rules, except where an ADR says otherwise (Java 21, Panache, no cloud).
+
+## Reference material
+- `docs/history/pilot-progress.md`: assumptions and answers from the product owner that still apply.
+- `docs/data-dictionary.md`: fields of the perfokarta export (`data/ai-sit.json`).
+- `docs/reference/example-timetable.png`: the official layout; source of truth for the time grid.
+- `docs/agents/README.md`: how tickets, agents and merging work.
+
+## Working rules
+- One ticket, one branch (`feature/<issue>-<short-name>`), one PR. Never push to `main`.
+- Conventional Commits. Push after every working step, so an interrupted run loses nothing.
+- CI is the gate: read its results on the PR and fix what failed. Run single tests locally when it helps; full local builds are not required.
+- Never delete, skip or weaken a test, threshold or check to get a green build.
+- New behaviour needs tests: unit for `control`/`entity`, component for endpoints, ConstraintVerifier for constraints.
+- Structure or behaviour changed? Update the ADRs, diagrams and docs in the same PR.
+- Ambiguous ticket? Pick the most reasonable reading, write it on the ticket under "Assumptions", and continue.
+- Commits, PRs, comments, code and docs never name an AI tool or model, and carry no co-author or "generated with" lines.
+
+## Where things are
 - Contract: `timetable-api/src/main/openapi/openapi.yaml` (generates JAX-RS interfaces, DTOs and the TS client).
 - Backend: `timetable-app/src/main/java/bg/tuvarna/timetable/<component>/{boundary,control,entity}`;
   constraints in `planning/control/TimetableConstraintProvider.java`; migrations in `src/main/resources/db/migration`.
 - Frontend: `frontend/src` (pages, components, generated `api/schema.d.ts`).
 - Scripts (PowerShell 7 or 5.1): `scripts/bootstrap.ps1`, `up.ps1`, `run.ps1`, `down.ps1`, `gen.ps1`,
   `test.ps1 [-Fast] [-Mutation]`, `db.ps1`, `doctor.ps1`, `smoke.ps1`.
-- Rules: commit after each working step (Conventional Commits), run `scripts/test.ps1` first, never commit red.
+- Agents: `docs/agents/README.md`; roles in `agents/roles/`; orchestrator in `tools/orchestrator/`.

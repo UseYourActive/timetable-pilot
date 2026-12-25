@@ -1,5 +1,7 @@
 # PROGRESS
 
+> Record of the pilot, finished before tickets existed. Its **Assumptions** and answered questions still apply; open work is in GitHub issues, and Java is now 21.
+
 ## Summary (slice 1 — done)
 
 **What works**
@@ -47,10 +49,10 @@
 
 - **Spec change (2026-12-13, product owner):** the application only runs locally. No AWS, cloud, Kubernetes or deployment pipeline; slice 4 (deployment) is dropped.
 
-- Timefold **1.35.0** instead of 2.x: 2.x makes score analysis (needed to explain hard violations) a commercial feature ([ADR 0001](docs/decisions/0001-timefold-1x-for-open-score-analysis.md)).
-- Room catalog seeded by Flyway ([ADR 0002](docs/decisions/0002-seeded-room-catalog.md)); import kept as JSONB, solutions stored as assignments ([ADR 0003](docs/decisions/0003-store-assignments-not-solutions.md)).
-- Frontend: TypeScript 5.9 (openapi-typescript peer range), MUI 9, openapi-fetch ([ADR 0004](docs/decisions/0004-frontend-stack.md)).
-- Backend port **8095** (8080/8090 taken locally); container listens on 8080; Dev Services DB named `timetable` ([ADR 0005](docs/decisions/0005-local-ports-and-dev-services.md)).
+- Timefold **1.35.0** instead of 2.x: 2.x makes score analysis (needed to explain hard violations) a commercial feature ([ADR 0001](../decisions/0001-timefold-1x-for-open-score-analysis.md)).
+- Room catalog seeded by Flyway ([ADR 0002](../decisions/0002-seeded-room-catalog.md)); import kept as JSONB, solutions stored as assignments ([ADR 0003](../decisions/0003-store-assignments-not-solutions.md)).
+- Frontend: TypeScript 5.9 (openapi-typescript peer range), MUI 9, openapi-fetch ([ADR 0004](../decisions/0004-frontend-stack.md)).
+- Backend port **8095** (8080/8090 taken locally); container listens on 8080; Dev Services DB named `timetable` ([ADR 0005](../decisions/0005-local-ports-and-dev-services.md)).
 - jOOQ code generated with `DDLDatabase` from the Flyway scripts (no database at build time).
 - Constraint levels/weights are configurable (`timetable.constraints.<id>.level|weight`) through Timefold constraint weight overrides. Student gaps weigh 2, teacher gaps 1.
 - Quarkus REST ignores `@ResponseStatus` on methods implementing generated interfaces, so a `@SuccessStatus` annotation + response filter sets 201/202.
