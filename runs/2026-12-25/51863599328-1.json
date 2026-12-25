@@ -1,0 +1,19 @@
+{
+  "role": "test-writer",
+  "issue": null,
+  "pr": null,
+  "reason": "scheduled",
+  "mode": "build",
+  "runId": 51863599328,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-25T23:22:29.000Z",
+  "finishedAt": "2026-12-25T23:22:46.901Z",
+  "durationMs": 17901,
+  "turns": null,
+  "modelMs": null,
+  "tokens": null,
+  "costUsd": null,
+  "model": null,
+  "result": "crashed"
+}
