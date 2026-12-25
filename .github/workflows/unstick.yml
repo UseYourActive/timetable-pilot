@@ -1,8 +1,7 @@
 name: Unstick
-# Twice an hour, because GitHub often starts schedules late: finds work that no other workflow would move again (tools/orchestrator/unstick.mjs) and moves it.
+# Started by the pulse every 30 minutes: finds work that no other workflow would move again
+# (tools/orchestrator/unstick.mjs) and moves it.
 on:
-  schedule:
-    - cron: '14,44 * * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:

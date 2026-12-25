@@ -1,5 +1,6 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
+import { keepPulse } from './pulse.mjs';
 import { decideAll, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 
@@ -154,3 +155,4 @@ for (let step = 0; step < 5; step++) {
   }
   if (!merged) break;
 }
+if (!dryRun) await keepPulse();

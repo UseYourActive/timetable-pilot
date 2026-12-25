@@ -2,8 +2,6 @@ name: SonarQube tickets
 # Every day: older SonarQube findings on main become tickets, the most serious first, at most three open
 # (tools/orchestrator/sonar-tickets.mjs). Needs the read-only token SONAR_READ_TOKEN (docs/agents/setup.md).
 on:
-  schedule:
-    - cron: '23 5 * * *'
   workflow_dispatch:
     inputs:
       dry-run: { type: boolean, default: false }

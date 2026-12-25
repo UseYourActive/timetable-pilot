@@ -20,7 +20,7 @@ Work should move from idea to merged code with as little human attention as poss
 
 **A deterministic orchestrator.** Plain, tested code reads issues, PRs and checks, and decides the next step; a language model is used only inside a role. State lives in GitHub, so any run can stop and another can continue. Agents merge their own PRs once every required check is green, with no retry limit. Agents may change workflows and prompts, but a guard that runs from `main` blocks changes that weaken the checks, and agents cannot change repository settings.
 
-Ideas for new features come from an agent too, but a separate agent judges them, so nothing approves its own proposal. An hourly check moves work that no other workflow would move.
+Ideas for new features come from an agent too, but a separate agent judges them, so nothing approves its own proposal. A check every 30 minutes moves work that no other workflow would move. A pulse that starts its own successor is the clock, because the schedules of GitHub did not start reliably.
 
 Every run leaves a small record (role, ticket, reason, duration, turns, tokens, result) on the data branch `agent-runs`, which shares no history with `main` and is never merged. A branch was chosen over a run artifact: artifacts expire after 90 days and must be downloaded one run at a time, while one fetch of the branch gives every record. One file per run means parallel runs never conflict. The improver starts from their summary.
 
