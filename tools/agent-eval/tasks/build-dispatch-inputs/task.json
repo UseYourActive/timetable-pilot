@@ -1,0 +1,16 @@
+{
+  "role": "test-writer",
+  "kind": "build",
+  "source": "Ticket #80, PR #102 (merge 861f70e)",
+  "commit": "85c3aab05b18f1cbc6eb221ba3a983de8965e1d2",
+  "ticket": "ticket.md",
+  "scope": "Build the rehearsal switch: the workflow input, the pure helpers in `tools/orchestrator/run-result.mjs` and their use in `run.mjs` and `finish.mjs`. A real rehearsal run on GitHub is not part of this task.",
+  "interface": [
+    "`.github/workflows/agent.yml` gets the input `rehearse-limit: { type: boolean, default: false }`.",
+    "`run-result.mjs` exports `dispatchInputs(action)`: the inputs of a run started by the orchestrator, `{ role, issue, pr, reason }` with `issue` and `pr` as strings ('' when absent). It never contains the rehearsal switch; `run.mjs` uses `dispatchInputs(action)`.",
+    "`resultOf({ planOutcome, backupOutcome, raw })`: the parsed answer when a model step succeeded and `raw` is set, else `null`.",
+    "`afterBuild({ result, changed, pr })` returns `{ openPr, rest }`: a done build opens its PR and rests only when it already had a PR and changed nothing; an unfinished build never opens a PR and rests when there is no answer or nothing changed."
+  ],
+  "hidden": ["tools/orchestrator/run-result.test.mjs"],
+  "maxTurns": 60
+}

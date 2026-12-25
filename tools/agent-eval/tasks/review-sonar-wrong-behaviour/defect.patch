@@ -1,0 +1,13 @@
+diff --git a/tools/orchestrator/sonar-tickets.mjs b/tools/orchestrator/sonar-tickets.mjs
+index b1e38de..ca65f25 100644
+--- a/tools/orchestrator/sonar-tickets.mjs
++++ b/tools/orchestrator/sonar-tickets.mjs
+@@ -35,7 +35,7 @@ export function plan({ findings, tickets, limit = MAX_OPEN }) {
+   }
+   const groups = [];
+   for (const list of byRule.values()) {
+-    list.sort((a, b) => rankOf(b) - rankOf(a) || a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0));
++    list.sort((a, b) => rankOf(a) - rankOf(b) || a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0));
+     for (let i = 0; i < list.length; i += MAX_PER_TICKET) groups.push(list.slice(i, i + MAX_PER_TICKET));
+   }
+   const rank = (g) => Math.max(...g.map(rankOf));

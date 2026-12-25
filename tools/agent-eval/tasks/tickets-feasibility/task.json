@@ -1,0 +1,8 @@
+{
+  "role": "ticket-writer", "kind": "tickets",
+  "source": "Idea #87, which became ticket #90",
+  "commit": "62697a012d164e15d73b85213d854c9b6fc5d142",
+  "idea": "idea.md", "improvement": true,
+  "expect": { "tickets": [1, 3], "mentions": ["WeeklyLoadCheck", "R6", "R12", "ImportResult|warnings"] },
+  "maxTurns": 40
+}

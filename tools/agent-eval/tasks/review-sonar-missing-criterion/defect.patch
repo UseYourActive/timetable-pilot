@@ -1,0 +1,37 @@
+diff --git a/tools/orchestrator/sonar-tickets.mjs b/tools/orchestrator/sonar-tickets.mjs
+index b1e38de..880c8e2 100644
+--- a/tools/orchestrator/sonar-tickets.mjs
++++ b/tools/orchestrator/sonar-tickets.mjs
+@@ -25,10 +25,8 @@ export const keysOf = (body) => (body?.match(MARK)?.[1] ?? '').split(',').filter
+ export function plan({ findings, tickets, limit = MAX_OPEN }) {
+   const slots = limit - tickets.filter((t) => t.state === 'open').length;
+   if (slots <= 0) return [];
+-  const done = new Set(tickets.flatMap((t) => keysOf(t.body))); // open or closed: never the same finding twice
+   const byRule = new Map();
+   for (const f of findings) {
+-    if (done.has(f.key)) continue;
+     // Client and server go to different builders
+     const group = `${f.rule} ${f.file.startsWith('frontend/') ? 'frontend' : 'backend'}`;
+     byRule.set(group, [...(byRule.get(group) ?? []), f]);
+diff --git a/tools/orchestrator/sonar-tickets.test.mjs b/tools/orchestrator/sonar-tickets.test.mjs
+index f6e0d50..1d979e0 100644
+--- a/tools/orchestrator/sonar-tickets.test.mjs
++++ b/tools/orchestrator/sonar-tickets.test.mjs
+@@ -36,17 +36,6 @@ test('never more than three open', () => {
+   assert.deepEqual(plan({ findings, tickets: [1, 2, 3].map(() => ({ state: 'open', body: '' })) }), []);
+ });
+ 
+-test('no finding twice, whether its ticket is open or closed', () => {
+-  const a = finding();
+-  const b = finding({ rule: 'java:S100' });
+-  const [first] = plan({ findings: [a], tickets: [] });
+-  assert.deepEqual(keysOf(first.body), [a.key]);
+-  assert.deepEqual(plan({ findings: [a], tickets: [{ state: 'closed', body: first.body }] }), []);
+-  const again = plan({ findings: [a, b], tickets: [{ state: 'open', body: first.body }] });
+-  assert.equal(again.length, 1);
+-  assert.deepEqual(keysOf(again[0].body), [b.key]);
+-});
+-
+ test('client findings go to the frontend developer, large groups are split', () => {
+   const client = plan({ findings: [finding({ rule: 'typescript:S6481', file: 'frontend/src/App.tsx' })], tickets: [] })[0];
+   assert.ok(client.labels.includes('role:frontend-developer'));

@@ -1,0 +1,27 @@
+name: Pulse
+# The clock of the automation (tools/orchestrator/pulse.mjs). The environment "pulse" has a wait timer of 15 minutes,
+# which uses no machine. Each pulse starts the next one; the orchestrator starts one when none is waiting.
+on:
+  workflow_dispatch:
+  schedule: # one more way to come back to life
+    - cron: '7 * * * *'
+permissions: {}
+concurrency:
+  group: pulse
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: pulse
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - run: node tools/orchestrator/pulse.mjs
+      - name: Next pulse
+        if: always()
+        run: gh workflow run pulse.yml -R "$GITHUB_REPOSITORY" --ref main

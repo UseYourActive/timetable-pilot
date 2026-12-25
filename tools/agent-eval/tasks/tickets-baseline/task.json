@@ -1,0 +1,8 @@
+{
+  "role": "ticket-writer", "kind": "tickets",
+  "source": "Idea #86, which became ticket #89",
+  "commit": "62697a012d164e15d73b85213d854c9b6fc5d142",
+  "idea": "idea.md", "improvement": true,
+  "expect": { "tickets": [1, 4], "mentions": ["_official", "zimen-export", "TimetableConstraintProvider|SolutionManager|ScoreDirector", "Q001"] },
+  "maxTurns": 40
+}
