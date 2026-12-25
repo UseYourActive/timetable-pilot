@@ -84,30 +84,21 @@ class PortedConstraintsTest {
     void same_slot_overlapping_groups_penalizes() {
       Lesson a = lesson().teacher(T1).groups(A, B).in(HALL).build();
       Lesson b = lesson().teacher(T2).groups(A).in(LAB).build();
-      verifier
-          .verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT))
-          .given(a, b)
-          .penalizesBy(1);
+      verifier.verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT)).given(a, b).penalizesBy(1);
     }
 
     @Test
     void disjoint_groups_do_not_penalize() {
       Lesson a = lesson().teacher(T1).groups(A).in(LAB).build();
       Lesson b = lesson().teacher(T2).groups(B).in(HALL).build();
-      verifier
-          .verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT))
-          .given(a, b)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT)).given(a, b).penalizesBy(0);
     }
 
     @Test
     void odd_vs_even_week_does_not_penalize() {
       Lesson a = lesson().teacher(T1).groups(A).weeks(ODD).in(LAB).build();
       Lesson b = lesson().teacher(T2).groups(A).weeks(EVEN).in(HALL).build();
-      verifier
-          .verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT))
-          .given(a, b)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT)).given(a, b).penalizesBy(0);
     }
   }
 

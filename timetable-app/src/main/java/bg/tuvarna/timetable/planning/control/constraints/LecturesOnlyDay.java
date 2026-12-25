@@ -9,11 +9,12 @@ import bg.tuvarna.timetable.planning.control.PlanningConstraint;
 import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Rule;
 
-/** R7: avoid days on which a subgroup has only lectures. A strong preference, not a must (the
+/**
+ * R7: avoid days on which a subgroup has only lectures. A strong preference, not a must (the
  * university's new rule; current plans do not always meet it): soft, weighted in
  * application.properties. Applies to subgroups that have at least one other class in the data; a
- * subgroup whose exercises are all taught by other departments (not in the export) cannot meet
- * it. */
+ * subgroup whose exercises are all taught by other departments (not in the export) cannot meet it.
+ */
 public final class LecturesOnlyDay implements PlanningConstraint {
 
   @Override

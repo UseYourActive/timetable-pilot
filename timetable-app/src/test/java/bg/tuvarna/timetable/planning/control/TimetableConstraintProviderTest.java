@@ -48,7 +48,8 @@ class TimetableConstraintProviderTest {
   void the_production_constraints_are_exactly_the_rules() {
     assertThat(provider.constraints())
         .extracting(PlanningConstraint::id)
-        .containsExactlyInAnyOrder(Arrays.stream(Rule.values()).map(Rule::id).toArray(String[]::new));
+        .containsExactlyInAnyOrder(
+            Arrays.stream(Rule.values()).map(Rule::id).toArray(String[]::new));
   }
 
   @Test
@@ -86,8 +87,7 @@ class TimetableConstraintProviderTest {
 
   @Test
   void a_test_only_constraint_is_discovered_without_changing_another_class() throws IOException {
-    URL extension =
-        Objects.requireNonNull(getClass().getClassLoader().getResource("extension/"));
+    URL extension = Objects.requireNonNull(getClass().getClassLoader().getResource("extension/"));
     try (URLClassLoader loader =
         new URLClassLoader(new URL[] {extension}, getClass().getClassLoader())) {
       List<PlanningConstraint> found = TimetableConstraintProvider.discover(loader);
@@ -111,7 +111,8 @@ class TimetableConstraintProviderTest {
     }
   }
 
-  private static BiFunction<TimetableConstraintProvider, ConstraintFactory, Constraint> byId(String id) {
+  private static BiFunction<TimetableConstraintProvider, ConstraintFactory, Constraint> byId(
+      String id) {
     return (provider, factory) ->
         provider.constraints().stream()
             .filter(constraint -> constraint.id().equals(id))

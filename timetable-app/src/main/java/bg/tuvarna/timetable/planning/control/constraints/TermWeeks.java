@@ -4,7 +4,6 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.score.stream.Constraint;
 import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import bg.tuvarna.timetable.planning.control.PlanningConstraint;
-import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Rule;
 
 /** R3: classes run only in the weeks of their term (maritime and final year: weeks 1–10). */

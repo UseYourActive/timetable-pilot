@@ -45,10 +45,7 @@ class PlanningRulesTest {
     @Test
     void class_running_past_20_00_penalizes() {
       Lesson tooLong = lesson().hours(4).at(MONDAY, 11).build();
-      verifier
-          .verifyThat(rule(Rule.TEACHING_WINDOW))
-          .given(tooLong)
-          .penalizesBy(1);
+      verifier.verifyThat(rule(Rule.TEACHING_WINDOW)).given(tooLong).penalizesBy(1);
     }
   }
 
@@ -70,10 +67,7 @@ class PlanningRulesTest {
     void three_hour_class_at_8_15_or_14_15_is_fine() {
       Lesson morning = lesson().hours(3).at(MONDAY, 2).build();
       Lesson afternoon = lesson().hours(3).at(TUESDAY, 8).build();
-      verifier
-          .verifyThat(rule(Rule.CLASS_START))
-          .given(morning, afternoon)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.CLASS_START)).given(morning, afternoon).penalizesBy(0);
     }
 
     @Test
@@ -147,10 +141,7 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 3).build();
       Lesson c = lesson().groups(A).at(MONDAY, 7).build();
       Lesson d = lesson().groups(A).at(MONDAY, 9).build();
-      verifier
-          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
-          .given(a, b, c, d)
-          .penalizesBy(2);
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, c, d).penalizesBy(2);
     }
 
     @Test
@@ -160,10 +151,7 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 3).build();
       Lesson odd = lesson().groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 7).build();
       Lesson even = lesson().groups(A).weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 7).build();
-      verifier
-          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
-          .given(a, b, odd, even)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, odd, even).penalizesBy(0);
     }
 
     @Test
@@ -172,10 +160,7 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 3).build();
       Lesson c = lesson().groups(B).at(MONDAY, 7).build();
       Lesson d = lesson().groups(B).at(MONDAY, 9).build();
-      verifier
-          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
-          .given(a, b, c, d)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, c, d).penalizesBy(0);
     }
   }
 
@@ -232,10 +217,7 @@ class PlanningRulesTest {
     @Test
     void subgroup_without_any_other_class_in_the_data_is_exempt() {
       Lesson lecture = lesson().groups(OTHER).at(MONDAY, 1).build();
-      verifier
-          .verifyThat(rule(Rule.LECTURES_ONLY_DAY))
-          .given(lecture)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.LECTURES_ONLY_DAY)).given(lecture).penalizesBy(0);
     }
   }
 
@@ -245,20 +227,14 @@ class PlanningRulesTest {
     void class_after_sport_penalizes() {
       Lesson sport = lesson().type(LessonType.SPORT).groups(A, B).at(MONDAY, 7).in(GYM).build();
       Lesson later = lesson().groups(A).at(MONDAY, 9).build();
-      verifier
-          .verifyThat(rule(Rule.SPORT_LAST))
-          .given(sport, later)
-          .penalizesBy(1);
+      verifier.verifyThat(rule(Rule.SPORT_LAST)).given(sport, later).penalizesBy(1);
     }
 
     @Test
     void class_before_sport_is_fine() {
       Lesson sport = lesson().type(LessonType.SPORT).groups(A, B).at(MONDAY, 7).in(GYM).build();
       Lesson earlier = lesson().groups(A).at(MONDAY, 1).build();
-      verifier
-          .verifyThat(rule(Rule.SPORT_LAST))
-          .given(sport, earlier)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.SPORT_LAST)).given(sport, earlier).penalizesBy(0);
     }
 
     @Test
@@ -266,10 +242,7 @@ class PlanningRulesTest {
       Lesson sport = lesson().type(LessonType.SPORT).groups(A).at(MONDAY, 7).in(GYM).build();
       Lesson otherGroup = lesson().groups(OTHER).at(MONDAY, 9).build();
       Lesson otherDay = lesson().groups(A).at(TUESDAY, 9).build();
-      verifier
-          .verifyThat(rule(Rule.SPORT_LAST))
-          .given(sport, otherGroup, otherDay)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.SPORT_LAST)).given(sport, otherGroup, otherDay).penalizesBy(0);
     }
 
     @Test
@@ -286,24 +259,15 @@ class PlanningRulesTest {
     void three_hour_class_overlaps_the_next_period() {
       Lesson longOne = lesson().teacher(T1).groups(A).hours(3).at(MONDAY, 1).build();
       Lesson next = lesson().teacher(T1).groups(B).at(MONDAY, 3).in(HALL_2).build();
-      verifier
-          .verifyThat(rule(Rule.TEACHER_CONFLICT))
-          .given(longOne, next)
-          .penalizesBy(1);
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(longOne, next).penalizesBy(1);
     }
 
     @Test
     void first_and_second_half_of_term_share_a_slot() {
       Lesson first = lesson().groups(A).weeks(WeekSet.range(1, 7)).build();
       Lesson second = lesson().groups(A).weeks(WeekSet.range(8, 15)).build();
-      verifier
-          .verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT))
-          .given(first, second)
-          .penalizesBy(0);
-      verifier
-          .verifyThat(rule(Rule.ROOM_CONFLICT))
-          .given(first, second)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT)).given(first, second).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.ROOM_CONFLICT)).given(first, second).penalizesBy(0);
     }
 
     @Test
@@ -393,10 +357,7 @@ class PlanningRulesTest {
     void lunch_is_not_a_gap() {
       Lesson morning = lesson().teacher(T1).at(MONDAY, 5).build();
       Lesson afternoon = lesson().teacher(T1).at(MONDAY, 7).build();
-      verifier
-          .verifyThat(rule(Rule.TEACHER_GAPS))
-          .given(morning, afternoon)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.TEACHER_GAPS)).given(morning, afternoon).penalizesBy(0);
     }
 
     @Test
@@ -404,10 +365,7 @@ class PlanningRulesTest {
       Lesson odd = lesson().groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 1).build();
       Lesson even = lesson().groups(A).weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 1).build();
       Lesson next = lesson().groups(A).at(MONDAY, 3).build();
-      verifier
-          .verifyThat(rule(Rule.STUDENT_GAPS))
-          .given(odd, even, next)
-          .penalizesBy(0);
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(odd, even, next).penalizesBy(0);
     }
 
     @Test
