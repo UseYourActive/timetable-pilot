@@ -77,6 +77,9 @@ this document is part of #37.
 A resit session is a separate `ExamSchedule` with its own input: only the exams that need a resit,
 usually with fewer students and a smaller minimum gap. For full-time students the university gives each teacher one
 time for all their resits, so such a session has one entry per teacher and no groups.
+Part-time students sit the regular exam and its resit in one session, so one input may also hold
+both: an exam with `kind: RESIT` and `resitOf: <regular id>` must come on a later day than its
+regular exam (rule E16). `OfficialExams` turns the published schedules into these three inputs.
 
 ### Sharing the solver
 
@@ -91,8 +94,10 @@ time for all their resits, so such a session has one entry per teacher and no gr
   `timetable.constraints.<id>.level|weight` keys (`ConstraintConfig`), with the defaults listed in
   the [exam spec](../specs/exams/exam-planning.md). The score type is `HardSoftScore`, as for the
   weekly timetable.
-* **Explanation**: `ViolationExplainer` is made generic over the solution type so exam runs report
-  rule, level, score and example exams (Q002).
+* **Explanation**: `ExamExplainer` turns the exam score analysis into `ExamViolation`s (rule, level,
+  count, score, example exams; hard first), the same format as the weekly `ViolationExplainer`
+  (Q002). Making `ViolationExplainer` generic was dropped: its examples describe lessons, and the
+  shared part is a few lines of sorting.
 * **Storage** follows [ADR 0003](0003-store-assignments-not-solutions.md): the input document as
   JSONB, the solution as assignments (exam id, date, start time, room).
 

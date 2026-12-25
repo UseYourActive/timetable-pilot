@@ -98,6 +98,7 @@ seats); soft penalties are multiplied by the weight.
 | E13 | `exam-spread` | Spread a group's exams: penalise each day a pair is closer than `minDaysBetween + 2` | SOFT | 2 | days short per pair |
 | E14 | `exam-teacher-daily-load` | An examiner has at most one exam per day | SOFT | 3 | each extra exam |
 | E15 | `exam-early-finish` | Prefer earlier exam days, so the last days stay free for rescheduling | SOFT | 1 | exam day index |
+| E16 | `exam-resit-after-regular` | A resit (`kind: RESIT`, `resitOf`) planned with its regular exam comes on a later day | HARD | 1 | days too early, plus 1 |
 
 Notes:
 
@@ -107,7 +108,13 @@ Notes:
   coincide and E3 adds nothing.
 * E8 also uses dated `additionalMemberships` from the perfokarta when a dataset is linked to the
   session (assumption, #36).
-* E15 is a tie-breaker, kept far below the other soft weights.
+* E15 is a tie-breaker, kept far below the other soft weights. Not built in #34: it pulls exams
+  together and works against E13; it can be added when staff ask for it.
+* E16 lets one plan hold regular exams and their resits (the part-time session). The gap between a
+  resit and any other exam of the group is the resit gap.
+* Minimum gaps are set per study form and kind:
+  `timetable.exams.min-days-between.<full-time|part-time>.<regular|resit>` (defaults 4 and 1);
+  `session.minDaysBetween` overrides them for one session.
 
 ## Requirements (EARS)
 
