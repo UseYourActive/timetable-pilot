@@ -28,3 +28,4 @@ Several agents work at the same time, each on its own ticket and branch. Merging
 
 * Good: cheap, predictable, resumable, and nobody has to approve anything.
 * Bad: quality rests on the checks, so weak tests let weak code in. Endless retries can use up the budget, so spending limits are set outside the agents' reach.
+* Bad: a library whose maintainers ask not to be used by AI coding agents must be held back or replaced. jqwik asks this from 1.10 on, so it stays on 1.9.x and Dependabot ignores 1.10 and later (ticket 72). Look again if the maintainers withdraw the clause or the product owner decides it does not apply here.
