@@ -82,4 +82,18 @@ class ArchitectureTest {
         .resideInAnyPackage("jakarta.ws.rs..", "org.jooq..", ROOT + ".db..", ROOT + ".api..")
         .check(classes);
   }
+
+  @Test
+  void jpa_classes_stay_out_of_entity_packages() {
+    noClasses()
+        .that()
+        .resideInAPackage("..entity..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("jakarta.persistence..", "io.quarkus.hibernate..", "org.hibernate..")
+        .orShould()
+        .beAnnotatedWith("jakarta.persistence.Entity")
+        .because("JPA entities live in control; entity holds plain domain records (ADR 0007)")
+        .check(classes);
+  }
 }

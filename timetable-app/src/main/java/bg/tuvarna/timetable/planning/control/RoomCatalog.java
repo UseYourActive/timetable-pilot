@@ -1,34 +1,24 @@
 package bg.tuvarna.timetable.planning.control;
 
-import static bg.tuvarna.timetable.db.Tables.ROOM;
-
 import bg.tuvarna.timetable.planning.entity.Room;
-import bg.tuvarna.timetable.planning.entity.RoomType;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import java.util.List;
-import org.jooq.DSLContext;
 
 /** The room catalog, kept in Postgres (seeded by Flyway). */
 @ApplicationScoped
 public class RoomCatalog {
 
-  private final DSLContext dsl;
+  private final RoomRepository rows;
 
-  public RoomCatalog(DSLContext dsl) {
-    this.dsl = dsl;
+  RoomCatalog(RoomRepository rows) {
+    this.rows = rows;
   }
 
   /** Every room, ordered by id. */
+  @Transactional
   public List<Room> rooms() {
-    return dsl.selectFrom(ROOM)
-        .orderBy(ROOM.ID)
-        .fetch(r ->
-            new Room(
-                r.getId(),
-                RoomType.valueOf(r.getRoomType()),
-                r.getCapacity(),
-                r.getHasProjector(),
-                r.getHasPc(),
-                r.getDepartment()));
+    return rows.listAll(Sort.by("id")).stream().map(RoomRow::toRoom).toList();
   }
 }

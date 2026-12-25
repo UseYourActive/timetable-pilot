@@ -48,7 +48,7 @@
       <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
     </dependency>
 
-    <!-- Persistence: Postgres, Flyway, jOOQ -->
+    <!-- Persistence: Postgres, Flyway, Hibernate ORM with Panache (ADR 0007), jOOQ until migrated -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-jdbc-postgresql</artifactId>
@@ -64,6 +64,10 @@
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-hibernate-orm-panache</artifactId>
     </dependency>
     <dependency>
       <groupId>org.jooq</groupId>
