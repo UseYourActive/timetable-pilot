@@ -8,9 +8,11 @@ import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Solving the synthetic example with the real solver configuration (Q006). */
+@Tag("solve")
 class ExamServiceTest {
 
   @Test

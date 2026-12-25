@@ -6,6 +6,7 @@ import bg.tuvarna.timetable.exams.control.ExamSessionInput.Session;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Turns the official schedules ({@code data/umo/exams/exams.json}, see
@@ -34,6 +36,17 @@ public final class OfficialExams {
   static final LocalDate RESIT_FIRST = LocalDate.of(2027, 2, 1);
 
   static final LocalDate RESIT_LAST = LocalDate.of(2027, 2, 6);
+
+  /** Part-time session of winter 2026/2027: regular exams and their resits in one plan. */
+  static final LocalDate PART_TIME_FIRST = LocalDate.of(2026, 10, 17);
+
+  static final LocalDate PART_TIME_LAST = LocalDate.of(2027, 1, 9);
+
+  /** Part-time exams are held on Fridays and Saturdays (95% of the published rows). */
+  static final List<DayOfWeek> PART_TIME_WEEKDAYS = List.of(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);
+
+  /** Group name of a part-time course: the whole course sits together. */
+  static final String PART_TIME_GROUP = "з";
 
   private OfficialExams() {}
 
@@ -145,6 +158,70 @@ public final class OfficialExams {
             null),
         List.of(),
         exams);
+  }
+
+  /**
+   * The part-time session: each published row is a regular exam of the whole course and its resit,
+   * planned together; the resit must come on a later day (rule E16).
+   */
+  public static ExamSessionInput partTime(JsonNode root) {
+    List<ExamInput> exams = new ArrayList<>();
+    int number = 0;
+    for (JsonNode row : root.path("partTime")) {
+      number++;
+      List<GroupInput> groups =
+          List.of(
+              new GroupInput(
+                  row.path("specialty").asText(),
+                  row.path("course").asInt(),
+                  null,
+                  PART_TIME_GROUP,
+                  null));
+      List<String> examiners = examiners(row.path("teacher").asText());
+      String regularId = "pt-" + number;
+      String discipline = row.path("discipline").asText();
+      exams.add(partTimeExam(regularId, discipline, groups, examiners, ExamKind.REGULAR, null));
+      exams.add(
+          partTimeExam(
+              regularId + "-resit", discipline, groups, examiners, ExamKind.RESIT, regularId));
+    }
+    return new ExamSessionInput(
+        false,
+        new Session(
+            ExamKind.REGULAR,
+            StudyForm.PART_TIME,
+            2026,
+            "ZIMEN",
+            PART_TIME_FIRST,
+            PART_TIME_LAST,
+            PART_TIME_WEEKDAYS,
+            null,
+            null),
+        List.of(),
+        exams);
+  }
+
+  private static ExamInput partTimeExam(
+      String id,
+      String discipline,
+      List<GroupInput> groups,
+      List<String> examiners,
+      ExamKind kind,
+      @Nullable String resitOf) {
+    return new ExamInput(
+        id,
+        discipline,
+        groups,
+        examiners,
+        GROUP_SIZE,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        kind,
+        resitOf);
   }
 
   /** The examiners of a published row: "ас. А и гл.ас. Б" or "А, Б" are two. */

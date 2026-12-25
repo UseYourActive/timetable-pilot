@@ -9,8 +9,8 @@ import java.util.List;
 
 /**
  * Manual benchmark (not a test): {@code java ... OfficialExamSessionRun [seconds]
- * [synthetic|regular|resit]}. Solves an exam session and prints score, time, broken rules and the
- * shortest gaps.
+ * [synthetic|regular|resit|part-time]}. Solves an exam session and prints score, time, broken rules
+ * and the shortest gaps.
  */
 final class OfficialExamSessionRun {
   private OfficialExamSessionRun() {}
@@ -22,6 +22,7 @@ final class OfficialExamSessionRun {
         switch (which) {
           case "synthetic" -> ExamSolveFixtures.synthetic();
           case "resit" -> OfficialExams.fullTimeResit(ExamSolveFixtures.official());
+          case "part-time" -> OfficialExams.partTime(ExamSolveFixtures.official());
           default -> OfficialExams.fullTimeRegular(ExamSolveFixtures.official());
         };
     ExamService service = ExamSolveFixtures.service();
