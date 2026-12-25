@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Timefold 2",
+    "dependency": "ai.timefold.solver:*",
+    "ticket": 62,
+    "decision": "docs/decisions/0001-timefold-1x-for-open-score-analysis.md",
+    "waitsFor": "free-score-analysis",
+    "reason": "Explaining a timetable (F15) uses score analysis, which is only in the paid edition of Timefold 2."
+  },
+  {
+    "name": "Quarkus 4",
+    "dependency": "io.quarkus.platform:*",
+    "ticket": 63,
+    "decision": "docs/decisions/0001-timefold-1x-for-open-score-analysis.md",
+    "waitsFor": "timefold-on-quarkus-4",
+    "reason": "Timefold plugs into Quarkus, so Quarkus can move to 4 only with a Timefold version that is built for it."
+  }
+]

@@ -29,4 +29,18 @@ Java 25, and keeps score analysis and `ConstraintVerifier` (module `timefold-sol
 * Good: explanations come straight from the constraints, no duplicated rule logic.
 * Bad: we stay on the 1.x line; moving to 2.x later means new package names
   (`api.score.HardSoftScore`, `domain.common.PlanningId`, verifier in core) and replacing
-  score analysis, or buying the enterprise edition. Revisit with the first Quarkus 4 LTS.
+  score analysis, or buying the enterprise edition. See below for when to revisit.
+
+### Linked decision: Quarkus 4
+
+Timefold plugs into Quarkus, so the two are decided together. Checked on 2026-12-25: Timefold 1.35.0 is built with
+Quarkus 3.40.1, and Timefold 2.9.0 with Quarkus 3.40.1.2. Neither is built for Quarkus 4, so changing Timefold alone
+would not make Quarkus 4 possible yet.
+
+| Update | Waits until |
+| --- | --- |
+| Timefold 2 or later | score analysis is free again, or we decide to replace it |
+| Quarkus 4 | the Timefold version we use, or may use, is built with Quarkus 4 |
+
+The workflow `held-updates.yml` checks both every week and whenever `pom.xml` changes, and reopens the tickets when a
+reason is gone. The holds are listed in `agents/held-updates.json`.

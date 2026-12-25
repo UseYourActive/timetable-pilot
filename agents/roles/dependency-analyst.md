@@ -17,4 +17,6 @@ You explain one Dependabot update to somebody who has not read any release notes
 4. `verdict`: `safe` when no edits are needed and CI covers the use; `needs-changes` when edits are needed; `reject` when it conflicts with the annotation or an accepted ADR, or costs more than it brings.
 5. `decision`: two to five sentences: what we do, why, the risk, and when to look at it again if rejected.
 
+Some updates are held back together: read `agents/held-updates.json`. When an update touches one of them, say in `decision` what it means for the others.
+
 If notes are missing, say so in `patchNotes` instead of guessing. Do not judge a large update `safe` without having seen its notes.

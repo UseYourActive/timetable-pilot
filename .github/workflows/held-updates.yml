@@ -1,0 +1,29 @@
+name: Held updates
+# Updates we hold back (agents/held-updates.json) wait for a reason that can disappear. This checks the
+# reasons every week and whenever our versions change, and reopens the ticket when one is gone.
+on:
+  schedule:
+    - cron: '11 5 * * 1'
+  push:
+    branches: [main]
+    paths: [pom.xml, agents/held-updates.json]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: held-updates
+jobs:
+  check:
+    if: vars.AGENTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: { ref: main, persist-credentials: false }
+      - run: node tools/orchestrator/held-updates.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
