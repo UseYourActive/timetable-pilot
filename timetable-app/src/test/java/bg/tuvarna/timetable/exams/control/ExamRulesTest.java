@@ -9,6 +9,7 @@ import static bg.tuvarna.timetable.exams.control.ExamMother.HALL_2;
 import static bg.tuvarna.timetable.exams.control.ExamMother.LAB;
 import static bg.tuvarna.timetable.exams.control.ExamMother.exam;
 import static bg.tuvarna.timetable.exams.control.ExamMother.fullTime;
+import static bg.tuvarna.timetable.exams.control.ExamMother.wish;
 
 import ai.timefold.solver.core.api.score.stream.Constraint;
 import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
@@ -18,8 +19,13 @@ import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamRule;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSession;
+import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
+import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import bg.tuvarna.timetable.planning.entity.RoomType;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.Set;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -334,6 +340,166 @@ class ExamRulesTest {
               exam("a2").groups(G2).sitting("a").in(HALL_2).build(),
               exam("b").groups(G2).at(1, 9).build())
           .penalizesBy(0);
+    }
+  }
+
+  private static final Set<DayOfWeek> MONDAY = Set.of(DayOfWeek.MONDAY);
+  private static final LocalTime NOON = LocalTime.of(12, 45);
+
+  @Nested
+  class E8_TeacherUnavailable {
+    @Test
+    void an_exam_on_an_unavailable_day_is_a_hard_violation() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNAVAILABLE))
+          .given(exam("a").build(), wish("T1", PreferenceKind.UNAVAILABLE, MONDAY, null, null))
+          .penalizesBy(1);
+    }
+
+    @Test
+    void another_day_or_teacher_is_fine() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNAVAILABLE))
+          .given(
+              exam("a").at(1, 9).build(),
+              exam("b").examiners("T2").build(),
+              wish("T1", PreferenceKind.UNAVAILABLE, MONDAY, null, null))
+          .penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class E11_TeacherUnwanted {
+    private final TeacherPreference afternoons =
+        wish("T1", PreferenceKind.UNWANTED, Set.of(), LocalTime.of(13, 0), null);
+
+    @Test
+    void an_exam_in_an_unwanted_time_penalizes_one() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNWANTED))
+          .given(exam("a").at(0, 13).build(), afternoons)
+          .penalizesBy(1);
+    }
+
+    @Test
+    void an_exam_that_runs_into_an_unwanted_time_penalizes() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNWANTED))
+          .given(exam("a").at(0, 11).hours(3).build(), afternoons)
+          .penalizesBy(1);
+    }
+
+    @Test
+    void an_exam_that_ends_when_the_unwanted_time_starts_is_neutral() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNWANTED))
+          .given(
+              exam("a").at(0, 11).build(),
+              wish("T1", PreferenceKind.UNWANTED, Set.of(), NOON, null))
+          .penalizesBy(0);
+    }
+
+    @Test
+    void a_neutral_time_is_fine() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNWANTED))
+          .given(exam("a").at(0, 9).build(), afternoons)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void rooms_of_one_sitting_count_once() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNWANTED))
+          .given(
+              exam("a1").sitting("a").at(0, 13).build(),
+              exam("a2").sitting("a").at(0, 13).in(HALL_2).build(),
+              afternoons)
+          .penalizesBy(1);
+    }
+
+    @Test
+    void a_teacher_without_wishes_changes_nothing() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_UNWANTED))
+          .given(exam("a").examiners("T2").at(0, 13).build(), afternoons)
+          .penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class E12_TeacherPreferred {
+    private final TeacherPreference mondayMornings =
+        wish("T1", PreferenceKind.PREFERRED, MONDAY, LocalTime.of(8, 0), NOON);
+
+    @Test
+    void an_exam_in_a_preferred_time_rewards_one() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(exam("a").at(0, 9).build(), mondayMornings)
+          .rewardsWith(1);
+    }
+
+    @Test
+    void an_exam_that_ends_exactly_at_the_end_still_counts() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(exam("a").at(0, 11).build(), mondayMornings)
+          .rewardsWith(1);
+    }
+
+    @Test
+    void an_afternoon_or_another_day_is_neutral() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(
+              exam("a").at(0, 13).build(),
+              exam("b").at(2, 9).build(),
+              exam("c").at(0, 11).hours(3).build(),
+              mondayMornings)
+          .rewardsWith(0);
+    }
+
+    @Test
+    void two_matching_wishes_and_rooms_of_one_sitting_count_once() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(
+              exam("a1").sitting("a").build(),
+              exam("a2").sitting("a").in(HALL_2).build(),
+              mondayMornings,
+              wish("T1", PreferenceKind.PREFERRED, Set.of(), null, null))
+          .rewardsWith(1);
+    }
+
+    @Test
+    void each_examiner_with_the_wish_counts() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(
+              exam("a").examiners("T1", "T2").build(),
+              mondayMornings,
+              wish("T2", PreferenceKind.PREFERRED, MONDAY, null, null))
+          .rewardsWith(2);
+    }
+
+    @Test
+    void a_teacher_without_wishes_changes_nothing() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(exam("a").examiners("T2").build(), mondayMornings)
+          .rewardsWith(0);
+    }
+
+    @Test
+    void unwanted_and_unavailable_wishes_do_not_reward() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_PREFERRED))
+          .given(
+              exam("a").build(),
+              wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null),
+              wish("T1", PreferenceKind.UNAVAILABLE, MONDAY, null, null))
+          .rewardsWith(0);
     }
   }
 }
