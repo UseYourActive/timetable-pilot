@@ -112,6 +112,11 @@ public final class Fixtures {
         List.of("Корабоводене"));
   }
 
+  /** A file of the repository, found from the working directory upwards. */
+  public static Path locateFile(String relative) {
+    return locate(relative);
+  }
+
   private static Path locate(String relative) {
     Path here = Path.of("").toAbsolutePath();
     for (Path dir = here; dir != null; dir = dir.getParent()) {
