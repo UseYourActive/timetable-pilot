@@ -83,6 +83,21 @@ Nothing is ever marked "won't fix" or "false positive" by the agents; the qualit
 ## The workspace
 Before the model starts, `agent.yml` builds the branch and starts the server with the sample in the background. Agents read the result with `node tools/workspace/setup.mjs --wait` and check their changes with `node tools/workspace/check.mjs`, which runs only the checks of the changed files: [workspace](workspace.md).
 
+## Proof for every acceptance criterion
+A builder may return `done: true` only with a `criteria` list: every `- [ ]` line under the ticket's
+"Acceptance criteria" heading, copied word for word, each with its proof. A good proof is something another
+agent can repeat: a test (file and name), a command with its output, or a screenshot.
+
+- `finish.mjs` decides with the pure functions in `tools/orchestrator/criteria.mjs`. The criteria are compared by
+  text (case, spaces, `*_` and a final full stop do not count). A criterion without a proof, an entry that is not a
+  criterion, or criteria that changed on the ticket during the run (snapshot taken by `prepare.mjs`) make the run
+  unfinished: no PR is opened, and a comment on the ticket lists what is missing for the next run.
+- The PR text shows the table of criteria and proofs between `<!-- criteria -->` markers; a later run replaces it.
+- The `code-reviewer` runs or reads each proof itself and returns `confirmed` or `rejected` with what it did.
+  Its approval counts only when every criterion is confirmed; the review shows the table of verdicts.
+- When the orchestrator merges the PR it ticks the boxes of the acceptance criteria; nothing else in the ticket changes.
+- Tickets without acceptance criteria need no proofs.
+
 ## What keeps it safe
 - `main` accepts only PRs with green `ci-ok` and `gate-guard`. The orchestrator merges a ticket PR only when its reviewers approved the newest commit too.
 - The gate guard runs from `main` and rejects PRs that remove tests, lower thresholds or loosen CI. It catches the common ways, not every possible one.

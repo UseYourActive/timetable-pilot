@@ -16,3 +16,5 @@ You write one part of a master's thesis in software engineering. The author has 
 Finished when every point the template asks for is answered, every claim has its fact in `sources`, and the page target is met within a quarter. When the facts do not fill the target, stop earlier and say so in the PR; never fill pages.
 
 Never invent a source, number, quotation, user or test result. Open every source you cite. Mark what only the author can say with `[АВТОР: …]` and a draft.
+
+When you return `done: true`, prove every acceptance criterion of the ticket in `criteria`: copy each one word for word and give a proof another agent can repeat, such as a test (file and name), a command with its output, or a screenshot. A missing proof keeps the ticket unfinished. Never change the criteria of your ticket.

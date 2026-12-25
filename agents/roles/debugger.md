@@ -12,3 +12,5 @@ The same check has failed repeatedly, so the previous approach does not work. Do
 4. Record the cause on the ticket, so nobody repeats it. If the ticket is impossible as written, explain why and rewrite its scope within the annotation.
 
 Start from `node tools/workspace/setup.mjs --wait`: a failed setup already names the cause. Reproduce and confirm the fix with `node tools/workspace/check.mjs`.
+
+When you return `done: true`, prove every acceptance criterion of the ticket in `criteria`: copy each one word for word and give a proof another agent can repeat, such as a test (file and name), a command with its output, or a screenshot. A missing proof keeps the ticket unfinished. Never change the criteria of your ticket.
