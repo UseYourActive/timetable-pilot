@@ -16,6 +16,7 @@ University timetable and exam schedule generator for TU Varna (master's thesis).
 - `docs/data-dictionary.md`: fields of the perfokarta export (`data/ai-sit.json`).
 - `docs/reference/example-timetable.png`: the official layout; source of truth for the time grid.
 - `docs/agents/README.md`: how tickets, agents and merging work.
+- `thesis/README.md`: the diploma thesis in Bulgarian: template, rules, outline, text.
 
 ## Working rules
 - One ticket, one branch (`feature/<issue>-<short-name>`), one PR. Never push to `main`.

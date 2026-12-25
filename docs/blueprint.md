@@ -148,7 +148,7 @@ One command, `./scripts/test.ps1`, runs every test level a service owns. It wrap
 | Dynamic security scan | OWASP ZAP against the running API | `-e2e` | Int, nightly |
 | API compatibility | `openapi-diff` against the last released spec; fails on a breaking change | `-api` | Every PR |
 | Migration | Flyway run on a copy of the previous release's schema with anonymised data | `-it` | Every PR that touches migrations |
-| Property-based | jqwik: state a rule, let the tool generate inputs to break it | `-app` | Every build |
+| Property-based | jqwik 1.9.x (held, ADR 0011): state a rule, let the tool generate inputs to break it | `-app` | Every build |
 | Resilience | Toxiproxy (latency, dropped connections) in tests; Chaos Mesh (pod kills, network cuts) in Int | `-it`, Int | Every PR; weekly in Int |
 | Infrastructure and config | `tofu test`, `helm unittest`, Kyverno CLI tests, `promtool test rules` | `infra/`, `deploy/` | Every PR that touches them |
 | LLM evals | Golden question set with scorers, plus a prompt-injection suite | `-it` (tag `evals`) | When prompts, models or retrieval change; nightly |
