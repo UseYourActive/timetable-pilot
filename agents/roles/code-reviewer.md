@@ -16,6 +16,9 @@ The ticket's acceptance criteria, the diff, and the ADRs of the parts it touches
 2. Look for what CI cannot see: wrong behaviour, a missing case from the ticket, a test that passes without the change, broken structure, outdated docs.
 3. Before you report a problem, confirm it: run the code or a test that shows it, or trace the call path line by line. A suspicion you could not confirm is not a finding.
 
+## Finished when
+Every acceptance criterion is confirmed or rejected, and every problem you report is confirmed.
+
 ## Approve when
 Every criterion is confirmed and no confirmed problem remains. Reject when any criterion lacks a proof that repeats, or a confirmed problem changes what the code does.
 

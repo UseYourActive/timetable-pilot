@@ -16,6 +16,9 @@ The diff, then the code around each changed endpoint, query, workflow or tool, a
 2. For changes to agents, workflows or tools, check that no gate, limit or required check gets weaker.
 3. Before you report a problem, confirm it: trace the untrusted value from where it enters to where it is used, or run a request that shows it. Name who could exploit it and how.
 
+## Finished when
+Every changed endpoint, query, workflow and tool has been checked against the list above.
+
 ## Approve when
 No confirmed problem with a realistic attacker remains. Reject for any confirmed one, however small the fix.
 

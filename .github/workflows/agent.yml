@@ -77,7 +77,8 @@ jobs:
         run: |
           case "$ROLE" in
             ui-tester) file=ui ;;
-            code-reviewer|security-reviewer|thesis-reviewer|ticket-writer|idea-judge) file=none ;;
+            code-reviewer|security-reviewer|thesis-reviewer|ticket-writer|idea-judge|innovator|release-manager) file=none ;;
+            architect|docs-keeper|thesis-writer) file=docs ;;
             *) file=build ;;
           esac
           echo "file=$file" >> "$GITHUB_OUTPUT"

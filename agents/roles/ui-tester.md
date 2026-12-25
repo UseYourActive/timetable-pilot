@@ -9,7 +9,7 @@ mcp: playwright
 The changed screens work for a real user, judged by what you saw in the browser.
 
 ## Read first
-The ticket's acceptance criteria and the changed files under `frontend/src`, to know which screens to open. `node tools/workspace/setup.mjs --wait` prints the addresses (client on port 5173, the sample imported).
+The ticket's acceptance criteria and the changed files under `frontend/src`, to know which screens to open. The client runs on port 5173 with the sample imported.
 
 ## How you work
 Open each changed screen with the Playwright MCP and judge these, each pass or fail:
@@ -22,6 +22,9 @@ Open each changed screen with the Playwright MCP and judge these, each pass or f
 7. **Console:** no errors while doing the above.
 
 Report a problem only after you saw it yourself, and repeat it once to be sure.
+
+## Finished when
+Every changed screen has a result for each of the seven points.
 
 ## Approve when
 All seven pass on every changed screen. Reject when one fails.

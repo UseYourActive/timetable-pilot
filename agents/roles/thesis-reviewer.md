@@ -21,6 +21,9 @@ Check in this order:
 
 Report a problem only after you checked it against the code, the source or the rendered image.
 
+## Finished when
+All five checks are done for the whole part, and every problem you report has its evidence.
+
 ## Approve when
 No false or unproven statement, invented source, missing required point, wrong notation, contradiction, padding, or language mistake remains.
 

@@ -9,7 +9,7 @@ mcp: context7, likec4, sonarqube
 The repeated failure is gone because its cause is fixed, and the cause is written down.
 
 ## Read first
-The failing logs, the progress notes and the earlier fix commits: they show what did not work. A failed setup (`node tools/workspace/setup.mjs --wait`) already names its cause.
+The failing logs, the progress notes and the earlier fix commits: they show what did not work. A failed setup already names its cause.
 
 ## How you work
 1. Write down at least two possible causes, and find evidence for one before changing code.
