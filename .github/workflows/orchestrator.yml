@@ -8,7 +8,7 @@ on:
   issues:
     types: [labeled, closed]
   workflow_run:
-    workflows: [CI, Gate guard]
+    workflows: [CI, Gate guard, Agent]
     types: [completed]
 permissions: {}
 concurrency:
@@ -32,4 +32,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           AGENTS_ENABLED: ${{ vars.AGENTS_ENABLED }}
+          AGENTS_PARALLEL: ${{ vars.AGENTS_PARALLEL }}
           AGENT_BOT: ${{ steps.app.outputs.app-slug }}[bot]

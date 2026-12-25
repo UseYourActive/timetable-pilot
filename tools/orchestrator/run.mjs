@@ -1,6 +1,6 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
-import { decide, LABEL } from './decide.mjs';
+import { decideAll, LABEL, parseRun } from './decide.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -35,25 +35,45 @@ async function sameFailureCount(number, sha) {
   return count;
 }
 
-async function readPr(number) {
-  const pr = await api(`/{repo}/pulls/${number}`);
-  const sha = pr.head.sha;
-  const [runs, statuses, files] = await Promise.all([
-    all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'),
-    all(`/{repo}/commits/${sha}/statuses`),
-    all(`/{repo}/pulls/${number}/files`),
-  ]);
+/**
+ * Bringing a branch up to date makes a new commit without reviews. When GitHub itself merged main into the
+ * reviewed commit, nothing in the PR changed, so the reviews of that commit still count.
+ */
+async function reviewsOf(sha, depth = 0) {
+  const [statuses, commit] = await Promise.all([all(`/{repo}/commits/${sha}/statuses`), api(`/{repo}/commits/${sha}`)]);
   const reviews = {};
   for (const s of statuses.toReversed()) {
     if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
   }
+  const byGitHub = commit.parents.length === 2 && commit.committer?.login === 'web-flow' && commit.commit.verification?.verified;
+  if (!byGitHub || depth === 10) return reviews;
+  const other = await api(`/{repo}/compare/main...${commit.parents[1].sha}`);
+  if (other.ahead_by > 0) return reviews; // the second parent is not from main
+  return { ...(await reviewsOf(commit.parents[0].sha, depth + 1)), ...reviews };
+}
+
+const activeRuns = async () => (await Promise.all(
+  // "pending" is a run that waits for the one before it
+  ['queued', 'pending', 'in_progress'].map((status) => all(`/{repo}/actions/workflows/agent.yml/runs?status=${status}`, 'workflow_runs')),
+)).flat();
+
+async function readPr(number) {
+  const pr = await api(`/{repo}/pulls/${number}`);
+  const sha = pr.head.sha;
+  const [runs, statuses, files, reviews, compare] = await Promise.all([
+    all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'),
+    all(`/{repo}/commits/${sha}/statuses`),
+    all(`/{repo}/pulls/${number}/files`),
+    reviewsOf(sha),
+    api(`/{repo}/compare/main...${sha}`),
+  ]);
   const checks = gateState(runs, statuses);
   return {
     number, checks, reviews,
     branch: pr.head.ref,
     files: files.map((f) => f.filename),
     conflicting: pr.mergeable_state === 'dirty',
-    behind: pr.mergeable_state === 'behind',
+    behind: compare.behind_by > 0,
     createdAt: Date.parse(pr.created_at),
     updatedAt: Date.parse(pr.updated_at),
     sameFailureCount: checks === 'failure' ? await sameFailureCount(number, sha) : 0,
@@ -61,17 +81,17 @@ async function readPr(number) {
 }
 
 async function readState() {
-  const [openIssues, closed, pulls, ...active] = await Promise.all([
+  const [openIssues, closed, pulls, active] = await Promise.all([
     all('/{repo}/issues?state=open'),
     all('/{repo}/issues?state=closed'),
     all('/{repo}/pulls?state=open'),
-    // "pending" is a run that waits for the one before it
-    ...['queued', 'pending', 'in_progress'].map((status) => api(`/{repo}/actions/workflows/agent.yml/runs?status=${status}`)),
+    activeRuns(),
   ]);
   const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
   return {
     enabled: process.env.AGENTS_ENABLED === 'true',
-    agentRunning: active.some((runs) => runs.total_count > 0),
+    running: active.map((r) => parseRun(r.display_title)),
+    slots: Number(process.env.AGENTS_PARALLEL) || 3,
     now: Date.now(),
     issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
       number: i.number,
@@ -93,7 +113,14 @@ async function carryOut(action) {
       const inputs = {
         role: action.role, issue: String(action.issue ?? ''), pr: String(action.pr ?? ''), reason: action.reason,
       };
-      return api('/{repo}/actions/workflows/agent.yml/dispatches', { method: 'POST', body: { ref: 'main', inputs } });
+      await api('/{repo}/actions/workflows/agent.yml/dispatches', { method: 'POST', body: { ref: 'main', inputs } });
+      // Wait until GitHub lists the run; otherwise the next decision would start the same work again.
+      for (let i = 0; i < 15; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const seen = (await activeRuns()).map((r) => parseRun(r.display_title));
+        if (seen.some((r) => r.role === action.role && r.issue === action.issue && r.pr === action.pr)) return undefined;
+      }
+      return console.log('::warning::The new run is not listed yet');
     }
     case 'update-branch':
       return api(`/{repo}/pulls/${action.pr}/update-branch`, { method: 'PUT', body: {} });
@@ -110,11 +137,21 @@ async function carryOut(action) {
   }
 }
 
-// A merge or branch update starts no agent, so look again right away; stop after an agent starts.
+// After a merge main has changed, so look again right away.
 for (let step = 0; step < 5; step++) {
-  const action = decide(await readState());
-  console.log(action ? JSON.stringify(action) : 'Nothing to do');
-  if (!action || dryRun) break;
-  await carryOut(action);
-  if (action.type !== 'merge') break;
+  const actions = decideAll(await readState());
+  if (!actions.length) console.log('Nothing to do');
+  let merged = false;
+  for (const action of actions) {
+    console.log(JSON.stringify(action));
+    if (dryRun) continue;
+    try {
+      await carryOut(action);
+      merged ||= action.type === 'merge';
+    } catch (error) { // one ticket must not stop the others
+      console.log(`::error::${error.message}`);
+      process.exitCode = 1;
+    }
+  }
+  if (!merged) break;
 }
