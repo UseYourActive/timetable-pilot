@@ -11,8 +11,11 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
 import io.restassured.path.json.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +39,8 @@ import org.junit.jupiter.api.TestMethodOrder;
 class TimetablesResourceTest {
 
   private static final int TIME_LIMIT_SECONDS = 20;
+
+  @Inject TimetableStore store;
 
   private String datasetId;
   private String timetableId;
@@ -91,6 +96,15 @@ class TimetablesResourceTest {
         .body("score", notNullValue())
         .body("finishedAt", notNullValue());
     given().get("/api/timetables").then().statusCode(200).body("id", hasItem(timetableId));
+  }
+
+  @Test
+  @Order(1)
+  void a_finished_run_leaves_exactly_one_planning_finished_event() {
+    assertThat(store.events(UUID.fromString(timetableId)))
+        .singleElement()
+        .extracting(OutboxEvent::type)
+        .isEqualTo(OutboxEvent.PLANNING_FINISHED);
   }
 
   @Test
