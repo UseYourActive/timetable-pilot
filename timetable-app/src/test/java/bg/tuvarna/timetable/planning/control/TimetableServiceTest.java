@@ -221,7 +221,7 @@ class TimetableServiceTest {
     final Map<UUID, String> solutions = new LinkedHashMap<>();
 
     MemoryRuns() {
-      super(null);
+      super(null, null);
     }
 
     @Override
