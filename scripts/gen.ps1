@@ -1,8 +1,8 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-  Runs all code generation: OpenAPI (JAX-RS interfaces and DTOs), jOOQ (from the Flyway
-  migrations) and the TypeScript client of the frontend.
+  Runs all code generation: OpenAPI (JAX-RS interfaces and DTOs) and the TypeScript client of
+  the frontend.
 .EXAMPLE
   ./scripts/gen.ps1
 #>
@@ -11,7 +11,7 @@ param()
 . "$PSScriptRoot/_lib.ps1"
 
 Use-Jdk | Out-Null
-Write-Step 'OpenAPI and jOOQ code generation'
+Write-Step 'OpenAPI code generation'
 Invoke-Mvnw -q install -pl timetable-api -DskipTests
 Invoke-Mvnw -q generate-sources -pl timetable-app
 

@@ -12,6 +12,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 
 ### Changed
 - Java 21 instead of 25.
+- All persistence through Hibernate ORM with Panache; jOOQ and its code generation removed (ADR 0007).
 
 ## Slice 1
 

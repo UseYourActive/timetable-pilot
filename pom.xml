@@ -26,7 +26,6 @@
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
     <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
     <timefold.version>1.35.0</timefold.version>
-    <jooq.version>3.21.10</jooq.version>
     <openapi-generator.version>7.28.0</openapi-generator.version>
     <errorprone.version>2.54.0</errorprone.version>
     <nullaway.version>0.14.4</nullaway.version>
@@ -66,11 +65,6 @@
         <groupId>bg.tuvarna.timetable</groupId>
         <artifactId>timetable-api</artifactId>
         <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.jooq</groupId>
-        <artifactId>jooq</artifactId>
-        <version>${jooq.version}</version>
       </dependency>
       <dependency>
         <groupId>org.jspecify</groupId>
@@ -117,7 +111,7 @@
               <arg>-XDcompilePolicy=simple</arg>
               <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
               <arg>--should-stop=ifError=FLOW</arg>
-              <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*[/\\]target[/\\].* -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=bg.tuvarna.timetable -XepOpt:NullAway:ExcludedFieldAnnotations=ai.timefold.solver.core.api.domain.variable.PlanningVariable,ai.timefold.solver.core.api.domain.solution.PlanningScore,ai.timefold.solver.core.api.domain.solution.PlanningEntityCollectionProperty,ai.timefold.solver.core.api.domain.solution.ProblemFactCollectionProperty,ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides,ai.timefold.solver.core.api.domain.lookup.PlanningId -XepOpt:NullAway:TreatGeneratedAsUnannotated=true -XepOpt:NullAway:UnannotatedSubPackages=bg.tuvarna.timetable.api,bg.tuvarna.timetable.db</arg>
+              <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -XepExcludedPaths:.*[/\\]target[/\\].* -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=bg.tuvarna.timetable -XepOpt:NullAway:ExcludedFieldAnnotations=ai.timefold.solver.core.api.domain.variable.PlanningVariable,ai.timefold.solver.core.api.domain.solution.PlanningScore,ai.timefold.solver.core.api.domain.solution.PlanningEntityCollectionProperty,ai.timefold.solver.core.api.domain.solution.ProblemFactCollectionProperty,ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides,ai.timefold.solver.core.api.domain.lookup.PlanningId -XepOpt:NullAway:TreatGeneratedAsUnannotated=true -XepOpt:NullAway:UnannotatedSubPackages=bg.tuvarna.timetable.api</arg>
             </compilerArgs>
             <annotationProcessorPaths>
               <path>
