@@ -52,4 +52,5 @@ if (safe) {
   await api(`/{repo}/issues/${issue.number}`, { method: 'PATCH', body: { state: 'closed' } });
 } else if (verdict === 'reject') {
   await api(`/{repo}/pulls/${pr}`, { method: 'PATCH', body: { state: 'closed' } });
+  await api(`/{repo}/issues/${issue.number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'not_planned' } });
 }

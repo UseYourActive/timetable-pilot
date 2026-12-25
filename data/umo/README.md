@@ -30,3 +30,14 @@ Built by `tools/umo/build_export.py`. Realistic input for the solver: ~470 teach
 - **Not known:** multimedia needs, departments, teachers' commitments; all left empty.
 
 Import it with `./scripts/run.ps1 -Dataset data/umo/zimen-export.json -TimeLimitSeconds 600`.
+
+## exams/
+
+The official winter exam schedules 2026/2027, downloaded on 2026-12-25 (`node tools/umo/exams.mjs fetch`).
+
+| File | What |
+| --- | --- |
+| `html.tar.gz` | The pages as published: regular and resit sessions, full-time and part-time, and the mid-term tests |
+| `exams.json` | Parsed exams (`node tools/umo/exams.mjs parse`): `regular` (537 rows), `partTime` (536, each with regular and resit), `resit` (222, one per teacher) |
+
+What they show: `docs/reference/exam-findings.md`.

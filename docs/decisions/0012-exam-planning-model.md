@@ -19,7 +19,7 @@ Exams differ from weekly classes in every planning dimension:
 | Time | one repeating week, weekday × academic hour, week sets | calendar dates of one session × exam start time |
 | Entity | class of a subgroup or stream, 2–3 academic hours | one exam sitting of a discipline for a set of groups |
 | Main rules | no overlap, gaps, daily hours | one exam a day, minimum days between exams |
-| Input | perfokarta export | session settings + exam list (no real data exists yet) |
+| Input | perfokarta export | session settings + exam list (see the [exam findings](../reference/exam-findings.md)) |
 
 We must decide the entities, the time grid, the input format and how much of the weekly solver is
 shared.
@@ -55,12 +55,11 @@ New BCE component `bg.tuvarna.timetable.exams` (planned, built by #34, #36, #37,
 ### Time grid
 
 * An exam slot is a **calendar date × start time**. Slots are generated only for the session's exam
-  days: dates from `firstDay` to `lastDay`, on the allowed weekdays (default Monday–Friday, Saturday
-  allowed for part-time), minus non-teaching days from the session input (and from the academic
+  days: dates from `firstDay` to `lastDay`, on the allowed weekdays (default Monday–Saturday, as in
+  the official schedules), minus non-teaching days from the session input (and from the academic
   calendar, #47, once it exists). Days outside the grid can therefore never be chosen.
-* Default start times are **08:00 and 13:30**: a morning and an afternoon sitting, with the lunch
-  break of the weekly grid kept free. Start times are configurable per session.
-* An exam lasts its `durationHours` academic hours (default 3, i.e. 2 h 45 min with two 15-minute breaks) and must end by
+* Default start times are **09:00, 11:00 and 13:00**, the hours of the official schedules. Start times are configurable per session.
+* An exam lasts its `durationHours` academic hours (default 2, the shortest time between two official exams in one room) and must end by
   20:00. Two exams overlap when they are on the same date and their time ranges intersect.
 
 ### Input format
@@ -69,13 +68,15 @@ One JSON document per session, `ExamSessionInput` (example:
 [`data/synthetic/exam-session-regular.json`](../../data/synthetic/exam-session-regular.json)):
 `session` settings, `exams[]`, `teacherPreferences[]` and optional `nonExamDays[]`. Groups use the
 weekly identity (specialty, course, language, group; subgroup omitted means the whole group).
-The exam list is explicit because the perfokarta export says nothing about assessment forms. The
+The exam list is explicit because the perfokarta export says nothing about assessment forms. The official
+schedules in `data/umo/exams/exams.json` list every exam and can be turned into this format. The
 generator ticket may add a helper that proposes one exam per discipline with a lecture in a stored
 dataset, which staff then edit; the solver input stays the explicit list. The OpenAPI contract for
 this document is part of #37.
 
 A resit session is a separate `ExamSchedule` with its own input: only the exams that need a resit,
-usually with fewer students and a smaller minimum gap.
+usually with fewer students and a smaller minimum gap. For full-time students the university gives each teacher one
+time for all their resits, so such a session has one entry per teacher and no groups.
 
 ### Sharing the solver
 
@@ -104,5 +105,6 @@ usually with fewer students and a smaller minimum gap.
   `TimetableService`; this is done in #34 together with the first exam solver.
 * Bad: an exam needs one room. A stream larger than the biggest suitable room is split into
   several sittings in the input; the rule `exam-sittings-together` keeps them at the same slot.
-* Neutral: no real exam data exists; rules and defaults are assumptions until the product owner
-  confirms them, and the synthetic example is marked as such.
+* Neutral: the first version of this decision assumed that no real exam data exists. The official schedules were
+  found on 2026-12-25 and the defaults now follow them. What is still unknown is in the
+  [open questions](../open-questions.md).

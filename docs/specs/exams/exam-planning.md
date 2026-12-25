@@ -4,8 +4,9 @@ Ticket: #33 (model). Built by #34 (generate), #36 (teacher preferences), #37 (AP
 #39 (screens). Decision: [ADR 0012](../../decisions/0012-exam-planning-model.md). Annotation: F8, F9,
 with F3 (levels and weights) and F15 (explanation).
 
-No real exam data exists yet. Everything below about defaults is an assumption to be confirmed by
-the product owner; the example input is synthetic.
+The defaults follow the official schedules of winter 2026/2027: see the
+[exam findings](../../reference/exam-findings.md). What they do not answer is in the
+[open questions](../../open-questions.md). Official input: `data/umo/exams/exams.json`; the small example is synthetic.
 
 ## Terms
 
@@ -13,7 +14,7 @@ the product owner; the example input is synthetic.
 | --- | --- |
 | Session | One exam period: kind (`REGULAR` or `RESIT`), study form (`FULL_TIME` or `PART_TIME`), academic year, semester, first and last day |
 | Exam day | A session date on an allowed weekday that is not a non-teaching day |
-| Slot | Exam day × start time (default 08:00 and 13:30) |
+| Slot | Exam day × start time (default 09:00, 11:00 and 13:00) |
 | Exam | One sitting of one discipline for a set of student groups, with examiners, students, form, duration and room type. Planned: `slot` and `room` |
 | Sitting group | Several exams with the same `sitting` id: one exam split over rooms; they share a slot |
 | Group | Weekly group identity: specialty, course, language, group (subgroup omitted = whole group) |
@@ -30,17 +31,17 @@ Example: [`data/synthetic/exam-session-regular.json`](../../../data/synthetic/ex
 | `session.studyForm` | `FULL_TIME` \| `PART_TIME` | — | required; one session plans one study form |
 | `session.academicYear`, `session.semester` | int, `ZIMEN` \| `LETEN` | — | as in the perfokarta |
 | `session.firstDay`, `session.lastDay` | ISO date | — | inclusive; `firstDay ≤ lastDay` |
-| `session.weekdays` | list of `MONDAY`… | Mon–Fri; part-time Mon–Sat | allowed exam weekdays |
-| `session.startTimes` | list of `HH:mm` | `08:00`, `13:30` | slot starts |
+| `session.weekdays` | list of `MONDAY`… | Mon–Sat | allowed exam weekdays |
+| `session.startTimes` | list of `HH:mm` | `09:00`, `11:00`, `13:00` | slot starts |
 | `session.minDaysBetween` | int ≥ 1 | see table below | overrides the configured default for this session |
 | `nonExamDays[]` | ISO dates | `[]` | holidays and other closed days |
 | `exams[].id` | string | — | stable, unique in the document |
 | `exams[].discipline` | string | — | name as in the perfokarta |
-| `exams[].groups[]` | `{specialty, course, language, group, subgroup?}` | — | at least one |
+| `exams[].groups[]` | `{specialty, course, language, group, subgroup?}` | — | at least one, except in a full-time resit session |
 | `exams[].examiners[]` | teacher names | — | at least one; all are busy for the whole exam |
 | `exams[].students` | int ≥ 1 | — | expected sitters; resits are usually smaller |
 | `exams[].form` | `WRITTEN` \| `ORAL` \| `PRACTICAL` | `WRITTEN` | |
-| `exams[].durationHours` | int 1–6 | 3 | academic hours (45 min + 15 min break) |
+| `exams[].durationHours` | int 1–6 | 2 | academic hours (45 min + 15 min break) |
 | `exams[].roomType` | `LECTURE_HALL` \| `SEMINAR_ROOM` \| `COMPUTER_LAB` | `LECTURE_HALL` | as the room catalog |
 | `exams[].rooms[]` | room ids | any room of the type | allowed rooms, alternatives |
 | `exams[].sitting` | string | the exam's own id | exams sharing it are one sitting in several rooms |
@@ -48,7 +49,7 @@ Example: [`data/synthetic/exam-session-regular.json`](../../../data/synthetic/ex
 | `teacherPreferences[]` | `{teacher, kind, dates?, weekdays?, from?, to?, note?}` | `[]` | `kind`: `PREFERRED`, `UNWANTED`, `UNAVAILABLE`. Missing `dates` and `weekdays` = every exam day; missing `from`/`to` = whole day |
 
 Validation (rejected with a problem detail, #37): unknown enum values, `firstDay > lastDay`, no exam
-day in the session, duplicate exam ids, an exam with no group or examiner, a start time with no room
+day in the session, duplicate exam ids, an exam with no examiner, or with no group outside a full-time resit session, a start time with no room
 for `durationHours` before 20:00, a fixed slot outside the session.
 
 ## Time grid
@@ -61,11 +62,18 @@ for `durationHours` before 20:00, a fixed slot outside the session.
 
 | Study form | Regular session | Resit session |
 | --- | --- | --- |
-| Full-time | 3 days | 2 days |
-| Part-time | 1 day | 1 day |
+| Full-time | 4 days | 1 day |
+| Part-time | 4 days | 1 day |
 
 Configured as `timetable.exams.min-days-between.<full-time|part-time>.<regular|resit>`; a session's
 `minDaysBetween` overrides it. A gap of 1 means "not on the same day".
+In the official schedules 98.6% of the full-time and 94% of the part-time gaps are 4 days or more.
+
+### Resit sessions of full-time students
+
+They are published per teacher: one date, hour and room for all exams of that teacher. The input therefore has one
+exam entry per teacher, without groups, and rules E2, E3 and E13 do not apply to it. Part-time resits are planned per
+group like regular exams, and always after the regular exam.
 
 ## Rules, levels and default weights
 
@@ -119,8 +127,8 @@ Notes:
 | --- | --- | --- |
 | 1 | Given the synthetic regular session, when it is solved for 30 s, then 0 hard and every exam placed | `ExamServiceTest.synthetic_session_has_no_hard_violations` (#34) |
 | 2 | Given two exams of a group on one day, then E2 penalises 1 | `ExamRulesTest.E2_GroupSameDay` (#34) |
-| 3 | Given full-time regular exams of a group on Monday and Wednesday, then E3 penalises 1 missing day | `ExamRulesTest.E3_MinDaysBetween` (#34) |
-| 4 | Given the same pair in a part-time session, then E3 does not penalise | `ExamRulesTest.E3_MinDaysBetween` (#34) |
+| 3 | Given full-time regular exams of a group on Monday and Thursday, then E3 penalises 1 missing day | `ExamRulesTest.E3_MinDaysBetween` (#34) |
+| 4 | Given the same pair in a part-time session configured with 3 days, then E3 does not penalise | `ExamRulesTest.E3_MinDaysBetween` (#34) |
 | 5 | Given an examiner in two overlapping exams, then E4 penalises | `ExamRulesTest.E4_TeacherConflict` (#34) |
 | 6 | Given 120 students in a 100-seat room, then E6 penalises 20 | `ExamRulesTest.E6_RoomCapacity` (#34) |
 | 7 | Given an `UNAVAILABLE` date, then an exam of that teacher on it breaks E8 | `ExamRulesTest.E8_TeacherUnavailable` (#36) |
@@ -128,4 +136,5 @@ Notes:
 | 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintConfigTest` (#34) |
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |
+| 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard and every exam placed | `OfficialExamSessionRun` (#34) |
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |

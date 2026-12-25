@@ -5,6 +5,13 @@ updates:
     schedule: { interval: weekly, day: monday }
     groups:
       maven-small: { update-types: [minor, patch] }
+    ignore:
+      # Score analysis, needed for F15, is not in the Community Edition of 2.x (ADR 0001, ticket 62)
+      - dependency-name: 'ai.timefold.solver:*'
+        update-types: [version-update:semver-major]
+      # Timefold 1.x is built for Quarkus 3 (ticket 63)
+      - dependency-name: 'io.quarkus.platform:*'
+        update-types: [version-update:semver-major]
   - package-ecosystem: npm
     directories: [/frontend, /site]
     schedule: { interval: weekly, day: monday }
