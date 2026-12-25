@@ -36,13 +36,12 @@ class TimetableStoreTest {
     service.onStart(null);
 
     assertThat(store.find(run.id()))
-        .hasValueSatisfying(
-            found -> {
-              assertThat(found.status()).isEqualTo(RunStatus.FAILED);
-              assertThat(found.finishedAt()).isNotNull();
-              assertThat(found.error()).isEqualTo("Прекъснато от рестарт");
-              assertThat(found.createdAt()).isEqualTo(run.createdAt());
-            });
+        .hasValueSatisfying(found -> {
+          assertThat(found.status()).isEqualTo(RunStatus.FAILED);
+          assertThat(found.finishedAt()).isNotNull();
+          assertThat(found.error()).isEqualTo("Прекъснато от рестарт");
+          assertThat(found.createdAt()).isEqualTo(run.createdAt());
+        });
   }
 
   @Test
@@ -57,13 +56,12 @@ class TimetableStoreTest {
     store.finish(run.id(), RunStatus.SOLVED, finished, "0hard/-3soft", solution, null);
 
     assertThat(store.find(run.id()))
-        .hasValueSatisfying(
-            found -> {
-              assertThat(found.status()).isEqualTo(RunStatus.SOLVED);
-              assertThat(found.finishedAt()).isEqualTo(finished);
-              assertThat(found.score()).isEqualTo("0hard/-3soft");
-              assertThat(found.error()).isNull();
-            });
+        .hasValueSatisfying(found -> {
+          assertThat(found.status()).isEqualTo(RunStatus.SOLVED);
+          assertThat(found.finishedAt()).isEqualTo(finished);
+          assertThat(found.score()).isEqualTo("0hard/-3soft");
+          assertThat(found.error()).isNull();
+        });
     assertThat(store.solutionJson(run.id())).isPresent();
     assertThat(mapper.readTree(store.solutionJson(run.id()).orElseThrow()))
         .isEqualTo(mapper.readTree(solution));

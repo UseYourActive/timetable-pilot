@@ -38,14 +38,13 @@ public class TimetableStore {
       @Nullable String error) {
     timetables
         .findByIdOptional(id)
-        .ifPresent(
-            row -> {
-              row.status = status.name();
-              row.finishedAt = finishedAt;
-              row.score = score;
-              row.solution = solutionJson;
-              row.error = error;
-            });
+        .ifPresent(row -> {
+          row.status = status.name();
+          row.finishedAt = finishedAt;
+          row.score = score;
+          row.solution = solutionJson;
+          row.error = error;
+        });
   }
 
   /** Runs still marked as solving (after a restart they can no longer finish). */

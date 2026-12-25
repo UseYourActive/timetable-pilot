@@ -38,22 +38,19 @@ class DatasetStoreTest {
 
     store.save(info, sample);
 
-    assertThat(store.source(info.id()))
-        .hasValueSatisfying(
-            source -> assertThat(mapper.readTree(source)).isEqualTo(mapper.readTree(sample)));
+    String stored = store.source(info.id()).orElseThrow();
+    assertThat(mapper.readTree(stored)).isEqualTo(mapper.readTree(sample));
   }
 
   @Test
-  void an_import_through_the_service_stores_the_export_and_its_summary() {
+  void an_import_through_the_service_stores_the_export_and_its_summary() throws IOException {
     PerfokartaExport export = Fixtures.sampleExport();
 
     DatasetInfo imported = service.importExport(export, "service round trip");
 
     assertThat(store.find(imported.id())).contains(imported);
-    assertThat(store.source(imported.id()))
-        .hasValueSatisfying(
-            source ->
-                assertThat(mapper.readTree(source)).isEqualTo(mapper.valueToTree(export)));
+    String stored = store.source(imported.id()).orElseThrow();
+    assertThat(mapper.readTree(stored)).isEqualTo(mapper.valueToTree(export));
   }
 
   @Test

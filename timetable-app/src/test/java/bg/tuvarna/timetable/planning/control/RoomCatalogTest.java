@@ -16,7 +16,9 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** The catalog read through Panache returns exactly what a plain SQL query over the table returns. */
+/**
+ * The catalog read through Panache returns exactly what a plain SQL query over the table returns.
+ */
 @QuarkusTest
 @Tag("component")
 class RoomCatalogTest {
