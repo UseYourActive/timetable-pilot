@@ -110,14 +110,15 @@ class TimetableStoreTest {
   /** Read with plain SQL, past the persistence context, as the export service will. */
   private long pendingEventsInTheTable(UUID timetableId) {
     return QuarkusTransaction.requiringNew()
-        .call(() -> ((Number)
-                entityManager
-                    .createNativeQuery(
-                        "select count(*) from outbox_event where timetable_id = :id"
-                            + " and event_type = 'planning-finished' and state = 'PENDING'")
-                    .setParameter("id", timetableId)
-                    .getSingleResult())
-            .longValue());
+        .call(() ->
+            ((Number)
+                    entityManager
+                        .createNativeQuery(
+                            "select count(*) from outbox_event where timetable_id = :id"
+                                + " and event_type = 'planning-finished' and state = 'PENDING'")
+                        .setParameter("id", timetableId)
+                        .getSingleResult())
+                .longValue());
   }
 
   @Test

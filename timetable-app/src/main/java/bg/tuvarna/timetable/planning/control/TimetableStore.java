@@ -61,9 +61,7 @@ public class TimetableStore {
   /** The outbox events about one run, oldest first. */
   @Transactional
   public List<OutboxEvent> events(UUID timetableId) {
-    return events
-        .find("timetableId", Sort.ascending("createdAt"), timetableId)
-        .stream()
+    return events.find("timetableId", Sort.ascending("createdAt"), timetableId).stream()
         .map(OutboxEventRow::toEvent)
         .toList();
   }
