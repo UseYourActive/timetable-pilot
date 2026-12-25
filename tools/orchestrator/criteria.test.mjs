@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   checkProofs, checkVerdicts, criteriaChanged, criteriaOf, judgeBuild, judgeReview, proofReport, proofTable, tickCriteria,
-  verdictTable,
+  verdictTable, withTable,
 } from './criteria.mjs';
 
 const ticket = [
@@ -118,4 +118,12 @@ test('an approval counts only when the code reviewer confirmed every criterion',
   const partial = judgeReview({ result: { approve: true, criteria: confirmed.slice(1) }, criteria, required: true });
   assert.equal(partial.approve, false);
   assert.match(partial.report, /Without a verdict:\n- The builder lists every criterion/);
+});
+
+test('the PR text gets the table once, and a new table replaces the old one', () => {
+  const first = withTable('Summary\n\nCloses #1', '| a |');
+  assert.equal(first, 'Summary\n\nCloses #1\n\n<!-- criteria -->\n## Acceptance criteria\n\n| a |\n<!-- /criteria -->');
+  const second = withTable(`${first}\n\nBuilt by x`, '| b |');
+  assert.equal(second, 'Summary\n\nCloses #1\n\n<!-- criteria -->\n## Acceptance criteria\n\n| b |\n<!-- /criteria -->\n\nBuilt by x');
+  assert.equal(withTable(null, '| c |'), '<!-- criteria -->\n## Acceptance criteria\n\n| c |\n<!-- /criteria -->');
 });

@@ -125,3 +125,16 @@ export function judgeReview({ result, criteria, required }) {
   if (check.rejected.length) lines.push('Rejected:', ...check.rejected.map((c) => `- ${c}`));
   return { approve: false, report: lines.join('\n') };
 }
+
+const START = '<!-- criteria -->';
+const END = '<!-- /criteria -->';
+
+/** The PR text with the table of criteria and proofs in its marked place; added at the end the first time. */
+export function withTable(body, table) {
+  const block = `${START}\n## Acceptance criteria\n\n${table}\n${END}`;
+  const text = body ?? '';
+  const from = text.indexOf(START);
+  const to = text.indexOf(END);
+  if (from >= 0 && to > from) return `${text.slice(0, from)}${block}${text.slice(to + END.length)}`;
+  return text ? `${text}\n\n${block}` : block;
+}

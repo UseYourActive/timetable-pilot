@@ -5,11 +5,13 @@ import { LABEL } from './decide.mjs';
 import { afterBuild, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
 import { saveRecord } from './run-store.mjs';
+import { criteriaOf, judgeBuild, judgeReview, proofTable, verdictTable, withTable } from './criteria.mjs';
 
 const MARK = '<!-- agent-progress -->';
 const env = process.env;
 const { ROLE: role, MODE: mode, ISSUE: issue, PR: pr, BRANCH: branch, AGENT_BOT: bot } = env;
 const result = resultOf({ planOutcome: env.PLAN_OUTCOME, backupOutcome: env.BACKUP_OUTCOME, raw: env.RESULT });
+const before = env.CRITERIA ? JSON.parse(env.CRITERIA) : null;
 const runUrl = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
 
 async function saveProgress() {
@@ -27,19 +29,30 @@ async function saveProgress() {
 /** Out of tokens, crashed, or no change made: rest for a while, then the orchestrator retries. */
 const rest = () => issue && setLabels(issue, { add: [LABEL.waiting], remove: [LABEL.working] });
 
-async function openPr() {
+/** The acceptance criteria of the ticket as it is now; none without a ticket. */
+const ticketCriteria = async () => (issue ? criteriaOf((await api(`/{repo}/issues/${issue}`)).body) : []);
+
+/** The PR shows the criteria with their proofs; a later run of the builder replaces the table. */
+async function openPr(criteria) {
+  const table = (text) => (criteria.length ? withTable(text, proofTable(criteria, result.criteria)) : text);
   const open = await api(`/{repo}/pulls?state=open&head=${env.GITHUB_REPOSITORY_OWNER}:${encodeURIComponent(branch)}`);
-  if (open.length) return;
+  if (open.length) {
+    if (criteria.length) await api(`/{repo}/pulls/${open[0].number}`, { method: 'PATCH', body: { body: table(open[0].body) } });
+    return undefined;
+  }
   const compare = await api(`/{repo}/compare/main...${encodeURIComponent(branch)}`, { allow: [404] });
   if (!compare?.ahead_by) return rest();
-  await api('/{repo}/pulls', {
+  return api('/{repo}/pulls', {
     method: 'POST',
     body: {
       title: result.title, head: branch, base: 'main',
-      body: `${result.summary}\n\n${issue ? `Closes #${issue}\n\n` : ''}Built by \`${role}\` ([run](${runUrl})).`,
+      body: table(`${result.summary}\n\n${issue ? `Closes #${issue}\n\n` : ''}Built by \`${role}\` ([run](${runUrl})).`),
     },
   });
 }
+
+/** Tells the builder, in a comment the next run reads, which proofs are missing. */
+const comment = (body) => issue && api(`/{repo}/issues/${issue}/comments`, { method: 'POST', body: { body } });
 
 const readLog = (file) => {
   try { return file && existsSync(file) ? readFileSync(file, 'utf8') : ''; } catch { return ''; }
@@ -64,16 +77,23 @@ await saveRun();
 await saveProgress();
 if (mode === 'review') {
   if (result) {
+    // The code reviewer confirms every criterion itself; its approval counts only then.
+    const criteria = await ticketCriteria();
+    const required = role === 'code-reviewer' && criteria.length > 0;
+    const { approve, report } = judgeReview({ result, criteria, required });
     await api(`/{repo}/statuses/${env.HEAD_SHA}`, {
       method: 'POST',
       body: {
-        context: `agent-review/${role}`, state: result.approve ? 'success' : 'failure',
-        description: result.approve ? 'Approved' : 'Changes requested', target_url: runUrl,
+        context: `agent-review/${role}`, state: approve ? 'success' : 'failure',
+        description: approve ? 'Approved' : 'Changes requested', target_url: runUrl,
       },
     });
+    const parts = [`**${role}: ${approve ? 'approved' : 'changes requested'}**`, result.summary];
+    if (required || result.criteria?.length) parts.push(`## Acceptance criteria\n\n${verdictTable(criteria, result.criteria)}`);
+    if (report) parts.push(report);
     await api(`/{repo}/pulls/${pr}/reviews`, {
       method: 'POST',
-      body: { event: 'COMMENT', commit_id: env.HEAD_SHA, body: `**${role}: ${result.approve ? 'approved' : 'changes requested'}**\n\n${result.summary}` },
+      body: { event: 'COMMENT', commit_id: env.HEAD_SHA, body: parts.join('\n\n') },
     });
   } else await rest();
 } else if (mode === 'ideas') {
@@ -91,8 +111,15 @@ if (mode === 'review') {
     await api(`/{repo}/issues/${issue}`, { method: 'PATCH', body: { state: 'closed' } });
   } else await rest();
 } else {
-  const next = afterBuild({ result, changed: env.CHANGED === 'true', pr });
-  if (next.openPr) await openPr();
+  // `done: true` counts only with a proof for every criterion of the unchanged ticket (criteria.mjs).
+  const criteria = result?.done ? await ticketCriteria() : [];
+  const { finished, report } = judgeBuild({ result, before, after: criteria });
+  if (report) {
+    console.log(`::warning::${report.split('\n')[0]}`);
+    await comment(report);
+  }
+  const next = afterBuild({ result: result && { ...result, done: finished }, changed: env.CHANGED === 'true', pr });
+  if (next.openPr) await openPr(criteria);
   if (next.rest) await rest();
 }
 await api('/{repo}/actions/workflows/orchestrator.yml/dispatches', { method: 'POST', body: { ref: 'main' } });

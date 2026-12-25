@@ -206,6 +206,8 @@ jobs:
           PLAN_OUTCOME: ${{ steps.plan.outcome }}
           BACKUP_OUTCOME: ${{ steps.backup.outcome }}
           RESULT: ${{ steps.backup.outputs.structured_output || steps.plan.outputs.structured_output }}
+          # The acceptance criteria of the ticket when the run began (criteria.mjs)
+          CRITERIA: ${{ steps.prepare.outputs.criteria }}
           # For the run record on the data branch agent-runs (run-record.mjs)
           STARTED: ${{ steps.branch.outputs.started }}
           PLAN_LOG: ${{ steps.plan.outputs.execution_file }}
