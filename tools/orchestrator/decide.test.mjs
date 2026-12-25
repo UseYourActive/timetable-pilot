@@ -185,3 +185,16 @@ test('the name of a run tells what it works on', () => {
   assert.deepEqual(parseRun('improver · issue - · PR - · scheduled'), run('improver', null, null));
   assert.equal(parseRun('Agent').role, null);
 });
+
+test('SonarQube tickets start after the annotation work, whatever their priority', () => {
+  const sonar = issue(5, ['agent:ready', 'P1', 'sonarqube'], { milestone: null });
+  const thesis = issue(24, ['agent:ready', 'P2'], { milestone: 3 });
+  assert.equal(decide(state({ issues: [sonar, thesis] })).issue, 24);
+  // also when the thesis ticket's role is busy and the SonarQube ticket's role is free
+  const frontend = issue(6, ['agent:ready', 'P1', 'sonarqube', 'role:frontend-developer'], { milestone: null });
+  const next = decideAll(state({ issues: [frontend, thesis], running: [{ role: 'backend-developer', issue: 9, pr: null }], slots: 2 }));
+  assert.equal(next[0].issue, 24);
+  // alone, it starts; among themselves the more serious goes first
+  const medium = issue(4, ['agent:ready', 'P2', 'sonarqube'], { milestone: null });
+  assert.equal(decide(state({ issues: [medium, sonar] })).issue, 5);
+});

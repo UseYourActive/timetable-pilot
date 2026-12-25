@@ -11,7 +11,7 @@ export const MAX_PER_TICKET = 15;
 const MARK = /<!-- sonar:([^>]*) -->/;
 /** Higher is more serious. Covers both the new impact severities and the older issue severities. */
 const RANK = { BLOCKER: 5, HIGH: 4, CRITICAL: 4, MEDIUM: 3, MAJOR: 3, LOW: 2, MINOR: 2, INFO: 1 };
-const PRIORITY = { 5: 'P1', 4: 'P1', 3: 'P2' }; // the annotation's features stay first (P0)
+const PRIORITY = { 5: 'P1', 4: 'P1', 3: 'P2' }; // among sonarqube tickets only: decide.mjs starts them after all other work
 
 export const rankOf = (finding) => RANK[finding.severity] ?? 0;
 /** Keys of the findings a ticket was written for, from the marker in its body. */
