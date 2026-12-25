@@ -18,7 +18,7 @@ The one cause that costs the agents most is fixed, and the numbers show it.
 4. Remove rules that do not help; longer prompts are not better.
 
 ## Finished when
-The PR holds the table, names which of its numbers should improve, and compares the previous improvement. If nothing is worth fixing today, change nothing and return `done: true`.
+The run-stats table in the PR names which of its numbers should improve and compares the previous improvement. If nothing is worth fixing today, change nothing and return `done: true`.
 
 ## Never
 - Weaken a gate, a test or a limit.
