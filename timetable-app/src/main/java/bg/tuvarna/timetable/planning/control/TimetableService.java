@@ -7,6 +7,7 @@ import ai.timefold.solver.core.api.solver.SolverManager;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
+import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Timetable;
@@ -137,9 +138,47 @@ public class TimetableService {
     return store.find(id).map(this::withLiveProgress);
   }
 
-  /** Every run, newest first. */
-  public List<TimetableRun> list() {
-    return store.list().stream().map(this::withLiveProgress).toList();
+  /** Runs newest first; cancelled timetables are kept but only listed when asked for. */
+  public List<TimetableRun> list(boolean includeCancelled) {
+    return store.list().stream()
+        .filter(run -> includeCancelled || !isCancelled(run))
+        .map(this::withLiveProgress)
+        .toList();
+  }
+
+  /**
+   * Publishes a solved draft for everyone; an older published timetable of the same dataset is
+   * cancelled. Until login exists the user is recorded as unknown.
+   *
+   * @return the published run, or empty when it does not exist
+   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not a
+   *     solved draft
+   */
+  public Optional<TimetableRun> publish(UUID id) {
+    return store
+        .transition(id, Publication.Action.PUBLISH, Publication.UNKNOWN_USER, now())
+        .map(this::withLiveProgress);
+  }
+
+  /**
+   * Withdraws a published timetable; it is kept but no longer listed by default.
+   *
+   * @return the cancelled run, or empty when it does not exist
+   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not
+   *     published
+   */
+  public Optional<TimetableRun> cancel(UUID id) {
+    return store
+        .transition(id, Publication.Action.CANCEL, Publication.UNKNOWN_USER, now())
+        .map(this::withLiveProgress);
+  }
+
+  private static boolean isCancelled(TimetableRun run) {
+    return run.publication() != null && run.publication().state() == Publication.CANCELLED;
+  }
+
+  private OffsetDateTime now() {
+    return OffsetDateTime.now(clock);
   }
 
   /** The best solution of a run so far (while solving) or its stored solution. */

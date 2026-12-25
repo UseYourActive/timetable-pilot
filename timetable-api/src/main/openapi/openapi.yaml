@@ -164,6 +164,15 @@ paths:
       tags: [timetables]
       operationId: listTimetables
       summary: List solver runs, newest first
+      description: Cancelled timetables are kept but left out unless includeCancelled is true.
+      parameters:
+        - name: includeCancelled
+          in: query
+          required: false
+          description: Also list cancelled timetables
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: The runs
@@ -230,6 +239,45 @@ paths:
                 $ref: '#/components/schemas/TimetableStatus'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/publish:
+    post:
+      tags: [timetables]
+      operationId: publishTimetable
+      summary: Publish a draft timetable for everyone
+      description: >-
+        Only a solved draft can be published. An older published timetable of the same dataset is
+        cancelled at the same moment, so one dataset has at most one published timetable.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: The published timetable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableStatus'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/timetables/{timetableId}/cancel:
+    post:
+      tags: [timetables]
+      operationId: cancelTimetable
+      summary: Withdraw a published timetable; it is kept but no longer listed
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: The cancelled timetable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableStatus'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/timetables/{timetableId}/violations:
     get:
       tags: [timetables]
@@ -384,6 +432,12 @@ components:
   responses:
     NotFound:
       description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Not allowed in the current state
       content:
         application/json:
           schema:
@@ -743,6 +797,24 @@ components:
           type: integer
         error:
           type: string
+        publication:
+          $ref: '#/components/schemas/Publication'
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          type: string
+          description: Who published it; "unknown" until login exists
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          type: string
+          description: Who cancelled it, or who published a newer one of the same dataset; "unknown" until login exists
+    Publication:
+      type: string
+      description: State of a solved timetable; absent while solving or after a failure
+      enum: [DRAFT, PUBLISHED, CANCELLED]
     Settings:
       type: object
       required: [termStartDate]

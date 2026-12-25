@@ -1,5 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import jakarta.persistence.Column;
@@ -52,6 +54,21 @@ class TimetableRow {
   @Column(name = "solution")
   @Nullable String solution;
 
+  @Column(name = "publication", length = 20)
+  @Nullable String publication;
+
+  @Column(name = "published_at")
+  @Nullable OffsetDateTime publishedAt;
+
+  @Column(name = "published_by", length = 100)
+  @Nullable String publishedBy;
+
+  @Column(name = "cancelled_at")
+  @Nullable OffsetDateTime cancelledAt;
+
+  @Column(name = "cancelled_by", length = 100)
+  @Nullable String cancelledBy;
+
   /** For Hibernate. */
   protected TimetableRow() {}
 
@@ -66,6 +83,24 @@ class TimetableRow {
     this.lessonCount = run.lessonCount();
     this.score = run.score();
     this.error = run.error();
+    setPublication(run.publication());
+  }
+
+  /** Stores a publication state, or clears it. */
+  void setPublication(@Nullable PublicationState state) {
+    this.publication = state == null ? null : state.state().name();
+    this.publishedAt = state == null ? null : state.publishedAt();
+    this.publishedBy = state == null ? null : state.publishedBy();
+    this.cancelledAt = state == null ? null : state.cancelledAt();
+    this.cancelledBy = state == null ? null : state.cancelledBy();
+  }
+
+  private @Nullable PublicationState publicationState() {
+    String stored = publication;
+    return stored == null
+        ? null
+        : new PublicationState(
+            Publication.valueOf(stored), publishedAt, publishedBy, cancelledAt, cancelledBy);
   }
 
   /** The domain record of this row; the unassigned count is only known while solving. */
@@ -80,6 +115,7 @@ class TimetableRow {
         lessonCount,
         0,
         score,
-        error);
+        error,
+        publicationState());
   }
 }

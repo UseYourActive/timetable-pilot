@@ -20,7 +20,7 @@ public class ProblemMappers {
     return problem(Response.Status.BAD_REQUEST, e.getMessage());
   }
 
-  static Response problem(Response.Status status, @Nullable String detail) {
+  public static Response problem(Response.Status status, @Nullable String detail) {
     Problem problem =
         new Problem().title(status.getReasonPhrase()).status(status.getStatusCode()).detail(detail);
     return Response.status(status).type(MediaType.APPLICATION_JSON).entity(problem).build();
