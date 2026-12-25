@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { LABEL } from './decide.mjs';
 import { afterBuild, proposals, resultOf, withoutAttribution } from './run-result.mjs';
+import { recordOf } from './run-record.mjs';
+import { saveRecord } from './run-store.mjs';
 
 const MARK = '<!-- agent-progress -->';
 const env = process.env;
@@ -39,6 +41,26 @@ async function openPr() {
   });
 }
 
+const readLog = (file) => {
+  try { return file && existsSync(file) ? readFileSync(file, 'utf8') : ''; } catch { return ''; }
+};
+
+/** One record per run on the data branch (docs/agents/README.md, "Measuring the runs"); never stops the rest. */
+async function saveRun() {
+  try {
+    const record = recordOf({
+      role, issue, pr, reason: env.REASON, mode, runId: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT,
+      startedAt: env.STARTED, finishedAt: new Date().toISOString(), result, changed: env.CHANGED === 'true',
+      planOutcome: env.PLAN_OUTCOME, backupOutcome: env.BACKUP_OUTCOME, rehearsal: env.REHEARSAL === 'true',
+      logs: [readLog(env.PLAN_LOG), readLog(env.BACKUP_LOG)],
+    });
+    console.log(`Run record: ${await saveRecord(record)} (${record.result})`);
+  } catch (error) {
+    console.log(`::warning::Run record not saved: ${error.message}`);
+  }
+}
+
+await saveRun();
 await saveProgress();
 if (mode === 'review') {
   if (result) {
