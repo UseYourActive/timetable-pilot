@@ -1,6 +1,15 @@
 {
   "mcpServers": {
     "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.9.20"] },
-    "likec4": { "command": "npx", "args": ["-y", "@likec4/mcp@1.62.0"], "env": { "LIKEC4_WORKSPACE": "docs/architecture" } }
+    "likec4": { "command": "npx", "args": ["-y", "@likec4/mcp@1.62.0"], "env": { "LIKEC4_WORKSPACE": "docs/architecture" } },
+    "sonarqube": {
+      "command": "docker",
+      "args": [
+        "run", "--init", "-i", "--rm",
+        "-e", "SONARQUBE_TOKEN", "-e", "SONARQUBE_ORG",
+        "-e", "SONARQUBE_READ_ONLY=true", "-e", "SONARQUBE_TOOLSETS=issues,quality-gates,measures,rules",
+        "sonarsource/sonarqube-mcp:1.35.0.6306@sha256:1268cc67f0f435c15499906dc912f3af740727f0c29661ec561bbff202d3e9c0"
+      ]
+    }
   }
 }

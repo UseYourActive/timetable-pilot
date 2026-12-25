@@ -29,6 +29,7 @@ test('prompts name the role, the reason and the PR', () => {
   assert.match(text, /roles\/code-reviewer\.md/);
   assert.match(text, /PR #5/);
   assert.match(buildPrompt({ role: 'debugger', reason: 'checks-failed' }), /log-failed/);
+  assert.match(buildPrompt({ role: 'debugger', reason: 'checks-failed' }), /search_sonar_issues_in_projects/);
 });
 
 test('attribution lines never reach GitHub', () => {
