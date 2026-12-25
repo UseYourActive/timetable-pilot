@@ -16,5 +16,12 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/setupTests.ts'],
+    // `npm run coverage` writes coverage/lcov.info, which the SonarQube analysis reads (ci.yml)
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/api/schema.d.ts', 'src/**/*.test.{ts,tsx}', 'src/setupTests.ts'],
+    },
   },
 });

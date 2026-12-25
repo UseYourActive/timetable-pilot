@@ -35,6 +35,7 @@ flowchart TD
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
 | `P0`–`P3` | Priority; lower goes first |
+| `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
 
 ## Working in parallel
 Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
@@ -64,10 +65,26 @@ A thesis writer drafts one section per ticket in `thesis/`, and an examiner chec
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
+## SonarQube findings
+CI analyses the server modules and the client (`frontend`, with the coverage of `npm run coverage`) in SonarQube Cloud and waits for the quality gate. Builders, the debugger and the test writer get the official SonarQube MCP server (`sonarsource/sonarqube-mcp`, pinned by digest in `agents/mcp/build.json`, read-only mode). When the gate fails on a PR, the task `checks-failed` tells the agent to read the findings with file and line through `search_sonar_issues_in_projects` with `pullRequest`, instead of guessing from the log.
+
+Findings that are already on `main` become tickets every day (`sonar-tickets.yml`, `tools/orchestrator/sonar-tickets.mjs`):
+
+| Rule | Why |
+| --- | --- |
+| One ticket per rule and side (client or server), at most 15 findings each | One run can finish it; each side has its own builder |
+| The most serious first (blocker, high, medium, low, info), P1 for blocker and high, P2 for medium, P3 below | Orders the findings among themselves |
+| The orchestrator starts a `sonarqube` ticket only when no other ticket is ready, whatever its priority or milestone | The annotation's own tickets stay first |
+| At most three tickets with the label `sonarqube` open at a time | The older findings never crowd out the real work |
+| A finding named in any earlier ticket, open or closed, is never written again | No finding twice; the key list sits in a comment at the end of the ticket |
+
+Nothing is ever marked "won't fix" or "false positive" by the agents; the quality gate is not lowered.
+
 ## What keeps it safe
 - `main` accepts only PRs with green `ci-ok` and `gate-guard`. The orchestrator merges a ticket PR only when its reviewers approved the newest commit too.
 - The gate guard runs from `main` and rejects PRs that remove tests, lower thresholds or loosen CI. It catches the common ways, not every possible one.
 - The model has read-only access to the repository. Tested scripts push, open PRs and merge.
+- The model's SonarQube token (`SONAR_READ_TOKEN`) belongs to a user that may only browse the project, and the MCP server runs in read-only mode.
 - Only text from people with write access, and from the agents, counts as instructions.
 
 ## Running out of tokens
