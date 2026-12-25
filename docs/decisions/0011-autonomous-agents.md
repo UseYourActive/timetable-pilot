@@ -24,6 +24,8 @@ Ideas for new features come from an agent too, but a separate agent judges them,
 
 Every run leaves a small record (role, ticket, reason, duration, turns, tokens, result) on the data branch `agent-runs`, which shares no history with `main` and is never merged. A branch was chosen over a run artifact: artifacts expire after 90 days and must be downloaded one run at a time, while one fetch of the branch gives every record. One file per run means parallel runs never conflict. The improver starts from their summary.
 
+Roles and prompts are tested too: a PR that changes `agents/` plays fixed example tasks from real tickets with the roles of `main` and of the PR, judges the results with scripts instead of a model, and comments both within a fixed budget ([Tests for the agents](../agents/evaluation.md)). Tasks and judges come from `main`, so a PR cannot change how it is judged.
+
 Several agents work at the same time, each on its own ticket and branch. Merging stays strictly one after the other: a PR is brought up to date with `main` and tested again before it is merged, so two changes that are fine alone cannot break `main` together. Reviews stay valid when only `main` was merged into the branch.
 
 ### Consequences
