@@ -151,8 +151,8 @@ public class TimetableService {
    * cancelled. Until login exists the user is recorded as unknown.
    *
    * @return the published run, or empty when it does not exist
-   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not a
-   *     solved draft
+   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not
+   *     a solved draft
    */
   public Optional<TimetableRun> publish(UUID id) {
     return store

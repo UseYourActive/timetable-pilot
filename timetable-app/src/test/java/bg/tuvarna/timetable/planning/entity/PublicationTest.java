@@ -15,7 +15,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 /** Every allowed and forbidden publication step (F2, F14; docs/architecture/flows.md). */
 class PublicationTest {
 
-  private static final OffsetDateTime AT = OffsetDateTime.of(2026, 9, 1, 10, 0, 0, 0, ZoneOffset.UTC);
+  private static final OffsetDateTime AT =
+      OffsetDateTime.of(2026, 9, 1, 10, 0, 0, 0, ZoneOffset.UTC);
 
   @ParameterizedTest
   @CsvSource({"DRAFT, PUBLISH, PUBLISHED", "PUBLISHED, CANCEL, CANCELLED"})
@@ -24,12 +25,7 @@ class PublicationTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "DRAFT, CANCEL",
-    "PUBLISHED, PUBLISH",
-    "CANCELLED, PUBLISH",
-    "CANCELLED, CANCEL"
-  })
+  @CsvSource({"DRAFT, CANCEL", "PUBLISHED, PUBLISH", "CANCELLED, PUBLISH", "CANCELLED, CANCEL"})
   void forbidden_steps(Publication from, Publication.Action action) {
     assertThatThrownBy(() -> Publication.next(from, action))
         .isInstanceOf(TransitionNotAllowedException.class)
@@ -61,7 +57,9 @@ class PublicationTest {
   }
 
   @ParameterizedTest
-  @EnumSource(value = RunStatus.class, names = {"SOLVING", "FAILED"})
+  @EnumSource(
+      value = RunStatus.class,
+      names = {"SOLVING", "FAILED"})
   void a_run_that_is_solving_or_has_failed_cannot_be_published(RunStatus status) {
     for (Publication.Action action : Publication.Action.values()) {
       assertThatThrownBy(() -> run(status, null).with(action, "unknown", AT))
@@ -79,24 +77,11 @@ class PublicationTest {
 
     assertThat(published.publication())
         .isEqualTo(new PublicationState(Publication.PUBLISHED, AT, "unknown", null, null));
-    assertThat(published)
-        .usingRecursiveComparison()
-        .ignoringFields("publication")
-        .isEqualTo(draft);
+    assertThat(published).usingRecursiveComparison().ignoringFields("publication").isEqualTo(draft);
   }
 
   private static TimetableRun run(RunStatus status, @Nullable PublicationState publication) {
     return new TimetableRun(
-        UUID.randomUUID(),
-        UUID.randomUUID(),
-        status,
-        AT,
-        null,
-        60,
-        2,
-        0,
-        null,
-        null,
-        publication);
+        UUID.randomUUID(), UUID.randomUUID(), status, AT, null, 60, 2, 0, null, null, publication);
   }
 }

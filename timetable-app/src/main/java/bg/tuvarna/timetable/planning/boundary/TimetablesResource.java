@@ -65,7 +65,9 @@ public class TimetablesResource implements TimetablesApi {
 
   @Override
   public List<TimetableStatus> listTimetables(@Nullable Boolean includeCancelled) {
-    return timetables.list(Boolean.TRUE.equals(includeCancelled)).stream().map(TimetablesResource::status).toList();
+    return timetables.list(Boolean.TRUE.equals(includeCancelled)).stream()
+        .map(TimetablesResource::status)
+        .toList();
   }
 
   @Override

@@ -73,8 +73,7 @@ public class TimetableStore {
   @Transactional
   public Optional<TimetableRun> transition(
       UUID id, Publication.Action action, String by, OffsetDateTime at) {
-    Optional<TimetableRow> found =
-        timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
       return Optional.empty();
     }

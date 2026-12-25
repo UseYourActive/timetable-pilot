@@ -3,9 +3,9 @@ package bg.tuvarna.timetable.planning.entity;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Who may see a solved timetable (F2, F14): a draft for staff, published for everyone, or
- * cancelled (kept, but no longer shown). The only allowed steps are draft to published and
- * published to cancelled; a run that is solving or has failed has no publication state.
+ * Who may see a solved timetable (F2, F14): a draft for staff, published for everyone, or cancelled
+ * (kept, but no longer shown). The only allowed steps are draft to published and published to
+ * cancelled; a run that is solving or has failed has no publication state.
  */
 public enum Publication {
   DRAFT,

@@ -54,6 +54,9 @@ Regular and resit exam sessions are planned by their own solver model: [ADR 0012
 - Elective course projects and optional subjects in their own cells; notes under the grid.
 - Same layout in the React view and in an HTML export.
 
+## Publication (F2, F14)
+A solved timetable is a draft for staff until it is published; a published one can be cancelled, which hides it from the list but keeps it. Publishing a draft cancels the older published timetable of the same dataset. Each step records who (`unknown` until login) and when. States, endpoints and the 409 for a wrong step: [flows](architecture/flows.md#life-of-a-timetable).
+
 ## UI (React + Material UI)
 - Import: upload the perfokarta JSON.
 - Generate: start solving, show progress and the final score, explain hard violations.
