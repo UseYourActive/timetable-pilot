@@ -1,5 +1,6 @@
 // Checks the playbooks in agents/playbooks: every file they name exists, each is short and has the
 // same sections, and AGENTS.md lists each one. Pure functions here; playbooks.test.mjs runs them.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 
@@ -81,11 +82,21 @@ export function indexProblems(agents, files) {
   return found;
 }
 
+/**
+ * Whether a named path is part of the repository: it is in the checkout, or git ignores it because a
+ * build or a run creates it (the generated client, the agent notes). An ignored path is accepted
+ * without the file, so the result is the same in a fresh CI checkout and in a built workspace.
+ */
+export function repoExists(root = '.') {
+  const ignored = (p) => spawnSync('git', ['check-ignore', '-q', '--', p], { cwd: root }).status === 0;
+  return (p) => existsSync(join(root, p)) || ignored(p);
+}
+
 /** All problems of the playbooks in the working directory. */
 export function checkAll(root = '.') {
   const dir = join(root, DIR);
   const files = readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort();
-  const exists = (p) => existsSync(join(root, p));
+  const exists = repoExists(root);
   return {
     files,
     problems: [

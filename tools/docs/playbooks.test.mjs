@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asPath, checkAll, indexProblems, namedPaths, problems, sections } from './playbooks.mjs';
+import { asPath, checkAll, repoExists, indexProblems, namedPaths, problems, sections } from './playbooks.mjs';
 
 const GOOD = `# Example
 
@@ -58,6 +58,14 @@ test('a playbook that names a file that does not exist fails', () => {
 test('a link to a missing file fails too', () => {
   const text = GOOD.replace('0008-constraints-as-strategies.md', '0999-nothing.md');
   assert.match(problems('agents/playbooks/x.md', text).join('\n'), /docs\/decisions\/0999-nothing\.md, which does not exist/);
+});
+
+test('a file that a build or run creates counts without being there, a missing tracked one does not', () => {
+  const exists = repoExists('.');
+  assert.equal(exists('timetable-app/target/never-built.jar'), true);
+  assert.equal(exists('.agent/never-written.md'), true);
+  assert.equal(exists('tools/docs/gone.mjs'), false);
+  assert.equal(exists('tools/docs/playbooks.mjs'), true);
 });
 
 test('a playbook of 150 lines or more fails', () => {

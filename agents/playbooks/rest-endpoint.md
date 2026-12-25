@@ -24,8 +24,8 @@ the JAX-RS interfaces, the Java DTOs and the TypeScript client are all generated
 6. Write one component test per endpoint in `timetable-app/src/test/java/bg/tuvarna/timetable/<component>/boundary/`
    with `@QuarkusTest` and `@Tag("component")`, using RestAssured: the success case, each error
    status from the contract, and the body fields the client reads.
-7. Regenerate the client (`npm run gen` in `frontend`) and commit `frontend/src/api/schema.d.ts`;
-   add a type alias to `frontend/src/api/client.ts` when the client uses the new schema.
+7. Regenerate the client (`npm run gen` in `frontend`); `frontend/src/api/schema.d.ts` is generated and
+   not committed, CI builds it from the contract. Add a type alias to `frontend/src/api/client.ts` when the client uses the new schema.
 8. A new component (a new package in `timetable-app/src/main/java/bg/tuvarna/timetable/`) also needs its node in
    `docs/architecture/model.c4`.
 
