@@ -80,6 +80,9 @@ Findings that are already on `main` become tickets every day (`sonar-tickets.yml
 
 Nothing is ever marked "won't fix" or "false positive" by the agents; the quality gate is not lowered.
 
+## The workspace
+Before the model starts, `agent.yml` builds the branch and starts the server with the sample in the background. Agents read the result with `node tools/workspace/setup.mjs --wait` and check their changes with `node tools/workspace/check.mjs`, which runs only the checks of the changed files: [workspace](workspace.md).
+
 ## What keeps it safe
 - `main` accepts only PRs with green `ci-ok` and `gate-guard`. The orchestrator merges a ticket PR only when its reviewers approved the newest commit too.
 - The gate guard runs from `main` and rejects PRs that remove tests, lower thresholds or loosen CI. It catches the common ways, not every possible one.

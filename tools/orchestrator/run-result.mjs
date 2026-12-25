@@ -62,6 +62,14 @@ export function buildPrompt({ role, reason, pr }) {
       'Return `done: true` only when every acceptance criterion is met and tested.',
     );
   }
+  if (mode === 'build' || role === 'ui-tester') {
+    lines.push(
+      'The workspace is built and the server started with the sample for you, in the background: `node tools/workspace/setup.mjs --wait` prints the result in one line. Do not build or start it another way.',
+    );
+  }
+  if (mode === 'build') {
+    lines.push('Check your changes with `node tools/workspace/check.mjs`: it runs only the checks of the changed files, within a minute.');
+  }
   return lines.join('\n');
 }
 
