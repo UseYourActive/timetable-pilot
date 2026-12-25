@@ -1,6 +1,7 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
 import { decideAll, LABEL, parseRun } from './decide.mjs';
+import { dispatchInputs } from './run-result.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -110,9 +111,7 @@ async function carryOut(action) {
   switch (action.type) {
     case 'run': {
       if (action.issue) await setLabels(action.issue, { add: [LABEL.working], remove: [LABEL.ready, LABEL.waiting] });
-      const inputs = {
-        role: action.role, issue: String(action.issue ?? ''), pr: String(action.pr ?? ''), reason: action.reason,
-      };
+      const inputs = dispatchInputs(action);
       await api('/{repo}/actions/workflows/agent.yml/dispatches', { method: 'POST', body: { ref: 'main', inputs } });
       // Wait until GitHub lists the run; otherwise the next decision would start the same work again.
       for (let i = 0; i < 15; i++) {

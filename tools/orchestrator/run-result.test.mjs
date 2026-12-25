@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analysisOf, buildPrompt, modeOf, needsBackup, proposals, slug, withoutAttribution } from './run-result.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { decide, LABEL } from './decide.mjs';
+import {
+  afterBuild, analysisOf, buildPrompt, dispatchInputs, modeOf, needsBackup, proposals, resultOf, slug, withoutAttribution,
+} from './run-result.mjs';
+
+const here = (file) => new URL(file, import.meta.url);
 
 test('the backup key is only for limits, logins and runs that never began', () => {
   const log = (result) => JSON.stringify([{ type: 'assistant', text: 'rate limit tests' }, { type: 'result', result }]);
@@ -47,4 +53,43 @@ test('proposed ideas become tickets for the judge, without repeating a title', (
   assert.deepEqual(made[0].labels, ['idea:proposed', 'improvement']);
   assert.match(made[0].body, /## Problem\np\n\n## Idea\ni/);
   assert.deepEqual([modeOf('innovator'), modeOf('idea-judge'), modeOf('debugger')], ['ideas', 'judge', 'build']);
+});
+
+test('the orchestrator never sets the rehearsal switch', () => {
+  const inputs = dispatchInputs({ type: 'run', role: 'debugger', issue: 7, pr: null, reason: 'resume', rehearse: true });
+  assert.deepEqual(inputs, { role: 'debugger', issue: '7', pr: '', reason: 'resume' });
+  assert.match(readFileSync(here('run.mjs'), 'utf8'), /const inputs = dispatchInputs\(action\);/);
+  const scripts = readdirSync(here('.')).filter((f) => /\.(mjs|sh)$/.test(f) && !f.endsWith('.test.mjs') && f !== 'rehearse-limit.sh');
+  for (const file of scripts) assert.doesNotMatch(readFileSync(here(file), 'utf8'), /rehearse[-_]limit/i, file);
+  const workflow = readFileSync(here('../../.github/workflows/agent.yml'), 'utf8');
+  assert.match(workflow, /^ {6}rehearse-limit: \{ type: boolean, default: false \}$/m);
+  for (const file of readdirSync(here('../../.github/workflows')).filter((f) => f !== 'agent.yml')) {
+    assert.doesNotMatch(readFileSync(here(`../../.github/workflows/${file}`), 'utf8'), /rehearse-limit/, file);
+  }
+});
+
+test('a run that ends at the limit rests with agent:waiting and is later resumed', () => {
+  const stopped = { planOutcome: 'failure', backupOutcome: 'skipped', raw: '' };
+  assert.equal(resultOf(stopped), null);
+  assert.equal(resultOf({ ...stopped, raw: '{"done":true}' }), null); // an unfinished step has no answer
+  assert.deepEqual(afterBuild({ result: resultOf(stopped), changed: true, pr: '' }), { openPr: false, rest: true });
+
+  const now = 10_000_000;
+  const issue = (updatedAt) => ({ number: 80, labels: [LABEL.waiting], body: '', milestone: 1, updatedAt, trusted: true });
+  const state = (updatedAt) => ({ enabled: true, running: [], now, issues: [issue(updatedAt)], prs: [], closedIssues: new Set() });
+  assert.equal(decide(state(now - 10 * 60_000)), null);
+  assert.deepEqual(decide(state(now - 31 * 60_000)), { type: 'run', role: 'backend-developer', issue: 80, pr: null, reason: 'resume' });
+  assert.match(buildPrompt({ role: 'backend-developer', reason: 'resume' }), /do not start over/);
+});
+
+test('a finished build opens its PR; unfinished or unchanged work rests', () => {
+  const done = resultOf({ planOutcome: 'success', raw: JSON.stringify({ done: true, title: 't', summary: 's' }) });
+  assert.equal(done.done, true);
+  assert.deepEqual(resultOf({ planOutcome: 'failure', backupOutcome: 'success', raw: '{"done":false}' }), { done: false });
+  assert.deepEqual(afterBuild({ result: done, changed: true, pr: '' }), { openPr: true, rest: false });
+  assert.deepEqual(afterBuild({ result: done, changed: false, pr: '' }), { openPr: true, rest: false });
+  assert.deepEqual(afterBuild({ result: done, changed: false, pr: '12' }), { openPr: true, rest: true });
+  assert.deepEqual(afterBuild({ result: done, changed: true, pr: '12' }), { openPr: true, rest: false });
+  assert.deepEqual(afterBuild({ result: { done: false }, changed: true, pr: '' }), { openPr: false, rest: false });
+  assert.deepEqual(afterBuild({ result: { done: false }, changed: false, pr: '12' }), { openPr: false, rest: true });
 });
