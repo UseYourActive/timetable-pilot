@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
 /** Import and load without a database: the store is kept in memory. */
 class DatasetServiceTest {
 
-  private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-09-15T08:30:00Z"), ZoneOffset.UTC);
+  private static final Clock CLOCK =
+      Clock.fixed(Instant.parse("2026-09-15T08:30:00Z"), ZoneOffset.UTC);
   private static final PerfokartaExport SAMPLE = Fixtures.sampleExport();
 
   private final ObjectMapper mapper = Fixtures.mapper();
