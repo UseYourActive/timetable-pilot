@@ -1,0 +1,54 @@
+---
+status: accepted
+date: 2026-12-25
+decision-makers: backend developer (ticket #106)
+---
+
+# Thesis build: WordprocessingML written into a copy of the template
+
+## Context and Problem Statement
+
+The thesis has more than 120 pages and some 40 figures. Its Word file must use the styles of the official
+`thesis/template.docx`, number figures, tables, listings and formulas per chapter, and keep cross-references,
+contents and lists as Word fields, so that the text can change until the last day. A PDF is needed on Linux.
+
+## Considered Options
+
+1. **Pandoc** with `template.docx` as reference document.
+2. **Own writer**: copy the template package and write `word/document.xml` directly (Node, no dependencies).
+
+## Decision Outcome
+
+Chosen option 2, because:
+
+- Pandoc takes only the style definitions of a reference document. Captions per chapter
+  (`STYLEREF 1 \s` + `SEQ … \s 1`), the `TOC` fields with `Appendix Heading` and `References Heading`, the title
+  page and the lists of figures and tables would need Lua filters and raw OpenXML anyway; the custom styles of the
+  template (`Figure Caption`, `Table Caption`, `Listing Caption`, `Code Example`, …) are not used by Pandoc.
+- The own writer reuses the template unchanged: `styles.xml`, `numbering.xml`, footer, theme, settings and the
+  section properties are copied, the title page paragraphs are taken from the template and filled from
+  `cover.json`. Styles are referenced by their names and resolved to the template's ids, so no setting is copied.
+- It runs with Node 24 alone, like the other `tools/`, and its tests run in the existing `tools` CI job.
+
+The writer supports the Markdown that `thesis/rules.md` describes, nothing more.
+
+### PDF
+
+LibreOffice (headless, `tools/thesis/pdf.py` through UNO) updates the contents and lists and exports the PDF.
+LibreOffice cannot evaluate `STYLEREF 1` and ignores the restart of `SEQ … \s 1`, so the PDF is made from a copy in
+which the chapter numbers are plain text and each sequence has an explicit value (`\r`). The `.docx` keeps the fields.
+
+Fonts: Liberation Serif has the widths of Times New Roman, so normal text breaks into the same lines.
+No free font has the widths of Consolas; fontconfig falls back to DejaVu Sans Mono (about 0.60 em instead of
+0.55 em), so long code lines wrap earlier. Cambria Math falls back to DejaVu Math TeX Gyre (formulas only).
+
+The page count of the PDF is expected to differ from Word by line and page breaks only: at most about 2 % of the pages
+(2 of 120), more where many listings fill whole lines. This is an estimate, not a measurement; it is checked against
+Word with the first full draft. The page targets of the check are based on Word's layout.
+
+### Consequences
+
+- Good: Word updates every number, reference, the contents and the lists (`updateFields` is set, Word asks on opening).
+- Good: equal input gives an equal file; tests compare the structure and the template parts byte for byte.
+- Bad: formulas are a single run of text in an OMML block, not a full math layout; complex formulas are images.
+- Bad: captions inside appendices count with the chapter number of the last chapter (`STYLEREF 1`), as in Word.
