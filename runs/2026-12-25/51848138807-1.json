@@ -1,0 +1,19 @@
+{
+  "role": "thesis-reviewer",
+  "issue": 107,
+  "pr": 125,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 51848138807,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": null,
+  "finishedAt": "2026-12-25T21:09:18.490Z",
+  "durationMs": null,
+  "turns": null,
+  "modelMs": null,
+  "tokens": null,
+  "costUsd": null,
+  "model": null,
+  "result": "changes-requested"
+}
