@@ -59,6 +59,11 @@ public class ExamSchedule {
     return constraintWeightOverrides;
   }
 
+  public void setConstraintWeightOverrides(
+      ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides) {
+    this.constraintWeightOverrides = constraintWeightOverrides;
+  }
+
   public @Nullable HardSoftScore getScore() {
     return score;
   }
