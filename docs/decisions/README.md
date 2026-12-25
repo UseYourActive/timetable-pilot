@@ -16,3 +16,4 @@ One record per decision (MADR).
 | 0010 | [Separate authentication service in front of Keycloak](0010-auth-service.md) | accepted |
 | 0011 | [Autonomous agents on GitHub Actions](0011-autonomous-agents.md) | accepted |
 | 0012 | [Exam planning model: own solution, shared solver machinery](0012-exam-planning-model.md) | accepted |
+| 0013 | [Thesis build: WordprocessingML written into a copy of the template](0013-thesis-build.md) | accepted |

@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { check, estimatePages, outlinePages, templateSentences } from "./check.mjs";
+import { buildDocx, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
+import { parseSection, parseSources, readSections } from "./sections.mjs";
+import { readZip, writeZip } from "./zip.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const thesis = join(here, "..", "..", "thesis");
+const sample = join(here, "fixtures", "sample");
+const templateBuffer = readFileSync(join(thesis, "template.docx"));
+
+function buildSample() {
+  const template = loadTemplate(templateBuffer);
+  const sections = readSections(join(sample, "chapters"), "chapters");
+  const sources = parseSources(readFileSync(join(sample, "sources.md"), "utf8"));
+  const cover = JSON.parse(readFileSync(join(sample, "cover.json"), "utf8"));
+  return buildDocx({ template, sections, sources, cover, readImage: (path) => readFileSync(join(sample, path)) });
+}
+
+test("zip: what is written is read back", () => {
+  const entries = new Map([["a.xml", "<a>ж</a>"], ["dir/b.bin", Buffer.from([0, 1, 2, 255])]]);
+  const back = readZip(writeZip(entries));
+  assert.equal(back.get("a.xml").toString("utf8"), "<a>ж</a>");
+  assert.deepEqual([...back.get("dir/b.bin")], [0, 1, 2, 255]);
+});
+
+test("sample text with every kind of object gives the expected structure", () => {
+  const paragraphs = describe(buildSample().buffer).map((p) => `${p.style}|${p.text}`);
+  const expected = [
+    "Title|ДИПЛОМНА РАБОТА",
+    "Subtitle|Автоматизирано генериране на учебни разписи и изпитни графици за висше учебно заведение",
+    "No Indent|ОКС: магистър",
+    "Front Heading|Оригинално задание за дипломна работа",
+    "Front Heading|Съдържание",
+    "heading 1|Увод",
+    "Normal|Системата генерира учебни разписи [1]. Подробностите са в Фиг. 1.1 и Таблица 1.1.",
+    "Figure Image|",
+    "Figure Caption|Фиг. 1.1 Поток на данните",
+    "Table Caption|Таблица 1.1 Зали по вид",
+    "table|",
+    "Table Text|Вид",
+    "List Bullet|първа точка с удебелен и наклонен текст;",
+    "heading 1|Анализ на проблема и избор на технологии",
+    "heading 2|Анализ на проблема",
+    "Normal|Проверката е в Листинг 2.1, а делът се смята по (2.1) [1; 2].",
+    "Listing Caption|Листинг 2.1 Проверка на заглавие",
+    "Code Example|boolean valid(String title) {    return title.length() &gt; 3;}",
+    "Example Equation|P = N_усп / N_изп × 100 %(2.1)",
+    "Figure Caption|Фиг. 2.1 Втора фигура",
+    "heading 3|Подраздел",
+    "References Heading|Използвани източници",
+    "Appendix Heading|Приложение А Изходен код",
+    "Appendix Heading|Приложение В Допълнителни материали към записката",
+    "Supplement Heading|Списък на фигурите",
+    "Supplement Heading|Списък на таблиците",
+  ];
+  let at = 0;
+  for (const line of expected) {
+    const found = paragraphs.indexOf(line, at);
+    assert.ok(found >= 0, `missing or out of order: ${line}`);
+    at = found + 1;
+  }
+  assert.ok(paragraphs.some((p) => p.startsWith("Normal|[1] Object Management Group.")));
+});
+
+test("numbers, references, contents and lists are Word fields", () => {
+  const paragraphs = describe(buildSample().buffer);
+  const fields = paragraphs.flatMap((p) => p.fields);
+  assert.ok(fields.includes('TOC \\o &quot;1-3&quot; \\h \\z \\t &quot;Appendix Heading;1;References Heading;1&quot;'));
+  assert.ok(fields.includes("TOC \\h \\z \\c &quot;Фигура&quot;"));
+  assert.ok(fields.includes("TOC \\h \\z \\c &quot;Таблица&quot;"));
+  assert.ok(fields.includes("SEQ Фигура \\* ARABIC \\s 1"));
+  assert.ok(fields.includes("SEQ Таблица \\* ARABIC \\s 1"));
+  assert.ok(fields.includes("SEQ Листинг \\* ARABIC \\s 1"));
+  assert.ok(fields.includes("SEQ Уравнение \\* ARABIC \\s 1"));
+  assert.ok(fields.includes("STYLEREF 1 \\s"));
+  for (const ref of ["Ref_fig_flow", "Ref_tbl_rooms", "Ref_lst_check", "Ref_eq_share", "Ref_fig_second"]) {
+    assert.ok(fields.includes(`REF ${ref} \\h`), ref);
+  }
+  const document = readZip(buildSample().buffer).get("word/document.xml").toString("utf8");
+  for (const ref of ["Ref_fig_flow", "Ref_tbl_rooms", "Ref_lst_check", "Ref_eq_share"]) {
+    assert.match(document, new RegExp(`<w:bookmarkStart w:id="\\d+" w:name="${ref}"/>`));
+  }
+});
+
+test("fonts, spacing, margins and page numbers equal those of the template", () => {
+  const original = readZip(templateBuffer);
+  const built = readZip(buildSample().buffer);
+  for (const part of ["word/styles.xml", "word/footer1.xml", "word/fontTable.xml", "word/theme/theme1.xml"]) {
+    assert.ok(built.get(part).equals(original.get(part)), `${part} differs from the template`);
+  }
+  const sectPr = (xml) => /<w:sectPr[ >].*<\/w:sectPr>/s.exec(xml)[0].replace(/ w:rsid\w*="[^"]*"/g, "");
+  assert.equal(sectPr(built.get("word/document.xml").toString("utf8")), sectPr(original.get("word/document.xml").toString("utf8")));
+  // Below the title page (copied from the template) no paragraph sets fonts, sizes or spacing itself.
+  const document = built.get("word/document.xml").toString("utf8");
+  const body = document.slice(document.indexOf("Оригинално задание"));
+  assert.doesNotMatch(body, /<w:rFonts|<w:sz |<w:spacing |<w:ind /);
+});
+
+test("the copy for LibreOffice has plain chapter numbers and explicit sequence values", () => {
+  const document = readZip(flattenChapterFields(buildSample().buffer)).get("word/document.xml").toString("utf8");
+  assert.doesNotMatch(document, /STYLEREF/);
+  assert.match(document, /SEQ Фигура \\\* ARABIC \\r 1 /);
+  assert.doesNotMatch(document, /\\s 1 /);
+});
+
+test("the template text gives no style that the build does not know", () => {
+  const template = loadTemplate(templateBuffer);
+  for (const name of ["heading 1", "heading 2", "heading 3", "Front Heading", "References Heading", "Appendix Heading",
+    "Supplement Heading", "Figure Image", "Figure Caption", "Table Caption", "Listing Caption", "Table Text",
+    "Code Example", "Example Equation", "List Bullet", "List Number", "No Indent", "toc 1", "table of figures"]) {
+    assert.ok(template.styleIds.has(name), name);
+  }
+});
+
+// The check: one good and one bad example per rule.
+const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
+const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";
+
+function section(body, meta = "section: '2.1'\npages: 4\nsources: [docs/spec.md]") {
+  return parseSection(`---\n${meta}\n---\n${body}`, "chapters/2.1-analiz.md");
+}
+
+function run(sections, options = {}) {
+  return check({
+    sections,
+    sources: parseSources("- [uml] Object Management Group. UML.\n", "sources.md"),
+    outline: OUTLINE,
+    template: TEMPLATE,
+    exists: () => true,
+    lastChange: () => 1,
+    ...options,
+  });
+}
+
+const FILLER = Array.from({ length: 1500 }, () => "дума").join(" ");
+const GOOD = `## Анализ на проблема\n\nСистемата се описва [@uml].\n\n${FILLER}\n`;
+const messages = (findings) => findings.map((f) => `${f.file}:${f.line}: ${f.level}: ${f.message}`);
+
+test("check: a good section has no findings", () => {
+  assert.deepEqual(messages(run([section(GOOD)])), []);
+});
+
+test("check: pages against the outline", () => {
+  assert.deepEqual(outlinePages(OUTLINE), new Map([["1", 1.5], ["2.1", 4]]));
+  const planned = messages(run([section(GOOD, "section: '2.1'\npages: 6\nsources: []")]));
+  assert.ok(planned.includes("chapters/2.1-analiz.md:1: warning: pages 6, the outline plans 4"), planned.join("\n"));
+  const long = section(`${GOOD}\n${FILLER} ${FILLER}\n`);
+  assert.ok(estimatePages(long) > 5);
+  assert.ok(messages(run([long], { final: true })).some((m) => /error: about [\d.]+ pages, planned 4/.test(m)));
+});
+
+test("check: objects that are not mentioned or do not exist", () => {
+  const good = section(`${GOOD}\nКакто показва @fig:flow.\n\n![Поток](images/wide.png){#fig:flow}\n`);
+  assert.deepEqual(messages(run([good])), []);
+  const bad = section(`${GOOD}\n![Поток](images/wide.png){#fig:flow}\n\nВиж @fig:none.\n`);
+  const found = messages(run([bad]));
+  assert.ok(found.includes("chapters/2.1-analiz.md:12: error: fig:flow is not mentioned in the text"), found.join("\n"));
+  assert.ok(found.includes("chapters/2.1-analiz.md:14: error: fig:none does not exist"), found.join("\n"));
+  const anonymous = messages(run([section(`${GOOD}\n![Поток](images/wide.png)\n`)]));
+  assert.ok(anonymous.some((m) => m.endsWith("figure has no id, so the text cannot mention it")));
+});
+
+test("check: missing sources", () => {
+  const found = messages(run([section(`${GOOD}\nСпоред [@uml; @missing].\n`)], { exists: (p) => p !== "docs/spec.md" }));
+  assert.ok(found.includes("chapters/2.1-analiz.md:12: error: source missing is not in sources.md"), found.join("\n"));
+  assert.ok(found.includes("chapters/2.1-analiz.md:1: error: source file docs/spec.md does not exist"));
+  const uncited = messages(run([section(`## Анализ на проблема\n\n${FILLER}\n`)]));
+  assert.ok(uncited.includes("sources.md:1: warning: source uml is never cited"));
+});
+
+test("check: sample text of the template", () => {
+  assert.deepEqual(templateSentences(TEMPLATE), ["описва се областта, в която ще се използва системата, и се представя конкретният проблем."]);
+  const copied = section(`${GOOD}\nОписва се областта, в която ще се използва системата,\nи се представя конкретният проблем.\n`);
+  const found = messages(run([copied]));
+  assert.ok(found.some((m) => m.startsWith("chapters/2.1-analiz.md:12: error: sample text of the template")), found.join("\n"));
+});
+
+test("check: marks of the author", () => {
+  const marked = section(`${GOOD}\n[АВТОР: лична мотивация]\n`);
+  assert.deepEqual(messages(run([marked])), ["chapters/2.1-analiz.md:12: warning: mark [АВТОР: …] is left"]);
+  assert.deepEqual(messages(run([marked], { final: true })), ["chapters/2.1-analiz.md:12: error: mark [АВТОР: …] is left"]);
+});
+
+test("check: placeholders of the title page", () => {
+  assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "Иван Иванов" } })), []);
+  assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "[трите имена]" }, final: true })),
+    ["cover.json:1: error: author is still the placeholder of the template"]);
+});
+
+test("check: sources of the repository that changed after the section", () => {
+  const lastChange = (path) => (path === "docs/spec.md" ? 20 : 10);
+  assert.deepEqual(messages(run([section(GOOD)], { lastChange })),
+    ["chapters/2.1-analiz.md:1: warning: docs/spec.md changed after the section; read it again"]);
+  assert.deepEqual(messages(run([section(GOOD)], { lastChange: (path) => (path === "docs/spec.md" ? 5 : 10) })), []);
+});
