@@ -117,6 +117,12 @@ test("the template text gives no style that the build does not know", () => {
   }
 });
 
+test("HTML comments are markers for generated text and do not reach the document", () => {
+  const parsed = parseSection("---\nsection: '3.1'\n---\nTable: Участници {#tbl:actors}\n\n<!-- requirements:actors -->\n| А | Б |\n| --- | --- |\n| 1 | 2 |\n<!-- /requirements:actors -->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.type), ["table"]);
+  assert.equal(parsed.blocks[0].id, "tbl:actors");
+});
+
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
 const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";

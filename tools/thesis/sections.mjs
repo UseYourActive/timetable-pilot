@@ -28,6 +28,7 @@ function unquote(value) {
 const ID = String.raw`\{#((?:fig|tbl|lst|eq):[\w-]+)\}`;
 const FIGURE = new RegExp(String.raw`^!\[(.*)\]\(([^)]+)\)\s*(?:${ID})?\s*$`);
 const CAPTION = new RegExp(String.raw`^(Table|Listing):\s*(.*?)\s*(?:${ID})?\s*$`);
+const HTML_COMMENT = /^<!--.*-->$/;
 const EQUATION = new RegExp(String.raw`^\$\$(.+)\$\$\s*(?:${ID})?\s*$`);
 
 /** Splits the body of a section into blocks. Each block keeps the line where it starts. */
@@ -40,7 +41,7 @@ export function parseBody(text, firstLine = 1) {
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
-    if (trimmed === "") { i++; continue; }
+    if (trimmed === "" || HTML_COMMENT.test(trimmed)) { i++; continue; }
     let match;
     if ((match = /^(#{1,4})\s+(.*)$/.exec(trimmed))) {
       blocks.push({ type: "heading", level: match[1].length, text: match[2], line: lineOf(i) });
