@@ -8,7 +8,7 @@ the JAX-RS interfaces, the Java DTOs and the TypeScript client are all generated
    method and the client call), the `tags` entry (one tag is one interface: tag `settings` gives
    `SettingsApi`), request body, every response with its schema, and the error responses
    (`'400'` with `Problem`, `'404'` with `$ref: '#/components/responses/NotFound'`). Put new schemas
-   under `components/schemas` with `required` and a `description` on fields that are not obvious.
+   in the `schemas` section of `components` with `required` and a `description` on fields that are not obvious.
 2. Build the contract module so the interface exists (the command below). Read the generated
    signature (`SettingsApi.java` and the others, in the build output of `timetable-api`, folder
    `generated-sources`) before writing code.
@@ -26,7 +26,7 @@ the JAX-RS interfaces, the Java DTOs and the TypeScript client are all generated
    status from the contract, and the body fields the client reads.
 7. Regenerate the client (`npm run gen` in `frontend`) and commit `frontend/src/api/schema.d.ts`;
    add a type alias to `frontend/src/api/client.ts` when the client uses the new schema.
-8. A new component (new package under `bg/tuvarna/timetable/`) also needs its node in
+8. A new component (a new package in `timetable-app/src/main/java/bg/tuvarna/timetable/`) also needs its node in
    `docs/architecture/model.c4`.
 
 ## Commands
