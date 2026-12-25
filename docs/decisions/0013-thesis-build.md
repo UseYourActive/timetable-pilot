@@ -25,9 +25,13 @@ Chosen option 2, because:
   (`STYLEREF 1 \s` + `SEQ … \s 1`), the `TOC` fields with `Appendix Heading` and `References Heading`, the title
   page and the lists of figures and tables would need Lua filters and raw OpenXML anyway; the custom styles of the
   template (`Figure Caption`, `Table Caption`, `Listing Caption`, `Code Example`, …) are not used by Pandoc.
-- The own writer reuses the template unchanged: `styles.xml`, `numbering.xml`, footer, theme, settings and the
-  section properties are copied, the title page paragraphs are taken from the template and filled from
-  `cover.json`. Styles are referenced by their names and resolved to the template's ids, so no setting is copied.
+- The own writer reuses the template: `styles.xml`, footer, font table, theme and the section properties are copied
+  unchanged, the title page paragraphs are taken from the template and filled from `cover.json`. Styles are
+  referenced by their names and resolved to the template's ids, so no setting is copied. Two parts get one addition
+  each and are therefore not byte-identical: `numbering.xml` gets a `<w:num>` on the template's bullet
+  `abstractNum`, because the template's own `List Bullet` numbering renders as "Глава 1", and `settings.xml` gets
+  `<w:updateFields>`, so that Word updates the fields when the file is opened. The equality test leaves these two
+  parts out.
 - It runs with Node 24 alone, like the other `tools/`, and its tests run in the existing `tools` CI job.
 
 The writer supports the Markdown that `thesis/rules.md` describes, nothing more.
