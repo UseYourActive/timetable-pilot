@@ -32,17 +32,19 @@ Timefold constraint, its level or its weight. Decision records: [ADR 0008](../..
 
 ## Commands
 ```bash
-# Only the rule tests and the provider checks (about 40 s)
+# Only the rule tests and the provider checks (about 25 s)
 ./mvnw -B -ntp -o -q -Pfast -pl timetable-app test -Dtest=PlanningRulesTest,TimetableConstraintProviderTest
 # Score on the sample: the server from the setup already holds the dataset
 DATASET=$(curl -s localhost:8095/api/datasets | jq -r '.[0].id')
 RUN=$(curl -s -X POST localhost:8095/api/timetables -H 'Content-Type: application/json' \
   -d "{\"datasetId\":\"$DATASET\",\"timeLimitSeconds\":60}" | jq -r .id)
-sleep 65; curl -s localhost:8095/api/timetables/$RUN | jq '{status, score}'
+until curl -s localhost:8095/api/timetables/$RUN | jq -e '.status == "SOLVED"' >/dev/null; do sleep 5; done
+curl -s localhost:8095/api/timetables/$RUN | jq '{status, score}'   # e.g. 0hard/-970soft
 ```
 The server runs the code it was started with. To score a changed rule, stop and start it again with
 `node tools/workspace/setup.mjs --stop` and `node tools/workspace/setup.mjs`. Run the comparison on
-`main` first, then on the branch, on the same machine and with the same limit.
+`main` first, then on the branch, on the same machine and with the same limit, and with no build
+running at the same time.
 
 ## Example
 R8, sport is the last class of the day:
