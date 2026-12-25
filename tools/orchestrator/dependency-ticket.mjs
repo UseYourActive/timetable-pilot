@@ -1,9 +1,11 @@
 // Turns the dependency analyst's verdict into a ticket, and merges safe updates once CI is green.
 import { all, api } from './gh.mjs';
+import { ideas, reportBody } from './dependency-report.mjs';
 import { analysisOf, withoutAttribution } from './run-result.mjs';
 
 const { PR: pr } = process.env;
-const { verdict, title, report } = JSON.parse(withoutAttribution(process.env.RESULT));
+const analysis = JSON.parse(withoutAttribution(process.env.RESULT));
+const { verdict, title } = analysis;
 const safe = verdict === 'safe';
 const pull = await api(`/{repo}/pulls/${pr}`);
 const sha = process.env.HEAD_SHA || pull.head.sha; // the commit that was analysed
@@ -14,7 +16,7 @@ const next = {
   'needs-changes': `Apply the update together with the changes above in this ticket's PR, then close #${pr}.`,
   reject: `Not recommended. #${pr} was closed; Dependabot offers the next version.`,
 }[verdict];
-const text = { title: `[deps] ${title}`.slice(0, 200), labels, body: `**Verdict: ${verdict}**\n\n${report}\n\n---\n${next}` };
+const text = { title: `[deps] ${title}`.slice(0, 200), labels, body: reportBody(analysis, next).slice(0, 65_000) };
 
 // A repeated analysis updates its ticket instead of adding another one.
 const known = analysisOf(await all(`/{repo}/issues/${pr}/comments`));
@@ -22,6 +24,11 @@ const issue = known
   ? await api(`/{repo}/issues/${known}`, { method: 'PATCH', body: { ...text, state: 'open' } })
   : await api('/{repo}/issues', { method: 'POST', body: text });
 if (!known) await api(`/{repo}/issues/${pr}/comments`, { method: 'POST', body: { body: `Analysis: #${issue.number} (${verdict})` } });
+
+const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
+for (const idea of ideas(analysis, issue.number)) {
+  if (!titles.has(idea.title)) await api('/{repo}/issues', { method: 'POST', body: idea });
+}
 
 /** Auto-merge waits for the required checks; GitHub refuses it when they are green already, so merge then. */
 async function mergeWhenGreen() {
