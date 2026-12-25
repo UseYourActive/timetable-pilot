@@ -32,6 +32,18 @@ test('prompts name the role, the reason and the PR', () => {
   assert.match(buildPrompt({ role: 'debugger', reason: 'checks-failed' }), /search_sonar_issues_in_projects/);
 });
 
+test('builders, the debugger and the UI tester are pointed to the setup and the quick check', () => {
+  for (const role of ['backend-developer', 'frontend-developer', 'debugger']) {
+    const text = buildPrompt({ role, reason: 'start' });
+    assert.match(text, /tools\/workspace\/setup\.mjs --wait/);
+    assert.match(text, /tools\/workspace\/check\.mjs/);
+  }
+  const ui = buildPrompt({ role: 'ui-tester', reason: 'review-needed', pr: 3 });
+  assert.match(ui, /setup\.mjs --wait/);
+  assert.doesNotMatch(ui, /check\.mjs/);
+  assert.doesNotMatch(buildPrompt({ role: 'code-reviewer', reason: 'review-needed', pr: 3 }), /setup\.mjs/);
+});
+
 test('attribution lines never reach GitHub', () => {
   const text = 'Adds login\n\nCo-Authored-By: Someone <a@b.c>\n🤖 Generated with X\nLast line';
   assert.equal(withoutAttribution(text), 'Adds login\n\nLast line');
