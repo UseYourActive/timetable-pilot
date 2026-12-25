@@ -12,6 +12,11 @@ updates:
       # Timefold 1.x is built for Quarkus 3 (ticket 63)
       - dependency-name: 'io.quarkus.platform:*'
         update-types: [version-update:semver-major]
+      # From 1.10 on, the jqwik maintainers ask in their "Anti-AI Usage Clause" that jqwik not be used by AI
+      # coding agents, and agents build this repository (ADR 0011). Stay on 1.9.x (ticket 72). Not in
+      # agents/held-updates.json: no check can tell when the clause is withdrawn, so review it by hand.
+      - dependency-name: 'net.jqwik:jqwik'
+        versions: ['>=1.10']
   - package-ecosystem: npm
     directories: [/frontend, /site]
     schedule: { interval: weekly, day: monday }
