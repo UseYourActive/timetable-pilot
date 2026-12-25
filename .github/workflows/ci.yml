@@ -25,7 +25,7 @@ jobs:
       - name: SonarQube quality gate
         if: env.SONAR_TOKEN != ''
         run: >
-          ./mvnw -B -ntp -pl timetable-api,timetable-app org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          ./mvnw -B -ntp -pl .,timetable-api,timetable-app org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
           -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
