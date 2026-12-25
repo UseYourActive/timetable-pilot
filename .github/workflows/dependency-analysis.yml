@@ -18,11 +18,13 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with: { ref: main, persist-credentials: false }
       - name: Collect the PR text
+        id: collect
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           mkdir -p .agent
+          echo "sha=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)" >> "$GITHUB_OUTPUT"
           gh pr view "$PR" --json title,body --jq '"# " + .title + "\n\n" + .body' > .agent/update.md
           gh pr diff "$PR" >> .agent/update.md
       - id: model
@@ -48,4 +50,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ steps.collect.outputs.sha }}
           RESULT: ${{ steps.model.outputs.structured_output }}
