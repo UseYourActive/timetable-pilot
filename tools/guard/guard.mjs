@@ -1,4 +1,4 @@
-// Blocks pull requests that weaken the quality gates. Runs from main (pull_request_target), so a
+// Blocks pull requests that weaken the quality gates. Runs from main (workflow_run), so a
 // PR cannot change the rules that judge it. Pure functions here; the GitHub part is in run.mjs.
 
 const PROTECTED = [/^\.github\/workflows\/gate-guard\.yml$/, /^tools\/guard\//];

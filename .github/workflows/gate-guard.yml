@@ -1,13 +1,18 @@
 name: Gate guard
-# Runs the version on main, so a PR cannot change the rules that judge it. Executes nothing from the PR.
+# Starts whenever CI starts on a PR, but always runs the version on main, so a PR cannot change the
+# rules that judge it. Executes nothing from the PR. The result is the commit status "gate-guard".
+# (GitHub blocks pull_request_target on public repositories, so this uses workflow_run.)
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
 permissions:
   contents: read
   pull-requests: read
+  statuses: write
 jobs:
-  gate-guard:
+  judge:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -16,4 +21,5 @@ jobs:
       - run: node tools/guard/run.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
