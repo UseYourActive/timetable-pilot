@@ -149,6 +149,37 @@ export function readSections(dir, base = dir) {
     .sort(compareSections);
 }
 
+/** The numbered parts of the outline table in their order: number, title, pages and least number of figures. */
+export function outlineParts(outline) {
+  return outline.split("\n").flatMap((line) => {
+    const match = /^\|\s*\**\s*(\d+(?:\.\d+)*)\s([^|]*?)\**\s*\|\s*\**([\d.]+)\**\s*\|(?:\s*\**(\d+)\**\s*\|)?/.exec(line);
+    return match ? [{ section: match[1], title: match[2].replace(/\s*\([^)]*\)\s*$/, "").trim(), pages: Number(match[3]), figures: Number(match[4] ?? 0) }] : [];
+  });
+}
+
+/** Whether a part of the outline has text: its own file, or files of its subsections. */
+export const isWritten = (part, sections) => sections.some((s) => s.section === part || s.section.startsWith(`${part}.`));
+
+export const NOT_WRITTEN = "[Тази част още не е написана.]";
+
+/**
+ * The sections with a heading for every part that is not written yet. Word counts the headings, so without them
+ * chapter 2 would be called "Глава 1", while its tables are "Таблица 2.1".
+ */
+export function withUnwritten(sections, outline) {
+  const gaps = [];
+  for (const { section, title } of outlineParts(outline)) {
+    const chapter = !section.includes(".");
+    const written = isWritten(section, sections);
+    const titled = sections.some((s) => s.section.split(".")[0] === section && s.blocks.some((b) => b.type === "heading" && b.level === 1));
+    if (chapter ? titled : written) continue;
+    const blocks = [{ type: "heading", level: chapter ? 1 : 2, text: title, line: 1 }];
+    if (!written) blocks.push({ type: "paragraph", text: NOT_WRITTEN, line: 1 });
+    gaps.push({ file: "outline.md", meta: {}, section, appendix: false, blocks, text: "" });
+  }
+  return [...sections, ...gaps].sort(compareSections);
+}
+
 /** Reads the list of sources: lines `- [key] entry`. */
 export function parseSources(text, file = "sources.md") {
   const sources = new Map();

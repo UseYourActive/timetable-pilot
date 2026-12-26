@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, format, gitLastChange } from "./check.mjs";
 import { buildDocx, flattenChapterFields, loadTemplate } from "./docx.mjs";
-import { parseSources, readSections } from "./sections.mjs";
+import { parseSources, readSections, withUnwritten } from "./sections.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -17,7 +17,9 @@ export function buildThesis(dir, outDir, { pdf = false } = {}) {
   const sourcesFile = join(dir, "sources.md");
   const sources = existsSync(sourcesFile) ? parseSources(readFileSync(sourcesFile, "utf8"), sourcesFile) : new Map();
   const cover = JSON.parse(readFileSync(join(dir, "cover.json"), "utf8"));
-  const result = buildDocx({ template, sections, sources, cover, readImage: (path) => readFileSync(resolve(dir, path)) });
+  const outlineFile = join(dir, "outline.md");
+  const all = existsSync(outlineFile) ? withUnwritten(sections, readFileSync(outlineFile, "utf8")) : sections;
+  const result = buildDocx({ template, sections: all, sources, cover, readImage: (path) => readFileSync(resolve(dir, path)) });
   mkdirSync(outDir, { recursive: true });
   const docx = join(outDir, "thesis.docx");
   writeFileSync(docx, result.buffer);

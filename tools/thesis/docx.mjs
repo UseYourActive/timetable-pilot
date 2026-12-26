@@ -201,10 +201,24 @@ function drawing(writer, block) {
     `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 
+const TABLE_WIDTH = 9026;
+
+/** Column widths: every column holds its longest word when there is room, the rest follows the amount of text. */
+export function columnWidths(rows) {
+  const columns = Math.max(...rows.map((row) => row.length));
+  const cells = Array.from({ length: columns }, (_, c) => rows.map((row) => (row[c] ?? "").replace(/[*`]|\]\([^)]*\)/g, "")));
+  const least = cells.map((column) => 240 + 140 * Math.max(1, ...column.flatMap((text) => text.split(/[\s-]+/)).map((word) => word.length)));
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const free = TABLE_WIDTH - sum(least);
+  if (free <= 0) return least.map((w) => Math.floor((w * TABLE_WIDTH) / sum(least)));
+  const weight = cells.map((column) => Math.sqrt(sum(column.map((text) => text.length)) + 1));
+  return least.map((w, c) => Math.floor(w + (free * weight[c]) / sum(weight)));
+}
+
 function table(writer, block) {
-  const columns = Math.max(...block.rows.map((row) => row.length));
-  const width = Math.floor(9026 / columns);
-  const grid = `<w:tblGrid>${`<w:gridCol w:w="${width}"/>`.repeat(columns)}</w:tblGrid>`;
+  const widths = columnWidths(block.rows);
+  const columns = widths.length;
+  const grid = `<w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>`;
   const header = writer.template.headerCell;
   const body = header.replace(/<w:shd [^>]*\/>/, "");
   const style = writer.style("Table Text");
@@ -212,7 +226,7 @@ function table(writer, block) {
     const first = rowIndex === 0;
     const trPr = first ? "<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>" : "<w:trPr><w:cantSplit/></w:trPr>";
     const tcs = Array.from({ length: columns }, (_, c) => {
-      const tcPr = (first ? header : body).replace("<w:tcPr>", `<w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>`);
+      const tcPr = (first ? header : body).replace("<w:tcPr>", `<w:tcPr><w:tcW w:w="${widths[c]}" w:type="dxa"/>`);
       return `<w:tc>${tcPr}<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr>${inline(writer, cells[c] ?? "", first ? "<w:b/>" : "")}</w:p></w:tc>`;
     }).join("");
     return `<w:tr>${trPr}${tcs}</w:tr>`;
