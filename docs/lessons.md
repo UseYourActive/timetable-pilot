@@ -141,3 +141,7 @@ A parameter was overwritten because names ignore upper and lower case, and Bulga
 ### Tests in `tools/docs/playbooks.test.mjs` fail locally
 Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
 **Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.
+
+### A stand-in `fetch` in Vitest never got called
+`openapi-fetch` takes `globalThis.fetch` when the client is created, at import time, and builds a `Request` from `/api/...`, which Node refuses ("Failed to parse URL") although a browser accepts it. Every call failed before it reached the stub.
+**Rule:** replace `fetch` and `Request` inside `vi.hoisted` before the imports, and resolve relative URLs against `window.location` (see `frontend/src/App.test.tsx`). For a single page, `vi.spyOn(api, 'GET')` stays simpler.
