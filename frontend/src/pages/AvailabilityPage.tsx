@@ -67,7 +67,7 @@ export function AvailabilityPage({ grid }: { grid: TimeGrid }) {
       </Typography>
       <Stack spacing={2}>
         {state === 'loading' && (
-          <Stack direction="row" spacing={2} alignItems="center">
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <CircularProgress size={24} aria-label="Зареждане на преподавателите" />
             <Typography>Зареждане на преподавателите…</Typography>
           </Stack>
