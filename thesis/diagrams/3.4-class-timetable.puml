@@ -43,9 +43,10 @@ class StudentGroup <<record>> {
 
 Timetable *-- "0..*\nlessons" Lesson
 Timetable o-- "0..*\nrooms" Room
-Timetable o-- "0..*\ntimeslots" Timeslot
+Timetable o--- "0..*\ntimeslots" Timeslot
+LessonSpec -[hidden]-> Timeslot
 Lesson --> "1\nspec" LessonSpec
-Lesson --> "0..1\n        timeslot" Timeslot
+Lesson --> "0..1\ntimeslot" Timeslot
 Lesson --> "0..1\nroom" Room
 LessonSpec --> "1\nteacher" Teacher
 LessonSpec --> "1..*\ngroups" StudentGroup
