@@ -39,8 +39,9 @@ const normalize = (text) => text.replace(/\s+/g, " ").trim().toLowerCase();
 /** Sentences of the template text long enough to be recognised when copied. */
 export function templateSentences(template) {
   const sentences = new Set();
-  for (const raw of template.split("\n")) {
-    const line = raw.replace(/^\[[^\]]+\]\s*/, "").replace(/<!--.*?-->/g, "");
+  // Comments may span lines and may end in `--!>`; each becomes a line break so that lines keep their style marks.
+  for (const raw of template.replace(/<!--[\s\S]*?--!?>/g, "\n").split("\n")) {
+    const line = raw.replace(/^\[[^\]]+\]\s*/, "");
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       // Headings have no final stop; a heading of the template is also a heading of the thesis.
       if (/[.!?]$/.test(sentence) && sentence.split(/\s+/).length >= 6) sentences.add(normalize(sentence));

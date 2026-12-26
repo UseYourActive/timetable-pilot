@@ -9,6 +9,7 @@ import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
+import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -60,6 +61,35 @@ class DatasetServiceTest {
     assertThat(service.list()).containsExactly(info);
     assertThat(service.find(info.id())).contains(info);
     assertThat(service.find(UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void impossible_input_follows_the_reading_warnings() {
+    ImportResult read = new LessonAssembler(Fixtures.settings(), Fixtures.rooms()).assemble(SAMPLE);
+    FeasibilityFinding finding = new FeasibilityFinding("R6", "R6: група – 32 ч.");
+
+    ImportResult merged = DatasetService.withFindings(read, List.of(finding));
+
+    assertThat(read.warnings()).isNotEmpty();
+    assertThat(merged.warnings())
+        .startsWith(read.warnings().toArray(String[]::new))
+        .endsWith("R6: група – 32 ч.")
+        .hasSize(read.warnings().size() + 1);
+    assertThat(merged.lessons()).isEqualTo(read.lessons());
+    assertThat(merged.counts()).isEqualTo(read.counts());
+    assertThat(merged.partTimeLessons()).isEqualTo(read.partTimeLessons());
+    assertThat(DatasetService.withFindings(read, List.of())).isSameAs(read);
+  }
+
+  @Test
+  void an_import_reports_an_overloaded_subgroup_and_a_reload_gives_the_same_warnings() {
+    DatasetInfo info = service.importExport(Fixtures.overloadedExport(), "претоварена");
+
+    assertThat(info.warnings())
+        .anyMatch(w -> w.startsWith("R6: СИТ 1к. 1а – 32 ч. в седмица 1, а най-много 30"));
+    UUID id = UUID.randomUUID();
+    store.sources.put(id, Fixtures.overloadedJson());
+    assertThat(service.load(id).orElseThrow().warnings()).isEqualTo(info.warnings());
   }
 
   @Test

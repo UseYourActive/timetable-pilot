@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "cd .. && node tools/docs/generate.mjs",
+    "generate": "cd .. && node tools/docs/generate.mjs && node tools/docs/status.mjs",
     "layout": "node layout-bpmn.mjs",
     "validate": "likec4 validate ../docs/architecture",
     "build": "vitepress build . && likec4 build ../docs/architecture -o .vitepress/dist/c4 --base /timetable-pilot/c4/ && node ../tools/docs/site-links.mjs .vitepress/dist /timetable-pilot/"

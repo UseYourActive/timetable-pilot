@@ -60,7 +60,7 @@ export function checkVerdicts(criteria, verdicts = []) {
   return { confirmed: missing.length === 0 && rejected.length === 0, missing, rejected };
 }
 
-const cell = (text) => String(text ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+const cell = (text) => String(text ?? '').replace(/\r?\n/g, ' ').replace(/[\\|]/g, '\\$&').trim();
 
 /** The Markdown table of criteria and proofs, in the order of the ticket. */
 export function proofTable(criteria, proofs = []) {

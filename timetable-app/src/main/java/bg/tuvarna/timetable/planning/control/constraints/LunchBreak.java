@@ -17,7 +17,7 @@ public final class LunchBreak implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.placed(factory)
+    return SharedStreams.timedLessons(factory)
         .filter(lesson -> TimeGrid.crossesLunch(lesson.getStartHour(), lesson.getHours()))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
