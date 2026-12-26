@@ -4,7 +4,7 @@ import { beingChanged, decide, decideAll, dependencies, gateState, issueOfBranch
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
-  number, labels, body: '', milestone: 1, updatedAt: 0, trusted: true, ...extra,
+  number, labels, body: `## Where to look\n- \`src/${number}.ts\``, milestone: 1, updatedAt: 0, trusted: true, ...extra,
 });
 const pr = (extra = {}) => ({
   number: 50, branch: 'feature/7-login', checks: 'success', files: ['docs/a.md'], reviews: {},
@@ -271,7 +271,7 @@ test('a pull request is being changed by a builder, not by its reviewers', () =>
 
 test('a ticket that names no files does not run next to work of its own kind', () => {
   const named = issue(1, ['agent:ready', 'P1'], { body: '## Where to look\n- `src/a.ts`' });
-  const unnamed = (n, role) => issue(n, ['agent:ready', 'P1', `role:${role}`]);
+  const unnamed = (n, role) => issue(n, ['agent:ready', 'P1', `role:${role}`], { body: '' });
   const started = decideAll(state({ slots: 10, issues: [named, unnamed(2, 'backend-developer'), unnamed(3, 'frontend-developer')] })).map((a) => a.issue);
   assert.deepEqual(started.sort(), [1, 3]);
 });
