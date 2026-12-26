@@ -1,0 +1,16 @@
+' Common style of all UML diagrams of the thesis (ADR 0016). Include it with: !include ../style.iuml or !include style.iuml
+' Black on white, DejaVu Sans 13 px = 9.75 pt at 1:1; a diagram wider than 650 px prints below 9 pt and fails the check.
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundCorner 0
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+skinparam ArrowThickness 1
+skinparam packageStyle folder
+hide circle
+hide empty members
+!pragma layout smetana
