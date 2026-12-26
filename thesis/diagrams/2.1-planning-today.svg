@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="344" viewBox="0 0 640 344" font-family="DejaVu Sans" font-size="13">
-<rect width="640" height="344" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="350" viewBox="0 0 640 350" font-family="DejaVu Sans" font-size="13">
+<rect width="640" height="350" fill="#ffffff"/>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
 <rect x="10" y="20" width="150" height="70" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
 <text x="85" y="46.9" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Катедри и</text>
@@ -33,12 +33,13 @@
 <line x1="85" y1="90" x2="85" y2="130" stroke="#888" stroke-dasharray="4 3"/>
 <line x1="320" y1="90" x2="320" y2="130" stroke="#888" stroke-dasharray="4 3"/>
 <line x1="555" y1="90" x2="555" y2="130" stroke="#888" stroke-dasharray="4 3"/>
-<rect x="480" y="262" width="150" height="50" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="555" y="280.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Студенти, преподаватели,</text>
-<text x="555" y="293.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">посетители</text>
+<rect x="480" y="262" width="150" height="56" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="555" y="276.3" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Студенти,</text>
+<text x="555" y="290.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">преподаватели,</text>
+<text x="555" y="303.8" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">посетители</text>
 <line x1="555" y1="222" x2="555" y2="260" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
 <text x="545" y="241.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">четат</text>
-<path d="M 480 287 L 85 287 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
-<text x="282" y="277.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">промени и нови задължения на преподавателите</text>
-<text x="320" y="330.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник</text>
+<path d="M 480 290 L 85 290 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+<text x="282" y="280.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">промени и нови задължения на преподавателите</text>
+<text x="320" y="336.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник</text>
 </svg>

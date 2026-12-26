@@ -123,7 +123,7 @@ export function rhythmSvg(counts) {
     ["четна седмица", counts.even],
     ["период от седмици, напр. „(1-7с.)“", counts.range],
   ];
-  const left = 250, top = 14, bh = 30, gap = 12, width = 300;
+  const left = 270, top = 14, bh = 30, gap = 12, width = 260;
   const max = Math.max(...rows.map((r) => r[1]));
   const sum = counts.cells;
   const parts = rows.map(([label, value], i) => {
@@ -202,13 +202,13 @@ export function planningSvg() {
   parts.push(box(245, 130, 150, 92, "седмичен учебен разпис\n+\nграфици на редовна\nи поправителна сесия", { fill: "#ffffff", size: 11 }));
   parts.push(box(480, 130, 150, 92, "298 разписа\nна 67 специалности;\n4 изпитни графика", { fill: "#ffffff", size: 11 }));
   for (const x of [85, 320, 555]) parts.push(`<line x1="${x}" y1="90" x2="${x}" y2="130" stroke="#888" stroke-dasharray="4 3"/>`);
-  parts.push(box(480, 262, 150, 50, "Студенти, преподаватели,\nпосетители", { size: 11 }));
+  parts.push(box(480, 262, 150, 56, "Студенти,\nпреподаватели,\nпосетители", { size: 11 }));
   parts.push(arrow(555, 222, 555, 260));
   parts.push(text(545, 241, "четат", { size: 11, anchor: "end" }));
-  parts.push(`<path d="M 480 287 L 85 287 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`);
-  parts.push(text(282, 277, "промени и нови задължения на преподавателите", { size: 11 }));
-  parts.push(text(320, 330, `${OWN} по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник`, { size: 11, fill: "#555" }));
-  return svg(640, 344, parts.join("\n"));
+  parts.push(`<path d="M 480 290 L 85 290 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`);
+  parts.push(text(282, 280, "промени и нови задължения на преподавателите", { size: 11 }));
+  parts.push(text(320, 336, `${OWN} по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник`, { size: 11, fill: "#555" }));
+  return svg(640, 350, parts.join("\n"));
 }
 
 /** What each reviewed solution covers, after table 2.4. */
