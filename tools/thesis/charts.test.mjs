@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { brokenWords, lettersPerColumn } from "./check.mjs";
 import {
-  classesByHour, constraintBenchmark, COVERAGE, coverageSvg, figures, heatmapSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
+  classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
 } from "./charts.mjs";
 
 const cell = (day, startHour, text = "л. Математика - 212 Е") => ({ day, startHour, text });
@@ -50,6 +50,23 @@ test("charts show the numbers they are given", () => {
   assert.match(rhythm, /2 \(33,3%\)/);
   assert.match(rhythm, /дял от 6 клетки/);
   assert.match(positionsSvg(POSITIONS), /UniTime/);
+});
+
+test("positions: FET lies over school and university, the two empty cells are marked", () => {
+  const fet = POSITIONS.find(([name]) => name === "FET");
+  assert.deepEqual(fet[1], [1, 2]);
+  assert.deepEqual(emptyPositions(), ["0,1", "2,1"]);
+  const figure = positionsSvg();
+  assert.equal((figure.match(/>няма разгледано</g) ?? []).length, 2);
+  // the box of FET is two columns wide (2 × 170 − 28 px)
+  assert.match(figure, /width="312"/);
+});
+
+test("coverage: no header line is wider than its column", () => {
+  // DejaVu Sans averages about 0.62 em per Cyrillic letter; a column is 80 px and a header 10.5 px
+  const lines = COVERAGE.criteria.flatMap((c) => c.split("\n"));
+  for (const line of lines) assert.ok(line.length * 10.5 * 0.62 <= 80 - 6, `${line} is too wide`);
+  assert.match(coverageSvg(), /width="720"/);
 });
 
 test("coverage: 18 of 42 cells are not stated, as the text of 2.2 says", () => {
