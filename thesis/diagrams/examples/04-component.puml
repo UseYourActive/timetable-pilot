@@ -8,7 +8,7 @@ component "База данни" as DB
 interface "REST API" as API
 interface "SQL" as SQL
 S - API
-UI ..( API
+UI --( API
 DB - SQL
-S ..( SQL
+S --( SQL
 @enduml
