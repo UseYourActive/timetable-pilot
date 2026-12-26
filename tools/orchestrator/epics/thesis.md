@@ -2,7 +2,7 @@
 The application is half of the master's degree; the other half is the thesis that explains it and the defence. The thesis is written in Bulgarian, in the official template, and describes the problem, the design, the implementation and the results. It grows together with the code: a section is written when the thing it describes exists. An examiner agent checks every statement against the code, the measurements and the sources, and the author reads, corrects and owns every chapter.
 
 ## Goal
-A complete thesis of about 120 pages in Bulgarian, in the official template, in which every statement is proven, and a prepared defence.
+A complete thesis of at least 120 pages without appendices (planned: 140) in Bulgarian, in the official template, in which every statement is proven, and a prepared defence.
 
 ## Who benefits
 - **The author**, who gets drafts to correct instead of empty pages.
