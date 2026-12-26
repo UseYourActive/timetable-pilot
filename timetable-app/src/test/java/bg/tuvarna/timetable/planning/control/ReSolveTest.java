@@ -126,7 +126,10 @@ class ReSolveTest {
     for (int i = 0; i < specs.size(); i++) {
       start.add(
           new Assignment(
-              specs.get(i).id(), DayOfWeek.FRIDAY, 1 + 2 * i, (i % 2 == 0 ? HALL : HALL_2).id(),
+              specs.get(i).id(),
+              DayOfWeek.FRIDAY,
+              1 + 2 * i,
+              (i % 2 == 0 ? HALL : HALL_2).id(),
               i == 0));
     }
     start.set(3, new Assignment(specs.get(3).id(), DayOfWeek.FRIDAY, 1, HALL_2.id(), false));

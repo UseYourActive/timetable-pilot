@@ -69,7 +69,9 @@ class TimetableChangesTest {
     assertThat(diff.teachers()).isEqualTo(1);
     // Subgroups а and б of group 1 are one whole group.
     assertThat(diff.groups()).isEqualTo(1);
-    assertThat(diff.byGroup().values()).singleElement().extracting(TimetableDiff.Cohort::count)
+    assertThat(diff.byGroup().values())
+        .singleElement()
+        .extracting(TimetableDiff.Cohort::count)
         .isEqualTo(1);
   }
 
@@ -119,8 +121,7 @@ class TimetableChangesTest {
     assertThat(diff.lines())
         .extracting(line -> line.spec().id(), LessonChange::kind)
         .containsExactlyInAnyOrder(
-            tuple(algorithms.id(), Kind.REMOVED),
-            tuple(databases.id(), Kind.ADDED));
+            tuple(algorithms.id(), Kind.REMOVED), tuple(databases.id(), Kind.ADDED));
     LessonChange removed = line(diff, algorithms);
     assertThat(removed.before()).isEqualTo(new Placement(MON_1, HALL.id()));
     assertThat(removed.after()).isNull();
@@ -150,11 +151,13 @@ class TimetableChangesTest {
 
     TimetableDiff diff = TimetableChanges.compare(older, newer, OLDER);
 
-    assertThat(diff.lines()).singleElement().satisfies(line -> {
-      assertThat(line.kind()).isEqualTo(Kind.MOVED);
-      assertThat(line.before().timeslot().date()).isEqualTo(first);
-      assertThat(line.after().timeslot().date()).isEqualTo(second);
-    });
+    assertThat(diff.lines())
+        .singleElement()
+        .satisfies(line -> {
+          assertThat(line.kind()).isEqualTo(Kind.MOVED);
+          assertThat(line.before().timeslot().date()).isEqualTo(first);
+          assertThat(line.after().timeslot().date()).isEqualTo(second);
+        });
     Timetable same = timetable(at(partTime, Timeslot.on(first, 1), HALL));
     assertThat(TimetableChanges.compare(older, same, OLDER).lines()).isEmpty();
   }
@@ -163,10 +166,16 @@ class TimetableChangesTest {
   void lines_are_sorted_by_teacher_then_day_then_hour_whatever_the_input_order() {
     LessonSpec late = lesson().teacher(T1).groups(OTHER).subject("Късно").spec();
     List<Lesson> before =
-        List.of(at(algorithms, MON_1, HALL), at(databases, MON_1, HALL_2), at(late, MON_3, HALL),
+        List.of(
+            at(algorithms, MON_1, HALL),
+            at(databases, MON_1, HALL_2),
+            at(late, MON_3, HALL),
             at(networks, MON_3, HALL_2));
     List<Lesson> after =
-        List.of(at(networks, MON_1, HALL), at(late, TUE_5, HALL), at(databases, TUE_5, HALL_2),
+        List.of(
+            at(networks, MON_1, HALL),
+            at(late, TUE_5, HALL),
+            at(databases, TUE_5, HALL_2),
             at(algorithms, MON_3, HALL));
     TimetableDiff diff = TimetableChanges.compare(timetable(before), timetable(after), OLDER);
     List<Lesson> reversed = new ArrayList<>(after).reversed();
@@ -181,7 +190,10 @@ class TimetableChangesTest {
   }
 
   private static LessonChange line(TimetableDiff diff, LessonSpec spec) {
-    return diff.lines().stream().filter(l -> l.spec().id().equals(spec.id())).findFirst().orElseThrow();
+    return diff.lines().stream()
+        .filter(l -> l.spec().id().equals(spec.id()))
+        .findFirst()
+        .orElseThrow();
   }
 
   private static Lesson at(LessonSpec spec, Timeslot slot, Room room) {
@@ -194,7 +206,11 @@ class TimetableChangesTest {
 
   private static Timetable timetable(List<Lesson> lessons) {
     return new Timetable(
-        List.of(), List.of(HALL, HALL_2), List.of(), List.of(T1, T2), lessons,
+        List.of(),
+        List.of(HALL, HALL_2),
+        List.of(),
+        List.of(T1, T2),
+        lessons,
         ConstraintWeights.defaults().overrides());
   }
 }
