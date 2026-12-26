@@ -22,6 +22,7 @@ Short form of `template.docx`. When in doubt, read the place in `template.md`.
 - Numbered per chapter in separate sequences: `Фиг. 3.1` (caption below), `Таблица 2.1` and `Листинг 4.1` (caption above), `(5.1)`.
 - Each one is mentioned and explained in the text, and readable at printed size. Own diagrams say so; borrowed ones name the source.
 - A figure is added when it shows something that no other figure shows.
+- UML diagrams are PlantUML files in `diagrams/` that include `style.iuml`: black on white, Bulgarian text (UML keywords and names from code stay as they are), at most 650 px wide so the text prints at 9 pt or more. Copy the notation from the example of the type in `diagrams/examples/` (ADR 0016).
 
 ## Sources
 - One numbered list, cited as `[3]` or `[1; 2]`. Web sources with visible address and date of access.
