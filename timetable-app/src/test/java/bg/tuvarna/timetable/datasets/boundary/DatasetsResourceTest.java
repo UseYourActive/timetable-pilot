@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.startsWith;
 
 import bg.tuvarna.timetable.Fixtures;
 import io.quarkus.test.junit.QuarkusTest;
@@ -55,6 +56,30 @@ class DatasetsResourceTest {
         .statusCode(200)
         .body("$", hasSize(232))
         .body("[0].discipline", notNullValue());
+  }
+
+  @Test
+  void impossible_input_is_reported_in_the_warnings_and_kept_with_the_dataset() {
+    String id =
+        given()
+            .contentType(ContentType.JSON)
+            .queryParam("name", "претоварена")
+            .body(Fixtures.overloadedJson())
+            .when()
+            .post("/api/datasets")
+            .then()
+            .statusCode(201)
+            .body("warnings", hasItem(startsWith("R6: СИТ 1к. 1а – 32 ч. в седмица 1")))
+            .extract()
+            .path("id");
+
+    // The stored summary (read back from the database) carries the same warnings.
+    given()
+        .when()
+        .get("/api/datasets/" + id)
+        .then()
+        .statusCode(200)
+        .body("warnings", hasItem(startsWith("R6: СИТ 1к. 1а – 32 ч. в седмица 1")));
   }
 
   @Test

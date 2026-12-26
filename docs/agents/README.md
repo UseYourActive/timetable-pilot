@@ -28,14 +28,18 @@ flowchart TD
 | --- | --- |
 | `idea` | Raw idea; the ticket writer splits it into tickets |
 | `idea:proposed` | Idea of the idea agent; waits for the judge |
+| `epic` | A bigger goal; its tickets are sub-issues (see Epics) |
 | `improvement` | Comes from the idea loop. At 10 open ones the idea agent pauses |
 | `needs-owner` | Only the owner can do this |
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
+| `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
+| `security` | CodeQL alert on `main` (see Security alerts) |
+| `retrospective` | Work finished before tickets existed |
 
 ## Working in parallel
 Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
@@ -199,3 +203,6 @@ Fixed example tasks from real tickets, judged by tests and scripts, can show whe
 | `AGENT_MODEL` | Model of all agents |
 
 Setup steps: [setup](setup.md).
+
+## The status page
+The [status page](../status.md) of the site shows the finished, current and next tickets, the progress of each milestone, what waits for the owner (`needs-owner`), and for the last six weeks the merged PRs, the median time from the first agent run on a ticket to the merge of its PR, and the repeated attempts (runs with a reason from `FOLLOW_UPS` in `run-record.mjs`, read from the data branch). `tools/docs/status.mjs` writes it while the site is built (`npm run generate` in `site`) from the GitHub API and the run records; the file is not committed. The pulse starts `pages.yml` once a day, so the page is fresh without a commit to `main`. Without a token, as in CI, or when GitHub does not answer, the page says that the numbers are missing and the site is built all the same.

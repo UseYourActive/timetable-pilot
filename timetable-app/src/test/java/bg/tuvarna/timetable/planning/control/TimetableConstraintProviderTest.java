@@ -105,7 +105,7 @@ class TimetableConstraintProviderTest {
       Lesson monday = lesson().at(MONDAY, 1).build();
       verifier.verifyThat(byId(FridayClassesExample.ID)).given(friday, monday).penalizesBy(1);
       verifier
-          .verifyThat(RuleUnderTest.rule(Rule.LUNCH_BREAK))
+          .verifyThat(RuleConstraint.rule(Rule.LUNCH_BREAK))
           .given(friday, monday)
           .penalizesBy(0);
     }

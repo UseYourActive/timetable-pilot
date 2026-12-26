@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check, estimatePages, outlinePages, templateSentences } from "./check.mjs";
+import { check, estimatePages, outlinePages, stripComments, templateSentences } from "./check.mjs";
 import { buildDocx, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
 import { parseSection, parseSources, readSections } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
@@ -123,6 +123,21 @@ test("HTML comments are markers for generated text and do not reach the document
   assert.equal(parsed.blocks[0].id, "tbl:actors");
 });
 
+test("HTML comments over several lines or ending in --!> do not reach the document", () => {
+  const parsed = parseSection("---\nsection: '3.1'\n---\n<!-- a note\nover two lines -->\n\nТекст.\n\n<!-- ends the way browsers accept --!>\n<!-- first\n\nsecond -->\n<!-- one --> <!-- two\n-->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.text, block.line]), [["paragraph", "Текст.", 7]]);
+});
+
+test("text next to an HTML comment stays in the document", () => {
+  const parsed = parseSection("<!-- note --> Текст.\n\n<!-- never closed\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!-- note --> Текст.", "<!-- never closed"]);
+});
+
+test("a comment opener hidden around another comment stays in the document", () => {
+  const parsed = parseSection("<!<!-- a -->-- b -->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!<!-- a -->-- b -->"]);
+});
+
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
 const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";
@@ -184,6 +199,23 @@ test("check: sample text of the template", () => {
   const copied = section(`${GOOD}\nОписва се областта, в която ще се използва системата,\nи се представя конкретният проблем.\n`);
   const found = messages(run([copied]));
   assert.ok(found.some((m) => m.startsWith("chapters/2.1-analiz.md:12: error: sample text of the template")), found.join("\n"));
+});
+
+test("check: comments of the template over several lines are not sample text", () => {
+  const template = "<!-- Описва се областта, в която ще се използва системата,\nи се представя конкретният проблем. --!>\n[2] Анализ на проблема <!-- Тази бележка не е текст на шаблона изобщо.\n-->\n";
+  assert.deepEqual(templateSentences(template), []);
+});
+
+test("check: a comment of the template that is never closed is not sample text", () => {
+  const template = "[2] Анализ на проблема\n<!-- Описва се областта, в която ще се използва системата.\n";
+  assert.deepEqual(templateSentences(template), []);
+});
+
+test("check: no comment opener is left when comments are removed", () => {
+  for (const text of ["<!<!-- a -->-- b -->", "<!--<!-- a -->", "a <!-- b", "<<!-- a -->!-- b -->!--"]) {
+    assert.ok(!stripComments(text).includes("<!--"), `${JSON.stringify(text)} -> ${JSON.stringify(stripComments(text))}`);
+  }
+  assert.equal(stripComments("a <!-- b\nc --!> d <!-- e --> f"), "a \n d \n f");
 });
 
 test("check: marks of the author", () => {

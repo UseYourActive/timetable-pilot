@@ -6,8 +6,8 @@ import bg.tuvarna.timetable.planning.entity.Rule;
 import java.util.function.BiFunction;
 
 /** Lets a ConstraintVerifier test reach one rule's constraint through the provider. */
-final class RuleUnderTest {
-  private RuleUnderTest() {}
+final class RuleConstraint {
+  private RuleConstraint() {}
 
   /** The constraint of the rule, as the provider discovered it. */
   static BiFunction<TimetableConstraintProvider, ConstraintFactory, Constraint> rule(Rule rule) {
