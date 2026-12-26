@@ -135,7 +135,7 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
         </Typography>
       )}
       {ready && days.length > 0 && (
-        <TableContainer sx={{ maxWidth: '100%', overflowX: 'auto' }}>
+        <TableContainer sx={{ maxWidth: '100%', minWidth: 0, overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 520 }}>
             <TableHead>
               <TableRow>

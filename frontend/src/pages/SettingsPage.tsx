@@ -70,7 +70,7 @@ export function SettingsPage() {
           }
           slotProps={{ inputLabel: { shrink: true } }}
         />
-        <Stack direction="row" spacing={2}>
+        <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <TextField
             type="date"
             label="Задочно обучение: от"
