@@ -18,8 +18,10 @@
     <jacoco.line.minimum>0.90</jacoco.line.minimum>
     <jacoco.branch.minimum>0.90</jacoco.branch.minimum>
     <pit.mutation.threshold>80</pit.mutation.threshold>
-    <!-- One component's control code per CI shard (#99); "*" mutates all of them. -->
-    <pit.component>*</pit.component>
+    <!-- The classes one CI shard mutates (#99), a comma-separated list of PIT globs; the nightly mutates all control code. -->
+    <pit.classes>bg.tuvarna.timetable.*.control.*</pit.classes>
+    <!-- Classes the shard leaves to another shard, comma-separated; none by default. -->
+    <pit.excluded>bg.tuvarna.timetable.none.Nothing</pit.excluded>
   </properties>
 
   <dependencies>
@@ -264,9 +266,8 @@
               </execution>
             </executions>
             <configuration>
-              <targetClasses>
-                <param>bg.tuvarna.timetable.${pit.component}.control.*</param>
-              </targetClasses>
+              <targetClasses>${pit.classes}</targetClasses>
+              <excludedClasses>${pit.excluded}</excludedClasses>
               <targetTests>
                 <param>bg.tuvarna.timetable.*</param>
               </targetTests>

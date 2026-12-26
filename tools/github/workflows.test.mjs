@@ -58,30 +58,69 @@ test('every -pl list without -am names the reactor modules its modules depend on
   }
 });
 
-test('the mutation shards of every PR run the command of the nightly, narrowed to one component', () => {
+test('the mutation shards of every PR run the command of the nightly, narrowed to their classes', () => {
   const mutation = (wf) => mavenCommands(read(`.github/workflows/${wf}`)).filter((c) => /-Pmutation\b/.test(c.line));
   const nightly = mutation('nightly.yml');
   assert.equal(nightly.length, 1);
   const shards = mutation('ci.yml');
   assert.equal(shards.length, 1);
-  // Only these may follow: no surefire run of its own (the backend job runs every test of the same commit), one
-  // component, and no threshold per shard because the mutation job applies it to the sum.
-  assert.equal(shards[0].line, `${nightly[0].line} -Pfast -Dmaven.test.skip.exec=true -Dpit.component=\${{ matrix.component }} -Dpit.mutation.threshold=0`);
+  // Only these may follow: no surefire run of its own (the backend job runs every test of the same commit), the
+  // classes of the shard, and no threshold per shard because the mutation job applies it to the sum.
+  assert.equal(
+    shards[0].line,
+    `${nightly[0].line} -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=\${{ matrix.classes }}' '-Dpit.excluded=\${{ matrix.excluded }}' -Dpit.mutation.threshold=0`,
+  );
 });
 
-test('the mutation shards cover every component with control code, and the sum waits for all of them', () => {
+/** A PIT glob as a regular expression: `*` is any text, `?` one character, everything else itself. */
+export function glob(pattern) {
+  const body = [...pattern].map((c) => (c === '*' ? '.*' : c === '?' ? '.' : c.replace(/[.+^${}()|[\]\\]/g, '\\$&'))).join('');
+  return new RegExp(`^${body}$`);
+}
+
+/** Whether a class is mutated with these comma-separated `classes` and `excluded` globs. */
+export function mutated(name, classes, excluded) {
+  const any = (list) => list.split(',').some((g) => glob(g.trim()).test(name));
+  return any(classes) && !any(excluded);
+}
+
+test('glob reads the patterns of PIT', () => {
+  assert.ok(mutated('a.b.control.X', 'a.*.control.*', 'none'));
+  assert.ok(mutated('a.b.control.X$Inner', 'a.b.control.X*', 'none'));
+  assert.ok(!mutated('a.b.controlX.Y', 'a.b.control.*', 'none'), 'a dot is a dot');
+  assert.ok(!mutated('a.b.control.X', 'a.b.control.*', 'a.b.control.X*'));
+  assert.ok(mutated('a.c.control.X', 'a.b.*, a.c.*', 'none'), 'a comma separates globs');
+});
+
+function classes(dir, prefix) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? classes(new URL(`${e.name}/`, dir), `${prefix}${e.name}.`)
+      : e.name.endsWith('.java') ? [`${prefix}${e.name.slice(0, -5)}`] : [],
+  );
+}
+
+test('every control class is mutated by exactly one shard, other classes by none, and the sum waits for all shards', () => {
   const ci = read('.github/workflows/ci.yml');
-  const matrix = ci.match(/mutation-shard:[\s\S]*?component: \[([^\]]+)\]/)[1].split(',').map((x) => x.trim());
-  const base = new URL('../../timetable-app/src/main/java/bg/tuvarna/timetable/', import.meta.url);
-  const components = readdirSync(base, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(new URL(`${d.name}/control`, base)))
-    .map((d) => d.name);
-  assert.ok(components.includes('planning'), 'the components were read');
-  assert.deepEqual([...matrix].sort(), components.sort());
+  const block = ci.match(/\n  mutation-shard:\n[\s\S]*?\n {4}steps:/)[0];
+  const shards = [...block.matchAll(/- \{ shard: ([\w-]+), classes: '([^']+)', excluded: '([^']+)' \}/g)].map((m) => ({ name: m[1], classes: m[2], excluded: m[3] }));
+  assert.ok(shards.length > 1, 'the shards were read');
+  const pom = read('timetable-app/pom.xml');
+  const all = pom.match(/<pit\.classes>([^<]+)</)[1];
+  const none = pom.match(/<pit\.excluded>([^<]+)</)[1];
+  assert.match(pom, /<targetClasses>\$\{pit\.classes\}<\/targetClasses>/);
+  assert.match(pom, /<excludedClasses>\$\{pit\.excluded\}<\/excludedClasses>/);
+  const main = classes(new URL('../../timetable-app/src/main/java/', import.meta.url), '');
+  const control = main.filter((c) => mutated(c, all, none));
+  assert.ok(control.includes('bg.tuvarna.timetable.planning.control.TimetableService'), 'the nightly mutates the control code');
+  assert.ok(!control.some((c) => !c.includes('.control.')), 'the nightly mutates only control code');
+  // `$1` stands for the nested and anonymous classes, which PIT mutates as classes of their own.
+  for (const c of main.flatMap((m) => [m, `${m}$1`])) {
+    const by = shards.filter((s) => mutated(c, s.classes, s.excluded)).map((s) => s.name);
+    assert.equal(by.length, mutated(c, all, none) ? 1 : 0, `${c} is mutated by [${by}]`);
+  }
   const summed = ci.match(/mutation-score\.mjs pit-reports (\S+)/)[1].split(',');
-  assert.deepEqual(summed.sort(), [...matrix].sort());
-  assert.match(read('timetable-app/pom.xml'), /<param>bg\.tuvarna\.timetable\.\$\{pit\.component\}\.control\.\*<\/param>/);
-  assert.match(read('timetable-app/pom.xml'), /<pit\.component>\*<\/pit\.component>/, 'the nightly mutates every component');
+  assert.deepEqual(summed.sort(), shards.map((s) => s.name).sort());
 });
 
 test('the backend job verifies every backend module of the reactor', () => {
