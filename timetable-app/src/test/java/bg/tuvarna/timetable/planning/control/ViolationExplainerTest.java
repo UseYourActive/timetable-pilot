@@ -11,6 +11,7 @@ import ai.timefold.solver.core.api.score.stream.ConstraintJustification;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.SolverConfig;
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.Rule;
@@ -105,6 +106,43 @@ class ViolationExplainerTest {
         .filteredOn(change -> change.rule() == Rule.TEACHER_CONFLICT)
         .singleElement()
         .satisfies(change -> assertThat(change.examples()).isEmpty());
+  }
+
+  @Test
+  void a_day_over_its_limit_names_the_limit_that_applied() {
+    List<Lesson> lessons = new ArrayList<>();
+    for (int hour : new int[] {1, 3, 7, 9}) {
+      lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.TUESDAY, hour).build());
+    }
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).hours(1).at(DayOfWeek.TUESDAY, 11).build());
+    Timetable timetable =
+        new Timetable(
+            bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(A),
+            List.of(T1),
+            lessons,
+            ConstraintWeights.defaults().overrides());
+
+    ViolationSummary standard = maxDailyHours(timetable);
+    assertThat(standard.score()).isEqualTo("-3hard");
+    assertThat(standard.examples())
+        .containsExactly(A + " – вторник: 9 ч., граница 6 ч. (по подразбиране)");
+
+    timetable.setDailyHoursLimits(
+        new DailyHoursLimits(
+            6, List.of(new DailyHoursLimits.Limit("Софтуерни и интернет технологии", 1, 8))));
+    ViolationSummary own = maxDailyHours(timetable);
+    assertThat(own.score()).isEqualTo("-1hard");
+    assertThat(own.examples())
+        .containsExactly(A + " – вторник: 9 ч., граница 8 ч. (на специалността)");
+  }
+
+  private static ViolationSummary maxDailyHours(Timetable timetable) {
+    return ViolationExplainer.explain(SOLUTIONS.analyze(timetable)).stream()
+        .filter(v -> v.rule() == Rule.MAX_DAILY_HOURS)
+        .findFirst()
+        .orElseThrow();
   }
 
   @Test

@@ -9,6 +9,7 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.SEMINAR;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -57,6 +58,20 @@ class FeasibilityTest {
     assertThat(r6(lessons))
         .extracting(FeasibilityFinding::message)
         .containsExactly("R6: " + A + " – 32 ч. в седмица 1, а най-много 30 (5 дни × 6 ч.)");
+  }
+
+  @Test
+  void a_programme_with_its_own_daily_limit_may_have_five_times_that_limit() {
+    DailyHoursLimits limits =
+        new DailyHoursLimits(
+            6, List.of(new DailyHoursLimits.Limit("Софтуерни и интернет технологии", 1, 7)));
+    List<LessonSpec> lessons = fullTerm(34, lesson().groups(A));
+    assertThat(Feasibility.check(lessons, ROOMS, limits)).isEmpty();
+
+    List<LessonSpec> more = fullTerm(36, lesson().groups(A));
+    assertThat(Feasibility.check(more, ROOMS, limits))
+        .extracting(FeasibilityFinding::message)
+        .containsExactly("R6: " + A + " – 36 ч. в седмица 1, а най-много 35 (5 дни × 7 ч.)");
   }
 
   @Test

@@ -46,7 +46,7 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | R3 | Maritime specialties: courses 3–4 take 3 academic hours, courses 1–2 take 2; all their classes finish by week 10 (weeks 11–15 are ship practice) | Hard |
 | R4 | Maritime specialties are a configurable list: Корабоводене; Управление на транспорта и опазване чистотата на водните пътища; Корабостроене; Корабни машини и механизми. Match names through config, never hard-coded | Config |
 | R5 | No class between 12:45 and 13:30 | Hard |
-| R6 | At most 6 academic hours per student group per day | Hard |
+| R6 | At most 6 academic hours per student group per day, counted per week (odd and even weeks apart). Programmes whose weekly load does not fit into 5 × 6 hours have their own limit per specialty and course in `timetable.daily-hours.limits` (#21; default list: ЕОК 1, ИКТ 1, Изкуствен интелект 1, Корабоводене 4, Топлотехника и инвестиционно проектиране 1, each 7 hours); the explanation names the limit that applied | Hard |
 | R7 | No day where a group has lectures only (new university rule; a strong preference, not a must — changed 2026-12-13) | Soft |
 | R8 | Sport is a group's last class of the day (a strong preference, not a must — changed 2026-12-13). Only courses 1 and 2 have sport. Sport has no data source yet: support an empty sport input and the rule | Soft |
 | R9 | Part-time study is planned between a start and an end date entered in the UI, never on a holiday or a Sunday, in the blocks of the part-time grid (`part-time-period`, `part-time-holiday`, `part-time-block`) | Hard |

@@ -245,7 +245,7 @@ class StudentTimetablesTest {
   /** Only {@link #DATASET} exists. */
   private static final class OneDataset extends DatasetService {
     OneDataset() {
-      super(null, null, null, null);
+      super(null, null, null, null, null);
     }
 
     @Override

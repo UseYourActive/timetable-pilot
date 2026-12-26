@@ -102,7 +102,17 @@ With free rooms, every pair of time and room was tried for each class. For 2,440
 In 2.x the explanation of violated rules is part of the paid edition, and the application needs it.
 **Rule:** before a major update, check whether the features we use are still free.
 
+### A rule that joins a problem fact is silent without it ([#21](https://github.com/UseYourActive/timetable-pilot/issues/21))
+R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lessons gets no match at all, so
+`penalizesBy(0)` passes whatever the rule does, and a solution without the fact loses the rule.
+**Rule:** `Timetable` always holds the fact (the default when nothing is set), and every test of such a rule gives
+the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
+
 ## Application
+
+### A clean merge from main did not compile (#21)
+The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
+**Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
 
 ### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
 The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.

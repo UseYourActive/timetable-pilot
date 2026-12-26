@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.datasets.control;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.control.DailyHours;
 import bg.tuvarna.timetable.planning.control.Feasibility;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
@@ -30,25 +31,32 @@ public class DatasetService {
   private final DatasetStore store;
   private final RoomCatalog rooms;
   private final ImportConfig config;
+  private final DailyHours dailyHours;
   private final ObjectMapper mapper;
   private final Clock clock;
   private final Map<UUID, ImportResult> cache = new ConcurrentHashMap<>();
 
   @Inject
   public DatasetService(
-      DatasetStore store, RoomCatalog rooms, ImportConfig config, ObjectMapper mapper) {
-    this(store, rooms, config, mapper, Clock.systemUTC());
+      DatasetStore store,
+      RoomCatalog rooms,
+      ImportConfig config,
+      DailyHours dailyHours,
+      ObjectMapper mapper) {
+    this(store, rooms, config, dailyHours, mapper, Clock.systemUTC());
   }
 
   DatasetService(
       DatasetStore store,
       RoomCatalog rooms,
       ImportConfig config,
+      DailyHours dailyHours,
       ObjectMapper mapper,
       Clock clock) {
     this.store = store;
     this.rooms = rooms;
     this.config = config;
+    this.dailyHours = dailyHours;
     this.mapper = mapper;
     this.clock = clock;
   }
@@ -98,7 +106,7 @@ public class DatasetService {
   private ImportResult assemble(PerfokartaExport export) {
     List<Room> catalogue = rooms.rooms();
     ImportResult read = new LessonAssembler(config.settings(), catalogue).assemble(export);
-    return withFindings(read, Feasibility.check(read.lessons(), catalogue));
+    return withFindings(read, Feasibility.check(read.lessons(), catalogue, dailyHours.limits()));
   }
 
   /** The same result with the findings' messages after its reading warnings. */
