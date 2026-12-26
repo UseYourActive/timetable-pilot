@@ -33,6 +33,13 @@ What is already known comes from the official schedules: see the [exam findings]
 | P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
 
+## Security
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| S1 | Every login token carries the Keycloak admin-API audience (`kc-admin-api`, ADR 0010), so a leaked administrator token reaches the whole admin API. Should role calls get a narrow admin-API token by token exchange instead? | the default scope stays; tokens live in memory for 5 minutes and are never logged | maintainer | |
+| S2 | Five wrong guesses block an account for 15 minutes, the administrator's too, and anyone who knows the name can repeat it. Is that acceptable? | yes, accepted risk in ADR 0010 | maintainer, УМО | |
+
 ## Thesis document
 
 | # | Question | Used until answered | Who may know | Answer |
