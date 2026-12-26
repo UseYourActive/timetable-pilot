@@ -235,15 +235,20 @@ public class TimetableService {
 
   /**
    * Publishes a solved draft for everyone; an older published timetable of the same dataset is
-   * cancelled. Until login exists the user is recorded as unknown.
+   * cancelled, recording who did it.
    *
    * @return the published run, or empty when it does not exist
    * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not
    *     a solved draft
    */
   public Optional<TimetableRun> publish(UUID id) {
+    return publish(id, Publication.UNKNOWN_USER);
+  }
+
+  /** {@link #publish(UUID)} by the named user. */
+  public Optional<TimetableRun> publish(UUID id, String by) {
     return store
-        .transition(id, Publication.Action.PUBLISH, Publication.UNKNOWN_USER, now())
+        .transition(id, Publication.Action.PUBLISH, by, now())
         .map(this::withLiveProgress);
   }
 
@@ -255,8 +260,13 @@ public class TimetableService {
    *     published
    */
   public Optional<TimetableRun> cancel(UUID id) {
+    return cancel(id, Publication.UNKNOWN_USER);
+  }
+
+  /** {@link #cancel(UUID)} by the named user. */
+  public Optional<TimetableRun> cancel(UUID id, String by) {
     return store
-        .transition(id, Publication.Action.CANCEL, Publication.UNKNOWN_USER, now())
+        .transition(id, Publication.Action.CANCEL, by, now())
         .map(this::withLiveProgress);
   }
 

@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.datasets.boundary;
 
+import jakarta.annotation.security.RolesAllowed;
+import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
+import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
 import bg.tuvarna.timetable.api.DatasetsApi;
 import bg.tuvarna.timetable.api.model.CourseProject;
 import bg.tuvarna.timetable.api.model.DatasetSummary;
@@ -12,7 +15,8 @@ import jakarta.ws.rs.NotFoundException;
 import java.util.List;
 import java.util.UUID;
 
-/** Imports perfokarta exports and lists them. */
+/** Imports perfokarta exports and lists them; input data are for staff only (Q004). */
+@RolesAllowed({STAFF, ADMIN})
 public class DatasetsResource implements DatasetsApi {
 
   private final DatasetService datasets;

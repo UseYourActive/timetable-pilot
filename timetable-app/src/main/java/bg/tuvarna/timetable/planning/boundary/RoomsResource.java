@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.planning.boundary;
 
+import jakarta.annotation.security.RolesAllowed;
+import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
+import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
 import bg.tuvarna.timetable.api.RoomsApi;
 import bg.tuvarna.timetable.api.model.Room;
 import bg.tuvarna.timetable.api.model.RoomType;
@@ -7,6 +10,7 @@ import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import java.util.List;
 
 /** The room catalog. */
+@RolesAllowed({STAFF, ADMIN})
 public class RoomsResource implements RoomsApi {
 
   private final RoomCatalog catalog;
