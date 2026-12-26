@@ -78,6 +78,18 @@ function Invoke-Npm {
   } finally { Pop-Location }
 }
 
+# True when a `node --version` string meets the floor of jsdom 31, the Vitest environment:
+# ^22.22.2 || ^24.15.0 || >=26.0.0 (the same range as "engines" in frontend/package.json).
+function Test-NodeSupported([string] $version) {
+  if ($version -notmatch '^v?(\d+)\.(\d+)\.(\d+)') { return $false }
+  $v = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
+  switch ($v.Major) {
+    22 { return $v -ge [version]'22.22.2' }
+    24 { return $v -ge [version]'24.15.0' }
+    default { return $v.Major -ge 26 }
+  }
+}
+
 function Test-Command([string] $name) {
   return [bool](Get-Command $name -ErrorAction SilentlyContinue)
 }
