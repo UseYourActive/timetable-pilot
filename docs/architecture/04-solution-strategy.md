@@ -2,7 +2,7 @@
 
 | Goal or constraint | Approach | Decision |
 | --- | --- | --- |
-| Good timetables in minutes (Q001) | Timefold local search over weekly classes; hard, medium and soft levels | [ADR 0001](../decisions/0001-timefold-1x-for-open-score-analysis.md) |
+| Good timetables in minutes (Q001) | Timefold local search over weekly classes; hard and soft levels | [ADR 0001](../decisions/0001-timefold-1x-for-open-score-analysis.md) |
 | Exams with the same machinery (F8, Q006) | Own planning solution and named solver, shared rooms, groups and rule configuration | [ADR 0012](../decisions/0012-exam-planning-model.md) |
 | Part-time study | Dated timeslots in the weekly solution | [ADR 0015](../decisions/0015-part-time-dated-timeslots.md) |
 | New rule without changing others (Q003, F3) | One `PlanningConstraint` class per rule; level and weight in `application.properties` | [ADR 0008](../decisions/0008-constraints-as-strategies.md) |
