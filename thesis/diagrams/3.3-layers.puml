@@ -1,0 +1,40 @@
+@startuml
+' Фиг. 3.x Слоевете boundary, control, entity и шаблонът Repository по пътя на една заявка.
+' латиница: boundary control entity TimetablesApi TimetablesResource TimetableService TimetableStore TimetableRepository TimetableRow PanacheRepositoryBase Timetable Lesson startTimetable start JPA DTO record RolesAllowed interface UUID GenerateRequest TimetableStatus openapi.yaml solution status
+!include style.iuml
+skinparam ranksep 30
+skinparam nodesep 15
+package boundary {
+  interface TimetablesApi <<interface>>
+  class TimetablesResource {
+    + startTimetable(request)
+  }
+}
+package control {
+  class TimetableService
+  class TimetableStore
+  class TimetableRepository
+  class TimetableRow <<JPA>> {
+    status, solution
+  }
+}
+package entity {
+  class Timetable <<record>>
+  class Lesson
+}
+TimetablesApi <|.. TimetablesResource
+TimetablesResource --> TimetableService
+TimetableService --> TimetableStore
+TimetableStore --> TimetableRepository
+TimetableRepository ..> TimetableRow : <<use>>
+TimetableService ..> Timetable : <<use>>
+Timetable *-- "0..*" Lesson
+note right of TimetablesApi
+  Генерира се от
+  openapi.yaml
+end note
+note right of TimetableRow
+  Таблица timetable;
+  остава в control
+end note
+@enduml

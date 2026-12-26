@@ -1,0 +1,19 @@
+@startuml
+' Фиг. 3.x Контекст на системата: потребителите и външните системи, с данните, които обменят.
+' латиница: JSON HTML iCalendar Google Calendar Outlook Teams
+!include style.iuml
+skinparam componentStyle uml2
+left to right direction
+actor "Служител" as Staff
+actor "Администратор" as Admin
+actor "Студент или\nпреподавател" as Visitor
+component "Система за учебни\nразписи и изпитни графици" as Sys
+component "Календарно приложение\n(Google Calendar,\nOutlook, Teams)" as Cal
+artifact "Експорт на перфокартите\n(файл JSON)" as Perfo
+Staff --> Sys : перфокарти, настройки,\nпреместване, публикуване
+Admin --> Sys : роли на потребителите
+Visitor --> Sys : филтри, факултетен номер
+Sys --> Visitor : публикувани разписи
+Cal --> Sys : абонамент за файл iCalendar
+Perfo ..> Staff : качва се от
+@enduml

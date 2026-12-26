@@ -1,0 +1,45 @@
+@startuml
+' Фиг. 3.x Шаблонът Strategy: ролите му в решателя и пътят на ново правило до него.
+' латиница: Timefold ConstraintProvider TimetableConstraintProvider ExamConstraintProvider PlanningConstraint ServiceLoader ConstraintWeights ConstraintConfig Setting Rule id define defineConstraints discover forExams level weight factory Constraint String boolean List Map Setting> application.properties META-INF services StudentGaps RoomConflict Context Strategy ConcreteStrategy HARD SOFT OFF
+!include style.iuml
+skinparam ranksep 35
+skinparam nodesep 15
+interface ConstraintProvider <<interface>> {
+  + defineConstraints(factory): Constraint[]
+}
+class TimetableConstraintProvider {
+  ~ discover(loader): List<PlanningConstraint>
+}
+interface PlanningConstraint <<interface>> {
+  + id(): String
+  + define(factory): Constraint
+  + forExams(): boolean
+}
+class RoomConflict
+class StudentGaps
+class ServiceLoader
+class ConstraintWeights {
+  + level и тегло по id
+}
+artifact "META-INF/services/..." as Svc
+artifact "application.properties" as Props
+ConstraintProvider <|.. TimetableConstraintProvider
+TimetableConstraintProvider o-- "22" PlanningConstraint
+PlanningConstraint <|.. RoomConflict
+PlanningConstraint <|.. StudentGaps
+TimetableConstraintProvider ..> ServiceLoader : <<use>>
+ServiceLoader ..> Svc : чете
+ConstraintWeights ..> Props : чете
+note right of TimetableConstraintProvider
+  Контекст: събира правилата,
+  не съдържа правило
+end note
+note bottom of RoomConflict
+  Конкретни стратегии:
+  клас и ред в списъка
+end note
+note bottom of ConstraintWeights
+  Ниво и тегло идват от
+  настройките, не от класа
+end note
+@enduml
