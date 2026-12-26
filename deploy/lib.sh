@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Shared by install.sh, update.sh, backup.sh and restore.sh (#170, ADR 0016). Sourced, not run.
 # Layout on the server:
 #   /etc/timetable/timetable.env        generated passwords and settings, root only (chmod 600)

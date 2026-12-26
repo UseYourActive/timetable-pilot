@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: write
       packages: write
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -46,18 +46,22 @@ jobs:
       - run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
-      - name: Build and push every image (server, export, auth, client) with the version and latest
+      # Images for x86 and ARM (#170): free ARM servers (ADR 0016) pull the arm64 variant of the same tag.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with: { platforms: arm64 }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build and push every image (server, export, auth, client) for amd64 and arm64, with the version and latest
         env:
           TIMETABLE_VERSION: ${{ needs.version.outputs.new }}
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY,,}"
           version="${TIMETABLE_VERSION#v}"
-          # compose.yaml names and builds each image; each is pushed with the version and as latest.
-          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose build server export auth client
-          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose push server export auth client
+          # compose.yaml names and builds each image; bake builds both platforms and pushes one manifest list.
+          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker buildx bake -f compose.yaml \
+            --set '*.platform=linux/amd64,linux/arm64' --push server export auth client
           for service in server export auth client; do
-            docker tag "$registry/$service:$version" "$registry/$service:latest"
-            docker push "$registry/$service:latest"
+            docker buildx imagetools create -t "$registry/$service:latest" "$registry/$service:$version"
+            docker buildx imagetools inspect "$registry/$service:$version" | grep -q 'linux/arm64'
           done
       - env:
           GH_TOKEN: ${{ github.token }}
