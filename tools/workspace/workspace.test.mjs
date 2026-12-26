@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { ensurePortFree, lastLines, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
 /** plan() without reading the repository: no other Java sources unless a test gives them. */
 const plan = (files, exists, sources = () => []) => planOf(files, exists, sources);
@@ -259,4 +259,18 @@ test('the setup refuses a port that another program already uses', async () => {
     other.close();
   }
   await ensurePortFree(port, 'the server');
+});
+
+test('the setup makes the read-only database user as owner and fails when its check fails', async () => {
+  const calls = [];
+  const owner = (sql, opts) => calls.push({ sql, opts });
+  const line = await readOnlyUser({ owner, check: async () => 'reader sees 1 rows in dataset; writing is refused (15 probes)', note: () => {} });
+  assert.equal(line, 'reader sees 1 rows in dataset; writing is refused (15 probes)');
+  assert.equal(calls.length, 1, 'the owner runs the SQL of the reader once');
+  assert.match(calls[0].sql, /default_transaction_read_only = on/);
+  assert.match(calls[0].sql, /REVOKE EXECUTE ON FUNCTION lo_creat/);
+  const failing = async () => {
+    throw new Error('the reader could run: SELECT lo_create(0)');
+  };
+  await assert.rejects(readOnlyUser({ owner, check: failing, note: () => {} }), (e) => e instanceof SetupError && /read-only database user: the reader could run/.test(e.message));
 });

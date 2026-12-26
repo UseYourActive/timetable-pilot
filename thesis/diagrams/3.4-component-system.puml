@@ -1,0 +1,30 @@
+@startuml
+' Фиг. 3.x Диаграма на компонентите: контейнерите на системата и интерфейсите между тях.
+' латиница: REST API HTTP OIDC JDBC SQL iCalendar Keycloak PostgreSQL
+!include style.iuml
+skinparam componentStyle uml2
+skinparam ranksep 35
+
+component "Уеб клиент" as Client
+component "Услуга за\nекспортиране" as Export
+interface "REST API" as Api
+interface "вход" as Login
+component "Сървър" as Server
+component "Услуга за\nудостоверяване" as Auth
+interface "OIDC" as Oidc
+interface "SQL" as Sql
+component "Keycloak" as KC
+database "База данни\nPostgreSQL" as DB
+
+Client -down-( Api
+Client -down-( Login
+Export -down-( Api
+Api -down- Server
+Login -down- Auth
+Server -down-( Oidc
+Auth -down-( Oidc
+Server -down-( Sql
+Export -down-( Sql
+Oidc -down- KC
+Sql -down- DB
+@enduml

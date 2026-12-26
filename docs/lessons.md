@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### The read-only database user could still write (2026-12-26, [#234](https://github.com/UseYourActive/timetable-pilot/pull/234), found in review)
+Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\!`); with `-c` instead, a second statement after `SET transaction_read_only = off` wrote large objects and `ALTER ROLE … SET`. A read-only default and missing table rights do not make a role read-only.
+**Rule:** send untrusted SQL as one statement of the extended protocol inside a `READ ONLY` transaction that is rolled back (`tools/database/wire.mjs`), and probe every way round it in the setup (`WRITE_PROBES`, `server.test.mjs`).
+
 ### One committed notes file stopped every agent (2026-12-26, [#150](https://github.com/UseYourActive/timetable-pilot/pull/150))
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
@@ -174,6 +178,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 ### A removed comment left a comment behind ([#156](https://github.com/UseYourActive/timetable-pilot/issues/156), found by CodeQL)
 `replace(/<!--[\s\S]*?--!?>/g, …)` kept a comment that is never closed, so `<!--` and its text stayed in the template check.
 **Rule:** remove comments by scanning the text once from left to right (`stripComments` in `tools/thesis/check.mjs`); a comment without an end runs to the end of the text. Test that no `<!--` is left.
+
+### The diagram check passed overlapping labels and icon visibility ([#110](https://github.com/UseYourActive/timetable-pilot/issues/110), found in review)
+`tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
+**Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
 
 ### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
 #99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
