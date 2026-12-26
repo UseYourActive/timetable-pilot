@@ -35,6 +35,7 @@ erDiagram
     varchar published_by
     timestamp cancelled_at
     varchar cancelled_by
+    integer version
   }
   app_setting {
     varchar setting_key PK
