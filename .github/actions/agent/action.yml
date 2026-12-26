@@ -9,6 +9,7 @@ inputs:
   allowed-bots: { description: Bots that may start the run, required: true }
   prompt: { description: The task, required: true }
   tools: { description: Allowed tools, required: true }
+  forbidden: { description: 'Tools that are refused. Tickets created without write access lose their labels', default: 'Bash(gh issue create:*)' }
   mcp-config: { description: MCP server file, default: agents/mcp/none.json }
   schema: { description: JSON schema of the result, required: true }
   model: { description: Model, default: '' }
@@ -33,5 +34,6 @@ runs:
           --model ${{ inputs.model || 'opus' }}
           --permission-mode acceptEdits
           --allowedTools "${{ inputs.tools }}"
+          --disallowedTools "${{ inputs.forbidden }}"
           --mcp-config ${{ inputs.mcp-config }}
           --json-schema '${{ inputs.schema }}'
