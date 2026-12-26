@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -94,6 +95,40 @@ public class TimetableStore {
     }
     row.setPublication(next.publication());
     return Optional.of(next);
+  }
+
+  /**
+   * Saves a timetable changed by hand when it is still at the version the editor loaded, and raises
+   * the version by one. The row is locked, so of two editors with the same version only the first
+   * one saves.
+   *
+   * @return the new version, or empty when the run does not exist
+   * @throws EditConflictException when the version is older than the stored one or the run is not a
+   *     solved draft; nothing is changed then
+   */
+  @Transactional
+  public Optional<Integer> saveEdit(
+      UUID id, int expectedVersion, String score, String solutionJson) {
+    Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    TimetableRow row = found.get();
+    TimetableRun run = row.toRun();
+    PublicationState publication = run.publication();
+    if (run.status() != RunStatus.SOLVED
+        || publication == null
+        || publication.state() != Publication.DRAFT) {
+      throw EditConflictException.notADraft(
+          run.status(), publication == null ? Publication.DRAFT : publication.state());
+    }
+    if (row.version != expectedVersion) {
+      throw EditConflictException.staleVersion(expectedVersion, row.version);
+    }
+    row.solution = solutionJson;
+    row.score = score;
+    row.version++;
+    return Optional.of(row.version);
   }
 
   /** The outbox events about one run, oldest first. */

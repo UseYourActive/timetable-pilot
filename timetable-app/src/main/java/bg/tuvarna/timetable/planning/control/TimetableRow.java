@@ -69,6 +69,10 @@ class TimetableRow {
   @Column(name = "cancelled_by", length = 100)
   @Nullable String cancelledBy;
 
+  /** Grows with every saved change by hand; checked by the store, not by JPA locking. */
+  @Column(name = "version", nullable = false)
+  int version;
+
   /** For Hibernate. */
   protected TimetableRow() {}
 
@@ -116,6 +120,7 @@ class TimetableRow {
         0,
         score,
         error,
-        publicationState());
+        publicationState(),
+        version);
   }
 }

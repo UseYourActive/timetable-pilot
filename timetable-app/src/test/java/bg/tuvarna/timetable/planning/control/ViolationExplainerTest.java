@@ -12,7 +12,10 @@ import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.RuleChange;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import java.time.DayOfWeek;
@@ -29,6 +32,47 @@ class ViolationExplainerTest {
                   .withSolutionClass(Timetable.class)
                   .withEntityClasses(Lesson.class)
                   .withConstraintProviderClass(TimetableConstraintProvider.class)));
+
+  @Test
+  void a_move_into_a_conflict_lists_that_rule_as_worse_and_unchanged_rules_not_at_all() {
+    Lesson first = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build();
+    Lesson second = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.TUESDAY, 1).build();
+    Timetable timetable =
+        new Timetable(
+            bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(A),
+            List.of(T1),
+            new ArrayList<>(List.of(first, second)),
+            ConstraintWeights.defaults().overrides());
+    var before = SOLUTIONS.analyze(timetable);
+
+    Moves.apply(timetable, new Move(second.getId(), new Timeslot(DayOfWeek.MONDAY, 1), null, 0));
+    var after = SOLUTIONS.analyze(timetable);
+
+    List<RuleChange> changes = ViolationExplainer.changes(before, after);
+    assertThat(changes)
+        .extracting(RuleChange::rule)
+        .contains(Rule.TEACHER_CONFLICT, Rule.ROOM_CONFLICT, Rule.STUDENT_GROUP_CONFLICT)
+        .doesNotContain(Rule.LUNCH_BREAK);
+    RuleChange teacher =
+        changes.stream().filter(c -> c.rule() == Rule.TEACHER_CONFLICT).findFirst().orElseThrow();
+    assertThat(teacher.worse()).isTrue();
+    assertThat(teacher.hard()).isTrue();
+    assertThat(teacher.matchesBefore()).isZero();
+    assertThat(teacher.matches()).isEqualTo(1);
+    assertThat(teacher.scoreBefore()).isEqualTo("0");
+    assertThat(teacher.score()).isEqualTo("-1hard");
+    assertThat(teacher.examples().getFirst()).contains("понеделник 07:15");
+    assertThat(changes.getFirst().worse()).isTrue();
+
+    List<RuleChange> back = ViolationExplainer.changes(after, before);
+    assertThat(back).allMatch(change -> !change.worse());
+    assertThat(back)
+        .filteredOn(change -> change.rule() == Rule.TEACHER_CONFLICT)
+        .singleElement()
+        .satisfies(change -> assertThat(change.examples()).isEmpty());
+  }
 
   @Test
   void lists_hard_violations_first_with_readable_examples() {

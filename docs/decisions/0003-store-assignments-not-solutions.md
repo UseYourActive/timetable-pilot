@@ -24,3 +24,6 @@ Runs, imports and results must survive restarts (twelve-factor VI) and be explai
 * Good: no duplicate copies of the domain model in the database; changing derived data (for
   example the room catalog) is visible in old runs, with unknown assignments skipped.
 * Bad: a run in progress cannot be resumed after a restart.
+* A class moved by hand (#28) rewrites the stored assignments of a draft and raises the
+  `version` column of `timetable` (migration `V8`); the score is recalculated from the
+  assignments, so nothing else is stored.
