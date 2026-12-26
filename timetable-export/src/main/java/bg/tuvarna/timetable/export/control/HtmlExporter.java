@@ -10,7 +10,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 public class HtmlExporter implements Exporter {
 
   /** Format name of the stored file; the server's export endpoint serves it. */
-  public static final String FORMAT = "html";
+  public static final String HTML = "html";
 
   private final ServerClient server;
 
@@ -20,7 +20,7 @@ public class HtmlExporter implements Exporter {
 
   @Override
   public String format() {
-    return FORMAT;
+    return HTML;
   }
 
   @Override

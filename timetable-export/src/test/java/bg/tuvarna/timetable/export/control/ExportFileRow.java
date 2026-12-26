@@ -8,7 +8,10 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-/** One row of {@code export_file} (ADR 0009). The server's Flyway migrations own the schema. */
+/**
+ * Test schema only: {@code export_file} as migration V7 of the server creates it. The service
+ * writes it with native SQL; in prod the server's Flyway migrations own the schema.
+ */
 @Entity
 @Table(
     name = "export_file",

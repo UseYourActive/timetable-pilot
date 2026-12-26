@@ -9,8 +9,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One row of {@code outbox_event} (ADR 0009). The server's Flyway migrations own the schema; this
- * mapping only reads and marks the rows.
+ * Test schema only: {@code outbox_event} as the server's migrations create it. The service reads
+ * and marks it with native SQL; in prod the server's Flyway migrations own the schema.
  */
 @Entity
 @Table(name = "outbox_event")
