@@ -7,6 +7,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 ### Added
 - Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.
 - CI, nightly mutation tests, image release, ticket and PR templates.
+- Mutation tests also on every PR that changes backend code; unit tests for `TimetableService` and
+  `DatasetService` bring the mutation score back above 80 % (#139).
+- A run stopped while it still waits for a free solver now ends as solved with its input, instead
+  of staying "solving" forever (#139).
 - Docs site with LikeC4, Mermaid and BPMN diagrams; ADRs 0006-0011 and quality targets Q001-Q005.
 - Thesis build (`tools/thesis`): Word file and PDF from `thesis/` with the template's styles, the rule check, and a CI artifact (ADR 0013).
 
