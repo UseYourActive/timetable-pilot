@@ -16,6 +16,10 @@ target="${1:-}"
 [ -n "$target" ] && [ "$target" != null ] || { log "no release published yet"; exit 0; }
 current="$(cat "$STATE_FILE" 2>/dev/null || true)"
 if [ "$target" = "$current" ] && [ -z "${TIMETABLE_FORCE:-}" ]; then log "$current runs already"; exit 0; fi
+# A release that failed once is not tried every hour again; the next release (or TIMETABLE_FORCE=1) is.
+if [ -z "${1:-}" ] && [ "$target" = "$(cat "$OPT_DIR/failed" 2>/dev/null || true)" ] && [ -z "${TIMETABLE_FORCE:-}" ]; then
+  log "$target failed before; waiting for the next release"; exit 0
+fi
 
 image_version() { echo "${1#v}"; }
 new_dir="$(fetch_release "$target")"
@@ -54,5 +58,6 @@ fi
 compose_in "$old_dir" "$(image_version "$current")" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans
 healthy || die "$current does not answer after the return either"
 echo "$current" > "$STATE_FILE"
+echo "$target" > "$OPT_DIR/failed"
 log "$current runs again; $target was skipped"
 exit 2
