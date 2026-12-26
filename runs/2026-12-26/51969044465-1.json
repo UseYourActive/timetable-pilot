@@ -1,0 +1,25 @@
+{
+  "role": "solver-engineer",
+  "issue": 49,
+  "pr": 198,
+  "reason": "checks-failed",
+  "mode": "build",
+  "runId": 51969044465,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-26T15:38:41.000Z",
+  "finishedAt": "2026-12-26T15:52:46.048Z",
+  "durationMs": 845048,
+  "turns": 26,
+  "modelMs": 810995,
+  "tokens": {
+    "input": 50,
+    "output": 5703,
+    "cacheRead": 917819,
+    "cacheWrite": 26404,
+    "total": 949976
+  },
+  "costUsd": 0.5092639,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
