@@ -28,8 +28,20 @@ function unquote(value) {
 const ID = String.raw`\{#((?:fig|tbl|lst|eq):[\w-]+)\}`;
 const FIGURE = new RegExp(String.raw`^!\[(.*)\]\(([^)]+)\)\s*(?:${ID})?\s*$`);
 const CAPTION = new RegExp(String.raw`^(Table|Listing):\s*(.*?)\s*(?:${ID})?\s*$`);
-const HTML_COMMENT = /^<!--.*-->$/;
+// A comment may span lines and may end in `--!>`, which browsers also accept.
+const HTML_COMMENT = /<!--[\s\S]*?--!?>/g;
 const EQUATION = new RegExp(String.raw`^\$\$(.+)\$\$\s*(?:${ID})?\s*$`);
+
+/** Index of the line after an HTML comment that starts line `i` and ends a line, or -1 when there is none. */
+function commentEnd(lines, i) {
+  if (!lines[i].trim().startsWith("<!--")) return -1;
+  for (let j = i; j < lines.length; j++) {
+    const rest = lines.slice(i, j + 1).join("\n").trim().replace(HTML_COMMENT, "");
+    if (rest.trim() === "") return j + 1;
+    if (!rest.includes("<!--")) return -1;
+  }
+  return -1;
+}
 
 /** Splits the body of a section into blocks. Each block keeps the line where it starts. */
 export function parseBody(text, firstLine = 1) {
@@ -41,7 +53,9 @@ export function parseBody(text, firstLine = 1) {
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
-    if (trimmed === "" || HTML_COMMENT.test(trimmed)) { i++; continue; }
+    if (trimmed === "") { i++; continue; }
+    const afterComment = commentEnd(lines, i);
+    if (afterComment !== -1) { i = afterComment; continue; }
     let match;
     if ((match = /^(#{1,4})\s+(.*)$/.exec(trimmed))) {
       blocks.push({ type: "heading", level: match[1].length, text: match[2], line: lineOf(i) });

@@ -123,6 +123,16 @@ test("HTML comments are markers for generated text and do not reach the document
   assert.equal(parsed.blocks[0].id, "tbl:actors");
 });
 
+test("HTML comments over several lines or ending in --!> do not reach the document", () => {
+  const parsed = parseSection("---\nsection: '3.1'\n---\n<!-- a note\nover two lines -->\n\nТекст.\n\n<!-- ends the way browsers accept --!>\n<!-- first\n\nsecond -->\n<!-- one --> <!-- two\n-->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.text, block.line]), [["paragraph", "Текст.", 7]]);
+});
+
+test("text next to an HTML comment stays in the document", () => {
+  const parsed = parseSection("<!-- note --> Текст.\n\n<!-- never closed\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!-- note --> Текст.", "<!-- never closed"]);
+});
+
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
 const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";
@@ -184,6 +194,11 @@ test("check: sample text of the template", () => {
   const copied = section(`${GOOD}\nОписва се областта, в която ще се използва системата,\nи се представя конкретният проблем.\n`);
   const found = messages(run([copied]));
   assert.ok(found.some((m) => m.startsWith("chapters/2.1-analiz.md:12: error: sample text of the template")), found.join("\n"));
+});
+
+test("check: comments of the template over several lines are not sample text", () => {
+  const template = "<!-- Описва се областта, в която ще се използва системата,\nи се представя конкретният проблем. --!>\n[2] Анализ на проблема <!-- Тази бележка не е текст на шаблона изобщо.\n-->\n";
+  assert.deepEqual(templateSentences(template), []);
 });
 
 test("check: marks of the author", () => {
