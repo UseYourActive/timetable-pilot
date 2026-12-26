@@ -42,7 +42,7 @@ export function AvailabilityPage({ grid }: { grid: TimeGrid }) {
       </Typography>
       <Stack spacing={2}>
         <Autocomplete
-          options={teachers.map((t) => t.teacher).sort()}
+          options={teachers.map((t) => t.teacher).sort((a, b) => a.localeCompare(b, "bg"))}
           value={teacher}
           onChange={(_, value) => choose(value)}
           sx={{ maxWidth: 480 }}

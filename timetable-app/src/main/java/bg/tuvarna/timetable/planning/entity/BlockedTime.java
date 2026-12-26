@@ -14,11 +14,11 @@ import java.time.LocalTime;
 public record BlockedTime(DayOfWeek day, LocalTime from, LocalTime to, String reason) {
 
   /** Reason of an hour staff marked as impossible for the teacher (F6). */
-  public static final String ENTERED = "Невъзможно (въведено от учебен отдел)";
+  public static final String ENTERED_REASON = "Невъзможно (въведено от учебен отдел)";
 
   /** True when staff entered this block, rather than the import. */
   public boolean entered() {
-    return ENTERED.equals(reason);
+    return ENTERED_REASON.equals(reason);
   }
 
   /**

@@ -23,6 +23,6 @@ public record AvailabilitySlot(DayOfWeek day, int hour, Availability kind) {
   /** The impossible hour as a weekly block, so it counts like an imported commitment (R11). */
   public BlockedTime asBlockedTime() {
     AcademicHour academic = TimeGrid.hour(hour);
-    return new BlockedTime(day, academic.start(), academic.end(), BlockedTime.ENTERED);
+    return new BlockedTime(day, academic.start(), academic.end(), BlockedTime.ENTERED_REASON);
   }
 }
