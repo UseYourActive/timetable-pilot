@@ -603,6 +603,21 @@ class PlanningRulesTest {
     }
 
     @Test
+    void weekly_commitments_block_part_time_dates_from_the_term_start_only() {
+      Teacher busy =
+          LessonMother.blockedTeacher(
+              new BlockedTime(TUESDAY, LocalTime.of(8, 0), LocalTime.of(11, 0), "съвет"));
+      Lesson before =
+          lesson().teacher(busy).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
+      Lesson inTerm =
+          lesson().teacher(busy).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 15), 2).build();
+      before.setTermStart(LocalDate.of(2026, 9, 14));
+      inTerm.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_UNAVAILABLE)).given(before).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.TEACHER_UNAVAILABLE)).given(inTerm).penalizesBy(1);
+    }
+
+    @Test
     void part_time_class_on_another_weekday_or_hour_does_not_clash() {
       Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 5).build();
       Lesson otherDay =

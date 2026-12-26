@@ -209,6 +209,15 @@ public class Lesson {
     return getWeeks().overlaps(other.getWeeks());
   }
 
+  /**
+   * True when the class can meet the weekly commitments of the term: a weekly class, or a part-time
+   * date on or after the term start (or with no known term start).
+   */
+  public boolean inTerm() {
+    LocalDate date = slot().date();
+    return date == null || termStart == null || TermCalendar.week(termStart, date) >= 1;
+  }
+
   private static boolean inTermWeekOf(
       LocalDate date, @Nullable LocalDate termStart, Lesson weekly) {
     if (termStart == null) {
