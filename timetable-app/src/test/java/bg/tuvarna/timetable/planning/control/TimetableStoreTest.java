@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import bg.tuvarna.timetable.datasets.control.DatasetStore;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -51,6 +53,45 @@ class TimetableStoreTest {
           assertThat(event.state()).isEqualTo(OutboxEvent.State.PENDING);
           assertThat(event.handledAt()).isNull();
         });
+  }
+
+  @Test
+  void an_edit_saves_at_the_loaded_version_only_and_raises_it() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+    assertThat(store.find(run.id()).orElseThrow().version()).isZero();
+    String moved = "[{\"lessonId\":\"L1\",\"day\":\"MONDAY\",\"startHour\":1,\"roomId\":\"608 Е\"}]";
+
+    assertThat(store.saveEdit(run.id(), 0, "-1hard/0soft", moved)).contains(1);
+    assertThatThrownBy(() -> store.saveEdit(run.id(), 0, "0hard/0soft", "[]"))
+        .isInstanceOf(EditConflictException.class)
+        .hasMessageContaining("версия 0, текуща 1");
+
+    TimetableRun saved = store.find(run.id()).orElseThrow();
+    assertThat(saved.version()).isEqualTo(1);
+    assertThat(saved.score()).isEqualTo("-1hard/0soft");
+    assertThat(store.solutionJson(run.id()).orElseThrow()).contains("L1");
+    assertThat(store.saveEdit(UUID.randomUUID(), 0, "0hard/0soft", "[]")).isEmpty();
+  }
+
+  @Test
+  void only_a_solved_draft_can_be_edited() {
+    TimetableRun solving = solving(dataset());
+    store.create(solving);
+    assertThatThrownBy(() -> store.saveEdit(solving.id(), 0, "0hard/0soft", "[]"))
+        .isInstanceOf(EditConflictException.class)
+        .hasMessageContaining("не е завършен успешно");
+
+    TimetableRun published = solving(dataset());
+    store.create(published);
+    store.finish(published.id(), RunStatus.SOLVED, published.createdAt(), "0hard/0soft", "[]", null);
+    store.transition(
+        published.id(), Publication.Action.PUBLISH, Publication.UNKNOWN_USER, published.createdAt());
+    assertThatThrownBy(() -> store.saveEdit(published.id(), 0, "-1hard/0soft", "[]"))
+        .isInstanceOf(EditConflictException.class)
+        .hasMessageContaining("публикуван");
+    assertThat(store.find(published.id()).orElseThrow().version()).isZero();
   }
 
   @Test
