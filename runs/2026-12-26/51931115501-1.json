@@ -1,0 +1,25 @@
+{
+  "role": "architect",
+  "issue": 98,
+  "pr": null,
+  "reason": "resume",
+  "mode": "build",
+  "runId": 51931115501,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-26T09:55:49.000Z",
+  "finishedAt": "2026-12-26T09:58:28.998Z",
+  "durationMs": 159998,
+  "turns": 15,
+  "modelMs": 120703,
+  "tokens": {
+    "input": 26,
+    "output": 9223,
+    "cacheRead": 627295,
+    "cacheWrite": 49085,
+    "total": 685629
+  },
+  "costUsd": 0.7028832000000002,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
