@@ -94,9 +94,41 @@ function decidePr(pr, issue, mine, landing) {
   return { actions: [{ type: 'merge', pr: pr.number, issue: issue?.number ?? null }], lands: true };
 }
 
+const CRASHED = ['failure', 'timed_out', 'startup_failure'];
+const CRASH_PAUSE_MINUTES = 10;
+const LONGEST_CRASH_PAUSE_MINUTES = 60;
+const workOf = ({ issue, pr }) => `${issue ?? '-'}/${pr ?? '-'}`;
+
+/**
+ * Work whose newest runs crashed, for example before the model started. Such a run cannot put its ticket to rest itself.
+ * @param {object[]} runs finished agent runs as GitHub lists them, newest first
+ * @returns {Map<string, { issue, pr, count: number, last: number }>} crashes in a row and the time of the newest
+ */
+export function crashesOf(runs) {
+  const crashes = new Map();
+  const recovered = new Set();
+  for (const r of runs) {
+    const work = parseRun(r.display_title);
+    const key = workOf(work);
+    if (r.conclusion === 'success') recovered.add(key);
+    if (!work.role || recovered.has(key) || !CRASHED.includes(r.conclusion)) continue;
+    const known = crashes.get(key);
+    if (known) known.count++;
+    else crashes.set(key, { issue: work.issue, pr: work.pr, count: 1, last: Date.parse(r.updated_at) });
+  }
+  return crashes;
+}
+
+/** After a crash the same work pauses for 10 minutes, then 20, 40 and at most 60, so a fault cannot become a loop. */
+function pausedByCrash(crash, now) {
+  if (!crash) return false;
+  const pause = Math.min(CRASH_PAUSE_MINUTES * 2 ** (crash.count - 1), LONGEST_CRASH_PAUSE_MINUTES);
+  return now - crash.last < pause * 60_000;
+}
+
 /**
  * @param {object} state enabled, now (ms), issues, prs, closedIssues (Set), running (agents at work:
- *   { role, issue, pr }), slots (how many agents may work at the same time)
+ *   { role, issue, pr }), slots (how many agents may work at the same time), crashes (from crashesOf)
  * @returns {object[]} everything that can happen now, most important first
  */
 export function decideAll(state) {
@@ -107,7 +139,7 @@ export function decideAll(state) {
   const started = [];
   const add = (action) => {
     if (action.type === 'run') {
-      if (running.length + started.length >= slots) return;
+      if (running.length + started.length >= slots || pausedByCrash(state.crashes?.get(workOf(action)), state.now)) return;
       started.push(action);
     }
     actions.push(action);

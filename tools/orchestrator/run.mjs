@@ -1,7 +1,7 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { decideAll, LABEL, parseRun } from './decide.mjs';
+import { crashesOf, decideAll, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 
@@ -84,11 +84,12 @@ async function readPr(number) {
 }
 
 async function readState() {
-  const [openIssues, closed, pulls, active] = await Promise.all([
+  const [openIssues, closed, pulls, active, finished] = await Promise.all([
     all('/{repo}/issues?state=open'),
     all('/{repo}/issues?state=closed'),
     all('/{repo}/pulls?state=open'),
     activeRuns(),
+    api('/{repo}/actions/workflows/agent.yml/runs?status=completed&per_page=100'),
   ]);
   const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
   return {
@@ -96,6 +97,7 @@ async function readState() {
     running: active.map((r) => parseRun(r.display_title)),
     slots: Number(process.env.AGENTS_PARALLEL) || 3,
     now: Date.now(),
+    crashes: crashesOf(finished.workflow_runs),
     issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
       number: i.number,
       labels: i.labels.map((l) => l.name),

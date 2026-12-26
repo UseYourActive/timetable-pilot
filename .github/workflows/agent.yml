@@ -69,8 +69,7 @@ jobs:
         run: |
           git config user.name "$BOT"
           git config user.email "$BOT_ID+$BOT@users.noreply.github.com"
-          url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
-          if git fetch -q "$url" "$BRANCH" 2>/dev/null; then git checkout -q -B "$BRANCH" FETCH_HEAD; else git checkout -q -B "$BRANCH"; fi
+          bash .control/tools/orchestrator/branch.sh
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: mcp
@@ -187,6 +186,7 @@ jobs:
           START: ${{ steps.branch.outputs.sha }}
           TOKEN: ${{ steps.last.outputs.token }}
         run: |
+          git rm -rq --cached --ignore-unmatch .agent .control # notes of the run, committed by mistake
           git add -A
           git diff --cached --quiet || git commit -qm "wip: save unfinished work"
           if [ "$(git rev-parse HEAD)" != "$START" ]; then
