@@ -17,6 +17,21 @@ const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The reviews a PR needs, from the files it changes. */
+/**
+ * The state of the checks of a PR, from check runs and commit statuses. CI, the gate guard and CodeQL must be green;
+ * CodeQL reports its result only when all its languages are analysed, and PRs without code have none.
+ */
+export function gateState(runs, statuses) {
+  const newest = (match) => runs.filter(match).sort((a, b) => b.id - a.id)[0];
+  const ci = newest((r) => r.name === 'ci-ok');
+  const alerts = newest((r) => r.name === 'CodeQL');
+  const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
+  const failed = (r) => r?.status === 'completed' && !['success', 'neutral', 'skipped'].includes(r.conclusion);
+  if (guard === 'failure' || (ci?.status === 'completed' && ci.conclusion !== 'success') || failed(alerts)) return 'failure';
+  const analysing = runs.some((r) => r.name.startsWith('codeql (') && r.status !== 'completed') || (alerts && alerts.status !== 'completed');
+  return guard === 'success' && ci?.conclusion === 'success' && !analysing ? 'success' : 'pending';
+}
+
 export function requiredReviews(files) {
   const touches = (re) => files.some((f) => re.test(f));
   // The text of the thesis has its own examiner; anything else in the PR still needs the code reviewer.

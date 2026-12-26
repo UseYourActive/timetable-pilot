@@ -1,21 +1,13 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { crashesOf, decideAll, LABEL, parseRun } from './decide.mjs';
+import { crashesOf, decideAll, gateState, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
 const dryRun = process.argv.includes('--dry-run');
-
-/** CI reports a check run, the gate guard a commit status; both must be green. */
-function gateState(runs, statuses) {
-  const ci = runs.filter((r) => r.name === 'ci-ok').sort((a, b) => b.id - a.id)[0];
-  const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
-  if (guard === 'failure' || (ci?.status === 'completed' && ci.conclusion !== 'success')) return 'failure';
-  return guard === 'success' && ci?.conclusion === 'success' ? 'success' : 'pending';
-}
 
 async function failedNames(sha) {
   const runs = await all(`/{repo}/commits/${sha}/check-runs`, 'check_runs');
