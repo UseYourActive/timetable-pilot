@@ -133,14 +133,18 @@ finished in a day (#99).
   `ci.yml` and `tools/ci/` run all three. Jobs under a minute always run. On `main` and manual runs everything runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
-- Mutation tests run in parallel: one `mutation-shard` per component with control code (`-Dpit.component=...`,
-  no surefire run of their own, because `backend` runs every test of the same commit; PIT still runs the unit tests against each mutant). The `mutation` job sums their reports and applies the
+- Mutation tests run in parallel: nine `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
+  `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
+  component are separate parts. They have no surefire run of their own, because `backend` runs every test of the same
+  commit; PIT still runs the unit tests against each mutant. The `mutation` job sums their reports and applies the
   80 % of `timetable-app/pom.xml` to the sum, rounded like PIT (`tools/ci/mutation-score.mjs`). The nightly still runs
-  the whole set in one go. A test checks that the shards cover every component.
+  the whole set in one go. A test (`tools/github/workflows.test.mjs`) checks that every class the nightly mutates
+  belongs to exactly one shard, so the sum counts the same mutations as one run.
 - Measured on 2026-12-26 over the last 20 green runs, before this change: median time to `ci-ok` 17 min; `mutation`
   16 min (its PIT step 15-20 min), `backend` 6 min (verify 5 min, analysis 1 min), `container` 4.5 min, the rest under
   1 min. After the split the limit is the `backend` job: its `verify` step alone takes about 5 minutes.
-  Locally the `planning` shard took 7.4 min for 476 mutations, so `planning` and `exams` still need a finer split.
+  Locally (4 cores, 2026-12-26) the whole set took 16.7 min for 1348 mutations (81 %), one shard per component
+  7.4 min for `planning` (476), hence the split by class.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
