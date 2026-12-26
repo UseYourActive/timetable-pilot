@@ -1,0 +1,54 @@
+@startuml
+' Фиг. 3.x Диаграма на обектите: сряда на СИТ, 2 курс, 1 група, от решение на примерните данни.
+' Данните са в thesis/data/3.4.2-planned-day.json.
+' латиница: Lesson StudentGroup Timeslot Room specialty course group pinned false day startHour type capacity
+!include style.iuml
+left to right direction
+skinparam ranksep 25
+skinparam nodesep 15
+
+object "сит21: StudentGroup" as G {
+  specialty = "СИТ"
+  course = 2
+  group = "1"
+}
+object "сa: Lesson" as L1 {
+  pinned = false
+}
+object "сaЛекция: Lesson" as L2
+object "бдЛекция: Lesson" as L3
+object "сряда3: Timeslot" as T1 {
+  day = WEDNESDAY
+  startHour = 3
+}
+object "сряда7: Timeslot" as T2 {
+  day = WEDNESDAY
+  startHour = 7
+}
+object "сряда9: Timeslot" as T3 {
+  day = WEDNESDAY
+  startHour = 9
+}
+object "з105ТВ: Room" as R1 {
+  type = SEMINAR_ROOM
+  capacity = 90
+}
+object "з212Е: Room" as R2 {
+  type = LECTURE_HALL
+  capacity = 180
+}
+object "з517Е: Room" as R3 {
+  type = LECTURE_HALL
+  capacity = 150
+}
+
+G -- L1
+G -- L2
+G -- L3
+L1 -- T1
+L1 -- R1
+L2 -- T2
+L2 -- R2
+L3 -- T3
+L3 -- R3
+@enduml

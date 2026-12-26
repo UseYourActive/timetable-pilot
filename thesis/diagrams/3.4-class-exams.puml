@@ -1,0 +1,48 @@
+@startuml
+' Фиг. 3.x Диаграма на класовете на изпитния график (пакет exams.entity).
+' латиница: ExamSchedule score Exam id discipline students kind pinned ExamSession ExamSlot date start Room capacity StudentGroup ExamKind exams session slots slot room groups first second other String int boolean REGULAR RESIT
+!include style.iuml
+skinparam nodesep 10
+skinparam ranksep 30
+skinparam nodesep 20
+
+class "<<planning solution>>\nExamSchedule" as ExamSchedule {
+  - score: HardSoftScore
+}
+class "<<planning entity>>\nExam" as Exam {
+  - id: String
+  - discipline: String
+  - students: int
+  - durationHours: int
+  - kind: ExamKind
+  - pinned: boolean
+}
+class ExamSession <<record>> {
+  kind: ExamKind
+  firstDay: LocalDate
+  lastDay: LocalDate
+  regularGap: int
+  + minDaysBetween(first: Exam, second: Exam): int
+}
+class ExamSlot <<record>> {
+  date: LocalDate
+  start: LocalTime
+  + daysTo(other: ExamSlot): int
+}
+class Room <<record>> {
+  id: String
+  capacity: int
+}
+class StudentGroup <<record>>
+
+ExamSchedule *-- "0..*\nexams" Exam
+ExamSchedule --> "1\nsession" ExamSession
+ExamSchedule o-- "0..*\nslots" ExamSlot
+Exam --> "0..1\nslot" ExamSlot
+Exam --> "0..1\nroom" Room
+Exam --> "1..*\ngroups" StudentGroup
+note left of ExamSchedule
+  Планиращи променливи:
+  slot и room на Exam
+end note
+@enduml

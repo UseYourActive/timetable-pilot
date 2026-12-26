@@ -1,0 +1,56 @@
+@startuml
+' Фиг. 3.x Диаграма на класовете на седмичния разпис (пакет planning.entity).
+' Имената на класовете, полетата и операциите са от кода; показани са само съществените.
+' латиница: Timetable score Lesson id pinned LessonSpec subject type hours Room capacity Timeslot day Teacher name StudentGroup specialty course group subgroup lessons rooms timeslots spec timeslot room teacher groups String int boolean
+!include style.iuml
+skinparam ranksep 30
+skinparam nodesep 20
+
+class "<<planning solution>>\nTimetable" as Timetable {
+  - score: HardSoftScore
+}
+class "<<planning entity>>\nLesson" as Lesson {
+  - id: String
+  - pinned: boolean
+  + isAssigned(): boolean
+  + movedFromStart(): boolean
+}
+class LessonSpec <<record>> {
+  subject: String
+  type: LessonType
+  hours: int
+  studentCount: int
+}
+class Room <<record>> {
+  id: String
+  type: RoomType
+  capacity: int
+}
+class Timeslot <<record>> {
+  day: DayOfWeek
+  startHour: int
+}
+class Teacher <<record>> {
+  id: String
+  name: String
+}
+class StudentGroup <<record>> {
+  specialty: String
+  course: int
+  group: String
+  subgroup: String
+}
+
+Timetable *-- "0..*\nlessons" Lesson
+Timetable o-- "0..*\nrooms" Room
+Timetable o-- "0..*\ntimeslots" Timeslot
+Lesson --> "1\nspec" LessonSpec
+Lesson --> "0..1\n        timeslot" Timeslot
+Lesson --> "0..1\nroom" Room
+LessonSpec --> "1\nteacher" Teacher
+LessonSpec --> "1..*\ngroups" StudentGroup
+note right of Lesson
+  Планиращи променливи:
+  timeslot и room
+end note
+@enduml
