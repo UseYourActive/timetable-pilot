@@ -68,7 +68,7 @@ class TimetableServiceTest {
     assertThat(solved.score()).isNotNull();
     assertThat(solved.error()).isNull();
     assertThat(store.solutions).containsKey(run.id());
-    assertThat(service.list()).containsExactly(solved);
+    assertThat(service.list(false)).containsExactly(solved);
 
     Timetable solution = service.solution(run.id()).orElseThrow();
     assertThat(solution.getLessons()).hasSize(CLASSES).allMatch(lesson -> lesson.isAssigned());
