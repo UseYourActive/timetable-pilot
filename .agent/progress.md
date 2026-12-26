@@ -65,6 +65,18 @@
 - Fix (committed, NOT yet measured): `TeacherUnavailable` uses `Lesson.inTerm()`: weekly commitments block a
   part-time date only from the term start. Test PlanningRulesTest `weekly_commitments_block_part_time_dates_from_the_term_start_only`.
 
+## Done (run 4)
+- 60 s after the TeacherUnavailable fix: 364 classes, 0 unassigned, -5hard/-807soft (5 teacher conflict:
+  Ирена Иванова 3, Копчев 2; R7 -260 soft mostly part-time dates).
+- R7 (LecturesOnlyDay) counts the weekly timetable only (`day.date() == null`); test
+  PlanningRulesTest R7 `a_part_time_date_with_only_lectures_is_fine`; ADR 0015 updated (also term-week clashes).
+- `PartTimeCapacity`: teachers whose part-time sessions exceed free 3-hour blocks (period blocks minus weekly
+  classes/commitments in term weeks); `ViolationSummary.causes` (6-arg, 5-arg kept), contract
+  `ConstraintViolation.causes` (optional), filled for R10 in `TimetableService.violations` and moves;
+  frontend `ViolationsList` shows causes as info alerts (+ test). Test `PartTimeCapacityTest` (6).
+  Sample data: Копчев 35 sessions > 34 blocks; Ирена Иванова 32 sessions vs ~29 free blocks.
+- `Moves.apply` refuses a part-time class ("Задочните занятия не се местят ръчно"), MovesTest.
+
 ## Next
 0. Restart with `node tools/workspace/setup.mjs` (it rebuilds; ~25 s), solve 60 s
    (POST /api/timetables {datasetId, timeLimitSeconds:60}), record score. Main baseline 0hard/-286soft.
