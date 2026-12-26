@@ -1,13 +1,13 @@
 # Outline
 
-**120 pages without appendices is the minimum, not the target.** The plan adds up to 140, of which 131 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
+**120 pages without appendices is the minimum, not the target.** The plan adds up to 143, of which 134 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
 
 | Part | Pages | Figures | Built from | Can be written |
 | --- | ---: | ---: | --- | --- |
 | Title page, assignment, contents | 6 | | `cover.json`, the approved assignment | at the end |
 | **1 Увод** | **1.5** | **0** | `docs/annotation.md`, `docs/process` | at the end |
-| **2 Анализ на проблема и избор на технологии** | **15** | **10** | | |
-| 2.1 Анализ на проблема | 4 | 4 | `docs/process`, `docs/reference`, `data/umo` | now |
+| **2 Анализ на проблема и избор на технологии** | **18** | **10** | | |
+| 2.1 Анализ на проблема | 7 | 4 | `docs/process`, `docs/reference`, `data/umo` | now |
 | 2.2 Обзор на съществуващи решения | 4 | 3 | published tools and papers | now |
 | 2.3 Изводи и добри практики | 1.5 | 0 | 2.2 | now |
 | 2.4 Цел и задачи | 1.5 | 1 | `docs/annotation.md` | now |
