@@ -54,9 +54,7 @@ public class StudentsResource implements StudentsApi {
           Response.fromResponse(
                   ProblemMappers.problem(
                       Response.Status.TOO_MANY_REQUESTS,
-                      "Твърде много търсения от този адрес; опитайте отново след "
-                          + retryAfter
-                          + " с"))
+                      "Твърде много търсения от този адрес; опитайте отново по-късно"))
               .header("Retry-After", retryAfter)
               .build());
     }
