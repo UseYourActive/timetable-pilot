@@ -74,7 +74,8 @@ describe('App by role', () => {
     resetSession();
     server.routes.clear();
     server.calls.length = 0;
-    window.history.replaceState(null, '', '/');
+    // These tests are about the timetables page; the start page without a hash is the public search.
+    window.history.replaceState(null, '', '/#timetables');
   });
   afterEach(() => vi.useRealTimers());
 
@@ -92,6 +93,18 @@ describe('App by role', () => {
     expect(screen.queryByRole('button', { name: 'Отмени публикуването' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Изход' })).not.toBeInTheDocument();
     expect(calls('GET /api/datasets')).toHaveLength(0);
+  });
+
+  it('opens the public search first when the address names no page', async () => {
+    window.history.replaceState(null, '', '/');
+    serve([run('PUBLISHED')]);
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Намерете своя разпис' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Моят разпис', selected: true })).toBeInTheDocument();
+    expect(screen.getByLabelText('Факултетен номер')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#search');
   });
 
   it('tells a visitor when nothing is published yet', async () => {
