@@ -19,11 +19,13 @@ async function ensureBranch() {
   await api('/{repo}/git/refs', { method: 'POST', body: { ref: `refs/heads/${DATA_BRANCH}`, sha: commit.sha }, allow: [422] });
 }
 
-export async function saveRecord(record) {
+export const saveRecord = (record) => saveFile(recordPath(record), record, `chore(runs): ${record.role} run ${record.runId ?? '?'}`);
+
+/** Writes one JSON file to the data branch; a file that exists already stays as it is. */
+export async function saveFile(path, record, message) {
   await ensureBranch();
-  const path = recordPath(record);
   const content = Buffer.from(`${JSON.stringify(record, null, 2)}\n`).toString('base64');
-  const body = { message: `chore(runs): ${record.role} run ${record.runId ?? '?'}`, content, branch: DATA_BRANCH };
+  const body = { message, content, branch: DATA_BRANCH };
   for (let attempt = 1; attempt <= 5; attempt++) {
     // 409: the branch moved under a parallel write; 422: this attempt was already recorded
     const response = await api(`/{repo}/contents/${path}`, { method: 'PUT', body, allow: [409, 422] });
@@ -52,7 +54,7 @@ export function parseBatch(bytes) {
 
 /** Every record on the data branch from `since` (YYYY-MM-DD) on, read with git: one fetch, no API call per file. */
 export function loadRecords({
-  repo = process.env.GITHUB_REPOSITORY, token = process.env.GH_TOKEN, since,
+  repo = process.env.GITHUB_REPOSITORY, token = process.env.GH_TOKEN, since, dir = 'runs',
   remote = repo ? `https://github.com/${repo}.git` : 'origin',
 } = {}) {
   const git = (args, input, encoding = 'utf8') => execFileSync('git', args, {
@@ -66,9 +68,9 @@ export function loadRecords({
     if (/couldn't find remote ref/i.test(String(error.stderr))) return []; // no run recorded yet
     throw error;
   }
-  const files = git(['ls-tree', '-r', '--name-only', 'FETCH_HEAD', 'runs'])
+  const files = git(['ls-tree', '-r', '--name-only', 'FETCH_HEAD', dir])
     .split('\n')
-    .filter((f) => f.endsWith('.json') && (!since || f.slice(5, 15) >= since));
+    .filter((f) => f.endsWith('.json') && (!since || f.slice(dir.length + 1, dir.length + 11) >= since));
   if (!files.length) return [];
   return parseBatch(git(['cat-file', '--batch'], `${files.map((f) => `FETCH_HEAD:${f}`).join('\n')}\n`, null));
 }

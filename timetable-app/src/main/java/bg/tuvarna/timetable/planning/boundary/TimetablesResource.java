@@ -447,6 +447,7 @@ public class TimetablesResource implements TimetablesApi {
         .room(entry.room())
         .weeks(entry.weeks())
         .parity(WeekParity.fromValue(entry.parity().name()))
+        .weekNumbers(entry.weekNumbers())
         .date(entry.date());
   }
 

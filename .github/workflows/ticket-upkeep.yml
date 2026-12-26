@@ -1,0 +1,33 @@
+name: Ticket upkeep
+# Started by the pulse: security alerts on main become tickets (security-tickets.mjs), and every ticket is linked to
+# the epic it belongs to (epics.mjs).
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ticket-upkeep
+jobs:
+  upkeep:
+    if: vars.AGENTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-issues: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - run: node tools/orchestrator/security-tickets.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ALERTS_TOKEN: ${{ github.token }}
+      - if: always() && steps.app.outcome == 'success'
+        run: node tools/orchestrator/epics.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}

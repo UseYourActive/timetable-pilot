@@ -70,6 +70,14 @@ Regular and resit exam sessions are planned by their own solver model: [ADR 0012
 - Elective course projects and optional subjects in their own cells; notes under the grid.
 - Same layout in the React view and in an HTML export.
 
+## Calendar files (F12)
+When a run finishes, the export service stores one iCalendar file (RFC 5545, written with ical4j) per group and per teacher (ticket #40).
+- Every date of a class is one event; week 1 is the Monday-to-Sunday week that holds the first teaching day (`termStartDate`), and the week set (every, odd, even week or a range) chooses the weeks. Part-time classes use their own date and the part-time hours.
+- Times are local `Europe/Sofia` with a `VTIMEZONE` carrying the zone's daylight saving rules, so a class keeps its hour across the last Sunday of October.
+- No classes on the known Bulgarian public holidays (fixed dates moved to the next working day when on a weekend, Orthodox Easter Friday to Monday, 1 November) and on the part-time free dates of the settings; the academic calendar ticket adds the rest.
+- The UID is the class, its subgroup and its week (or date), so publishing again updates an event instead of adding a copy.
+- `GET /api/timetables/{id}/calendars` lists the files; `GET /api/calendars/{key}` is the subscription address. The key is `group-` with a hash of the sheet's key, or `teacher-` with the teacher's id, and the address serves the file of the newest published timetable that has it, so it stays the same after re-publishing. Drafts are not served.
+
 ## Publication (F2, F14)
 A solved timetable is a draft for staff until it is published; a published one can be cancelled, which hides it from the list but keeps it. Publishing a draft cancels the older published timetable of the same dataset. Each step records who (`unknown` until login) and when. States, endpoints and the 409 for a wrong step: [flows](architecture/flows.md#life-of-a-timetable).
 

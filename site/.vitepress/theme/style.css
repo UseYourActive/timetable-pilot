@@ -1,0 +1,7 @@
+/* Most pages have wide tables and diagrams */
+:root { --vp-layout-max-width: 1600px; }
+.VPDoc.has-aside .content-container { max-width: 900px !important; }
+.vp-doc table { display: table; width: 100%; }
+.vp-doc td code { word-break: break-word; }
+@media (max-width: 959px) { .vp-doc table { display: block; overflow-x: auto; } }
+.vp-doc .mermaid svg { max-width: 100%; height: auto; }

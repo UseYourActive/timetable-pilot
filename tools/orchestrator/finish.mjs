@@ -67,6 +67,8 @@ async function saveRun() {
       planOutcome: env.PLAN_OUTCOME, backupOutcome: env.BACKUP_OUTCOME, rehearsal: env.REHEARSAL === 'true',
       logs: [readLog(env.PLAN_LOG), readLog(env.BACKUP_LOG)],
     });
+    // Shown as failed, so that crashesOf() and the alarms see it; a reached limit is no crash.
+    if (record.result === 'crashed') process.exitCode = 1;
     console.log(`Run record: ${await saveRecord(record)} (${record.result})`);
   } catch (error) {
     console.log(`::warning::Run record not saved: ${error.message}`);

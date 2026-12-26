@@ -26,6 +26,8 @@ export function refPath(ref) {
 const LABELS = {
   idea: ['fbca04', 'Raw or accepted idea for the ticket writer'],
   'idea:proposed': ['fef2c0', 'Proposed by an agent; waits for the judge'],
+  epic: ['3e4b9e', 'A bigger goal; its tickets are sub-issues'],
+  security: ['b60205', 'Alert of CodeQL (security-tickets.mjs)'],
   improvement: ['84b6eb', 'Comes from the idea loop'],
   'needs-owner': ['e11d21', 'Only the owner can do this'],
   'agent:ready': ['0e8a16', 'Complete; an agent may start'],

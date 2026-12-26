@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.export.control;
 
+import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import io.quarkus.oidc.client.filter.OidcClientFilter;
@@ -33,4 +34,9 @@ public interface ServerClient {
   @GET
   @Path("/time-grid")
   TimeGrid timeGrid();
+
+  /** The settings, for the first teaching day ({@code getSettings}). */
+  @GET
+  @Path("/settings")
+  Settings settings();
 }
