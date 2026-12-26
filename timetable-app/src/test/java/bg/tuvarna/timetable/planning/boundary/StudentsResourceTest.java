@@ -119,6 +119,32 @@ class StudentsResourceTest {
   }
 
   @Test
+  void the_synthetic_example_file_fits_the_sample_export() throws java.io.IOException {
+    String sample =
+        given()
+            .contentType(ContentType.JSON)
+            .body(Fixtures.sampleJson())
+            .post("/api/datasets")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+    given()
+        .contentType("text/csv; charset=UTF-8")
+        .body(
+            java.nio.file.Files.readString(
+                Fixtures.SAMPLE.resolveSibling("synthetic/students.csv"),
+                java.nio.charset.StandardCharsets.UTF_8))
+        .put("/api/datasets/" + sample + "/students")
+        .then()
+        .log()
+        .ifValidationFails()
+        .statusCode(200)
+        .body("students", equalTo(4))
+        .body("groups", equalTo(3));
+  }
+
+  @Test
   void the_import_answers_with_counts_and_an_unknown_dataset_is_404() {
     given()
         .contentType("text/csv; charset=UTF-8")
