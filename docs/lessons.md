@@ -42,6 +42,10 @@ The only alarm for the owner waited for two days without a merge.
 "Maven session does not declare a top level project": the analysis ran with `-pl` but without the root project.
 **Rule:** keep `.` in the `-pl` list of the analysis.
 
+### A SonarQube criterion needs a PR that only `done: true` opens ([#134](https://github.com/UseYourActive/timetable-pilot/issues/134))
+The criterion "the SonarQube tools show none of them on the PR" cannot be checked before the PR exists, and `finish.mjs` opens the PR only after `done: true`. Branches are not analysed on their own, only PRs and `main`.
+**Rule:** once the fix and its test are done, return `done: true`. The proof is the query with the PR number, which the code reviewer runs after CI has analysed the PR.
+
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
 **Rule:** `gate-guard.yml` uses no actions, only plain Git.
