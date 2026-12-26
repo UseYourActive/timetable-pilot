@@ -1,0 +1,25 @@
+{
+  "realm": "timetable",
+  "users": [
+    {
+      "username": "admin.dev",
+      "enabled": true,
+      "email": "admin.dev@timetable.localhost",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Development",
+      "realmRoles": ["admin", "staff"],
+      "credentials": [{ "type": "password", "value": "dev-admin-password", "temporary": false }]
+    },
+    {
+      "username": "staff.dev",
+      "enabled": true,
+      "email": "staff.dev@timetable.localhost",
+      "emailVerified": true,
+      "firstName": "Staff",
+      "lastName": "Development",
+      "realmRoles": ["staff"],
+      "credentials": [{ "type": "password", "value": "dev-staff-password", "temporary": false }]
+    }
+  ]
+}

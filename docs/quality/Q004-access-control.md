@@ -17,4 +17,4 @@ characteristic: Security
 
 ## Status
 
-Partly met. The exam endpoints check roles (`staff`, `admin`) and are tested for anonymous, staff, admin and another role in `ExamSchedulesResourceTest`; weekly timetable endpoints are still open to everyone. There is no login yet (#26), so no production request carries a role.
+Partly met. Keycloak runs in the stack with the roles `admin` and `staff` (realm in `keycloak/realm`, ticket 23). The exam endpoints check roles (`staff`, `admin`) and are tested for anonymous, staff, admin and another role in `ExamSchedulesResourceTest`; weekly timetable endpoints are still open to everyone. No endpoint checks a Keycloak token yet (#26), so no production request carries a role.
