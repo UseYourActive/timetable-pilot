@@ -3,7 +3,10 @@ package bg.tuvarna.timetable.datasets.control;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.control.Feasibility;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
+import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
+import bg.tuvarna.timetable.planning.entity.Room;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -12,6 +15,7 @@ import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -90,8 +94,29 @@ public class DatasetService {
     return result;
   }
 
+  /** Reads the export, then appends the impossible input (R6, R12) after the reading warnings. */
   private ImportResult assemble(PerfokartaExport export) {
-    return new LessonAssembler(config.settings(), rooms.rooms()).assemble(export);
+    List<Room> catalogue = rooms.rooms();
+    ImportResult read = new LessonAssembler(config.settings(), catalogue).assemble(export);
+    return withFindings(read, Feasibility.check(read.lessons(), catalogue));
+  }
+
+  /** The same result with the findings' messages after its reading warnings. */
+  static ImportResult withFindings(ImportResult result, List<FeasibilityFinding> findings) {
+    if (findings.isEmpty()) {
+      return result;
+    }
+    List<String> warnings = new ArrayList<>(result.warnings());
+    findings.forEach(f -> warnings.add(f.message()));
+    return new ImportResult(
+        result.lessons(),
+        result.teachers(),
+        result.courseProjects(),
+        result.counts(),
+        warnings,
+        result.specialties(),
+        result.absences(),
+        result.partTimeLessons());
   }
 
   private PerfokartaExport read(String json) {

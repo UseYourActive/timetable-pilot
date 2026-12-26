@@ -1,6 +1,14 @@
 package bg.tuvarna.timetable;
 
+import bg.tuvarna.timetable.api.model.Perfokarta;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.api.model.PkCodeText;
+import bg.tuvarna.timetable.api.model.PkIdName;
+import bg.tuvarna.timetable.api.model.PkKurs;
+import bg.tuvarna.timetable.api.model.PkRow;
+import bg.tuvarna.timetable.api.model.PkTeacher;
+import bg.tuvarna.timetable.api.model.PkTextName;
+import bg.tuvarna.timetable.api.model.PkYear;
 import bg.tuvarna.timetable.datasets.control.ReferenceTables;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -43,6 +51,54 @@ public final class Fixtures {
   public static PerfokartaExport sampleExport() {
     try {
       return mapper().readValue(SAMPLE.toFile(), PerfokartaExport.class);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  /**
+   * A one-teacher export in which subgroup 1а of course 1 has 16 full-term labs of 2 hours: 32
+   * hours a week, over the R6 limit of 30.
+   */
+  public static PerfokartaExport overloadedExport() {
+    List<PkRow> rows = new ArrayList<>();
+    for (int i = 1; i <= 16; i++) {
+      rows.add(
+          new PkRow()
+              .discipline(new PkIdName().id("d" + i).name("Дисциплина " + i))
+              .kurs(new PkKurs()._int(1))
+              .specialnost(new PkIdName().id("s").name("СИТ"))
+              .activity(new PkTextName().name("LAB_UPRAJNENIQ").text("LAB_UPRAJNENIQ"))
+              .group("1а")
+              .room("")
+              .multimediaPC("не")
+              .multimediaLaptop("не")
+              .unionNumber(0)
+              .weeks("1-15")
+              .semester(new PkCodeText().code(1).text("ПЪРВИ"))
+              .studyForm(new PkCodeText().code(1).text("Редовно")));
+    }
+    Perfokarta card =
+        new Perfokarta()
+            .id("pk-overload")
+            .semesterType("ZIMEN")
+            .language("BULGARIAN")
+            .studyForm(new PkCodeText().code(1).text("Редовно"))
+            .rows(rows);
+    return new PerfokartaExport()
+        .teachers(
+            List.of(
+                new PkTeacher()
+                    .teacherId("t-overload")
+                    .teacherName("ИВАН ПЕТРОВ ИВАНОВ")
+                    .departmentName("Софтуерни и интернет технологии")
+                    .years(List.of(new PkYear().year(2026).perfokartas(List.of(card))))));
+  }
+
+  /** {@link #overloadedExport()} as JSON. */
+  public static String overloadedJson() {
+    try {
+      return mapper().writeValueAsString(overloadedExport());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

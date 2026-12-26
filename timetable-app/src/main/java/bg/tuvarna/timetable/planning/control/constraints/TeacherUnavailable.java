@@ -19,7 +19,7 @@ public final class TeacherUnavailable implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.placed(factory)
+    return SharedStreams.timedLessons(factory)
         .filter(lesson ->
             lesson.inTerm()
                 && lesson

@@ -120,17 +120,33 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `frontend/Dockerfile` copied `auth.yaml`, but the root `.dockerignore` lets only listed files into the build context, so the copy failed in CI while local `npm run gen` worked.
 **Rule:** a new file the client image reads is also listed in `.dockerignore`; try `docker build -f frontend/Dockerfile .` before pushing.
 
+### A test helper named like a test class ([#133](https://github.com/UseYourActive/timetable-pilot/issues/133))
+`RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
+**Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
 A requirement claimed that rules R2 and R4 are constraints with tests. They are applied during the import.
 **Rule:** look up every named rule, class and number while writing. Generated chapters are corrected in their data file, never in the text.
 
+### HTML comments that spanned lines ([#155](https://github.com/UseYourActive/timetable-pilot/issues/155), found by CodeQL)
+The thesis tools removed comments with `<!--.*-->`, so a comment over two lines reached the document and the template check.
+**Rule:** match a comment as `<!--[\s\S]*?--!?>`, over the whole text and not line by line, and test it with a comment over several lines.
+
 ## Documentation
 
 ### The site was full of dead links and nobody looked
 All five main links of the home page led to a 404: `README.md` files become folder pages on the site, but the links kept the old name. The build was green, because its own check does not see this. The owner found it.
 **Rule:** `npm run build` in `site` now checks every link, picture and heading of the finished pages (`tools/docs/site-links.mjs`). After changing a page, look at it in a browser. A new page goes into the menu in `site/.vitepress/config.mts`.
+
+### Issue titles would have run as code on the site ([#191](https://github.com/UseYourActive/timetable-pilot/pull/191), found in review)
+The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, but not `{` and `}`. VitePress compiles every page as a Vue template, so a title with an expression in double braces would run in the build, holding the token, and in every visitor's browser; one that does not parse stops the deploy. Anyone can open an issue on a public repository.
+**Rule:** text from GitHub or any other outside source that goes into a page passes through `escape` in `tools/docs/status.mjs`, which also turns braces into `&#123;` and `&#125;`. Test it with a title that holds `1+1` in double braces. Docs themselves never write double braces, not even in inline code: VitePress compiles inline code too, so `npm run build` in `site/` fails.
+
+### Escaping only the pipe in Markdown table cells ([#154](https://github.com/UseYourActive/timetable-pilot/issues/154), CodeQL)
+Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
+**Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
 
 ## Working on Windows
 

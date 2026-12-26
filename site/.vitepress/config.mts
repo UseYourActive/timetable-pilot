@@ -24,12 +24,13 @@ export default withMermaid({
   themeConfig: {
     search: { provider: 'local' },
     nav: [
+      { text: 'Status', link: '/status' },
       { text: 'Architecture model', link: 'https://useyouractive.github.io/timetable-pilot/c4/' },
       { text: 'GitHub', link: 'https://github.com/UseYourActive/timetable-pilot' },
     ],
     outline: [2, 3],
     sidebar: [
-      { text: 'Start here', items: [{ text: 'Overview', link: '/' }, { text: 'What must be delivered', link: '/annotation' }, { text: 'Open questions', link: '/open-questions' }] },
+      { text: 'Start here', items: [{ text: 'Overview', link: '/' }, { text: 'Project status', link: '/status' }, { text: 'What must be delivered', link: '/annotation' }, { text: 'Open questions', link: '/open-questions' }] },
       { text: 'Planning', items: [{ text: 'How a timetable is made', link: '/process/' }, { text: 'Rules for timetables', link: '/spec' }, { text: 'Rules for exams', link: '/specs/exams/exam-planning' }, { text: 'Input data', link: '/data-dictionary' }] },
       { text: 'How the university does it', collapsed: true, items: [{ text: 'Official timetables', link: '/reference/' }, { text: 'What the timetables say', link: '/reference/umo-findings' }, { text: 'What the exam schedules say', link: '/reference/exam-findings' }] },
       { text: 'Architecture', items: [{ text: 'Overview', link: '/architecture/' }, { text: 'Flows and states', link: '/architecture/flows' }, { text: 'Database', link: '/architecture/database' }, { text: 'Decisions', link: '/decisions/' }, { text: 'Quality targets', link: '/quality/' }] },
