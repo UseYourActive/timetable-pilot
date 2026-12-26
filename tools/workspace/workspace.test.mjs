@@ -170,12 +170,13 @@ test('the setup refuses a port that another program already uses', async () => {
 test('the setup makes the read-only database user as owner and fails when its check fails', async () => {
   const calls = [];
   const owner = (sql, opts) => calls.push({ sql, opts });
-  const line = await readOnlyUser({ owner, check: () => 'reader sees 1 rows in dataset; writing is refused', note: () => {} });
-  assert.equal(line, 'reader sees 1 rows in dataset; writing is refused');
-  assert.equal(calls[0].opts.as, 'owner');
+  const line = await readOnlyUser({ owner, check: async () => 'reader sees 1 rows in dataset; writing is refused (15 probes)', note: () => {} });
+  assert.equal(line, 'reader sees 1 rows in dataset; writing is refused (15 probes)');
+  assert.equal(calls.length, 1, 'the owner runs the SQL of the reader once');
   assert.match(calls[0].sql, /default_transaction_read_only = on/);
-  const failing = () => {
-    throw new Error('the reader could run: DELETE FROM dataset;');
+  assert.match(calls[0].sql, /REVOKE EXECUTE ON FUNCTION lo_creat/);
+  const failing = async () => {
+    throw new Error('the reader could run: SELECT lo_create(0)');
   };
   await assert.rejects(readOnlyUser({ owner, check: failing, note: () => {} }), (e) => e instanceof SetupError && /read-only database user: the reader could run/.test(e.message));
 });

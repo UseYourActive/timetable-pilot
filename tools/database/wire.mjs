@@ -53,9 +53,9 @@ export function extendedMessages(sql) {
 const hmac = (key, text) => createHmac('sha256', key).update(text).digest();
 const sha256 = (data) => createHash('sha256').update(data).digest();
 
-/** The client side of SCRAM; `nonce` is fixed only in tests. */
-export function scram(password, nonce = randomBytes(18).toString('base64')) {
-  const clientFirstBare = `n=,r=${nonce}`;
+/** The client side of SCRAM; `nonce` is fixed only in tests, and PostgreSQL ignores `user` here. */
+export function scram(password, nonce = randomBytes(18).toString('base64'), user = '') {
+  const clientFirstBare = `n=${user},r=${nonce}`;
   let expectedServerSignature;
   return {
     first: `n,,${clientFirstBare}`,

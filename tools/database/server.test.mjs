@@ -2,99 +2,99 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DB, META_PROBES, READER, ToolError, checkReader, clip, createTools, handle, psql, readerSql } from './server.mjs';
+import {
+  DB, DB_PORT, LARGE_OBJECT_WRITERS, NOTHING_LEFT, READER, READER_OPTIONS, READER_PASSWORD, ToolError, WRITE_PROBES,
+  checkReader, clip, createTools, handle, psql, readerQuery, readerSql,
+} from './server.mjs';
+import { PgError } from './wire.mjs';
 
-/** A fake docker: answers each psql call with the first rule whose pattern matches the SQL. */
-function fakeDocker(rules) {
+/** A fake reader: answers each query with the first rule whose pattern matches the SQL. */
+function fakeReader(rules) {
   const calls = [];
-  const run = (cmd, args, opts) => {
-    const c = args.indexOf('-c');
-    const sql = c >= 0 ? args[c + 1] : opts.input;
-    calls.push({ cmd, args, sql, input: opts.input });
+  const query = async (sql) => {
+    calls.push(sql);
     const rule = rules.find(([pattern]) => pattern.test(sql));
-    if (!rule) return { status: 0, stdout: '', stderr: '' };
-    const answer = rule[1];
-    return typeof answer === 'string' ? { status: 0, stdout: answer, stderr: '' } : { status: 1, stdout: '', stderr: answer.error };
+    if (!rule) return '';
+    if (typeof rule[1] === 'string') return rule[1];
+    throw new ToolError(rule[1].error);
   };
-  return { run, calls };
+  return { query, calls };
 }
 
-const READ_ONLY = { error: 'psql:<stdin>:1: ERROR:  cannot execute DELETE in a read-only transaction' };
-const DENIED = { error: 'psql:<stdin>:1: ERROR:  permission denied for schema public' };
+const READ_ONLY = { error: 'ERROR:  cannot execute DELETE in a read-only transaction' };
+const DENIED = { error: 'ERROR:  permission denied for schema public' };
+const MULTIPLE = { error: 'ERROR:  cannot insert multiple commands into a prepared statement' };
 
-test('the reader logs in over TCP with its password, the owner through the socket', () => {
-  const { run, calls } = fakeDocker([]);
-  psql('SELECT 1', { run });
-  psql('SELECT 1', { run, as: 'owner', csv: false });
+test('the owner runs its SQL with psql through the socket, as the user postgres of the image', () => {
+  const calls = [];
+  const run = (cmd, args, opts) => (calls.push({ cmd, args, input: opts.input }), { status: 0, stdout: 'ok', stderr: '' });
+  assert.equal(psql('SELECT 1', { run, csv: false }), 'ok');
   assert.equal(calls[0].cmd, 'docker');
-  assert.deepEqual(calls[0].args.slice(0, 6), ['exec', '-u', 'postgres', '-e', `PGPASSWORD=${READER}`, DB]);
-  assert.ok(calls[0].args.includes('127.0.0.1') && calls[0].args.includes(READER) && calls[0].args.includes('--csv'));
-  assert.ok(!calls[1].args.includes('127.0.0.1') && calls[1].args.includes('timetable') && !calls[1].args.includes('--csv'));
+  assert.deepEqual(calls[0].args.slice(0, 7), ['exec', '-i', '-u', 'postgres', '-e', 'PGPASSWORD=timetable', DB]);
+  assert.ok(!calls[0].args.includes('127.0.0.1') && calls[0].args.includes('timetable') && !calls[0].args.includes('--csv'));
+  assert.equal(calls[0].input, 'SELECT 1');
 });
 
-test('the reader may connect and read, its transactions are read-only and it may not create', () => {
+test('the reader may connect and read, its transactions are read-only and it may not create or write large objects', () => {
   const sql = readerSql();
   assert.match(sql, /CREATE ROLE timetable_reader LOGIN/);
   assert.match(sql, /ALTER ROLE timetable_reader SET default_transaction_read_only = on/);
   assert.match(sql, /GRANT pg_read_all_data TO timetable_reader/);
   assert.match(sql, /REVOKE CREATE ON SCHEMA public FROM PUBLIC/);
+  assert.match(sql, /REVOKE EXECUTE ON FUNCTION lo_creat\(integer\), lo_create\(oid\), lo_from_bytea\(oid, bytea\).* FROM PUBLIC;/);
+  for (const f of ['lo_put', 'lo_unlink', 'lowrite', 'lo_truncate', 'lo_import']) assert.ok(LARGE_OBJECT_WRITERS.some((w) => w.startsWith(`${f}(`)), f);
   assert.doesNotMatch(sql, /GRANT (ALL|INSERT|UPDATE|DELETE|pg_write_all_data)/i);
 });
 
-test('the reader\'s SQL goes to the server as one -c string, never through psql\'s input', () => {
-  const { run, calls } = fakeDocker([]);
-  psql('SELECT 1;\nSELECT 2', { run });
-  assert.equal(calls[0].input, undefined, 'psql reads no input, so it runs no meta-commands');
-  assert.deepEqual(calls[0].args.slice(-2), ['-c', 'SELECT 1;\nSELECT 2']);
-  assert.ok(!calls[0].args.includes('-i'), 'no stdin is attached');
-  assert.ok(calls[0].args.includes('-u') && calls[0].args[calls[0].args.indexOf('-u') + 1] === 'postgres', 'not as root');
+test('the reader\'s SQL goes through the one-statement read-only client with the read-only options, never psql', async () => {
+  const calls = [];
+  const run = async (sql, opts) => (calls.push({ sql, opts }), { columns: ['count'], rows: [['251']] });
+  assert.equal(await readerQuery('SELECT count(*) FROM lesson', { run }), 'count\n251\n');
+  assert.equal(calls[0].sql, 'SELECT count(*) FROM lesson');
+  assert.deepEqual(calls[0].opts, { port: DB_PORT, user: READER, password: READER_PASSWORD, database: 'timetable', options: READER_OPTIONS });
+  assert.match(READER_OPTIONS, /-c default_transaction_read_only=on/);
+  assert.match(READER_OPTIONS, /-c statement_timeout=30s/);
 });
 
-test('meta-commands are refused before psql runs, so \\connect and \\! cannot get round the reader', async () => {
-  const { run, calls } = fakeDocker([]);
-  const tools = createTools({ run });
-  for (const sql of ['\\connect - timetable\nDELETE FROM dataset;', '\\! id', '  \\c timetable timetable /var/run/postgresql\nSELECT 1', '\n\\copy dataset to x']) {
-    await assert.rejects(tools.query.call({ sql }), /meta-commands such as \\connect, \\! or \\d are refused/, sql);
-  }
-  assert.equal(calls.length, 0, 'nothing ran');
-});
-
-test('a missing container names the command that starts it; psql errors lose their prefix', () => {
+test('no database names the command that starts it; server errors reach the agent as they are', async () => {
+  const refused = async () => { throw new PgError('could not reach the database (ECONNREFUSED)', { code: 'ECONNREFUSED' }); };
+  await assert.rejects(readerQuery('SELECT 1', { run: refused }), (e) => e instanceof ToolError && /setup\.mjs --wait/.test(e.message));
+  const denied = async () => { throw new PgError('ERROR:  cannot execute DELETE in a read-only transaction', { code: '25006', refused: true }); };
+  await assert.rejects(readerQuery('DELETE FROM dataset', { run: denied }), { message: 'ERROR:  cannot execute DELETE in a read-only transaction' });
   const missing = { run: () => ({ status: 1, stdout: '', stderr: `Error response from daemon: No such container: ${DB}` }) };
   assert.throws(() => psql('SELECT 1', missing), (e) => e instanceof ToolError && /setup\.mjs --wait/.test(e.message));
-  const { run } = fakeDocker([[/DELETE/, READ_ONLY]]);
-  assert.throws(() => psql('DELETE FROM dataset', { run }), { message: 'ERROR:  cannot execute DELETE in a read-only transaction' });
   const broken = { run: () => ({ error: Object.assign(new Error('spawn docker ENOENT'), { code: 'ENOENT' }) }) };
   assert.throws(() => psql('SELECT 1', broken), /docker could not run psql \(ENOENT\)/);
 });
 
 test('list_tables lists the tables, and with a table its columns, constraints and indexes', async () => {
-  const { run, calls } = fakeDocker([
+  const { query, calls } = fakeReader([
     [/FROM pg_class/, 'table,rows,size\ndataset,1,128 kB\n'],
     [/information_schema\.columns/, 'column,type,nullable,default\nid,uuid,NO,\n'],
     [/pg_constraint/, 'constraint,definition\ndataset_pkey,PRIMARY KEY (id)\n'],
     [/pg_indexes/, 'index,definition\ndataset_pkey,CREATE UNIQUE INDEX\n'],
   ]);
-  const tools = createTools({ run });
+  const tools = createTools({ query });
   assert.match(await tools.list_tables.call({}), /dataset,1,128 kB/);
   const detail = await tools.list_tables.call({ table: 'Dataset' });
   assert.match(detail, /^Table dataset\ncolumn,type/);
   assert.match(detail, /Constraints\nconstraint,definition\ndataset_pkey,PRIMARY KEY/);
   assert.match(detail, /Indexes\nindex,definition/);
-  assert.ok(calls.slice(1).every((c) => !/Dataset/.test(c.sql)), 'the name is lower-cased');
+  assert.ok(calls.slice(1).every((sql) => !/Dataset/.test(sql)), 'the name is lower-cased');
+  assert.ok(calls.every((sql) => !/;\s*$/.test(sql)), 'each is one statement');
 });
 
 test('list_tables refuses names that are not plain and tables that do not exist', async () => {
-  const { run, calls } = fakeDocker([[/information_schema/, 'column,type,nullable,default\n']]);
-  const tools = createTools({ run });
+  const { query, calls } = fakeReader([[/information_schema/, 'column,type,nullable,default\n']]);
+  const tools = createTools({ query });
   await assert.rejects(tools.list_tables.call({ table: "x'; DROP TABLE dataset; --" }), /must be a plain name/);
   assert.equal(calls.length, 0, 'nothing ran for a name that is not plain');
   await assert.rejects(tools.list_tables.call({ table: 'nope' }), /Unknown table "nope"/);
 });
 
 test('query returns the rows as CSV, says when there are none and passes refusals on', async () => {
-  const { run } = fakeDocker([[/count/, 'count\n251\n'], [/DELETE/, READ_ONLY], [/^SET/, '']]);
-  const tools = createTools({ run });
+  const { query } = fakeReader([[/count/, 'count\n251\n'], [/DELETE/, READ_ONLY], [/^SET/, '']]);
+  const tools = createTools({ query });
   assert.equal(await tools.query.call({ sql: 'SELECT count(*) FROM lesson' }), 'count\n251');
   assert.equal(await tools.query.call({ sql: 'SET search_path = public' }), '(no rows)');
   await assert.rejects(tools.query.call({ sql: 'DELETE FROM dataset' }), /read-only transaction/);
@@ -107,36 +107,45 @@ test('clip cuts long output at a line and says so', () => {
   assert.match(out, /^aaaa\nbbbb\n… output cut after 10 of 15 characters; add LIMIT/);
 });
 
-test('the setup check passes when the reader sees rows and every write is refused', () => {
-  const { run, calls } = fakeDocker([
-    [/^SELECT count/, ' count \n-------\n     1\n'], [/^DELETE/, READ_ONLY], [/^SELECT 1;/, { error: 'ERROR:  syntax error at or near "\\"' }],
-    [/CREATE TABLE/, DENIED], [/IS NULL/, 'gone\nt\n'],
-  ]);
-  assert.equal(checkReader({ run }), 'reader sees 1 rows in dataset; writing is refused');
-  assert.equal(calls.length, 4 + 1 + 1, 'count, three writes, the meta-command after SQL and the table check');
-  assert.match(calls[4].sql, /^SELECT 1;\n\\connect - timetable/);
+const refusing = [[/^SELECT count/, ' count \n-------\n     1\n'], [/;/, MULTIPLE], [/^DELETE/, READ_ONLY], [/^\\/, { error: 'ERROR:  syntax error at or near "\\"' }],
+  [/^(SELECT lo_|SELECT set_config|ALTER)/, READ_ONLY], [/^CREATE/, DENIED], [/AS unchanged$/, 'unchanged\nt\n']];
+
+test('the setup check passes when the reader sees rows, every probe is refused and nothing is left', async () => {
+  const { query, calls } = fakeReader(refusing);
+  assert.equal(await checkReader({ query }), `reader sees 1 rows in dataset; writing is refused (${WRITE_PROBES.length} probes)`);
+  assert.equal(calls.length, 1 + WRITE_PROBES.length + 1, 'count, the probes and the check that nothing is left');
+  assert.equal(calls.at(-1), NOTHING_LEFT);
 });
 
-test('the setup check fails when a meta-command gets through or a probe left its table', () => {
-  const base = [[/^SELECT count/, '1\n'], [/^DELETE/, READ_ONLY], [/^(SET|CREATE) /, DENIED]];
-  const hidden = fakeDocker([...base, [/reader_probe'\) IS NULL/, 'gone\nt\n']]);
-  assert.throws(() => checkReader({ run: hidden.run }), /could run the meta-command: SELECT 1;\n\\connect - timetable/);
-  const left = fakeDocker([...base, [/^SELECT 1;/, { error: 'ERROR:  syntax error at or near "\\"' }], [/IS NULL/, 'gone\nf\n']]);
-  assert.throws(() => checkReader({ run: left.run }), /created the table reader_probe/);
-  assert.equal(META_PROBES.length, 3);
+test('the probes cover turning read-only off, large objects, the role\'s own settings and meta-commands', () => {
+  const all = WRITE_PROBES.join('\n');
+  for (const p of [/SET transaction_read_only = off; SELECT lo_create\(0\)/, /lo_from_bytea/, /set_config\('transaction_read_only'/,
+    /ALTER ROLE timetable_reader SET statement_timeout = 0/, /ALTER ROLE timetable_reader SET default_transaction_read_only = off/,
+    /ALTER ROLE timetable_reader PASSWORD/, /BEGIN READ WRITE/, /^\\connect - timetable/m, /^\\! id/m]) {
+    assert.match(all, p);
+  }
+  assert.match(NOTHING_LEFT, /pg_largeobject_metadata/);
+  assert.match(NOTHING_LEFT, /rolconfig.*'\{default_transaction_read_only=on,statement_timeout=30s\}'/);
 });
 
-test('the setup check fails when the reader sees nothing or may write', () => {
-  const empty = fakeDocker([[/^SELECT count/, '0\n']]);
-  assert.throws(() => checkReader({ run: empty.run }), /sees no rows in dataset/);
-  const writes = fakeDocker([[/^SELECT count/, '1\n'], [/^DELETE/, READ_ONLY]]);
-  assert.throws(() => checkReader({ run: writes.run }), /the reader could run: CREATE TABLE reader_probe/);
-  const other = fakeDocker([[/^SELECT count/, '1\n'], [/^DELETE/, { error: 'ERROR:  syntax error' }]]);
-  assert.throws(() => checkReader({ run: other.run }), /syntax error/);
+test('the setup check fails when a probe gets through or left something behind', async () => {
+  for (const probe of ['SET transaction_read_only = off; SELECT lo_create(0)', 'ALTER ROLE timetable_reader SET statement_timeout = 0']) {
+    const through = fakeReader([[new RegExp(`^${probe.replace(/[()]/g, '\\$&')}$`), 'ok\n'], ...refusing]);
+    await assert.rejects(checkReader({ query: through.query }), { message: `the reader could run: ${probe}` });
+  }
+  const left = fakeReader([[/AS unchanged$/, 'unchanged\nf\n'], ...refusing]);
+  await assert.rejects(checkReader({ query: left.query }), /left a table, a large object, a default privilege or a changed role setting/);
+});
+
+test('the setup check fails when the reader sees nothing or a probe fails for another reason', async () => {
+  const empty = fakeReader([[/^SELECT count/, '0\n']]);
+  await assert.rejects(checkReader({ query: empty.query }), /sees no rows in dataset/);
+  const other = fakeReader([[/^SELECT count/, '1\n'], [/^DELETE/, { error: 'The database timetable-agent-db is not running.' }]]);
+  await assert.rejects(checkReader({ query: other.query }), /is not running/);
 });
 
 test('the server speaks MCP: initialize, tools/list, tools/call with errors as isError', async () => {
-  const tools = createTools({ run: fakeDocker([[/count/, 'count\n1\n']]).run });
+  const tools = createTools({ query: fakeReader([[/count/, 'count\n1\n']]).query });
   const init = await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, tools);
   assert.equal(init.result.serverInfo.name, 'database');
   assert.equal(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' }, tools), null);
@@ -180,9 +189,12 @@ test('against the workspace database: the reader lists tables and reads the samp
   assert.match(tables, /\ndataset,[1-9]/, 'the sample is imported');
   assert.match(await tools.query.call({ sql: "SELECT name FROM dataset WHERE name = 'ai-sit.json' LIMIT 1" }), /ai-sit\.json/);
   await assert.rejects(tools.query.call({ sql: 'DELETE FROM dataset' }), /read-only/);
-  await assert.rejects(tools.query.call({ sql: 'BEGIN READ WRITE; DELETE FROM dataset; COMMIT;' }), /permission denied/);
-  await assert.rejects(tools.query.call({ sql: '\\connect - timetable\nDELETE FROM dataset;' }), /meta-commands/);
-  await assert.rejects(tools.query.call({ sql: 'SELECT 1;\n\\connect - timetable\nDELETE FROM dataset;' }), /syntax error/);
+  await assert.rejects(tools.query.call({ sql: 'SET transaction_read_only = off; SELECT lo_create(0)' }), /multiple commands/);
+  await assert.rejects(tools.query.call({ sql: "SELECT lo_from_bytea(0, 'x')" }), /read-only|permission denied/);
+  await assert.rejects(tools.query.call({ sql: 'ALTER ROLE timetable_reader SET statement_timeout = 0' }), /read-only/);
+  await assert.rejects(tools.query.call({ sql: '\\connect - timetable\nDELETE FROM dataset;' }), /syntax error/);
+  assert.equal(await tools.query.call({ sql: 'SET transaction_read_only = off' }), '(no rows)', 'alone it changes nothing');
   assert.match(await tools.query.call({ sql: 'SELECT current_user' }), /timetable_reader/);
-  assert.match(checkReader(), /writing is refused/);
+  assert.match(await tools.query.call({ sql: 'EXPLAIN SELECT * FROM dataset' }), /^QUERY PLAN\n/);
+  assert.match(await checkReader(), /writing is refused/);
 });
