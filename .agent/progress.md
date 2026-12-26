@@ -77,30 +77,20 @@
   Sample data: Копчев 35 sessions > 34 blocks; Ирена Иванова 32 sessions vs ~29 free blocks.
 - `Moves.apply` refuses a part-time class ("Задочните занятия не се местят ръчно"), MovesTest.
 
+- 60 s after R7 + capacity: 364 classes, 0 unassigned, -6hard/-512soft; all hard (R10 4, R11 2) from Копчев and
+  Ирена Иванова, both listed as causes; recorded in Q001. Capacity causes also on R11.
+- PartTimeCapacityTest sample test: 41 part-time rows → sessions all with 34 candidate blocks and rooms; short
+  teachers exactly Иванова (32/29) and Копчев (35/34) before any weekly class is placed.
+- SettingsPage.test.tsx; GeneratePage title/hint mentions the part-time period; spec + ADR 0015 docs.
+- HTML export of the sample run shows dated sheets (31.08.2026 г. …, holiday 07.09).
+
 ## Next
-0. Restart with `node tools/workspace/setup.mjs` (it rebuilds; ~25 s), solve 60 s
-   (POST /api/timetables {datasetId, timeLimitSeconds:60}), record score. Main baseline 0hard/-286soft.
-   Expected leftovers: Копчев (35 > 34 blocks) → explain it: e.g. a warning/explanation listing teachers whose
-   part-time sessions exceed the blocks of the period (2 × teaching dates), or record in Q001/PR as data-infeasible.
-   Also compare the full-time part of the score (soft rule R7 "lectures only" counts part-time dates; consider
-   whether R7/R13 should skip part-time lessons — soft -1040 from R7 after the stream change).
-1. (done) settings API.
-2. Rows/sheets: check `TimetableRow`/rows endpoint exposes the date of a dated lesson (add `date` to the row DTO);
-   SheetLayout + HTML export: part-time sheet with dated rows (Mon–Sat per week, blocks 8:15–11:00, 14:15–17:00,
-   break 13:15–14:00, holidays grey) vs `docs/reference/example-part-time-im-course-1-week-1.png`; structure test.
-3. Frontend: SettingsPage has part-time from/to date fields and a comma-separated holiday field (done, no
-   page test yet: add one per agents/playbooks/client-page.md). GeneratePage hint still open.
-4. Moves (`TimetablesResource:154`) build weekly timeslots only; moving part-time by hand is out of scope, but a
-   move of a dated lesson should be rejected with a clear message (check).
-5. Test "all 41 rows planned or explained" end-to-end: solve the sample (short limit) and assert every part-time
-   lesson is assigned or explained by a violation; full-time + part-time teacher has no clash (PlanningRulesTest
-   R9_PartTimeClashes covers the rule level).
-6. Score before/after on sample (main vs branch, 60 s) into Q001 and the PR. Note the score now includes the
-   part-time sessions (more classes), so compare also the full-time part.
-7. Spec/ADR 0015: mention settings keys, session expansion, specialty suffix; README of data dictionary if needed.
+- Nothing open for the acceptance criteria. If CI is red, follow agents/playbooks/failed-ci.md.
 
 ## Assumptions
-- A weekly class meets every date of its weekday (no term-start mapping yet).
+- A date meets a weekly class only in its term weeks (term start `timetable.term.start-date`).
+- R7 applies to the weekly timetable only; part-time dates may have lectures only (official sheets).
+- Part-time classes are not moved by hand (out of scope); a move is refused with a reason.
 - Sundays are never teaching days; Saturdays are (official sheets run Mon–Sat).
 - Default holiday list: to be configured (`timetable.part-time.holidays`), sample 07.09.2026.
 - A part-time row with weeks "a-b" is (b-a+1) 3-hour sessions (R9a, implemented).
