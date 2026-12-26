@@ -8,7 +8,7 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.LAB;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
-import static bg.tuvarna.timetable.planning.control.RuleUnderTest.rule;
+import static bg.tuvarna.timetable.planning.control.RuleConstraint.rule;
 import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.TUESDAY;
 

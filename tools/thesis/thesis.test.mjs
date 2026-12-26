@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check, estimatePages, outlinePages, templateSentences } from "./check.mjs";
-import { buildDocx, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
-import { parseSection, parseSources, readSections } from "./sections.mjs";
+import { check, estimatePages, MIN_PAGES, outlinePages, stripComments, templateSentences } from "./check.mjs";
+import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
+import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, withUnwritten } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -123,8 +123,25 @@ test("HTML comments are markers for generated text and do not reach the document
   assert.equal(parsed.blocks[0].id, "tbl:actors");
 });
 
+test("HTML comments over several lines or ending in --!> do not reach the document", () => {
+  const parsed = parseSection("---\nsection: '3.1'\n---\n<!-- a note\nover two lines -->\n\nТекст.\n\n<!-- ends the way browsers accept --!>\n<!-- first\n\nsecond -->\n<!-- one --> <!-- two\n-->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.text, block.line]), [["paragraph", "Текст.", 7]]);
+});
+
+test("text next to an HTML comment stays in the document", () => {
+  const parsed = parseSection("<!-- note --> Текст.\n\n<!-- never closed\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!-- note --> Текст.", "<!-- never closed"]);
+});
+
+test("a comment opener hidden around another comment stays in the document", () => {
+  const parsed = parseSection("<!<!-- a -->-- b -->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!<!-- a -->-- b -->"]);
+});
+
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
+/** The plan of the sample alone, for tests of the final check. */
+const ONLY_2_1 = OUTLINE.replace("| **1 Увод** | **1.5** |\n", "");
 const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";
 
 function section(body, meta = "section: '2.1'\npages: 4\nsources: [docs/spec.md]") {
@@ -139,6 +156,7 @@ function run(sections, options = {}) {
     template: TEMPLATE,
     exists: () => true,
     lastChange: () => 1,
+    minPages: 0, // the sample is one section; the test of the minimum uses the real value
     ...options,
   });
 }
@@ -157,7 +175,9 @@ test("check: pages against the outline", () => {
   assert.ok(planned.includes("chapters/2.1-analiz.md:1: warning: pages 6, the outline plans 4"), planned.join("\n"));
   const long = section(`${GOOD}\n${FILLER} ${FILLER}\n`);
   assert.ok(estimatePages(long) > 5);
-  assert.ok(messages(run([long], { final: true })).some((m) => /error: about [\d.]+ pages, planned 4/.test(m)));
+  assert.ok(messages(run([long], { final: true })).some((m) => /warning: about [\d.]+ pages, planned 4/.test(m)), "longer is no error");
+  const limited = section(`${GOOD}\n${FILLER} ${FILLER}\n`, "section: '2.5'\npages: 4\nsources: []");
+  assert.ok(messages(run([limited], { final: true })).some((m) => /error: about [\d.]+ pages, planned 4/.test(m)), "2.5 has an upper limit");
 });
 
 test("check: objects that are not mentioned or do not exist", () => {
@@ -186,15 +206,32 @@ test("check: sample text of the template", () => {
   assert.ok(found.some((m) => m.startsWith("chapters/2.1-analiz.md:12: error: sample text of the template")), found.join("\n"));
 });
 
+test("check: comments of the template over several lines are not sample text", () => {
+  const template = "<!-- Описва се областта, в която ще се използва системата,\nи се представя конкретният проблем. --!>\n[2] Анализ на проблема <!-- Тази бележка не е текст на шаблона изобщо.\n-->\n";
+  assert.deepEqual(templateSentences(template), []);
+});
+
+test("check: a comment of the template that is never closed is not sample text", () => {
+  const template = "[2] Анализ на проблема\n<!-- Описва се областта, в която ще се използва системата.\n";
+  assert.deepEqual(templateSentences(template), []);
+});
+
+test("check: no comment opener is left when comments are removed", () => {
+  for (const text of ["<!<!-- a -->-- b -->", "<!--<!-- a -->", "a <!-- b", "<<!-- a -->!-- b -->!--"]) {
+    assert.ok(!stripComments(text).includes("<!--"), `${JSON.stringify(text)} -> ${JSON.stringify(stripComments(text))}`);
+  }
+  assert.equal(stripComments("a <!-- b\nc --!> d <!-- e --> f"), "a \n d \n f");
+});
+
 test("check: marks of the author", () => {
   const marked = section(`${GOOD}\n[АВТОР: лична мотивация]\n`);
   assert.deepEqual(messages(run([marked])), ["chapters/2.1-analiz.md:12: warning: mark [АВТОР: …] is left"]);
-  assert.deepEqual(messages(run([marked], { final: true })), ["chapters/2.1-analiz.md:12: error: mark [АВТОР: …] is left"]);
+  assert.deepEqual(messages(run([marked], { outline: ONLY_2_1, final: true })), ["chapters/2.1-analiz.md:12: error: mark [АВТОР: …] is left"]);
 });
 
 test("check: placeholders of the title page", () => {
   assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "Иван Иванов" } })), []);
-  assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "[трите имена]" }, final: true })),
+  assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "[трите имена]" }, outline: ONLY_2_1, final: true })),
     ["cover.json:1: error: author is still the placeholder of the template"]);
 });
 
@@ -203,4 +240,42 @@ test("check: sources of the repository that changed after the section", () => {
   assert.deepEqual(messages(run([section(GOOD)], { lastChange })),
     ["chapters/2.1-analiz.md:1: warning: docs/spec.md changed after the section; read it again"]);
   assert.deepEqual(messages(run([section(GOOD)], { lastChange: (path) => (path === "docs/spec.md" ? 5 : 10) })), []);
+});
+
+test("check: the final thesis has at least the required pages, and the outline plans more", () => {
+  const short = (final) => messages(run([section(GOOD)], { final, minPages: undefined })).filter((m) => m.includes("are required"));
+  assert.deepEqual(short(false), []);
+  assert.equal(short(true).length, 1);
+  const many = Array.from({ length: 40 }, () => section(GOOD));
+  assert.ok(!messages(run(many, { final: true, minPages: undefined })).some((m) => m.includes("are required")));
+  const plan = outlinePages(readFileSync("thesis/outline.md", "utf8"));
+  const sum = (keep) => [...plan].filter(([k]) => keep(k)).reduce((s, [, p]) => s + p, 0);
+  assert.ok(sum((k) => !k.includes(".")) >= MIN_PAGES + 10, "the plan has a reserve");
+  for (const chapter of ["2", "3", "4"]) assert.equal(sum((k) => k.startsWith(`${chapter}.`)), plan.get(chapter), `chapter ${chapter}`);
+});
+
+test("parts that are not written yet keep their place, so chapter 2 is never called 1", () => {
+  const outline = "| Part | Pages | Figures |\n| --- | ---: | ---: |\n| **1 Увод** | **1.5** | **0** |\n| **2 Анализ** | **8** | **3** |\n| 2.1 Проблем | 4 | 1 |\n| 2.2 Решения (14 types) | 4 | 2 |\n";
+  assert.deepEqual(outlineParts(outline)[3], { section: "2.2", title: "Решения", pages: 4, figures: 2 });
+  const written = parseSection("---\nsection: '2.1'\n---\n# Анализ\n\n## Проблем\n", "2.1.md");
+  const all = withUnwritten([written], outline);
+  assert.deepEqual(all.map((s) => s.section), ["1", "2.1", "2.2"]);
+  assert.deepEqual(all[2].blocks.map((b) => b.text), ["Решения", NOT_WRITTEN]);
+  assert.deepEqual(withUnwritten([], outline).map((s) => s.section), ["1", "2", "2.1", "2.2"]);
+});
+
+test("check: too few figures and missing parts", () => {
+  const outline = "| Part | Pages | Figures |\n| --- | ---: | ---: |\n| 2.1 Анализ на проблема | 4 | 2 |\n| 2.2 Решения | 4 | 1 |\n";
+  const found = (final) => messages(run([section(GOOD)], { outline, final }));
+  assert.deepEqual(found(false), ["chapters/2.1-analiz.md:1: warning: 0 figures, the outline plans at least 2"]);
+  assert.ok(found(true).includes("outline.md:1: error: 2.2 Решения is not written"));
+  assert.ok(found(true).includes("chapters/2.1-analiz.md:1: error: 0 figures, the outline plans at least 2"));
+});
+
+test("table columns are wide enough for their longest word and fill the page", () => {
+  const widths = columnWidths([["№", "Предназначение", "Описание"], ["1", "да", "Дълъг текст, който се нуждае от повече място от останалите колони"]]);
+  assert.ok(widths[1] > 14 * 130 && widths[0] < widths[1] && widths[2] > widths[1], widths.join());
+  const sum = widths.reduce((a, b) => a + b);
+  assert.ok(sum <= 9026 && sum > 9000);
+  assert.ok(columnWidths([Array(8).fill("университет")]).reduce((a, b) => a + b) <= 9026);
 });

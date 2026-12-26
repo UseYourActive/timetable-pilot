@@ -28,17 +28,21 @@ flowchart TD
 | --- | --- |
 | `idea` | Raw idea; the ticket writer splits it into tickets |
 | `idea:proposed` | Idea of the idea agent; waits for the judge |
+| `epic` | A bigger goal; its tickets are sub-issues (see Epics) |
 | `improvement` | Comes from the idea loop. At 10 open ones the idea agent pauses |
 | `needs-owner` | Only the owner can do this |
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
+| `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
+| `security` | CodeQL alert on `main` (see Security alerts) |
+| `retrospective` | Work finished before tickets existed |
 
 ## Working in parallel
-Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
+Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. The API contract, the settings file and documents are shared, because tickets change different places in them. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
 
 The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile.
 
@@ -53,7 +57,7 @@ Every day an idea agent looks at the application from a different side and propo
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
 
 ## Epics
-Every ticket belongs to an epic, the bigger goal it helps to reach. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
+Every ticket belongs to an epic, the bigger goal it helps to reach. The orchestrator starts no ticket without one; it asks the upkeep to link it first, and what fits nowhere belongs to "Epic: small improvements". Finished tickets and ideas have an epic too; an open idea gets it from the ticket writer. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. An epic also stores for which tickets its text was written. When tickets were added or finished since then, the ticket writer brings the text up to date, at most every six hours. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. Only the ticket writer creates tickets directly. Other agents hand in work for another ticket with their result, and it becomes an idea for the ticket writer. A ticket without any label would never start, so every finished run and the regular upkeep look for one and make it an idea. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
 
 ## Security alerts
 CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. One of them always gets the next free place among tickets of its priority, even when its kind of agent is already at work. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
@@ -98,6 +102,9 @@ Findings that are already on `main` become tickets every day (`sonar-tickets.yml
 | A finding named in any earlier ticket, open or closed, is never written again | No finding twice; the key list sits in a comment at the end of the ticket |
 
 Nothing is ever marked "won't fix" or "false positive" by the agents; the quality gate is not lowered.
+
+## The timetable tool
+Builders, the debugger and the code reviewer get the MCP server `timetable`: it plans the sample for a number of seconds, explains the broken rules and shows one group or teacher as text, through the REST API of the server in the workspace. See [timetable-tool.md](timetable-tool.md).
 
 ## The workspace
 Before the model starts, `agent.yml` builds the branch and starts the server with the sample in the background. Agents read the result with `node tools/workspace/setup.mjs --wait` and check their changes with `node tools/workspace/check.mjs`, which runs only the checks of the changed files: [workspace](workspace.md).
@@ -260,3 +267,6 @@ Fixed example tasks from real tickets, judged by tests and scripts, can show whe
 | `AGENT_MODEL` | Model of all agents |
 
 Setup steps: [setup](setup.md).
+
+## The status page
+The [status page](../status.md) of the site shows the finished, current and next tickets, the progress of each milestone, what waits for the owner (`needs-owner`), and for the last six weeks the merged PRs, the median time from the first agent run on a ticket to the merge of its PR, and the repeated attempts (runs with a reason from `FOLLOW_UPS` in `run-record.mjs`, read from the data branch). `tools/docs/status.mjs` writes it while the site is built (`npm run generate` in `site`) from the GitHub API and the run records; the file is not committed. The pulse starts `pages.yml` once a day, so the page is fresh without a commit to `main`. Without a token, as in CI, or when GitHub does not answer, the page says that the numbers are missing and the site is built all the same.

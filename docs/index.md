@@ -27,8 +27,9 @@ Exam sessions go the same way, with [rules of their own](specs/exams/exam-planni
 | why it is built this way | [Decisions](decisions/README.md) |
 | how good and how fast it has to be | [Quality targets](quality/README.md) |
 | who writes the code | [Agents](agents/README.md) and what they [learned from mistakes](lessons.md) |
+| what is finished, being built and waiting for the owner | [Project status](status.md) |
 | what is not decided yet | [Open questions](open-questions.md) |
 
 ## How far it is
 
-The server can already do all five steps. Login, editing in the grid and the exam pages of the web client are still being built. Finished parts, current work and the next steps are on GitHub: the [epics](https://github.com/UseYourActive/timetable-pilot/issues?q=is%3Aissue+label%3Aepic) describe each larger goal with everything that exists already, and the [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) show the progress.
+The server can already do all five steps. Login, editing in the grid and the exam pages of the web client are still being built. The [project status](status.md) shows finished, current and next tickets, the milestones and what waits for the owner, refreshed every day. On GitHub, the [epics](https://github.com/UseYourActive/timetable-pilot/issues?q=is%3Aissue+label%3Aepic) describe each larger goal with everything that exists already, and the [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) show the progress.

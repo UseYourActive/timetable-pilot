@@ -76,20 +76,21 @@ jobs:
         run: |
           case "$ROLE" in
             ui-tester) file=ui ;;
-            code-reviewer|security-reviewer|thesis-reviewer|ticket-writer|idea-judge|innovator|release-manager) file=none ;;
+            code-reviewer) file=review ;; # the timetable tool, to see what a change does to the sample
+            security-reviewer|thesis-reviewer|ticket-writer|idea-judge|innovator|release-manager) file=none ;;
             architect|docs-keeper|thesis-writer) file=docs ;;
             *) file=build ;;
           esac
           echo "file=$file" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester'
+        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'code-reviewer'
         with: { distribution: temurin, java-version: '21', cache: maven }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       # Builds and starts the server with the sample while the model reads the ticket. The model
       # reads the result with `node tools/workspace/setup.mjs --wait` (docs/agents/workspace.md).
       - name: Prepare the workspace (in the background)
-        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester'
+        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'code-reviewer'
         env:
           CLIENT: ${{ inputs.role == 'ui-tester' && '--frontend' || '' }}
         run: |
@@ -135,7 +136,8 @@ jobs:
           bot-name: ${{ steps.app.outputs.app-slug }}[bot]
           allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
           prompt: ${{ steps.prepare.outputs.prompt }}
-          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube,mcp__timetable
+          forbidden: ${{ inputs.role == 'ticket-writer' && 'NotebookEdit' || 'Bash(gh issue create:*)' }}
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}
           model: ${{ vars.AGENT_MODEL }}
@@ -173,7 +175,8 @@ jobs:
           bot-name: ${{ steps.app.outputs.app-slug }}[bot]
           allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
           prompt: ${{ steps.prepare.outputs.prompt }}
-          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube,mcp__timetable
+          forbidden: ${{ inputs.role == 'ticket-writer' && 'NotebookEdit' || 'Bash(gh issue create:*)' }}
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}
           model: ${{ vars.AGENT_MODEL }}

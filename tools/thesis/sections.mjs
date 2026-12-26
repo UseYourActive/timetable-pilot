@@ -28,8 +28,31 @@ function unquote(value) {
 const ID = String.raw`\{#((?:fig|tbl|lst|eq):[\w-]+)\}`;
 const FIGURE = new RegExp(String.raw`^!\[(.*)\]\(([^)]+)\)\s*(?:${ID})?\s*$`);
 const CAPTION = new RegExp(String.raw`^(Table|Listing):\s*(.*?)\s*(?:${ID})?\s*$`);
-const HTML_COMMENT = /^<!--.*-->$/;
 const EQUATION = new RegExp(String.raw`^\$\$(.+)\$\$\s*(?:${ID})?\s*$`);
+
+/**
+ * Index of the line after HTML comments that start line `i` and end a line, or -1 when there is none.
+ * A comment may span lines and may end in `--!>`, which browsers also accept. The text is scanned, not
+ * stripped, so no half comment can be left behind.
+ */
+function commentEnd(lines, i) {
+  if (!lines[i].trim().startsWith("<!--")) return -1;
+  const text = lines.slice(i).join("\n");
+  const close = /--!?>/g;
+  let start = text.indexOf("<!--");
+  for (;;) {
+    close.lastIndex = start + 4;
+    const end = close.exec(text);
+    if (!end) return -1;
+    const after = end.index + end[0].length;
+    const newline = text.indexOf("\n", after);
+    const lineEnd = newline === -1 ? text.length : newline;
+    const rest = text.slice(after, lineEnd).trim();
+    if (rest === "") return i + text.slice(0, lineEnd).split("\n").length;
+    if (!rest.startsWith("<!--")) return -1;
+    start = text.indexOf("<!--", after);
+  }
+}
 
 /** Splits the body of a section into blocks. Each block keeps the line where it starts. */
 export function parseBody(text, firstLine = 1) {
@@ -41,7 +64,9 @@ export function parseBody(text, firstLine = 1) {
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
-    if (trimmed === "" || HTML_COMMENT.test(trimmed)) { i++; continue; }
+    if (trimmed === "") { i++; continue; }
+    const afterComment = commentEnd(lines, i);
+    if (afterComment !== -1) { i = afterComment; continue; }
     let match;
     if ((match = /^(#{1,4})\s+(.*)$/.exec(trimmed))) {
       blocks.push({ type: "heading", level: match[1].length, text: match[2], line: lineOf(i) });
@@ -122,6 +147,37 @@ export function readSections(dir, base = dir) {
     .filter((name) => name.endsWith(".md"))
     .map((name) => parseSection(readFileSync(join(dir, name), "utf8"), join(base, name)))
     .sort(compareSections);
+}
+
+/** The numbered parts of the outline table in their order: number, title, pages and least number of figures. */
+export function outlineParts(outline) {
+  return outline.split("\n").flatMap((line) => {
+    const match = /^\|\s*\**\s*(\d+(?:\.\d+)*)\s([^|]*?)\**\s*\|\s*\**([\d.]+)\**\s*\|(?:\s*\**(\d+)\**\s*\|)?/.exec(line);
+    return match ? [{ section: match[1], title: match[2].replace(/\s*\([^)]*\)\s*$/, "").trim(), pages: Number(match[3]), figures: Number(match[4] ?? 0) }] : [];
+  });
+}
+
+/** Whether a part of the outline has text: its own file, or files of its subsections. */
+export const isWritten = (part, sections) => sections.some((s) => s.section === part || s.section.startsWith(`${part}.`));
+
+export const NOT_WRITTEN = "[Тази част още не е написана.]";
+
+/**
+ * The sections with a heading for every part that is not written yet. Word counts the headings, so without them
+ * chapter 2 would be called "Глава 1", while its tables are "Таблица 2.1".
+ */
+export function withUnwritten(sections, outline) {
+  const gaps = [];
+  for (const { section, title } of outlineParts(outline)) {
+    const chapter = !section.includes(".");
+    const written = isWritten(section, sections);
+    const titled = sections.some((s) => s.section.split(".")[0] === section && s.blocks.some((b) => b.type === "heading" && b.level === 1));
+    if (chapter ? titled : written) continue;
+    const blocks = [{ type: "heading", level: chapter ? 1 : 2, text: title, line: 1 }];
+    if (!written) blocks.push({ type: "paragraph", text: NOT_WRITTEN, line: 1 });
+    gaps.push({ file: "outline.md", meta: {}, section, appendix: false, blocks, text: "" });
+  }
+  return [...sections, ...gaps].sort(compareSections);
 }
 
 /** Reads the list of sources: lines `- [key] entry`. */

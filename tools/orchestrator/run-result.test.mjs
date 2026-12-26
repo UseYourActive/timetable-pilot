@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { decide, LABEL } from './decide.mjs';
 import {
-  afterBuild, analysisOf, buildPrompt, dispatchInputs, modeOf, needsBackup, proposals, resultOf, slug, withoutAttribution,
+  afterBuild, analysisOf, buildPrompt, dispatchInputs, followUpIssues, forgotten, modeOf, needsBackup, proposals, resultOf, slug, withoutAttribution,
 } from './run-result.mjs';
 
 const here = (file) => new URL(file, import.meta.url);
@@ -117,4 +117,12 @@ test('builders and the code reviewer are asked for a proof or a verdict per crit
   assert.match(buildPrompt({ role: 'backend-developer', reason: 'start' }), /Never change the criteria/);
   assert.match(buildPrompt({ role: 'code-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject every acceptance criterion/);
   assert.doesNotMatch(buildPrompt({ role: 'security-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject/);
+});
+
+test('work for another ticket becomes an idea with a label, never a ticket nobody starts', () => {
+  const made = followUpIssues([{ title: 'A', body: 'x' }, { title: 'B', body: 'y' }], new Set(['B']), 99);
+  assert.deepEqual(made, [{ title: 'A', labels: ['idea'], body: 'x\n\nFound while working on #99.' }]);
+  assert.match(buildPrompt({ role: 'backend-developer', reason: 'start' }), /Never create tickets yourself/);
+  const open = (number, extra) => ({ number, user: { login: 'bot' }, labels: [], ...extra });
+  assert.deepEqual(forgotten([open(1), open(2, { labels: [{}] }), open(3, { user: { login: 'owner' } }), open(4, { pull_request: {} })], 'bot'), [1]);
 });

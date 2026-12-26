@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { LABEL } from './decide.mjs';
-import { afterBuild, proposals, resultOf, withoutAttribution } from './run-result.mjs';
+import { afterBuild, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
 import { saveRecord } from './run-store.mjs';
 import { criteriaOf, judgeBuild, judgeReview, proofTable, verdictTable, withTable } from './criteria.mjs';
@@ -123,5 +123,11 @@ if (mode === 'review') {
   const next = afterBuild({ result: result && { ...result, done: finished }, changed: env.CHANGED === 'true', pr });
   if (next.openPr) await openPr(criteria);
   if (next.rest) await rest();
+  if (result?.followUps?.length) {
+    const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
+    for (const body of followUpIssues(result.followUps, titles, issue)) await api('/{repo}/issues', { method: 'POST', body });
+  }
 }
+// Should an agent have created a ticket itself, it has no labels; as an idea it reaches the ticket writer.
+for (const number of forgotten(await all('/{repo}/issues?state=open'), bot)) await setLabels(number, { add: [LABEL.idea] });
 await api('/{repo}/actions/workflows/orchestrator.yml/dispatches', { method: 'POST', body: { ref: 'main' } });
