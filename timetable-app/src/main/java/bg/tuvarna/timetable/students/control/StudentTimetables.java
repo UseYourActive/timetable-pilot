@@ -9,11 +9,13 @@ import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.entity.Student;
 import bg.tuvarna.timetable.students.entity.StudentList;
 import bg.tuvarna.timetable.students.entity.StudentSheets;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -30,13 +32,46 @@ public class StudentTimetables {
 
   private final StudentStore students;
   private final DatasetService datasets;
-  private final TimetableService timetables;
+  private final Runs timetables;
 
+  @Inject
   public StudentTimetables(
       StudentStore students, DatasetService datasets, TimetableService timetables) {
+    this(
+        students,
+        datasets,
+        new Runs() {
+          @Override
+          public List<TimetableRun> list() {
+            return timetables.list(false);
+          }
+
+          @Override
+          public Optional<Timetable> solution(UUID id) {
+            return timetables.solution(id);
+          }
+
+          @Override
+          public Optional<ImportResult> dataset(UUID id) {
+            return timetables.dataset(id);
+          }
+        });
+  }
+
+  StudentTimetables(StudentStore students, DatasetService datasets, Runs timetables) {
     this.students = students;
     this.datasets = datasets;
     this.timetables = timetables;
+  }
+
+  /** The part of the timetable runs a lookup reads; a seam for unit tests. */
+  interface Runs {
+    /** Every run that is not cancelled. */
+    List<TimetableRun> list();
+
+    Optional<Timetable> solution(UUID id);
+
+    Optional<ImportResult> dataset(UUID id);
   }
 
   /**
@@ -89,7 +124,7 @@ public class StudentTimetables {
   }
 
   private List<TimetableRun> published() {
-    return timetables.list(false).stream()
+    return timetables.list().stream()
         .filter(run -> isPublished(run.publication()))
         .sorted(
             Comparator.comparing(
@@ -108,11 +143,11 @@ public class StudentTimetables {
   }
 
   private Optional<List<Sheet>> sheets(UUID timetableId, StudentGroup group) {
-    var timetable = timetables.solution(timetableId);
+    Optional<Timetable> timetable = timetables.solution(timetableId);
     if (timetable.isEmpty()) {
       return Optional.empty();
     }
-    var dataset = timetables.dataset(timetableId);
+    Optional<ImportResult> dataset = timetables.dataset(timetableId);
     List<Sheet> sheets =
         SheetBuilder.build(
                 timetable.get(),
