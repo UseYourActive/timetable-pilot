@@ -5,7 +5,8 @@
 skinparam componentStyle rectangle
 left to right direction
 rectangle "Решател" as S {
-  portin "вход" as IN
+  ' Неразделимите интервали след „вход“ изместват надписа наляво, извън рамката на „Решател“.
+  portin "вход          " as IN
   portout "изход" as OUT
   rectangle "оценител: Оценител [1]" as E
   rectangle "търсач: ЛокалноТърсене [1]" as LS

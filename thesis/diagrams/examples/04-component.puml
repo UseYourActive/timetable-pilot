@@ -5,7 +5,8 @@ skinparam componentStyle uml2
 component "Уеб клиент" as UI
 component "Сървър" as S
 component "База данни" as DB
-interface "REST API" as API
+' Неразделимите интервали пред „REST API“ изместват надписа надясно, за да не допира рамката на „Сървър“.
+interface "        REST API" as API
 interface "SQL" as SQL
 S - API
 UI --( API

@@ -98,11 +98,42 @@ export function checkSvg(svg, source = "") {
       problems.push(`"${content}" has the word "${word}" that is not Bulgarian (allowed: UML keywords, stereotypes, names from code, ' латиница: list)`);
     }
   }
+  problems.push(...crossedTexts(svg));
   if (texts.length > 0 && !texts.some(({ content }) => /[А-Яа-я]/.test(content))) problems.push("no Bulgarian text");
   for (const [, colour] of svg.matchAll(/(?:fill|stroke|stop-color)(?:="|:)\s*(#[0-9A-Fa-f]{3,8}|[a-z]+)/g)) {
     if (!ALLOWED_COLOURS.has(colour.toLowerCase())) problems.push(`uses the colour ${colour}; only black on white is allowed`);
   }
   return [...new Set(problems)];
+}
+
+/**
+ * Texts that the border of a rectangle cuts through, such as a port label on the edge of its classifier.
+ * The visible part of a text is its textLength without leading and trailing spaces; a border inside it by more than 1 px is a problem.
+ */
+export function crossedTexts(svg) {
+  const number = (attributes, name) => Number(new RegExp(`\\s${name}="([\\d.-]+)"`).exec(attributes)?.[1]);
+  const rects = [...svg.matchAll(/<rect([^>]*)\/?>/g)].filter(([, a]) => /stroke:#|stroke="#/.test(a)).map(([, a]) => ({ x: number(a, "x"), y: number(a, "y"), w: number(a, "width"), h: number(a, "height") }));
+  const problems = [];
+  for (const [, attributes, raw] of svg.matchAll(/<text([^>]*)>([^<]*)<\/text>/g)) {
+    const content = decode(raw);
+    const visible = content.trim();
+    if (!visible) continue;
+    const size = number(attributes, "font-size");
+    const perChar = number(attributes, "textLength") / content.length;
+    const left = number(attributes, "x") + perChar * (content.length - content.trimStart().length);
+    const right = left + perChar * visible.length;
+    const bottom = number(attributes, "y");
+    const top = bottom - size * 0.75;
+    for (const r of rects) {
+      const vertical = [r.x, r.x + r.w].some((x) => x > left + 1 && x < right - 1) && r.y < bottom && r.y + r.h > top;
+      const horizontal = [r.y, r.y + r.h].some((y) => y > top + 1 && y < bottom - 1) && r.x < right && r.x + r.w > left;
+      if (vertical || horizontal) {
+        problems.push(`"${visible}" is cut by the border of a rectangle at x=${r.x}, y=${r.y}`);
+        break;
+      }
+    }
+  }
+  return problems;
 }
 
 /** Renders all diagrams below dir; returns { rendered, problems } with problems per file. */

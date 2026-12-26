@@ -35,8 +35,9 @@ machine, sequence, timing. Tested alternatives (examples in `thesis/diagrams/exa
 Style: `thesis/diagrams/style.iuml` (theme plain, DejaVu Sans 13 px, black on white, no shadows, square corners).
 `node tools/thesis/diagrams.mjs` renders all `.puml` below `thesis/diagrams` to SVG and PNG and fails when PlantUML
 reports an error, when a text would print below 9 pt (font px × 0.75 × min(1, 601.6 px / width)), when a colour other
-than black or white is used, or when a word is not Bulgarian (UML keywords, stereotypes, acronyms, names from code
-and a `' латиница:` list are allowed).
+than black or white is used, when a word is not Bulgarian (UML keywords, stereotypes, acronyms, names from code
+and a `' латиница:` list are allowed), or when the border of a drawn rectangle cuts through a text.
+Required interfaces are drawn with a solid line to the socket (`A --( I`), never dashed (`..(`), as UML 2.5.1 §11.6.4.
 
 ### Consequences
 
@@ -48,3 +49,6 @@ and a `' латиница:` list are allowed).
 - Bad: Word draws the SVG text in DejaVu Sans only when that font is installed; otherwise it substitutes a font of
   similar or smaller width (Arial, Verdana), so the text stays inside its shapes.
 - Bad: a diagram is limited to 650 px width at 13 px; larger ones must be split.
+- Bad: PlantUML centres a port or interface label on its port, so a label can lie on the border of its classifier.
+  The label is then padded with non-breaking spaces on one side (`"вход\u00a0…"`) to move it fully outside;
+  the border check finds the cases that need it.

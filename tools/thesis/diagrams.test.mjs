@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkSvg, fillExtensionHeads, renderDiagrams } from "./diagrams.mjs";
+import { checkSvg, crossedTexts, fillExtensionHeads, renderDiagrams } from "./diagrams.mjs";
 
 const svg = (width, text, fill = "#000000") => `<svg width="${width}px"><text fill="${fill}" font-size="13">${text}</text></svg>`;
 
@@ -18,6 +18,14 @@ test("English words fail, UML keywords and code names pass", () => {
 test("extension heads are filled", () => {
   const out = fillExtensionHeads('<polygon points="1,2" fill="none" style="stroke:#010101;stroke-width:1;"/>');
   assert.equal(out, '<polygon points="1,2" fill="#000000" style="stroke:#000000;stroke-width:1;"/>');
+});
+const port = (label) =>
+  `<svg width="600px"><rect x="46" y="9" width="400" height="102" style="stroke:#000;"/><text x="${46 - label.length * 4.035}" y="102.067" font-size="13" textLength="${label.length * 8.07}">${label}</text></svg>`;
+test("a label cut by the border of a rectangle fails, one padded outside passes", () => {
+  assert.match(crossedTexts(port("вход"))[0], /"вход" is cut by the border/);
+  assert.ok(checkSvg(port("вход")).some((p) => /cut by the border/.test(p)));
+  assert.deepEqual(crossedTexts(port("вход" + "\u00a0".repeat(10))), []);
+  assert.deepEqual(crossedTexts(port("вход").replace("stroke:#000;", "")), []);
 });
 const java = spawnSync("java", ["-version"]).status === 0;
 test("a broken diagram makes the render fail", { skip: !java && "no Java" }, async () => {
