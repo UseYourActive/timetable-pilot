@@ -5,6 +5,7 @@ import { LABEL } from './decide.mjs';
 import { afterBuild, blockedOf, decisionComment, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
 import { saveRecord } from './run-store.mjs';
+import { headTree, quickCheckDecision, readRecord } from './quick-check.mjs';
 import { criteriaOf, judgeBuild, judgeReview, proofTable, verdictTable, withTable } from './criteria.mjs';
 
 const MARK = '<!-- agent-progress -->';
@@ -33,7 +34,7 @@ const rest = () => issue && setLabels(issue, { add: [LABEL.waiting], remove: [LA
 const ticketCriteria = async () => (issue ? criteriaOf((await api(`/{repo}/issues/${issue}`)).body) : []);
 
 /** The PR shows the criteria with their proofs; a later run of the builder replaces the table. */
-async function openPr(criteria) {
+async function openPr(criteria, note) {
   const table = (text) => (criteria.length ? withTable(text, proofTable(criteria, result.criteria)) : text);
   const open = await api(`/{repo}/pulls?state=open&head=${env.GITHUB_REPOSITORY_OWNER}:${encodeURIComponent(branch)}`);
   if (open.length) {
@@ -46,7 +47,7 @@ async function openPr(criteria) {
     method: 'POST',
     body: {
       title: result.title, head: branch, base: 'main',
-      body: table(`${result.summary}\n\n${issue ? `Closes #${issue}\n\n` : ''}Built by \`${role}\` ([run](${runUrl})).`),
+      body: table(`${result.summary}\n\n${note ? `${note}\n\n` : ''}${issue ? `Closes #${issue}\n\n` : ''}Built by \`${role}\` ([run](${runUrl})).`),
     },
   });
 }
@@ -143,14 +144,17 @@ if (isBlocked) {
 } else {
   // `done: true` counts only with a proof for every criterion of the unchanged ticket (criteria.mjs).
   const criteria = result?.done ? await ticketCriteria() : [];
-  const { finished, report } = judgeBuild({ result, before, after: criteria });
-  if (report) {
+  const judged = judgeBuild({ result, before, after: criteria });
+  // `done: true` counts only with a passed quick check on the files of the last commit (quick-check.mjs).
+  const quick = judged.finished ? quickCheckDecision(readRecord(), headTree()) : { finished: false, note: null };
+  const finished = judged.finished && quick.finished;
+  for (const report of [judged.report, quick.note].filter(Boolean)) {
     console.log(`::warning::${report.split('\n')[0]}`);
     await comment(report);
   }
   // A blocked without proof is unfinished work, also when the result says done (blockedOf()).
   const next = afterBuild({ result: result && { ...result, done: finished && !blockedReport }, changed: env.CHANGED === 'true', pr });
-  if (next.openPr) await openPr(criteria);
+  if (next.openPr) await openPr(criteria, quick.note);
   if (next.rest) await rest();
   if (result?.followUps?.length) {
     const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
