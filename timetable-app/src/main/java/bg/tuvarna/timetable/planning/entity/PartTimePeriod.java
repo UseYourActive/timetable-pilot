@@ -1,0 +1,50 @@
+package bg.tuvarna.timetable.planning.entity;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The period staff chose for part-time study (R9): classes are held on dates from {@code start} to
+ * {@code end}, Monday to Saturday, except on holidays. The official part-time sheets of 31.08 to
+ * 19.09.2026 run Monday to Saturday and leave 07.09.2026 (the moved holiday of 6 September) free.
+ *
+ * @param start first date classes may be held on
+ * @param end last date classes may be held on, inclusive
+ * @param holidays dates without classes
+ */
+public record PartTimePeriod(LocalDate start, LocalDate end, Set<LocalDate> holidays) {
+
+  public PartTimePeriod {
+    if (end.isBefore(start)) {
+      throw new IllegalArgumentException("The period ends before it starts: " + start + " " + end);
+    }
+    holidays = Set.copyOf(holidays);
+  }
+
+  /** True when the date is inside the period, holidays included. */
+  public boolean contains(LocalDate date) {
+    return !date.isBefore(start) && !date.isAfter(end);
+  }
+
+  public boolean isHoliday(LocalDate date) {
+    return holidays.contains(date);
+  }
+
+  /** The dates classes may be held on: Monday to Saturday in the period, holidays left out. */
+  public List<LocalDate> teachingDates() {
+    return start
+        .datesUntil(end.plusDays(1))
+        .filter(date -> date.getDayOfWeek() != DayOfWeek.SUNDAY && !isHoliday(date))
+        .toList();
+  }
+
+  /** Every timeslot a part-time class of the given length may start in (R9). */
+  public List<Timeslot> timeslots(int length) {
+    return teachingDates().stream()
+        .flatMap(date ->
+            TimeGrid.partTimeStartHours(length).stream().map(hour -> Timeslot.on(date, hour)))
+        .toList();
+  }
+}

@@ -50,6 +50,18 @@ public class Lesson {
     this.candidateTimeslots = TimeGrid.timeslots(spec.hours());
   }
 
+  /**
+   * A new, unplaced class with its own start times, such as the dates of a part-time class (R9).
+   *
+   * @param spec the fixed facts
+   * @param candidateRooms the rooms the solver may choose from
+   * @param candidateTimeslots the timeslots the solver may choose from
+   */
+  public Lesson(LessonSpec spec, List<Room> candidateRooms, List<Timeslot> candidateTimeslots) {
+    this(spec, candidateRooms);
+    this.candidateTimeslots = List.copyOf(candidateTimeslots);
+  }
+
   /** A placed class. */
   public Lesson(LessonSpec spec, List<Room> candidateRooms, Timeslot timeslot, Room room) {
     this(spec, candidateRooms);
@@ -148,6 +160,30 @@ public class Lesson {
     return slot().day();
   }
 
+  /** The weekday, or the date of a part-time class: the day the per-day rules count in. */
+  public CalendarDay getCalendarDay() {
+    return CalendarDay.of(slot());
+  }
+
+  /** True for a part-time class, placed on a calendar date (R9). */
+  public boolean isDated() {
+    return slot().isDated();
+  }
+
+  /**
+   * True when both placed classes can meet in the same week on their day: two weekly classes in
+   * overlapping weeks, two part-time classes on the same date, or a part-time class and a weekly
+   * one on the same weekday (the week repeats, so its weeks are not compared with a date).
+   */
+  public boolean meets(Lesson other) {
+    Timeslot mine = slot();
+    Timeslot theirs = other.slot();
+    if (!mine.sameCalendarDay(theirs)) {
+      return false;
+    }
+    return mine.isDated() || theirs.isDated() || getWeeks().overlaps(other.getWeeks());
+  }
+
   public int getStartHour() {
     return slot().startHour();
   }
@@ -185,10 +221,9 @@ public class Lesson {
 
   /** True when both are placed on the same day, at overlapping hours, in overlapping weeks. */
   public boolean clashesWith(Lesson other) {
-    return getDay() == other.getDay()
-        && getStartHour() < other.getEndHour()
+    return getStartHour() < other.getEndHour()
         && other.getStartHour() < getEndHour()
-        && getWeeks().overlaps(other.getWeeks());
+        && meets(other);
   }
 
   @Override

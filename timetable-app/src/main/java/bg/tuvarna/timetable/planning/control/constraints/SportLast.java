@@ -26,8 +26,7 @@ public final class SportLast implements PlanningConstraint {
             SharedStreams.placed(factory),
             Joiners.equal(Lesson::getDay),
             Joiners.lessThan(Lesson::getStartHour),
-            Joiners.filtering((sport, later) ->
-                sport.sharesGroupWith(later) && sport.getWeeks().overlaps(later.getWeeks())))
+            Joiners.filtering((sport, later) -> sport.sharesGroupWith(later) && sport.meets(later)))
         .penalize(HardSoftScore.ONE_SOFT)
         .asConstraint(id());
   }

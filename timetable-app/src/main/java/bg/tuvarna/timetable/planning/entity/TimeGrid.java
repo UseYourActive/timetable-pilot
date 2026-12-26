@@ -54,6 +54,18 @@ public final class TimeGrid {
    */
   public static final List<Integer> LONG_CLASS_START_HOURS = List.of(1, 2, 3, 7, 8, 9, 11);
 
+  /**
+   * Part-time blocks of 3 hours (R9, official part-time sheets): 8:15–11:00 and 14:15–17:00. The
+   * hour 13:30–14:15 (the 13:15–14:00 column of the sheet) is the break and never used.
+   */
+  public static final List<Integer> PART_TIME_LONG_START_HOURS = List.of(2, 8);
+
+  /** Part-time blocks of 2 hours: 11:15–12:45 and 17:15–19:00. */
+  public static final List<Integer> PART_TIME_SHORT_START_HOURS = List.of(5, 11);
+
+  /** The hour of the part-time break (13:15–14:00 on the sheets). */
+  public static final int PART_TIME_BREAK_HOUR = 7;
+
   private static final Map<DayOfWeek, String> DAY_LABELS =
       Map.of(
           DayOfWeek.MONDAY, "понеделник",
@@ -81,6 +93,20 @@ public final class TimeGrid {
   /** The start hours allowed for a class of the given length (R1). */
   public static List<Integer> startHours(int length) {
     return length >= 3 ? LONG_CLASS_START_HOURS : CLASS_START_HOURS;
+  }
+
+  /** The start hours of a part-time class of the given length (R9); empty for other lengths. */
+  public static List<Integer> partTimeStartHours(int length) {
+    return switch (length) {
+      case 3 -> PART_TIME_LONG_START_HOURS;
+      case 2 -> PART_TIME_SHORT_START_HOURS;
+      default -> List.of();
+    };
+  }
+
+  /** True when a part-time class of {@code length} hours may start at {@code startHour}. */
+  public static boolean isPartTimeBlock(int startHour, int length) {
+    return partTimeStartHours(length).contains(startHour);
   }
 
   /** Timeslots a class of the given length may start in. */

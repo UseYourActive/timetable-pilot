@@ -11,6 +11,7 @@ import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -127,6 +128,12 @@ public final class LessonMother {
 
   public LessonMother at(DayOfWeek day, int startHour) {
     timeslot = new Timeslot(day, startHour);
+    return this;
+  }
+
+  /** A part-time class on a calendar date (R9). */
+  public LessonMother on(LocalDate date, int startHour) {
+    timeslot = Timeslot.on(date, startHour);
     return this;
   }
 
