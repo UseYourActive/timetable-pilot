@@ -50,6 +50,12 @@ The page count of the PDF is expected to differ from Word by line and page break
 (2 of 120), more where many listings fill whole lines. This is an estimate, not a measurement; it is checked against
 Word with the first full draft. The page targets of the check are based on Word's layout.
 
+### Figures
+
+Charts and own drawings are SVG written by `tools/thesis/charts.mjs` from the data in the repository and turned into
+PNG with resvg (no browser, no LibreOffice), so that their numbers can be made again and tested against the text.
+Official sheets are cut and marked in the same script; the original PNG stays in `docs/reference/`.
+
 ### Consequences
 
 - Good: Word updates every number, reference, the contents and the lists (`updateFields` is set, Word asks on opening).

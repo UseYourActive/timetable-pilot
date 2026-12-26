@@ -133,7 +133,7 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 
 ### Questions for you (plain version)
 
-1. **R6 cannot be met for some groups, not even by the official timetables.** With 5 days × 6 hours a group can have at most 30 hours a week. The official sheets give ИИ course 1 38 hours a week (busiest day 10 hours), ЕОК course 1 44 hours (10 hours), Корабоводене course 4 33 hours (9 hours). `WeeklyLoadCheck` listed 16 such subgroups; since #90 every import lists them as `R6:` data notes on the Import page (12 subgroups in `data/umo/zimen-export.json` on 2026-12-26, no `R12` class without a fitting room). To reach 0 hard: raise the limit for those programmes, make R6 a preference, or trim their hours?
+1. **R6 cannot be met for some groups, not even by the official timetables.** With 5 days × 6 hours a group can have at most 30 hours a week. The official sheets give ИИ course 1 38 hours a week (busiest day 10 hours), ЕОК course 1 44 hours (10 hours), Корабоводене course 4 33 hours (9 hours). `WeeklyLoadCheck` listed 16 such subgroups; since #90 every import lists them as `R6:` data notes on the Import page (12 subgroups in `data/umo/zimen-export.json` on 2026-12-26, no `R12` class without a fitting room). To reach 0 hard: raise the limit for those programmes, make R6 a preference, or trim their hours? **Since #21 (2026-12-26):** the limit is raised per specialty and course in `timetable.daily-hours.limits` to the lowest value that makes the busiest week possible (7 hours for all five programmes); the default stays 6.
 
 ### Answered by you, round 7 (2026-12-13) — implemented
 

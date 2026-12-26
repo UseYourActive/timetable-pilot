@@ -56,6 +56,7 @@ public class TimetableService {
   private final ObjectMapper mapper;
   private final int defaultTimeLimitSeconds;
   private final SettingsStore settings;
+  private final DailyHours dailyHours;
   private final AvailabilityStore availability;
   private final Clock clock = Clock.systemUTC();
 
@@ -70,10 +71,12 @@ public class TimetableService {
       TimetableStore store,
       ObjectMapper mapper,
       SettingsStore settings,
+      DailyHours dailyHours,
       AvailabilityStore availability,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.settings = settings;
+    this.dailyHours = dailyHours;
     this.availability = availability;
     this.solverManager = solverManager;
     // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
@@ -374,13 +377,16 @@ public class TimetableService {
         .map(result -> {
           // Entered availability (F6) is kept by teacher name, so every import picks it up.
           Map<String, List<AvailabilitySlot>> entries = availability.all();
-          return ProblemBuilder.build(
-              AvailabilityStore.applyToSpecs(result.lessons(), entries),
-              AvailabilityStore.applyToSpecs(result.partTimeLessons(), entries),
-              settings.partTimePeriod().withTermStart(settings.termStart()),
-              AvailabilityStore.apply(result.teachers(), entries),
-              rooms.rooms(),
-              weights.overrides());
+          Timetable timetable =
+              ProblemBuilder.build(
+                  AvailabilityStore.applyToSpecs(result.lessons(), entries),
+                  AvailabilityStore.applyToSpecs(result.partTimeLessons(), entries),
+                  settings.partTimePeriod().withTermStart(settings.termStart()),
+                  AvailabilityStore.apply(result.teachers(), entries),
+                  rooms.rooms(),
+                  weights.overrides());
+          timetable.setDailyHoursLimits(dailyHours.limits());
+          return timetable;
         });
   }
 

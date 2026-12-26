@@ -33,6 +33,7 @@ const LABELS = {
   'agent:ready': ['0e8a16', 'Complete; an agent may start'],
   'agent:working': ['1d76db', 'An agent has started it'],
   'agent:waiting': ['d4c5f9', 'Out of tokens or stuck; retried automatically'],
+  'agent:blocked': ['fbca04', 'Cannot be finished as written; the ticket writer decides'],
   'type:feature': ['a2eeef', ''], 'type:bug': ['d73a4a', ''], 'type:decision': ['c2e0c6', ''], 'type:dependency': ['0366d6', ''],
   retrospective: ['cccccc', 'Work finished before tickets existed'],
   sonarqube: ['4e9bcd', 'Older SonarQube findings; at most three open (sonar-tickets.mjs)'],

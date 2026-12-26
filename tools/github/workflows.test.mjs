@@ -139,3 +139,26 @@ test('a release publishes the image of every backend service that compose.yaml b
     assert.match(release, new RegExp(`compose push [^\\n]*\\b${service}\\b`), `release pushes ${service}`);
   }
 });
+
+/** The artifact names a workflow uploads for Pages and deploys, or null when it does not publish Pages. */
+export function pagesArtifacts(yaml) {
+  if (!/actions\/upload-pages-artifact@/.test(yaml)) return null;
+  const upload = yaml.match(/actions\/upload-pages-artifact@[^\n]*\n\s*with: \{[^}]*\bname: '([^']+)'/)?.[1] ?? 'github-pages';
+  const deploy = yaml.match(/actions\/deploy-pages@[^\n]*\n\s*with: \{[^}]*\bartifact_name: '([^']+)'/)?.[1] ?? 'github-pages';
+  return { upload, deploy };
+}
+
+test('pagesArtifacts reads the default name when none is given', () => {
+  const yaml = '- uses: actions/upload-pages-artifact@abc\n  with: { path: dist }\n- uses: actions/deploy-pages@def\n';
+  assert.deepEqual(pagesArtifacts(yaml), { upload: 'github-pages', deploy: 'github-pages' });
+  assert.equal(pagesArtifacts('- uses: actions/checkout@abc\n'), null);
+});
+
+// #224: a re-run of the failed job keeps the artifact of the first attempt; a second one with the same name
+// makes deploy-pages fail with "Multiple artifacts named github-pages", so every re-run failed.
+test('the Pages artifact has one name per attempt, and deploy-pages deploys that name', () => {
+  const pages = pagesArtifacts(read('.github/workflows/pages.yml'));
+  assert.ok(pages, 'pages.yml uploads a Pages artifact');
+  assert.match(pages.upload, /\$\{\{ github\.run_attempt \}\}/);
+  assert.equal(pages.deploy, pages.upload);
+});

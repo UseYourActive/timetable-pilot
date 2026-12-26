@@ -1,30 +1,124 @@
 #!/usr/bin/env node
 // Quick check: runs only the checks that belong to the files changed against main (commits, staged,
 // unstaged and new files). Prints one line on success; on failure the problems with file and line.
-// The full output goes to .run/check.log. Usage: node tools/workspace/check.mjs [--base <ref>] [--list]
+// The full output goes to .run/check.log, the result with the checked tree to .run/check.json (read by
+// tools/orchestrator/finish.mjs). Exit 0 passed, 1 failed, 2 could not run. Usage: node tools/workspace/check.mjs [--base <ref>] [--list]
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const APP = 'timetable-app/';
-const APP_MAIN = `${APP}src/main/java/`;
-const APP_TEST = `${APP}src/test/java/`;
 const PLAYBOOK_TEST = 'tools/docs/playbooks.test.mjs';
 const ROLES_TEST = 'tools/docs/roles.test.mjs';
+const WORKFLOWS_TEST = 'tools/github/workflows.test.mjs';
+
+/** The server modules of pom.xml; render and api are used by the modules after them. */
+export const SERVER_MODULES = ['timetable-api', 'timetable-render', 'timetable-app', 'timetable-export', 'timetable-auth', 'timetable-it'];
+/** The modules that compile against a module (pom.xml dependencies); timetable-it only runs integration tests. */
+const USED_BY = {
+  'timetable-api': ['timetable-render', 'timetable-app', 'timetable-export'],
+  'timetable-render': ['timetable-app', 'timetable-export'],
+  // timetable-it needs the export jar, which setup does not install, so it is built together with it.
+  'timetable-it': ['timetable-export'],
+};
+/** Modules that others take from the local repository: a change installs them, so later checks see it. */
+const UPSTREAM = new Set(['timetable-api', 'timetable-render']);
+/** More test classes than this do not fit into the minute; the tests of users beyond it are left to CI. */
+export const MAX_TESTS = 25;
+
+export const moduleOf = (file) => SERVER_MODULES.find((m) => file.startsWith(`${m}/`));
+const mainDir = (m) => `${m}/src/main/java/`;
+const testDir = (m) => `${m}/src/test/java/`;
 
 /** The test classes that belong to a changed Java file: the file itself if it is a test, else <Name>Test. */
 export function testsFor(file, exists = existsSync) {
-  if (file.startsWith(APP_TEST)) {
+  const m = moduleOf(file);
+  if (!m || !file.endsWith('.java')) return [];
+  if (file.startsWith(testDir(m))) {
     const name = basename(file, '.java');
     return /Test$/.test(name) ? [name] : [];
   }
-  if (file.startsWith(APP_MAIN)) {
-    const rel = file.slice(APP_MAIN.length, -'.java'.length);
-    const candidate = `${rel}Test`;
-    return exists(`${APP_TEST}${candidate}.java`) ? [basename(candidate)] : [];
+  if (file.startsWith(mainDir(m))) {
+    const rel = file.slice(mainDir(m).length, -'.java'.length);
+    return exists(`${testDir(m)}${rel}Test.java`) ? [basename(rel) + 'Test'] : [];
   }
   return [];
+}
+
+/** Package and class of a Java file under src/main/java or src/test/java, or null. */
+function javaName(file) {
+  const m = moduleOf(file);
+  const dir = m && [mainDir(m), testDir(m)].find((d) => file.startsWith(d));
+  if (!dir || !file.endsWith('.java')) return null;
+  const parts = file.slice(dir.length, -'.java'.length).split('/');
+  return { name: parts.pop(), pkg: parts.join('.') };
+}
+
+/**
+ * The Java files that use a changed class directly: they name it and are in its package or import it
+ * (also with `*` or statically). `sources` is a list of { file, text } of the server modules.
+ */
+export function usersOf(file, sources) {
+  const own = javaName(file);
+  if (!own) return [];
+  const word = new RegExp(`\\b${own.name}\\b`);
+  const imported = new RegExp(`^import\\s+(static\\s+)?${own.pkg.replaceAll('.', '\\.')}\\.(${own.name}\\b|\\*;)`, 'm');
+  return sources
+    .filter(({ file: other, text }) => {
+      const them = javaName(other);
+      if (!them || other === file || !word.test(text)) return false;
+      return them.pkg === own.pkg || imported.test(text);
+    })
+    .map((s) => s.file);
+}
+
+/** Every Java file of the server modules with its text; read only when a Java file changed. */
+export function javaSources() {
+  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', ...SERVER_MODULES.map((m) => `${m}/*.java`)], { encoding: 'utf8' })
+    .split('\n').filter(Boolean);
+  return files.filter((f) => existsSync(f)).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+}
+
+/**
+ * The Maven run of the changed server files: format, compile and the tests of the changed classes, the architecture
+ * and access rules, then the tests of the classes that use them, as many as fit into MAX_TESTS.
+ */
+export function backendCheck(files, exists = existsSync, sources = javaSources) {
+  const rootPom = files.includes('pom.xml');
+  const changed = new Set(rootPom ? SERVER_MODULES : files.map(moduleOf).filter(Boolean));
+  if (!changed.size) return null;
+  const poms = rootPom || files.some((f) => moduleOf(f) && f.endsWith('/pom.xml'));
+  const modules = new Set(changed);
+  for (const m of changed) for (const user of USED_BY[m] ?? []) modules.add(user);
+  const ordered = SERVER_MODULES.filter((m) => modules.has(m));
+  const upstream = ordered.some((m) => UPSTREAM.has(m) && changed.has(m));
+
+  const java = files.filter((f) => javaName(f));
+  const own = java.flatMap((f) => testsFor(f, exists));
+  const fixed = [];
+  if (java.some((f) => f.startsWith(mainDir(moduleOf(f))))) fixed.push('ArchitectureTest');
+  // An endpoint or its access changed: AccessRulesTest checks that every operation has its rule.
+  if (changed.has('timetable-api') || java.some((f) => f.startsWith(`${mainDir('timetable-app')}`) && f.includes('/boundary/'))) {
+    fixed.push('AccessRulesTest');
+  }
+  const all = java.length ? sources() : [];
+  const users = java.flatMap((f) => usersOf(f, all)).filter((u) => !java.includes(u)).flatMap((u) => testsFor(u, exists));
+  const first = [...new Set([...own, ...fixed])];
+  const more = [...new Set(users)].filter((t) => !first.includes(t));
+  const room = Math.max(0, MAX_TESTS - first.length);
+  const tests = [...first, ...more.slice(0, room)];
+  const left = more.length - Math.min(more.length, room);
+
+  // Offline unless a pom changed: setup has fetched everything, and offline saves the update checks.
+  const args = ['-B', '-ntp', '-q', ...(poms ? [] : ['-o']), '-Pfast', '-pl', ordered.join(',')];
+  // Format first: it fails within seconds, before the compiler starts.
+  args.push('spotless:check', upstream || poms ? 'install' : 'test');
+  if (tests.length) args.push(`-Dtest=${tests.join(',')}`, '-Dsurefire.failIfNoSpecifiedTests=false');
+  else args.push('-DskipTests');
+  const what = [`format, compile ${ordered.map((m) => m.replace('timetable-', '')).join(' ')}`];
+  if (tests.length) what.push(tests.join(' '));
+  if (left) what.push(`${left} tests of users left to CI`);
+  return { name: `backend (${what.join(', ')})`, cmd: './mvnw', args, modules: ordered, left };
 }
 
 /** The node test files that belong to a changed file under tools/. */
@@ -39,12 +133,9 @@ export function toolTestsFor(file, exists = existsSync) {
  * Maps changed files to the checks that cover them. Pure apart from `exists`, so it is unit tested.
  * Each check is { name, cmd, args, cwd? }; the order is cheap first.
  */
-export function plan(files, exists = existsSync) {
+export function plan(files, exists = existsSync, sources = javaSources) {
   const checks = [];
-  const javaFiles = files.filter((f) => f.startsWith(APP) && f.endsWith('.java'));
   const contract = files.some((f) => f.startsWith('timetable-api/'));
-  const appOther = files.some((f) => f.startsWith(APP) && !f.endsWith('.java'));
-  const poms = files.some((f) => f === 'pom.xml' || f.endsWith('/pom.xml'));
   const frontend = files.filter((f) => f.startsWith('frontend/') && !f.startsWith('frontend/src/api/schema.d.ts'));
   const tools = files.filter((f) => f.startsWith('tools/') && f.endsWith('.mjs'));
   const workflows = files.filter((f) => f.startsWith('.github/workflows/') && /\.ya?ml$/.test(f));
@@ -58,7 +149,8 @@ export function plan(files, exists = existsSync) {
   // The roles must not repeat AGENTS.md or a playbook, and get only the tools and MCP servers the workflows give.
   const roles = playbooks || files.some((f) => /^agents\/(roles|mcp)\//.test(f)
     || ['.github/workflows/agent.yml', '.github/workflows/dependency-analysis.yml', 'tools/orchestrator/run-result.mjs'].includes(f));
-  const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : [])])]
+  const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : []),
+    ...(workflows.length ? [WORKFLOWS_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });
   for (const file of shell) {
@@ -73,20 +165,8 @@ export function plan(files, exists = existsSync) {
     });
   }
 
-  if (contract || javaFiles.length || appOther || poms) {
-    const tests = [...new Set(javaFiles.flatMap((f) => testsFor(f, exists)))];
-    if (javaFiles.some((f) => f.startsWith(APP_MAIN))) tests.push('ArchitectureTest');
-    const modules = contract || poms ? 'timetable-api,timetable-app' : 'timetable-app';
-    // Offline unless a pom changed: setup has fetched everything, and offline saves the update checks.
-    const args = ['-B', '-ntp', '-q', ...(poms ? [] : ['-o']), '-Pfast', '-pl', modules];
-    if (contract || poms) args.push('-am');
-    // Format first: it fails within seconds, before the compiler starts.
-    args.push('spotless:check', contract || poms ? 'install' : 'test');
-    if (tests.length) args.push(`-Dtest=${[...new Set(tests)].join(',')}`, '-Dsurefire.failIfNoSpecifiedTests=false');
-    else args.push('-DskipTests');
-    const what = tests.length ? `format, compile, ${[...new Set(tests)].join(' ')}` : 'format, compile';
-    checks.push({ name: `backend (${what})`, cmd: './mvnw', args });
-  }
+  const backend = backendCheck(files, exists, sources);
+  if (backend) checks.push(backend);
 
   const frontendCode = frontend.filter((f) => /\.(tsx?|jsx?|css)$/.test(f) || f.endsWith('package.json'));
   if (contract || frontendCode.length) {
@@ -123,6 +203,49 @@ export function problems(output, max = 15) {
   const hits = [...new Set(lines.filter((l) => l && !NOISE.test(l) && PROBLEM.some((p) => p.test(l))))];
   const chosen = hits.length ? hits : lines.filter((l) => l.trim()).slice(-10);
   return chosen.slice(0, max).map((l) => (l.length > 220 ? `${l.slice(0, 217)}...` : l));
+}
+
+/** Output of a check that could not run at all: no network, a missing program, nothing downloaded yet. */
+const UNABLE = /Could not transfer artifact|UnknownHostException|Network is unreachable|Connection timed out|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|spawn \S+ ENOENT|in offline mode/;
+
+/** Why a failed check could not run, or null when it ran and found a problem. */
+export function unableReason(output) {
+  const line = output.split(/\r?\n/).find((l) => UNABLE.test(l));
+  return line ? line.replace(/^\[ERROR\]\s*/, '').trim().slice(0, 200) : null;
+}
+
+/** Maven offline could not find an artifact that setup did not fetch: worth one try online. */
+export const missingOffline = (check, output) => check.cmd === './mvnw' && check.args.includes('-o') && /in offline mode/.test(output);
+
+/**
+ * The result that finish.mjs reads: the state, and the tree of the checked files, so a commit of exactly
+ * these files still counts as checked. `unable` names the checks that could not run.
+ */
+export function resultOf({ failed, unable, checks, seconds, commit, tree }) {
+  const state = failed.length ? 'failed' : unable.length ? 'unable' : 'passed';
+  const reason = state === 'failed'
+    ? failed.map((f) => f.check.name).join('; ')
+    : unable.map((u) => `${u.check.name}: ${u.reason}`).join('; ');
+  return { state, commit, tree, checks: checks.map((c) => c.name), seconds, ...(reason ? { reason } : {}), at: new Date().toISOString() };
+}
+
+/** The tree of the working files as `git add -A` would commit them (ignored files, such as .agent/, left out). */
+export function workingTree() {
+  const index = join('.run', `check-index-${process.pid}`);
+  const env = { ...process.env, GIT_INDEX_FILE: index };
+  try {
+    execFileSync('git', ['read-tree', 'HEAD'], { env });
+    execFileSync('git', ['add', '-A'], { env });
+    return execFileSync('git', ['write-tree'], { env, encoding: 'utf8' }).trim();
+  } finally {
+    rmSync(index, { force: true });
+  }
+}
+
+export const RESULT_FILE = join('.run', 'check.json');
+
+function save(result) {
+  writeFileSync(RESULT_FILE, `${JSON.stringify(result, null, 2)}\n`);
 }
 
 function git(...args) {
@@ -165,32 +288,53 @@ async function main(argv) {
   const logFile = join('.run', 'check.log');
   const log = [`changed: ${files.join(' ') || '(none)'}`];
   const started = Date.now();
+  const stamp = { commit: git('rev-parse', 'HEAD'), tree: workingTree() };
   if (!checks.length) {
     console.log(`check ok: nothing to check for ${files.length} changed file(s)`);
     writeFileSync(logFile, log.join('\n'));
+    save(resultOf({ failed: [], unable: [], checks, seconds: 0, ...stamp }));
     return 0;
   }
   const failed = [];
-  const runOne = (check) =>
+  const unable = [];
+  const spawnOne = (check) =>
     new Promise((resolve) => {
       const t = Date.now();
       let out = '';
       const child = spawn(check.cmd, check.args, { cwd: check.cwd ?? root, stdio: ['ignore', 'pipe', 'pipe'] });
       child.stdout.on('data', (d) => (out += d));
       child.stderr.on('data', (d) => (out += d));
+      let ended = false;
       const done = (status, error) => {
+        if (ended) return;
+        ended = true;
         log.push(`\n=== ${check.name} (${Math.round((Date.now() - t) / 1000)} s, exit ${status})`, `$ ${check.cmd} ${check.args.join(' ')}`, out);
-        if (status === 0) return resolve(true);
-        if (check.optional && error) {
-          log.push(`skipped: ${check.optional} is not available`);
-          return resolve(true);
-        }
-        failed.push({ check, lines: problems(`${out}${error ? String(error) : ''}`.replaceAll(`${root}/`, '')) });
-        return resolve(false);
+        resolve({ status, error, out: `${out}${error ? String(error) : ''}` });
       };
       child.on('error', (error) => done(null, error));
       child.on('close', (status) => done(status));
     });
+  const runOne = async (original) => {
+    let check = original;
+    let run = await spawnOne(check);
+    // Setup builds only api, render and app: the libraries of another module may still have to be fetched.
+    if (run.status !== 0 && missingOffline(check, run.out)) {
+      check = { ...check, args: check.args.filter((a) => a !== '-o') };
+      run = await spawnOne(check);
+    }
+    if (run.status === 0) return true;
+    if (check.optional && run.error) {
+      log.push(`skipped: ${check.optional} is not available`);
+      return true;
+    }
+    const reason = unableReason(run.out);
+    if (reason) {
+      unable.push({ check, reason });
+      return false;
+    }
+    failed.push({ check, lines: problems(run.out.replaceAll(`${root}/`, '')) });
+    return false;
+  };
   // The client checks run in order (the type check needs the generated client); the rest in parallel.
   const chain = async (list) => {
     for (const check of list) if (!(await runOne(check))) return;
@@ -201,6 +345,12 @@ async function main(argv) {
   ]);
   writeFileSync(logFile, log.join('\n'));
   const seconds = Math.round((Date.now() - started) / 1000);
+  save(resultOf({ failed, unable, checks, seconds, ...stamp }));
+  if (!failed.length && unable.length) {
+    for (const u of unable) console.log(`COULD NOT RUN ${u.check.name}: ${u.reason}`);
+    console.log(`check could not run: ${unable.length} of ${checks.length} (${seconds} s); hand the work in and name the reason, full output: ${logFile}`);
+    return 2;
+  }
   if (!failed.length) {
     const summary = [...new Set(checks.map((c) => c.name.replace(/^syntax .*/, 'syntax')))];
     console.log(`check ok: ${summary.join('; ')} (${seconds} s)`);
@@ -208,7 +358,7 @@ async function main(argv) {
   }
   for (const f of failed) {
     console.log(`FAILED ${f.check.name}`);
-    if (f.lines.some((l) => /format violations/.test(l))) console.log('  fix the format: ./mvnw -q -o -pl timetable-app spotless:apply');
+    if (f.lines.some((l) => /format violations/.test(l))) console.log(`  fix the format: ./mvnw -q -o -pl ${f.check.modules?.join(',') ?? 'timetable-app'} spotless:apply`);
     for (const line of f.lines) console.log(`  ${line}`);
   }
   console.log(`check failed: ${failed.length} of ${checks.length} (${seconds} s), full output: ${logFile}`);
