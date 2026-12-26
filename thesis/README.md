@@ -25,7 +25,7 @@ the reasons in [ADR 0013](../docs/decisions/0013-thesis-build.md). Rendered page
 
 `node tools/thesis/charts.mjs` makes the charts and own drawings of chapter 2 again from the files of the repository (`data/umo/zimen/cells.json`, `docs/quality/Q001-solver-quality.md`, the official sheets in `docs/reference/`) into `diagrams/2.*.svg` and `.png`; `--numbers` prints the numbers the text quotes. The PNG needs `@resvg/resvg-js` (`npm install --prefix /tmp/resvg @resvg/resvg-js`, outside the repository). Its test compares the numbers with those of the text.
 
-The check warns when a section has fewer figures than the column Figures of `outline.md` plans, and when a word of a table is longer than its column holds (Word would break it in the middle).
+The check names a written part that has fewer figures than the column Figures of `outline.md` plans (an error in the final build), and warns when a word of a table is longer than its column holds (Word would break it in the middle).
 
 The Word file is built from these files and is never edited by hand, except for the last personal changes of the author.
 

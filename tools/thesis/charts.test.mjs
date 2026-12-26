@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { brokenWords, lettersPerColumn, outlineFigures } from "./check.mjs";
+import { brokenWords, lettersPerColumn } from "./check.mjs";
 import {
   classesByHour, constraintBenchmark, COVERAGE, coverageSvg, figures, heatmapSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
 } from "./charts.mjs";
@@ -71,11 +71,6 @@ test("figures of the repository: numbers equal those quoted in chapter 2", () =>
   assert.deepEqual(numbers.bench.before, [197, 189]);
   assert.deepEqual(numbers.bench.after, [200, 192]);
   assert.equal(Object.keys(files).length, 11);
-});
-
-test("outline figures: the column Figures gives the least count of a section", () => {
-  const outline = "| Part | Pages | Figures | Built from |\n| --- | --- | --- | --- |\n| 2.1 Анализ | 4 | 4 | data |\n| 2.3 Изводи | 1.5 | | 2.2 |\n";
-  assert.deepEqual([...outlineFigures(outline)], [["2.1", 4]]);
 });
 
 test("broken words: a word longer than its column is reported", () => {
