@@ -3,9 +3,12 @@ on:
   push:
     branches: [main]
     paths: ['docs/**', 'site/**', 'tools/docs/**', 'timetable-app/src/main/resources/db/migration/**', '.github/workflows/pages.yml']
+  # Also started every day by the pulse (tools/orchestrator/pulse.mjs), so the status page is fresh without a commit to main
   workflow_dispatch:
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
   pages: write
   id-token: write
 concurrency:
@@ -22,6 +25,9 @@ jobs:
         with: { node-version: '24', cache: npm, cache-dependency-path: site/package-lock.json }
       - run: npm ci --ignore-scripts && npm run generate && npm run build
         working-directory: site
+        env:
+          # Read-only token for the status page (tools/docs/status.mjs); without an answer the page says the numbers are missing
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with: { path: site/.vitepress/dist }
