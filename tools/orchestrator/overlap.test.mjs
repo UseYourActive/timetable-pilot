@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { filesOfTicket, overlap } from './overlap.mjs';
+
+const MAIN = 'https://github.com/o/r';
+const ticket = (body, labels = []) => ({ body, labels });
+
+test('a ticket names its files in links and backticks, but only in the sections about its work', () => {
+  const body = `## Current state\n\`tools/old/a.mjs\` is slow.\n\n## Where to look\n- [a](${MAIN}/blob/main/tools/a.mjs)\n- [b](${MAIN}/tree/main/frontend/src/pages/)\n\n`
+    + `## Alerts\n- \`tools/thesis/check.mjs:43\` (high)\n\n## References\n- [c](${MAIN}/blob/main/docs/decisions/0001.md)`;
+  assert.deepEqual(filesOfTicket(ticket(body)), ['tools/a.mjs', 'frontend/src/pages', 'tools/thesis/check.mjs']);
+  assert.deepEqual(filesOfTicket(ticket(body.replaceAll('\n', '\r\n'))).length, 3);
+  assert.deepEqual(filesOfTicket(ticket(null)), []);
+  assert.deepEqual(filesOfTicket(ticket(`## Where to look\n- [s](${MAIN}/blob/main/docs/spec.md)`)), [], 'shared texts do not count');
+});
+
+test('chapters of the thesis are written one after the other, next to all other work', () => {
+  const chapter = ticket(`## Where to look\n- [a](${MAIN}/tree/main/frontend/src/pages)`, ['role:thesis-writer']);
+  assert.equal(overlap(filesOfTicket(chapter), filesOfTicket(chapter)), true);
+  assert.equal(overlap(filesOfTicket(chapter), ['frontend/src/pages/A.tsx']), false);
+});
+
+test('a folder contains its files, similar names do not match', () => {
+  assert.equal(overlap(['frontend/src/pages'], ['frontend/src/pages/A.tsx']), true);
+  assert.equal(overlap(['frontend/src/pages/A.tsx'], ['frontend/src/pages']), true);
+  assert.equal(overlap(['tools/a'], ['tools/ab.mjs']), false);
+  assert.equal(overlap(['CHANGELOG.md'], ['CHANGELOG.md']), false);
+});

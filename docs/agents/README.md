@@ -38,7 +38,7 @@ flowchart TD
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
 
 ## Working in parallel
-Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
+Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
 
 The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile.
 
@@ -56,13 +56,13 @@ A thesis writer drafts one section per ticket in `thesis/`, and an examiner chec
 Every ticket belongs to an epic, the bigger goal it helps to reach. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
 
 ## Security alerts
-CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
+CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. One of them always gets the next free place among tickets of its priority, even when its kind of agent is already at work. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
 
 ## Releases
 Every day the release manager decides whether the application gets a new release. It says yes when users would notice something, the change is complete, and `main` is green. Then it opens a PR that adds a version to `CHANGELOG.md`. After the merge `release.yml` builds the images and creates the tag and the release with that text. Version 1.0.0 is the one in which every feature of the annotation works.
 
 ## The clock
-Nothing important depends on GitHub's schedules, which can be late or not start at all. A *pulse* (`pulse.yml`) wakes the orchestrator every 15 minutes, starts the regular work that is due (`pulse.mjs` lists it) and then starts the next pulse. Between two pulses the wait timer of the environment `pulse` runs, which uses no machine. When no pulse is waiting, the orchestrator starts one, so the two keep each other alive.
+Nothing important depends on GitHub's schedules, which can be late or not start at all. A *pulse* (`pulse.yml`) wakes the orchestrator every 15 minutes, starts the regular work that is due (`pulse.mjs` lists it) and then starts the next pulse. Between two pulses the wait timer of the environment `pulse` runs, which uses no machine. When no pulse is waiting, the orchestrator starts one, so the two keep each other alive. A daily or weekly role that crashed is tried again after one hour, then two, four and at most a day, instead of waiting for its next turn.
 
 If the agents pause because the limit of the plan is reached, each ticket is tried again after resting 30 minutes, so work normally continues within 45 minutes after the limit is lifted.
 
@@ -150,6 +150,22 @@ At the end of every run `finish.mjs` writes one record to the data branch `agent
 Turns, tokens and model time come from the last `result` message of each model step's `execution_file`; plan and backup key are added up. A missing or broken log leaves them `null`. The duration is the time from checking out the branch to the end of the run.
 
 `node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
+
+## Roles
+Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.
+
+A role holds only what is particular to it. What every run needs (commits, progress notes, the time limit, the proof per criterion, the setup and the quick check) is in the prompt (`buildPrompt` in `tools/orchestrator/run-result.mjs`); rules for the whole repository are in `AGENTS.md`; knowledge for one kind of work is in a playbook.
+
+The front matter names the role's `tools` and its MCP servers (`mcp`). The step `mcp` in `.github/workflows/agent.yml` picks the server file per role:
+
+| File | Servers | Roles |
+| --- | --- | --- |
+| `build.json` | context7, likec4, sonarqube | the builders, debugger, test writer, improver |
+| `docs.json` | context7, likec4 | architect, docs keeper, thesis writer |
+| `ui.json` | playwright | UI tester |
+| `none.json` | none | code, security and thesis reviewers, ticket writer, idea judge, innovator, release manager |
+
+`tools/docs/roles.test.mjs` (CI job `tools`) fails when a role misses a section, a reviewer misses its parts, a tool is not allowed in the workflow that runs the role, the `mcp` line differs from the servers the workflow gives, or a role repeats a sentence of eight words or more from `AGENTS.md`, a playbook or the prompt. `node tools/workspace/check.mjs` runs it when a role, an MCP file, `agent.yml`, `AGENTS.md`, a playbook or the prompt changes.
 
 ## Playbooks
 The roles in `agents/roles/` stay short, because they are read in every run. The exact knowledge for one kind of work is in a playbook in `agents/playbooks/`, which an agent opens only when its ticket is of that kind ([ADR 0014](../decisions/0014-playbooks-on-demand.md)). `AGENTS.md` lists them with one line each.
