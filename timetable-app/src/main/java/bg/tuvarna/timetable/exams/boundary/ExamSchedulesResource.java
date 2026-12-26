@@ -11,6 +11,7 @@ import bg.tuvarna.timetable.api.model.ExamSessionSummary;
 import bg.tuvarna.timetable.api.model.Publication;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
+import bg.tuvarna.timetable.commons.boundary.Roles;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.exams.control.ExamPlacements;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
@@ -21,6 +22,7 @@ import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
@@ -39,9 +41,9 @@ import org.jspecify.annotations.Nullable;
 public class ExamSchedulesResource implements ExamsApi {
 
   /** The roles of ADR 0010. */
-  static final String STAFF = "staff";
+  static final String STAFF = Roles.STAFF;
 
-  static final String ADMIN = "admin";
+  static final String ADMIN = Roles.ADMIN;
 
   private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -159,14 +161,21 @@ public class ExamSchedulesResource implements ExamsApi {
   /**
    * The run when the caller may see it: everybody a published one, staff and admin every one.
    *
-   * @throws UnauthorizedException (401) for an anonymous visitor and a run that is not published
+   * @throws UnauthorizedException (401) for an anonymous visitor, {@link ForbiddenException} (403)
+   *     for a login without a staff role, both for a run that is not published and for one that
+   *     does not exist, so the answer never tells that a draft exists
+   * @throws NotFoundException (404) for staff and a run that does not exist
    */
   private ExamRun visible(UUID id) {
-    ExamRun run = schedules.find(id).orElseThrow(() -> notFound(id));
-    if (!run.isPublic() && !isStaff()) {
-      throw new UnauthorizedException("Непубликуваните изпитни графици са само за служители");
+    var run = schedules.find(id);
+    if (isStaff()) {
+      return run.orElseThrow(() -> notFound(id));
     }
-    return run;
+    if (run.isEmpty() || !run.get().isPublic()) {
+      String why = "Непубликуваните изпитни графици са само за служители";
+      throw identity.isAnonymous() ? new UnauthorizedException(why) : new ForbiddenException(why);
+    }
+    return run.get();
   }
 
   // ------------------------------------------------------------------ mapping
