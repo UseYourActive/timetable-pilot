@@ -1,7 +1,7 @@
 // Checks the Maven commands of the workflows against the reactor (#139): a module list that
 // misses a module another listed module depends on fails with "Could not find artifact".
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -58,11 +58,70 @@ test('every -pl list without -am names the reactor modules its modules depend on
   }
 });
 
-test('the mutation job of every PR runs the exact command of the nightly', () => {
+test('the mutation shards of every PR run the command of the nightly, narrowed to their classes', () => {
   const mutation = (wf) => mavenCommands(read(`.github/workflows/${wf}`)).filter((c) => /-Pmutation\b/.test(c.line));
   const nightly = mutation('nightly.yml');
   assert.equal(nightly.length, 1);
-  assert.deepEqual(mutation('ci.yml').map((c) => c.line), [nightly[0].line]);
+  const shards = mutation('ci.yml');
+  assert.equal(shards.length, 1);
+  // Only these may follow: no surefire run of its own (the backend job runs every test of the same commit), the
+  // classes of the shard, and no threshold per shard because the mutation job applies it to the sum.
+  assert.ok(shards[0].line.startsWith(`${nightly[0].line} `), shards[0].line);
+  assert.match(
+    shards[0].line.slice(nightly[0].line.length),
+    /^ -Pfast -Dmaven\.test\.skip\.exec=true '-Dpit\.classes=\$\{\{ matrix\.classes \}\}' '-Dpit\.excluded=\$\{\{ matrix\.excluded \}\}' -Dpit\.mutation\.threshold=0$/,
+  );
+});
+
+/** A PIT glob as a regular expression: `*` is any text, `?` one character, everything else itself. */
+export function glob(pattern) {
+  const body = [...pattern].map((c) => (c === '*' ? '.*' : c === '?' ? '.' : c.replace(/[.+^${}()|[\]\\]/g, '\\$&'))).join('');
+  return new RegExp(`^${body}$`);
+}
+
+/** Whether a class is mutated with these comma-separated `classes` and `excluded` globs. */
+export function mutated(name, classes, excluded) {
+  const any = (list) => list.split(',').some((g) => glob(g.trim()).test(name));
+  return any(classes) && !any(excluded);
+}
+
+test('glob reads the patterns of PIT', () => {
+  assert.ok(mutated('a.b.control.X', 'a.*.control.*', 'none'));
+  assert.ok(mutated('a.b.control.X$Inner', 'a.b.control.X*', 'none'));
+  assert.ok(!mutated('a.b.controlX.Y', 'a.b.control.*', 'none'), 'a dot is a dot');
+  assert.ok(!mutated('a.b.control.X', 'a.b.control.*', 'a.b.control.X*'));
+  assert.ok(mutated('a.c.control.X', 'a.b.*, a.c.*', 'none'), 'a comma separates globs');
+});
+
+function classes(dir, prefix) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? classes(new URL(`${e.name}/`, dir), `${prefix}${e.name}.`)
+      : e.name.endsWith('.java') ? [`${prefix}${e.name.slice(0, -5)}`] : [],
+  );
+}
+
+test('every control class is mutated by exactly one shard, other classes by none, and the sum waits for all shards', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const block = ci.match(/\n  mutation-shard:\n[\s\S]*?\n {4}steps:/)[0];
+  const shards = [...block.matchAll(/- \{ shard: ([\w-]+), classes: '([^']+)', excluded: '([^']+)' \}/g)].map((m) => ({ name: m[1], classes: m[2], excluded: m[3] }));
+  assert.ok(shards.length > 1, 'the shards were read');
+  const pom = read('timetable-app/pom.xml');
+  const all = pom.match(/<pit\.classes>([^<]+)</)[1];
+  const none = pom.match(/<pit\.excluded>([^<]+)</)[1];
+  assert.match(pom, /<targetClasses>\$\{pit\.classes\}<\/targetClasses>/);
+  assert.match(pom, /<excludedClasses>\$\{pit\.excluded\}<\/excludedClasses>/);
+  const main = classes(new URL('../../timetable-app/src/main/java/', import.meta.url), '');
+  const control = main.filter((c) => mutated(c, all, none));
+  assert.ok(control.includes('bg.tuvarna.timetable.planning.control.TimetableService'), 'the nightly mutates the control code');
+  assert.ok(!control.some((c) => !c.includes('.control.')), 'the nightly mutates only control code');
+  // `$1` stands for the nested and anonymous classes, which PIT mutates as classes of their own.
+  for (const c of main.flatMap((m) => [m, `${m}$1`])) {
+    const by = shards.filter((s) => mutated(c, s.classes, s.excluded)).map((s) => s.name);
+    assert.equal(by.length, mutated(c, all, none) ? 1 : 0, `${c} is mutated by [${by}]`);
+  }
+  const summed = ci.match(/mutation-score\.mjs pit-reports (\S+)/)[1].split(',');
+  assert.deepEqual(summed.sort(), shards.map((s) => s.name).sort());
 });
 
 test('the backend job verifies every backend module of the reactor', () => {
