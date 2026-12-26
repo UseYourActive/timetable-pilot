@@ -1,4 +1,4 @@
-# Serves the built client and forwards the API to the server (same origin, so no CORS is needed).
+# Serves the built client, forwards the API to the server and /auth to the authentication service (same origin, so no CORS is needed).
 server {
   listen 8080;
   server_name _;
@@ -11,6 +11,14 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_read_timeout 300s;
+  }
+
+  # The authentication service (ADR 0010); its refresh cookie is limited to this path.
+  location /auth/ {
+    proxy_pass ${AUTH_URL};
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
   }
 
   location /q/ {
