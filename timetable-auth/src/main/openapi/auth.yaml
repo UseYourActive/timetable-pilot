@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info:
+  title: Timetable authentication service
+  version: 0.1.0
+  description: |
+    Thin layer over Keycloak (F14, ADR 0010): logs users in and out, renews their session and lets
+    administrators assign the roles admin and staff. Keycloak signs the tokens; the other modules only
+    verify them. The access token is returned in the body and kept in memory by the browser; the refresh
+    token travels only in the HttpOnly cookie `timetable_refresh` (path /auth).
+servers:
+  - url: /
+tags:
+  - name: session
+    description: Login, renewal and logout
+  - name: roles
+    description: Role assignment, for administrators
+paths:
+  /auth/login:
+    post:
+      tags: [session]
+      operationId: login
+      summary: Log in with user name and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in; the refresh token is set as the HttpOnly cookie timetable_refresh
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          description: Wrong user name or password; the answer never says which
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too many failed logins for this user name or address; retry after Retry-After seconds
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /auth/refresh:
+    post:
+      tags: [session]
+      operationId: refresh
+      summary: Renew the session with the refresh cookie
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      responses:
+        '200':
+          description: A new access token; the refresh cookie is replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: No cookie, or the session has ended
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /auth/logout:
+    post:
+      tags: [session]
+      operationId: logout
+      summary: End the Keycloak session and clear the refresh cookie
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      responses:
+        '204':
+          description: Logged out (also when there was no session)
+  /auth/users/{username}/roles/{role}:
+    parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+      - name: role
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^(admin|staff)$'
+    put:
+      tags: [roles]
+      operationId: assignRole
+      summary: Give a user a role (administrators only)
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: The user has the role
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    delete:
+      tags: [roles]
+      operationId: removeRole
+      summary: Take a role from a user (administrators only)
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: The user no longer has the role
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    RefreshCookie:
+      name: timetable_refresh
+      in: cookie
+      required: false
+      schema:
+        type: string
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    Session:
+      type: object
+      description: The access token for the Authorization header; kept in memory only
+      required: [accessToken, expiresIn, roles]
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Seconds until the access token expires
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    Role:
+      type: string
+      enum: [admin, staff]
+    Problem:
+      type: object
+      description: Error response (RFC 9457 shape)
+      required: [title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string

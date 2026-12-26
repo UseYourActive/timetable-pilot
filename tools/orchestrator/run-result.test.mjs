@@ -105,6 +105,8 @@ test('a finished build opens its PR; unfinished or unchanged work rests', () => 
   assert.deepEqual(afterBuild({ result: done, changed: true, pr: '12' }), { openPr: true, rest: false });
   assert.deepEqual(afterBuild({ result: { done: false }, changed: true, pr: '' }), { openPr: false, rest: false });
   assert.deepEqual(afterBuild({ result: { done: false }, changed: false, pr: '12' }), { openPr: false, rest: true });
+  assert.deepEqual(afterBuild({ result: { done: false }, changed: false, pr: '' }), { openPr: true, rest: false }, 'it may wait for its own PR');
+  assert.deepEqual(afterBuild({ result: null, changed: false, pr: '' }), { openPr: false, rest: true }, 'a crash or reached limit opens nothing');
 });
 
 test('builders and the code reviewer are asked for a proof or a verdict per criterion', async () => {

@@ -14,6 +14,9 @@ onMounted(async () => {
   const canvas = viewer.get('canvas');
   const { inner } = canvas.viewbox();
   const margin = 30; // labels reach beyond the shapes
+  // As high as the diagram needs at this width
+  box.value.style.height = `${Math.round((box.value.clientWidth * (inner.height + 2 * margin)) / (inner.width + 2 * margin)) + 40}px`;
+  canvas.resized();
   canvas.viewbox({ x: inner.x - margin, y: inner.y - margin, width: inner.width + 2 * margin, height: inner.height + 2 * margin });
 });
 onBeforeUnmount(() => viewer?.destroy());
@@ -22,5 +25,5 @@ onBeforeUnmount(() => viewer?.destroy());
 <template><div ref="box" class="bpmn" /></template>
 
 <style>
-.bpmn { height: 320px; background: #fff; border: 1px solid var(--vp-c-divider); border-radius: 8px; }
+.bpmn { height: 200px; background: #fff; border: 1px solid var(--vp-c-divider); border-radius: 8px; }
 </style>

@@ -1,9 +1,11 @@
 // Runs the example tasks with one set of roles and judges every result. Needs a full clone (the tasks start
-// at old commits), the `claude` command and ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN.
+// at old commits), the command line of the agent, and its plan token or API key in the environment.
 //
-//   node tools/agent-eval/eval.mjs run --roles agents/roles --tasks a,b --repeat 2 --per-run-usd 2 --out main.json
-//   node tools/agent-eval/eval.mjs report --before main.json --after branch.json --budget 40
-//   node tools/agent-eval/eval.mjs plan --changed changed.txt --repeat 2 --budget 40 --per-run-usd 2
+//   node tools/agent-eval/eval.mjs plan --mode small                          which tasks, within the limits of budget.mjs
+//   node tools/agent-eval/eval.mjs plan --mode change --changed changed.txt
+//   node tools/agent-eval/eval.mjs run --roles agents/roles --tasks a,b --out runs.json
+//   node tools/agent-eval/eval.mjs report --mode small --runs runs.json       table against the stored results of main
+//   node tools/agent-eval/eval.mjs store --mode small --runs runs.json        keeps the results on the data branch
 import { spawnSync, execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,11 +14,19 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { buildPrompt, modeOf, SCHEMAS } from '../orchestrator/run-result.mjs';
 import { judgeBuild, judgeReview, judgeTickets, readTickets } from './judge.mjs';
-import { changedRoles, formatComparison, planRuns, tasksFor } from './report.mjs';
+import { loadRecords, saveFile } from '../orchestrator/run-store.mjs';
+import { baseline, choose, MODES, PER_RUN_USD } from './budget.mjs';
+import { changedRoles, formatComparison, tasksFor, worseTasks } from './report.mjs';
 import { loadTasks } from './tasks.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repo = resolve(here, '..', '..');
+const thisRun = process.env.GITHUB_RUN_ID;
+/** The stored results of main for the tasks in these runs. */
+const storedFor = (runs) => {
+  const known = baseline(loadRecords({ dir: 'evals' }), thisRun);
+  return [...new Set(runs.map((r) => r.task))].flatMap((id) => known.get(id) ?? []);
+};
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 const TICKET_NOTE = 'This is an evaluation without GitHub access. Instead of creating issues, write each ticket to '
@@ -101,6 +111,14 @@ async function run(opts) {
       const dir = prepare(task, resolve(opts.roles));
       try {
         const answer = model(dir, task, { perRunUsd: Number(opts['per-run-usd']), modelName: opts.model, timeoutMs: Number(opts['timeout-min']) * 60_000 });
+        // No answer after at most one turn: the limit of the plan or a login problem, which says nothing about the role.
+        // The other tasks would end the same way.
+        if (!answer.result && (answer.turns ?? 0) <= 1) {
+          runs.push({ task: task.id, role: task.role, attempt, score: null, checks: [], costUsd: answer.costUsd, turns: answer.turns, error: answer.error ?? 'no answer' });
+          writeFileSync(opts.out, JSON.stringify(runs, null, 2));
+          console.log(`::warning::${task.id}: the model gave no answer (${answer.error ?? 'limit or login'}); stopped`);
+          return;
+        }
         const verdict = judge(task, dir, answer.result);
         runs.push({ task: task.id, role: task.role, attempt, score: verdict.score, checks: verdict.checks, costUsd: answer.costUsd, turns: answer.turns, error: answer.error });
         console.log(`${task.id} #${attempt}: ${Math.round(verdict.score * 100)}% ($${(answer.costUsd ?? 0).toFixed(2)})`);
@@ -116,26 +134,33 @@ const { positionals: [command], values: opts } = parseArgs({
   allowPositionals: true,
   options: {
     roles: { type: 'string', default: join(repo, 'agents', 'roles') }, tasks: { type: 'string', default: '' },
-    repeat: { type: 'string', default: '2' }, 'per-run-usd': { type: 'string', default: '2' }, model: { type: 'string', default: '' },
+    repeat: { type: 'string', default: '1' }, 'per-run-usd': { type: 'string', default: String(PER_RUN_USD) }, model: { type: 'string', default: '' },
     'timeout-min': { type: 'string', default: '25' }, out: { type: 'string', default: 'eval.json' },
-    before: { type: 'string' }, after: { type: 'string' }, budget: { type: 'string', default: '40' }, changed: { type: 'string' },
+    mode: { type: 'string', default: 'small' }, runs: { type: 'string', default: 'eval.json' }, changed: { type: 'string' },
   },
 });
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (command === 'run') await run(opts);
   else if (command === 'plan') {
     const roles = readdirSync(join(repo, 'agents', 'roles')).map((f) => f.replace(/\.md$/, ''));
-    const changed = readFileSync(opts.changed, 'utf8').split('\n').filter(Boolean);
-    const plan = planRuns({
-      tasks: tasksFor(loadTasks(join(here, 'tasks')), changedRoles(changed, roles)),
-      repeat: Number(opts.repeat), budgetUsd: Number(opts.budget), perRunUsd: Number(opts['per-run-usd']),
-    });
-    console.log(JSON.stringify({ tasks: plan.tasks.map((t) => t.id).join(','), repeat: plan.repeat, maxCostUsd: plan.maxCostUsd, dropped: plan.dropped }));
+    const tasks = loadTasks(join(here, 'tasks'));
+    const changed = () => readFileSync(opts.changed, 'utf8').split('\n').filter(Boolean);
+    const fitting = opts.mode === 'change' ? tasksFor(tasks, changedRoles(changed(), roles)) : tasks;
+    const plan = choose({ mode: opts.mode, tasks: fitting, evals: loadRecords({ dir: 'evals' }), now: Date.now(), run: thisRun });
+    console.log(JSON.stringify({ ...plan, tasks: plan.tasks.join(',') }));
   } else if (command === 'report') {
-    const load = (f) => JSON.parse(readFileSync(f, 'utf8'));
-    console.log(formatComparison({ before: load(opts.before), after: load(opts.after), budgetUsd: Number(opts.budget) }));
+    const after = JSON.parse(readFileSync(opts.runs, 'utf8'));
+    const before = storedFor(after);
+    console.log(formatComparison({ before, after, budgetUsd: MODES[opts.mode].usd }));
+    // The weekly test ends red, so that unstick.mjs repeats it once and then writes a ticket.
+    if (opts.mode === 'small' && worseTasks(before, after).length) process.exitCode = 3;
+  } else if (command === 'store') {
+    const at = new Date().toISOString();
+    const runs = JSON.parse(readFileSync(opts.runs, 'utf8'));
+    const path = `evals/${at.slice(0, 10)}/${thisRun}-${process.env.GITHUB_RUN_ATTEMPT}.json`;
+    console.log(await saveFile(path, { mode: opts.mode, at, run: thisRun, worse: worseTasks(storedFor(runs), runs), runs }, `chore(evals): ${opts.mode} test of the agents`));
   } else {
-    console.error('usage: eval.mjs run|plan|report (see the head of the file)');
+    console.error('usage: eval.mjs run|plan|report|store (see the head of the file)');
     process.exit(2);
   }
 }

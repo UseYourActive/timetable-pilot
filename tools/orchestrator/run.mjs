@@ -1,7 +1,7 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { decideAll, LABEL, parseRun } from './decide.mjs';
+import { CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 
@@ -9,33 +9,16 @@ const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
 const dryRun = process.argv.includes('--dry-run');
 
-/** CI reports a check run, the gate guard a commit status; both must be green. */
-function gateState(runs, statuses) {
-  const ci = runs.filter((r) => r.name === 'ci-ok').sort((a, b) => b.id - a.id)[0];
-  const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
-  if (guard === 'failure' || (ci?.status === 'completed' && ci.conclusion !== 'success')) return 'failure';
-  return guard === 'success' && ci?.conclusion === 'success' ? 'success' : 'pending';
-}
-
 async function failedNames(sha) {
-  const runs = await all(`/{repo}/commits/${sha}/check-runs`, 'check_runs');
-  const statuses = await all(`/{repo}/commits/${sha}/statuses`);
+  const [runs, statuses] = await Promise.all([all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'), all(`/{repo}/commits/${sha}/statuses`)]);
   const guard = statuses.find((s) => s.context === 'gate-guard')?.state === 'failure' ? ['gate-guard'] : [];
-  return [...guard, ...runs.filter((r) => r.conclusion === 'failure').map((r) => r.name)].sort().join();
+  return [...guard, ...runs.filter((r) => r.conclusion === 'failure' && [...CI_JOBS, 'CodeQL'].includes(r.name)).map((r) => r.name)];
 }
 
-/** How many commits in a row, before the newest, failed the same checks. */
 async function sameFailureCount(number, sha) {
-  const current = await failedNames(sha);
   const commits = (await all(`/{repo}/pulls/${number}/commits`)).map((c) => c.sha).reverse().slice(1, 8);
-  let count = 0;
-  for (const commit of commits) {
-    const names = await failedNames(commit);
-    if (names === '') continue; // checkpoint commits have no finished checks
-    if (names !== current) break;
-    count++;
-  }
-  return count;
+  const [current, ...earlier] = await Promise.all([sha, ...commits].map(failedNames));
+  return sameFailures(current, earlier);
 }
 
 /**
@@ -55,10 +38,10 @@ async function reviewsOf(sha, depth = 0) {
   return { ...(await reviewsOf(commit.parents[0].sha, depth + 1)), ...reviews };
 }
 
-const activeRuns = async () => (await Promise.all(
-  // "pending" is a run that waits for the one before it
-  ['queued', 'pending', 'in_progress'].map((status) => all(`/{repo}/actions/workflows/agent.yml/runs?status=${status}`, 'workflow_runs')),
-)).flat();
+// One question for all states: asked state by state, a run that starts in between is in none of the answers, and its
+// work would be started twice.
+const agentRuns = async () => (await api('/{repo}/actions/workflows/agent.yml/runs?per_page=100')).workflow_runs;
+const activeRuns = async () => (await agentRuns()).filter((r) => r.status !== 'completed');
 
 async function readPr(number) {
   const pr = await api(`/{repo}/pulls/${number}`);
@@ -84,11 +67,12 @@ async function readPr(number) {
 }
 
 async function readState() {
-  const [openIssues, closed, pulls, active] = await Promise.all([
+  const [openIssues, closed, pulls, active, finished] = await Promise.all([
     all('/{repo}/issues?state=open'),
     all('/{repo}/issues?state=closed'),
     all('/{repo}/pulls?state=open'),
     activeRuns(),
+    api('/{repo}/actions/workflows/agent.yml/runs?status=completed&per_page=100'),
   ]);
   const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
   return {
@@ -96,6 +80,7 @@ async function readState() {
     running: active.map((r) => parseRun(r.display_title)),
     slots: Number(process.env.AGENTS_PARALLEL) || 3,
     now: Date.now(),
+    crashes: crashesOf(finished.workflow_runs),
     issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
       number: i.number,
       labels: i.labels.map((l) => l.name),

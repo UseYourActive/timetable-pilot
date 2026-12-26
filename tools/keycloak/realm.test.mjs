@@ -58,6 +58,19 @@ test('the clients of the auth service and the API are defined, the API only veri
   assert.equal(api.bearerOnly, true);
 });
 
+test('the realm role admin carries the user-management rights the auth service uses (ticket 24)', () => {
+  const realm = json('keycloak/realm/timetable-realm.json');
+  const admin = realm.roles.realm.find((r) => r.name === 'admin');
+  const staff = realm.roles.realm.find((r) => r.name === 'staff');
+  assert.equal(admin.composite, true);
+  assert.deepEqual([...admin.composites.client['realm-management']].sort(), ['manage-users', 'view-users']);
+  assert.ok(!staff.composite, 'staff gets no admin rights');
+  const auth = realm.clients.find((c) => c.clientId === 'timetable-auth');
+  assert.equal(auth.serviceAccountsEnabled, false, 'the auth service holds no admin rights of its own');
+  assert.ok(auth.defaultClientScopes.includes('kc-admin-api'));
+  assert.ok(auth.defaultClientScopes.includes('basic'));
+});
+
 test('the development users belong to the timetable realm and use only its roles', () => {
   const dev = json('keycloak/dev/timetable-users-0.json');
   assert.equal(dev.realm, 'timetable');

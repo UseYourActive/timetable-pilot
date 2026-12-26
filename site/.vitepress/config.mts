@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { withMermaid } from 'vitepress-plugin-mermaid';
+import { NOT_PAGES, repositoryLinks } from '../links.mjs';
 
 // The pages live outside this folder, so tell the bundler where their packages are.
 const require = createRequire(import.meta.url);
@@ -12,7 +13,8 @@ export default withMermaid({
   base: '/timetable-pilot/',
   srcDir: '../docs',
   // Working files that are not pages: templates and the generic blueprint.
-  srcExclude: ['templates/**', 'blueprint.md'],
+  srcExclude: NOT_PAGES,
+  markdown: { config: repositoryLinks },
   rewrites: { ':dir/README.md': ':dir/index.md' },
   ignoreDeadLinks: [/^\/timetable-pilot\/c4\//],
   vite: {
@@ -25,11 +27,13 @@ export default withMermaid({
       { text: 'Architecture model', link: 'https://useyouractive.github.io/timetable-pilot/c4/' },
       { text: 'GitHub', link: 'https://github.com/UseYourActive/timetable-pilot' },
     ],
+    outline: [2, 3],
     sidebar: [
-      { text: 'Project', items: [{ text: 'Overview', link: '/' }, { text: 'Annotation', link: '/annotation' }, { text: 'Specification', link: '/spec' }, { text: 'Input data', link: '/data-dictionary' }, { text: 'Official timetables', link: '/reference/' }, { text: 'Official exam schedules', link: '/reference/exam-findings' }, { text: 'Open questions', link: '/open-questions' }, { text: 'Pilot history', link: '/history/pilot-progress' }, { text: 'Planning process', link: '/process/' }] },
-      { text: 'Architecture', items: [{ text: 'Overview', link: '/architecture/' }, { text: 'Flows and states', link: '/architecture/flows' }, { text: 'Database', link: '/architecture/database' }] },
-      { text: 'Records', items: [{ text: 'Decisions', link: '/decisions/' }, { text: 'Quality targets', link: '/quality/' }] },
-      { text: 'Agents', items: [{ text: 'How they work', link: '/agents/' }, { text: 'Setup', link: '/agents/setup' }] },
+      { text: 'Start here', items: [{ text: 'Overview', link: '/' }, { text: 'What must be delivered', link: '/annotation' }, { text: 'Open questions', link: '/open-questions' }] },
+      { text: 'Planning', items: [{ text: 'How a timetable is made', link: '/process/' }, { text: 'Rules for timetables', link: '/spec' }, { text: 'Rules for exams', link: '/specs/exams/exam-planning' }, { text: 'Input data', link: '/data-dictionary' }] },
+      { text: 'How the university does it', collapsed: true, items: [{ text: 'Official timetables', link: '/reference/' }, { text: 'What the timetables say', link: '/reference/umo-findings' }, { text: 'What the exam schedules say', link: '/reference/exam-findings' }] },
+      { text: 'Architecture', items: [{ text: 'Overview', link: '/architecture/' }, { text: 'Flows and states', link: '/architecture/flows' }, { text: 'Database', link: '/architecture/database' }, { text: 'Decisions', link: '/decisions/' }, { text: 'Quality targets', link: '/quality/' }] },
+      { text: 'How it is built', items: [{ text: 'Agents', link: '/agents/' }, { text: 'Setup', link: '/agents/setup' }, { text: 'Workspace of an agent', link: '/agents/workspace' }, { text: 'Tests of the agents', link: '/agents/evaluation' }, { text: 'Lessons', link: '/lessons' }, { text: 'History of the pilot', link: '/history/pilot-progress' }] },
     ],
   },
 });

@@ -1,0 +1,12 @@
+# JVM image of the authentication service (ADR 0010). Build after ./mvnw package:
+#   docker build -f timetable-auth/src/main/docker/Dockerfile.jvm -t timetable-auth timetable-auth/target
+FROM eclipse-temurin:21-jre
+WORKDIR /deployments
+COPY --chown=185 quarkus-app/lib/ /deployments/lib/
+COPY --chown=185 quarkus-app/*.jar /deployments/
+COPY --chown=185 quarkus-app/app/ /deployments/app/
+COPY --chown=185 quarkus-app/quarkus/ /deployments/quarkus/
+USER 185
+EXPOSE 8080
+ENV QUARKUS_HTTP_PORT=8080 JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS_APPEND -jar /deployments/quarkus-run.jar"]

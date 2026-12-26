@@ -69,8 +69,7 @@ jobs:
         run: |
           git config user.name "$BOT"
           git config user.email "$BOT_ID+$BOT@users.noreply.github.com"
-          url="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
-          if git fetch -q "$url" "$BRANCH" 2>/dev/null; then git checkout -q -B "$BRANCH" FETCH_HEAD; else git checkout -q -B "$BRANCH"; fi
+          bash .control/tools/orchestrator/branch.sh
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: mcp
@@ -98,6 +97,11 @@ jobs:
       - name: Image of the SonarQube MCP server (pulled before the model starts, so the server starts in time)
         if: steps.mcp.outputs.file == 'build'
         run: docker pull -q "$(jq -r '.mcpServers.sonarqube.args[-1]' .control/agents/mcp/build.json)" || echo "::warning::SonarQube MCP image not pulled"
+      - name: Tell the agent about checks that fail while it works
+        if: inputs.reason == 'checks-failed' && inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ steps.reader.outputs.token }}
+        run: nohup node .control/tools/orchestrator/checks-watch.mjs > /dev/null 2>&1 &
       - name: Push commits every two minutes
         if: steps.prepare.outputs.mode == 'build'
         env:
@@ -187,6 +191,7 @@ jobs:
           START: ${{ steps.branch.outputs.sha }}
           TOKEN: ${{ steps.last.outputs.token }}
         run: |
+          git rm -rq --cached --ignore-unmatch .agent .control # notes of the run, committed by mistake
           git add -A
           git diff --cached --quiet || git commit -qm "wip: save unfinished work"
           if [ "$(git rev-parse HEAD)" != "$START" ]; then

@@ -26,6 +26,12 @@ if (issue) {
   const comments = (await all(`/{repo}/issues/${issue}/comments`)).filter(trusted);
   context.push(`# Ticket #${issue}: ${ticket.title}`, ticket.body ?? '');
   for (const c of comments) context.push(`## Comment by ${c.user.login}`, c.body);
+  const epic = await api(`/{repo}/issues/${issue}/parent`, { allow: [404] });
+  if (epic && trusted(epic)) {
+    const parts = await all(`/{repo}/issues/${epic.number}/sub_issues`);
+    context.push(`# The bigger picture: #${epic.number} ${epic.title}`, epic.body ?? '',
+      'Its tickets; build only your own, and fit it to the others:', parts.map((i) => `- #${i.number} (${i.state}) ${i.title}`).join('\n'));
+  }
   const progress = comments.findLast((c) => c.body.startsWith(PROGRESS_MARK));
   mkdirSync('.agent', { recursive: true });
   writeFileSync('.agent/progress.md', progress ? progress.body.slice(PROGRESS_MARK.length).trim() : '');

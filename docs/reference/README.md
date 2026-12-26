@@ -2,13 +2,15 @@
 
 Official timetables for 2026/2027, winter semester. They are the source of truth for the layout.
 
-| File | What |
-| --- | --- |
-| `example-timetable.png` | Full-time, СИТ course III, stream VI, group 1 (the first example) |
-| `example-full-time-sit-course-1.png` | Full-time, СИТ course I, stream VI, group 1 |
-| `example-full-time-sit-course-2.png` | Full-time, СИТ course II, stream VI, group 1 |
-| `example-full-time-sit-course-4.png` | Full-time, СИТ course IV, stream VI, group 1 |
-| `example-part-time-im-course-1-week-{1,2,3}.png` | ИМ (Индустриален мениджмънт) course I, group 1: dated sheets from 31.08 to 19.09.2026, probably part-time (R9) |
+Full-time, СИТ course III, stream VI, group 1. The layout of the application follows this sheet:
+
+![Official timetable of СИТ course III](example-timetable.png)
+
+Part-time, ИМ (Индустриален мениджмънт) course I, group 1, first of three weeks. The rows are dates instead of weekdays:
+
+![Official part-time timetable of ИМ course I, week 1](example-part-time-im-course-1-week-1.png)
+
+More sheets: СИТ [course I](example-full-time-sit-course-1.png), [course II](example-full-time-sit-course-2.png) and [course IV](example-full-time-sit-course-4.png); ИМ [week 2](example-part-time-im-course-1-week-2.png) and [week 3](example-part-time-im-course-1-week-3.png).
 
 ## What they show
 
@@ -23,7 +25,7 @@ Official timetables for 2026/2027, winter semester. They are the source of truth
 - "ССП" ("ССП 1 ч." course I, "ССП - 3ч." course II) is a whole-group class with no teacher or room, sometimes before other classes of the day.
 - More room names: 103/104/207/304/401 ТВ, 301 М, 417 Е, 606 Е, 207IE (likely 207 Е), НУК 316/422/428.
 
-**Dated sheets (ИМ, probably part-time)**
+**Dated sheets (ИМ, part-time)**
 - Rows are calendar dates (31.08–19.09.2026, Monday–Saturday) instead of weekdays; no stream column.
 - 07.09.2026 is entirely grey: the holiday for 6 September (a Sunday in 2026) moved to Monday.
 - Blocks of 3 academic hours are common (8:15–11:00, 14:15–17:00), with 2-hour blocks at 11:15–13:00 and 17:15–19:00; the 13:15–14:00 hour is the break.

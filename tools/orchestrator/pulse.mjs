@@ -9,11 +9,14 @@ export const REGULAR = [
   { file: 'unstick.yml', every: 30 },
   { file: 'scheduled-agents.yml', role: 'improver', every: DAY },
   { file: 'scheduled-agents.yml', role: 'innovator', every: DAY },
+  { file: 'scheduled-agents.yml', role: 'release-manager', every: DAY },
   { file: 'scheduled-agents.yml', role: 'docs-keeper', every: 7 * DAY },
   { file: 'scheduled-agents.yml', role: 'test-writer', every: 7 * DAY },
+  { file: 'ticket-upkeep.yml', every: 2 * 60 },
   { file: 'nightly.yml', every: DAY },
   { file: 'sonar-tickets.yml', every: DAY },
   { file: 'held-updates.yml', every: 7 * DAY },
+  { file: 'agent-eval.yml', every: 7 * DAY },
 ];
 export const runName = (role) => `Scheduled agent · ${role}`;
 

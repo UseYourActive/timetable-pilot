@@ -12,6 +12,8 @@ RUN npm run gen && npm run build
 FROM nginx:1.29-alpine
 # SERVER_URL is the server as seen from this container; nginx fills it into the template at start.
 ENV SERVER_URL=http://server:8080
+# AUTH_URL is the authentication service (ADR 0010), filled in the same way.
+ENV AUTH_URL=http://auth:8080
 COPY frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/frontend/dist /usr/share/nginx/html
 EXPOSE 8080
