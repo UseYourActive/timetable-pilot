@@ -90,6 +90,10 @@
   and a part-time sheet (dates, ≤6 days, labels "dd.MM.yyyy г."). Not run locally: Maven Central gave HTTP 429
   and setup/check failed offline; CI must confirm.
 
+## Done (run 6)
+- CI run 51891001021: all tests green (TimetablesResourceTest 11/11); backend, container and mutation
+  failed only on spotless format of TimetablesResourceTest (jsonPath chain on one line). Fixed; check.mjs ok.
+
 ## Next
 - If CI still red on this test, read the GPath `find { s -> ... }` result in the log.
 - Nothing open for the acceptance criteria. If CI is red, follow agents/playbooks/failed-ci.md.

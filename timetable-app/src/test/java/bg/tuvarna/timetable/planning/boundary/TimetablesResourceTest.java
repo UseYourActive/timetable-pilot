@@ -146,11 +146,7 @@ class TimetablesResourceTest {
         .body("semester", everyItem(equalTo("ЗИМЕН")))
         .body("[0].subgroups", notNullValue());
     JsonPath sheets =
-        given()
-            .get("/api/timetables/" + timetableId + "/sheets")
-            .then()
-            .extract()
-            .jsonPath();
+        given().get("/api/timetables/" + timetableId + "/sheets").then().extract().jsonPath();
     // A weekly sheet: Monday to Friday by name; a part-time sheet (R9): one week, a row per date.
     String weekly = "find { s -> s.days.every { d -> d.date == null } }";
     assertThat(sheets.getList(weekly + ".days.label", String.class))
