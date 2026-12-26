@@ -3,10 +3,18 @@ package bg.tuvarna.timetable.session.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.session.control.LoginAttemptLimiter.Attempt;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 class LoginAttemptLimiterTest {
@@ -107,17 +115,93 @@ class LoginAttemptLimiterTest {
   }
 
   @Test
-  void a_successful_login_clears_the_user_but_not_the_address() {
+  void a_successful_login_clears_the_user_but_keeps_the_other_failures_of_the_address() {
+    limiter.failed("ana", "addr");
+    limiter.failed("ana", "addr");
+    limiter.failed("bob", "addr");
+    limiter.failed("cid", "addr");
+    Attempt attempt = limiter.attempt("ANA", "addr");
+    assertThat(attempt.refused()).isFalse();
+    assertThat(limiter.retryAfter("dan", "addr")).isPresent();
+
+    limiter.succeeded(attempt);
+
+    assertThat(limiter.retryAfter("ana", "fresh")).isEmpty();
+    limiter.failed("dan", "addr");
+    assertThat(limiter.retryAfter("eve", "addr")).isPresent();
+  }
+
+  @Test
+  void an_attempt_counts_as_a_failure_until_it_succeeds() {
+    for (int i = 0; i < 3; i++) {
+      assertThat(limiter.attempt("ana", "addr" + i).refused()).isFalse();
+    }
+
+    Attempt refused = limiter.attempt("ana", "addr9");
+
+    assertThat(refused.refused()).isTrue();
+    assertThat(refused.refusedFor()).contains(WINDOW);
+    assertThat(refused.at()).isNull();
+  }
+
+  @Test
+  void a_refused_attempt_counts_nothing_more() {
     for (int i = 0; i < 3; i++) {
       limiter.failed("ana", "addr");
     }
+
+    limiter.attempt("ana", "addr");
+    limiter.attempt("ana", "addr");
+
     limiter.failed("bob", "addr");
-    limiter.failed("cid", "addr");
+    assertThat(limiter.retryAfter("cid", "addr")).isEmpty();
+  }
 
-    limiter.succeeded("ANA");
+  @Test
+  void an_abandoned_attempt_counts_for_neither_the_user_nor_the_address() {
+    limiter.failed("ana", "addr");
+    limiter.failed("ana", "addr");
+    Attempt attempt = limiter.attempt("ana", "addr");
+    assertThat(limiter.retryAfter("ana", "other")).isPresent();
 
-    assertThat(limiter.retryAfter("ana", "fresh")).isEmpty();
-    assertThat(limiter.retryAfter("dan", "addr")).isPresent();
+    limiter.abandoned(attempt);
+
+    assertThat(limiter.retryAfter("ana", "other")).isEmpty();
+    assertThat(limiter.trackedKeys()).isEqualTo(2);
+  }
+
+  @Test
+  void giving_back_the_last_slot_forgets_the_key() {
+    Attempt attempt = limiter.attempt("ana", "addr");
+
+    limiter.abandoned(attempt);
+    limiter.abandoned(attempt);
+    limiter.succeeded(limiter.attempt("bob", "addr"));
+
+    assertThat(limiter.trackedKeys()).isZero();
+  }
+
+  @Test
+  void parallel_attempts_never_pass_the_limit_together() throws Exception {
+    int threads = 64;
+    ExecutorService pool = Executors.newFixedThreadPool(16);
+    CountDownLatch start = new CountDownLatch(1);
+    List<Future<Boolean>> results = new ArrayList<>();
+    for (int i = 0; i < threads; i++) {
+      results.add(
+          pool.submit(() -> {
+            start.await();
+            return !limiter.attempt("ana", "addr").refused();
+          }));
+    }
+    start.countDown();
+    int allowed = 0;
+    for (Future<Boolean> result : results) {
+      allowed += result.get(10, TimeUnit.SECONDS) ? 1 : 0;
+    }
+    pool.shutdown();
+
+    assertThat(allowed).isEqualTo(3);
   }
 
   @Test

@@ -8,6 +8,7 @@ import bg.tuvarna.timetable.api.auth.model.Role;
 import bg.tuvarna.timetable.api.auth.model.Session;
 import bg.tuvarna.timetable.session.control.KeycloakSessions;
 import bg.tuvarna.timetable.session.control.LoginAttemptLimiter;
+import bg.tuvarna.timetable.session.control.LoginAttemptLimiter.Attempt;
 import bg.tuvarna.timetable.session.entity.InvalidCredentials;
 import bg.tuvarna.timetable.session.entity.KeycloakUnavailable;
 import bg.tuvarna.timetable.session.entity.Tokens;
@@ -17,7 +18,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import java.time.Duration;
-import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import org.jspecify.annotations.Nullable;
@@ -57,21 +57,21 @@ public class SessionResource implements SessionApi {
   public Response login(LoginRequest login) {
     String username = login.getUsername();
     String address = clientAddress();
-    Optional<Duration> wait = limiter.retryAfter(username, address);
-    if (wait.isPresent()) {
+    Attempt attempt = limiter.attempt(username, address);
+    if (attempt.refused()) {
       LOG.info("Login refused: too many failed attempts");
-      return tooMany(wait.get());
+      return tooMany(attempt.refusedFor().orElseThrow());
     }
     try {
       Tokens tokens = sessions.login(username, login.getPassword());
-      limiter.succeeded(username);
+      limiter.succeeded(attempt);
       LOG.infof("Login of %s", username);
       return session(tokens);
     } catch (InvalidCredentials e) {
-      limiter.failed(username, address);
       LOG.info("Login failed: invalid credentials");
       return invalid();
     } catch (KeycloakUnavailable e) {
+      limiter.abandoned(attempt);
       return unavailable(e);
     }
   }

@@ -14,10 +14,12 @@ server {
   }
 
   # The authentication service (ADR 0010); its refresh cookie is limited to this path.
+  # X-Forwarded-For is replaced, never appended: the failed-login limit counts by this address, so
+  # a value the browser sent must not reach the service.
   location /auth/ {
     proxy_pass ${AUTH_URL};
     proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
   }
 

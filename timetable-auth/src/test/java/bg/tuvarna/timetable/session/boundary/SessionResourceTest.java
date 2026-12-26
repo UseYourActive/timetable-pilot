@@ -100,6 +100,27 @@ class SessionResourceTest {
   }
 
   @Test
+  void a_forged_forwarded_address_does_not_escape_the_address_limit() {
+    for (int i = 0; i < 20; i++) {
+      given()
+          .contentType(ContentType.JSON)
+          .header("X-Forwarded-For", "10.0." + i + "." + (i + 1))
+          .body("{\"username\":\"spray" + i + ".test\",\"password\":\"wrong-password\"}")
+          .post("/auth/login")
+          .then()
+          .statusCode(401);
+    }
+
+    given()
+        .contentType(ContentType.JSON)
+        .header("X-Forwarded-For", "10.9.9.9")
+        .body("{\"username\":\"" + ADMIN + "\",\"password\":\"" + ADMIN_PASSWORD + "\"}")
+        .post("/auth/login")
+        .then()
+        .statusCode(429);
+  }
+
+  @Test
   void a_missing_password_is_400() {
     given()
         .contentType(ContentType.JSON)
