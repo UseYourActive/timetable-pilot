@@ -203,7 +203,7 @@ jobs:
     # The mutation gate of #139, split by component so the parts run at the same time (#99).
     # Each part mutates the control code of one component; the mutation job below applies the
     # 80% of timetable-app/pom.xml to their sum. tools/ci/ci.test.mjs checks that the parts
-    # cover every component. Component tests are left to the backend job (-Pfast).
+    # cover every component. Surefire does not run here: the backend job runs every test of the commit.
     needs: changes
     if: needs.changes.outputs.mutation == 'true'
     runs-on: ubuntu-latest
@@ -219,7 +219,7 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Mutation tests of one component (the threshold applies to the sum)
         # The command of nightly.yml plus the shard; tools/github/workflows.test.mjs compares them.
-        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify -Pfast -Dpit.component=${{ matrix.component }} -Dpit.mutation.threshold=0
+        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify -Pfast -Dmaven.test.skip.exec=true -Dpit.component=${{ matrix.component }} -Dpit.mutation.threshold=0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'mutation-report-${{ matrix.component }}', path: timetable-app/target/pit-reports, if-no-files-found: ignore }

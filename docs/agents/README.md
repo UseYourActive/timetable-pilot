@@ -134,7 +134,7 @@ finished in a day (#99).
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
 - Mutation tests run in parallel: one `mutation-shard` per component with control code (`-Dpit.component=...`,
-  unit tests only because `backend` runs the component tests). The `mutation` job sums their reports and applies the
+  no surefire run of their own, because `backend` runs every test of the same commit; PIT still runs the unit tests against each mutant). The `mutation` job sums their reports and applies the
   80 % of `timetable-app/pom.xml` to the sum, rounded like PIT (`tools/ci/mutation-score.mjs`). The nightly still runs
   the whole set in one go. A test checks that the shards cover every component.
 - Measured on 2026-12-26 over the last 20 green runs, before this change: median time to `ci-ok` 17 min; `mutation`

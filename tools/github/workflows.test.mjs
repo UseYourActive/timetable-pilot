@@ -64,9 +64,9 @@ test('the mutation shards of every PR run the command of the nightly, narrowed t
   assert.equal(nightly.length, 1);
   const shards = mutation('ci.yml');
   assert.equal(shards.length, 1);
-  // Only these may follow: unit tests only (the backend job runs the component tests), one
+  // Only these may follow: no surefire run of its own (the backend job runs every test of the same commit), one
   // component, and no threshold per shard because the mutation job applies it to the sum.
-  assert.equal(shards[0].line, `${nightly[0].line} -Pfast -Dpit.component=\${{ matrix.component }} -Dpit.mutation.threshold=0`);
+  assert.equal(shards[0].line, `${nightly[0].line} -Pfast -Dmaven.test.skip.exec=true -Dpit.component=\${{ matrix.component }} -Dpit.mutation.threshold=0`);
 });
 
 test('the mutation shards cover every component with control code, and the sum waits for all of them', () => {
