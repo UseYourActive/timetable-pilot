@@ -132,6 +132,13 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
 
+### Two branches added the same migration version (#49)
+Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
+conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
+`target/classes` gives the same error after a rename.
+**Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
+the old copy from `target/classes` before running tests locally.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
