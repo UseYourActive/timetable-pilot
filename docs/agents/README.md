@@ -140,6 +140,7 @@ finished in a day (#99).
 - Measured on 2026-12-26 over the last 20 green runs, before this change: median time to `ci-ok` 17 min; `mutation`
   16 min (its PIT step 15-20 min), `backend` 6 min (verify 5 min, analysis 1 min), `container` 4.5 min, the rest under
   1 min. After the split the limit is the `backend` job: its `verify` step alone takes about 5 minutes.
+  Locally the `planning` shard took 7.4 min for 476 mutations, so `planning` and `exams` still need a finer split.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
