@@ -156,7 +156,7 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
 ## D10. Layout on a phone
 
 - **D10.1** Every page works at 360 px width: rows of fields wrap into one column
-  (`Stack direction={{ xs: 'column', md: 'row' }}`), the header tabs scroll. *Example:*
+  (a `Stack` whose `direction` is `column` below the breakpoint `md` and `row` from it), the header tabs scroll. *Example:*
   [the timetables page on a phone](design/timetables-phone.png). *Check:* at 360 px, is every
   control reachable without zooming?
 - **D10.2** Touch targets are at least 24 × 24 px (WCAG 2.5.8); the small fields and buttons of the
