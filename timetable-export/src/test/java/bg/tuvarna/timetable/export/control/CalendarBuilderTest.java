@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.api.model.AcademicHour;
+import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.SheetEntry;
 import bg.tuvarna.timetable.api.model.TimeGrid;
-import bg.tuvarna.timetable.export.entity.KnownHolidays;
 import bg.tuvarna.timetable.export.entity.TeachingCalendar;
 import biweekly.Biweekly;
 import biweekly.ICalendar;
@@ -85,7 +85,8 @@ class CalendarBuilderTest {
 
   @Test
   void holidays_have_no_classes() {
-    TeachingCalendar calendar = new TeachingCalendar(TERM_START, KnownHolidays.around(TERM_START));
+    TeachingCalendar calendar = new TeachingCalendar(
+            TERM_START, Set.of(LocalDate.of(2026, 9, 22), LocalDate.of(2026, 12, 28)));
     // Tuesday 22 September (Independence Day) is week 2; Monday 28 December (moved Christmas) week
     // 16.
     List<LocalDate> tuesdays = dates(entry("tue", "TUESDAY", 2, weeks(1, 3, 1)), calendar);
@@ -93,6 +94,21 @@ class CalendarBuilderTest {
 
     assertThat(tuesdays).containsExactly(LocalDate.of(2026, 9, 15), LocalDate.of(2026, 9, 29));
     assertThat(mondays).containsExactly(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 4));
+  }
+
+  @Test
+  void the_non_teaching_dates_of_the_settings_are_the_only_holidays() {
+    Settings settings =
+        new Settings()
+            .termStartDate(TERM_START)
+            .nonTeachingDates(List.of(LocalDate.of(2026, 9, 29)));
+    TeachingCalendar calendar = CalendarExporter.calendar(settings);
+    List<LocalDate> tuesdays = dates(entry("tue", "TUESDAY", 2, weeks(1, 3, 1)), calendar);
+
+    // 29 September is in the stored list; 22 September is not, so its class is there.
+    assertThat(tuesdays).containsExactly(LocalDate.of(2026, 9, 15), LocalDate.of(2026, 9, 22));
+    assertThat(CalendarExporter.calendar(new Settings().termStartDate(TERM_START)).holidays())
+        .isEmpty();
   }
 
   @Test

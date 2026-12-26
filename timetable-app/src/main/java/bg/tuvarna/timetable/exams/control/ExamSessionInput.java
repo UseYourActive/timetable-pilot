@@ -7,8 +7,11 @@ import bg.tuvarna.timetable.planning.entity.RoomType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -36,6 +39,19 @@ public record ExamSessionInput(
       @Nullable List<LocalDate> nonExamDays,
       List<ExamInput> exams) {
     this(synthetic, session, nonExamDays, exams, null);
+  }
+
+  /** The same session with {@code closed} added to its closed days, sorted and without repeats. */
+  public ExamSessionInput closedAlsoOn(Collection<LocalDate> closed) {
+    if (closed.isEmpty()) {
+      return this;
+    }
+    Set<LocalDate> days = new TreeSet<>(closed);
+    if (nonExamDays != null) {
+      days.addAll(nonExamDays);
+    }
+    return new ExamSessionInput(
+        synthetic, session, List.copyOf(days), exams, teacherPreferences);
   }
 
   /**

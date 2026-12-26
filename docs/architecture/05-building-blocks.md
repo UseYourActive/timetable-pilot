@@ -58,7 +58,7 @@ LikeC4 view: [Export service components](https://useyouractive.github.io/timetab
 | Component | boundary | control | entity |
 | --- | --- | --- | --- |
 | `outbox` | `OutboxPoller` (scheduled) | `OutboxClaimer` (`FOR UPDATE SKIP LOCKED`) | `PlanningFinished` (CDI event) |
-| `export` | — | `ExportDispatcher`, `Exporter` (one per format), `HtmlExporter`, `ExportFileWriter`, `CalendarExporter`, `CalendarBuilder`, `CalendarFileWriter`, `ServerClient` | `ExportFile`, `CalendarFile`, `TeachingCalendar`, `KnownHolidays` |
+| `export` | — | `ExportDispatcher`, `Exporter` (one per format), `HtmlExporter`, `ExportFileWriter`, `CalendarExporter`, `CalendarBuilder`, `CalendarFileWriter`, `ServerClient` | `ExportFile`, `CalendarFile`, `TeachingCalendar` |
 
 ## Level 2: authentication service
 

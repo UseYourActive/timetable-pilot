@@ -2,7 +2,6 @@ package bg.tuvarna.timetable.settings.control;
 
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import java.time.LocalDate;
-import java.util.List;
 
 /** Settings without a database, for unit tests of the classes that read them. */
 public final class FixedSettings {
@@ -12,7 +11,7 @@ public final class FixedSettings {
   /** Settings whose term starts on the given day and that are never saved. */
   public static SettingsStore startingOn(LocalDate termStart) {
     PartTimePeriod period = defaultPartTimePeriod();
-    return new SettingsStore(null, termStart, period.start(), period.end(), List.of()) {
+    return new SettingsStore(null, null, termStart, period.start(), period.end()) {
       @Override
       public LocalDate termStart() {
         return termStart;
