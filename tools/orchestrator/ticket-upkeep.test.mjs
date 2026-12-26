@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as epics from './epics.mjs';
 import * as security from './security-tickets.mjs';
@@ -49,4 +50,28 @@ test('an epic closes a day after its last ticket, a standing one never, an empty
   const issues = [epic(100), epic(101), epic(102, epics.STANDING), epic(103), epic(104), closed(1, 30), closed(2, 2), closed(3, 30), issue(4)];
   const children = new Map([[100, [1]], [101, [2]], [102, [3]], [103, []], [104, [4]]]);
   assert.deepEqual(epics.plan({ now: NOW, issues, children }).close, [100]);
+});
+
+test('every epic gives the whole picture, and the files it links exist', () => {
+  for (const e of epics.EPICS) {
+    const body = epics.epicBody(e, 'o/r');
+    assert.deepEqual(epics.gaps(body), [], e.title);
+    assert.equal(body.includes(epics.STANDING), Boolean(e.standing), e.title);
+    for (const [, path] of body.matchAll(/o\/r\/blob\/main\/([^)#]+)/g)) assert.ok(existsSync(path), `${e.title}: ${path}`);
+    assert.ok(!body.includes('{main}'));
+  }
+});
+
+test('an epic with only a goal is incomplete', () => {
+  assert.equal(epics.gaps('## Goal\nx').length, epics.SECTIONS.length - 1);
+  const short = epics.SECTIONS.map((s) => `## ${s}\nshort`).join('\n\n');
+  assert.deepEqual(epics.gaps(short), ['The whole picture: 1 words, at least 50']);
+  assert.equal(epics.gaps(null).length, epics.SECTIONS.length);
+});
+
+test('the template and the form ask for the same sections', () => {
+  const template = readFileSync('docs/templates/epic.md', 'utf8');
+  assert.deepEqual([...template.matchAll(/^## (.+?)\r?$/gm)].map((m) => m[1]), epics.SECTIONS);
+  const form = readFileSync('.github/ISSUE_TEMPLATE/epic.yml', 'utf8');
+  assert.deepEqual([...form.matchAll(/^ {6}label: "(.+)"\r?$/gm)].map((m) => m[1]), epics.SECTIONS);
 });

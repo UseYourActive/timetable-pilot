@@ -1,6 +1,8 @@
 // Keeps every ticket under an epic (a parent issue of GitHub): the bigger thing it is a part of. The ticket writer
 // links its tickets itself; this links the others by label or milestone and closes epics whose tickets are all done.
 // Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/epics.mjs [--dry-run]
+//        node tools/orchestrator/epics.mjs --check <file>   tells what is missing in the text of an epic
+import { readFileSync } from 'node:fs';
 import { all, api } from './gh.mjs';
 
 export const EPIC = 'epic';
@@ -8,20 +10,25 @@ export const EPIC = 'epic';
 export const STANDING = '<!-- standing -->';
 const DAY = 86_400_000;
 
-/** The first epics. `tickets` are earlier ones; labels, milestones and titles say where new ones belong. */
+/** The sections every epic has, as in docs/templates/epic.md and the form .github/ISSUE_TEMPLATE/epic.yml. */
+export const SECTIONS = ['The whole picture', 'Goal', 'Who benefits', 'What it contains', 'Already there', 'Not part of it', 'Done when',
+  'Depends on and affects', 'Risks and open questions', 'Where to read more'];
+const PICTURE_WORDS = 50;
+
+/** The first epics; their texts are in epics/<file>.md. `tickets` are earlier ones; labels, milestones and titles say where new ones belong. */
 export const EPICS = [
-  { title: 'Epic: code quality and security', standing: true, labels: ['security', 'sonarqube'], goal: 'Findings of CodeQL and SonarQube are repaired soon, the most serious first, so that the code can be trusted and shown at the defence.' },
-  { title: 'Epic: dependency updates', standing: true, labels: ['type:dependency'], text: /^\[deps\]/, goal: 'Libraries stay current. Every update is judged by its release notes, and the reasons for or against it are written down.' },
-  { title: 'Epic: agents and their tools', standing: true, milestone: 'M0 Foundation', text: /^Fix the (workflow|agent runs|analysis)/, goal: 'The agents work without help: nothing gets stuck, faults are noticed within an hour, and every run costs less than before.' },
-  { title: 'Epic: timetables that are measurably good and fast', tickets: [21, 50, 52, 82, 89, 90], goal: 'It can be shown with numbers that generated timetables are at least as good as the official ones, and that the application stays fast with the data of the whole university.' },
-  { title: 'Epic: architecture of the annotation', milestone: 'M1 Annotation architecture', goal: 'The system is built as the signed annotation says: separate services in containers, one class per rule, events between the parts, Panache for the data.' },
-  { title: 'Epic: login, roles and published timetables (F2, F14)', milestone: 'M2 Access and publishing', goal: 'Staff log in, plan and publish. Visitors see published timetables without an account and nothing else.' },
-  { title: 'Epic: change a timetable by hand', milestone: 'M3 Editing', goal: 'Staff move and pin single classes, see at once which rule is broken, and let the system plan the rest again.' },
-  { title: 'Epic: exam schedules', milestone: 'M4 Exams', goal: 'Regular and resit exam sessions are planned, checked and published like weekly timetables.' },
-  { title: 'Epic: my timetable (search and calendars)', milestone: 'M5 Search and calendars', goal: 'A student or teacher finds the own timetable in seconds and has it in the calendar of the phone.' },
-  { title: 'Epic: part-time studies, holidays and preferences', milestone: 'M6 Part-time and preferences', goal: 'The plan respects what is special: part-time classes on dates, holidays, and when teachers can and want to teach.' },
-  { title: 'Epic: diploma thesis', milestone: 'Thesis document', goal: 'A complete thesis of 120 pages in Bulgarian, in the official template, in which every statement is proven, and a prepared defence.' },
-  { title: 'Epic: the application online', milestone: 'Online', goal: 'Everyone can open the whole application at a public address. It costs nothing, updates itself, and is checked every day.' },
+  { title: 'Epic: code quality and security', standing: true, labels: ['security', 'sonarqube'], file: 'quality-security' },
+  { title: 'Epic: dependency updates', standing: true, labels: ['type:dependency'], text: /^\[deps\]/, file: 'dependencies' },
+  { title: 'Epic: agents and their tools', standing: true, milestone: 'M0 Foundation', text: /^Fix the (workflow|agent runs|analysis)/, file: 'agents' },
+  { title: 'Epic: timetables that are measurably good and fast', tickets: [21, 50, 52, 82, 89, 90], file: 'measured-quality' },
+  { title: 'Epic: architecture of the annotation', milestone: 'M1 Annotation architecture', file: 'architecture' },
+  { title: 'Epic: login, roles and published timetables (F2, F14)', milestone: 'M2 Access and publishing', file: 'login-publishing' },
+  { title: 'Epic: change a timetable by hand', milestone: 'M3 Editing', file: 'manual-editing' },
+  { title: 'Epic: exam schedules', milestone: 'M4 Exams', file: 'exams' },
+  { title: 'Epic: my timetable (search and calendars)', milestone: 'M5 Search and calendars', file: 'my-timetable' },
+  { title: 'Epic: part-time studies, holidays and preferences', milestone: 'M6 Part-time and preferences', file: 'part-time-preferences' },
+  { title: 'Epic: diploma thesis', milestone: 'Thesis document', file: 'thesis' },
+  { title: 'Epic: the application online', milestone: 'Online', file: 'online' },
 ];
 
 export const isEpic = (issue) => issue.labels.includes(EPIC);
@@ -34,11 +41,24 @@ export function epicTitleOf(issue) {
   return rule?.title ?? null;
 }
 
-export const epicBody = (epic) => [
-  `## Goal\n${epic.goal}`,
-  '## How it works\nThe tickets of this epic are listed below as sub-issues. Agents work on the tickets, not on the epic.'
-    + (epic.standing ? ` This epic never ends.\n\n${STANDING}` : ' It closes by itself a day after its last ticket.'),
-].join('\n\n');
+export function epicBody(epic, repo = process.env.GITHUB_REPOSITORY) {
+  const text = readFileSync(new URL(`./epics/${epic.file}.md`, import.meta.url), 'utf8').replaceAll('\r\n', '\n').trim();
+  return `${text.replaceAll('{main}', `https://github.com/${repo}/blob/main`)}\n\n---\nThe tickets are listed below as sub-issues. Agents work on them, not on the epic.${
+    epic.standing ? `\n\n${STANDING}` : ' It closes by itself a day after its last ticket.'}`;
+}
+
+/** What is missing in the text of an epic, so that a reader gets the whole picture; empty when it is complete. */
+export function gaps(body) {
+  const found = new Map((body ?? '').split(/^#{2,3} /m).slice(1).map((part) => {
+    const [title, ...text] = part.split('\n');
+    return [title.trim(), text.join('\n').trim()];
+  }));
+  const words = (found.get(SECTIONS[0]) ?? '').split(/\s+/).length;
+  return [
+    ...SECTIONS.filter((s) => !found.get(s)).map((s) => `section missing or empty: ${s}`),
+    ...(found.get(SECTIONS[0]) && words < PICTURE_WORDS ? [`${SECTIONS[0]}: ${words} words, at least ${PICTURE_WORDS}`] : []),
+  ];
+}
 
 /**
  * @param {object} state now, issues ({ number, id, title, state, labels, milestone, body, closedAt }), children (Map of
@@ -77,9 +97,18 @@ async function readState() {
   return { now: Date.now(), issues, children };
 }
 
-if (process.argv[1]?.endsWith('epics.mjs')) {
+if (process.argv[1]?.endsWith('epics.mjs') && process.argv[2] === '--check') {
+  const missing = gaps(readFileSync(process.argv[3], 'utf8'));
+  console.log(missing.join('\n') || 'complete');
+  process.exitCode = missing.length ? 1 : 0;
+} else if (process.argv[1]?.endsWith('epics.mjs')) {
   const dryRun = process.argv.includes('--dry-run');
-  let found = plan(await readState());
+  const state = await readState();
+  for (const e of state.issues.filter((i) => isEpic(i) && i.state === 'open')) {
+    const missing = gaps(e.body);
+    if (missing.length) console.log(`::warning::Epic #${e.number}: ${missing.join('; ')}`);
+  }
+  let found = plan(state);
   for (const epic of found.create) {
     console.log(`Create: ${epic.title}`);
     if (!dryRun) await api('/{repo}/issues', { method: 'POST', body: { title: epic.title, body: epicBody(epic), labels: [EPIC] } });

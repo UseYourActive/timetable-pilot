@@ -30,7 +30,8 @@ export function slug(title) {
 const TASK = {
   start: 'Build the ticket.',
   resume: 'An earlier run was interrupted. Continue from the progress notes and the existing commits; do not start over.',
-  'checks-failed': 'Checks failed on the PR. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit. '
+  'checks-failed': 'Checks failed on the PR. Others may still be running: `.agent/checks.md` is updated every minute. Read it first, again before every commit '
+    + 'and before you finish, and repair what failed meanwhile too. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit. '
     + 'A failed SonarQube quality gate: read its findings with file and line through the `sonarqube` tools '
     + '(`search_sonar_issues_in_projects` with `pullRequest` set to the PR number, project key in `$SONAR_PROJECT_KEY`). '
     + 'A failed check "CodeQL": its annotations name rule, file and line (`gh api repos/{owner}/{repo}/check-runs/<id>/annotations`); repair the cause, never dismiss an alert.',

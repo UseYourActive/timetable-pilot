@@ -1,7 +1,7 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { crashesOf, decideAll, gateState, LABEL, parseRun } from './decide.mjs';
+import { CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 
@@ -10,24 +10,15 @@ const bot = process.env.AGENT_BOT;
 const dryRun = process.argv.includes('--dry-run');
 
 async function failedNames(sha) {
-  const runs = await all(`/{repo}/commits/${sha}/check-runs`, 'check_runs');
-  const statuses = await all(`/{repo}/commits/${sha}/statuses`);
+  const [runs, statuses] = await Promise.all([all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'), all(`/{repo}/commits/${sha}/statuses`)]);
   const guard = statuses.find((s) => s.context === 'gate-guard')?.state === 'failure' ? ['gate-guard'] : [];
-  return [...guard, ...runs.filter((r) => r.conclusion === 'failure').map((r) => r.name)].sort().join();
+  return [...guard, ...runs.filter((r) => r.conclusion === 'failure' && [...CI_JOBS, 'CodeQL'].includes(r.name)).map((r) => r.name)];
 }
 
-/** How many commits in a row, before the newest, failed the same checks. */
 async function sameFailureCount(number, sha) {
-  const current = await failedNames(sha);
   const commits = (await all(`/{repo}/pulls/${number}/commits`)).map((c) => c.sha).reverse().slice(1, 8);
-  let count = 0;
-  for (const commit of commits) {
-    const names = await failedNames(commit);
-    if (names === '') continue; // checkpoint commits have no finished checks
-    if (names !== current) break;
-    count++;
-  }
-  return count;
+  const [current, ...earlier] = await Promise.all([sha, ...commits].map(failedNames));
+  return sameFailures(current, earlier);
 }
 
 /**
@@ -47,10 +38,10 @@ async function reviewsOf(sha, depth = 0) {
   return { ...(await reviewsOf(commit.parents[0].sha, depth + 1)), ...reviews };
 }
 
-const activeRuns = async () => (await Promise.all(
-  // "pending" is a run that waits for the one before it
-  ['queued', 'pending', 'in_progress'].map((status) => all(`/{repo}/actions/workflows/agent.yml/runs?status=${status}`, 'workflow_runs')),
-)).flat();
+// One question for all states: asked state by state, a run that starts in between is in none of the answers, and its
+// work would be started twice.
+const agentRuns = async () => (await api('/{repo}/actions/workflows/agent.yml/runs?per_page=100')).workflow_runs;
+const activeRuns = async () => (await agentRuns()).filter((r) => r.status !== 'completed');
 
 async function readPr(number) {
   const pr = await api(`/{repo}/pulls/${number}`);

@@ -1,0 +1,34 @@
+name: First failure
+# GitHub reports CI only when all jobs are finished, and the slowest needs 20 minutes. This watches the jobs of a PR and
+# wakes the orchestrator as soon as one fails, so the repair starts at once. It runs nothing from the PR.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
+permissions: {}
+concurrency:
+  group: first-failure-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+jobs:
+  watch:
+    if: github.event.workflow_run.event == 'pull_request' && vars.AGENTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - run: |
+          while sleep 20; do
+            # A short fault of the network must not end the watching
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name') || continue
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status) || continue
+            if [ "$status" = completed ]; then echo "CI has finished"; exit 0; fi
+            if [ -n "$jobs" ]; then
+              echo "Failed first: $jobs"
+              gh workflow run orchestrator.yml -R "$GITHUB_REPOSITORY" --ref main
+              exit 0
+            fi
+          done
