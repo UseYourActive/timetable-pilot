@@ -135,6 +135,9 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils
+      - name: Render the diagrams and check size, colour and language (ADR 0016)
+        if: steps.changes.outputs.thesis == 'true'
+        run: node tools/thesis/diagrams.mjs
       - name: Build the Word file and the PDF, then check the rules
         if: steps.changes.outputs.thesis == 'true'
         run: node tools/thesis/build.mjs --pdf

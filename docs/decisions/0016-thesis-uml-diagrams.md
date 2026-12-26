@@ -1,0 +1,46 @@
+---
+status: proposed
+date: 2026-12-26
+decision-makers: architect (ticket #109)
+---
+
+# UML diagrams of the thesis: PlantUML with one shared style
+
+## Context and Problem Statement
+
+The thesis needs all 14 diagram types of UML 2.5.1 (`thesis/rules.md`), in one look, as code, readable when printed
+on A4 (at least 9 pt), Bulgarian, black on white. The documentation uses LikeC4, Mermaid and BPMN; none of them draws
+all UML types.
+
+## Considered Options
+
+1. **PlantUML** (pinned jar 1.2026.10, Java 21 already in CI, layout Smetana so no Graphviz is needed).
+2. **Mermaid**: class, sequence, state; no object, package, component, composite structure, deployment, profile,
+   communication, interaction overview or timing in UML notation.
+3. **draw.io / hand-drawn SVG**: every notation possible, but not code that can be diffed, and no common style
+   except by discipline.
+
+## Decision Outcome
+
+Chosen option 1. Native in PlantUML: class, object, package, component, deployment, use case, activity, state
+machine, sequence, timing. Tested alternatives (examples in `thesis/diagrams/examples/`):
+
+| Type | Alternative |
+| --- | --- |
+| Composite structure | rectangle with nested parts `име: Тип [кратност]`, `portin`/`portout` and connectors |
+| Profile | classes with `«stereotype»`/`«metaclass»`; the extension arrow is drawn in `#010101` and `tools/thesis/diagrams.mjs` fills its head in the SVG |
+| Communication | object diagram; message numbers and a direction arrow `→` written next to the link |
+| Interaction overview | activity diagram whose nodes are `ref` interaction uses |
+
+Style: `thesis/diagrams/style.iuml` (theme plain, DejaVu Sans 13 px, black on white, no shadows, square corners).
+`node tools/thesis/diagrams.mjs` renders all `.puml` below `thesis/diagrams` to SVG and PNG and fails when PlantUML
+reports an error, when a text would print below 9 pt (font px × 0.75 × min(1, 601.6 px / width)), when a colour other
+than black or white is used, or when a word is not Bulgarian (UML keywords, stereotypes, acronyms, names from code
+and a `' латиница:` list are allowed).
+
+### Consequences
+
+- Good: one tool, one style file, diagrams diff as text; a broken diagram fails CI.
+- Bad: the PNG fallback of the profile diagram keeps a hollow extension head; only the SVG is correct. Embedding
+  SVG in the Word file is still open.
+- Bad: a diagram is limited to 650 px width at 13 px; larger ones must be split.
