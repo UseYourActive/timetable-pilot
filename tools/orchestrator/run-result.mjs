@@ -40,6 +40,7 @@ const TASK = {
   'review-needed': 'Review the PR.',
   idea: 'Turn the idea into tickets.',
   judge: 'Judge the proposed idea.',
+  epics: 'Bring the texts of the epics up to date, as step 6 of your role says. There is no idea to work on.',
   scheduled: 'Do your regular job as described in your role.',
 };
 
@@ -69,6 +70,7 @@ export function buildPrompt({ role, reason, pr }) {
       'With `done: true`, list in `criteria` every acceptance criterion of the ticket, copied word for word, with its proof: '
         + 'a test, a command with its output, or a screenshot that another agent can repeat. A missing proof keeps the ticket unfinished. '
         + 'Never change the criteria of the ticket.',
+      'Never create tickets yourself: GitHub drops their labels, so nobody would work on them. Return work that belongs into another ticket in `followUps`.',
     );
   }
   if (mode === 'build' || role === 'ui-tester') {
@@ -99,6 +101,19 @@ export const SCHEMAS = {
           properties: {
             criterion: { type: 'string', minLength: 1 },
             proof: { type: 'string', minLength: 1, description: 'A test, a command with its output, or a screenshot; repeatable' },
+          },
+        },
+      },
+      followUps: {
+        type: 'array',
+        maxItems: 3,
+        description: 'Only work that is really needed and outside this ticket; the ticket writer makes tickets of it',
+        items: {
+          type: 'object',
+          required: ['title', 'body'],
+          properties: {
+            title: { type: 'string', minLength: 1 },
+            body: { type: 'string', minLength: 1, description: 'Goal, why, what exists today with numbers, and the files it touches, in Markdown' },
           },
         },
       },
@@ -152,6 +167,18 @@ export function proposals(ideas, titles) {
     body: `## Problem\n${x.problem}\n\n## Idea\n${x.idea}\n\n## Benefit\n${x.benefit}\n\n## Effort\n${x.effort}`,
   }));
 }
+
+/** The issues for work a builder found outside its ticket. The ticket writer completes them. */
+export function followUpIssues(followUps, titles, issue) {
+  return followUps.slice(0, 3).filter((x) => !titles.has(x.title.slice(0, 200))).map((x) => ({
+    title: x.title.slice(0, 200),
+    labels: ['idea'],
+    body: withoutAttribution(`${x.body}${issue ? `\n\nFound while working on #${issue}.` : ''}`),
+  }));
+}
+
+/** Open tickets of the agents without any label: no agent would ever start them. */
+export const forgotten = (issues, bot) => issues.filter((i) => !i.pull_request && i.user.login === bot && !i.labels.length).map((i) => i.number);
 
 /** Drops co-author trailers and "generated with" lines, also inside JSON strings. */
 export function withoutAttribution(text) {

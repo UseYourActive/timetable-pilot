@@ -26,3 +26,10 @@ test('a folder contains its files, similar names do not match', () => {
   assert.equal(overlap(['tools/a'], ['tools/ab.mjs']), false);
   assert.equal(overlap(['CHANGELOG.md'], ['CHANGELOG.md']), false);
 });
+
+test('the API contract and documents are shared, migrations and code are not', () => {
+  const main = 'timetable-app/src/main';
+  for (const shared of ['timetable-api/src/main/openapi/openapi.yaml', `${main}/resources/application.properties`, 'docs/architecture/flows.md']) assert.equal(overlap([shared], [shared]), false, shared);
+  assert.equal(overlap([`${main}/resources/db/migration`], [`${main}/resources/db/migration/V11__x.sql`]), true);
+  assert.equal(overlap(['frontend/src/App.tsx'], ['frontend/src/App.tsx']), true);
+});

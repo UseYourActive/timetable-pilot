@@ -91,6 +91,7 @@ async function readState() {
       number: i.number,
       labels: i.labels.map((l) => l.name),
       body: i.body,
+      epic: Boolean(i.parent_issue_url),
       milestone: i.milestone?.number ?? null,
       updatedAt: Date.parse(i.updated_at),
       trusted: TRUSTED.has(i.author_association) || i.user.login === bot,
@@ -140,7 +141,14 @@ if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are le
 
 // After a merge main has changed, so look again right away.
 for (let step = 0; enough && step < 5; step++) {
-  const actions = decideAll(await readState());
+  const state = await readState();
+  const actions = decideAll(state);
+  // ticket-upkeep gives every ticket its epic; until then it does not start
+  const alone = state.issues.filter((i) => !i.epic && i.labels.includes(LABEL.ready));
+  if (alone.length) {
+    console.log(`Without an epic: ${alone.map((i) => `#${i.number}`).join(', ')}`);
+    if (!dryRun && step === 0) await api('/{repo}/actions/workflows/ticket-upkeep.yml/dispatches', { method: 'POST', body: { ref: 'main' } });
+  }
   if (!actions.length) console.log('Nothing to do');
   let merged = false;
   for (const action of actions) {

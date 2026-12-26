@@ -138,6 +138,14 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 `replace(/<!--[\s\S]*?--!?>/g, …)` kept a comment that is never closed, so `<!--` and its text stayed in the template check.
 **Rule:** remove comments by scanning the text once from left to right (`stripComments` in `tools/thesis/check.mjs`); a comment without an end runs to the end of the text. Test that no `<!--` is left.
 
+### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
+#99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
+**Rule:** an exception belongs in the criterion itself. A criterion must be reachable by its own ticket; the rest is another ticket.
+
+### A ticket without labels that nobody would have started (#196)
+A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.
+**Rule:** only the ticket writer creates tickets. Others return `followUps`.
+
 ## Documentation
 
 ### The site was full of dead links and nobody looked
