@@ -181,12 +181,12 @@ public final class LessonAssembler {
           continue;
         }
         if (partTime) {
-          addToDraft(partTimeDrafts, perfokarta.getId() + "/z", i, row, type.get());
+          addToDraft(partTimeDrafts, perfokarta.getId() + "/z", i, row, type.get(), true);
           continue;
         }
         academicYear = yearLabel;
         semester = semesterLabel;
-        addToDraft(drafts, perfokarta.getId(), i, row, type.get());
+        addToDraft(drafts, perfokarta.getId(), i, row, type.get(), false);
       }
       for (List<Draft> list : drafts.values()) {
         for (Draft draft : list) {
@@ -201,8 +201,18 @@ public final class LessonAssembler {
       }
     }
 
+    /**
+     * Adds a row to its class. A part-time lecture is one stream for every specialty of the
+     * perfokarta with the same discipline, course and weeks: the teacher gives it once to all of
+     * them (open question R9e).
+     */
     private void addToDraft(
-        Map<String, List<Draft>> drafts, String pkId, int rowIndex, PkRow row, LessonType type) {
+        Map<String, List<Draft>> drafts,
+        String pkId,
+        int rowIndex,
+        PkRow row,
+        LessonType type,
+        boolean partTime) {
       int union = row.getUnionNumber() == null ? 0 : row.getUnionNumber();
       String key;
       if (union > 0) {
@@ -212,7 +222,7 @@ public final class LessonAssembler {
             "l|"
                 + name(row.getDiscipline())
                 + "|"
-                + name(row.getSpecialnost())
+                + (partTime ? "" : name(row.getSpecialnost()))
                 + "|"
                 + course(row)
                 + "|"
@@ -221,7 +231,8 @@ public final class LessonAssembler {
         key = "r" + rowIndex;
       }
       List<Draft> list = drafts.computeIfAbsent(key, k -> new ArrayList<>());
-      String label = text(row.getGroup()).trim();
+      String group = text(row.getGroup()).trim();
+      String label = partTime ? name(row.getSpecialnost()) + "|" + group : group;
       Draft target =
           list.stream()
               .filter(draft -> union > 0 || !draft.labels.contains(label))

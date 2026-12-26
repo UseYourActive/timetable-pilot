@@ -54,3 +54,5 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | R9c | Are part-time students separate groups from the full-time groups with the same label ("1а")? | yes: their specialty carries " (задочно)", so they have their own sheets and no clash with full-time groups | УМО | |
 | R9d | Which period is planned when staff have not chosen one? | 31.08–19.09.2026, as on the official sheets (`timetable.part-time.*`); a saved one from Settings wins | УМО | |
 | R9b | Which dates are holidays in the part-time period? | configured list; 07.09.2026 as on the official sheet; Sundays never | УМО | |
+| R9e | A teacher gives the same part-time lecture (discipline, course, weeks) to several specialties (sample: "Програмиране и използване на компютри", nine specialties). One stream or a session each? | one stream: the lecture is held once for all of them; labs and seminars stay one per row | УМО | |
+| R9f | Does a full-time class clash with a part-time date before the term starts? | no: a date meets a weekly class only in a term week it runs in (`timetable.term.start-date`, week 1 = the week of 14.09.2026) | УМО | |

@@ -361,6 +361,27 @@ class LessonAssemblerTest {
     }
 
     @Test
+    void a_part_time_lecture_for_several_specialties_is_one_stream() {
+      // Sample: "Програмиране и използване на компютри" (weeks 1-7) for nine specialties of course
+      // 1.
+      PkCodeText partTime = new PkCodeText().code(3).text("Задочно");
+      PkRow first = row("LECII", "СИТ", 1, "1а", "").weeks("1-7").studyForm(partTime);
+      PkRow second = row("LECII", "КСТ", 1, "1а", "").weeks("1-7").studyForm(partTime);
+      PkRow otherCourse = row("LECII", "КСТ", 2, "1а", "").weeks("1-7").studyForm(partTime);
+      for (PkRow row : List.of(first, second, otherCourse)) {
+        row.discipline(new PkIdName().id("d").name("Програмиране и използване на компютри"));
+      }
+      ImportResult result = assemble(first, second, otherCourse);
+      assertThat(result.partTimeLessons()).hasSize(14);
+      assertThat(result.partTimeLessons().stream().filter(spec -> spec.id().endsWith("/s1")))
+          .extracting(spec -> spec.groups().size())
+          .containsExactlyInAnyOrder(2, 1);
+      assertThat(result.partTimeLessons().getFirst().groups())
+          .extracting(StudentGroup::specialty)
+          .containsExactly("КСТ (задочно)", "СИТ (задочно)");
+    }
+
+    @Test
     void part_time_groups_are_not_the_full_time_groups() {
       PkRow fullTime = row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "");
       PkRow partTime =
