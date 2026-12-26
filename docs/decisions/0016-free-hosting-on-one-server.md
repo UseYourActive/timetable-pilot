@@ -92,9 +92,9 @@ so it is the plan for the day of the defence only, not for the university.
 
 ### Server size
 
-Measured with `docker stats` while the sample timetable (251 weekly classes) is planned; the numbers and the
-command are in [docs/operations/server.md](../operations/server.md). The memory limits in `compose.server.yaml`
-follow from them.
+Measured while the sample timetable (251 weekly classes) is planned; the numbers and the
+command are in [docs/operations/server.md](../operations/server.md): about 1.3 GB for the whole stack at peak, so
+at least 2 GB and better 4 GB of memory. The memory limits in `compose.server.yaml` follow from them.
 
 ### Sample data
 

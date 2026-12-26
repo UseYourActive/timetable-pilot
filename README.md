@@ -52,7 +52,7 @@ For local work, `docker compose up` also reads [`compose.override.yaml`](compose
 | `admin.dev` | `dev-admin-password` | `admin`, `staff` |
 | `staff.dev` | `dev-staff-password` | `staff` |
 
-These passwords are public and valid only in a local stack. On a server, start without the override and create the first console administrator once with a password of your own:
+These passwords are public and valid only in a local stack. For the online version on one server, which creates its own passwords and updates itself, see [docs/operations/server.md](docs/operations/server.md) (ADR 0016). On a server of your own without it, start without the override and create the first console administrator once with a password of your own:
 
 ```sh
 docker compose -f compose.yaml up -d --wait

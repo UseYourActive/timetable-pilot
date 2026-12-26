@@ -32,6 +32,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | --- | --- | --- | --- | --- |
 | P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
+| P3 | May the sample of `data/` (perfokarta export of the faculty) be imported and a timetable of it be published on the public server (#170), so that visitors see a published timetable at once? | no: the server starts empty; staff import data after logging in | owner, УМО | |
 
 ## Security
 
