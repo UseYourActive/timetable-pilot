@@ -51,7 +51,7 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
 
   const firstStart = new Map();
   for (const r of runs ?? []) {
-    const start = time(r?.startedAt);
+    const start = time(r?.startedAt ?? r?.finishedAt);
     if (!r?.issue || !Number.isFinite(start)) continue;
     firstStart.set(r.issue, Math.min(firstStart.get(r.issue) ?? Infinity, start));
   }
@@ -68,7 +68,7 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
       return (end - start) / 3_600_000;
     });
     const repeated = runs
-      ? runs.filter((r) => r && r.result !== 'rehearsal' && FOLLOW_UPS.includes(r.reason) && inWeek(time(r.startedAt))).length
+      ? runs.filter((r) => r && r.result !== 'rehearsal' && FOLLOW_UPS.includes(r.reason) && inWeek(time(r.startedAt ?? r.finishedAt))).length
       : null;
     rows.push({ week: new Date(from).toISOString().slice(0, 10), merged: merged.length, medianHours: median(hours), repeated });
   }
@@ -90,7 +90,7 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
 
 const escape = (s) => String(s).replace(/[|<>]/g, (c) => ({ '|': '\\|', '<': '&lt;', '>': '&gt;' })[c]);
 const list = (items, empty) => (items.length ? items.map((t) => `- [#${t.number}](${t.url}) ${escape(t.title)}`).join('\n') : `_${empty}_`);
-const duration = (h) => (h === null ? '–' : h < 48 ? `${Math.round(h)} h` : `${(h / 24).toFixed(1)} d`);
+const duration = (h) => (h === null ? '–' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${(h / 24).toFixed(1)} d`);
 const HEAD = '# Project status\n\nGenerated from GitHub by `tools/docs/status.mjs` every time the site is built, at least once a day. Do not edit.\n';
 
 /** The Markdown of the page; `numbers` null means GitHub did not answer. */

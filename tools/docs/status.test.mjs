@@ -81,6 +81,20 @@ test('a week without merges has no median, and the page shows a dash', () => {
   assert.match(statusPage(n), /\| 2026-12-21 \| 0 \| – \| 0 \|/);
 });
 
+test('short medians are shown in minutes, long ones in days', () => {
+  const week = (medianHours) => statusPage({ ...statusNumbers({ now: NOW, weeks: 1 }), weeks: [{ week: 'w', merged: 1, medianHours, repeated: 0 }] });
+  assert.match(week(0.25), /\| w \| 1 \| 15 min \|/);
+  assert.match(week(5.4), /\| w \| 1 \| 5 h \|/);
+  assert.match(week(60), /\| w \| 1 \| 2\.5 d \|/);
+});
+
+test('a run record without a start counts by its end', () => {
+  const runs = [{ issue: 10, reason: 'resume', startedAt: null, finishedAt: '2026-12-22T01:00:00Z', result: 'done' }];
+  const pulls = [pr(100, 10, '2026-12-22T08:00:00Z', '2026-12-22T09:00:00Z')];
+  const n = statusNumbers({ pulls, runs, now: NOW, weeks: 1 });
+  assert.deepEqual(n.weeks, [{ week: '2026-12-21', merged: 1, medianHours: 8, repeated: 1 }]);
+});
+
 test('without run records the repeated attempts are missing, not zero', () => {
   const n = statusNumbers({ pulls: [], runs: null, now: NOW, weeks: 1 });
   assert.equal(n.weeks[0].repeated, null);
