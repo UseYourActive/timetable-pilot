@@ -1,0 +1,25 @@
+{
+  "role": "code-reviewer",
+  "issue": 98,
+  "pr": 174,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 51932746966,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-26T10:10:49.000Z",
+  "finishedAt": "2026-12-26T10:12:20.538Z",
+  "durationMs": 91538,
+  "turns": 13,
+  "modelMs": 78010,
+  "tokens": {
+    "input": 22,
+    "output": 6211,
+    "cacheRead": 413162,
+    "cacheWrite": 58899,
+    "total": 478294
+  },
+  "costUsd": 0.6784062,
+  "model": "claude-opus-5-5",
+  "result": "approved"
+}
