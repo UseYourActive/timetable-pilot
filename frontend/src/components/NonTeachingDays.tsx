@@ -134,7 +134,7 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
           ))}
         </TableBody>
       </Table>
-      <Stack direction="row" spacing={2} alignItems="center">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <Button onClick={() => setDays([...days, { name: '', firstDay: '' }])}>Добави ден</Button>
         <TextField
           size="small"
