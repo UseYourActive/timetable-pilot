@@ -268,6 +268,47 @@ export function kindsSvg() {
   return svg(640, 300, parts.join("\n"));
 }
 
+/** Where each reviewed solution stands on its purpose and its licence (table 2.3). */
+export const POSITIONS = [
+  // name, column (0 library, 1 school, 2 university), row (0 open source, 1 paid)
+  ["Timefold Solver,\nSchool timetabling", 0, 0],
+  ["FET", 1, 0],
+  ["aSc Timetables", 1, 1],
+  ["Untis", 1, 1],
+  ["UniTime", 2, 0],
+];
+export function positionsSvg(items = POSITIONS) {
+  const left = 120, top = 40, cw = 170, ch = 100;
+  const cols = ["библиотека\nза оптимизация", "училищен\nразпис", "университетски\nразпис"];
+  const rows = ["отворен код,\nбезплатно", "платено"];
+  const parts = [];
+  cols.forEach((c, i) => parts.push(text(left + i * cw + cw / 2, top - 18, c, { size: 12, weight: "bold" })));
+  rows.forEach((r, j) => {
+    parts.push(text(left - 10, top + j * ch + ch / 2, r, { anchor: "end", size: 12, weight: "bold" }));
+    cols.forEach((_, i) => parts.push(`<rect x="${left + i * cw}" y="${top + j * ch}" width="${cw - 4}" height="${ch - 4}" fill="#f6f6f6" stroke="#bbb"/>`));
+  });
+  const cells = new Map();
+  for (const [name, c, r] of items) {
+    const key = `${c},${r}`;
+    cells.set(key, [...(cells.get(key) ?? []), name]);
+  }
+  for (const [key, names] of cells) {
+    const [c, r] = key.split(",").map(Number);
+    const h = 36, gap = 8, total = names.length * h + (names.length - 1) * gap;
+    names.forEach((name, k) => {
+      const y = top + r * ch + (ch - 4 - total) / 2 + k * (h + gap);
+      parts.push(box(left + c * cw + 12, y, cw - 28, h, name, { fill: "#ffffff", size: name.includes("\n") ? 10.5 : 12 }));
+    });
+  }
+  // the place the reviewed tools leave free: a university timetable of TU Varna, built on the open library
+  const gx = left + 2 * cw + 12, gy = top + ch + 26;
+  parts.push(`<rect x="${gx}" y="${gy - 18}" width="${cw - 28}" height="${ch - 40}" fill="#fdf2e0" stroke="#b7791f" stroke-dasharray="5 3"/>`);
+  parts.push(text(gx + (cw - 28) / 2, gy + 12, "няма разгледано\nрешение", { size: 11, fill: "#7a4f12" }));
+  const bottom = top + rows.length * ch;
+  parts.push(text(320, bottom + 14, `${OWN} по таблица 2.3; предишният прототип не е включен, защото не е публикуван`, { size: 11, fill: "#555" }));
+  return svg(640, bottom + 28, parts.join("\n"));
+}
+
 /** The aim broken down into the tasks of table 2.5 (З-1 … З-8). */
 export const TASKS = [
   ["З-1", "анализ на официалните\nразписи и графици"],
@@ -357,6 +398,7 @@ export function figures(root = ROOT) {
     "2.1-week-rhythm": rhythmSvg(rhythm),
     "2.2-tool-kinds": kindsSvg(),
     "2.2-coverage": coverageSvg(),
+    "2.2-positions": positionsSvg(),
     "2.4-aim-and-tasks": aimSvg(),
     "2.5-layers": layersSvg(),
     "2.5-constraint-classes": benchmarkSvg(bench),
