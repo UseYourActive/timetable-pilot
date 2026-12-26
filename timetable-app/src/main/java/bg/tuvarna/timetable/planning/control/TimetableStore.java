@@ -1,11 +1,14 @@
 package bg.tuvarna.timetable.planning.control;
 
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -50,12 +53,47 @@ public class TimetableStore {
           row.score = score;
           row.solution = solutionJson;
           row.error = error;
+          row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
             events.persist(
                 new OutboxEventRow(
                     UUID.randomUUID(), OutboxEvent.PLANNING_FINISHED, id, finishedAt));
           }
         });
+  }
+
+  /**
+   * Publishes or cancels a run, recording who and when. Publishing also cancels the timetable of
+   * the same dataset that was published before, so a dataset has at most one published timetable.
+   *
+   * @return the run after the step, or empty when it does not exist
+   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the step is not
+   *     allowed from the run's state; nothing is changed then
+   */
+  @Transactional
+  public Optional<TimetableRun> transition(
+      UUID id, Publication.Action action, String by, OffsetDateTime at) {
+    Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    TimetableRow row = found.get();
+    TimetableRun next = row.toRun().with(action, by, at);
+    if (action == Publication.Action.PUBLISH) {
+      timetables
+          .find(
+              "datasetId = ?1 and publication = ?2 and id <> ?3",
+              row.datasetId,
+              Publication.PUBLISHED.name(),
+              id)
+          .withLock(LockModeType.PESSIMISTIC_WRITE)
+          .list()
+          .forEach(older ->
+              older.setPublication(
+                  older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+    }
+    row.setPublication(next.publication());
+    return Optional.of(next);
   }
 
   /** The outbox events about one run, oldest first. */

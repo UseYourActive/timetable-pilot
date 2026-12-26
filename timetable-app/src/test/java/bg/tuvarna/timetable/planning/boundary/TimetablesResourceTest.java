@@ -93,6 +93,7 @@ class TimetablesResourceTest {
         .statusCode(200)
         .body("status", equalTo("SOLVED"))
         .body("unassigned", equalTo(0))
+        .body("publication", equalTo("DRAFT"))
         .body("score", notNullValue())
         .body("finishedAt", notNullValue());
     given().get("/api/timetables").then().statusCode(200).body("id", hasItem(timetableId));

@@ -51,4 +51,17 @@ stateDiagram-v2
   Failed --> [*]
 ```
 
-Editing, publishing and cancelling are planned in milestones M2 and M3.
+`Solving` and `Failed` are the solver states (`status` of a run). A solved run starts as a draft; the publication state is the `publication` column of `timetable` (migration `V6`), checked by the domain class `planning/entity/Publication.java`. Only two steps exist:
+
+| Step | Endpoint | From | To | Records |
+|---|---|---|---|---|
+| publish | `POST /api/timetables/{id}/publish` | `DRAFT` | `PUBLISHED` | `published_at`, `published_by` |
+| cancel | `POST /api/timetables/{id}/cancel` | `PUBLISHED` | `CANCELLED` | `cancelled_at`, `cancelled_by` |
+
+Any other step, and any step on a run that is solving or has failed, is refused with 409 and changes nothing. Until login exists the user is recorded as `unknown`.
+
+- **One published timetable per dataset.** Publishing a draft cancels the timetable of the same dataset that was published before, in the same transaction and with the same user and time.
+- **Cancelled is kept.** A cancelled timetable is left out of `GET /api/timetables` (the public list) unless `includeCancelled=true` is given; it can still be opened by its id, with its sheets and export.
+- Runs solved before `V6` became drafts.
+
+Editing is planned in milestone M2; roles for publishing come with the access rules.
