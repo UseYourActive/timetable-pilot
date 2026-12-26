@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.config.solver.SolverConfig;
+import ai.timefold.solver.core.config.solver.SolverManagerConfig;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
@@ -36,16 +37,7 @@ class TimetableServiceTest {
   private final SolverManager<Timetable, UUID> solverManager =
       SolverManager.create(SolverConfig.createFromXmlResource("solverConfig.xml"));
   private final MemoryRuns store = new MemoryRuns();
-  private final TimetableService service =
-      new TimetableService(
-          solverManager,
-          new OneDataset(),
-          FixedRooms.of(Fixtures.rooms()),
-          ConstraintWeights.defaults(),
-          store,
-          Fixtures.mapper(),
-          FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
-          30);
+  private final TimetableService service = serviceWith(solverManager);
 
   @AfterEach
   void close() {
@@ -100,6 +92,27 @@ class TimetableServiceTest {
     service.stop(run.id());
 
     assertThat(awaitEnd(run.id()).status()).isEqualTo(RunStatus.SOLVED);
+  }
+
+  @Test
+  void a_run_stopped_before_its_solver_starts_still_ends() {
+    try (SolverManager<Timetable, UUID> oneSolver =
+        SolverManager.create(
+            SolverConfig.createFromXmlResource("solverConfig.xml"),
+            new SolverManagerConfig().withParallelSolverCount("1"))) {
+      TimetableService queued = serviceWith(oneSolver);
+      TimetableRun busy = queued.start(DATASET, 30).orElseThrow();
+      TimetableRun waiting = queued.start(DATASET, 30).orElseThrow();
+
+      queued.stop(waiting.id());
+
+      TimetableRun ended = store.runs.get(waiting.id());
+      assertThat(ended.status()).isEqualTo(RunStatus.SOLVED);
+      assertThat(ended.finishedAt()).isNotNull();
+      assertThat(ended.unassigned()).isEqualTo(CLASSES);
+      assertThat(store.solutions).containsKey(waiting.id());
+      queued.stop(busy.id());
+    }
   }
 
   @Test
@@ -158,6 +171,18 @@ class TimetableServiceTest {
 
     assertThat(store.find(left.id()).orElseThrow().status()).isEqualTo(RunStatus.FAILED);
     assertThat(store.find(left.id()).orElseThrow().error()).isEqualTo("Прекъснато от рестарт");
+  }
+
+  private TimetableService serviceWith(SolverManager<Timetable, UUID> solvers) {
+    return new TimetableService(
+        solvers,
+        new OneDataset(),
+        FixedRooms.of(Fixtures.rooms()),
+        ConstraintWeights.defaults(),
+        store,
+        Fixtures.mapper(),
+        FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
+        30);
   }
 
   private TimetableRun stored(RunStatus status) {

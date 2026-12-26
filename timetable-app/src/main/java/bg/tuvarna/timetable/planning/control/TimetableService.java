@@ -4,6 +4,7 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.api.solver.SolverStatus;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
@@ -123,11 +124,20 @@ public class TimetableService {
     return Optional.of(run);
   }
 
-  /** Stops a run early; the best solution so far is kept. */
+  /**
+   * Stops a run early; the best solution so far is kept. A run still waiting for a free solver is
+   * cancelled by Timefold without a final best solution event, so it is finished here with its
+   * input problem; otherwise it would stay solving forever.
+   */
   public Optional<TimetableRun> stop(UUID id) {
     Optional<TimetableRun> run = store.find(id);
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
+      boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
       solverManager.terminateEarly(id);
+      Timetable best = live.get(id);
+      if (waiting && best != null) {
+        finish(id, best);
+      }
     }
     return find(id);
   }
@@ -200,7 +210,11 @@ public class TimetableService {
     return run.withProgress(score == null ? null : score.toString(), unassigned(best));
   }
 
-  private void finish(UUID id, Timetable solution) {
+  /** Stores the end of a run once, even when the solver and {@link #stop} both report it. */
+  private synchronized void finish(UUID id, Timetable solution) {
+    if (!solving(id)) {
+      return;
+    }
     try {
       String score = solution.getScore() == null ? null : solution.getScore().toString();
       store.finish(
@@ -218,7 +232,10 @@ public class TimetableService {
     }
   }
 
-  private void fail(UUID id, Throwable error) {
+  private synchronized void fail(UUID id, Throwable error) {
+    if (!solving(id)) {
+      return;
+    }
     LOG.errorf(error, "Timetable %s failed", id);
     live.remove(id);
     store.finish(
@@ -228,6 +245,10 @@ public class TimetableService {
         null,
         null,
         String.valueOf(error.getMessage()));
+  }
+
+  private boolean solving(UUID id) {
+    return store.find(id).map(run -> run.status() == RunStatus.SOLVING).orElse(false);
   }
 
   private List<Assignment> read(String json) {
