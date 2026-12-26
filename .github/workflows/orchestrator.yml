@@ -12,7 +12,12 @@ concurrency:
   group: orchestrator
 jobs:
   decide:
-    if: vars.AGENTS_ENABLED == 'true'
+    # A run of a fork never reaches the step with the app key: only branches of this repository start the orchestrator.
+    # The checkout below is always main, never the code of the run that started this one.
+    if: >-
+      vars.AGENTS_ENABLED == 'true' &&
+      (github.event_name != 'workflow_run' ||
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
