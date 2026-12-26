@@ -21,7 +21,8 @@ import {
   type TimetableStatus,
 } from '../api/client';
 import { SheetView } from '../components/SheetView';
-import { formatDateTime } from '../lib/format';
+import { PublicationActions } from '../components/PublicationActions';
+import { formatDateTime, publicationLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -31,10 +32,15 @@ interface Props {
   selectedRun?: string;
   onSelectRun: (id: string) => void;
   grid: TimeGrid;
+  /** Staff and admin: drafts are listed too, with publish and cancel. */
+  canPublish?: boolean;
+  /** Why the list of timetables could not be loaded, if it could not. */
+  loadError?: string;
+  onChanged?: () => void;
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
-export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) {
+export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublish = false, loadError, onChanged = () => undefined }: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
@@ -76,6 +82,12 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
     [options, query.teacher],
   );
 
+  if (runs.length === 0 && loadError) {
+    return <Alert severity="error">Разписите не могат да бъдат заредени. {loadError}</Alert>;
+  }
+  if (runs.length === 0 && !canPublish) {
+    return <Alert severity="info">Все още няма публикувани разписи. Проверете отново по-късно.</Alert>;
+  }
   if (runs.length === 0) {
     return <Alert severity="info">Няма генерирани разписи. Импортирайте данни и стартирайте генериране.</Alert>;
   }
@@ -83,26 +95,34 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
   return (
     <Stack spacing={2}>
       <Paper sx={{ p: 2 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        {/* On a phone every field takes the full width, so a long run name cannot widen the page. */}
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+          useFlexGap
+          sx={{ alignItems: { xs: 'stretch', md: 'center' }, flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
+        >
           <TextField
             select
             size="small"
             label="Разпис"
             value={runId ?? ''}
             onChange={(e) => onSelectRun(e.target.value)}
-            sx={{ minWidth: 260 }}
+            sx={{ minWidth: { md: 260 } }}
           >
             {runs
               .filter((r) => r.status !== 'FAILED')
               .map((r) => (
                 <MenuItem key={r.id} value={r.id}>
                   {formatDateTime(r.createdAt)} — {r.score ?? 'генерира се'}
+                  {publicationLabel(r) ? ` (${publicationLabel(r)})` : ''}
                 </MenuItem>
               ))}
           </TextField>
+          {run && <PublicationActions run={run} canPublish={canPublish} onChanged={onChanged} />}
           <Autocomplete
             size="small"
-            sx={{ minWidth: 280 }}
+            sx={{ minWidth: { md: 280 } }}
             options={options?.teachers ?? []}
             getOptionLabel={(t) => t.name}
             value={teacher}
