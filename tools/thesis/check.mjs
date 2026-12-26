@@ -20,6 +20,38 @@ export function outlinePages(outline) {
   return pages;
 }
 
+/** Planned figures from the column "Figures" of the outline table, when it has one: section number to count. */
+export function outlineFigures(outline) {
+  const figures = new Map();
+  let column = -1;
+  for (const line of outline.split("\n")) {
+    const cells = line.split("|").slice(1, -1).map((c) => c.replace(/\*/g, "").trim());
+    if (cells[0] === "Part") column = cells.indexOf("Figures");
+    const match = /^(\d+(?:\.\d+)*)\s/.exec(cells[0] ?? "");
+    if (match && column > 0 && /^\d+$/.test(cells[column] ?? "")) figures.set(match[1], Number(cells[column]));
+  }
+  return figures;
+}
+
+/** Table Text is 13 pt Times New Roman; a letter is about 0.55 em, a cell loses about 0.19 cm to its margins. */
+const CELL_MARGIN_TWIPS = 216;
+export const lettersPerColumn = (columns) => Math.floor((9026 / columns - CELL_MARGIN_TWIPS) / 20 / (13 * 0.55));
+
+/** Words of a table that are longer than their column holds, so that Word breaks them in the middle. */
+export function brokenWords(block) {
+  const columns = block.rows[0]?.length ?? 1;
+  const room = lettersPerColumn(columns);
+  const words = [];
+  for (const row of block.rows) {
+    for (const cell of row) {
+      for (const word of cell.replace(/\[@[^\]]*\]/g, "[1]").split(/\s+|(?<=[–-])/)) {
+        if ([...word.replace(/\*/g, "")].length > room) words.push(word);
+      }
+    }
+  }
+  return { room, words };
+}
+
 /** Estimated printed pages of a section. */
 export function estimatePages(section) {
   let pages = 0;
@@ -94,6 +126,7 @@ export function check({ sections, sources, outline, template, exists, lastChange
     if (/^\[.*\]$/.test(String(value))) add(coverFile, 1, final ? "error" : "warning", `${key} is still the placeholder of the template`);
   }
   const targets = outlinePages(outline);
+  const plannedFigures = outlineFigures(outline);
   const { objects } = number(sections);
   const mentioned = new Set(sections.flatMap((s) => references(s.text)));
   const cited = new Set();
@@ -111,6 +144,14 @@ export function check({ sections, sources, outline, template, exists, lastChange
       const estimate = estimatePages(section);
       if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
       else if (final && estimate < planned * (1 - TOLERANCE)) add(file, 1, "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
+    }
+    // Figures against the outline, and words wider than their table column.
+    const figures = section.blocks.filter((b) => b.type === "figure").length;
+    const wanted = plannedFigures.get(section.section);
+    if (wanted !== undefined && figures < wanted) add(file, 1, "warning", `${figures} figures, the outline plans at least ${wanted}`);
+    for (const block of section.blocks.filter((b) => b.type === "table" && b.rows.length)) {
+      const { room, words } = brokenWords(block);
+      if (words.length) add(file, block.line, "warning", `table has ${block.rows[0].length} columns of ${room} letters; Word breaks ${words.slice(0, 3).join(", ")}`);
     }
     // Objects that are not mentioned, and mentions of objects that do not exist.
     for (const block of section.blocks) {
