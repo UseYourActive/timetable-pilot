@@ -18,9 +18,9 @@ public final class StudentGroupConflict implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.placed(factory)
+    return SharedStreams.timedLessons(factory)
         .join(
-            SharedStreams.placed(factory),
+            SharedStreams.timedLessons(factory),
             Joiners.lessThan(Lesson::getId),
             Joiners.equal(Lesson::getDay),
             Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))

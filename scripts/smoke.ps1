@@ -62,6 +62,8 @@ function Test-Login([string] $keycloak) {
     if (($roles -join ',') -ne ($expected[$user] -join ',')) { throw "$user has the roles '$($roles -join ',')'" }
     if (@($claims.aud) -notcontains 'timetable-api') { throw "The token of $user is not for timetable-api" }
     Write-Step "$user got a token with the roles $($roles -join ', ')"
+    # Input data is for staff (#26): -Persist imports and lists with this token.
+    if ($user -eq 'staff.dev') { $script:StaffHeaders = @{ Authorization = "Bearer $($token.access_token)" } }
   }
 }
 
@@ -81,7 +83,7 @@ if ($Persist) {
   $sample = Join-Path $script:Root 'data/ai-sit.json'
   $name = "smoke-$([guid]::NewGuid())"
   $created = Invoke-RestMethod -Method Post -Uri "$base/api/datasets?name=$name" `
-    -ContentType 'application/json; charset=utf-8' -InFile $sample
+    -ContentType 'application/json; charset=utf-8' -InFile $sample -Headers $script:StaffHeaders
   Write-Step "Imported dataset $($created.id); restarting the stack"
   Push-Location $script:Root
   try {
@@ -90,7 +92,8 @@ if ($Persist) {
     docker compose up -d --wait
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up failed' }
   } finally { Pop-Location }
-  $datasets = @(Invoke-RestMethod "$base/api/datasets")
+  Test-Login "http://localhost:$keycloakPort"
+  $datasets = @(Invoke-RestMethod "$base/api/datasets" -Headers $script:StaffHeaders)
   if (-not ($datasets | Where-Object { $_.id -eq $created.id })) {
     throw "Dataset $($created.id) is gone after docker compose down and up"
   }

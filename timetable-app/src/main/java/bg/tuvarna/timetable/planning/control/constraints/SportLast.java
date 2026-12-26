@@ -23,7 +23,7 @@ public final class SportLast implements PlanningConstraint {
         .forEachIncludingUnassigned(Lesson.class)
         .filter(lesson -> SharedStreams.PLACED.test(lesson) && lesson.getType() == LessonType.SPORT)
         .join(
-            SharedStreams.placed(factory),
+            SharedStreams.timedLessons(factory),
             Joiners.equal(Lesson::getDay),
             Joiners.lessThan(Lesson::getStartHour),
             Joiners.filtering((sport, later) -> sport.sharesGroupWith(later) && sport.meets(later)))

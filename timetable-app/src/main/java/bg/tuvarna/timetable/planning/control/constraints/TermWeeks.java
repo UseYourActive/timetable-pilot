@@ -16,7 +16,7 @@ public final class TermWeeks implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.placed(factory)
+    return SharedStreams.timedLessons(factory)
         .filter(lesson -> lesson.getWeeks().lastWeek() > lesson.getSpec().lastTermWeek())
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());

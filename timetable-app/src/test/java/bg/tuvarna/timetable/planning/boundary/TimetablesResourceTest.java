@@ -16,6 +16,7 @@ import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
@@ -39,6 +40,8 @@ import org.junit.jupiter.api.TestMethodOrder;
 @Tag("component")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+// Staff by default; the access rules per role are tested in AccessTest (Q004).
+@TestSecurity(user = "maria", roles = "staff")
 class TimetablesResourceTest {
 
   private static final int TIME_LIMIT_SECONDS = 20;
