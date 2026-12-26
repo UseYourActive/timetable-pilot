@@ -61,7 +61,8 @@ class TimetableStoreTest {
     store.create(run);
     store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
     assertThat(store.find(run.id()).orElseThrow().version()).isZero();
-    String moved = "[{\"lessonId\":\"L1\",\"day\":\"MONDAY\",\"startHour\":1,\"roomId\":\"608 Е\"}]";
+    String moved =
+        "[{\"lessonId\":\"L1\",\"day\":\"MONDAY\",\"startHour\":1,\"roomId\":\"608 Е\"}]";
 
     assertThat(store.saveEdit(run.id(), 0, "-1hard/0soft", moved)).contains(1);
     assertThatThrownBy(() -> store.saveEdit(run.id(), 0, "0hard/0soft", "[]"))
@@ -85,9 +86,13 @@ class TimetableStoreTest {
 
     TimetableRun published = solving(dataset());
     store.create(published);
-    store.finish(published.id(), RunStatus.SOLVED, published.createdAt(), "0hard/0soft", "[]", null);
+    store.finish(
+        published.id(), RunStatus.SOLVED, published.createdAt(), "0hard/0soft", "[]", null);
     store.transition(
-        published.id(), Publication.Action.PUBLISH, Publication.UNKNOWN_USER, published.createdAt());
+        published.id(),
+        Publication.Action.PUBLISH,
+        Publication.UNKNOWN_USER,
+        published.createdAt());
     assertThatThrownBy(() -> store.saveEdit(published.id(), 0, "-1hard/0soft", "[]"))
         .isInstanceOf(EditConflictException.class)
         .hasMessageContaining("публикуван");

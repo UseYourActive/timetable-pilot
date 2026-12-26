@@ -211,13 +211,13 @@ public class TimetableService {
   }
 
   /**
-   * Moves one class by hand and calculates the new score without solving (F2, F15). A preview
-   * only calculates; otherwise the change is saved and the version raised.
+   * Moves one class by hand and calculates the new score without solving (F2, F15). A preview only
+   * calculates; otherwise the change is saved and the version raised.
    *
    * @return the result, or empty when the run or its dataset does not exist
    * @throws IllegalArgumentException for an unknown class, room or start time
-   * @throws EditConflictException when the run is not solved, the version is not the stored one,
-   *     or a save is asked for a timetable that is not a draft
+   * @throws EditConflictException when the run is not solved, the version is not the stored one, or
+   *     a save is asked for a timetable that is not a draft
    */
   public Optional<MoveResult> move(UUID id, Move move, boolean preview) {
     Optional<TimetableRun> found = store.find(id);

@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
  * @param roomId the new room, or empty to keep it
  * @param version the version of the timetable the editor loaded
  */
-public record Move(String lessonId, @Nullable Timeslot timeslot, @Nullable String roomId, int version) {
+public record Move(
+    String lessonId, @Nullable Timeslot timeslot, @Nullable String roomId, int version) {
 
   public Move {
     if (timeslot == null && roomId == null) {

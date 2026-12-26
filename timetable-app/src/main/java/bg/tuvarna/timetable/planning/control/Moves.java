@@ -58,7 +58,9 @@ public final class Moves {
               .orElseThrow(() -> new IllegalArgumentException("Няма зала " + roomId));
       if (!lesson.getCandidateRooms().contains(room)) {
         throw new IllegalArgumentException(
-            "Зала " + roomId + " не отговаря на нуждите на занятието (R12: тип, капацитет, заявка)");
+            "Зала "
+                + roomId
+                + " не отговаря на нуждите на занятието (R12: тип, капацитет, заявка)");
       }
     }
     if (room == null) {

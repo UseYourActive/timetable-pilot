@@ -98,8 +98,8 @@ class MovesTest {
     assertThatThrownBy(() -> Moves.apply(timetable, new Move(unplaced.getId(), TUESDAY_3, null, 0)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("посочете зала");
-    assertThatThrownBy(() ->
-            Moves.apply(timetable, new Move(unplaced.getId(), null, HALL_2.id(), 0)))
+    assertThatThrownBy(
+            () -> Moves.apply(timetable, new Move(unplaced.getId(), null, HALL_2.id(), 0)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("посочете ден");
     assertThat(unplaced.isAssigned()).isFalse();

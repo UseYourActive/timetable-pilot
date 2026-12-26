@@ -98,9 +98,9 @@ public class TimetableStore {
   }
 
   /**
-   * Saves a timetable changed by hand when it is still at the version the editor loaded, and
-   * raises the version by one. The row is locked, so of two editors with the same version only the
-   * first one saves.
+   * Saves a timetable changed by hand when it is still at the version the editor loaded, and raises
+   * the version by one. The row is locked, so of two editors with the same version only the first
+   * one saves.
    *
    * @return the new version, or empty when the run does not exist
    * @throws EditConflictException when the version is older than the stored one or the run is not a

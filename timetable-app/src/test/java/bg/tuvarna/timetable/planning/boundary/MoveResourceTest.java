@@ -76,8 +76,7 @@ class MoveResourceTest {
     pickTwoClassesOfOneTeacher(timetable);
     solutionJson =
         mapper.writeValueAsString(
-            List.of(
-                assignment(first, slotA, roomA), assignment(second, slotB, roomB)));
+            List.of(assignment(first, slotA, roomA), assignment(second, slotB, roomB)));
   }
 
   /**
@@ -163,14 +162,12 @@ class MoveResourceTest {
     UUID id = solved(solutionJson);
     String scoreBefore = given().get(url(id)).then().extract().path("score");
 
-    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true)).then().statusCode(200);
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+        .then()
+        .statusCode(200);
 
     assertUnchanged(id);
-    given()
-        .get(url(id))
-        .then()
-        .body("version", equalTo(0))
-        .body("score", equalTo(scoreBefore));
+    given().get(url(id)).then().body("version", equalTo(0)).body("score", equalTo(scoreBefore));
     given()
         .get(url(id) + "/violations")
         .then()
@@ -200,18 +197,16 @@ class MoveResourceTest {
     assertThat(moved.slot()).isEqualTo(slotA);
     assertThat(moved.assignedRoom().id()).isEqualTo(otherRoomB);
     assertThat(lesson(id, first.getId()).slot()).isEqualTo(slotA);
-    given()
-        .get(url(id))
-        .then()
-        .body("version", equalTo(2))
-        .body("score", equalTo(score));
+    given().get(url(id)).then().body("version", equalTo(2)).body("score", equalTo(score));
     given().get(url(id) + "/violations").then().body("constraint", hasItem(TEACHER_CONFLICT));
   }
 
   @Test
   void two_people_editing_the_same_class_the_second_gets_409() {
     UUID id = solved(solutionJson);
-    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false)).then().statusCode(200);
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false))
+        .then()
+        .statusCode(200);
 
     move(id, body(second.getId(), day(slotB), slotB.startHour(), null, 0, false))
         .then()
@@ -231,7 +226,9 @@ class MoveResourceTest {
     UUID id = solved(solutionJson);
     given().post(url(id) + "/publish").then().statusCode(200);
 
-    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true)).then().statusCode(200);
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+        .then()
+        .statusCode(200);
     move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false))
         .then()
         .statusCode(409)
@@ -285,9 +282,7 @@ class MoveResourceTest {
 
   @Test
   void an_unknown_timetable_is_404() {
-    move(UUID.randomUUID(), body(first.getId(), "MONDAY", 1, null, 0, true))
-        .then()
-        .statusCode(404);
+    move(UUID.randomUUID(), body(first.getId(), "MONDAY", 1, null, 0, true)).then().statusCode(404);
   }
 
   private static String day(Timeslot slot) {
@@ -311,12 +306,7 @@ class MoveResourceTest {
   }
 
   private static Map<String, Object> body(
-      String lessonId,
-      String day,
-      Integer startHour,
-      String roomId,
-      int version,
-      boolean preview) {
+      String lessonId, String day, Integer startHour, String roomId, int version, boolean preview) {
     Map<String, Object> body = new HashMap<>();
     body.put("lessonId", lessonId);
     if (day != null) {
@@ -341,7 +331,8 @@ class MoveResourceTest {
     UUID id = UUID.randomUUID();
     TimetableRun run = run(id);
     store.create(run);
-    store.finish(id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", solution, null);
+    store.finish(
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", solution, null);
     return id;
   }
 

@@ -47,8 +47,7 @@ class ViolationExplainerTest {
             ConstraintWeights.defaults().overrides());
     var before = SOLUTIONS.analyze(timetable);
 
-    Moves.apply(
-        timetable, new Move(second.getId(), new Timeslot(DayOfWeek.MONDAY, 1), null, 0));
+    Moves.apply(timetable, new Move(second.getId(), new Timeslot(DayOfWeek.MONDAY, 1), null, 0));
     var after = SOLUTIONS.analyze(timetable);
 
     List<RuleChange> changes = ViolationExplainer.changes(before, after);

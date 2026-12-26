@@ -6,7 +6,10 @@ import bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException;
 import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
-/** Maps planning errors to problem responses: a forbidden publication step or a stale edit is a conflict. */
+/**
+ * Maps planning errors to problem responses: a forbidden publication step or a stale edit is a
+ * conflict.
+ */
 public class PlanningProblemMappers {
 
   @ServerExceptionMapper
