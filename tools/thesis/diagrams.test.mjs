@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkSvg, crossedTexts, fillExtensionHeads, renderDiagrams } from "./diagrams.mjs";
+import { checkSvg, crossedTexts, download, fillExtensionHeads, renderDiagrams } from "./diagrams.mjs";
 
 const svg = (width, text, fill = "#000000") => `<svg width="${width}px"><text fill="${fill}" font-size="13">${text}</text></svg>`;
 
@@ -33,4 +33,33 @@ test("a broken diagram makes the render fail", { skip: !java && "no Java" }, asy
   writeFileSync(join(dir, "bad.puml"), "@startuml\nclass A {\n@enduml\n");
   const { problems } = await renderDiagrams(dir);
   assert.match(problems[0], /PlantUML failed/);
+});
+
+const answers = (...list) => {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    const next = list.shift();
+    if (next instanceof Error) throw next;
+    return typeof next === "number"
+      ? { ok: false, status: next, headers: new Headers() }
+      : { ok: true, status: 200, headers: new Headers(), arrayBuffer: async () => new TextEncoder().encode(next).buffer };
+  };
+  return { calls, fetchImpl };
+};
+test("a rate limit or a lost connection is tried again with growing waits", async () => {
+  const { calls, fetchImpl } = answers(429, new Error("socket hang up"), 503, "jar");
+  const waits = [];
+  const bytes = await download("u", { fetchImpl, wait: async (ms) => waits.push(ms) });
+  assert.equal(bytes.toString(), "jar");
+  assert.equal(calls.length, 4);
+  assert.deepEqual(waits, [1000, 2000, 4000]);
+});
+test("a missing file is not tried again, and the last answer is named after the last try", async () => {
+  const missing = answers(404);
+  await assert.rejects(download("u", { ...missing, wait: async () => {} }), /download of PlantUML failed: 404 u/);
+  assert.equal(missing.calls.length, 1);
+  const limited = answers(429, 429, 429, 429);
+  await assert.rejects(download("u", { ...limited, wait: async () => {} }), /failed: 429 u/);
+  assert.equal(limited.calls.length, 4);
 });

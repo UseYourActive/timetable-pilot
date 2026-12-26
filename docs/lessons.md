@@ -6,9 +6,17 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### The read-only database user could still write (2026-12-26, [#234](https://github.com/UseYourActive/timetable-pilot/pull/234), found in review)
+Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\!`); with `-c` instead, a second statement after `SET transaction_read_only = off` wrote large objects and `ALTER ROLE … SET`. A read-only default and missing table rights do not make a role read-only.
+**Rule:** send untrusted SQL as one statement of the extended protocol inside a `READ ONLY` transaction that is rolled back (`tools/database/wire.mjs`), and probe every way round it in the setup (`WRITE_PROBES`, `server.test.mjs`).
+
 ### One committed notes file stopped every agent (2026-12-26, [#150](https://github.com/UseYourActive/timetable-pilot/pull/150))
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
+
+### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
+"Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
+**Rule:** a job that may be re-run must not depend on being the first attempt: name artifacts per attempt (`${{ github.run_attempt }}`). Prevented by `tools/github/workflows.test.mjs`, which the quick check runs for every changed workflow.
 
 ### Red CodeQL checks were merged (2026-12-26)
 CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
@@ -66,6 +74,10 @@ The first tickets had a title and one sentence, so every agent had to guess.
 The copy used to test an agent still knew the current `main`, with the real solution and the hidden tests.
 **Rule:** remove every reference to newer history before testing an agent on an old task.
 
+### Protecting the API broke the agents' timetable tool without a red check ([#231](https://github.com/UseYourActive/timetable-pilot/issues/231))
+#26 made the REST API check bearer tokens and gave `setup.mjs` token files for curl, but `tools/timetable/server.mjs` still sent none. Every `plan_sample` answered `HTTP 401`, and its unit tests stayed green because the fake server ignored headers.
+**Rule:** when access to the API changes, change the agent tools that call it in the same ticket and run their check against the running server (`node tools/timetable/sample-check.mjs`). Fakes of the API check the `authorization` header where the real server does.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
@@ -102,7 +114,17 @@ With free rooms, every pair of time and room was tried for each class. For 2,440
 In 2.x the explanation of violated rules is part of the paid edition, and the application needs it.
 **Rule:** before a major update, check whether the features we use are still free.
 
+### A rule that joins a problem fact is silent without it ([#21](https://github.com/UseYourActive/timetable-pilot/issues/21))
+R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lessons gets no match at all, so
+`penalizesBy(0)` passes whatever the rule does, and a solution without the fact loses the rule.
+**Rule:** `Timetable` always holds the fact (the default when nothing is set), and every test of such a rule gives
+the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
+
 ## Application
+
+### A clean merge from main did not compile (#21)
+The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
+**Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
 
 ### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
 The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.
@@ -136,6 +158,13 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
 
+### Two branches added the same migration version (#49)
+Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
+conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
+`target/classes` gives the same error after a rename.
+**Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
+the old copy from `target/classes` before running tests locally.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -162,6 +191,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.
 **Rule:** only the ticket writer creates tickets. Others return `followUps`.
 
+### A rate limit of Maven Central turned a PR red (#231)
+The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
+**Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
+
 ## Documentation
 
 ### The site was full of dead links and nobody looked
@@ -175,6 +208,10 @@ The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, b
 ### Escaping only the pipe in Markdown table cells ([#154](https://github.com/UseYourActive/timetable-pilot/issues/154), CodeQL)
 Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
 **Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
+
+### A generated diagram resolved by hand in a merge ([#49](https://github.com/UseYourActive/timetable-pilot/issues/49), docs check)
+A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
+**Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
 
 ## Working on Windows
 

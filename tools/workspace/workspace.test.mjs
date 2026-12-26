@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { plan, problems, testsFor, toolTestsFor } from './check.mjs';
+import { MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { ensurePortFree, lastLines, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
+/** plan() without reading the repository: no other Java sources unless a test gives them. */
+const plan = (files, exists, sources = () => []) => planOf(files, exists, sources);
 const only = (...present) => (file) => present.includes(file);
 const names = (checks) => checks.map((c) => c.name);
 const MAIN = 'timetable-app/src/main/java/bg/tuvarna/timetable/';
@@ -40,14 +42,99 @@ test('a migration or resource compiles the server without tests', () => {
 
 test('the contract builds both modules and checks the client against it', () => {
   const checks = plan(['timetable-api/src/main/openapi/openapi.yaml'], only());
-  assert.deepEqual(names(checks), ['backend (format, compile)', 'client from the contract', 'frontend types', 'frontend tests']);
-  assert.ok(checks[0].args.includes('-am'));
-  assert.ok(checks[0].args.includes('timetable-api,timetable-app'));
+  assert.deepEqual(names(checks), [
+    'backend (format, compile api render app export, AccessRulesTest)', 'client from the contract', 'frontend types', 'frontend tests',
+  ]);
+  assert.ok(checks[0].args.includes('install'));
+  assert.ok(checks[0].args.includes('timetable-api,timetable-render,timetable-app,timetable-export'));
 });
 
-test('a changed pom builds online', () => {
+test('a changed pom builds every server module online', () => {
   const [backend] = plan(['pom.xml'], only());
   assert.ok(!backend.args.includes('-o'));
+  assert.ok(backend.args.includes(SERVER_MODULES.join(',')));
+  const [module] = plan(['timetable-auth/pom.xml'], only());
+  assert.ok(!module.args.includes('-o'));
+  assert.ok(module.args.includes('timetable-auth'));
+});
+
+test('a compile or format error in any server module is found: each module is formatted and compiled (#210)', () => {
+  const cases = {
+    'timetable-api/src/main/openapi/openapi.yaml': 'timetable-api,timetable-render,timetable-app,timetable-export',
+    'timetable-render/src/main/java/bg/tuvarna/timetable/render/control/HtmlRenderer.java': 'timetable-render,timetable-app,timetable-export',
+    'timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/RoomCatalog.java': 'timetable-app',
+    'timetable-export/src/main/java/bg/tuvarna/timetable/export/control/Exporter.java': 'timetable-export',
+    'timetable-auth/src/main/java/bg/tuvarna/timetable/session/control/KeycloakSessions.java': 'timetable-auth',
+    'timetable-it/src/test/java/bg/tuvarna/timetable/it/SomeIT.java': 'timetable-export,timetable-it',
+  };
+  for (const [file, modules] of Object.entries(cases)) {
+    const [backend] = plan([file], only());
+    assert.equal(backend.cmd, './mvnw', file);
+    assert.deepEqual(backend.args.slice(backend.args.indexOf('-pl'), backend.args.indexOf('-pl') + 2), ['-pl', modules], file);
+    assert.ok(backend.args.indexOf('spotless:check') < backend.args.findIndex((a) => a === 'test' || a === 'install'), file);
+  }
+  // A module others take from the local repository is installed; a leaf module only tested.
+  assert.ok(plan([Object.keys(cases)[1]], only())[0].args.includes('install'));
+  assert.ok(plan([Object.keys(cases)[3]], only())[0].args.includes('test'));
+  // Each module has its own ArchitectureTest.
+  const [auth] = plan([Object.keys(cases)[4]], only('timetable-auth/src/test/java/bg/tuvarna/timetable/session/control/KeycloakSessionsTest.java'));
+  assert.ok(auth.args.includes('-Dtest=KeycloakSessionsTest,ArchitectureTest'));
+});
+
+test('the tests of the classes that use a changed class run too (#210)', () => {
+  const changed = `${MAIN}planning/control/RoomCatalog.java`;
+  const sources = [
+    { file: changed, text: 'package bg.tuvarna.timetable.planning.control;\nclass RoomCatalog {}' },
+    { file: `${MAIN}planning/control/Assigner.java`, text: 'package bg.tuvarna.timetable.planning.control;\nclass Assigner { RoomCatalog rooms; }' },
+    { file: `${MAIN}exams/control/ExamRooms.java`, text: 'package bg.tuvarna.timetable.exams.control;\nimport bg.tuvarna.timetable.planning.control.RoomCatalog;\nclass ExamRooms { RoomCatalog r; }' },
+    { file: `${MAIN}exams/control/Star.java`, text: 'package x;\nimport bg.tuvarna.timetable.planning.control.*;\nclass Star { RoomCatalog r; }' },
+    { file: `${MAIN}exams/control/Other.java`, text: 'package bg.tuvarna.timetable.exams.control;\nimport bg.tuvarna.timetable.other.RoomCatalog;\nclass Other { RoomCatalog r; }' },
+    { file: `${MAIN}exams/control/Mention.java`, text: 'package bg.tuvarna.timetable.exams.control;\n// RoomCatalogue\nclass Mention {}' },
+    { file: `${TEST}planning/control/RoomFixture.java`, text: 'package bg.tuvarna.timetable.planning.control;\nclass RoomFixture { RoomCatalog r; }' },
+    { file: `${TEST}planning/control/SolverTest.java`, text: 'package bg.tuvarna.timetable.planning.control;\nclass SolverTest { RoomCatalog r; }' },
+  ];
+  assert.deepEqual(usersOf(changed, sources), [
+    `${MAIN}planning/control/Assigner.java`, `${MAIN}exams/control/ExamRooms.java`, `${MAIN}exams/control/Star.java`,
+    `${TEST}planning/control/RoomFixture.java`, `${TEST}planning/control/SolverTest.java`,
+  ]);
+  const exists = only(`${TEST}planning/control/RoomCatalogTest.java`, `${TEST}planning/control/AssignerTest.java`, `${TEST}exams/control/ExamRoomsTest.java`);
+  const [backend] = plan([changed], exists, () => sources);
+  assert.ok(backend.args.includes('-Dtest=RoomCatalogTest,ArchitectureTest,AssignerTest,ExamRoomsTest,SolverTest'), backend.args.join(' '));
+});
+
+test('more tests of users than fit into the minute are left to CI, and the check says so (#210)', () => {
+  const changed = `${MAIN}planning/control/RoomCatalog.java`;
+  const sources = Array.from({ length: MAX_TESTS + 5 }, (_, i) => ({
+    file: `${TEST}planning/control/User${i}Test.java`, text: 'package bg.tuvarna.timetable.planning.control;\nclass U { RoomCatalog r; }',
+  }));
+  const [backend] = plan([changed], only(), () => sources);
+  const tests = backend.args.find((a) => a.startsWith('-Dtest=')).slice('-Dtest='.length).split(',');
+  assert.equal(tests.length, MAX_TESTS);
+  assert.equal(tests[0], 'ArchitectureTest');
+  assert.match(backend.name, /6 tests of users left to CI/);
+});
+
+test('an endpoint change runs the access rules (#210)', () => {
+  const [backend] = plan([`${MAIN}rooms/boundary/RoomsResource.java`], only());
+  assert.ok(backend.args.includes('-Dtest=ArchitectureTest,AccessRulesTest'));
+  const [control] = plan([`${MAIN}rooms/control/Rooms.java`], only());
+  assert.ok(!control.args.join(' ').includes('AccessRulesTest'));
+});
+
+test('a check that cannot run is told apart from a failed one (#210)', () => {
+  assert.match(unableReason('[ERROR] Failed to execute goal: Could not transfer artifact a:b:1 from/to central: UnknownHostException'), /Could not transfer artifact/);
+  assert.match(unableReason('Error: spawn ./mvnw ENOENT'), /ENOENT/);
+  assert.equal(unableReason('[ERROR] /w/A.java:[3,1] cannot find symbol'), null);
+  const offline = { cmd: './mvnw', args: ['-o', 'test'] };
+  assert.ok(missingOffline(offline, 'Cannot access central in offline mode and the artifact x has not been downloaded'));
+  assert.ok(!missingOffline({ cmd: './mvnw', args: ['test'] }, 'in offline mode'));
+  const check = { name: 'backend' };
+  const base = { checks: [check], seconds: 3, commit: 'c', tree: 't' };
+  assert.equal(resultOf({ ...base, failed: [], unable: [] }).state, 'passed');
+  assert.equal(resultOf({ ...base, failed: [{ check }], unable: [] }).state, 'failed');
+  const unable = resultOf({ ...base, failed: [], unable: [{ check, reason: 'no network' }] });
+  assert.deepEqual([unable.state, unable.reason, unable.tree], ['unable', 'backend: no network', 't']);
+  assert.equal(resultOf({ ...base, failed: [{ check }], unable: [{ check, reason: 'x' }] }).state, 'failed');
 });
 
 test('client code runs the type check and only the related tests', () => {
@@ -65,6 +152,12 @@ test('tools run their own node tests; shell and workflows get a syntax check', (
   ]);
   assert.deepEqual(checks[1].args, ['--test', 'tools/orchestrator/decide.test.mjs']);
   assert.deepEqual(toolTestsFor('tools/x/y.mjs', only()), []);
+});
+
+test('a changed workflow runs the workflow test (#224)', () => {
+  const checks = plan(['.github/workflows/pages.yml'], only('tools/github/workflows.test.mjs'));
+  assert.deepEqual(names(checks), ['tool tests', 'workflow syntax']);
+  assert.deepEqual(checks[0].args, ['--test', 'tools/github/workflows.test.mjs']);
 });
 
 test('a changed playbook or AGENTS.md runs the playbook test', () => {
@@ -88,8 +181,9 @@ test('a changed role, MCP file, agent workflow, playbook or prompt runs the role
   assert.equal(plan(['docs/agents/README.md'], exists).length, 0);
 });
 
-test('docs alone need no check', () => {
-  assert.deepEqual(plan(['docs/agents/README.md', 'AGENTS.md', 'thesis/text/01.md'], only()), []);
+test('docs or tickets alone need no server build', () => {
+  assert.deepEqual(plan(['docs/agents/README.md', 'AGENTS.md', 'thesis/text/01.md', '.github/ISSUE_TEMPLATE/task.md'], only()), []);
+  assert.deepEqual(plan(['docs/agents/README.md'], only(), () => { throw new Error('no sources needed'); }), []);
 });
 
 test('failures are reduced to the lines with file and line', () => {
@@ -165,4 +259,18 @@ test('the setup refuses a port that another program already uses', async () => {
     other.close();
   }
   await ensurePortFree(port, 'the server');
+});
+
+test('the setup makes the read-only database user as owner and fails when its check fails', async () => {
+  const calls = [];
+  const owner = (sql, opts) => calls.push({ sql, opts });
+  const line = await readOnlyUser({ owner, check: async () => 'reader sees 1 rows in dataset; writing is refused (15 probes)', note: () => {} });
+  assert.equal(line, 'reader sees 1 rows in dataset; writing is refused (15 probes)');
+  assert.equal(calls.length, 1, 'the owner runs the SQL of the reader once');
+  assert.match(calls[0].sql, /default_transaction_read_only = on/);
+  assert.match(calls[0].sql, /REVOKE EXECUTE ON FUNCTION lo_creat/);
+  const failing = async () => {
+    throw new Error('the reader could run: SELECT lo_create(0)');
+  };
+  await assert.rejects(readOnlyUser({ owner, check: failing, note: () => {} }), (e) => e instanceof SetupError && /read-only database user: the reader could run/.test(e.message));
 });

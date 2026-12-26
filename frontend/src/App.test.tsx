@@ -260,6 +260,32 @@ describe('App by role', () => {
     expect(screen.queryByText(/HTTP 500/)).not.toBeInTheDocument();
   });
 
+  it('lets the tab bar scroll so every staff tab, also „Преподаватели“, is reachable on a narrow screen', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    route('GET /api/teacher-availability', () => json([]));
+    render(<App />);
+
+    const tab = await screen.findByRole('tab', { name: 'Преподаватели' });
+    const bar = screen.getByRole('tablist', { name: 'Раздели' });
+    expect(bar.closest('.MuiTabs-scroller')).toHaveClass('MuiTabs-scrollableX');
+    expect(screen.getByRole('tab', { name: 'Настройки' })).toBeInTheDocument();
+    fireEvent.click(tab);
+    await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe('#teachers');
+  });
+
+  it('hides „Преподаватели“ from a visitor and sends #teachers to login', async () => {
+    window.history.replaceState(null, '', '/#teachers');
+    serve([]);
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+
+    expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Преподаватели' })).not.toBeInTheDocument();
+    expect(calls('GET /api/teacher-availability')).toHaveLength(0);
+  });
+
   it('tells a visitor that the timetables could not be loaded, not that none is published', async () => {
     serve([]);
     route('GET /api/timetables', () => {

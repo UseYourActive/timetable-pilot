@@ -58,4 +58,25 @@ public record LessonSpec(
         && (!needsProjector || room.hasProjector())
         && (!needsPc || room.hasPc());
   }
+
+  /** The same class taught by {@code other}, such as the teacher with entered availability. */
+  public LessonSpec withTeacher(Teacher other) {
+    return new LessonSpec(
+        id,
+        subject,
+        other,
+        type,
+        groups,
+        hours,
+        weeks,
+        lastTermWeek,
+        studentCount,
+        requiredRoomType,
+        allowedRoomIds,
+        needsProjector,
+        needsPc,
+        roomRequest,
+        semester,
+        academicYear);
+  }
 }
