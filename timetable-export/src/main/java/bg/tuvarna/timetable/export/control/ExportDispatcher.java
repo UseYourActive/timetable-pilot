@@ -2,14 +2,17 @@ package bg.tuvarna.timetable.export.control;
 
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.outbox.entity.PlanningFinished;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import org.jboss.logging.Logger;
 
 /**
- * Observes {@link PlanningFinished} and calls every {@link Exporter} on its own (ADR 0009): one
- * that throws is logged and the others still run and store their files.
+ * Observes {@link PlanningFinished} and calls every {@link Exporter} on its own (ADR 0009). Each
+ * exporter builds and stores its file in its own transaction, apart from the claim transaction that
+ * holds the event's row lock: one that throws, or whose file the database rejects, is rolled back
+ * and logged, and the others still run, store their files and the event is still marked handled.
  */
 @ApplicationScoped
 public class ExportDispatcher {
@@ -28,9 +31,7 @@ public class ExportDispatcher {
   public void onPlanningFinished(@Observes PlanningFinished event) {
     for (Exporter exporter : exporters) {
       try {
-        String content = exporter.export(event.timetableId());
-        writer.save(
-            new ExportFile(event.timetableId(), exporter.format(), exporter.mediaType(), content));
+        QuarkusTransaction.requiringNew().run(() -> export(exporter, event));
       } catch (RuntimeException e) {
         LOG.errorf(
             e,
@@ -39,5 +40,11 @@ public class ExportDispatcher {
             event.timetableId());
       }
     }
+  }
+
+  private void export(Exporter exporter, PlanningFinished event) {
+    String content = exporter.export(event.timetableId());
+    writer.save(
+        new ExportFile(event.timetableId(), exporter.format(), exporter.mediaType(), content));
   }
 }

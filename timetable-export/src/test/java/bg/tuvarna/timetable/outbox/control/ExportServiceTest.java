@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import bg.tuvarna.timetable.export.control.CountingExporter;
+import bg.tuvarna.timetable.export.control.RejectedFormatExporter;
 import bg.tuvarna.timetable.export.control.ServerClient;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -91,6 +92,24 @@ class ExportServiceTest {
     assertThat(storedContent(timetableId, "html")).isPresent();
     assertThat(storedContent(timetableId, "count")).contains("call 1");
     assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
+  @Test
+  void an_exporter_whose_file_the_database_rejects_does_not_stop_the_others() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    // RejectedFormatExporter's insert failed in Postgres and TransactionalThrowingExporter marked
+    // its own transaction rollback-only; neither poisons the claim or the other exporters.
+    assertThat(storedContent(timetableId, RejectedFormatExporter.FORMAT.substring(0, 20)))
+        .isEmpty();
+    assertThat(storedContent(timetableId, "tx-broken")).isEmpty();
+    assertThat(storedContent(timetableId, "html")).isPresent();
+    assertThat(storedContent(timetableId, "count")).contains("call 1");
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertThat(poller.poll()).isZero();
   }
 
   @Test
