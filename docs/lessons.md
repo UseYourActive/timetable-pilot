@@ -10,9 +10,9 @@ What went wrong in this project, why, and what to do differently. Read the headi
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
-### A red mutation shard that was Maven Central, not the code (2026-12-26, [#170](https://github.com/UseYourActive/timetable-pilot/issues/170))
-After a merge of `main` the Maven cache missed, nine shards downloaded plugins at once, and one got HTTP 429 for `spotless-maven-plugin` four times; "mutation" and "ci-ok" turned red with no mutation run at all.
-**Rule:** before changing code for a red build, read the last error of the log: `could not be resolved ... HTTP Status: 429` is a rate limit; a new commit (or a re-run of the failed jobs) is the repair.
+### A half Maven cache that made every mutation shard download (2026-12-26, [#170](https://github.com/UseYourActive/timetable-pilot/issues/170))
+The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. Not bad luck: the `install` job of `server-install.yml` ran `package` only and saved `~/.m2` under setup-java's key first; GitHub prefers the PR's entry over main's, so nine shards restored a cache without the spotless and PIT plugins and fetched them from Central at once. Taking a new commit only hid it once.
+**Rule:** when a failure repeats, find out what a cache hit restored. A job that runs `package` only restores the Maven cache and never saves it (`actions/cache/restore`); `.mvn/maven.config` retries a rate limit 8 times. Prevented by `tools/github/workflows.test.mjs`.
 
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
 "Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
