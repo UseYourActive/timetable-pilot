@@ -77,6 +77,7 @@ test('a release publishes the image of every backend service that compose.yaml b
   const pkg = mavenCommands(release).find((c) => /\bpackage\b/.test(c.line));
   for (const [service, module] of [['server', 'timetable-app'], ['export', 'timetable-export'], ['auth', 'timetable-auth']]) {
     assert.ok(pkg.modules.includes(module), `release packages ${module}`);
-    assert.match(release, new RegExp(`compose push [^\\n]*\\b${service}\\b`), `release pushes ${service}`);
+    // Either `docker compose push <services>` or `docker buildx bake -f compose.yaml ... --push <services>` (multi-platform).
+    assert.match(release, new RegExp(`(compose push|bake -f compose\\.yaml[^\\n]*\\\\\\n[^\\n]*--push)[^\\n]*\\b${service}\\b`), `release pushes ${service}`);
   }
 });

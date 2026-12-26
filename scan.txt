@@ -1,4 +1,0 @@
-# Nmap 7.98 scan initiated Sat Dec 26 16:05:34 2026 as: nmap -Pn -p- --open -oG - 10.1.0.33
-Host: 10.1.0.33 (runnervmee2he.0q5nqqpodnkutiluocwc13lcae.cx.internal.cloudapp.net)	Status: Up
-Host: 10.1.0.33 (runnervmee2he.0q5nqqpodnkutiluocwc13lcae.cx.internal.cloudapp.net)	Ports: 22/open/tcp//ssh///, 8095/open/tcp/////	Ignored State: filtered (65533)
-# Nmap done at Sat Dec 26 16:07:22 2026 -- 1 IP address (1 host up) scanned in 107.92 seconds
