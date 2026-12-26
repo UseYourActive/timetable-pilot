@@ -173,8 +173,11 @@ finished in a day (#99).
 - Fifth run ([51947253329](https://github.com/UseYourActive/timetable-pilot/actions/runs/51947253329), complete,
   server change): 9.6 min to `ci-ok`; `backend` 7.1 min (verify 5.75, client coverage 0.3, Sonar 0.8), `container`
   6.1 min.
-- Before and after, server changes (every job runs): median to `ci-ok` 17 min over 20 runs before, 11.4 min over the
-  four complete runs of PR #194 after (15.9, 7.3, 13.3, 9.6). Without waiting for runners the length is the longest
+- Sixth run ([51948925652](https://github.com/UseYourActive/timetable-pilot/actions/runs/51948925652), complete,
+  server change): 19.4 min to `ci-ok`; `backend` 5.4 min, `container` 6.1 min, shards 2.3-5.4 min each, but the
+  last shard got a runner 8 min after the first, and `mutation` and `ci-ok` waited another 3 and 2 min for one.
+- Before and after, server changes (every job runs): median to `ci-ok` 17 min over 20 runs before, 13.3 min over the
+  five complete runs of PR #194 after (15.9, 7.3, 13.3, 9.6, 19.4). Without waiting for runners the length is the longest
   job, `backend` at 6-7 min and `container` at 5-6 min, so 5 minutes is not reached for a server change until #196
   splits `verify` and shortens `container` (which builds the server a second time). A document or
   client change leaves out `backend`, `container` and the shards, and its longest job (`frontend`, `docs`) takes under
