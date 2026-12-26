@@ -18,4 +18,12 @@ public record CalendarDay(DayOfWeek day, @Nullable LocalDate date) {
   public static CalendarDay of(Timeslot slot) {
     return new CalendarDay(slot.day(), slot.date());
   }
+
+  /** The weekday label, such as "понеделник", or the date as on the part-time sheets. */
+  @Override
+  public String toString() {
+    return date == null
+        ? TimeGrid.dayLabel(day)
+        : date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " г.";
+  }
 }
