@@ -35,14 +35,15 @@ model {
       datasets = component 'Datasets' { description 'Imports perfokarta data' }
       planning = component 'Planning' { description 'Timefold model and constraints' }
       settings = component 'Settings' { description 'Term dates' }
-      sheets = component 'Sheets' { description 'Official timetable layout; serves the stored export files' }
+      sheets = component 'Sheets' { description 'Official timetable layout; serves the stored HTML and iCalendar files' }
+      students = component 'Students' { description 'Faculty numbers with their subgroup; the own published sheet of a student (F10)' }
       exams = component 'Exams' { description 'Exam sessions: own Timefold solution and named solver (ADR 0012)' }
     }
     export = container 'Export service' {
       technology 'Quarkus, Java 21'
-      description 'Own container (ADR 0009): HTML now, iCalendar planned'
+      description 'Own container (ADR 0009): HTML and iCalendar files'
       outbox = component 'Outbox' { description 'Claims planning-finished events with FOR UPDATE SKIP LOCKED' }
-      exporters = component 'Exporters' { description 'One class per format, each called on its own' }
+      exporters = component 'Exporters' { description 'HTML: one class per format, each called on its own; iCalendar: one file per group and teacher' }
     }
     db = database 'Database' { technology 'PostgreSQL' }
   }
@@ -55,6 +56,8 @@ model {
   timetable.auth.roles -> timetable.keycloak 'Assigns realm roles (admin API)'
   timetable.keycloak -> timetable.keycloakDb 'Stores realm and users'
   timetable.client -> timetable.server 'Uses REST API'
+  timetable.server -> timetable.keycloak 'Checks bearer tokens'
+  timetable.export.exporters -> timetable.keycloak 'Gets a client token (timetable-export)'
   timetable.server.datasets -> timetable.db 'Stores imports'
   timetable.server.planning -> timetable.db 'Stores solutions'
   timetable.server.settings -> timetable.db 'Stores settings'
@@ -63,12 +66,14 @@ model {
   timetable.server.sheets -> timetable.server.planning 'Reads solution'
   timetable.server.exams -> timetable.server.planning 'Reuses rooms, groups, rule config and explanation'
   timetable.server.exams -> timetable.db 'Stores sessions, exam assignments and finished events'
+  timetable.server.students -> timetable.server.planning 'Reads published solutions'
+  timetable.server.students -> timetable.db 'Stores faculty numbers and subgroups'
   timetable.export.outbox -> timetable.db 'Claims finished events'
   timetable.export.outbox -> timetable.export.exporters 'Fires PlanningFinished'
   timetable.export.exporters -> timetable.server 'Reads sheets and time grid'
   timetable.export.exporters -> timetable.db 'Stores finished files'
   timetable.server.sheets -> timetable.db 'Reads stored export files'
-  timetable.export -> calendar 'Provides iCalendar'
+  calendar -> timetable.server.sheets 'Subscribes to iCalendar files (GET /api/calendars/{key})'
 }
 
 deployment {
@@ -111,17 +116,17 @@ views {
     include staff, admin, visitor, timetable, calendar
   }
   view containers of timetable {
-    title 'Containers (planned ones are dashed)'
+    title 'Containers'
     include staff, visitor, calendar, timetable.*
     style element.tag = #planned { border dashed opacity 40% }
   }
   view server of timetable.server {
     title 'Server components'
-    include timetable.server.*, timetable.db
+    include timetable.server.*, timetable.db, calendar
   }
   view exportService of timetable.export {
     title 'Export service components (ADR 0009)'
-    include timetable.export.*, timetable.server, timetable.db
+    include timetable.export.*, timetable.server, timetable.db, timetable.keycloak
   }
 
   view authService of timetable.auth {

@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "gen": "openapi-typescript ../timetable-api/src/main/openapi/openapi.yaml -o src/api/schema.d.ts",
+    "gen": "openapi-typescript ../timetable-api/src/main/openapi/openapi.yaml -o src/api/schema.d.ts && openapi-typescript ../timetable-auth/src/main/openapi/auth.yaml -o src/api/auth.d.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "coverage": "vitest run --coverage"

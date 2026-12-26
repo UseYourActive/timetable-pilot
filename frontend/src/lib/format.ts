@@ -35,6 +35,20 @@ export function statusLabel(run: TimetableStatus): string {
   }
 }
 
+/** State of a solved timetable as the planner reads it (draft, published, cancelled). */
+export function publicationLabel(run: TimetableStatus): string | undefined {
+  switch (run.publication) {
+    case 'DRAFT':
+      return 'Чернова';
+    case 'PUBLISHED':
+      return 'Публикуван';
+    case 'CANCELLED':
+      return 'Отменен';
+    default:
+      return undefined;
+  }
+}
+
 export function formatDateTime(iso?: string): string {
   return iso ? new Date(iso).toLocaleString('bg-BG') : '';
 }

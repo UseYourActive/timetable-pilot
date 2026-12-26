@@ -93,6 +93,10 @@ erDiagram
     text content
     timestamp created_at
   }
+  student {
+    varchar faculty_number PK
+    varchar group_key
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
