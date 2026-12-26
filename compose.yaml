@@ -50,7 +50,11 @@ services:
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
       KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME_STRICT: "false"
+      # One issuer for every token (#26): tokens fetched on this computer (localhost:8180) and inside the
+      # network (keycloak:8080) both carry KEYCLOAK_URL, which the server and the services check. The
+      # token and key endpoints still answer on the address they were called by.
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       # No administrator of the master realm is created here; see "Users and roles" in README.md.
     volumes:
@@ -78,8 +82,11 @@ services:
       QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://db:5432/timetable
       QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-timetable}
       QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
+      # Bearer tokens are checked against the realm (#26, docs/architecture/access.md).
+      QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/timetable
     depends_on:
       db: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/q/health/ready"]
       interval: 5s
@@ -98,6 +105,10 @@ services:
       QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-timetable}
       QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
       QUARKUS_REST_CLIENT_SERVER_URL: http://server:8080
+      # Drafts are for staff (#26): the service logs in as the Keycloak client timetable-export.
+      QUARKUS_OIDC_CLIENT_AUTH_SERVER_URL: http://keycloak:8080/realms/timetable
+      # Keycloak console > Clients > timetable-export > Credentials.
+      QUARKUS_OIDC_CLIENT_CREDENTIALS_SECRET: ${EXPORT_CLIENT_SECRET:-not-set}
     depends_on:
       # The server's migrations create the tables the export service reads.
       server: { condition: service_healthy }

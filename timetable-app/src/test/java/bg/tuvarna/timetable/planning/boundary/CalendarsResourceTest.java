@@ -11,10 +11,12 @@ import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.export.control.CalendarFileStore;
 import bg.tuvarna.timetable.export.entity.CalendarFile;
+import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -25,7 +27,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** The calendar files and their stable subscription address (F12, ticket #40). */
+/**
+ * The calendar files and their stable subscription address (F12, ticket #40). Tests without
+ * {@code @TestSecurity} call as an anonymous visitor (Q004).
+ */
 @QuarkusTest
 @Tag("component")
 class CalendarsResourceTest {
@@ -33,6 +38,7 @@ class CalendarsResourceTest {
   @Inject TimetableStore store;
   @Inject DatasetStore datasets;
   @Inject CalendarFileStore calendars;
+  @Inject TimetableService service;
 
   private UUID datasetId;
   private String teacherKey;
@@ -52,6 +58,7 @@ class CalendarsResourceTest {
   }
 
   @Test
+  @TestSecurity(user = "maria", roles = "staff")
   void a_subscription_link_stays_the_same_after_re_publishing() {
     UUID first = solvedWithCalendar("SUMMARY:first run");
     given().post("/api/timetables/" + first + "/publish").then().statusCode(200);
@@ -81,6 +88,7 @@ class CalendarsResourceTest {
   }
 
   @Test
+  @TestSecurity(user = "maria", roles = "staff")
   void the_list_names_groups_first_with_their_kind_and_link() {
     UUID id = solvedWithCalendar("SUMMARY:x");
     calendars.save(
@@ -105,6 +113,28 @@ class CalendarsResourceTest {
   }
 
   @Test
+  void without_login_a_published_timetable_lists_its_calendars_and_serves_them() {
+    UUID id = solvedWithCalendar("SUMMARY:public");
+    service.publish(id, "maria");
+
+    String link =
+        given()
+            .get("/api/timetables/" + id + "/calendars")
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("find { it.key == '" + teacherKey + "' }.url");
+    given().get(link).then().statusCode(200).body(containsString("public"));
+  }
+
+  @Test
+  void without_login_a_draft_does_not_reveal_its_calendars() {
+    UUID draft = solvedWithCalendar("SUMMARY:draft");
+    given().get("/api/timetables/" + draft + "/calendars").then().statusCode(401);
+  }
+
+  @Test
+  @TestSecurity(user = "maria", roles = "staff")
   void an_unknown_timetable_has_no_calendars() {
     given().get("/api/timetables/" + UUID.randomUUID() + "/calendars").then().statusCode(404);
   }

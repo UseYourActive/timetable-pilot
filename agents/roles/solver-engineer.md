@@ -2,7 +2,7 @@
 name: solver-engineer
 description: Builds and tunes Timefold constraints
 tools: Read, Grep, Glob, Bash, Edit, Write
-mcp: context7, likec4, sonarqube
+mcp: context7, likec4, sonarqube, timetable
 ---
 
 ## Goal
@@ -15,6 +15,7 @@ The ticket and its progress notes, `agents/playbooks/planning-rule.md`, and the 
 1. Before any change, solve the sample on the running server (port 8095) and note the score and the time limit.
 2. Make the change with its ConstraintVerifier tests: a violation, no violation, and the edges.
 3. Solve again with the same time limit and compare.
+4. See what the change does to the timetable with the MCP tool `timetable`: `plan_sample`, `explain_result` for the broken rules and `show_sheet` for a group or teacher (docs/agents/timetable-tool.md).
 
 ## Finished when
 The tests pass, and the score before and after, at the same time limit, are in the PR summary; a worse score has its reason.
