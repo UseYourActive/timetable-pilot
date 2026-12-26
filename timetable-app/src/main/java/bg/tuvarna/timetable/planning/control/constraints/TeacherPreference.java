@@ -25,7 +25,7 @@ public final class TeacherPreference implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.placed(factory)
+    return SharedStreams.timedLessons(factory)
         .filter(lesson -> lesson.inTerm() && !lesson.getTeacher().wishes().isEmpty())
         .filter(lesson -> ignored(lesson).isPresent())
         .penalize(HardSoftScore.ONE_SOFT, lesson -> ignored(lesson).orElseThrow().hours())
