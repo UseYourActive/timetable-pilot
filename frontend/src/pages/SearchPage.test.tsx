@@ -88,12 +88,13 @@ const options = {
   departments: [],
   faculties: [],
 };
-const calendar = { key: 'group-abc', name: 'СИТ, 2 курс, група 1', kind: 'GROUP', url: '/api/calendars/group-abc' };
+// The key is CalendarExporter.groupKey('sit-2-1'): "group-" and 16 hex digits of the SHA-256 of the sheet key.
+const calendar = { key: 'group-703c63fa1abddef7', name: 'СИТ, 2 курс, група 1', kind: 'GROUP', url: '/api/calendars/group-703c63fa1abddef7' };
 
-function serve(sheets: unknown[] = [sheet]) {
+function serve(sheets: unknown[] = [sheet], calendars: unknown[] = [calendar]) {
   server.routes.set(`GET /api/timetables/${RUN}/filters`, () => json(options));
   server.routes.set(`GET /api/timetables/${RUN}/sheets`, () => json(sheets));
-  server.routes.set(`GET /api/timetables/${RUN}/calendars`, () => json([calendar]));
+  server.routes.set(`GET /api/timetables/${RUN}/calendars`, () => json(calendars));
 }
 const calls = (path: string) => server.calls.filter((c) => new URL(c.url).pathname === path);
 
@@ -131,7 +132,7 @@ describe('SearchPage', () => {
     expect(await screen.findByRole('region', { name: /Разпис Софтуерни и интернет технологии 2 курс група 1/ })).toBeInTheDocument();
     expect(screen.getByText(/Намерен е 1 разпис за вашата подгрупа/)).toBeInTheDocument();
     expect(window.location.href).not.toContain('21621234');
-    expect(await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-abc')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7')).toBeInTheDocument();
   });
 
   it('says clearly when no timetable has the faculty number', async () => {
@@ -219,6 +220,35 @@ describe('SearchPage', () => {
     expect(server.calls).toHaveLength(0);
   });
 
+  it('waits for the list of timetables before saying that none is published', () => {
+    render(<SearchPage runs={[]} runsLoaded={false} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+    expect(screen.queryByText(/Все още няма публикуван разпис/)).not.toBeInTheDocument();
+  });
+
+  it('gives each sheet its own calendar, also when calendars share a name', async () => {
+    // The English group and the weeks of a part-time cohort get calendars with the same name.
+    const same = (key: string) => ({ key, name: 'СИТ, 2 курс, група 1', kind: 'GROUP', url: `/api/calendars/${key}` });
+    const english = { ...sheet, key: 'sit-2-1-en', language: 'ENGLISH' };
+    const week1 = { ...sheet, key: 'sit-2-1/1' };
+    const week2 = { ...sheet, key: 'sit-2-1/2' };
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve(
+      [sheet, english, week1, week2],
+      [same('group-0428ad8d3ffbaeab'), same('group-d3fd8d7c5d5e760e'), same('group-bf12ae67a39df719'), calendar],
+    );
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+    await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7');
+    const addresses = screen.getAllByDisplayValue(/\/api\/calendars\//).map((input) => (input as HTMLInputElement).value);
+    expect(addresses).toEqual([
+      'http://localhost:3000/api/calendars/group-703c63fa1abddef7',
+      'http://localhost:3000/api/calendars/group-bf12ae67a39df719',
+      'http://localhost:3000/api/calendars/group-d3fd8d7c5d5e760e',
+      'http://localhost:3000/api/calendars/group-0428ad8d3ffbaeab',
+    ]);
+  });
+
   it('shows the error when the timetables cannot be loaded', () => {
     render(<SearchPage runs={[]} grid={DEFAULT_GRID} loadError="Няма връзка със сървъра." />);
     expect(screen.getByRole('alert')).toHaveTextContent('Разписите не могат да бъдат заредени.');
@@ -233,7 +263,7 @@ describe('SearchPage', () => {
     window.history.replaceState(null, '', '/?course=2#search');
     serve();
     const { container } = render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
-    await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-abc');
+    await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7');
 
     const result = await axe.run(container, {
       rules: { 'color-contrast': { enabled: false }, 'link-in-text-block': { enabled: false } },

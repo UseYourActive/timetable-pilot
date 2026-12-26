@@ -28,6 +28,7 @@ import {
 import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
+import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
 
@@ -42,15 +43,21 @@ export const NOT_FOUND_FILTERS = 'Няма разписи с тези филтр
 
 interface Props {
   runs: TimetableStatus[];
+  /** False until the list of timetables has arrived the first time; until then nothing is said about it. */
+  runsLoaded?: boolean;
   grid: TimeGrid;
   /** Why the list of timetables could not be loaded, if it could not. */
   loadError?: string;
 }
 
-/** The calendar of a sheet's group, by the name the calendar export gives it. */
+/**
+ * The calendar of a sheet's group, by the key the calendar export derives from the sheet key.
+ * Names are not unique: part-time weeks and the language of a group are not in them.
+ */
 function groupCalendar(calendars: CalendarLink[] | undefined, sheet: Sheet): CalendarLink | undefined {
-  const name = `${sheet.specialtyShort}, ${sheet.course} курс, група ${sheet.group}`;
-  return calendars?.find((c) => c.kind === 'GROUP' && c.name === name);
+  if (!calendars?.length) return undefined;
+  const key = groupCalendarKey(sheet.key);
+  return calendars.find((c) => c.kind === 'GROUP' && c.key === key);
 }
 
 /** The newest published timetable: the one visitors search. */
@@ -70,7 +77,7 @@ function writeAddress(query: SheetQuery) {
  * reads it as a grid or, on a phone, by day, and subscribes to its calendar. The filters live in
  * the address so a link can be shared; the faculty number does not, so it stays out of the history.
  */
-export function SearchPage({ runs, grid, loadError }: Props) {
+export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down('md'));
   const run = newestPublished(runs);
@@ -217,7 +224,8 @@ export function SearchPage({ runs, grid, loadError }: Props) {
       <Typography variant="h5" component="h1">
         Намерете своя разпис
       </Typography>
-      {!run && (
+      {!run && !runsLoaded && !loadError && <LinearProgress aria-label="Зареждане на разписите" />}
+      {!run && runsLoaded && (
         <Alert severity="info">Все още няма публикуван разпис. Проверете отново по-късно.</Alert>
       )}
       <Paper sx={{ p: 2 }}>

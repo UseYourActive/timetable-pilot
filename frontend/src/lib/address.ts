@@ -27,7 +27,8 @@ export function queryFromAddress(search: string): SheetQuery {
     if (!value) continue;
     if (key === 'course') {
       const course = Number(value);
-      if (Number.isInteger(course) && course > 0) query.course = course;
+      // The contract allows courses 1 to 6; another value would only bring a 400 from the server.
+      if (Number.isInteger(course) && course >= 1 && course <= 6) query.course = course;
     } else {
       query[key] = value;
     }

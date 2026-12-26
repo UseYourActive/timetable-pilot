@@ -31,6 +31,12 @@ describe('filters in the address', () => {
     expect(addressFromQuery({})).toBe('');
   });
 
+  it('leaves out a course the timetable cannot have', () => {
+    expect(queryFromAddress('?course=7')).toEqual({});
+    expect(queryFromAddress('?course=0')).toEqual({});
+    expect(queryFromAddress('?course=6')).toEqual({ course: 6 });
+  });
+
   it('tells whether a filter is chosen', () => {
     expect(hasFilter({})).toBe(false);
     expect(hasFilter({ q: 'x' })).toBe(false);

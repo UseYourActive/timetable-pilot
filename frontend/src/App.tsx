@@ -34,6 +34,7 @@ export function App() {
   const [loginWanted, setLoginWanted] = useState(false);
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
+  const [runsLoaded, setRunsLoaded] = useState(false);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
   const [loadError, setLoadError] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string | undefined>(
@@ -60,6 +61,7 @@ export function App() {
   const refresh = useCallback(async () => {
     try {
       setRuns(unwrap(await api.GET('/api/timetables')));
+      setRunsLoaded(true);
       setLoadError(undefined);
     } catch (e) {
       setLoadError(describeError(e));
@@ -177,7 +179,7 @@ export function App() {
         )}
         {!showLogin && ready && page === 'teachers' && <AvailabilityPage grid={grid} />}
         {!showLogin && ready && page === 'settings' && <SettingsPage />}
-        {!showLogin && ready && page === 'search' && <SearchPage runs={runs} grid={grid} loadError={loadError} />}
+        {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
             runs={runs}

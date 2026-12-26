@@ -41,4 +41,10 @@ describe('DayView', () => {
     expect(screen.getByText('зала 301 Е · гл. ас. Петров · подгрупа а · седм. 1-7')).toBeInTheDocument();
     expect(screen.getByText('Забележка: Занятията са в НУК')).toBeInTheDocument();
   });
+
+  it('names the language of a group that is not taught in Bulgarian, as the grid does', () => {
+    render(<DayView sheet={{ ...partTime, language: 'ENGLISH' } as Sheet} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('СИТ (ENGLISH), 1 курс, група 1');
+    expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\) по дни/ })).toBeInTheDocument();
+  });
 });

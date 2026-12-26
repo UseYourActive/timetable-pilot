@@ -34,10 +34,12 @@ export const DayView = memo(function DayView({ sheet, grid }: { sheet: Sheet; gr
   const days = useMemo(() => sheetDays(sheet), [sheet]);
   const partTime = sheet.days.some((day) => day.date);
   const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  // As in SheetView: the Bulgarian and the English group of a specialty must be told apart.
+  const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (
-    <Box component="section" aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group} по дни`}>
+    <Box component="section" aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language} по дни`}>
       <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
-        {sheet.specialtyShort}, {sheet.course} курс, група {sheet.group} — {sheet.semester} {sheet.academicYear}
+        {sheet.specialtyShort}{language}, {sheet.course} курс, група {sheet.group} — {sheet.semester} {sheet.academicYear}
       </Typography>
       {days.map((day) => (
         <Box key={day.key} sx={{ mt: 1 }}>
