@@ -303,7 +303,8 @@ public final class SheetBuilder {
         lesson.assignedRoom().id(),
         spec.weeks().label(),
         spec.weeks().parity(),
-        lesson.slot().date());
+        lesson.slot().date(),
+        spec.weeks().weeks());
   }
 
   /** Course projects of the group: "к.пр. Web програмиране - 408ТВ". */
