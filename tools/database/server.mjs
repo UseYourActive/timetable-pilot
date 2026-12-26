@@ -79,7 +79,7 @@ export function createTools({ run = spawnSync } = {}) {
   return {
     list_tables: {
       description:
-        'Lists the tables of the workspace database (schema from the Flyway scripts, filled with the sample data/ai-sit.json) with their estimated rows; with table, lists its columns, types, keys and indexes instead.',
+        'Lists the tables of the workspace database (schema from the Flyway scripts, filled with the sample data/ai-sit.json) with their rows and size; with table, lists its columns, types, keys and indexes instead.',
       inputSchema: {
         type: 'object',
         properties: { table: { type: 'string', description: 'A table of the schema public, such as lesson' } },
@@ -88,7 +88,9 @@ export function createTools({ run = spawnSync } = {}) {
       async call({ table } = {}) {
         if (table === undefined) {
           return sql(
-            `SELECT c.relname AS table, c.reltuples::bigint AS estimated_rows, pg_size_pretty(pg_total_relation_size(c.oid)) AS size
+            `SELECT c.relname AS table,
+               (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM public.%I', c.relname), false, true, '')))[1]::text::bigint AS rows,
+               pg_size_pretty(pg_total_relation_size(c.oid)) AS size
              FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
              WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') ORDER BY c.relname;`,
           );

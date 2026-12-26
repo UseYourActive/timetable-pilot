@@ -13,6 +13,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, 
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { checkReader, psql, readerSql } from '../database/server.mjs';
 
 const PORT = Number(process.env.QUARKUS_HTTP_PORT ?? 8095);
 const FRONTEND_PORT = Number(process.env.FRONTEND_PORT ?? 5173);
@@ -202,6 +203,10 @@ async function setup({ frontend }) {
   if (!response.ok) throw new SetupError(`the server did not accept ${SAMPLE}: HTTP ${response.status} ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
   const dataset = JSON.parse(text);
 
+  // The user of the MCP server "database" (#78): made here, not in a migration of the application,
+  // after Flyway and the import, and proved to read the sample while writing is refused.
+  const reader = await readOnlyUser();
+
   let client = '';
   if (frontend) {
     await ensurePortFree(FRONTEND_PORT, 'the client');
@@ -218,7 +223,20 @@ async function setup({ frontend }) {
     writeFileSync('.run/frontend.pid', String(child.pid));
     client = `, client http://localhost:${FRONTEND_PORT}`;
   }
-  return `server http://localhost:${PORT} with dataset ${dataset.id} (${dataset.lessons} weekly classes)${client}`;
+  return `server http://localhost:${PORT} with dataset ${dataset.id} (${dataset.lessons} weekly classes), database ${reader}${client}`;
+}
+
+/** Creates the read-only user of the database tool and checks it; a SetupError names what failed. */
+export async function readOnlyUser({ owner = psql, check = checkReader } = {}) {
+  log('\n=== read-only database user');
+  try {
+    owner(readerSql(), { as: 'owner', csv: false });
+    const line = check();
+    log(line);
+    return line;
+  } catch (error) {
+    throw new SetupError(`read-only database user: ${error.message}`);
+  }
 }
 
 function alive(pid) {
