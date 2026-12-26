@@ -50,6 +50,12 @@ Every day an idea agent looks at the application from a different side and propo
 ## The thesis text
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
 
+## Epics
+Every ticket belongs to an epic, the bigger goal it helps to reach. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
+
+## Security alerts
+CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
+
 ## Releases
 Every day the release manager decides whether the application gets a new release. It says yes when users would notice something, the change is complete, and `main` is green. Then it opens a PR that adds a version to `CHANGELOG.md`. After the merge `release.yml` builds the images and creates the tag and the release with that text. Version 1.0.0 is the one in which every feature of the annotation works.
 

@@ -10,6 +10,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### Red CodeQL checks were merged (2026-12-26)
+CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
+**Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets.
+
 ### The improvement loop never ran, and looked green (2026-12-26)
 Improver, idea agent, docs-keeper and the weekly test-writer were started as `github-actions[bot]`, which the agent step refuses. The run still ended green, so nobody noticed.
 **Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record.

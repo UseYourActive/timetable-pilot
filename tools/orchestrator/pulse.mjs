@@ -12,6 +12,7 @@ export const REGULAR = [
   { file: 'scheduled-agents.yml', role: 'release-manager', every: DAY },
   { file: 'scheduled-agents.yml', role: 'docs-keeper', every: 7 * DAY },
   { file: 'scheduled-agents.yml', role: 'test-writer', every: 7 * DAY },
+  { file: 'ticket-upkeep.yml', every: 2 * 60 },
   { file: 'nightly.yml', every: DAY },
   { file: 'sonar-tickets.yml', every: DAY },
   { file: 'held-updates.yml', every: 7 * DAY },

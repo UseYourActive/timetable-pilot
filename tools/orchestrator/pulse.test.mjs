@@ -16,7 +16,7 @@ test('starts only what is due', () => {
 });
 
 test('starts one role per pulse, also when all have never run', () => {
-  assert.deepEqual(names([]), ['unstick.yml', 'improver', 'nightly.yml', 'sonar-tickets.yml', 'held-updates.yml']);
+  assert.deepEqual(names([]), ['unstick.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'sonar-tickets.yml', 'held-updates.yml']);
   assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml innovator', 0]]), ['improver']);
 });
 

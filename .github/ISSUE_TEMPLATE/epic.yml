@@ -1,0 +1,20 @@
+name: Epic
+description: A bigger goal that several tickets reach together
+labels: ['epic']
+body:
+  - type: markdown
+    attributes:
+      value: "Agents work on the tickets of an epic, not on the epic itself. Add tickets as sub-issues; the epic closes by itself after the last one."
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "What will be possible when all tickets are done, for whom, and how one can see it"
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: "Not part of it"
+    validations:
+      required: false

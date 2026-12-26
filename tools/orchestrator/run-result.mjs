@@ -32,7 +32,8 @@ const TASK = {
   resume: 'An earlier run was interrupted. Continue from the progress notes and the existing commits; do not start over.',
   'checks-failed': 'Checks failed on the PR. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit. '
     + 'A failed SonarQube quality gate: read its findings with file and line through the `sonarqube` tools '
-    + '(`search_sonar_issues_in_projects` with `pullRequest` set to the PR number, project key in `$SONAR_PROJECT_KEY`).',
+    + '(`search_sonar_issues_in_projects` with `pullRequest` set to the PR number, project key in `$SONAR_PROJECT_KEY`). '
+    + 'A failed check "CodeQL": its annotations name rule, file and line (`gh api repos/{owner}/{repo}/check-runs/<id>/annotations`); repair the cause, never dismiss an alert.',
   'changes-requested': 'A reviewer requested changes. Address every finding, or explain in the progress notes why one is wrong.',
   'merge-conflict': 'The branch conflicts with main. Merge `origin/main`, keep the intent of both sides, and commit.',
   'review-needed': 'Review the PR.',
