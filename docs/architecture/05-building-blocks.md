@@ -45,7 +45,7 @@ under `bg.tuvarna.timetable.<component>`.
 | `export` | — (served by `TimetablesResource` and `CalendarsResource`) | `SheetBuilder`, `SheetLayout`, `Names`, `ExportFileStore` (Panache: `ExportFileRow`, `ExportFileRepository`; the HTML files of the export service), `CalendarFileStore` (Panache: `CalendarFileRow`, `CalendarFileRepository`; its iCalendar files); `HtmlRenderer` is in the module `timetable-render`, shared with the export service | `Sheet`, `SheetEntry`, `SheetDay`, `SheetRow`, `SheetCell`, `SheetFilter`, `ExportFile`, `CalendarFile` |
 | `exams` ([ADR 0012](../decisions/0012-exam-planning-model.md)) | `ExamSchedulesResource` | `ExamService`, `ExamScheduleService`, `ExamStore` (Panache: `ExamSessionRow`, `ExamScheduleRow`, `ExamEventRow` and their repositories), `ExamProblemBuilder`, `ExamSessionInput`, `ExamPlacements`, `OfficialExams` (the official schedules as input), `ExamConstraintProvider` (one class per rule in `control.constraints`), `ExamConstraintWeights`, `ExamGaps`, `ExamExplainer`, `PreferenceExplainer` (unmet wishes of teachers), `ExamSolving` | `ExamSchedule` (solution), `Exam` (planning entity), `ExamSession`, `ExamSlot`, `ExamPlacement`, `TeacherPreference`, `IgnoredPreference`, `ExamViolation` |
 | `students` (F10) | — (served by `StudentsResource` in `planning`) | `StudentStore` (Panache: `StudentRow`, `StudentRepository`), `StudentTimetables` (the own published sheet of a faculty number), `LookupLimiter` (rate limit of the public lookup) | `Student`, `StudentList`, `StudentSheets` |
-| `settings` | `SettingsResource` | `SettingsStore` (Panache: `AppSettingRow`, `AppSettingRepository`) | — |
+| `settings` | `SettingsResource`, `AcademicCalendarResource` | `SettingsStore`, `CalendarStore` (Panache: `AppSettingRow`, `AppSettingRepository`, `NonTeachingDayRow`, `NonTeachingDayRepository`) | `AcademicCalendar`, `NonTeachingDay`, `PublicHolidays` |
 | `commons` | `ProblemMappers`, `Roles`, `SuccessStatus` with `SuccessStatusFilter` | — | — |
 
 ArchUnit (`ArchitectureTest`) enforces the layout and the call directions, and keeps JPA classes out of `entity` packages: JPA entities (`*Row`) and Panache repositories live in `control` and map to the domain records ([ADR 0007](../decisions/0007-hibernate-panache.md)).
@@ -58,7 +58,7 @@ LikeC4 view: [Export service components](https://useyouractive.github.io/timetab
 | Component | boundary | control | entity |
 | --- | --- | --- | --- |
 | `outbox` | `OutboxPoller` (scheduled) | `OutboxClaimer` (`FOR UPDATE SKIP LOCKED`) | `PlanningFinished` (CDI event) |
-| `export` | — | `ExportDispatcher`, `Exporter` (one per format), `HtmlExporter`, `ExportFileWriter`, `CalendarExporter`, `CalendarBuilder`, `CalendarFileWriter`, `ServerClient` | `ExportFile`, `CalendarFile`, `TeachingCalendar`, `KnownHolidays` |
+| `export` | — | `ExportDispatcher`, `Exporter` (one per format), `HtmlExporter`, `ExportFileWriter`, `CalendarExporter`, `CalendarBuilder`, `CalendarFileWriter`, `ServerClient` | `ExportFile`, `CalendarFile`, `TeachingCalendar` |
 
 ## Level 2: authentication service
 

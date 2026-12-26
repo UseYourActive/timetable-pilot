@@ -5,7 +5,6 @@ import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.SheetEntry;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import bg.tuvarna.timetable.export.entity.CalendarFile;
-import bg.tuvarna.timetable.export.entity.KnownHolidays;
 import bg.tuvarna.timetable.export.entity.TeachingCalendar;
 import bg.tuvarna.timetable.outbox.entity.PlanningFinished;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -17,7 +16,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -94,14 +92,11 @@ public class CalendarExporter {
     return files;
   }
 
-  /** The first teaching day, the known holidays and the free part-time dates. */
+  /** The first teaching day and the non-teaching days of the academic calendar (F6). */
   static TeachingCalendar calendar(Settings settings) {
-    LocalDate termStart = settings.getTermStartDate();
-    Set<LocalDate> holidays = new HashSet<>(KnownHolidays.around(termStart));
-    if (settings.getPartTimeHolidays() != null) {
-      holidays.addAll(settings.getPartTimeHolidays());
-    }
-    return new TeachingCalendar(termStart, holidays);
+    List<LocalDate> holidays = settings.getNonTeachingDates();
+    return new TeachingCalendar(
+        settings.getTermStartDate(), holidays == null ? Set.of() : Set.copyOf(holidays));
   }
 
   /** {@code group-} and the first 16 hex digits of the SHA-256 of the sheet's key. */

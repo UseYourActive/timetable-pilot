@@ -32,7 +32,8 @@ machine, sequence, timing. Tested alternatives (examples in `thesis/diagrams/exa
 | Communication | object diagram; message numbers and a direction arrow `→` written next to the link |
 | Interaction overview | activity diagram; each interaction use is a `partition ref` frame, the action inside has a white border so only its name shows. The control flow ends inside the frame, not on its edge (PlantUML limit) |
 
-Style: `thesis/diagrams/style.iuml` (theme plain, DejaVu Sans 13 px, black on white, no shadows, square corners).
+Style: `thesis/diagrams/style.iuml` (theme plain, DejaVu Sans 13 px, black on white, no shadows, square corners, visibility
+printed as the UML characters `+ - # ~` instead of PlantUML icons: `classAttributeIconSize 0`).
 `node tools/thesis/diagrams.mjs` renders all `.puml` below `thesis/diagrams` to SVG and PNG and fails when PlantUML
 reports an error, when a text would print below 9 pt (font px × 0.75 × min(1, 601.6 px / width)), when a colour other
 than black or white is used, when a word is not Bulgarian (UML keywords, stereotypes, acronyms, names from code

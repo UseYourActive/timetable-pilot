@@ -1,0 +1,26 @@
+@startuml
+' Случаи на употреба на служителя за изпитите, публикуването и прегледа. Участници, номера и наименования от thesis/requirements.json
+' (проверява ги tools/thesis/use-case-diagrams.test.mjs). Render: node tools/thesis/diagrams.mjs.
+' Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Служител" as Staff
+
+rectangle "Система за учебни разписи\nи изпитни графици" {
+  usecase "СУ-05 Генериране на\nизпитен график" as UC05
+  usecase "СУ-09 Преглед\nна обяснението\nна резултата" as UC09
+  usecase "СУ-06 Публикуване на\nразпис или график" as UC06
+  usecase "СУ-07 Преглед, търсене\nи филтриране" as UC07
+  usecase "СУ-08 Експортиране\nна разпис" as UC08
+}
+
+Staff -- UC05
+Staff -- UC09
+Staff -- UC06
+Staff -- UC07
+Staff -- UC08
+UC09 .right.> UC05 : <<extend>>
+UC08 .right.> UC07 : <<extend>>
+@enduml

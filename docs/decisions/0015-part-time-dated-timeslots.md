@@ -36,7 +36,9 @@ works for both.
 - **Period and holidays**: a problem fact `PartTimePeriod(start, end, holidays)`. A part-time class
   gets the timeslots of the teaching dates (Monday–Saturday, no holidays) and the part-time block
   starts as candidates. Hard rules `part-time-period`, `part-time-holiday` and `part-time-block`
-  (R9) report a pinned or hand-moved class that breaks them.
+  (R9) report a pinned or hand-moved class that breaks them. The holidays are the non-teaching
+  days of the academic calendar (#47) within the period; the former setting
+  `timetable.part-time.holidays` is gone.
 - **Sheets**: the academic hours stay the same 13 indexes; only their labels differ. `TimeGrid.partTimeHours()`
   (contract `TimeGrid.partTimeHours`) labels hour 6 as 12:15–13:00 and hour 7, the break, as
   13:15–14:00. A sheet whose days carry dates uses these labels and the part-time header (no
