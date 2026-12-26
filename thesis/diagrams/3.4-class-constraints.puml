@@ -6,7 +6,7 @@
 skinparam ranksep 35
 skinparam nodesep 12
 
-interface PlanningConstraint {
+interface PlanningConstraint <<interface>> {
   + id(): String
   + define(factory): Constraint
   + rule(): Optional<Rule>
