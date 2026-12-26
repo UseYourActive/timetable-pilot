@@ -59,8 +59,8 @@ class AccessTest {
   }
 
   /**
-   * Operations whose contract consumes CSV: a JSON body would be refused with 415 before the
-   * access rule is checked, so they get a body of their own media type.
+   * Operations whose contract consumes CSV: a JSON body would be refused with 415 before the access
+   * rule is checked, so they get a body of their own media type.
    */
   private static final Set<String> CSV_OPERATIONS = Set.of("importStudents");
 
