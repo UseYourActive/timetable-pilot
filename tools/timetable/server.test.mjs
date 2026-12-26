@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createTools, handle, renderSheets } from './server.mjs';
 
@@ -157,7 +158,7 @@ test('show_sheet names the known teachers, specialties and groups for an unknown
 
 test('a server that does not answer gives the command that starts it', async () => {
   const { tools } = make({ up: false });
-  await assert.rejects(tools.plan_sample.call({ seconds: 1 }), /does not answer \(ECONNREFUSED\). Start it with: node tools\/workspace\/setup.mjs/);
+  await assert.rejects(tools.plan_sample.call({ seconds: 1 }), /does not answer \(ECONNREFUSED\). If it is still starting, wait with: node tools\/workspace\/setup.mjs --wait; otherwise start it with: node tools\/workspace\/setup.mjs/);
 });
 
 test('the MCP protocol lists the three tools and turns wrong input into a readable error result', async () => {
@@ -179,4 +180,18 @@ test('the MCP protocol lists the three tools and turns wrong input into a readab
 
 test('renderSheets leaves out sheets without classes', () => {
   assert.equal(renderSheets([{ ...SHEET, entries: [] }], { day: {}, hour: {} }, 'T'), 'T');
+});
+
+test('agents that change rules or the solver, and the code reviewer, get the timetable tool', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/agent.yml', import.meta.url), 'utf8');
+  const cases = [...workflow.matchAll(/^\s+([a-z|*-]+)\) file=(\w+) ;;/gm)].map((m) => ({ roles: m[1].split('|'), file: m[2] }));
+  const fileOf = (role) => (cases.find((c) => c.roles.includes(role)) ?? cases.find((c) => c.roles.includes('*'))).file;
+  for (const role of ['solver-engineer', 'debugger', 'backend-developer', 'test-writer', 'code-reviewer']) {
+    const config = JSON.parse(readFileSync(new URL(`../../agents/mcp/${fileOf(role)}.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(config.mcpServers.timetable, { command: 'node', args: ['.control/tools/timetable/server.mjs'] }, role);
+  }
+  const allowed = [...workflow.matchAll(/^\s+tools: (.+)$/gm)].map((m) => m[1].split(','));
+  assert.ok(allowed.length >= 2 && allowed.every((t) => t.includes('mcp__timetable')), 'every model step allows the tool');
+  const prepared = [...workflow.matchAll(/^\s+if: (.+)\n(?:.*\n){0,4}?.*setup\.mjs/gm)].map((m) => m[1]);
+  assert.ok(prepared.some((c) => c.includes("inputs.role == 'code-reviewer'")), 'the reviewer gets a running server');
 });

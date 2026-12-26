@@ -32,7 +32,7 @@ export function api(base, fetchImpl = fetch) {
       });
     } catch (error) {
       throw new ToolError(
-        `The server at ${base} does not answer (${error.cause?.code ?? error.message}). Start it with: node tools/workspace/setup.mjs`,
+        `The server at ${base} does not answer (${error.cause?.code ?? error.message}). If it is still starting, wait with: node tools/workspace/setup.mjs --wait; otherwise start it with: node tools/workspace/setup.mjs`,
       );
     }
     const text = await response.text();
