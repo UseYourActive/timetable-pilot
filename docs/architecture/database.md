@@ -103,6 +103,12 @@ erDiagram
     integer hour
     varchar kind
   }
+  non_teaching_day {
+    bigserial id PK
+    varchar name
+    date first_day
+    date last_day
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has

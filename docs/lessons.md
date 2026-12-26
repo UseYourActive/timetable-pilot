@@ -213,6 +213,10 @@ Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` be
 A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
 **Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
 
+### A new migration without the regenerated diagram ([#47](https://github.com/UseYourActive/timetable-pilot/issues/47), docs and backend checks)
+Migration V14 added the table `non_teaching_day`, but `docs/architecture/database.md` was not regenerated, so the docs check failed on the diff. The same seed also listed Unification Day (a Sunday) next to its moved day, and two tests expected only the moved day.
+**Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output. A test that reads seeded data takes its expected values from the migration, not from memory.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
