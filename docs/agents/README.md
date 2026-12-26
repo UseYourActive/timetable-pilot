@@ -99,6 +99,9 @@ Findings that are already on `main` become tickets every day (`sonar-tickets.yml
 
 Nothing is ever marked "won't fix" or "false positive" by the agents; the quality gate is not lowered.
 
+## The timetable tool
+Builders, the debugger and the code reviewer get the MCP server `timetable`: it plans the sample for a number of seconds, explains the broken rules and shows one group or teacher as text, through the REST API of the server in the workspace. See [timetable-tool.md](timetable-tool.md).
+
 ## The workspace
 Before the model starts, `agent.yml` builds the branch and starts the server with the sample in the background. Agents read the result with `node tools/workspace/setup.mjs --wait` and check their changes with `node tools/workspace/check.mjs`, which runs only the checks of the changed files: [workspace](workspace.md).
 
