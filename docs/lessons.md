@@ -122,6 +122,10 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 A requirement claimed that rules R2 and R4 are constraints with tests. They are applied during the import.
 **Rule:** look up every named rule, class and number while writing. Generated chapters are corrected in their data file, never in the text.
 
+### HTML comments that spanned lines ([#155](https://github.com/UseYourActive/timetable-pilot/issues/155), found by CodeQL)
+The thesis tools removed comments with `<!--.*-->`, so a comment over two lines reached the document and the template check.
+**Rule:** match a comment as `<!--[\s\S]*?--!?>`, over the whole text and not line by line, and test it with a comment over several lines.
+
 ## Documentation
 
 ### The site was full of dead links and nobody looked
