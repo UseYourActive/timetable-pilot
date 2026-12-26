@@ -1,6 +1,6 @@
 @startuml
 ' Фиг. 3.x Диаграма на класовете на изпитния график (пакет exams.entity).
-' латиница: ExamSchedule score Exam id discipline students kind pinned ExamSession ExamSlot date start Room capacity StudentGroup ExamKind exams session slots slot room groups first second other String int boolean REGULAR RESIT
+' латиница: ExamSchedule score Exam id discipline students kind pinned ExamSession ExamSlot date start Room capacity StudentGroup ExamKind exams session slots slot room groups first second other String int boolean REGULAR RESIT resitGap regularGap
 !include style.iuml
 skinparam nodesep 10
 skinparam ranksep 30
@@ -22,6 +22,7 @@ class ExamSession <<record>> {
   firstDay: LocalDate
   lastDay: LocalDate
   regularGap: int
+  resitGap: int
   + minDaysBetween(first: Exam, second: Exam): int
 }
 class ExamSlot <<record>> {
@@ -40,7 +41,7 @@ ExamSchedule --> "1\nsession" ExamSession
 ExamSchedule o-- "0..*\nslots" ExamSlot
 Exam --> "0..1\nslot" ExamSlot
 Exam --> "0..1\nroom" Room
-Exam --> "1..*\ngroups" StudentGroup
+Exam --> "0..*\ngroups" StudentGroup
 note left of ExamSchedule
   Планиращи променливи:
   slot и room на Exam
