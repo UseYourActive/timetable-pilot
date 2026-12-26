@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews, sameFailures } from './decide.mjs';
+import { beingChanged, decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews, sameFailures } from './decide.mjs';
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
-  number, labels, body: '', milestone: 1, updatedAt: 0, trusted: true, ...extra,
+  number, labels, body: `## Where to look\n- \`src/${number}.ts\``, milestone: 1, updatedAt: 0, trusted: true, ...extra,
 });
 const pr = (extra = {}) => ({
   number: 50, branch: 'feature/7-login', checks: 'success', files: ['docs/a.md'], reviews: {},
@@ -231,4 +231,47 @@ test('a PR with a CodeQL alert is not merged, and the analysis is waited for', (
   assert.equal(gateState([ci, run('codeql (actions)', null)], guard), 'pending');
   assert.equal(gateState([run('ci-ok', 'failure')], guard), 'failure');
   assert.equal(gateState([ci], []), 'pending');
+});
+
+test('one security ticket goes first within its priority, also when its kind of agent is busy', () => {
+  const security = (n) => issue(n, ['agent:ready', 'P1', 'security', 'role:backend-developer'], { milestone: null });
+  const other = (n) => issue(n, ['agent:ready', 'P1', 'role:frontend-developer']);
+  const started = (issues, extra = {}) => decideAll(state({ issues, slots: 3, running: [run('backend-developer', 99)], ...extra })).map((a) => a.issue);
+  assert.deepEqual(started([other(40), security(154), security(155)]), [154, 40]);
+  const inPr = { prs: [pr({ branch: 'feature/154-x', checks: 'pending' })] };
+  assert.deepEqual(started([issue(154, ['agent:working', 'P1', 'security']), security(155), other(40)], inPr)[0], 40, 'one at a time');
+  assert.equal(started([issue(26, ['agent:ready', 'P0', 'role:backend-developer']), security(154)])[0], 26, 'P0 stays first');
+});
+
+test('tickets that touch the same files do not run at the same time', () => {
+  const at = (n, priority, ...files) => issue(n, ['agent:ready', priority], { body: `## Where to look\n${files.map((f) => `- \`${f}\``).join('\n')}` });
+  const started = (extra) => decideAll(state({ slots: 5, ...extra })).filter((a) => a.reason === 'start').map((a) => a.issue);
+  assert.deepEqual(started({ issues: [at(1, 'P1', 'src/a.ts'), at(2, 'P1', 'src/a.ts'), at(3, 'P1', 'src/b.ts')] }), [1, 3], 'two new ones');
+  const open = pr({ branch: 'feature/90-x', files: ['src/pages/A.tsx'], checks: 'pending' });
+  assert.deepEqual(started({ issues: [at(1, 'P1', 'src/pages'), at(2, 'P1', 'src/b.ts')], prs: [open] }), [2], 'a pull request');
+  assert.deepEqual(started({ issues: [at(1, 'P1', 'src/pages')], prs: [{ ...open, createdAt: NOW - 25 * 3_600_000, updatedAt: NOW }] }), [1], 'a stuck one holds nothing');
+  const working = { ...at(9, 'P1', 'src/a.ts'), labels: ['agent:working', 'P1'] };
+  assert.deepEqual(started({ issues: [working, at(1, 'P1', 'src/a.ts'), at(2, 'P1', 'src/b.ts')], running: [run('backend-developer', 9)] }), [2], 'work without a pull request');
+});
+
+test('a less urgent ticket does not take the files a postponed one waits for', () => {
+  const at = (n, priority, ...files) => issue(n, ['agent:ready', priority], { body: `## Where to look\n${files.map((f) => `- \`${f}\``).join('\n')}` });
+  const open = pr({ branch: 'feature/90-x', files: ['src/a.ts'], checks: 'pending' });
+  const actions = decideAll(state({ slots: 5, issues: [at(1, 'P0', 'src/a.ts', 'src/b.ts'), at(2, 'P1', 'src/b.ts'), at(3, 'P1', 'src/c.ts')], prs: [open] }));
+  assert.deepEqual(actions.filter((a) => a.reason === 'start').map((a) => a.issue), [3]);
+});
+
+test('a pull request is being changed by a builder, not by its reviewers', () => {
+  const p = pr({ files: ['tools/a.mjs'] });
+  assert.equal(beingChanged(p, [run('backend-developer', 7, 50)]), true);
+  assert.equal(beingChanged(p, [run('debugger', 7)]), true, 'started for the ticket');
+  assert.equal(beingChanged(p, [run('code-reviewer', 7, 50), run('backend-developer', 8, 51)]), false);
+  assert.deepEqual(short({ issues: [issue(7, ['agent:working'])], prs: [pr({ checks: 'working' })], running: [run('backend-developer', 7, 50)] }), []);
+});
+
+test('a ticket that names no files does not run next to work of its own kind', () => {
+  const named = issue(1, ['agent:ready', 'P1'], { body: '## Where to look\n- `src/a.ts`' });
+  const unnamed = (n, role) => issue(n, ['agent:ready', 'P1', `role:${role}`], { body: '' });
+  const started = decideAll(state({ slots: 10, issues: [named, unnamed(2, 'backend-developer'), unnamed(3, 'frontend-developer')] })).map((a) => a.issue);
+  assert.deepEqual(started.sort(), [1, 3]);
 });

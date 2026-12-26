@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.planning.boundary;
 
+import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
+import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
+
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.TimetablesApi;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
@@ -41,6 +44,11 @@ import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import bg.tuvarna.timetable.render.control.HtmlRenderer;
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
+import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.NotFoundException;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -51,7 +59,12 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** Starts and follows solver runs; serves the sheets, filters and HTML export of their results. */
+/**
+ * Starts and follows solver runs; serves the sheets, filters and HTML export of their results.
+ * Staff and admin may do everything; anonymous visitors see only published timetables, and a draft
+ * or a missing timetable gives them the same 401, so they cannot tell whether a draft exists
+ * (Q004).
+ */
 public class TimetablesResource implements TimetablesApi {
 
   private static final java.time.format.DateTimeFormatter HH_MM =
@@ -59,13 +72,17 @@ public class TimetablesResource implements TimetablesApi {
 
   private final TimetableService timetables;
   private final ExportFileStore exportFiles;
+  private final SecurityIdentity identity;
 
-  public TimetablesResource(TimetableService timetables, ExportFileStore exportFiles) {
+  public TimetablesResource(
+      TimetableService timetables, ExportFileStore exportFiles, SecurityIdentity identity) {
     this.timetables = timetables;
     this.exportFiles = exportFiles;
+    this.identity = identity;
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   @SuccessStatus(202)
   public TimetableStatus startTimetable(GenerateRequest request) {
     return timetables
@@ -82,6 +99,7 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public TimetableStatus pinLessons(UUID timetableId, PinRequest request) {
     return timetables
         .pin(timetableId, request.getLessonIds(), request.getPinned(), request.getVersion())
@@ -90,21 +108,23 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @PermitAll
   public List<TimetableStatus> listTimetables(@Nullable Boolean includeCancelled) {
+    boolean staff = isStaff();
     return timetables.list(Boolean.TRUE.equals(includeCancelled)).stream()
+        .filter(run -> staff || run.isPublic())
         .map(TimetablesResource::status)
         .toList();
   }
 
   @Override
+  @PermitAll
   public TimetableStatus getTimetable(UUID timetableId) {
-    return timetables
-        .find(timetableId)
-        .map(TimetablesResource::status)
-        .orElseThrow(() -> notFound(timetableId));
+    return status(visible(timetableId));
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public TimetableStatus stopTimetable(UUID timetableId) {
     return timetables
         .stop(timetableId)
@@ -113,22 +133,25 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public TimetableStatus publishTimetable(UUID timetableId) {
     return timetables
-        .publish(timetableId)
+        .publish(timetableId, user())
         .map(TimetablesResource::status)
         .orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public TimetableStatus cancelTimetable(UUID timetableId) {
     return timetables
-        .cancel(timetableId)
+        .cancel(timetableId, user())
         .map(TimetablesResource::status)
         .orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public List<ConstraintViolation> getViolations(UUID timetableId) {
     return timetables.violations(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
         .map(TimetablesResource::violation)
@@ -136,6 +159,7 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public MoveResult moveLesson(UUID timetableId, MoveRequest request) {
     return timetables
         .move(timetableId, move(request), Boolean.TRUE.equals(request.getPreview()))
@@ -192,6 +216,7 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public List<SubstitutionNeed> listSubstitutions(UUID timetableId) {
     return timetables.substitutions(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
         .map(TimetablesResource::substitution)
@@ -234,7 +259,9 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @PermitAll
   public FilterOptions getFilterOptions(UUID timetableId) {
+    visible(timetableId);
     Timetable timetable = solution(timetableId);
     Map<String, String> teachers = new TreeMap<>();
     for (Lesson lesson : timetable.getLessons()) {
@@ -254,6 +281,7 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
+  @PermitAll
   public List<Sheet> listSheets(
       UUID timetableId,
       @Nullable String teacher,
@@ -261,12 +289,14 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable Integer course,
       @Nullable String group,
       @Nullable String q) {
+    visible(timetableId);
     return sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)).stream()
         .map(TimetablesResource::sheet)
         .toList();
   }
 
   @Override
+  @PermitAll
   public String exportHtml(
       UUID timetableId,
       @Nullable String teacher,
@@ -274,6 +304,7 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable Integer course,
       @Nullable String group,
       @Nullable String q) {
+    visible(timetableId);
     if (teacher == null && specialty == null && course == null && group == null && q == null) {
       var stored = exportFiles.find(timetableId, ExportFile.HTML);
       if (stored.isPresent()) {
@@ -296,6 +327,44 @@ public class TimetablesResource implements TimetablesApi {
             dataset.map(ImportResult::courseProjects).orElse(List.of()),
             dataset.map(ImportResult::specialties).orElse(List.of())),
         filter);
+  }
+
+  // ------------------------------------------------------------------ access
+
+  private boolean isStaff() {
+    return identity.hasRole(STAFF) || identity.hasRole(ADMIN);
+  }
+
+  private String user() {
+    return identity.getPrincipal().getName();
+  }
+
+  /**
+   * The run when the caller may see it: everybody a published one, staff and admin every one.
+   *
+   * @throws UnauthorizedException (401) for an anonymous visitor, {@link ForbiddenException} (403)
+   *     for a login without a staff role, both for a run that is not published and for one that
+   *     does not exist, so the answer never tells that a draft exists
+   * @throws NotFoundException (404) for staff and a run that does not exist
+   */
+  private TimetableRun visible(UUID id) {
+    return visible(timetables, identity, id);
+  }
+
+  /**
+   * The run when this caller may see it, by the rules of {@link #visible(UUID)}; shared with the
+   * other resources that serve a timetable's results.
+   */
+  static TimetableRun visible(TimetableService timetables, SecurityIdentity identity, UUID id) {
+    var run = timetables.find(id);
+    if (identity.hasRole(STAFF) || identity.hasRole(ADMIN)) {
+      return run.orElseThrow(() -> notFound(id));
+    }
+    if (run.isEmpty() || !run.get().isPublic()) {
+      String why = "Непубликуваните разписи са само за служители";
+      throw identity.isAnonymous() ? new UnauthorizedException(why) : new ForbiddenException(why);
+    }
+    return run.get();
   }
 
   private Timetable solution(UUID id) {
@@ -386,6 +455,7 @@ public class TimetablesResource implements TimetablesApi {
         .room(entry.room())
         .weeks(entry.weeks())
         .parity(WeekParity.fromValue(entry.parity().name()))
+        .weekNumbers(entry.weekNumbers())
         .date(entry.date());
   }
 

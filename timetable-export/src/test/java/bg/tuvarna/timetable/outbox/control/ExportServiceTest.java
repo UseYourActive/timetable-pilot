@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.outbox.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import bg.tuvarna.timetable.export.control.CountingExporter;
@@ -19,6 +20,7 @@ import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -58,9 +60,11 @@ class ExportServiceTest {
     TimeGrid grid = json.readValue(resource("time-grid.json"), TimeGrid.class);
     when(server.sheets(org.mockito.ArgumentMatchers.any())).thenReturn(sheets);
     when(server.timeGrid()).thenReturn(grid);
+    when(server.settings()).thenReturn(new Settings().termStartDate(LocalDate.of(2026, 9, 28)));
     counting.reset();
     tx.begin();
     em.createNativeQuery("delete from export_file").executeUpdate();
+    em.createNativeQuery("delete from calendar_file").executeUpdate();
     em.createNativeQuery("delete from outbox_event").executeUpdate();
     tx.commit();
   }
@@ -154,6 +158,59 @@ class ExportServiceTest {
   }
 
   @Test
+  void a_finished_run_leads_to_a_calendar_per_group_and_per_teacher() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    pendingEvent(timetableId);
+    poller.poll();
+
+    List<Object[]> files = calendars(timetableId);
+    assertThat(files).anySatisfy(f -> assertThat((String) f[0]).startsWith("group-"));
+    assertThat(files).anySatisfy(f -> assertThat((String) f[0]).startsWith("teacher-"));
+    for (Object[] file : files) {
+      List<List<biweekly.io.ParseWarning>> warnings = new ArrayList<>();
+      biweekly.ICalendar ics = biweekly.Biweekly.parse((String) file[1]).warnings(warnings).first();
+      assertThat(ics).as((String) file[0]).isNotNull();
+      assertThat(warnings).allSatisfy(list -> assertThat(list).isEmpty());
+      assertThat(ics.validate(biweekly.ICalVersion.V2_0).isEmpty())
+          .as(ics.validate(biweekly.ICalVersion.V2_0).toString())
+          .isTrue();
+    }
+    // the sample's first group has its odd-week Tuesday lecture on the first Tuesday of the term
+    String firstGroup =
+        bg.tuvarna.timetable.export.control.CalendarExporter.groupKey(
+            "Автоматика, информационни и управляващи компютърни системи|1|BULGARIAN|1");
+    assertThat(files)
+        .filteredOn(f -> firstGroup.equals(f[0]))
+        .singleElement()
+        .satisfies(f -> assertThat((String) f[1]).contains("DTSTART;TZID=Europe/Sofia:20260929T"));
+  }
+
+  @Test
+  void a_new_run_keeps_the_calendar_keys_and_replaces_the_files() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    pendingEvent(timetableId);
+    poller.poll();
+    List<String> first = calendars(timetableId).stream().map(f -> (String) f[0]).toList();
+    pendingEvent(timetableId);
+    poller.poll();
+
+    assertThat(calendars(timetableId).stream().map(f -> (String) f[0]).toList())
+        .containsExactlyInAnyOrderElementsOf(first);
+  }
+
+  @Test
+  void a_failing_calendar_export_leaves_the_html_file() throws Exception {
+    when(server.settings()).thenReturn(new Settings());
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+    poller.poll();
+
+    assertThat(calendars(timetableId)).isEmpty();
+    assertThat(storedContent(timetableId, "html")).isPresent();
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
+  @Test
   void events_of_other_types_are_left_alone() throws Exception {
     UUID eventId = UUID.randomUUID();
     tx.begin();
@@ -193,6 +250,15 @@ class ExportServiceTest {
         .getResultStream()
         .findFirst()
         .map(String.class::cast);
+  }
+
+  @Transactional
+  @SuppressWarnings("unchecked")
+  List<Object[]> calendars(UUID timetableId) {
+    return em.createNativeQuery(
+            "select calendar_key, content from calendar_file where timetable_id = ?1")
+        .setParameter(1, timetableId)
+        .getResultList();
   }
 
   @Transactional

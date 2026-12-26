@@ -1,7 +1,9 @@
 package bg.tuvarna.timetable.export.control;
 
+import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
+import io.quarkus.oidc.client.filter.OidcClientFilter;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -13,9 +15,12 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
  * The parts of the server's contract the exporters read (ADR 0009); the server never calls this
- * service.
+ * service. The sheets of a draft are for staff only (#26): every call carries a token of the
+ * service account of the Keycloak client {@code timetable-export}, which has the realm role {@code
+ * staff}.
  */
 @RegisterRestClient(configKey = "server")
+@OidcClientFilter
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 public interface ServerClient {
@@ -29,4 +34,9 @@ public interface ServerClient {
   @GET
   @Path("/time-grid")
   TimeGrid timeGrid();
+
+  /** The settings, for the first teaching day ({@code getSettings}). */
+  @GET
+  @Path("/settings")
+  Settings settings();
 }
