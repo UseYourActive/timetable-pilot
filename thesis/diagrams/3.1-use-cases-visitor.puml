@@ -1,0 +1,20 @@
+@startuml
+' Случаи на употреба на посетителя. Участници, номера, наименования
+' от thesis/requirements.json (проверява ги tools/thesis/use-case-diagrams.test.mjs).
+' Render: node tools/thesis/diagrams.mjs. Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
+!include style.iuml
+skinparam packageStyle rectangle
+
+actor "Посетител" as Visitor
+actor "Календарно\nприложение" as Calendar <<система>>
+
+rectangle "Система за учебни разписи\nи изпитни графици" {
+  usecase "СУ-07 Преглед, търсене\nи филтриране" as UC07
+  usecase "СУ-08 Експортиране\nна разпис" as UC08
+}
+
+UC07 -- Visitor
+UC08 -- Visitor
+UC08 -- Calendar
+UC08 .left.> UC07 : <<extend>>
+@enduml
