@@ -1,0 +1,25 @@
+{
+  "role": "improver",
+  "issue": null,
+  "pr": null,
+  "reason": "scheduled",
+  "mode": "build",
+  "runId": 51928848233,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-26T09:34:10.000Z",
+  "finishedAt": "2026-12-26T09:37:16.963Z",
+  "durationMs": 186963,
+  "turns": 28,
+  "modelMs": 150348,
+  "tokens": {
+    "input": 52,
+    "output": 9206,
+    "cacheRead": 1233995,
+    "cacheWrite": 52828,
+    "total": 1296081
+  },
+  "costUsd": 0.8539302000000003,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
