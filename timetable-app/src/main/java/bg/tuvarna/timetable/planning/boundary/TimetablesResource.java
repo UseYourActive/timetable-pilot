@@ -348,8 +348,16 @@ public class TimetablesResource implements TimetablesApi {
    * @throws NotFoundException (404) for staff and a run that does not exist
    */
   private TimetableRun visible(UUID id) {
+    return visible(timetables, identity, id);
+  }
+
+  /**
+   * The run when this caller may see it, by the rules of {@link #visible(UUID)}; shared with the
+   * other resources that serve a timetable's results.
+   */
+  static TimetableRun visible(TimetableService timetables, SecurityIdentity identity, UUID id) {
     var run = timetables.find(id);
-    if (isStaff()) {
+    if (identity.hasRole(STAFF) || identity.hasRole(ADMIN)) {
       return run.orElseThrow(() -> notFound(id));
     }
     if (run.isEmpty() || !run.get().isPublic()) {

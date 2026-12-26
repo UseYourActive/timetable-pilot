@@ -56,6 +56,8 @@ also sends expired, badly signed and wrong-audience tokens.
 | getFilterOptions | GET | /api/timetables/{timetableId}/filters | published |
 | listSheets | GET | /api/timetables/{timetableId}/sheets | published |
 | exportHtml | GET | /api/timetables/{timetableId}/export | published |
+| listCalendars | GET | /api/timetables/{timetableId}/calendars | published |
+| getCalendar | GET | /api/calendars/{calendarKey} | public |
 | listExamSessions | GET | /api/exam-sessions | staff |
 | importExamSession | POST | /api/exam-sessions | staff |
 | listExamSchedules | GET | /api/exam-schedules | published |
@@ -69,5 +71,8 @@ also sends expired, badly signed and wrong-audience tokens.
 
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable and its substitutions (teacher absences) are for staff.
+
+A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
+token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`.
 
 Health (`/q/health`), metrics and the OpenAPI document are not part of the contract and stay open.

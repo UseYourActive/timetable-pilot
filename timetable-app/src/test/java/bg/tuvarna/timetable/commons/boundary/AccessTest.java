@@ -62,6 +62,18 @@ class AccessTest {
     return row.path().contains("{");
   }
 
+  /**
+   * A public endpoint lets everybody in: 200 without an id; with an unknown id any answer of the
+   * endpoint itself (404, or 400 for a key of another shape), never 401 or 403.
+   */
+  private static void publicAnswer(Row row, int status) {
+    if (hasId(row)) {
+      assertThat(status).as(row.toString()).isNotIn(401, 403);
+    } else {
+      assertThat(status).as(row.toString()).isEqualTo(200);
+    }
+  }
+
   @ParameterizedTest(name = "{0}")
   @MethodSource("endpoints")
   void anonymous(Row row) {
@@ -70,7 +82,7 @@ class AccessTest {
       // For a published-only endpoint an unknown id answers like a draft: 401, never 404.
       assertThat(status).as(row.toString()).isEqualTo(401);
     } else {
-      assertThat(status).as(row.toString()).isEqualTo(200);
+      publicAnswer(row, status);
     }
   }
 
@@ -101,7 +113,7 @@ class AccessTest {
     if (row.rule() == Rule.STAFF || (row.rule() == Rule.PUBLISHED && hasId(row))) {
       assertThat(status).as(row.toString()).isEqualTo(403);
     } else {
-      assertThat(status).as(row.toString()).isEqualTo(200);
+      publicAnswer(row, status);
     }
   }
 
