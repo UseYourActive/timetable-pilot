@@ -230,8 +230,8 @@ async function setup({ frontend }) {
 export async function readOnlyUser({ owner = psql, check = checkReader, note = log } = {}) {
   note('\n=== read-only database user');
   try {
-    owner(readerSql(), { as: 'owner', csv: false });
-    const line = check();
+    owner(readerSql(), { csv: false });
+    const line = await check();
     note(line);
     return line;
   } catch (error) {
