@@ -1,0 +1,99 @@
+name: Server installation
+# #170, ADR 0016: the installation of deploy/ on an empty Ubuntu machine (the runner) up to a healthy system over
+# HTTPS, then the checks of the ticket: only 22, 80 and 443 open, no default password and no development user,
+# a backup restored, and an update to a broken image that ends with the old version running.
+on:
+  pull_request:
+    paths: [deploy/**, compose.yaml, keycloak/realm/**, .github/workflows/server-install.yml]
+  push:
+    branches: [main]
+    paths: [deploy/**, compose.yaml, keycloak/realm/**, .github/workflows/server-install.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: server-install-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAGE_REGISTRY: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build the images of release 1.0.0 and a broken 1.0.1
+        run: |
+          ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
+          TIMETABLE_VERSION=1.0.0 docker compose -f compose.yaml build server export auth client
+          for s in export auth client; do docker tag "local/$s:1.0.0" "local/$s:1.0.1"; done
+          # A server that never becomes healthy, as a release with a broken image would.
+          printf 'FROM local/server:1.0.0\nENTRYPOINT ["sleep", "infinity"]\n' | docker build -t local/server:1.0.1 -
+      - name: The cloud-init file is valid
+        run: |
+          sudo apt-get install -yq cloud-init nmap >/dev/null
+          sudo cloud-init schema --config-file deploy/cloud-init.yaml
+      - name: Install from the cloud-init steps, with this checkout instead of a release download
+        run: |
+          sudo env TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR="$PWD" \
+            TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local bash deploy/install.sh
+          systemctl list-timers 'timetable-*' --no-pager | grep -E 'timetable-(update|backup).timer'
+      - name: Everything over HTTPS on one address
+        run: |
+          curl -fsSk https://localhost/q/health/ready
+          curl -fsSk https://localhost/ | grep -qi '<html'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+      - name: Only 22, 80 and 443 are open from outside
+        run: |
+          ip="$(hostname -I | awk '{print $1}')"
+          sudo nmap -Pn -p- --open -oG - "$ip" | tee scan.txt
+          open="$(grep -o '[0-9]*/open' scan.txt | cut -d/ -f1 | sort -n | tr '\n' ' ')"
+          echo "open: $open"
+          for p in $open; do case "$p" in 22|80|443) ;; *) echo "port $p is open"; exit 1 ;; esac; done
+          for p in 5432 8080 8180 8088 9000; do ! curl -s --max-time 3 "http://$ip:$p/" -o /dev/null || { echo "$p answers"; exit 1; }; done
+      - name: Passwords come from the server; no default and no development user
+        run: |
+          env_file=/etc/timetable/timetable.env
+          test "$(sudo stat -c %a $env_file)" = 600
+          for key in POSTGRES_PASSWORD KEYCLOAK_DB_PASSWORD AUTH_CLIENT_SECRET EXPORT_CLIENT_SECRET TIMETABLE_ADMIN_PASSWORD; do
+            value="$(sudo sed -n "s/^$key=//p" $env_file)"
+            test "${#value}" -ge 40 || { echo "$key is short"; exit 1; }
+            ! git grep -qF "$value" || { echo "$key is in the repository"; exit 1; }
+          done
+          login() { curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d "{\"username\":\"$1\",\"password\":\"$2\"}" https://localhost/auth/login; }
+          test "$(login admin.dev admin.dev)" != 200
+          test "$(login staff.dev staff.dev)" != 200
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          password="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          test "$(login "$admin" "$password")" = 200
+      - name: A backup is saved and restored
+        run: |
+          q() { sudo docker exec timetable-db-1 psql -U timetable -d timetable -tAc "$1"; }
+          q "CREATE TABLE restore_probe(x int); INSERT INTO restore_probe VALUES (42)"
+          dump="$(sudo /opt/timetable/current/deploy/backup.sh test)"
+          q "DROP TABLE restore_probe"
+          sudo /opt/timetable/current/deploy/restore.sh "$dump" timetable
+          sudo TIMETABLE_FORCE=1 TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 \
+            /opt/timetable/current/deploy/update.sh v1.0.0
+          test "$(q 'SELECT x FROM restore_probe')" = 42
+      - name: An update to a broken image ends with the old version running
+        run: |
+          set +e
+          sudo TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 TIMETABLE_WAIT_TIMEOUT=180 \
+            TIMETABLE_HEALTH_TRIES=6 /opt/timetable/current/deploy/update.sh v1.0.1
+          status=$?
+          set -e
+          test "$status" = 2
+          test "$(cat /opt/timetable/version)" = v1.0.0
+          test "$(sudo docker inspect -f '{{.Config.Image}}' timetable-server-1)" = local/server:1.0.0
+          curl -fsSk https://localhost/q/health/ready
+      - name: Memory in use
+        if: always()
+        run: sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true
+      - name: Logs
+        if: failure()
+        run: sudo docker compose --project-name timetable logs --tail 100 || true

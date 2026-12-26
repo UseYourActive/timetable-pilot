@@ -3,8 +3,8 @@
 # fails (#170, ADR 0016). Run hourly by timetable-update.timer; the server fetches, GitHub needs no key.
 #   update.sh            newest release of TIMETABLE_REPO, nothing to do when it already runs
 #   update.sh v1.2.0     that release
-# Migrations only go forward: before every update both databases are dumped, and a return restores the
-# timetable database from that dump, so the older server finds the schema it knows. Changes made between
+# Migrations only go forward: before every update both databases are dumped, and a return restores both
+# databases from that dump, so the older server and Keycloak find the schema they know. Changes made between
 # the dump and the return are lost; with a failed health check nobody could make any.
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 
@@ -46,8 +46,11 @@ if [ -z "$current" ]; then die "first installation of $target failed"; fi
 
 log "returning to $current"
 old_dir="$OPT_DIR/releases/$current"
-compose_in "$old_dir" "$(image_version "$current")" stop server export auth client proxy || true
-if [ -n "$dump" ]; then "$old_dir/deploy/restore.sh" "$dump" timetable; fi
+compose_in "$old_dir" "$(image_version "$current")" stop server export auth keycloak client proxy || true
+if [ -n "$dump" ]; then
+  "$old_dir/deploy/restore.sh" "$dump" timetable
+  "$old_dir/deploy/restore.sh" "${dump%-timetable.dump}-keycloak.dump" keycloak
+fi
 compose_in "$old_dir" "$(image_version "$current")" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans
 healthy || die "$current does not answer after the return either"
 echo "$current" > "$STATE_FILE"
