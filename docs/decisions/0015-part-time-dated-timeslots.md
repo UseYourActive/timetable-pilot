@@ -44,5 +44,7 @@ works for both.
 - Good: the stored assignment needs one more nullable column, the date.
 - Bad: the value range of a part-time class grows with the period (18 dates × 2 blocks); fine for
   the 41 sample rows.
-- Bad: a weekly class is assumed to happen every week, so a part-time class may be kept off a
-  weekday where the full-time class has already ended its weeks.
+- Bad: when the data gives a teacher more part-time sessions than free blocks, clashes are
+  unavoidable; `PartTimeCapacity` lists such teachers as the cause of the teacher-conflict and
+  teacher-unavailable violations (sample: two teachers, -6 hard after 60 s, Q001).
+- Neutral: R7 (no lectures-only day) is left to the weekly timetable.

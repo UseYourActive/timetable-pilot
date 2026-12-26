@@ -34,7 +34,9 @@ Part-time classes are held on calendar dates between a start and an end date cho
 | Afternoon | 14:15–17:00 | 3 (hours 8–10) |
 | Evening | 17:15–19:00 | 2 (hours 11–12) |
 
-A part-time class is one 3-hour block unless stated otherwise. A part-time and a full-time class of the same teacher or room on the same weekday at overlapping hours clash.
+A part-time class is one 3-hour block unless stated otherwise. A part-time row with weeks "a-b" becomes (b−a+1) sessions; a part-time lecture of one discipline, course and weeks for several specialties is one stream. Part-time groups are the specialty with the suffix " (задочно)" and never share a timetable with full-time groups. A part-time and a full-time class of the same teacher or room on the same weekday at overlapping hours clash only when the date falls in a term week of the full-time class (weeks count from `timetable.term.start-date`); weekly teacher commitments block part-time dates only from that day. A teacher with more part-time sessions than free blocks in the period cannot avoid a clash; the violations list names them as the cause.
+
+The period is set on the settings page (saved in `app_setting` as `part-time-start-date`, `part-time-end-date`, `part-time-holidays`); without a saved one the defaults `timetable.part-time.{start-date,end-date,holidays}` apply (31.08–19.09.2026, holiday 07.09.2026). The sheets show one page per week of the period, a row per date from Monday to Saturday, the holiday shaded. Part-time classes are not moved by hand.
 
 ## Planning rules
 | ID | Rule | Kind |
