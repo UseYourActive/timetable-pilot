@@ -25,6 +25,7 @@ rectangle "TimetableService" as S {
   W -- SM
   SM -- L
   SM -- T
+  SOL -- T
   SOL -- L
 
   T -- OUT
