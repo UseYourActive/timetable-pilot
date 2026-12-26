@@ -94,9 +94,23 @@
 - CI run 51891001021: all tests green (TimetablesResourceTest 11/11); backend, container and mutation
   failed only on spotless format of TimetablesResourceTest (jsonPath chain on one line). Fixed; check.mjs ok.
 
+## Done (run 7, review findings)
+- ui-tester 1 (sheet header): contract `TimeGrid.partTimeHours` from `TimeGrid.partTimeHours()` (hour 6 = 12:15–13:00,
+  hour 7 = break 13:15–14:00, others as weekly). `HtmlRenderer` and `SheetView` use them for a sheet whose days have
+  dates, and the part-time header has no "поток" cell; the specialty spans 2 columns, as on the official sheet.
+  Tests: HtmlRendererTest `a_part_time_sheet_has_the_part_time_hours_and_no_stream`, SheetView.test.tsx (2 new),
+  TimeGridTest `part_time_sheets_label_the_noon_hour_and_the_break_as_the_official_sheets`, CatalogResourcesTest time-grid.
+- ui-tester 2 (one date only): SettingsPage refuses to save and shows "Въведете и двете дати…" (no PUT).
+- ui-tester 3 (holiday format): `parseHolidays` in lib/format.ts accepts 2026-09-07, 07.09.2026 and "07.09.2026 г.";
+  an invalid date gives "Невалидна дата на празник: …" and no PUT. Tests in SettingsPage.test.tsx.
+- Minor: the generate page labels a dataset "N седмични занятия, M задочни реда".
+- code-reviewer 1: open question R9g (31.08 class across the break). 2: fixed by the labels above. 3: kept on
+  purpose: under a teacher/text filter, sheets without a matching class are noise, for weekly sheets too.
+  4: `.agent/progress.md` is part of the pipeline (role instructions say to keep it current).
+- spec + ADR 0015 updated. check.mjs ok; timetable-render tests 4/4.
+
 ## Next
-- If CI still red on this test, read the GPath `find { s -> ... }` result in the log.
-- Nothing open for the acceptance criteria. If CI is red, follow agents/playbooks/failed-ci.md.
+- Nothing open. If CI is red, follow agents/playbooks/failed-ci.md.
 
 ## Assumptions
 - A date meets a weekly class only in its term weeks (term start `timetable.term.start-date`).
