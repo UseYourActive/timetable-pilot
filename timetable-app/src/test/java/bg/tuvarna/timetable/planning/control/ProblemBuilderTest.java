@@ -10,10 +10,14 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class ProblemBuilderTest {
@@ -56,5 +60,39 @@ class ProblemBuilderTest {
     assertThat(ProblemBuilder.candidateRooms(namedTooBig, ROOMS)).containsExactly(LAB);
     LessonSpec noSuchType = lesson().requires(RoomType.SPORTS_HALL).spec();
     assertThat(ProblemBuilder.candidateRooms(noSuchType, ROOMS)).isEqualTo(ROOMS);
+  }
+
+  @Test
+  void part_time_classes_get_the_dates_and_blocks_of_the_period() {
+    LessonSpec weekly = lesson().teacher(T1).requires(RoomType.LECTURE_HALL).spec();
+    LessonSpec partTime =
+        lesson()
+            .teacher(T1)
+            .hours(3)
+            .groups(LessonMother.OTHER)
+            .requires(RoomType.LECTURE_HALL)
+            .spec();
+    PartTimePeriod period =
+        new PartTimePeriod(
+            LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 19), Set.of(LocalDate.of(2026, 9, 7)));
+    Timetable problem =
+        ProblemBuilder.build(
+            List.of(weekly),
+            List.of(partTime),
+            period,
+            List.of(T1),
+            ROOMS,
+            ConstraintWeights.defaults().overrides());
+    assertThat(problem.getPartTimePeriods()).containsExactly(period);
+    assertThat(problem.getLessons()).hasSize(2);
+    assertThat(problem.getLessons().get(0).getCandidateTimeslots()).noneMatch(Timeslot::isDated);
+    List<Timeslot> dated = problem.getLessons().get(1).getCandidateTimeslots();
+    assertThat(dated)
+        .hasSize(17 * 2)
+        .allMatch(Timeslot::isDated)
+        .allMatch(slot -> period.contains(slot.date()) && !period.isHoliday(slot.date()))
+        .extracting(Timeslot::startHour)
+        .containsOnly(2, 8);
+    assertThat(problem.getTimeslots()).hasSize(40 + 34);
   }
 }

@@ -4,10 +4,12 @@ import ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -49,6 +51,63 @@ public final class ProblemBuilder {
         List.copyOf(allTeachers.values()),
         lessons,
         weights);
+  }
+
+  /**
+   * The unsolved timetable with part-time classes too (R9, ADR 0015): they go on the dates of the
+   * period, Monday to Saturday without holidays, in the blocks of the part-time grid. Full-time and
+   * part-time classes are in one solution, so a teacher or room shared by both cannot clash.
+   *
+   * @param specs the weekly (full-time) classes
+   * @param partTimeSpecs the part-time classes
+   * @param period the dates staff chose for part-time study
+   * @param teachers every teacher (with fixed commitments)
+   * @param rooms the room catalog
+   * @param weights constraint levels and weights
+   */
+  public static Timetable build(
+      List<LessonSpec> specs,
+      List<LessonSpec> partTimeSpecs,
+      PartTimePeriod period,
+      Collection<Teacher> teachers,
+      List<Room> rooms,
+      ConstraintWeightOverrides<HardSoftScore> weights) {
+    Timetable weekly =
+        build(
+            java.util.stream.Stream.concat(specs.stream(), partTimeSpecs.stream()).toList(),
+            teachers,
+            rooms,
+            weights);
+    java.util.Set<String> partTimeIds =
+        partTimeSpecs.stream().map(LessonSpec::id).collect(java.util.stream.Collectors.toSet());
+    List<Lesson> lessons =
+        weekly.getLessons().stream()
+            .map(lesson ->
+                partTimeIds.contains(lesson.getId())
+                    ? new Lesson(
+                        lesson.getSpec(),
+                        lesson.getCandidateRooms(),
+                        period.timeslots(lesson.getHours()))
+                    : lesson)
+            .toList();
+    List<Timeslot> timeslots =
+        java.util.stream.Stream.concat(
+                TimeGrid.timeslots().stream(),
+                lessons.stream()
+                    .filter(lesson -> partTimeIds.contains(lesson.getId()))
+                    .flatMap(lesson -> lesson.getCandidateTimeslots().stream()))
+            .distinct()
+            .toList();
+    Timetable timetable =
+        new Timetable(
+            timeslots,
+            weekly.getRooms(),
+            weekly.getStudentGroups(),
+            weekly.getTeachers(),
+            lessons,
+            weights);
+    timetable.setPartTimePeriods(List.of(period));
+    return timetable;
   }
 
   /**
