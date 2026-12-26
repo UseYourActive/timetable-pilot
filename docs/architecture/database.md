@@ -93,6 +93,12 @@ erDiagram
     text content
     timestamp created_at
   }
+  teacher_availability {
+    varchar teacher_name
+    varchar day
+    integer hour
+    varchar kind
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
