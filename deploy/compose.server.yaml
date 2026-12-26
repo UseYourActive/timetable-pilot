@@ -59,7 +59,8 @@ services:
       # Caddy reaches the client over the Docker network and sets X-Forwarded-For to the visitor's address
       # (an X-Forwarded-For sent by the visitor is dropped, Caddy trusts no proxy before it). nginx takes it
       # from there, so the failed-login limit of the auth service counts per visitor, not per proxy.
-      # Same range as the auth service's trusted proxies.
+      # Same range as the auth service's trusted proxies; Docker gives a Compose network an address from it unless
+      # the server already has many networks (then 192.168.x: change it here).
       REAL_IP_FROM: 172.16.0.0/12
     mem_limit: 64m
 
