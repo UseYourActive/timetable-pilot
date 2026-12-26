@@ -126,3 +126,50 @@ test('work for another ticket becomes an idea with a label, never a ticket nobod
   const open = (number, extra) => ({ number, user: { login: 'bot' }, labels: [], ...extra });
   assert.deepEqual(forgotten([open(1), open(2, { labels: [{}] }), open(3, { user: { login: 'owner' } }), open(4, { pull_request: {} })], 'bot'), [1]);
 });
+
+const report = { criterion: 'The page loads in 1 s', reason: 'The annotation asks for a printed sheet only', proof: 'docs/annotation.md:12', proposal: 'Drop the criterion' };
+
+test('a builder and a reviewer may return blocked with criterion, reason, proof and proposal', async () => {
+  const { SCHEMAS, blockedOf, BLOCKED_MARK } = await import('./run-result.mjs');
+  for (const mode of ['build', 'review']) {
+    assert.deepEqual(SCHEMAS[mode].properties.blocked.required, ['criterion', 'reason', 'proof', 'proposal']);
+  }
+  for (const role of ['backend-developer', 'code-reviewer']) {
+    const { blocked, comment } = blockedOf({ done: false, blocked: report }, role);
+    assert.equal(blocked, true);
+    assert.ok(comment.startsWith(BLOCKED_MARK));
+    assert.match(comment, new RegExp(role));
+    for (const part of Object.values(report)) assert.ok(comment.includes(part));
+  }
+});
+
+test('blocked without a proof counts as unfinished work, from a builder and from a reviewer', async () => {
+  const { blockedOf } = await import('./run-result.mjs');
+  for (const role of ['backend-developer', 'security-reviewer']) {
+    for (const proof of [undefined, '', '   ']) {
+      const { blocked, comment } = blockedOf({ approve: true, blocked: { ...report, proof } }, role);
+      assert.equal(blocked, false);
+      assert.match(comment, /without proof.*unfinished work/s);
+    }
+  }
+  assert.deepEqual(blockedOf({ done: true }, 'backend-developer'), { blocked: false, comment: null });
+});
+
+test('prompts say when to report blocked and when to go on trying', () => {
+  for (const role of ['backend-developer', 'code-reviewer', 'ui-tester']) {
+    const text = buildPrompt({ role, reason: 'start', pr: 5 });
+    assert.match(text, /Return `blocked` only when you know/);
+    assert.match(text, /go on trying/);
+    assert.match(text, /Never decide from the number of earlier runs/);
+  }
+  assert.match(buildPrompt({ role: 'ticket-writer', reason: 'blocked' }), /Blocked tickets/);
+});
+
+test('the decision of the ticket writer is one of four answers, and the ticket keeps its branch', async () => {
+  const { SCHEMAS, DECISIONS, decisionComment, branchOf } = await import('./run-result.mjs');
+  assert.deepEqual(SCHEMAS.tickets.properties.decision.enum, ['correct', 'split', 'depend', 'possible']);
+  assert.match(decisionComment({ decision: 'depend', summary: 'Depends on #12 now' }), new RegExp(`${DECISIONS.depend}.*branch and PR.*#12`, 's'));
+  assert.equal(branchOf(209, 'A corrected title', ['refs/heads/feature/209-agents-say-when', 'refs/heads/feature/2090-other']), 'feature/209-agents-say-when');
+  assert.equal(branchOf(209, 'Agents say', []), 'feature/209-agents-say');
+  assert.equal(branchOf(20, 'New', ['refs/heads/feature/209-x']), 'feature/20-new');
+});
