@@ -19,6 +19,25 @@ export function outlinePages(outline) {
   return new Map(outlineParts(outline).map((part) => [part.section, part.pages]));
 }
 
+/** Table Text is 13 pt Times New Roman; a letter is about 0.55 em, a cell loses about 0.19 cm to its margins. */
+const CELL_MARGIN_TWIPS = 216;
+export const lettersPerColumn = (columns) => Math.floor((9026 / columns - CELL_MARGIN_TWIPS) / 20 / (13 * 0.55));
+
+/** Words of a table that are longer than their column holds, so that Word breaks them in the middle. */
+export function brokenWords(block) {
+  const columns = block.rows[0]?.length ?? 1;
+  const room = lettersPerColumn(columns);
+  const words = [];
+  for (const row of block.rows) {
+    for (const cell of row) {
+      for (const word of cell.replace(/\[@[^\]]*\]/g, "[1]").split(/\s+|(?<=[–-])/)) {
+        if ([...word.replace(/\*/g, "")].length > room) words.push(word);
+      }
+    }
+  }
+  return { room, words };
+}
+
 /** Estimated printed pages of a section. */
 export function estimatePages(section) {
   let pages = 0;
@@ -110,6 +129,11 @@ export function check({ sections, sources, outline, template, exists, lastChange
       const estimate = estimatePages(section);
       if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final && LIMITED.has(section.section) ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
       else if (final && estimate < planned * (1 - TOLERANCE)) add(file, 1, "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
+    }
+    // Words wider than their table column (figures against the outline are checked per part below).
+    for (const block of section.blocks.filter((b) => b.type === "table" && b.rows.length)) {
+      const { room, words } = brokenWords(block);
+      if (words.length) add(file, block.line, "warning", `table has ${block.rows[0].length} columns of ${room} letters; Word breaks ${words.slice(0, 3).join(", ")}`);
     }
     // Objects that are not mentioned, and mentions of objects that do not exist.
     for (const block of section.blocks) {

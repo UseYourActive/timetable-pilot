@@ -10,7 +10,8 @@ import java.util.Optional;
  *
  * @param id teacher id from the perfokarta export
  * @param name full name
- * @param department department name
+ * @param department department name (perfokarta {@code departmentName})
+ * @param faculty faculty name (perfokarta {@code facultyName})
  * @param blocked weekly fixed commitments (R11), with the impossible hours staff entered
  * @param wishes unwanted and preferred hours staff entered (R16)
  */
@@ -18,6 +19,7 @@ public record Teacher(
     String id,
     String name,
     String department,
+    String faculty,
     List<BlockedTime> blocked,
     List<AvailabilitySlot> wishes) {
 
@@ -27,8 +29,9 @@ public record Teacher(
   }
 
   /** A teacher without entered wishes. */
-  public Teacher(String id, String name, String department, List<BlockedTime> blocked) {
-    this(id, name, department, blocked, List.of());
+  public Teacher(
+      String id, String name, String department, String faculty, List<BlockedTime> blocked) {
+    this(id, name, department, faculty, blocked, List.of());
   }
 
   /**
@@ -44,7 +47,12 @@ public record Teacher(
         .map(AvailabilitySlot::asBlockedTime)
         .filter(block -> !all.contains(block))
         .forEach(all::add);
-    return new Teacher(id, name, department, all, slots);
+    return new Teacher(id, name, department, faculty, all, slots);
+  }
+
+  /** A teacher without a known faculty and without entered wishes. */
+  public Teacher(String id, String name, String department, List<BlockedTime> blocked) {
+    this(id, name, department, "", blocked, List.of());
   }
 
   /** True when a class at that time would clash with a fixed commitment. */

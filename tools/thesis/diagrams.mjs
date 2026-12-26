@@ -30,15 +30,42 @@ const UML_KEYWORDS = new Set([
   "and", "or", "not", "true", "false", "null", "self", "new", "void", "int", "String", "long", "boolean", "ms", "s", "h", "min",
 ]);
 
+const RETRIED = new Set([429, 500, 502, 503, 504]);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Downloads a file. Maven Central answers 429 when many runners download at once, so a rate limit,
+ * a server error or a failed connection is tried again after 1, 2 and 4 s (the Retry-After header wins if shorter than 30 s).
+ */
+export async function download(url, { fetchImpl = fetch, tries = 4, wait = sleep, delayMs = 1000 } = {}) {
+  let last = "";
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    let response;
+    try {
+      response = await fetchImpl(url);
+    } catch (error) {
+      last = error.message;
+    }
+    if (response?.ok) return Buffer.from(await response.arrayBuffer());
+    if (response) {
+      last = String(response.status);
+      if (!RETRIED.has(response.status)) break;
+    }
+    if (attempt < tries) {
+      const after = Number(response?.headers?.get?.("retry-after"));
+      await wait(after > 0 && after <= 30 ? after * 1000 : delayMs * 2 ** (attempt - 1));
+    }
+  }
+  throw new Error(`download of PlantUML failed: ${last} ${url}`);
+}
+
 export async function plantumlJar() {
   if (process.env.PLANTUML_JAR) return process.env.PLANTUML_JAR;
   const jar = join(here, ".cache", `plantuml-${PLANTUML.version}.jar`);
   if (!existsSync(jar)) {
     mkdirSync(dirname(jar), { recursive: true });
     const url = `https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/${PLANTUML.version}/plantuml-${PLANTUML.version}.jar`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`download of PlantUML failed: ${response.status} ${url}`);
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = await download(url);
     const hash = createHash("sha256").update(bytes).digest("hex");
     if (hash !== PLANTUML.sha256) throw new Error(`PlantUML jar has sha256 ${hash}, expected ${PLANTUML.sha256}`);
     writeFileSync(jar, bytes);
