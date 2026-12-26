@@ -35,9 +35,13 @@
   AssignmentsTest `a_part_time_class_keeps_its_date`, SettingsStoreTest (component, CI only)
   `the_part_time_period_defaults_to_the_official_sheets_and_can_be_saved`. check.mjs green.
 
+- API done: `Settings` has optional `partTimeStartDate`, `partTimeEndDate`, `partTimeHolidays`; PUT saves them
+  when both dates are given, 400 for one date only or end before start; component tests in
+  `SettingsResourceTest` (`the_part_time_period_can_be_chosen` resets the default at its end).
+  `frontend/src/api/schema.d.ts` is generated (not tracked).
+
 ## Next
-1. API: settings endpoint (openapi.yaml, `termStartDate` schema near line 910) gets `partTimeStartDate`,
-   `partTimeEndDate`, `partTimeHolidays`; SettingsResource maps them; component test. Then `gen.ps1`/TS client.
+1. (done) settings API.
 2. Rows/sheets: check `TimetableRow`/rows endpoint exposes the date of a dated lesson (add `date` to the row DTO);
    SheetLayout + HTML export: part-time sheet with dated rows (Mon–Sat per week, blocks 8:15–11:00, 14:15–17:00,
    break 13:15–14:00, holidays grey) vs `docs/reference/example-part-time-im-course-1-week-1.png`; structure test.
