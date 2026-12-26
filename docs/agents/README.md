@@ -40,6 +40,8 @@ flowchart TD
 ## Working in parallel
 Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
 
+The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile.
+
 Merging is one after the other: the next approved PR gets the newest `main`, is tested again, and is merged. Its reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
@@ -51,7 +53,7 @@ Every day an idea agent looks at the application from a different side and propo
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
 
 ## Epics
-Every ticket belongs to an epic, the bigger goal it helps to reach. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
+Every ticket belongs to an epic, the bigger goal it helps to reach. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
 
 ## Security alerts
 CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
@@ -182,12 +184,13 @@ Each has the sections Steps, Commands, Example (a real change in this repository
 A playbook holds only what is particular to this repository: where a thing is registered, which files belong together, which mistake was made here before. General advice about Java, React or testing stays out.
 
 ## Tests for the agents
-A PR that changes `agents/` plays fixed example tasks from real tickets with the roles of `main` and of the PR, judged by tests and scripts, and comments both results with their spread and cost: [evaluation](evaluation.md).
+Fixed example tasks from real tickets, judged by tests and scripts, can show whether a role got better or worse. They use the plan, so they are off until the owner sets `AGENT_EVAL_ENABLED`: [evaluation](evaluation.md).
 
 ## Switches
 
 | Repository variable | Effect |
 | --- | --- |
+| `AGENT_EVAL_ENABLED` | Only `true` allows the tests of the agents, which use the plan. Missing: no test runs, also not by hand. Only the owner sets it |
 | `AGENTS_ENABLED` | `true` runs the agents; anything else stops them after the current run |
 | `AGENTS_PARALLEL` | How many agents work at the same time; 3 when not set |
 | `AGENT_MODEL` | Model of all agents |

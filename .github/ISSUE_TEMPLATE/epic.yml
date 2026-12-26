@@ -1,20 +1,78 @@
 name: Epic
-description: A bigger goal that several tickets reach together
+description: A bigger goal that several tickets reach together, with the whole picture
+title: 'Epic: '
 labels: ['epic']
 body:
   - type: markdown
     attributes:
-      value: "Agents work on the tickets of an epic, not on the epic itself. Add tickets as sub-issues; the epic closes by itself after the last one."
+      value: "Agents work on the tickets of an epic, not on the epic itself, but every one of them reads this text first. Add tickets as sub-issues; the epic closes by itself after the last one."
+  - type: textarea
+    id: picture
+    attributes:
+      label: "The whole picture"
+      description: "The situation today, why it is a problem, and how the tickets together change it. One full paragraph for somebody who has never seen the project"
+    validations:
+      required: true
   - type: textarea
     id: goal
     attributes:
       label: "Goal"
-      description: "What will be possible when all tickets are done, for whom, and how one can see it"
+      description: "One or two sentences: what will be possible, with the features of the annotation (F1-F15), if any"
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: "Who benefits"
+      description: "Who can do what afterwards"
+    validations:
+      required: true
+  - type: textarea
+    id: parts
+    attributes:
+      label: "What it contains"
+      description: "The parts in the order of the work, with their tickets, and how they need each other"
+    validations:
+      required: true
+  - type: textarea
+    id: there
+    attributes:
+      label: "Already there"
+      description: "What exists and can be used, with real names and numbers"
     validations:
       required: true
   - type: textarea
     id: out
     attributes:
       label: "Not part of it"
+      description: "What somebody could expect here, and where it belongs instead"
     validations:
-      required: false
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: "Done when"
+      description: "What a person can see or measure when the whole epic is finished"
+    validations:
+      required: true
+  - type: textarea
+    id: depends
+    attributes:
+      label: "Depends on and affects"
+      description: "Epics and tickets that come first, or that change because of this one"
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: "Risks and open questions"
+      description: "What can go wrong, what is not known yet, and which value is used meanwhile"
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: "Where to read more"
+      description: "Links to the annotation, decisions, quality goals and documents"
+    validations:
+      required: true

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews } from './decide.mjs';
+import { decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews, sameFailures } from './decide.mjs';
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
@@ -43,9 +43,26 @@ test('a failing PR goes back to its builder, then to the debugger, and never giv
   assert.equal(at(500).role, 'debugger');
 });
 
-test('waits for pending checks and starts no second ticket meanwhile', () => {
+test('while a PR waits for its checks, a new ticket starts, but not without end', () => {
   const issues = [issue(7, ['agent:working']), issue(8)];
-  assert.equal(decide(state({ issues, prs: [pr({ checks: 'pending' })] })), null);
+  const waiting = (n) => pr({ number: 50 + n, branch: `feature/${20 + n}-x`, checks: 'pending' });
+  assert.equal(decide(state({ issues, prs: [pr({ checks: 'pending' })] })).issue, 8);
+  assert.equal(decide(state({ issues: [issue(8)], prs: [waiting(1), waiting(2)] })).issue, 8);
+  assert.equal(decide(state({ issues: [issue(8)], prs: [waiting(1), waiting(2), waiting(3)] })), null);
+});
+
+test('the first failed job starts the repair, while others are still running', () => {
+  const run = (name, conclusion) => ({ id: 1, name, status: conclusion ? 'completed' : 'in_progress', conclusion });
+  const guard = [{ context: 'gate-guard', state: 'success' }];
+  assert.equal(gateState([run('docs', 'failure'), run('mutation', null)], guard), 'failure');
+  assert.equal(gateState([run('docs', 'success'), run('mutation', null)], guard), 'pending');
+  assert.equal(gateState([run('docs', 'cancelled'), run('mutation', null)], guard), 'pending');
+});
+
+test('the same failure is recognised although the newest commit does not show all failures yet', () => {
+  assert.equal(sameFailures(['docs'], [['docs', 'mutation'], [], ['docs']]), 2);
+  assert.equal(sameFailures(['docs', 'backend'], [['docs']]), 0);
+  assert.equal(sameFailures([], [['docs']]), 0);
 });
 
 test('reviews, returns requested changes, updates and merges', () => {
