@@ -1,0 +1,24 @@
+// Keeps two agents from changing the same files. A ticket names its files in its text (sections "Where to look" and
+// "Alerts" and others, as links or in backticks); a pull request shows them.
+
+/** Sections that name files to change. "References" and "Current state" only explain. */
+const SECTIONS = /^## (Where to look|Alerts|Findings|Docs to update)\b[^\n]*\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm;
+const PATH = /(?:blob|tree)\/main\/([^)#\s]+)|`([\w.-]+\/[\w./-]+?)(?::\d+)?`/g;
+/** Texts to which many tickets add a line; Git merges those. */
+const SHARED = [/^(README|CHANGELOG|AGENTS)\.md$/, /^docs\/(agents|spec\.md|open-questions\.md|lessons\.md|history)/, /^agents\/playbooks\//];
+const counts = (path) => !SHARED.some((s) => s.test(path));
+
+/** The files and folders a ticket will probably change. */
+export function filesOfTicket({ body, labels }) {
+  // They read everything, but write only the thesis, with one list of sources for all chapters
+  if (labels.includes('role:thesis-writer')) return ['thesis/sources.md'];
+  const paths = [...(body ?? '').replaceAll('\r\n', '\n').matchAll(SECTIONS)]
+    .flatMap(([, , text]) => [...text.matchAll(PATH)].map((m) => (m[1] ?? m[2]).replace(/\/$/, '')));
+  return [...new Set(paths)].filter(counts);
+}
+
+/** Whether two lists have a file in common; a folder contains its files. */
+export function overlap(a, b) {
+  const other = b.filter(counts);
+  return a.filter(counts).some((x) => other.some((y) => x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`)));
+}
