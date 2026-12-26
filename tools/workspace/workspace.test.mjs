@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plan, problems, testsFor, toolTestsFor } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { ensurePortFree, lastLines, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
 const only = (...present) => (file) => present.includes(file);
 const names = (checks) => checks.map((c) => c.name);
@@ -165,4 +165,17 @@ test('the setup refuses a port that another program already uses', async () => {
     other.close();
   }
   await ensurePortFree(port, 'the server');
+});
+
+test('the setup makes the read-only database user as owner and fails when its check fails', async () => {
+  const calls = [];
+  const owner = (sql, opts) => calls.push({ sql, opts });
+  const line = await readOnlyUser({ owner, check: () => 'reader sees 1 rows in dataset; writing is refused', note: () => {} });
+  assert.equal(line, 'reader sees 1 rows in dataset; writing is refused');
+  assert.equal(calls[0].opts.as, 'owner');
+  assert.match(calls[0].sql, /default_transaction_read_only = on/);
+  const failing = () => {
+    throw new Error('the reader could run: DELETE FROM dataset;');
+  };
+  await assert.rejects(readOnlyUser({ owner, check: failing, note: () => {} }), (e) => e instanceof SetupError && /read-only database user: the reader could run/.test(e.message));
 });

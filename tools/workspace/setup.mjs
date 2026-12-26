@@ -227,12 +227,12 @@ async function setup({ frontend }) {
 }
 
 /** Creates the read-only user of the database tool and checks it; a SetupError names what failed. */
-export async function readOnlyUser({ owner = psql, check = checkReader } = {}) {
-  log('\n=== read-only database user');
+export async function readOnlyUser({ owner = psql, check = checkReader, note = log } = {}) {
+  note('\n=== read-only database user');
   try {
     owner(readerSql(), { as: 'owner', csv: false });
     const line = check();
-    log(line);
+    note(line);
     return line;
   } catch (error) {
     throw new SetupError(`read-only database user: ${error.message}`);
