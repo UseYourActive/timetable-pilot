@@ -230,3 +230,7 @@ Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, wh
 ### English error texts and a silent failure reached the user (#27 review)
 The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"), and a visitor whose list of timetables failed to load was told that nothing was published.
 **Rule:** turn a failed call into a Bulgarian sentence with `describeError` (`frontend/src/lib/errors.ts`), and never let an empty state stand in for an error. Test both with a stub that rejects and one that answers 500.
+
+### Importing a script of the orchestrator ran it against GitHub (#216)
+`node -e "import('./finish.mjs')"`, meant as a syntax check, ran the whole script with the token of the workspace: it tried to save a run record and to change labels of the ticket. Only the read-only token stopped it.
+**Rule:** check the syntax of `prepare.mjs`, `finish.mjs` or `run.mjs` with `node --check`, and test their logic through the pure modules they import (`decide.mjs`, `run-result.mjs`, `design.mjs`).
