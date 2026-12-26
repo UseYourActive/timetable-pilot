@@ -253,4 +253,18 @@ class SheetsTest {
     assertThat(sheet.days()).allMatch(day -> day.rows().size() == 1);
     assertThat(SheetLayout.layout(List.of(), List.of()).getFirst().rows()).hasSize(1);
   }
+
+  @Test
+  void a_subgroup_sees_its_own_classes_and_those_of_the_whole_group_in_one_row() {
+    Sheet sheet = sheets(lecture, labA, labB).getFirst();
+
+    Sheet b = SheetBuilder.forSubgroup(sheet, "б");
+
+    assertThat(b.subgroups()).containsExactly("б");
+    assertThat(b.entries())
+        .extracting(SheetEntry::lessonId)
+        .containsExactlyInAnyOrder(lecture.getId(), labB.getId());
+    assertThat(b.days().getFirst().rows()).hasSize(1);
+    assertThat(b.group()).isEqualTo(sheet.group());
+  }
 }

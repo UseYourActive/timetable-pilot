@@ -24,6 +24,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -49,13 +50,22 @@ class AccessTest {
     return AccessTable.read().rows().stream();
   }
 
-  private static RequestSpecification as(@Nullable String token) {
-    RequestSpecification request = given().contentType(ContentType.JSON).body("{}");
+  private static RequestSpecification as(Row row, @Nullable String token) {
+    RequestSpecification request =
+        CSV_OPERATIONS.contains(row.operation())
+            ? given().contentType("text/csv; charset=UTF-8").body("")
+            : given().contentType(ContentType.JSON).body("{}");
     return token == null ? request : request.auth().oauth2(token);
   }
 
+  /**
+   * Operations whose contract consumes CSV: a JSON body would be refused with 415 before the access
+   * rule is checked, so they get a body of their own media type.
+   */
+  private static final Set<String> CSV_OPERATIONS = Set.of("importStudents");
+
   private static int call(Row row, String path, @Nullable String token) {
-    return as(token).request(row.method(), path).then().extract().statusCode();
+    return as(row, token).request(row.method(), path).then().extract().statusCode();
   }
 
   private static boolean hasId(Row row) {

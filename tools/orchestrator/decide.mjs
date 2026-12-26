@@ -248,7 +248,8 @@ export function decideAll(state) {
   // 4. Start new tickets while there is room. Tickets that rest (out of tokens) keep their place, so a reached
   // limit does not start one ticket after another. Different kinds of work first: they rarely touch the same files.
   const candidates = open.filter(
-    (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
+    (i) => i.labels.includes(LABEL.ready) && i.epic !== false && // without an epic an agent would not see the bigger picture
+      !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
       && dependencies(i.body).every((d) => state.closedIssues.has(d)),
   );
   // One security ticket does not wait for a free kind of agent. Only one, because their repairs often touch the same files.

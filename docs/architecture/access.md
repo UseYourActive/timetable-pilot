@@ -70,11 +70,18 @@ also sends expired, badly signed and wrong-audience tokens.
 | stopExamSchedule | POST | /api/exam-schedules/{examScheduleId}/stop | staff |
 | publishExamSchedule | POST | /api/exam-schedules/{examScheduleId}/publish | staff |
 | cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
+| importStudents | PUT | /api/datasets/{datasetId}/students | staff |
+| getStudentTimetable | GET | /api/students/{facultyNumber}/timetable | public |
 
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable and its substitutions (teacher absences) are for staff.
 
 A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
 token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`.
+
+A student's own timetable (`getStudentTimetable`, ticket #42) is public: students have no login. It
+shows only published timetables, gives the same `404` for an unknown number and one without a
+published timetable, and is limited per client address (`429`). The list of faculty numbers is
+imported by staff.
 
 Health (`/q/health`), metrics and the OpenAPI document are not part of the contract and stay open.
