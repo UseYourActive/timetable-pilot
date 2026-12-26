@@ -1,0 +1,251 @@
+package bg.tuvarna.timetable.exams.boundary;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import bg.tuvarna.timetable.api.ExamsApi;
+import bg.tuvarna.timetable.api.model.ConstraintViolation;
+import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
+import bg.tuvarna.timetable.api.model.ExamKind;
+import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
+import bg.tuvarna.timetable.api.model.ExamSessionInput;
+import bg.tuvarna.timetable.api.model.ExamSessionSummary;
+import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.ScheduledExam;
+import bg.tuvarna.timetable.api.model.SolveStatus;
+import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
+import bg.tuvarna.timetable.exams.control.ExamPlacements;
+import bg.tuvarna.timetable.exams.control.ExamScheduleService;
+import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamRun;
+import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.security.UnauthorizedException;
+import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.NotFoundException;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Imports exam sessions, starts and follows exam solver runs and serves their results (F8, F13,
+ * F14, F15). Staff and admin may do everything; anonymous visitors see only published schedules
+ * (Q004, ADR 0010).
+ */
+public class ExamSchedulesResource implements ExamsApi {
+
+  /** The roles of ADR 0010. */
+  static final String STAFF = "staff";
+
+  static final String ADMIN = "admin";
+
+  private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
+
+  private final ExamScheduleService schedules;
+  private final ObjectMapper mapper;
+  private final SecurityIdentity identity;
+
+  public ExamSchedulesResource(
+      ExamScheduleService schedules, ObjectMapper mapper, SecurityIdentity identity) {
+    this.schedules = schedules;
+    this.mapper = mapper;
+    this.identity = identity;
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  @SuccessStatus(201)
+  public ExamSessionSummary importExamSession(
+      ExamSessionInput examSessionInput, @Nullable String name) {
+    bg.tuvarna.timetable.exams.control.ExamSessionInput input =
+        mapper.convertValue(
+            examSessionInput, bg.tuvarna.timetable.exams.control.ExamSessionInput.class);
+    return summary(schedules.importSession(input, name));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public List<ExamSessionSummary> listExamSessions() {
+    return schedules.sessions().stream().map(ExamSchedulesResource::summary).toList();
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  @SuccessStatus(202)
+  public ExamScheduleStatus startExamSchedule(ExamGenerateRequest request) {
+    return schedules
+        .start(request.getSessionId(), request.getTimeLimitSeconds())
+        .map(ExamSchedulesResource::status)
+        .orElseThrow(() -> new NotFoundException("Няма изпитна сесия " + request.getSessionId()));
+  }
+
+  @Override
+  @PermitAll
+  public List<ExamScheduleStatus> listExamSchedules(@Nullable Boolean includeCancelled) {
+    boolean staff = isStaff();
+    return schedules.list(Boolean.TRUE.equals(includeCancelled)).stream()
+        .filter(run -> staff || run.isPublic())
+        .map(ExamSchedulesResource::status)
+        .toList();
+  }
+
+  @Override
+  @PermitAll
+  public ExamScheduleStatus getExamSchedule(UUID examScheduleId) {
+    return status(visible(examScheduleId));
+  }
+
+  @Override
+  @PermitAll
+  public List<ScheduledExam> listScheduledExams(UUID examScheduleId) {
+    visible(examScheduleId);
+    return ExamPlacements.byTime(
+            schedules.schedule(examScheduleId).orElseThrow(() -> notFound(examScheduleId)))
+        .stream()
+        .map(ExamSchedulesResource::exam)
+        .toList();
+  }
+
+  @Override
+  @PermitAll
+  public List<ConstraintViolation> getExamViolations(UUID examScheduleId) {
+    visible(examScheduleId);
+    return schedules.violations(examScheduleId).orElseThrow(() -> notFound(examScheduleId)).stream()
+        .map(ExamSchedulesResource::violation)
+        .toList();
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamScheduleStatus stopExamSchedule(UUID examScheduleId) {
+    return schedules
+        .stop(examScheduleId)
+        .map(ExamSchedulesResource::status)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamScheduleStatus publishExamSchedule(UUID examScheduleId) {
+    return schedules
+        .publish(examScheduleId, user())
+        .map(ExamSchedulesResource::status)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamScheduleStatus cancelExamSchedule(UUID examScheduleId) {
+    return schedules
+        .cancel(examScheduleId, user())
+        .map(ExamSchedulesResource::status)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
+  // ------------------------------------------------------------------ access
+
+  private boolean isStaff() {
+    return identity.hasRole(STAFF) || identity.hasRole(ADMIN);
+  }
+
+  private String user() {
+    return identity.getPrincipal().getName();
+  }
+
+  /**
+   * The run when the caller may see it: everybody a published one, staff and admin every one.
+   *
+   * @throws UnauthorizedException (401) for an anonymous visitor and a run that is not published
+   */
+  private ExamRun visible(UUID id) {
+    ExamRun run = schedules.find(id).orElseThrow(() -> notFound(id));
+    if (!run.isPublic() && !isStaff()) {
+      throw new UnauthorizedException("Непубликуваните изпитни графици са само за служители");
+    }
+    return run;
+  }
+
+  // ------------------------------------------------------------------ mapping
+
+  static ExamSessionSummary summary(ExamSessionInfo info) {
+    return new ExamSessionSummary()
+        .id(info.id())
+        .name(info.name())
+        .importedAt(info.importedAt())
+        .kind(ExamKind.fromValue(info.kind().name()))
+        .studyForm(ExamSessionSummary.StudyFormEnum.fromValue(info.studyForm().name()))
+        .firstDay(info.firstDay())
+        .lastDay(info.lastDay())
+        .exams(info.exams());
+  }
+
+  static ExamScheduleStatus status(ExamRun run) {
+    ExamScheduleStatus status =
+        new ExamScheduleStatus()
+            .id(run.id())
+            .sessionId(run.sessionId())
+            .status(SolveStatus.fromValue(run.status().name()))
+            .exams(run.examCount())
+            .unassigned(run.unassigned())
+            .createdAt(run.createdAt())
+            .finishedAt(run.finishedAt())
+            .timeLimitSeconds(run.timeLimitSeconds())
+            .error(run.error());
+    PublicationState publication = run.publication();
+    if (publication != null) {
+      status
+          .publication(Publication.fromValue(publication.state().name()))
+          .publishedAt(publication.publishedAt())
+          .publishedBy(publication.publishedBy())
+          .cancelledAt(publication.cancelledAt())
+          .cancelledBy(publication.cancelledBy());
+    }
+    String score = run.score();
+    if (score != null) {
+      HardSoftScore parsed = HardSoftScore.parseScore(score);
+      status
+          .score(score)
+          .hardScore((int) parsed.hardScore())
+          .softScore((int) parsed.softScore())
+          .feasible(parsed.isFeasible() && run.unassigned() == 0);
+    }
+    return status;
+  }
+
+  static ScheduledExam exam(Exam exam) {
+    ScheduledExam out =
+        new ScheduledExam()
+            .id(exam.getId())
+            .discipline(exam.getDiscipline())
+            .kind(ExamKind.fromValue(exam.getKind().name()))
+            .examiners(exam.getExaminers())
+            .groups(exam.getGroups().stream().map(StudentGroup::toString).toList())
+            .students(exam.getStudents())
+            .durationHours(exam.getDurationHours());
+    if (exam.getSlot() != null) {
+      out.date(exam.assignedSlot().date()).start(exam.assignedSlot().start().format(HH_MM));
+    }
+    if (exam.getRoom() != null) {
+      out.room(exam.assignedRoom().id());
+    }
+    return out;
+  }
+
+  static ConstraintViolation violation(ExamViolation v) {
+    return new ConstraintViolation()
+        .constraint(v.rule().description())
+        .rule(v.rule().specRule())
+        .hard(v.hard())
+        .matches(v.matches())
+        .score(v.score())
+        .examples(v.examples());
+  }
+
+  private static NotFoundException notFound(UUID id) {
+    return new NotFoundException("Няма изпитен график " + id);
+  }
+}
