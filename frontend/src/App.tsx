@@ -4,16 +4,17 @@ import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus }
 import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
 import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
+import { AvailabilityPage } from './pages/AvailabilityPage';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 
-type Page = 'timetables' | 'generate' | 'import' | 'settings';
+type Page = 'timetables' | 'generate' | 'import' | 'teachers' | 'settings';
 
 /** Pages for the roles staff and admin; visitors only read the published timetables. */
-const STAFF_PAGES: Page[] = ['generate', 'import', 'settings'];
+const STAFF_PAGES: Page[] = ['generate', 'import', 'teachers', 'settings'];
 const PAGES: Page[] = ['timetables', ...STAFF_PAGES];
 
 /** The page is kept in the address (#generate), so a reload or a new login returns to it. */
@@ -126,10 +127,14 @@ export function App() {
             textColor="inherit"
             indicatorColor="secondary"
             variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
+            aria-label="Раздели"
           >
             <Tab value="timetables" label="Разписи" />
             {staff && <Tab value="generate" label="Генериране" />}
             {staff && <Tab value="import" label="Импорт" />}
+            {staff && <Tab value="teachers" label="Преподаватели" />}
             {staff && <Tab value="settings" label="Настройки" />}
           </Tabs>
         )}
@@ -165,6 +170,7 @@ export function App() {
             onChanged={() => void refresh().catch(() => undefined)}
           />
         )}
+        {!showLogin && ready && page === 'teachers' && <AvailabilityPage grid={grid} />}
         {!showLogin && ready && page === 'settings' && <SettingsPage />}
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
