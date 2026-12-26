@@ -7,9 +7,11 @@ import { appendFileSync } from 'node:fs';
 /** The jobs whose `if:` reads the output of the `changes` job. */
 export const FILTERED = ['backend', 'container', 'mutation'];
 
-// Files no Maven module, image or smoke check reads.
+// Files no Maven module, image or smoke check reads. The access table is a document that
+// AccessRulesTest and AccessTest read (Q004), so it is not paperwork; ci.test.mjs finds every file
+// outside the modules that a Java test reads and fails when one of them would leave its job out.
 const PAPERWORK = [
-  /^docs\//,
+  /^docs\/(?!architecture\/access\.md$)/,
   /^thesis\//,
   /^site\//,
   /^agents\//,
@@ -21,8 +23,9 @@ const PAPERWORK = [
 ];
 
 const UNRELATED = {
-  // The backend job also runs the client's coverage for the analysis, so frontend/ counts.
-  backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^keycloak\//, /^timetable-it\//],
+  // The backend job also runs the client's coverage for the analysis, so frontend/ counts; the tests
+  // of timetable-auth start Keycloak with keycloak/realm and keycloak/dev, so keycloak/ counts too.
+  backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^timetable-it\//],
   container: PAPERWORK,
   // PIT mutates the control code of timetable-app only, tested by the modules of its command.
   mutation: [...PAPERWORK, /^frontend\//, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^keycloak\//, /^timetable-(it|auth)\//],

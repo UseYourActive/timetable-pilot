@@ -130,7 +130,11 @@ finished in a day (#99).
 - The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `container` and
   `mutation` run. Each of them lists only the paths that cannot affect it (documents, the thesis, the site, agent
   tools, other workflows); any other file runs it, a new or unknown one included. `pom.xml`, `openapi.yaml`, `data/`,
-  `ci.yml` and `tools/ci/` run all three. Jobs under a minute always run. On `main` and manual runs everything runs.
+  `ci.yml` and `tools/ci/` run all three. A document a test reads is not paperwork: `docs/architecture/access.md`
+  (read by `AccessRulesTest` and `AccessTest`) runs all three, and `keycloak/` (imported by the `timetable-auth`
+  tests) runs `backend`. `tools/ci/ci.test.mjs` finds every repository file a Java test reads and fails when a change
+  to it would leave out the job of that test. Jobs under a minute always run. On `main` and manual runs everything
+  runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
 - Mutation tests run in parallel: nine `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,

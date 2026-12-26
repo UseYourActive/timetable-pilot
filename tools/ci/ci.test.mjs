@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { ALL, FILTERED, choose } from './changes.mjs';
 import { gate } from './gate.mjs';
@@ -35,6 +36,53 @@ test('the authentication service and the black-box tests run backend or containe
   assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container']);
   assert.deepEqual(runs(['compose.yaml']), ['container']);
   assert.deepEqual(runs(['scripts/smoke.ps1']), ['container']);
+});
+
+test('the access table is read by the backend tests, so a change to it runs them (Q004)', () => {
+  const jobs = runs(['docs/architecture/access.md']);
+  assert.ok(jobs.includes('backend'), 'AccessRulesTest and AccessTest read it');
+  assert.ok(jobs.includes('mutation'), 'PIT runs the tests of timetable-app');
+  assert.deepEqual(runs(['docs/architecture/database.md']), [], 'other documents stay paperwork');
+});
+
+test('the Keycloak realm and users run the backend, whose authentication tests import them', () => {
+  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container']);
+  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container']);
+});
+
+// The job that runs the tests of each module: its files outside the module are inputs of that job.
+const TESTED_BY = {
+  'timetable-api': ['backend', 'mutation'],
+  'timetable-render': ['backend', 'mutation'],
+  'timetable-app': ['backend', 'mutation'],
+  'timetable-export': ['backend', 'mutation'],
+  'timetable-auth': ['backend'],
+  'timetable-it': ['container'],
+};
+
+const javaFiles = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return javaFiles(path);
+    return path.endsWith('.java') ? [path] : [];
+  });
+
+test('every repository file a Java test reads runs the job of that test', () => {
+  const root = new URL('../../', import.meta.url).pathname;
+  const found = [];
+  for (const [module, jobs] of Object.entries(TESTED_BY)) {
+    const tests = join(root, module, 'src/test/java');
+    if (!existsSync(tests)) continue;
+    for (const file of javaFiles(tests)) {
+      for (const [, path] of readFileSync(file, 'utf8').matchAll(/"([\w.-]+\/[\w./-]+\.\w+)"/g)) {
+        if (path.startsWith(`${module}/`) || !existsSync(join(root, path))) continue;
+        found.push(path);
+        for (const job of jobs) assert.ok(runs([path]).includes(job), `${path} (read in ${module}) must run ${job}`);
+      }
+    }
+  }
+  assert.ok(found.includes('docs/architecture/access.md'), 'the scan finds the access table');
+  assert.ok(found.includes('keycloak/realm/timetable-realm.json'), 'the scan finds the realm');
 });
 
 test('an unknown file runs everything, and one relevant file among documents is enough', () => {
