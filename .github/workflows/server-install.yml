@@ -53,8 +53,9 @@ jobs:
           open="$(grep -o '[0-9]*/open' scan.txt | cut -d/ -f1 | sort -n | tr '\n' ' ')"
           echo "open: $open"
           for p in $open; do case "$p" in 22|80|443) ;; *) echo "port $p is open"; exit 1 ;; esac; done
-          for p in 5432 8080 8180 8088 9000; do ! curl -s --max-time 3 "http://$ip:$p/" -o /dev/null || { echo "$p answers"; exit 1; }; done
-      - name: Passwords come from the server; no default and no development user
+          # A plain TCP connect: nothing may accept a connection on the internal ports.
+          for p in 5432 8080 8180 8088 9000; do ! timeout 3 bash -c "exec 3<>/dev/tcp/$ip/$p" 2>/dev/null || { echo "$p answers"; exit 1; }; done
+      - name: Secrets are generated on the server; no default and no development user
         run: |
           env_file=/etc/timetable/timetable.env
           test "$(sudo stat -c %a $env_file)" = 600
