@@ -30,7 +30,11 @@ class ParsersTest {
         "1-15 четни|2, 4, 6, 8, 10, 12, 14",
         "odd|1, 3, 5, 7, 9, 11, 13, 15",
         "even|2, 4, 6, 8, 10, 12, 14",
-        "1 - 15|1-15"
+        "1 - 15|1-15",
+        "1-3, 10-12|1-3, 10-12",
+        "29-30|29-30",
+        "четни седмици|2, 4, 6, 8, 10, 12, 14",
+        "НЕЧЕТНИ|1, 3, 5, 7, 9, 11, 13, 15"
       })
   void week_ranges(String text, String expected) {
     assertThat(WeekRanges.parse(text)).map(WeekSet::ranges).contains(expected);
@@ -44,6 +48,7 @@ class ParsersTest {
     assertThat(WeekRanges.parse("15-1")).isEmpty();
     assertThat(WeekRanges.parse("0-3")).isEmpty();
     assertThat(WeekRanges.parse("1-40")).isEmpty();
+    assertThat(WeekRanges.parse("1-3, 31")).isEmpty();
     assertThat(WeekRanges.parse("1 четна")).isEmpty();
   }
 
