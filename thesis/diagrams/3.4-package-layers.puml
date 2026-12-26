@@ -3,7 +3,7 @@
 ' латиница: bg.tuvarna.timetable planning exams datasets export students settings boundary control entity Timefold
 !include style.iuml
 set separator none
-left to right direction
+
 skinparam ranksep 30
 skinparam nodesep 15
 package "bg.tuvarna.timetable" as Root {
@@ -45,6 +45,9 @@ PB ..> Stu
 PC ..> D
 PC ..> S
 PC ..> TF
+EC ..> TF
+PE ..> TF
+EE ..> TF
 note left of TF
   Всички зависимости
   са от вида «import».
