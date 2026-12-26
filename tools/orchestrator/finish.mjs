@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { LABEL } from './decide.mjs';
-import { afterBuild, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
+import { afterBuild, blockedOf, decisionComment, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
 import { saveRecord } from './run-store.mjs';
 import { criteriaOf, judgeBuild, judgeReview, proofTable, verdictTable, withTable } from './criteria.mjs';
@@ -75,9 +75,31 @@ async function saveRun() {
   }
 }
 
+/**
+ * A `blocked` with its proof hands the ticket to the ticket writer; branch, PR and progress notes stay. Without a proof
+ * the comment says so and the run counts as unfinished. Returns whether the ticket is now blocked.
+ */
+async function reportBlocked() {
+  const { blocked, comment: text } = blockedOf(result, role);
+  if (!text) return false;
+  if (!issue) {
+    console.log(`::warning::${role} reported blocked work without a ticket; it counts as unfinished`);
+    return false;
+  }
+  await comment(text);
+  if (blocked) await setLabels(issue, { add: [LABEL.blocked], remove: [LABEL.working, LABEL.waiting] });
+  return blocked;
+}
+
 await saveRun();
 await saveProgress();
-if (mode === 'review') {
+const blockedReport = mode === 'review' || mode === 'build' ? result?.blocked : undefined;
+const isBlocked = blockedReport ? await reportBlocked() : false;
+if (isBlocked) {
+  // Nothing else happens to the ticket before the decision: no verdict, no new PR, no rest.
+} else if (blockedReport && mode === 'review') {
+  await rest(); // a blocked without proof is no verdict; the review runs again
+} else if (mode === 'review') {
   if (result) {
     // The code reviewer confirms every criterion itself; its approval counts only then.
     const criteria = await ticketCriteria();
@@ -107,6 +129,12 @@ if (mode === 'review') {
     await setLabels(issue, { add: result.accept ? [LABEL.idea] : [], remove: [LABEL.proposed, LABEL.working, LABEL.waiting] });
     if (!result.accept) await api(`/{repo}/issues/${issue}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'not_planned' } });
   } else await rest();
+} else if (mode === 'tickets' && env.REASON === 'blocked') {
+  // The decision on a blocked ticket: the ticket stays open and continues on its branch and PR.
+  if (result && issue) {
+    await comment(decisionComment(result));
+    await setLabels(issue, { add: [LABEL.working], remove: [LABEL.blocked, LABEL.waiting] });
+  } else await rest();
 } else if (mode === 'tickets') {
   if (result && issue) {
     await setLabels(issue, { remove: [LABEL.working, LABEL.waiting, LABEL.idea] });
@@ -120,7 +148,8 @@ if (mode === 'review') {
     console.log(`::warning::${report.split('\n')[0]}`);
     await comment(report);
   }
-  const next = afterBuild({ result: result && { ...result, done: finished }, changed: env.CHANGED === 'true', pr });
+  // A blocked without proof is unfinished work, also when the result says done (blockedOf()).
+  const next = afterBuild({ result: result && { ...result, done: finished && !blockedReport }, changed: env.CHANGED === 'true', pr });
   if (next.openPr) await openPr(criteria);
   if (next.rest) await rest();
   if (result?.followUps?.length) {
