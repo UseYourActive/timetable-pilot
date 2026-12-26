@@ -1,0 +1,79 @@
+import { Box, List, ListItem, ListItemText, Typography } from '@mui/material';
+import { memo, useMemo } from 'react';
+import type { Sheet, SheetEntry, TimeGrid } from '../api/client';
+
+interface Day {
+  key: string;
+  label: string;
+  entries: SheetEntry[];
+}
+
+/** The classes of every day of a sheet, in order of their first hour. */
+export function sheetDays(sheet: Sheet): Day[] {
+  return sheet.days.map((day) => ({
+    key: `${day.day}-${day.date ?? ''}`,
+    label: day.label,
+    entries: sheet.entries
+      .filter((e) => e.day === day.day && (day.date === undefined || e.date === day.date))
+      .sort((a, b) => a.startHour - b.startHour || a.subgroup.localeCompare(b.subgroup)),
+  }));
+}
+
+/** "07:15 – 08:45" from the first and the last hour of a class. */
+export function classTime(entry: SheetEntry, hours: TimeGrid['hours']): string {
+  const first = hours.find((h) => h.index === entry.startHour);
+  const last = hours.find((h) => h.index === entry.startHour + entry.hours - 1);
+  return first && last ? `${first.start} – ${last.end}` : `${entry.startHour} час`;
+}
+
+/**
+ * A sheet as a list per day, for a phone: the grid of 13 hours does not fit a narrow screen.
+ * The list is computed once per sheet (Q005), not on every render.
+ */
+export const DayView = memo(function DayView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
+  const days = useMemo(() => sheetDays(sheet), [sheet]);
+  const partTime = sheet.days.some((day) => day.date);
+  const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  return (
+    <Box component="section" aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group} по дни`}>
+      <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
+        {sheet.specialtyShort}, {sheet.course} курс, група {sheet.group} — {sheet.semester} {sheet.academicYear}
+      </Typography>
+      {days.map((day) => (
+        <Box key={day.key} sx={{ mt: 1 }}>
+          <Typography variant="subtitle2" component="h4" sx={{ textTransform: 'capitalize' }}>
+            {day.label}
+          </Typography>
+          {day.entries.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              Няма занятия
+            </Typography>
+          ) : (
+            <List dense disablePadding>
+              {day.entries.map((entry, i) => (
+                <ListItem key={`${entry.lessonId}-${i}`} disableGutters divider>
+                  <ListItemText
+                    primary={`${classTime(entry, hours)} · ${entry.subject} (${entry.typeLabel})`}
+                    secondary={[
+                      entry.room && `зала ${entry.room}`,
+                      entry.teacher,
+                      entry.subgroup !== '*' && `подгрупа ${entry.subgroup}`,
+                      entry.weeks && `седмици: ${entry.weeks}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          )}
+        </Box>
+      ))}
+      {sheet.notes.length > 0 && (
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          Забележка: {sheet.notes.join('; ')}
+        </Typography>
+      )}
+    </Box>
+  );
+});

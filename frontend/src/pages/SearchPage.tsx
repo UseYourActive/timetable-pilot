@@ -1,0 +1,323 @@
+import SearchIcon from '@mui/icons-material/Search';
+import {
+  Alert,
+  Autocomplete,
+  Box,
+  Button,
+  LinearProgress,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  api,
+  ApiError,
+  unwrap,
+  type CalendarLink,
+  type FilterOptions,
+  type Sheet,
+  type SheetQuery,
+  type TimeGrid,
+  type TimetableStatus,
+} from '../api/client';
+import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
+import { DayView } from '../components/DayView';
+import { SheetView } from '../components/SheetView';
+import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
+import { describeError } from '../lib/errors';
+
+/** Sheets shown at once; the rest come with "Покажи още". */
+const PAGE = 10;
+
+const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'редовно', PART_TIME: 'задочно' };
+
+export const NOT_FOUND_NUMBER =
+  'Няма публикуван разпис за този факултетен номер. Проверете номера или потърсете по специалност, курс и група.';
+export const NOT_FOUND_FILTERS = 'Няма разписи с тези филтри. Махнете някой филтър или изберете друга стойност.';
+
+interface Props {
+  runs: TimetableStatus[];
+  grid: TimeGrid;
+  /** Why the list of timetables could not be loaded, if it could not. */
+  loadError?: string;
+}
+
+/** The calendar of a sheet's group, by the name the calendar export gives it. */
+function groupCalendar(calendars: CalendarLink[] | undefined, sheet: Sheet): CalendarLink | undefined {
+  const name = `${sheet.specialtyShort}, ${sheet.course} курс, група ${sheet.group}`;
+  return calendars?.find((c) => c.kind === 'GROUP' && c.name === name);
+}
+
+/** The newest published timetable: the one visitors search. */
+function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
+  return runs
+    .filter((r) => r.publication === 'PUBLISHED')
+    .sort((a, b) => (b.publishedAt ?? b.createdAt ?? '').localeCompare(a.publishedAt ?? a.createdAt ?? ''))[0];
+}
+
+function writeAddress(query: SheetQuery) {
+  const { pathname, hash } = window.location;
+  window.history.replaceState(null, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
+}
+
+/**
+ * Public start page (F10–F12): a visitor finds the own timetable by faculty number or by filters,
+ * reads it as a grid or, on a phone, by day, and subscribes to its calendar. The filters live in
+ * the address so a link can be shared; the faculty number does not, so it stays out of the history.
+ */
+export function SearchPage({ runs, grid, loadError }: Props) {
+  const theme = useTheme();
+  const narrow = useMediaQuery(theme.breakpoints.down('md'));
+  const run = newestPublished(runs);
+  const runId = run?.id;
+
+  const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(window.location.search));
+  const [options, setOptions] = useState<FilterOptions>();
+  const [sheets, setSheets] = useState<Sheet[]>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const [visible, setVisible] = useState(PAGE);
+
+  const [number, setNumber] = useState('');
+  const [student, setStudent] = useState<{ timetableId: string; sheets: Sheet[] }>();
+  const [numberError, setNumberError] = useState<string>();
+  const [looking, setLooking] = useState(false);
+
+  const [calendars, setCalendars] = useState<CalendarLink[]>();
+  const calendarRun = student?.timetableId ?? runId;
+
+  useEffect(() => writeAddress(query), [query]);
+
+  useEffect(() => {
+    const onPop = () => setQuery(queryFromAddress(window.location.search));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!runId) return;
+    let current = true;
+    api
+      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
+      .then((r) => current && setOptions(unwrap(r)))
+      .catch((e: unknown) => current && setError(describeError(e)));
+    return () => {
+      current = false;
+    };
+  }, [runId, query]);
+
+  useEffect(() => {
+    setVisible(PAGE);
+    setSheets(undefined);
+    if (!runId || !hasFilter(query)) return;
+    let current = true;
+    setLoading(true);
+    setError(undefined);
+    api
+      .GET('/api/timetables/{timetableId}/sheets', { params: { path: { timetableId: runId }, query } })
+      .then((r) => current && setSheets(unwrap(r)))
+      .catch((e: unknown) => current && setError(describeError(e)))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [runId, query]);
+
+  useEffect(() => {
+    setCalendars(undefined);
+    if (!calendarRun) return;
+    let current = true;
+    api
+      .GET('/api/timetables/{timetableId}/calendars', { params: { path: { timetableId: calendarRun } } })
+      .then((r) => current && setCalendars(unwrap(r)))
+      // Without calendars the timetable is still readable; the page only leaves out the links.
+      .catch(() => current && setCalendars([]));
+    return () => {
+      current = false;
+    };
+  }, [calendarRun]);
+
+  const teacher = useMemo(
+    () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
+    [options, query.teacher],
+  );
+  const teacherCalendar = query.teacher
+    ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
+    : undefined;
+
+  const choose = (patch: SheetQuery) => {
+    setStudent(undefined);
+    setNumberError(undefined);
+    setQuery((q) => ({ ...q, ...patch }));
+  };
+
+  const lookUp = async (event: FormEvent) => {
+    event.preventDefault();
+    const facultyNumber = number.trim();
+    if (!facultyNumber) {
+      setNumberError('Въведете факултетния си номер.');
+      return;
+    }
+    setLooking(true);
+    setNumberError(undefined);
+    try {
+      const found = unwrap(
+        await api.GET('/api/students/{facultyNumber}/timetable', { params: { path: { facultyNumber } } }),
+      );
+      setStudent({ timetableId: found.timetableId, sheets: found.sheets });
+    } catch (e) {
+      setStudent(undefined);
+      setNumberError(
+        e instanceof ApiError && e.status === 404
+          ? NOT_FOUND_NUMBER
+          : describeError(e, { 429: 'Твърде много опити за кратко време. Опитайте отново след минута.' }),
+      );
+    } finally {
+      setLooking(false);
+    }
+  };
+
+  const shown = student?.sheets ?? sheets;
+
+  if (runs.length === 0 && loadError) {
+    return <Alert severity="error">Разписите не могат да бъдат заредени. {loadError}</Alert>;
+  }
+
+  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>) => (
+    <TextField
+      select
+      size="small"
+      label={label}
+      value={query[key] ?? ''}
+      onChange={(e) =>
+        choose({ [key]: e.target.value === '' ? undefined : key === 'course' ? Number(e.target.value) : e.target.value })
+      }
+      sx={{ minWidth: { md: 160 } }}
+    >
+      <MenuItem value="">Всички</MenuItem>
+      {(values ?? []).map((v) => (
+        <MenuItem key={v} value={v}>
+          {names?.[v] ?? v}
+        </MenuItem>
+      ))}
+      {/* A value from a shared link that the timetable no longer has stays visible. */}
+      {query[key] !== undefined && !(values ?? []).includes(query[key] as never) && (
+        <MenuItem value={query[key]}>{names?.[String(query[key])] ?? query[key]}</MenuItem>
+      )}
+    </TextField>
+  );
+
+  return (
+    <Stack spacing={2} sx={{ maxWidth: 1400, mx: 'auto' }}>
+      <Typography variant="h5" component="h1">
+        Намерете своя разпис
+      </Typography>
+      {!run && (
+        <Alert severity="info">Все още няма публикуван разпис. Проверете отново по-късно.</Alert>
+      )}
+      <Paper sx={{ p: 2 }}>
+        <Box component="form" onSubmit={(e) => void lookUp(e)} noValidate>
+          <Typography variant="subtitle1" component="h2" gutterBottom>
+            По факултетен номер
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <TextField
+              size="small"
+              label="Факултетен номер"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              autoComplete="off"
+              slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 40 } }}
+            />
+            <Button type="submit" variant="contained" startIcon={<SearchIcon />} disabled={looking}>
+              Покажи разписа
+            </Button>
+          </Stack>
+        </Box>
+        {looking && <LinearProgress aria-label="Търсене" sx={{ mt: 1 }} />}
+        {numberError && (
+          <Alert severity={numberError === NOT_FOUND_NUMBER ? 'info' : 'error'} sx={{ mt: 1 }}>
+            {numberError}
+          </Alert>
+        )}
+      </Paper>
+      {run && (
+        <Paper sx={{ p: 2 }}>
+          <Typography variant="subtitle1" component="h2" gutterBottom>
+            Или по специалност, курс и група
+          </Typography>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={2}
+            useFlexGap
+            sx={{ flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
+          >
+            {select('Специалност', 'specialty', options?.specialties)}
+            {select('Курс', 'course', options?.courses)}
+            {select('Група', 'group', options?.groups)}
+            <Autocomplete
+              size="small"
+              sx={{ minWidth: { md: 260 } }}
+              options={options?.teachers ?? []}
+              getOptionLabel={(t) => t.name}
+              value={teacher}
+              onChange={(_, t) => choose({ teacher: t?.id })}
+              renderInput={(params) => <TextField {...params} label="Преподавател" />}
+            />
+            {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS)}
+            {select('Учебна година', 'academicYear', options?.academicYears)}
+            {select('Факултет', 'faculty', options?.faculties)}
+            {select('Катедра', 'department', options?.departments)}
+            {hasFilter(query) && (
+              <Button onClick={() => choose({ specialty: undefined, course: undefined, group: undefined, teacher: undefined, studyForm: undefined, academicYear: undefined, faculty: undefined, department: undefined })}>
+                Изчисти филтрите
+              </Button>
+            )}
+          </Stack>
+          {!student && !hasFilter(query) && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Изберете поне един филтър. Адресът на страницата пази филтрите и може да бъде споделен.
+            </Typography>
+          )}
+        </Paper>
+      )}
+      {loading && <LinearProgress aria-label="Зареждане на разписите" />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {!student && sheets?.length === 0 && <Alert severity="info">{NOT_FOUND_FILTERS}</Alert>}
+      {!student && teacherCalendar && (
+        <Paper sx={{ p: 2 }}>
+          <Typography variant="subtitle1" component="h2">
+            Календар на преподавателя
+          </Typography>
+          <CalendarLinkPanel link={teacherCalendar} />
+        </Paper>
+      )}
+      {shown && shown.length > 0 && (
+        <Typography variant="body2" color="text.secondary">
+          {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
+          {shown.length > visible ? `, показани ${visible}` : ''}
+          {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}
+        </Typography>
+      )}
+      {shown?.slice(0, visible).map((sheet) => {
+        const calendar = groupCalendar(calendars, sheet);
+        return (
+          <Paper key={sheet.key} sx={{ p: 2 }}>
+            {narrow ? <DayView sheet={sheet} grid={grid} /> : <SheetView sheet={sheet} grid={grid} />}
+            {calendar && <CalendarLinkPanel link={calendar} />}
+          </Paper>
+        );
+      })}
+      {shown && shown.length > visible && (
+        <Button variant="outlined" onClick={() => setVisible((v) => v + PAGE)} sx={{ alignSelf: 'center' }}>
+          Покажи още ({shown.length - visible} оставащи)
+        </Button>
+      )}
+    </Stack>
+  );
+}
