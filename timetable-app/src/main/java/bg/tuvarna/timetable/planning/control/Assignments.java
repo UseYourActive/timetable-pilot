@@ -57,14 +57,29 @@ public final class Assignments {
 
   /**
    * Prepares a re-solve (F2): places the classes as stored, keeps their pins and remembers each
-   * placement as the start, so the stability rule counts the classes that move away from it.
+   * placement as the start, so the stability rule counts the classes that move away from it. A
+   * stored time or room the class may no longer use (the room catalog or the class changed since)
+   * is outside the solver's value range; such a class starts unplaced and unpinned.
    *
-   * @return the number of assignments applied
+   * @return the number of classes placed at the start
    */
   public static int startFrom(Timetable timetable, List<Assignment> assignments) {
-    int applied = apply(timetable, assignments);
-    timetable.getLessons().forEach(Lesson::rememberStart);
-    return applied;
+    apply(timetable, assignments);
+    int placed = 0;
+    for (Lesson lesson : timetable.getLessons()) {
+      if (lesson.isAssigned()
+          && !(lesson.getCandidateTimeslots().contains(lesson.getTimeslot())
+              && lesson.getCandidateRooms().contains(lesson.getRoom()))) {
+        lesson.setTimeslot(null);
+        lesson.setRoom(null);
+        lesson.setPinned(false);
+      }
+      if (lesson.isAssigned()) {
+        placed++;
+      }
+      lesson.rememberStart();
+    }
+    return placed;
   }
 
   /** Classes that are no longer where the run started from. */
