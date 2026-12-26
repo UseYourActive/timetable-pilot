@@ -3,7 +3,7 @@
 Short form of `template.docx`. When in doubt, read the place in `template.md`.
 
 ## Size
-- **120 pages** for a master's degree, without appendices. Appendix А (source code) has at most 30 pages.
+- **At least 120 pages** for a master's degree, without appendices. This is the minimum; the plan in `outline.md` is higher. Appendix А (source code) has at most 30 pages.
 - Introduction 1-1.5 pages. Comparison of technologies (2.5) 3-4 pages, never more. Chapter 5 at least 4 pages. Conclusion 0.5-1 page.
 - Pages come from content: models, requirements, decisions, results. Never from repetition, long quotations or general textbook knowledge.
 
@@ -21,7 +21,7 @@ Short form of `template.docx`. When in doubt, read the place in `template.md`.
 ## Figures, tables, listings, formulas
 - Numbered per chapter in separate sequences: `Фиг. 3.1` (caption below), `Таблица 2.1` and `Листинг 4.1` (caption above), `(5.1)`.
 - Each one is mentioned and explained in the text, and readable at printed size. Own diagrams say so; borrowed ones name the source.
-- A figure is added when it shows something that no other figure shows.
+- The least number of figures per part is in `outline.md`. A process, a structure, a comparison of numbers or a screen is shown, not only described. Every figure shows something that no other figure shows.
 - UML diagrams are PlantUML files in `diagrams/` that include `style.iuml`: black on white, Bulgarian text (UML keywords and names from code stay as they are), at most 650 px wide so the text prints at 9 pt or more. Copy the notation from the example of the type in `diagrams/examples/` (ADR 0016).
 
 ## Sources
