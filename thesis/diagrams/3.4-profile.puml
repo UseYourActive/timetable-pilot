@@ -1,0 +1,32 @@
+@startuml
+' Фиг. 3.x Диаграма на профила: стереотипите, с които диаграмите на класовете отбелязват модела за планиране.
+' латиница: Class Property Timefold planning solution entity variable record constraint id level Level HARD SOFT OFF PlanningSolution PlanningEntity PlanningVariable PlanningConstraint Rule nullable
+' Разширението се чертае с цвят #010101; tools/thesis/diagrams.mjs запълва върха му (ADR 0016).
+!include style.iuml
+skinparam ranksep 40
+left to right direction
+package "<<profile>> Планиране" {
+  class "<<stereotype>>\nplanning solution" as PS
+  class "<<stereotype>>\nplanning entity" as PEn
+  class "<<stereotype>>\nrecord" as REC
+  class "<<stereotype>>\nconstraint" as CON {
+    id: String
+    level: Level
+  }
+  class "<<stereotype>>\nplanning variable" as PV {
+    nullable: boolean
+  }
+  enum "Level" as L <<enumeration>> {
+    HARD
+    SOFT
+    OFF
+  }
+}
+class "<<metaclass>>\nClass" as M
+class "<<metaclass>>\nProperty" as MP
+PS -[#010101]-|> M
+PEn -[#010101]-|> M
+REC -[#010101]-|> M
+CON -[#010101]-|> M
+PV -[#010101]-|> MP
+@enduml
