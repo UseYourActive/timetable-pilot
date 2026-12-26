@@ -20,7 +20,11 @@ model {
     description 'Generates weekly timetables and exam schedules'
     client = container 'Web client' { technology 'React, Material UI' }
     auth = container 'Authentication service' { #planned technology 'Quarkus' }
-    keycloak = container 'Keycloak' { #planned technology 'OpenID Connect' }
+    keycloak = container 'Keycloak' {
+      technology 'Keycloak 26, OpenID Connect'
+      description 'Realm timetable as code (keycloak/realm): roles admin and staff, clients timetable-auth and timetable-api'
+    }
+    keycloakDb = database 'Keycloak database' { technology 'PostgreSQL' }
     server = container 'Server' {
       technology 'Quarkus, Java 21'
       datasets = component 'Datasets' { description 'Imports perfokarta data' }
@@ -43,6 +47,7 @@ model {
   visitor -> timetable.client 'Looks up'
   timetable.client -> timetable.auth 'Logs in'
   timetable.auth -> timetable.keycloak 'Checks identity'
+  timetable.keycloak -> timetable.keycloakDb 'Stores realm and users'
   timetable.client -> timetable.server 'Uses REST API'
   timetable.server.datasets -> timetable.db 'Stores imports'
   timetable.server.planning -> timetable.db 'Stores solutions'
@@ -77,6 +82,14 @@ deployment {
     node dbC 'db' {
       technology 'PostgreSQL 17, named volume db-data'
       instanceOf timetable.db
+    }
+    node keycloakC 'keycloak' {
+      technology 'quay.io/keycloak/keycloak, imports keycloak/realm on first start'
+      instanceOf timetable.keycloak
+    }
+    node keycloakDbC 'keycloak-db' {
+      technology 'PostgreSQL 17, named volume keycloak-data'
+      instanceOf timetable.keycloakDb
     }
   }
 }

@@ -41,6 +41,26 @@ docker compose down                # stop; the data stays in the volume db-data
 
 Then open <http://localhost:8088>. Without the Maven step, `docker compose up` pulls the released images instead. The settings (port, database account, image version) are in [`.env.example`](.env.example); copy it to `.env` to change them. `docker compose down -v` also deletes the data, and `./scripts/smoke.ps1 -Env stack` checks a running stack.
 
+### Users and roles (Keycloak)
+
+Keycloak runs at <http://localhost:8180> (`KEYCLOAK_PORT`) with its own PostgreSQL (volume `keycloak-data`). The realm `timetable` is kept as code in [`keycloak/realm/timetable-realm.json`](keycloak/realm/timetable-realm.json): the roles `admin` and `staff`, the client `timetable-auth` of the authentication service and the client `timetable-api` that the server only verifies tokens for. It is imported on the first start; a realm that already exists is left alone, so after changing the file run `docker compose down -v` (local) or apply the change in the console (server). The file holds no user and no secret: Keycloak generates the secret of `timetable-auth` at import.
+
+For local work, `docker compose up` also reads [`compose.override.yaml`](compose.override.yaml), which adds the development users of [`keycloak/dev/timetable-users-0.json`](keycloak/dev/timetable-users-0.json) and the console login `admin` / `admin`:
+
+| User | Password | Roles |
+| --- | --- | --- |
+| `admin.dev` | `dev-admin-password` | `admin`, `staff` |
+| `staff.dev` | `dev-staff-password` | `staff` |
+
+These passwords are public and valid only in a local stack. On a server, start without the override and create the first console administrator once with a password of your own:
+
+```sh
+docker compose -f compose.yaml up -d --wait
+KC_ADMIN_PASSWORD=... docker compose -f compose.yaml run --rm -e KC_ADMIN_PASSWORD keycloak bootstrap-admin user --username admin --password:env KC_ADMIN_PASSWORD
+```
+
+To add a user, log in to the console (<http://localhost:8180/admin>), choose the realm `timetable`, then *Users* → *Add user*; set a password under *Credentials* and give the role `admin` or `staff` under *Role mapping* → *Assign role* → *Filter by realm roles*. To add a development user for everyone, add it to `keycloak/dev/timetable-users-0.json` (never to `keycloak/realm`, which a test keeps free of users) and run `docker compose down -v` and `up` again.
+
 ## How it is built
 
 | Part | Technology |
@@ -55,6 +75,7 @@ Then open <http://localhost:8088>. Without the Maven step, `docker compose up` p
 | `timetable-api`, `timetable-app`, `timetable-it` | Contract, server, tests of the container image |
 | `timetable-export`, `timetable-render` | Export service, rendering shared by server and export |
 | `compose.yaml`, `frontend/Dockerfile` | The whole system in containers |
+| `keycloak` | The Keycloak realm (`realm`) and the local development users (`dev`) |
 | `frontend` | Client |
 | `docs`, `site` | Documentation and its website |
 | `data` | Sample input and the official timetables and exam schedules |

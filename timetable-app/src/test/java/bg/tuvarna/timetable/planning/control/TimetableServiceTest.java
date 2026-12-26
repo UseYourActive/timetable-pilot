@@ -1,0 +1,371 @@
+package bg.tuvarna.timetable.planning.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.config.solver.SolverConfig;
+import ai.timefold.solver.core.config.solver.SolverManagerConfig;
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.datasets.control.DatasetService;
+import bg.tuvarna.timetable.datasets.control.LessonAssembler;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.settings.control.FixedSettings;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/** Runs of the solver without a database: datasets and runs are kept in memory. */
+class TimetableServiceTest {
+
+  private static final int CLASSES = 6;
+  private static final ImportResult SAMPLE = smallSample();
+  private static final UUID DATASET = UUID.randomUUID();
+
+  private final SolverManager<Timetable, UUID> solverManager =
+      SolverManager.create(SolverConfig.createFromXmlResource("solverConfig.xml"));
+  private final MemoryRuns store = new MemoryRuns();
+  private final TimetableService service = serviceWith(solverManager);
+
+  @AfterEach
+  void close() {
+    solverManager.close();
+  }
+
+  @Test
+  void an_unknown_dataset_starts_no_run() {
+    assertThat(service.start(UUID.randomUUID(), 1)).isEmpty();
+    assertThat(store.runs).isEmpty();
+  }
+
+  @Test
+  void a_run_solves_its_dataset_and_keeps_the_solution() {
+    TimetableRun run = service.start(DATASET, 1).orElseThrow();
+
+    assertThat(run.status()).isEqualTo(RunStatus.SOLVING);
+    assertThat(run.datasetId()).isEqualTo(DATASET);
+    assertThat(run.timeLimitSeconds()).isEqualTo(1);
+    assertThat(run.lessonCount()).isEqualTo(CLASSES);
+    assertThat(run.unassigned()).isEqualTo(CLASSES);
+    assertThat(store.runs).containsKey(run.id());
+
+    TimetableRun solved = awaitEnd(run.id());
+
+    assertThat(solved.status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(solved.finishedAt()).isNotNull();
+    assertThat(solved.score()).isNotNull();
+    assertThat(solved.error()).isNull();
+    assertThat(store.solutions).containsKey(run.id());
+    assertThat(service.list(false)).containsExactly(solved);
+
+    Timetable solution = service.solution(run.id()).orElseThrow();
+    assertThat(solution.getLessons()).hasSize(CLASSES).allMatch(lesson -> lesson.isAssigned());
+    assertThat(TimetableService.unassigned(solution)).isZero();
+    assertThat(solution.getScore()).hasToString(solved.score());
+    assertThat(service.violations(run.id())).isPresent();
+    assertThat(service.substitutions(run.id())).isPresent();
+    assertThat(service.dataset(run.id())).contains(SAMPLE);
+  }
+
+  @Test
+  void a_run_that_has_just_ended_shows_its_stored_end_and_not_its_live_progress() {
+    List<TimetableRun> seen = new ArrayList<>();
+    store.onFinish = id -> seen.add(service.find(id).orElseThrow());
+    TimetableRun run = service.start(DATASET, 1).orElseThrow();
+
+    TimetableRun ended = awaitEnd(run.id());
+
+    assertThat(seen).containsExactly(store.runs.get(run.id()));
+    assertThat(ended).isEqualTo(store.runs.get(run.id()));
+    assertThat(service.list(false)).containsExactly(ended);
+  }
+
+  @Test
+  void a_run_without_a_time_limit_takes_the_default_and_can_be_stopped() {
+    TimetableRun run = service.start(DATASET, null).orElseThrow();
+
+    assertThat(run.timeLimitSeconds()).isEqualTo(30);
+    TimetableRun live = service.find(run.id()).orElseThrow();
+    assertThat(live.status()).isEqualTo(RunStatus.SOLVING);
+    assertThat(live.unassigned()).isBetween(0, CLASSES);
+    assertThat(service.solution(run.id())).isPresent();
+
+    service.stop(run.id());
+
+    assertThat(awaitEnd(run.id()).status()).isEqualTo(RunStatus.SOLVED);
+  }
+
+  @Test
+  void a_run_stopped_before_its_solver_starts_still_ends() {
+    try (SolverManager<Timetable, UUID> oneSolver =
+        SolverManager.create(
+            SolverConfig.createFromXmlResource("solverConfig.xml"),
+            new SolverManagerConfig().withParallelSolverCount("1"))) {
+      TimetableService queued = serviceWith(oneSolver);
+      TimetableRun busy = queued.start(DATASET, 30).orElseThrow();
+      TimetableRun waiting = queued.start(DATASET, 30).orElseThrow();
+
+      queued.stop(waiting.id());
+
+      TimetableRun ended = store.runs.get(waiting.id());
+      assertThat(ended.status()).isEqualTo(RunStatus.SOLVED);
+      assertThat(ended.finishedAt()).isNotNull();
+      assertThat(ended.unassigned()).isEqualTo(CLASSES);
+      assertThat(store.solutions).containsKey(waiting.id());
+      queued.stop(busy.id());
+    }
+  }
+
+  @Test
+  void a_finished_run_is_not_stopped_again() {
+    TimetableRun run = stored(RunStatus.SOLVED);
+
+    assertThat(service.stop(run.id())).contains(run);
+    assertThat(service.stop(UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void a_run_that_has_ended_keeps_its_end_when_reported_again() {
+    TimetableRun solved = stored(RunStatus.SOLVED);
+    Timetable problem = service.solution(solved.id()).orElseThrow();
+
+    service.finish(solved.id(), problem, false);
+    service.fail(solved.id(), new IllegalStateException("late"));
+
+    assertThat(store.runs.get(solved.id())).isEqualTo(solved);
+    assertThat(store.solutions).doesNotContainKey(solved.id());
+  }
+
+  @Test
+  void the_end_of_an_unknown_run_is_not_stored() {
+    UUID unknown = UUID.randomUUID();
+    Timetable problem = service.solution(stored(RunStatus.FAILED).id()).orElseThrow();
+
+    service.finish(unknown, problem, false);
+    service.fail(unknown, new IllegalStateException("late"));
+
+    assertThat(store.runs).doesNotContainKey(unknown);
+    assertThat(store.solutions).isEmpty();
+  }
+
+  @Test
+  void a_failure_of_a_solving_run_is_stored() {
+    TimetableRun solving = stored(RunStatus.SOLVING);
+
+    service.fail(solving.id(), new IllegalStateException("boom"));
+
+    TimetableRun failed = store.runs.get(solving.id());
+    assertThat(failed.status()).isEqualTo(RunStatus.FAILED);
+    assertThat(failed.error()).isEqualTo("boom");
+    assertThat(failed.finishedAt()).isNotNull();
+  }
+
+  @Test
+  void an_unknown_run_has_no_solution_nor_violations() {
+    UUID unknown = UUID.randomUUID();
+
+    assertThat(service.find(unknown)).isEmpty();
+    assertThat(service.solution(unknown)).isEmpty();
+    assertThat(service.violations(unknown)).isEmpty();
+    assertThat(service.substitutions(unknown)).isEmpty();
+    assertThat(service.dataset(unknown)).isEmpty();
+  }
+
+  @Test
+  void a_run_whose_dataset_is_gone_has_no_solution() {
+    TimetableRun orphan =
+        new TimetableRun(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            RunStatus.SOLVED,
+            now(),
+            now(),
+            1,
+            1,
+            0,
+            null,
+            null);
+    store.create(orphan);
+
+    assertThat(service.solution(orphan.id())).isEmpty();
+    assertThat(service.substitutions(orphan.id())).isEmpty();
+  }
+
+  @Test
+  void a_stored_run_without_a_solution_is_the_unsolved_problem() {
+    TimetableRun run = stored(RunStatus.FAILED);
+
+    Timetable problem = service.solution(run.id()).orElseThrow();
+
+    assertThat(TimetableService.unassigned(problem)).isEqualTo(CLASSES);
+  }
+
+  @Test
+  void runs_left_solving_by_a_restart_are_failed_on_start() {
+    TimetableRun left = stored(RunStatus.SOLVING);
+
+    service.onStart(null);
+
+    assertThat(store.find(left.id()).orElseThrow().status()).isEqualTo(RunStatus.FAILED);
+    assertThat(store.find(left.id()).orElseThrow().error()).isEqualTo("Прекъснато от рестарт");
+  }
+
+  private TimetableService serviceWith(SolverManager<Timetable, UUID> solvers) {
+    return new TimetableService(
+        solvers,
+        new OneDataset(),
+        FixedRooms.of(Fixtures.rooms()),
+        ConstraintWeights.defaults(),
+        store,
+        Fixtures.mapper(),
+        FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
+        30);
+  }
+
+  private TimetableRun stored(RunStatus status) {
+    TimetableRun run =
+        new TimetableRun(
+            UUID.randomUUID(), DATASET, status, now(), null, 1, CLASSES, CLASSES, null, null);
+    store.create(run);
+    return run;
+  }
+
+  private TimetableRun awaitEnd(UUID id) {
+    long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+    while (System.nanoTime() < deadline) {
+      TimetableRun run = service.find(id).orElseThrow();
+      if (run.status() != RunStatus.SOLVING) {
+        return run;
+      }
+      try {
+        Thread.sleep(20);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(e);
+      }
+    }
+    throw new AssertionError("run " + id + " did not end");
+  }
+
+  private static OffsetDateTime now() {
+    return OffsetDateTime.now(ZoneOffset.UTC);
+  }
+
+  private static ImportResult smallSample() {
+    ImportResult full =
+        new LessonAssembler(Fixtures.settings(), Fixtures.rooms())
+            .assemble(Fixtures.sampleExport());
+    return new ImportResult(
+        full.lessons().subList(0, CLASSES),
+        full.teachers(),
+        full.courseProjects(),
+        full.counts(),
+        full.warnings(),
+        full.specialties(),
+        full.absences());
+  }
+
+  /** Only the sample dataset exists. */
+  private static final class OneDataset extends DatasetService {
+    OneDataset() {
+      super(null, null, null, null);
+    }
+
+    @Override
+    public Optional<ImportResult> load(UUID id) {
+      return DATASET.equals(id) ? Optional.of(SAMPLE) : Optional.empty();
+    }
+  }
+
+  /** Runs and solutions in memory, newest first. */
+  private static final class MemoryRuns extends TimetableStore {
+    final Map<UUID, TimetableRun> runs = new LinkedHashMap<>();
+    final Map<UUID, String> solutions = new LinkedHashMap<>();
+    Consumer<UUID> onFinish = id -> {};
+
+    MemoryRuns() {
+      super(null, null);
+    }
+
+    @Override
+    public synchronized void create(TimetableRun run) {
+      runs.put(run.id(), run);
+    }
+
+    @Override
+    public synchronized void finish(
+        UUID id,
+        RunStatus status,
+        OffsetDateTime finishedAt,
+        @Nullable String score,
+        @Nullable String solutionJson,
+        @Nullable String error,
+        @Nullable Integer moved) {
+      TimetableRun run = runs.get(id);
+      if (run == null) {
+        return;
+      }
+      runs.put(
+          id,
+          new TimetableRun(
+              id,
+              run.datasetId(),
+              status,
+              run.createdAt(),
+              finishedAt,
+              run.timeLimitSeconds(),
+              run.lessonCount(),
+              run.unassigned(),
+              score,
+              error,
+              run.publication(),
+              run.version(),
+              run.sourceTimetableId(),
+              moved));
+      if (solutionJson != null) {
+        solutions.put(id, solutionJson);
+      }
+      onFinish.accept(id);
+    }
+
+    @Override
+    public synchronized int failUnfinished(OffsetDateTime now, String reason) {
+      List<UUID> solving = new ArrayList<>();
+      runs.forEach((id, run) -> {
+        if (run.status() == RunStatus.SOLVING) {
+          solving.add(id);
+        }
+      });
+      solving.forEach(id -> finish(id, RunStatus.FAILED, now, null, null, reason));
+      return solving.size();
+    }
+
+    @Override
+    public synchronized Optional<TimetableRun> find(UUID id) {
+      return Optional.ofNullable(runs.get(id));
+    }
+
+    @Override
+    public synchronized List<TimetableRun> list() {
+      return List.copyOf(runs.values()).reversed();
+    }
+
+    @Override
+    public synchronized Optional<String> solutionJson(UUID id) {
+      return Optional.ofNullable(solutions.get(id));
+    }
+  }
+}
