@@ -51,6 +51,7 @@ public final class LessonMother {
   private boolean pc;
   private Timeslot timeslot = new Timeslot(DayOfWeek.MONDAY, 1);
   private Room room = HALL;
+  private String academicYear = "2026/2027";
 
   private LessonMother() {}
 
@@ -137,6 +138,11 @@ public final class LessonMother {
     return this;
   }
 
+  public LessonMother academicYear(String value) {
+    academicYear = value;
+    return this;
+  }
+
   public LessonMother in(Room value) {
     room = value;
     return this;
@@ -159,7 +165,7 @@ public final class LessonMother {
         pc,
         "",
         "ЗИМЕН",
-        "2026/2027");
+        academicYear);
   }
 
   /** A placed lesson. */
