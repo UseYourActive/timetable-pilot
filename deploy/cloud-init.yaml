@@ -1,0 +1,22 @@
+#cloud-config
+# Paste this as "user data" (cloud-init) when the server is created (#170, ADR 0016, docs/operations/server.md).
+# Change only TIMETABLE_DOMAIN: the name whose DNS record points at the server (a free one such as
+# <name>.duckdns.org works). Everything else, passwords included, is created on the server itself.
+package_update: true
+packages: [ca-certificates, curl, jq, openssl]
+write_files:
+  - path: /etc/timetable-install.env
+    permissions: '0600'
+    content: |
+      TIMETABLE_DOMAIN=timetable.example.org
+      TIMETABLE_REPO=UseYourActive/timetable-pilot
+runcmd:
+  - |
+    set -eu
+    set -a; . /etc/timetable-install.env; set +a
+    tag="$(curl -fsSL "https://api.github.com/repos/$TIMETABLE_REPO/releases/latest" | jq -r .tag_name)"
+    mkdir -p /opt/timetable/bootstrap
+    for f in lib.sh install.sh update.sh backup.sh restore.sh compose.server.yaml; do
+      curl -fsSL "https://raw.githubusercontent.com/$TIMETABLE_REPO/$tag/deploy/$f" -o "/opt/timetable/bootstrap/$f"
+    done
+    TIMETABLE_RELEASE="$tag" bash /opt/timetable/bootstrap/install.sh 2>&1 | tee /var/log/timetable-install.log

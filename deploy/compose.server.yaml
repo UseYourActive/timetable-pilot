@@ -1,0 +1,98 @@
+# Server installation (#170, ADR 0016). Read together with compose.yaml and never with compose.override.yaml:
+#   docker compose --env-file /etc/timetable/timetable.env -f compose.yaml -f deploy/compose.server.yaml up -d --wait
+# deploy/install.sh and deploy/update.sh run exactly this; the files come from the release tag.
+# Differences to the local stack:
+#   - Caddy is the only container with ports (80 and 443) and gets the certificate of TIMETABLE_DOMAIN itself.
+#   - No database, Keycloak or service port is published: the Keycloak console stays inside the network.
+#   - Every password is required (${VAR:?}): a missing one stops `docker compose` before anything starts.
+#   - The realm is the one install.sh wrote with the generated client secrets and the first administrator;
+#     the development users of compose.override.yaml do not exist here.
+services:
+  db:
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in /etc/timetable/timetable.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /etc/timetable/timetable.env}
+
+  keycloak-db:
+    environment:
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:?set KEYCLOAK_DB_USER}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD}
+
+  keycloak:
+    environment:
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:?set KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD}
+      # The browser never talks to Keycloak (the auth service does, ADR 0010), so the issuer is the
+      # address inside the network, and the server and the export service check exactly that.
+      KC_HOSTNAME: http://keycloak:8080
+      # Small servers (ADR 0016): the JVM of Keycloak takes at most this share of the container limit.
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=70
+    volumes:
+      - ${TIMETABLE_REALM_FILE:?set TIMETABLE_REALM_FILE}:/opt/keycloak/data/import/timetable-realm.json:ro
+    ports: !reset []
+    mem_limit: 768m
+
+  server:
+    environment:
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:?set POSTGRES_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      JAVA_OPTS_APPEND: -XX:MaxRAMPercentage=75
+    mem_limit: 2g
+
+  export:
+    environment:
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:?set POSTGRES_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      QUARKUS_OIDC_CLIENT_CREDENTIALS_SECRET: ${EXPORT_CLIENT_SECRET:?set EXPORT_CLIENT_SECRET}
+    mem_limit: 384m
+
+  auth:
+    environment:
+      TIMETABLE_AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set AUTH_CLIENT_SECRET}
+      # Served over HTTPS only, so the refresh cookie is Secure.
+      TIMETABLE_AUTH_COOKIE_SECURE: "true"
+    mem_limit: 384m
+
+  client:
+    ports: !reset []
+    mem_limit: 64m
+
+  proxy:
+    # The one public entry: HTTPS for TIMETABLE_DOMAIN with a certificate from Let's Encrypt (or, for
+    # localhost in CI, from Caddy's own authority), HTTP only to redirect.
+    image: caddy:2.10-alpine
+    environment:
+      TIMETABLE_DOMAIN: ${TIMETABLE_DOMAIN:?set TIMETABLE_DOMAIN}
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      client: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 128m
+
+configs:
+  caddyfile:
+    content: |
+      {$$TIMETABLE_DOMAIN} {
+        encode gzip
+        # The Keycloak console and every service stay inside; only the client (pages, /api, /auth, /q) is public.
+        reverse_proxy client:8080
+      }
+
+volumes:
+  caddy-data:
+  caddy-config:

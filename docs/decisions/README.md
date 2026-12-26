@@ -19,3 +19,4 @@ One record per decision (MADR).
 | 0013 | [Thesis build: WordprocessingML written into a copy of the template](0013-thesis-build.md) | accepted |
 | 0014 | [Playbooks that agents open on demand](0014-playbooks-on-demand.md) | accepted |
 | 0015 | [Part-time classes: dated timeslots in the weekly solution](0015-part-time-dated-timeslots.md) | accepted |
+| 0016 | [Free hosting on one small Linux server that updates itself](0016-free-hosting-on-one-server.md) | proposed |
