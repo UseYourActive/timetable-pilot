@@ -134,6 +134,10 @@ A requirement claimed that rules R2 and R4 are constraints with tests. They are 
 The thesis tools removed comments with `<!--.*-->`, so a comment over two lines reached the document and the template check.
 **Rule:** match a comment as `<!--[\s\S]*?--!?>`, over the whole text and not line by line, and test it with a comment over several lines.
 
+### A removed comment left a comment behind ([#156](https://github.com/UseYourActive/timetable-pilot/issues/156), found by CodeQL)
+`replace(/<!--[\s\S]*?--!?>/g, …)` kept a comment that is never closed, so `<!--` and its text stayed in the template check.
+**Rule:** remove comments by scanning the text once from left to right (`stripComments` in `tools/thesis/check.mjs`); a comment without an end runs to the end of the text. Test that no `<!--` is left.
+
 ## Documentation
 
 ### The site was full of dead links and nobody looked
