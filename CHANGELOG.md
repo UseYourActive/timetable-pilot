@@ -5,6 +5,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 ## [Unreleased]
 
 ### Added
+- Architecture in arc42 chapters (`docs/architecture/01-goals.md` to `12-glossary.md`, #22), each with its LikeC4 view or
+  Mermaid diagram; `tools/docs/architecture.test.mjs` keeps them and `model.c4` in line with `compose.yaml`.
 - Authentication service `timetable-auth` (ADR 0010, #24): login, refresh and logout over Keycloak, role
   assignment for administrators, failed logins limited to 429; refresh token only in an HttpOnly cookie.
 - Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.

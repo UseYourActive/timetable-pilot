@@ -1,6 +1,6 @@
 # Restoring a database on the server
 
-Playbook for #170 (ADR 0016). The dumps are in `/var/backups/timetable`, one pair per day (`*-daily-*`) and one pair
+Playbook for #170 (ADR 0017). The dumps are in `/var/backups/timetable`, one pair per day (`*-daily-*`) and one pair
 before every update (`*-before-<tag>-*`), kept 14 days. Copy them off the server now and then (`scp`): a reclaimed
 machine takes its disk with it.
 

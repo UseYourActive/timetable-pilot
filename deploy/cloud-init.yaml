@@ -1,5 +1,5 @@
 #cloud-config
-# Paste this as "user data" (cloud-init) when the server is created (#170, ADR 0016, docs/operations/server.md).
+# Paste this as "user data" (cloud-init) when the server is created (#170, ADR 0017, docs/operations/server.md).
 # Change only TIMETABLE_DOMAIN: the name whose DNS record points at the server (a free one such as
 # <name>.duckdns.org works). Everything else, passwords included, is created on the server itself.
 package_update: true

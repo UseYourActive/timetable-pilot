@@ -1,0 +1,15 @@
+@startuml
+' Диаграма на компонентите: компоненти, предоставени и изисквани интерфейси.
+!include ../style.iuml
+skinparam componentStyle uml2
+component "Уеб клиент" as UI
+component "Сървър" as S
+component "База данни" as DB
+' Неразделимите интервали пред „REST API“ изместват надписа надясно, за да не допира рамката на „Сървър“.
+interface "        REST API" as API
+interface "SQL" as SQL
+S - API
+UI --( API
+DB - SQL
+S --( SQL
+@enduml

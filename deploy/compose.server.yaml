@@ -1,4 +1,4 @@
-# Server installation (#170, ADR 0016). Read together with compose.yaml and never with compose.override.yaml:
+# Server installation (#170, ADR 0017). Read together with compose.yaml and never with compose.override.yaml:
 #   docker compose --env-file /etc/timetable/timetable.env -f compose.yaml -f deploy/compose.server.yaml up -d --wait
 # deploy/install.sh and deploy/update.sh run exactly this; the files come from the release tag.
 # Differences to the local stack:
@@ -25,7 +25,7 @@ services:
       # The browser never talks to Keycloak (the auth service does, ADR 0010), so the issuer is the
       # address inside the network, and the server and the export service check exactly that.
       KC_HOSTNAME: http://keycloak:8080
-      # Small servers (ADR 0016): the JVM of Keycloak takes at most this share of the container limit.
+      # Small servers (ADR 0017): the JVM of Keycloak takes at most this share of the container limit.
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=70
     volumes:
       - ${TIMETABLE_REALM_FILE:?set TIMETABLE_REALM_FILE}:/opt/keycloak/data/import/timetable-realm.json:ro

@@ -1,0 +1,19 @@
+@startuml
+' Диаграма на последователността: линии на живот, синхронни и асинхронни съобщения, отговор, фрагмент alt.
+!include ../style.iuml
+actor "Служител" as U
+participant ":УебКлиент" as C
+participant ":Сървър" as S
+participant ":Решател" as R
+U -> C : генерирай
+C -> S : POST /solve
+activate S
+S ->> R : реши(разпис)
+S --> C : 202 приет
+deactivate S
+alt решен
+  R --> S : най-добър разпис
+else спрян
+  R --> S : частичен разпис
+end
+@enduml

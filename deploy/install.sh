@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First installation on an empty Ubuntu server (#170, ADR 0016). deploy/cloud-init.yaml runs it; by hand:
+# First installation on an empty Ubuntu server (#170, ADR 0017). deploy/cloud-init.yaml runs it; by hand:
 #   sudo TIMETABLE_DOMAIN=timetable.example.org bash install.sh
 # It installs Docker, creates every password on the server, opens 80 and 443, sets up the hourly update and
 # the daily backup as systemd timers, and starts the newest release (or TIMETABLE_RELEASE).

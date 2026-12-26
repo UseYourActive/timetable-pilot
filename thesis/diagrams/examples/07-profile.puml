@@ -1,0 +1,18 @@
+@startuml
+' Диаграма на профила: профил, стереотипи и разширение на метаклас (запълнен триъгълник).
+' латиница: Class (името на метакласа от UML)
+' Разширението се чертае с цвят #010101; tools/thesis/diagrams.mjs запълва върха му (ADR 0016).
+!include ../style.iuml
+package "<<profile>> Разписание" {
+  class "<<stereotype>>\nОграничение" as O {
+    ниво: Ниво
+  }
+  enum "Ниво" as N <<enumeration>> {
+    твърдо
+    средно
+    меко
+  }
+}
+class "<<metaclass>>\nClass" as M
+O -[#010101]-|> M
+@enduml

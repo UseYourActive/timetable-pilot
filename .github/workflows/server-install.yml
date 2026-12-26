@@ -1,5 +1,5 @@
 name: Server installation
-# #170, ADR 0016: the installation of deploy/ on an empty Ubuntu machine (the runner) up to a healthy system over
+# #170, ADR 0017: the installation of deploy/ on an empty Ubuntu machine (the runner) up to a healthy system over
 # HTTPS, then the checks of the ticket: only 22, 80 and 443 open, no default password and no development user,
 # a backup restored, and an update to a broken image that ends with the old version running.
 on:

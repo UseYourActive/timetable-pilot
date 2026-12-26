@@ -1,0 +1,14 @@
+@startuml
+' Диаграма на пакетите: пакети, вложеност, зависимости «import» и «access».
+' латиница: Timefold
+!include ../style.iuml
+package "Разписание" {
+  package "Планиране" as P
+  package "Данни" as D
+  package "Експорт" as E
+}
+package "Timefold" as TF
+P ..> D : <<import>>
+E ..> D : <<access>>
+P ..> TF : <<import>>
+@enduml

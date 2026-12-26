@@ -1,6 +1,6 @@
 # The server
 
-How the online version is installed and kept running (#170, ADR 0016).
+How the online version is installed and kept running (#170, ADR 0017).
 
 ## Installation
 Paste `deploy/cloud-init.yaml` as user data when the Ubuntu server is created, with `TIMETABLE_DOMAIN` set to a name
@@ -39,7 +39,7 @@ To measure again on the server: `docker stats --no-stream` while a run started i
 
 ## Fallback: the owner's computer behind a free tunnel
 If no free server is available, run the same images on the owner's computer for the defence, as described in
-ADR 0016: `docker compose -f compose.yaml up -d --wait` with own passwords in `.env`, then
+ADR 0017: `docker compose -f compose.yaml up -d --wait` with own passwords in `.env`, then
 `cloudflared tunnel --url http://localhost:8088`. The printed `https://<random>.trycloudflare.com` address lasts
 while the command runs and changes on every start.
 

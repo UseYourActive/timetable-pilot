@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the newest release (or the one given) and returns to the running one when the health check
-# fails (#170, ADR 0016). Run hourly by timetable-update.timer; the server fetches, GitHub needs no key.
+# fails (#170, ADR 0017). Run hourly by timetable-update.timer; the server fetches, GitHub needs no key.
 #   update.sh            newest release of TIMETABLE_REPO, nothing to do when it already runs
 #   update.sh v1.2.0     that release
 # Migrations only go forward: before every update both databases are dumped, and a return restores both

@@ -1,0 +1,26 @@
+@startuml
+' Диаграма на прегледа на взаимодействията: поток на дейностите, чиито възли са използвания на взаимодействия (ref).
+' PlantUML няма отделен вид; използва се диаграма на дейностите, в която всяко използване е рамка с етикет ref
+' (partition), а действието вътре е без рамка, за да остане само името (ADR 0016).
+!include ../style.iuml
+skinparam ActivityBorderColor #FFFFFF
+skinparam ActivityDiamondBorderColor #000000
+skinparam PartitionBorderColor #000000
+start
+partition ref {
+  :Импортиране на данни;
+}
+if (Има грешки?) then ([да])
+  partition ref {
+    :Корекция на данните;
+  }
+else ([не])
+endif
+partition ref {
+  :Генериране на разпис;
+}
+partition ref {
+  :Публикуване;
+}
+stop
+@enduml

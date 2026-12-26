@@ -34,6 +34,7 @@ flowchart TD
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
+| `agent:blocked` | Cannot be finished as written; the ticket writer decides (see Blocked tickets) |
 | `role:*` | Which builder does it |
 | `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
@@ -88,6 +89,19 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
+## Blocked tickets
+Some tickets cannot be finished as they are written: a criterion contradicts another one or a check, needs something no run can do, or waits for something that cannot happen. Started again and again, such a ticket only uses up the plan. So a builder or a reviewer may return `blocked` instead (`SCHEMAS` in `run-result.mjs`) with four parts: the **criterion**, word for word; the **reason** why nobody can meet it as written; the **proof**, a command with its output, a file and line, or a failing test that another agent can repeat; and a **proposal**. The rule in the prompt: say `blocked` only when you know the goal cannot be reached as written; difficult, slow or not yet working means go on trying.
+
+The way of a blocked ticket:
+
+1. `finish.mjs` checks the report with `blockedOf()`. Without a proof (or another part) it is no block: a comment says so and the run counts as unfinished work, as with `done: false`. A reviewer then gives no verdict and its review runs again.
+2. With all four parts the report becomes a comment on the ticket, marked `<!-- agent-blocked -->`, and the ticket gets `agent:blocked`. Its commits stay on the branch, an open PR stays open, and the progress notes stay on the ticket.
+3. The orchestrator (`decide.mjs`) starts no builder and no reviewer on a blocked ticket, also not on its PR. It starts the ticket writer once, with the task `blocked`; one that ends without an answer lets the ticket rest 30 minutes and tries again.
+4. The ticket writer checks the proof and answers in `decision` with one of four answers (`agents/roles/ticket-writer.md`, "Blocked tickets"): **correct** the criterion, **split** the work, add a **dependency** (`Depends on: #n`), or say why it is **possible** after all. It never weakens a requirement of `docs/annotation.md`, a test or a threshold.
+5. `finish.mjs` writes the decision on the ticket, removes `agent:blocked` and sets `agent:working`. The ticket continues on its own branch and PR with its earlier work: `prepare.mjs` takes the branch that already exists for the ticket (`branchOf()`), even when the ticket writer changed the title. A ticket that now depends on an open one waits, branch and PR included, until that is closed.
+
+No number of attempts is counted or limited anywhere: whether a goal can be reached is decided from what the agent knows, never from how often it was tried. A difficult ticket that is possible is tried as often as needed (`decide.test.mjs`, "a ticket with many unfinished runs still starts").
+
 ## SonarQube findings
 CI analyses the server modules and the client (`frontend`, with the coverage of `npm run coverage`) in SonarQube Cloud and waits for the quality gate. Builders, the debugger and the test writer get the official SonarQube MCP server (`sonarsource/sonarqube-mcp`, pinned by digest in `agents/mcp/build.json`, read-only mode). When the gate fails on a PR, the task `checks-failed` tells the agent to read the findings with file and line through `search_sonar_issues_in_projects` with `pullRequest`, instead of guessing from the log.
 
@@ -130,6 +144,71 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 - The model has read-only access to the repository. Tested scripts push, open PRs and merge.
 - The model's SonarQube token (`SONAR_READ_TOKEN`) belongs to a user that may only browse the project, and the MCP server runs in read-only mode.
 - Only text from people with write access, and from the agents, counts as instructions.
+
+## Length of CI
+PRs merge one after the other, each tested on the newest `main`, so the slowest check sets how many tickets can be
+finished in a day (#99).
+- The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `container` and
+  `mutation` run. Each of them lists only the paths that cannot affect it (documents, the thesis, the site, agent
+  tools, other workflows); any other file runs it, a new or unknown one included. `pom.xml`, `openapi.yaml`, `data/`,
+  `ci.yml` and `tools/ci/` run all three. A document a test reads is not paperwork: `docs/architecture/access.md`
+  (read by `AccessRulesTest` and `AccessTest`) runs all three, and `keycloak/` (imported by the `timetable-auth`
+  tests) runs `backend`. `tools/ci/ci.test.mjs` finds every repository file a Java test reads and fails when a change
+  to it would leave out the job of that test. Jobs under a minute always run. On `main` and manual runs everything
+  runs.
+- `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
+  failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
+- Mutation tests run in parallel: nine `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
+  `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
+  component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
+  so a new component is mutated without a new line. They have no surefire run of their own, because `backend` runs every test of the same
+  commit; PIT still runs the unit tests against each mutant. The `mutation` job sums their reports and applies the
+  80 % of `timetable-app/pom.xml` to the sum, rounded like PIT (`tools/ci/mutation-score.mjs`). The nightly still runs
+  the whole set in one go. A test (`tools/github/workflows.test.mjs`) checks that every class the nightly mutates
+  belongs to exactly one shard, so the sum counts the same mutations as one run.
+- Measured on 2026-12-26 over the last 20 green runs, before this change: median time to `ci-ok` 17 min; `mutation`
+  16 min (its PIT step 15-20 min), `backend` 6 min (verify 5 min, analysis 1 min), `container` 4.5 min, the rest under
+  1 min. After the split the limit is the `backend` job: its `verify` step alone takes about 5 minutes.
+  Locally (4 cores, 2026-12-26) the whole set took 16.7 min for 1348 mutations (81 %), one shard per component
+  7.4 min for `planning` (476), hence the split by class; the shard `planning-service` (155) takes 4.1 min, build included.
+- After the change, first CI run of PR #194 ([51940184761](https://github.com/UseYourActive/timetable-pilot/actions/runs/51940184761),
+  a server change, so every job ran): 15.9 min from creation to `ci-ok`, of which 8 min waiting for runners before
+  `changes` started, and 7.8 min from `changes` to `ci-ok`. `backend` 7.0 min (verify 5.9, client coverage 0.2,
+  Sonar 0.7), `container` 5.4 min, the slowest shard 4.9 min (`planning-constraints`, PIT 4.8); the shards that
+  started late (no free runner) ended at the same time as `backend`. `mutation` is no longer the limit.
+- What limits it now, and why 5 minutes is not reached without weakening a check: the `backend` job's `verify` step
+  (static checks, every unit and component test, the coverage gate) alone takes about 6 minutes, and the wait for a
+  free runner adds more when several PRs run at once. Splitting `verify` (component tests in their own job or in
+  parallel forks, the coverage reports merged before the gate) is left for the follow-up ticket #196; it changes how the
+  coverage gate is computed and needs its own proof that the gate counts the same lines.
+- Second run ([51942415707](https://github.com/UseYourActive/timetable-pilot/actions/runs/51942415707), server
+  change): 7.3 min to `ci-ok`; `backend` 6.7 min (verify 5.5: `app` 3.8, then `export` 0.5 and `auth` 0.9 one after
+  the other), slowest shard 5.7 min (`planning-constraints`). Median of the two runs: 11.6 min.
+- Since then `verify` builds the modules in parallel (`-T 1C`): `export` and `auth` do not depend on `app`, so they
+  run next to it instead of after it (every module keeps its own tests and coverage gate, and
+  every Quarkus test takes a free port, `quarkus.http.test-port=0`). The rest is in `app`'s tests, two of which take
+  80 s and 30 s (`OfficialExam*`, `ExamServ*` in `exams/control`), and in the planning-constraints shard; both are
+  left for the follow-up ticket #196.
+- Third run ([51944125491](https://github.com/UseYourActive/timetable-pilot/actions/runs/51944125491), with `-T 1C`):
+  verify 5.2 min instead of 5.5 (the modules share the 4 cores, so less than the 1.4 min they took one after the
+  other), `backend` 6.2 min; four of the nine shards waited 2-6 min for a free runner, because other PRs ran at the
+  same time. The number of free runners therefore limits the time to `ci-ok` as much as the slowest job.
+- Fourth run ([51945220025](https://github.com/UseYourActive/timetable-pilot/actions/runs/51945220025), complete,
+  server change): 13.3 min from creation to `ci-ok`, 10 min from the first job start; `backend` 7.0 min, `container`
+  4.6 min, shards 2.4-5.4 min each, but `exams-constraints` got a runner only 4 min after the others started.
+- Fifth run ([51947253329](https://github.com/UseYourActive/timetable-pilot/actions/runs/51947253329), complete,
+  server change): 9.6 min to `ci-ok`; `backend` 7.1 min (verify 5.75, client coverage 0.3, Sonar 0.8), `container`
+  6.1 min.
+- Sixth run ([51948925652](https://github.com/UseYourActive/timetable-pilot/actions/runs/51948925652), complete,
+  server change): 19.4 min to `ci-ok`; `backend` 5.4 min, `container` 6.1 min, shards 2.3-5.4 min each, but the
+  last shard got a runner 8 min after the first, and `mutation` and `ci-ok` waited another 3 and 2 min for one.
+- Before and after, server changes (every job runs): median to `ci-ok` 17 min over 20 runs before, 13.3 min over the
+  five complete runs of PR #194 after (15.9, 7.3, 13.3, 9.6, 19.4). Without waiting for runners the length is the longest
+  job, `backend` at 6-7 min and `container` at 5-6 min, so 5 minutes is not reached for a server change until #196
+  splits `verify` and shortens `container` (which builds the server a second time). A document or
+  client change leaves out `backend`, `container` and the shards, and its longest job (`frontend`, `docs`) takes under
+  1 minute; runs of such PRs exist only once this change is on `main`, because the diff of PR #194 itself contains
+  `ci.yml` and therefore runs everything.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.

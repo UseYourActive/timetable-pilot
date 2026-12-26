@@ -34,6 +34,39 @@ class ViolationExplainerTest {
                   .withConstraintProviderClass(TimetableConstraintProvider.class)));
 
   @Test
+  void the_explanation_names_the_ignored_wishes() {
+    bg.tuvarna.timetable.planning.entity.Teacher wishes =
+        T1.withAvailability(
+            List.of(
+                new bg.tuvarna.timetable.planning.entity.AvailabilitySlot(
+                    DayOfWeek.TUESDAY,
+                    5,
+                    bg.tuvarna.timetable.planning.entity.Availability.UNWANTED)));
+    Lesson ignored = lesson().teacher(wishes).groups(A).in(HALL).at(DayOfWeek.TUESDAY, 5).build();
+    Timetable timetable =
+        new Timetable(
+            bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(A),
+            List.of(wishes),
+            new ArrayList<>(List.of(ignored)),
+            ConstraintWeights.defaults().overrides());
+
+    ViolationSummary summary =
+        ViolationExplainer.explain(SOLUTIONS.analyze(timetable)).stream()
+            .filter(v -> v.rule() == Rule.TEACHER_PREFERENCE)
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(1);
+    assertThat(summary.examples())
+        .singleElement()
+        .asString()
+        .contains("Желание на ДОЦ ПЪРВИ ПРЕПОДАВАТЕЛ: нежелан вторник 5. час (11:15)");
+  }
+
+  @Test
   void a_move_into_a_conflict_lists_that_rule_as_worse_and_unchanged_rules_not_at_all() {
     Lesson first = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build();
     Lesson second = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.TUESDAY, 1).build();
