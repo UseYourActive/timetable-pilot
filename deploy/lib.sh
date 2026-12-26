@@ -60,10 +60,12 @@ fetch_release() {
 write_realm() {
   local dir="$1" out="$ETC_DIR/timetable-realm.json"
   jq --arg auth "$(setting AUTH_CLIENT_SECRET)" --arg export "$(setting EXPORT_CLIENT_SECRET)" \
-     --arg user "$(setting TIMETABLE_ADMIN_USER)" --arg password "$(setting TIMETABLE_ADMIN_PASSWORD)" '
+     --arg user "$(setting TIMETABLE_ADMIN_USER)" --arg password "$(setting TIMETABLE_ADMIN_PASSWORD)" \
+     --arg email "$(setting TIMETABLE_ADMIN_USER)@$(setting TIMETABLE_DOMAIN)" '
     .clients |= map(if .clientId == "timetable-auth" then .secret = $auth
                     elif .clientId == "timetable-export" then .secret = $export else . end)
-    | .users = [{username: $user, enabled: true, emailVerified: true, realmRoles: ["admin", "staff"],
+    | .users = [{username: $user, enabled: true, email: $email, emailVerified: true,
+                 firstName: "Timetable", lastName: "Administrator", realmRoles: ["admin", "staff"],
                  credentials: [{type: "password", value: $password, temporary: false}]}]
   ' "$dir/keycloak/realm/timetable-realm.json" > "$out.tmp"
   chmod 644 "$out.tmp"; mv "$out.tmp" "$out"
