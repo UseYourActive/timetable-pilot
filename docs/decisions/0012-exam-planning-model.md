@@ -41,7 +41,7 @@ server. Option 2 keeps each model small and still shares everything that is not 
 
 ### Component and entities
 
-New BCE component `bg.tuvarna.timetable.exams` (planned, built by #34, #36, #37, #39):
+New BCE component `bg.tuvarna.timetable.exams` (built by #34, #36, #37, #39):
 
 | Kind | Class | Content |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ New BCE component `bg.tuvarna.timetable.exams` (planned, built by #34, #36, #37,
 | Planning entity | `Exam` | one sitting: discipline, groups, examiners, students, form, duration, room type; variables `slot` and `room` |
 | Problem fact | `ExamSession` | kind (`REGULAR`, `RESIT`), study form, first and last date, exam days, start times, minimum gap |
 | Problem fact | `ExamSlot` | date + start time (+ derived end) |
-| Problem fact | `ExamPreference` | teacher, dates or weekdays, time window, `PREFERRED` / `UNWANTED` / `UNAVAILABLE` |
+| Problem fact | `TeacherPreference` (kind `PreferenceKind`) | teacher, dates or weekdays, time window, `PREFERRED` / `UNWANTED` / `UNAVAILABLE` |
 | Shared facts | `Room`, `StudentGroup`, `Teacher` | from `planning.entity`, unchanged |
 
 ### Time grid

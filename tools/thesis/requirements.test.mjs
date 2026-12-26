@@ -94,6 +94,13 @@ test('tables are written between markers', () => {
   assert.ok(missing.includes('functional'));
 });
 
+test('a backslash in a cell is escaped too, so it cannot undo the escaped pipe and split the cell', () => {
+  const d = sample();
+  d.features.F2 = String.raw`a\|b`;
+  const { text } = fill('<!-- requirements:features -->\n<!-- /requirements:features -->', render(d));
+  assert.match(text, /\| F2 \| a\\\\\\\|b \| ФИ-02 \|/);
+});
+
 test('the thesis requirements pass the check and the chapter is up to date', () => {
   const data = JSON.parse(readFileSync(join(root, 'thesis/requirements.json'), 'utf8'));
   const lock = parseLock(readFileSync(join(root, 'thesis/requirements.lock'), 'utf8'));
