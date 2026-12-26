@@ -275,3 +275,7 @@ test('a ticket that names no files does not run next to work of its own kind', (
   const started = decideAll(state({ slots: 10, issues: [named, unnamed(2, 'backend-developer'), unnamed(3, 'frontend-developer')] })).map((a) => a.issue);
   assert.deepEqual(started.sort(), [1, 3]);
 });
+
+test('a ticket without an epic does not start', () => {
+  assert.deepEqual(short({ issues: [issue(1, ['agent:ready'], { epic: false }), issue(2, ['agent:ready'], { epic: true })] }), ['backend-developer 2']);
+});

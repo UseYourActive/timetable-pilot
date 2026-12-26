@@ -4,8 +4,12 @@
 /** Sections that name files to change. "References" and "Current state" only explain. */
 const SECTIONS = /^## (Where to look|Alerts|Findings|Docs to update)\b[^\n]*\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm;
 const PATH = /(?:blob|tree)\/main\/([^)#\s]+)|`([\w.-]+\/[\w./-]+?)(?::\d+)?`/g;
-/** Texts to which many tickets add a line; Git merges those. */
-const SHARED = [/^(README|CHANGELOG|AGENTS)\.md$/, /^docs\/(agents|spec\.md|open-questions\.md|lessons\.md|history)/, /^agents\/playbooks\//];
+/**
+ * Files in which many tickets change different places; Git merges those. Measured on 2026-12-26: four PRs open at once
+ * shared the API contract and several documents without a conflict there. Database migrations stay exclusive, because
+ * their numbers must follow each other.
+ */
+const SHARED = [/^(README|CHANGELOG|AGENTS)\.md$/, /^docs(\/|$)/, /^agents\/playbooks\//, /\/openapi\.yaml$/, /\/application\.properties$/];
 const counts = (path) => !SHARED.some((s) => s.test(path));
 
 /** The files and folders a ticket will probably change. */

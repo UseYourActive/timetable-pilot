@@ -75,3 +75,37 @@ test('the template and the form ask for the same sections', () => {
   const form = readFileSync('.github/ISSUE_TEMPLATE/epic.yml', 'utf8');
   assert.deepEqual([...form.matchAll(/^ {6}label: "(.+)"\r?$/gm)].map((m) => m[1]), epics.SECTIONS);
 });
+
+test('a ticket an agent left without labels is found after an hour; those of people are left alone', () => {
+  const byAgent = (number, hours, extra = {}) => issue(number, { byAgent: true, createdAt: NOW - hours * HOUR, ...extra });
+  const issues = [byAgent(1, 2), byAgent(2, 0.5), byAgent(3, 2, { labels: ['agent:ready'] }), byAgent(4, 2, { state: 'closed' }), byAgent(5, 2, { byAgent: false })];
+  assert.deepEqual(epics.plan({ now: NOW, issues, children: new Map() }).unlabelled, [1]);
+  assert.match(readFileSync('.github/workflows/ticket-upkeep.yml', 'utf8'), /epics\.mjs\r?\n\s+env:\r?\n\s+GH_TOKEN: .+\r?\n\s+AGENT_BOT: /);
+});
+
+test('a ticket that fits nowhere gets a home after ten minutes, a finished one too', () => {
+  const rest = issue(300, { title: epics.REST, labels: ['epic'] });
+  const found = epics.plan({ now: NOW, issues: [rest, issue(1, { createdAt: NOW - HOUR }), issue(2, { createdAt: NOW - 60_000 }), issue(3, { state: 'closed', createdAt: 1 })], children: new Map([[300, []]]) });
+  assert.deepEqual(found.link.map((l) => [l.epic, l.issue]), [[300, 1], [300, 3]]);
+  assert.deepEqual(found.orphans, [2]);
+});
+
+test('an epic knows for which tickets its text was written', () => {
+  const text = epics.epicBody(epics.EPICS[0], 'o/r');
+  const tickets = [{ number: 1, state: 'open' }, { number: 2, state: 'closed' }];
+  const body = epics.stored(text, tickets, true);
+  assert.deepEqual(epics.outdated(body, tickets), []);
+  assert.ok(body.includes(epics.STANDING));
+  assert.equal(epics.stored(body, tickets, true), body, 'storing twice changes nothing');
+  assert.match(epics.outdated(body, [{ number: 1, state: 'closed' }, tickets[1], { number: 3, state: 'open' }]).join(), /#1x #3$/);
+  assert.match(epics.outdated(body, [tickets[0]]).join(), /left: #2x/);
+  assert.equal(epics.outdated(text, tickets).length, 1, 'never stored: every ticket is new');
+});
+
+test('finished ideas and the early history have an epic, an open idea waits for the ticket writer', () => {
+  assert.equal(epics.epicTitleOf(issue(2, { labels: ['retrospective'], milestone: 'History' })), 'Epic: the first version (before tickets)');
+  const rest = issue(300, { title: epics.REST, labels: ['epic'] });
+  const found = epics.plan({ now: NOW, issues: [rest, issue(1, { state: 'closed', labels: ['idea:proposed'] }), issue(4, { labels: ['idea'] })], children: new Map([[300, []]]) });
+  assert.deepEqual(found.link.map((l) => l.issue), [1]);
+  assert.deepEqual(found.orphans, []);
+});
