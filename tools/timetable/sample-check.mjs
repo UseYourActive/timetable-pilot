@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { readToken } from './server.mjs';
 
 const base = process.env.TIMETABLE_URL ?? 'http://localhost:8095';
 const seconds = Number(process.argv[2] ?? 10);
@@ -27,6 +28,11 @@ const rpc = (method, params) =>
   });
 const call = async (name, args) => (await rpc('tools/call', { name, arguments: args })).result;
 
+const bearer = () => {
+  const token = readToken();
+  return token ? { authorization: `Bearer ${token}` } : {};
+};
+
 let failed = 0;
 const check = (ok, what, detail = '') => {
   if (!ok) failed++;
@@ -44,7 +50,7 @@ check(!plan.isError && id, `plan_sample ${seconds} s`, plan.content[0].text.spli
 
 const explained = (await call('explain_result', { examples: 0 })).content[0].text;
 const told = [...explained.matchAll(/^(?:HARD|soft) (\S+) (.+): (\d+) matches, (\S+)$/gm)].map((m) => `${m[1]}|${m[2]}|${m[3]}|${m[4]}`);
-const rest = (await (await fetch(`${base}/api/timetables/${id}/violations`)).json()).map((v) => `${v.rule}|${v.constraint}|${v.matches}|${v.score}`);
+const rest = (await (await fetch(`${base}/api/timetables/${id}/violations`, { headers: bearer() })).json()).map((v) => `${v.rule}|${v.constraint}|${v.matches}|${v.score}`);
 check(told.length > 0 && JSON.stringify(told) === JSON.stringify(rest), 'explain_result equals the REST API', `${told.length} rules, ${rest.length} from REST`);
 
 const group = await call('show_sheet', { specialty: 'Софтуерни и интернет технологии', course: 2, group: '1' });
