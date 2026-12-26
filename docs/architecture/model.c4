@@ -36,6 +36,7 @@ model {
       planning = component 'Planning' { description 'Timefold model and constraints' }
       settings = component 'Settings' { description 'Term dates' }
       sheets = component 'Sheets' { description 'Official timetable layout; serves the stored export files' }
+      students = component 'Students' { description 'Faculty numbers with their subgroup; the own published sheet of a student (F10)' }
       exams = component 'Exams' { description 'Exam sessions: own Timefold solution and named solver (ADR 0012)' }
     }
     export = container 'Export service' {
@@ -63,6 +64,8 @@ model {
   timetable.server.sheets -> timetable.server.planning 'Reads solution'
   timetable.server.exams -> timetable.server.planning 'Reuses rooms, groups, rule config and explanation'
   timetable.server.exams -> timetable.db 'Stores sessions, exam assignments and finished events'
+  timetable.server.students -> timetable.server.planning 'Reads published solutions'
+  timetable.server.students -> timetable.db 'Stores faculty numbers and subgroups'
   timetable.export.outbox -> timetable.db 'Claims finished events'
   timetable.export.outbox -> timetable.export.exporters 'Fires PlanningFinished'
   timetable.export.exporters -> timetable.server 'Reads sheets and time grid'
