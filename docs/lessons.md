@@ -116,6 +116,14 @@ All exporters shared one database transaction. Catching the exception does not s
 Part-time classes have other hours and another break, but the sheet kept the weekly columns.
 **Rule:** a new kind of timetable is compared with its own official sheet, on a screen, not only in tests.
 
+### A CSV endpoint answered 415 instead of 401 (#42)
+`AccessTest` sends every endpoint a JSON body. The CSV import refused it with `415` before the role check ran, so the test saw no `401`.
+**Rule:** an access test sends each operation the media type its contract consumes; otherwise it tests the content negotiation, not the rule.
+
+### A control class tested only through its endpoint lowered the mutation score (#42)
+`StudentTimetables` was covered by component tests alone. The mutation run leaves out the `component` group, so its 30 mutants counted as not covered and the score fell to 78 %.
+**Rule:** every new `control` class gets its own unit test; dependencies that need a database or a solver are replaced by small in-memory stand-ins.
+
 ### The timetable view froze on real data
 18,600 styled components were drawn at once; the small sample hid it.
 **Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
