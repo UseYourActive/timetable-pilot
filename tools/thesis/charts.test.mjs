@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { brokenWords, lettersPerColumn } from "./check.mjs";
 import {
-  classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, kindsSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
+  classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, kindsSvg, planningSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
 } from "./charts.mjs";
 
 const cell = (day, startHour, text = "л. Математика - 212 Е") => ({ day, startHour, text });
@@ -102,4 +102,12 @@ test("tool kinds: FET is named under university systems and school programs, as 
   assert.match(svg, /FET – и за университет/);
   assert.match(svg, /FET \(AGPL v3, безплатна\)/);
   assert.equal(POSITIONS.find(([name]) => name === "FET")[1].join(), "1,2");
+});
+
+test("planning today: the hand-over of the perfokarty to УМО is drawn dashed and called an assumption", () => {
+  const svg = planningSvg();
+  assert.match(svg, /<line x1="160" y1="55" x2="241" y2="55"[^>]*stroke-dasharray/);
+  assert.match(svg, /перфокарти\?/);
+  assert.match(svg, /пунктирът е предположение/);
+  assert.doesNotMatch(svg, /подписани/);
 });

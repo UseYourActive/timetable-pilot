@@ -194,9 +194,9 @@ export function planningSvg() {
   parts.push(box(10, 20, 150, 70, "Катедри и\nпреподаватели", { weight: "bold" }));
   parts.push(box(245, 20, 150, 70, "УМО, сектор\n„Планиране на\nучебната дейност“", { weight: "bold" }));
   parts.push(box(480, 20, 150, 70, "Сайт\numo.tu-varna.bg", { weight: "bold" }));
-  parts.push(arrow(160, 55, 243, 55));
-  parts.push(text(202, 38, "перфокарти", { size: 11 }));
-  parts.push(text(202, 72, "(подписани)", { size: 11 }));
+  // no source says how the perfokarty reach УМО: the link is drawn dashed and called an assumption
+  parts.push(`<line x1="160" y1="55" x2="241" y2="55" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`);
+  parts.push(text(202, 38, "перфокарти?", { size: 11 }));
   parts.push(arrow(395, 55, 478, 55));
   parts.push(text(437, 38, "публикува", { size: 11 }));
   parts.push(box(10, 130, 150, 92, "Перфокарта:\nдисциплина, вид,\nспециалност, курс,\nгрупа, седмици, зала", { fill: "#ffffff", size: 11 }));
@@ -206,8 +206,9 @@ export function planningSvg() {
   parts.push(box(480, 262, 150, 56, "Студенти,\nпреподаватели,\nпосетители", { size: 11 }));
   parts.push(arrow(555, 222, 555, 260));
   parts.push(text(545, 241, "четат", { size: 11, anchor: "end" }));
-  parts.push(text(320, 336, `${OWN} по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник`, { size: 11, fill: "#555" }));
-  return svg(640, 350, parts.join("\n"));
+  parts.push(text(320, 336, `${OWN} по раздел 2.1; пунктирът е предположение: пътят на перфокартите до УМО`, { size: 11, fill: "#555" }));
+  parts.push(text(320, 350, `и начинът на съставяне в УМО не са описани в нито един източник`, { size: 11, fill: "#555" }));
+  return svg(640, 364, parts.join("\n"));
 }
 
 /** What each reviewed solution covers, after table 2.4. */
@@ -243,7 +244,7 @@ export function coverageSvg(data = COVERAGE) {
     parts.push(text(x + 20, bottom + 7, label, { anchor: "start", size: 11 }));
     x += 30 + label.length * 6.6;
   }
-  parts.push(text(width / 2, bottom + 32, `${OWN} по таблици 2.3 и 2.4; „?“ означава, че прегледаният източник не казва нищо`, { size: 11, fill: "#555" }));
+  parts.push(text(width / 2, bottom + 32, `${OWN} по раздел 2.2 и таблици 2.3 и 2.4; „?“ означава, че прегледаният източник не казва нищо`, { size: 11, fill: "#555" }));
   return svg(width, bottom + 46, parts.join("\n"));
 }
 
@@ -372,6 +373,9 @@ export function layersSvg() {
   parts.push(arrow(316, 230, 316, 260));
   parts.push(`<path d="M 466 280 L 551 280 L 551 232" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>`);
   parts.push(arrow(446, 68, 446, 138));
+  // the browser calls /auth/login itself (ADR 0010); the export service reads the server over REST (ADR 0009)
+  parts.push(arrow(140, 68, 100, 138));
+  parts.push(`<path d="M 520 140 L 520 130 L 400 130 L 400 136" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>`);
   parts.push(text(14, 322, "Всеки модул работи в собствен контейнер на Docker; Docker Compose ги стартира заедно.", { anchor: "start", size: 11 }));
   parts.push(text(320, 342, `${OWN} по таблица 2.6 и решенията 0001, 0004, 0006, 0007, 0009, 0010`, { size: 11, fill: "#555" }));
   return svg(640, 356, parts.join("\n"));
