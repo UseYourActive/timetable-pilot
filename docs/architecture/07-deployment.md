@@ -2,7 +2,7 @@
 
 LikeC4 view: [Docker Compose](https://useyouractive.github.io/timetable-pilot/c4/view/composeStack/) (`composeStack` in [model.c4](model.c4)). One file,
 [`compose.yaml`](../../compose.yaml), starts the whole system on one computer with one network:
-`docker compose up --build --wait`, then <http://localhost:8088>.
+`docker compose up --build --wait`, then open `http://localhost:8088`.
 
 ```mermaid
 flowchart TB
