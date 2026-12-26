@@ -33,7 +33,8 @@ class PublicHolidaysTest {
 
   @Test
   void easter_frees_friday_to_monday_and_a_holiday_on_its_saturday_moves_after_it() {
-    // 2027: Easter is 2 May, and 1 May (a Saturday) is also Holy Saturday, so Tuesday 4 May is free.
+    // 2027: Easter is 2 May, and 1 May (a Saturday) is also Holy Saturday, so Tuesday 4 May is
+    // free.
     assertThat(dates(2027))
         .contains(
             LocalDate.of(2027, 4, 30),

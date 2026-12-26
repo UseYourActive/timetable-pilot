@@ -7,8 +7,8 @@ import jakarta.transaction.Transactional;
 import java.util.List;
 
 /**
- * The academic calendar (F6), stored in Postgres: the one list of non-teaching days that
- * part-time planning, exams and calendar files read.
+ * The academic calendar (F6), stored in Postgres: the one list of non-teaching days that part-time
+ * planning, exams and calendar files read.
  */
 @ApplicationScoped
 public class CalendarStore {
@@ -36,7 +36,8 @@ public class CalendarStore {
     repository.flush();
     calendar
         .days()
-        .forEach(day -> repository.persist(new NonTeachingDayRow(day.name(), day.first(), day.last())));
+        .forEach(
+            day -> repository.persist(new NonTeachingDayRow(day.name(), day.first(), day.last())));
     return calendar;
   }
 }

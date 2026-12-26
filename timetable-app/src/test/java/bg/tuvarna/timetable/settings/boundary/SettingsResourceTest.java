@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.settings.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItems;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -63,15 +64,16 @@ class SettingsResourceTest {
         .statusCode(200)
         .body("partTimeStartDate", equalTo("2027-01-11"))
         .body("partTimeEndDate", equalTo("2027-01-30"))
-        .body("partTimeHolidays", equalTo(List.of("2027-01-20", "2027-01-21")));
+        // The free days come from the academic calendar only; the sent ones are ignored.
+        .body("partTimeHolidays", equalTo(List.of()))
+        .body("nonTeachingDates", hasItems("2026-09-07", "2027-01-01"));
     given()
         .contentType(ContentType.JSON)
         .body(
             Map.of(
                 "termStartDate", "2026-09-14",
                 "partTimeStartDate", "2026-08-31",
-                "partTimeEndDate", "2026-09-19",
-                "partTimeHolidays", List.of("2026-09-07")))
+                "partTimeEndDate", "2026-09-19"))
         .put("/api/settings")
         .then()
         .statusCode(200);

@@ -7,8 +7,8 @@ import bg.tuvarna.timetable.planning.entity.RoomType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -50,8 +50,7 @@ public record ExamSessionInput(
     if (nonExamDays != null) {
       days.addAll(nonExamDays);
     }
-    return new ExamSessionInput(
-        synthetic, session, List.copyOf(days), exams, teacherPreferences);
+    return new ExamSessionInput(synthetic, session, List.copyOf(days), exams, teacherPreferences);
   }
 
   /**

@@ -85,7 +85,8 @@ class CalendarBuilderTest {
 
   @Test
   void holidays_have_no_classes() {
-    TeachingCalendar calendar = new TeachingCalendar(
+    TeachingCalendar calendar =
+        new TeachingCalendar(
             TERM_START, Set.of(LocalDate.of(2026, 9, 22), LocalDate.of(2026, 12, 28)));
     // Tuesday 22 September (Independence Day) is week 2; Monday 28 December (moved Christmas) week
     // 16.

@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 /** One row of {@code non_teaching_day}: a named day or range of days. Schema owned by Flyway. */
 @Entity
@@ -15,7 +16,7 @@ class NonTeachingDayRow {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
-  Long id;
+  @Nullable Long id;
 
   @Column(name = "name", length = 200, nullable = false)
   String name;
