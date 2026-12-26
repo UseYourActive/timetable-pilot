@@ -1,0 +1,79 @@
+# The whole system, each module in its own container (annotation, ADR 0009):
+#   ./mvnw -pl timetable-api,timetable-render,timetable-app,timetable-export package -DskipTests
+#   docker compose up --build --wait
+# Then open http://localhost:8088 (CLIENT_PORT). Settings and their defaults are in .env.example.
+# Without a local build, Compose pulls the published images of TIMETABLE_VERSION.
+name: timetable
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: timetable
+      POSTGRES_USER: ${POSTGRES_USER:-timetable}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
+    volumes:
+      # Named volume: the data survives `docker compose down` (only `down -v` removes it).
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d timetable"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  server:
+    image: ${IMAGE_REGISTRY:-ghcr.io/useyouractive/timetable-pilot}/server:${TIMETABLE_VERSION:-latest}
+    build:
+      context: timetable-app/target
+      dockerfile: ../src/main/docker/Dockerfile.jvm
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://db:5432/timetable
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-timetable}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/q/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  export:
+    image: ${IMAGE_REGISTRY:-ghcr.io/useyouractive/timetable-pilot}/export:${TIMETABLE_VERSION:-latest}
+    build:
+      context: timetable-export/target
+      dockerfile: ../src/main/docker/Dockerfile.jvm
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://db:5432/timetable
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-timetable}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
+      QUARKUS_REST_CLIENT_SERVER_URL: http://server:8080
+    depends_on:
+      # The server's migrations create the tables the export service reads.
+      server: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/q/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  client:
+    image: ${IMAGE_REGISTRY:-ghcr.io/useyouractive/timetable-pilot}/client:${TIMETABLE_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      SERVER_URL: http://server:8080
+    ports:
+      - "${CLIENT_PORT:-8088}:8080"
+    depends_on:
+      server: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  db-data:

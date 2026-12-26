@@ -278,6 +278,40 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/timetables/{timetableId}/moves:
+    post:
+      tags: [timetables]
+      operationId: moveLesson
+      summary: Move one class to another time, room or both (F2, F15)
+      description: >-
+        Applies the change to the stored solution and calculates the score without solving. With
+        preview set nothing is saved. A save needs a solved draft and the version the editor
+        loaded; when someone saved in between, or the timetable is published, the answer is 409.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        '200':
+          description: The new score and the rules that got better or worse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveResult'
+        '400':
+          description: Unknown class, room, day or start time, or nothing to change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/timetables/{timetableId}/violations:
     get:
       tags: [timetables]
@@ -800,6 +834,9 @@ components:
           type: integer
         error:
           type: string
+        version:
+          type: integer
+          description: Grows with every saved change by hand; a move must send the one it loaded
         publication:
           $ref: '#/components/schemas/Publication'
         publishedAt:
@@ -877,6 +914,88 @@ components:
     SolveStatus:
       type: string
       enum: [SOLVING, SOLVED, FAILED]
+    MoveRequest:
+      type: object
+      required: [lessonId, version]
+      properties:
+        lessonId:
+          type: string
+          description: The class to move, as in SheetEntry.lessonId
+        day:
+          type: string
+          description: New day such as MONDAY; given together with startHour, or left out to keep the time
+        startHour:
+          type: integer
+          description: New first academic hour (1-based); given together with day
+        roomId:
+          type: string
+          description: New room; left out to keep the room
+        version:
+          type: integer
+          description: The version of the timetable the editor loaded (TimetableStatus.version)
+        preview:
+          type: boolean
+          default: false
+          description: Only calculate; nothing is saved
+    MoveResult:
+      type: object
+      required: [scoreBefore, score, hardScore, softScore, feasible, saved, version, changes, violations]
+      properties:
+        scoreBefore:
+          type: string
+          description: Score of the timetable before the move
+        score:
+          type: string
+          description: Score after the move, such as 0hard/-120soft
+        hardScore:
+          type: integer
+        softScore:
+          type: integer
+        feasible:
+          type: boolean
+          description: No hard rule broken and every class placed
+        saved:
+          type: boolean
+        version:
+          type: integer
+          description: The version of the timetable now; send it with the next move
+        changes:
+          type: array
+          description: Rules whose score changed, worse ones first
+          items:
+            $ref: '#/components/schemas/RuleChange'
+        violations:
+          type: array
+          description: Every rule the timetable breaks after the move, hard ones first
+          items:
+            $ref: '#/components/schemas/ConstraintViolation'
+    RuleChange:
+      type: object
+      required: [constraint, rule, hard, matchesBefore, matches, scoreBefore, score, worse, examples]
+      properties:
+        constraint:
+          type: string
+        rule:
+          type: string
+          description: Spec rule id such as R10
+        hard:
+          type: boolean
+        matchesBefore:
+          type: integer
+        matches:
+          type: integer
+        scoreBefore:
+          type: string
+        score:
+          type: string
+        worse:
+          type: boolean
+          description: The move made this rule worse
+        examples:
+          type: array
+          description: Violations of this rule after the move
+          items:
+            type: string
     ConstraintViolation:
       type: object
       required: [constraint, rule, hard, matches, score, examples]

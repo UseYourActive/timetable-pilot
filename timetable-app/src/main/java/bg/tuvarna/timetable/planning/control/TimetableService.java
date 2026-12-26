@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
@@ -7,6 +8,9 @@ import ai.timefold.solver.core.api.solver.SolverManager;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.planning.entity.Move;
+import bg.tuvarna.timetable.planning.entity.MoveResult;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Substitution;
@@ -206,6 +210,53 @@ public class TimetableService {
         .map(timetable -> ViolationExplainer.explain(solutionManager.analyze(timetable)));
   }
 
+  /**
+   * Moves one class by hand and calculates the new score without solving (F2, F15). A preview only
+   * calculates; otherwise the change is saved and the version raised.
+   *
+   * @return the result, or empty when the run or its dataset does not exist
+   * @throws IllegalArgumentException for an unknown class, room or start time
+   * @throws EditConflictException when the run is not solved, the version is not the stored one, or
+   *     a save is asked for a timetable that is not a draft
+   */
+  public Optional<MoveResult> move(UUID id, Move move, boolean preview) {
+    Optional<TimetableRun> found = store.find(id);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    TimetableRun run = found.get();
+    if (run.status() != RunStatus.SOLVED) {
+      throw EditConflictException.notADraft(run.status(), Publication.DRAFT);
+    }
+    if (move.version() != run.version()) {
+      throw EditConflictException.staleVersion(move.version(), run.version());
+    }
+    Optional<Timetable> loaded = solution(id);
+    if (loaded.isEmpty()) {
+      return Optional.empty();
+    }
+    Timetable timetable = loaded.get();
+    ScoreAnalysis<HardSoftScore> before = solutionManager.analyze(timetable);
+    Moves.apply(timetable, move);
+    ScoreAnalysis<HardSoftScore> after = solutionManager.analyze(timetable);
+    int version = run.version();
+    if (!preview) {
+      version =
+          store
+              .saveEdit(id, move.version(), after.score().toString(), write(timetable))
+              .orElseThrow();
+    }
+    return Optional.of(
+        new MoveResult(
+            before.score().toString(),
+            after.score().toString(),
+            after.score().isFeasible() && unassigned(timetable) == 0,
+            !preview,
+            version,
+            ViolationExplainer.changes(before, after),
+            ViolationExplainer.explain(after)));
+  }
+
   /** Classes that need a substitute because of dated absences (empty run: not found). */
   public Optional<List<Substitution>> substitutions(UUID id) {
     Optional<Timetable> solution = solution(id);
@@ -267,6 +318,14 @@ public class TimetableService {
         null,
         null,
         String.valueOf(error.getMessage()));
+  }
+
+  private String write(Timetable timetable) {
+    try {
+      return mapper.writeValueAsString(Assignments.of(timetable));
+    } catch (JsonProcessingException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   private List<Assignment> read(String json) {

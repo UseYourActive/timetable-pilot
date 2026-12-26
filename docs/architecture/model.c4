@@ -6,6 +6,8 @@ specification {
   element database { style { shape cylinder } }
   element external { style { color muted } }
   tag planned
+  deploymentNode host
+  deploymentNode node
 }
 
 model {
@@ -57,6 +59,28 @@ model {
   timetable.export -> calendar 'Provides iCalendar'
 }
 
+deployment {
+  // docker compose up (compose.yaml): each module in its own container, one network.
+  host compose 'Docker Compose' {
+    node clientC 'client' {
+      technology 'nginx: serves the build, forwards /api and /q'
+      instanceOf timetable.client
+    }
+    node serverC 'server' {
+      technology 'Eclipse Temurin 21 JRE'
+      instanceOf timetable.server
+    }
+    node exportC 'export' {
+      technology 'Eclipse Temurin 21 JRE'
+      instanceOf timetable.export
+    }
+    node dbC 'db' {
+      technology 'PostgreSQL 17, named volume db-data'
+      instanceOf timetable.db
+    }
+  }
+}
+
 views {
   view index {
     title 'Context'
@@ -75,5 +99,10 @@ views {
   view exportService of timetable.export {
     title 'Export service components (ADR 0009)'
     include timetable.export.*, timetable.server, timetable.db
+  }
+
+  deployment view composeStack {
+    title 'Docker Compose (compose.yaml)'
+    include compose.**
   }
 }

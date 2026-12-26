@@ -1,0 +1,356 @@
+package bg.tuvarna.timetable.planning.boundary;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.planning.control.TimetableService;
+import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+import jakarta.inject.Inject;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+/** Moving one class by hand through the API (F2, F15): score, rule changes, preview, versions. */
+@QuarkusTest
+@Tag("component")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class MoveResourceTest {
+
+  private static final String TEACHER_CONFLICT = "Конфликт на преподавател";
+
+  @Inject TimetableStore store;
+  @Inject TimetableService service;
+  @Inject ObjectMapper mapper;
+
+  private UUID datasetId;
+  private Lesson first;
+  private Lesson second;
+  private String roomA;
+  private String roomB;
+  private String otherRoomB;
+  private Timeslot slotA;
+  private Timeslot slotB;
+  private String solutionJson;
+
+  /** Imports the sample once and picks two classes of one teacher, placed on different days. */
+  @BeforeEach
+  void sample() throws Exception {
+    if (datasetId != null) {
+      return;
+    }
+    datasetId =
+        UUID.fromString(
+            given()
+                .contentType(ContentType.JSON)
+                .body(Fixtures.sampleJson())
+                .post("/api/datasets")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id"));
+    UUID empty = solved("[]");
+    Timetable timetable = service.solution(empty).orElseThrow();
+    pickTwoClassesOfOneTeacher(timetable);
+    solutionJson =
+        mapper.writeValueAsString(
+            List.of(assignment(first, slotA, roomA), assignment(second, slotB, roomB)));
+  }
+
+  /**
+   * Two classes of one teacher in overlapping weeks: the first at a start time the second may also
+   * take, the second on another day, each in a room it accepts.
+   */
+  private void pickTwoClassesOfOneTeacher(Timetable timetable) {
+    for (Lesson a : timetable.getLessons()) {
+      for (Lesson b : timetable.getLessons()) {
+        if (a == b
+            || !a.getTeacher().id().equals(b.getTeacher().id())
+            || !a.getWeeks().overlaps(b.getWeeks())) {
+          continue;
+        }
+        for (Timeslot shared : a.getCandidateTimeslots()) {
+          if (!b.getCandidateTimeslots().contains(shared)) {
+            continue;
+          }
+          Timeslot other =
+              b.getCandidateTimeslots().stream()
+                  .filter(slot -> slot.day() != shared.day())
+                  .findFirst()
+                  .orElse(null);
+          if (other != null && b.getCandidateRooms().size() > 1) {
+            first = a;
+            second = b;
+            slotA = shared;
+            slotB = other;
+            roomA = a.getCandidateRooms().get(0).id();
+            roomB = b.getCandidateRooms().get(0).id();
+            otherRoomB = b.getCandidateRooms().get(1).id();
+            return;
+          }
+        }
+      }
+    }
+    throw new AssertionError("no two classes of one teacher in the sample");
+  }
+
+  private static Map<String, Object> assignment(Lesson lesson, Timeslot slot, String room) {
+    return Map.of(
+        "lessonId",
+        lesson.getId(),
+        "day",
+        slot.day().name(),
+        "startHour",
+        slot.startHour(),
+        "roomId",
+        room);
+  }
+
+  @Test
+  void moving_a_class_into_a_conflict_reports_that_conflict_and_the_new_score() {
+    UUID id = solved(solutionJson);
+
+    JsonPath result =
+        move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+            .then()
+            .statusCode(200)
+            .body("saved", equalTo(false))
+            .body("version", equalTo(0))
+            .body("score", notNullValue())
+            .body("feasible", equalTo(false))
+            .body("violations.constraint", hasItem(TEACHER_CONFLICT))
+            .extract()
+            .jsonPath();
+
+    assertThat(result.getInt("hardScore")).isNegative();
+    Map<String, Object> conflict =
+        result.getMap("changes.find { it.constraint == '" + TEACHER_CONFLICT + "' }");
+    assertThat(conflict)
+        .containsEntry("worse", true)
+        .containsEntry("hard", true)
+        .containsEntry("matchesBefore", 0)
+        .containsEntry("matches", 1)
+        .containsEntry("rule", "R10");
+    assertThat((List<?>) conflict.get("examples")).isNotEmpty();
+    assertThat(result.getBoolean("changes[0].worse")).isTrue();
+  }
+
+  @Test
+  void a_preview_leaves_the_stored_timetable_unchanged() {
+    UUID id = solved(solutionJson);
+    String scoreBefore = given().get(url(id)).then().extract().path("score");
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+        .then()
+        .statusCode(200);
+
+    assertUnchanged(id);
+    given().get(url(id)).then().body("version", equalTo(0)).body("score", equalTo(scoreBefore));
+    given()
+        .get(url(id) + "/violations")
+        .then()
+        .statusCode(200)
+        .body("constraint", not(hasItem(TEACHER_CONFLICT)));
+  }
+
+  @Test
+  void a_saved_move_is_stored_and_raises_the_version() {
+    UUID id = solved(solutionJson);
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false))
+        .then()
+        .statusCode(200)
+        .body("saved", equalTo(true))
+        .body("version", equalTo(1));
+
+    String score =
+        move(id, body(second.getId(), null, null, otherRoomB, 1, false))
+            .then()
+            .statusCode(200)
+            .body("version", equalTo(2))
+            .extract()
+            .path("score");
+
+    Lesson moved = lesson(id, second.getId());
+    assertThat(moved.slot()).isEqualTo(slotA);
+    assertThat(moved.assignedRoom().id()).isEqualTo(otherRoomB);
+    assertThat(lesson(id, first.getId()).slot()).isEqualTo(slotA);
+    given().get(url(id)).then().body("version", equalTo(2)).body("score", equalTo(score));
+    given().get(url(id) + "/violations").then().body("constraint", hasItem(TEACHER_CONFLICT));
+  }
+
+  @Test
+  void two_people_editing_the_same_class_the_second_gets_409() {
+    UUID id = solved(solutionJson);
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false))
+        .then()
+        .statusCode(200);
+
+    move(id, body(second.getId(), day(slotB), slotB.startHour(), null, 0, false))
+        .then()
+        .statusCode(409)
+        .body("status", equalTo(409))
+        .body("detail", containsString("променен от друг потребител"));
+    move(id, body(second.getId(), day(slotB), slotB.startHour(), null, 0, true))
+        .then()
+        .statusCode(409);
+
+    assertThat(lesson(id, second.getId()).slot()).isEqualTo(slotA);
+    given().get(url(id)).then().body("version", equalTo(1));
+  }
+
+  @Test
+  void a_published_timetable_can_be_previewed_but_not_changed() {
+    UUID id = solved(solutionJson);
+    given().post(url(id) + "/publish").then().statusCode(200);
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+        .then()
+        .statusCode(200);
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false))
+        .then()
+        .statusCode(409)
+        .body("detail", containsString("публикуван"));
+
+    assertUnchanged(id);
+  }
+
+  @Test
+  void a_run_that_is_still_solving_cannot_be_changed() {
+    UUID id = UUID.randomUUID();
+    store.create(run(id));
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+        .then()
+        .statusCode(409)
+        .body("detail", containsString("не е завършен успешно"));
+  }
+
+  @Test
+  void an_unknown_class_room_or_start_time_is_400_with_the_reason() {
+    UUID id = solved(solutionJson);
+
+    move(id, body("no-such-class", "MONDAY", 1, null, 0, true))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Няма занятие no-such-class"));
+    move(id, body(first.getId(), null, null, "no-such-room", 0, true))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Няма зала no-such-room"));
+    move(id, body(first.getId(), "MONDAY", 99, null, 0, true))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Няма начален час 99"));
+    move(id, body(first.getId(), "FUNDAY", 1, null, 0, true))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Няма ден FUNDAY"));
+    move(id, body(first.getId(), "MONDAY", null, null, 0, true))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("заедно"));
+    move(id, body(first.getId(), null, null, null, 0, true))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Посочете"));
+
+    assertUnchanged(id);
+  }
+
+  @Test
+  void an_unknown_timetable_is_404() {
+    move(UUID.randomUUID(), body(first.getId(), "MONDAY", 1, null, 0, true)).then().statusCode(404);
+  }
+
+  private static String day(Timeslot slot) {
+    return slot.day().name();
+  }
+
+  private void assertUnchanged(UUID id) {
+    try {
+      assertThat(mapper.readTree(store.solutionJson(id).orElseThrow()))
+          .isEqualTo(mapper.readTree(solutionJson));
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+  }
+
+  private Lesson lesson(UUID id, String lessonId) {
+    return service.solution(id).orElseThrow().getLessons().stream()
+        .filter(lesson -> lesson.getId().equals(lessonId))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static Map<String, Object> body(
+      String lessonId, String day, Integer startHour, String roomId, int version, boolean preview) {
+    Map<String, Object> body = new HashMap<>();
+    body.put("lessonId", lessonId);
+    if (day != null) {
+      body.put("day", day);
+    }
+    if (startHour != null) {
+      body.put("startHour", startHour);
+    }
+    if (roomId != null) {
+      body.put("roomId", roomId);
+    }
+    body.put("version", version);
+    body.put("preview", preview);
+    return body;
+  }
+
+  private static io.restassured.response.Response move(UUID id, Map<String, Object> body) {
+    return given().contentType(ContentType.JSON).body(body).post(url(id) + "/moves");
+  }
+
+  private UUID solved(String solution) {
+    UUID id = UUID.randomUUID();
+    TimetableRun run = run(id);
+    store.create(run);
+    store.finish(
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", solution, null);
+    return id;
+  }
+
+  private TimetableRun run(UUID id) {
+    return new TimetableRun(
+        id,
+        datasetId,
+        RunStatus.SOLVING,
+        OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS),
+        null,
+        60,
+        0,
+        0,
+        null,
+        null);
+  }
+
+  private static String url(UUID id) {
+    return "/api/timetables/" + id;
+  }
+}

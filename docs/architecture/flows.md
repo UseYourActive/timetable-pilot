@@ -65,4 +65,35 @@ Any other step, and any step on a run that is solving or has failed, is refused 
 - **Cancelled is kept.** A cancelled timetable is left out of `GET /api/timetables` (the public list) unless `includeCancelled=true` is given; it can still be opened by its id, with its sheets and export.
 - Runs solved before `V6` became drafts.
 
-Editing is planned in milestone M2; roles for publishing come with the access rules.
+Roles for publishing come with the access rules.
+
+### Moving a class by hand (F2, F15)
+
+`POST /api/timetables/{id}/moves` takes one class (`lessonId`), a new `day` and `startHour`, a new `roomId`, or both, and the `version` the editor loaded (`version` of `TimetableStatus`, column `version` of `timetable`, migration `V8`).
+
+```mermaid
+sequenceDiagram
+  actor Staff
+  participant R as TimetablesResource
+  participant S as TimetableService
+  participant DB as TimetableStore
+  Staff->>R: POST /moves {lessonId, day, startHour, roomId, version, preview}
+  R->>S: move(id, Move, preview)
+  S->>DB: find(id): status, version
+  S->>S: load assignments, analyze (before)
+  S->>S: Moves.apply, analyze (after), ViolationExplainer.changes
+  alt preview
+    S-->>R: result, saved=false
+  else save
+    S->>DB: saveEdit(id, version, score, assignments) under a row lock
+    DB-->>S: version + 1, or 409
+    S-->>R: result, saved=true
+  end
+  R-->>Staff: score before and after, changed rules, all violations
+```
+
+- The score is calculated without solving (Timefold `SolutionManager.analyze`). The answer lists every rule whose score changed (`changes`, worse ones first, with examples) and every rule broken after the move (`violations`).
+- **Preview** (`preview: true`) only calculates; nothing is stored and the version stays.
+- **Two editors.** A save is accepted only at the stored version, checked under a row lock; it raises the version by one. The second editor who sends the same version gets 409 and has to reload. A preview with an old version is also 409, so nobody judges a change against a timetable that no longer exists.
+- **Drafts only.** A published or cancelled timetable can be previewed but not changed (409); a run that is solving or has failed gives 409 for both.
+- **400 with the reason** for an unknown class, room, day or start time, a day without a start hour, nothing to change, or a room or start time outside the class's candidates (rooms that meet its needs, R12; start times for its length, R1). Those are the solver's value ranges; every other rule is reported as broken, not refused.
