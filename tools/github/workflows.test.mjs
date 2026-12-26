@@ -64,3 +64,19 @@ test('the mutation job of every PR runs the exact command of the nightly', () =>
   assert.equal(nightly.length, 1);
   assert.deepEqual(mutation('ci.yml').map((c) => c.line), [nightly[0].line]);
 });
+
+test('the backend job verifies every backend module of the reactor', () => {
+  const backend = [...reactor(read).keys()].filter((m) => m.startsWith('timetable-') && m !== 'timetable-it');
+  const verify = mavenCommands(read('.github/workflows/ci.yml')).find((c) => /\bverify$/.test(c.line) && !/-P/.test(c.line));
+  assert.ok(verify, 'the backend verify command was found');
+  assert.deepEqual(backend.filter((m) => !verify.modules.includes(m)), []);
+});
+
+test('a release publishes the image of every backend service that compose.yaml builds', () => {
+  const release = read('.github/workflows/release.yml');
+  const pkg = mavenCommands(release).find((c) => /\bpackage\b/.test(c.line));
+  for (const [service, module] of [['server', 'timetable-app'], ['export', 'timetable-export'], ['auth', 'timetable-auth']]) {
+    assert.ok(pkg.modules.includes(module), `release packages ${module}`);
+    assert.match(release, new RegExp(`compose push [^\\n]*\\b${service}\\b`), `release pushes ${service}`);
+  }
+});
