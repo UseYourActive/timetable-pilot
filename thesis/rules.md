@@ -3,7 +3,7 @@
 Short form of `template.docx`. When in doubt, read the place in `template.md`.
 
 ## Size
-- **120 pages** for a master's degree, without appendices. Appendix А (source code) has at most 30 pages.
+- **At least 120 pages** for a master's degree, without appendices. This is the minimum; the plan in `outline.md` is higher. Appendix А (source code) has at most 30 pages.
 - Introduction 1-1.5 pages. Comparison of technologies (2.5) 3-4 pages, never more. Chapter 5 at least 4 pages. Conclusion 0.5-1 page.
 - Pages come from content: models, requirements, decisions, results. Never from repetition, long quotations or general textbook knowledge.
 

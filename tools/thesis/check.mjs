@@ -5,6 +5,10 @@ import { number } from "./docx.mjs";
 
 /** Words per page of Normal text: 13 pt on exactly 17 pt, 159 mm wide, about 40 lines of 10 words. */
 export const WORDS_PER_PAGE = 400;
+/** The minimum for a master's degree without appendices (thesis/template.md, "Изискван обем"). */
+export const MIN_PAGES = 120;
+/** Sections with an upper limit in thesis/rules.md; others may be longer than planned. */
+const LIMITED = new Set(["1", "2.5", "6"]);
 const TOLERANCE = 0.25;
 const MARK = /\[АВТОР:/g;
 
@@ -87,7 +91,7 @@ export function gitLastChange(path) {
  * Checks the sections. `exists(path)` and `lastChange(path)` are injected so that tests need no files.
  * Returns findings `{ file, line, level, message }`; `final` turns the marks of the author into errors.
  */
-export function check({ sections, sources, outline, template, exists, lastChange, cover = {}, coverFile = "cover.json", final = false }) {
+export function check({ sections, sources, outline, template, exists, lastChange, cover = {}, coverFile = "cover.json", final = false, minPages = MIN_PAGES }) {
   const findings = [];
   const add = (file, line, level, message) => findings.push({ file, line, level, message });
   for (const [key, value] of Object.entries(cover)) {
@@ -109,7 +113,7 @@ export function check({ sections, sources, outline, template, exists, lastChange
     const planned = meta.pages ?? target;
     if (planned) {
       const estimate = estimatePages(section);
-      if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
+      if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final && LIMITED.has(section.section) ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
       else if (final && estimate < planned * (1 - TOLERANCE)) add(file, 1, "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
     }
     // Objects that are not mentioned, and mentions of objects that do not exist.
@@ -155,5 +159,7 @@ export function check({ sections, sources, outline, template, exists, lastChange
   for (const source of sources.values()) {
     if (!cited.has(source.key)) add(source.file, source.line, "warning", `source ${source.key} is never cited`);
   }
+  const pages = sections.filter((s) => /^\d/.test(s.section ?? "")).reduce((sum, s) => sum + estimatePages(s), 0);
+  if (final && pages < minPages) add("outline.md", 1, "error", `about ${Math.floor(pages)} pages in the chapters, at least ${minPages} are required`);
   return findings;
 }

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check, estimatePages, outlinePages, stripComments, templateSentences } from "./check.mjs";
+import { check, estimatePages, MIN_PAGES, outlinePages, stripComments, templateSentences } from "./check.mjs";
 import { buildDocx, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
 import { parseSection, parseSources, readSections } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
@@ -154,6 +154,7 @@ function run(sections, options = {}) {
     template: TEMPLATE,
     exists: () => true,
     lastChange: () => 1,
+    minPages: 0, // the sample is one section; the test of the minimum uses the real value
     ...options,
   });
 }
@@ -172,7 +173,9 @@ test("check: pages against the outline", () => {
   assert.ok(planned.includes("chapters/2.1-analiz.md:1: warning: pages 6, the outline plans 4"), planned.join("\n"));
   const long = section(`${GOOD}\n${FILLER} ${FILLER}\n`);
   assert.ok(estimatePages(long) > 5);
-  assert.ok(messages(run([long], { final: true })).some((m) => /error: about [\d.]+ pages, planned 4/.test(m)));
+  assert.ok(messages(run([long], { final: true })).some((m) => /warning: about [\d.]+ pages, planned 4/.test(m)), "longer is no error");
+  const limited = section(`${GOOD}\n${FILLER} ${FILLER}\n`, "section: '2.5'\npages: 4\nsources: []");
+  assert.ok(messages(run([limited], { final: true })).some((m) => /error: about [\d.]+ pages, planned 4/.test(m)), "2.5 has an upper limit");
 });
 
 test("check: objects that are not mentioned or do not exist", () => {
@@ -235,4 +238,16 @@ test("check: sources of the repository that changed after the section", () => {
   assert.deepEqual(messages(run([section(GOOD)], { lastChange })),
     ["chapters/2.1-analiz.md:1: warning: docs/spec.md changed after the section; read it again"]);
   assert.deepEqual(messages(run([section(GOOD)], { lastChange: (path) => (path === "docs/spec.md" ? 5 : 10) })), []);
+});
+
+test("check: the final thesis has at least the required pages, and the outline plans more", () => {
+  const short = (final) => messages(run([section(GOOD)], { final, minPages: undefined })).filter((m) => m.includes("are required"));
+  assert.deepEqual(short(false), []);
+  assert.equal(short(true).length, 1);
+  const many = Array.from({ length: 40 }, () => section(GOOD));
+  assert.ok(!messages(run(many, { final: true, minPages: undefined })).some((m) => m.includes("are required")));
+  const plan = outlinePages(readFileSync("thesis/outline.md", "utf8"));
+  const sum = (keep) => [...plan].filter(([k]) => keep(k)).reduce((s, [, p]) => s + p, 0);
+  assert.ok(sum((k) => !k.includes(".")) >= MIN_PAGES + 10, "the plan has a reserve");
+  for (const chapter of ["2", "3", "4"]) assert.equal(sum((k) => k.startsWith(`${chapter}.`)), plan.get(chapter), `chapter ${chapter}`);
 });
