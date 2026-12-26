@@ -1,20 +1,302 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from './api/client';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The clients take `fetch` when they are created, so the stand-in server is in place before the imports.
+type Handler = (request: Request) => Response | Promise<Response>;
+const server = vi.hoisted(() => {
+  const state = { routes: new Map<string, Handler>(), calls: [] as Request[] };
+  // A browser resolves `/api/...` against the page; Node's Request needs the full address.
+  const NodeRequest = globalThis.Request;
+  globalThis.Request = class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+    }
+  };
+  globalThis.fetch = (async (input: Request) => {
+    state.calls.push(input.clone());
+    const path = new URL(input.url).pathname;
+    const handler = state.routes.get(`${input.method} ${path}`);
+    if (!handler) return new Response(JSON.stringify({ title: 'not found', status: 404 }), { status: 404 });
+    return handler(input);
+  }) as typeof fetch;
+  return state;
+});
+
 import { App } from './App';
+import { resetSession } from './auth/session';
 
-describe('App', () => {
-  afterEach(() => vi.restoreAllMocks());
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+const unauthorized = () => json({ title: 'Unauthorized', status: 401 }, 401);
 
-  it('lets the tab bar scroll so every tab is reachable on a narrow screen', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(
-      Promise.resolve({ data: [], error: undefined, response: new Response() }) as never,
+function run(publication: 'DRAFT' | 'PUBLISHED', id = '11111111-1111-1111-1111-111111111111') {
+  return {
+    id,
+    datasetId: '22222222-2222-2222-2222-222222222222',
+    status: 'SOLVED',
+    score: '0hard/-10soft',
+    feasible: true,
+    lessons: 10,
+    createdAt: '2026-12-01T10:00:00Z',
+    publication,
+    ...(publication === 'PUBLISHED' ? { publishedAt: '2026-12-02T10:00:00Z' } : {}),
+  };
+}
+
+/** A token whose payload names the user, as Keycloak's does. */
+const TOKEN = `x.${btoa(JSON.stringify({ preferred_username: 'planner' }))}.y`;
+const staffSession = { accessToken: TOKEN, expiresIn: 300, roles: ['staff'] };
+
+function route(key: string, handler: Handler) {
+  server.routes.set(key, handler);
+}
+
+/** Every call the server answers for the pages; staff calls need the token. */
+function serve(runs: unknown[]) {
+  const staffOnly = (body: unknown): Handler => (r) =>
+    r.headers.get('Authorization') === `Bearer ${TOKEN}` ? json(body) : unauthorized();
+  route('GET /api/time-grid', () => json({ slots: [] }));
+  route('GET /api/timetables', () => json(runs));
+  route('GET /api/datasets', staffOnly([]));
+  route('GET /api/settings', staffOnly({}));
+  route('GET /api/timetables/11111111-1111-1111-1111-111111111111/filters', () =>
+    json({ teachers: [], specialties: [], courses: [], groups: [] }),
+  );
+  route('GET /api/timetables/11111111-1111-1111-1111-111111111111/sheets', () => json([]));
+}
+
+const calls = (key: string) =>
+  server.calls.filter((c) => `${c.method} ${new URL(c.url).pathname}` === key);
+
+describe('App by role', () => {
+  beforeEach(() => {
+    resetSession();
+    server.routes.clear();
+    server.calls.length = 0;
+    window.history.replaceState(null, '', '/');
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows a visitor the published timetables and no staff action, without login', async () => {
+    serve([run('PUBLISHED')]);
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+
+    expect((await screen.findAllByText(/Публикуван/)).length).toBeGreaterThan(0);
+    expect(screen.getByRole('tab', { name: 'Разписи' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Вход' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Генериране' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Импорт' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Настройки' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отмени публикуването' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Изход' })).not.toBeInTheDocument();
+    expect(calls('GET /api/datasets')).toHaveLength(0);
+  });
+
+  it('tells a visitor when nothing is published yet', async () => {
+    serve([]);
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+    expect(await screen.findByText('Все още няма публикувани разписи. Проверете отново по-късно.')).toBeInTheDocument();
+  });
+
+  it('lets staff log in and publish a draft after confirming', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', unauthorized);
+    route('POST /auth/login', async (r) => {
+      const body = (await r.json()) as { username: string; password: string };
+      return body.password === 'secret' ? json(staffSession) : unauthorized();
+    });
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', (r) =>
+      r.headers.get('Authorization') === `Bearer ${TOKEN}` ? json(run('PUBLISHED')) : unauthorized(),
     );
     render(<App />);
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Вход' }));
+    fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+    fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+
+    expect(await screen.findByRole('tab', { name: 'Генериране' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Импорт' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Настройки' })).toBeInTheDocument();
+    expect(screen.getByText('planner')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Вход' })).not.toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Публикувай' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/видим за всички без вход/)).toBeInTheDocument();
+    expect(calls('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish')).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+
+    await waitFor(() =>
+      expect(calls('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish')).toHaveLength(1),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('lets staff cancel a published timetable after confirming, and go back without doing it', async () => {
+    serve([run('PUBLISHED')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/cancel', () => json({ ...run('PUBLISHED'), publication: 'CANCELLED' }));
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Отмени публикуването' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Назад' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(calls('POST /api/timetables/11111111-1111-1111-1111-111111111111/cancel')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Отмени публикуването' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Отмени разписа' }));
+    await waitFor(() =>
+      expect(calls('POST /api/timetables/11111111-1111-1111-1111-111111111111/cancel')).toHaveLength(1),
+    );
+    expect(screen.queryByRole('button', { name: 'Публикувай' })).not.toBeInTheDocument();
+  });
+
+  it('gives an admin the same actions as staff: the state of a draft and its publish button', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json({ ...staffSession, roles: ['admin'] }));
+    render(<App />);
+    expect(await screen.findByRole('button', { name: 'Публикувай' })).toBeInTheDocument();
+    expect(screen.getByText('Чернова')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отмени публикуването' })).not.toBeInTheDocument();
+  });
+
+  it('sends a visitor who opens a staff page to login and then to that page', async () => {
+    window.history.replaceState(null, '', '/#settings');
+    serve([]);
+    route('POST /auth/refresh', unauthorized);
+    route('POST /auth/login', () => json(staffSession));
+    render(<App />);
+
+    expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+    fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Настройки' })).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe('#settings');
+  });
+
+  it('sends a user whose session expired to login and back to the same page', async () => {
+    window.history.replaceState(null, '', '/#generate');
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    render(<App />);
+    expect(await screen.findByText(/Генериране на разпис/)).toBeInTheDocument();
+
+    // The session ends on the server: calls are refused and renewing fails.
+    route('POST /auth/refresh', unauthorized);
+    route('GET /api/datasets', unauthorized);
+    route('POST /auth/login', () => json(staffSession));
+    fireEvent.click(screen.getByRole('tab', { name: 'Импорт' }));
+
+    expect(await screen.findByText('Сесията изтече. Влезте отново, за да продължите.')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Генериране' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+    fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Импорт' })).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe('#import');
+  });
+
+  it('logs out back to the published timetables', async () => {
+    window.history.replaceState(null, '', '/#generate');
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    route('POST /auth/logout', () => new Response(null, { status: 204 }));
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Изход' }));
+    expect(await screen.findByRole('button', { name: 'Вход' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Генериране' })).not.toBeInTheDocument();
+    expect(window.location.hash).toBe('#timetables');
+    expect(calls('POST /auth/logout')).toHaveLength(1);
+  });
+
+  it('shows progress in the dialog while publishing runs', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    let answer: (r: Response) => void = () => undefined;
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', () => new Promise((done) => (answer = done)));
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Публикувай' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+
+    expect(await within(dialog).findByRole('progressbar', { name: 'Изпълнява се' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Публикуване…/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Назад' })).toBeDisabled();
+
+    answer(json(run('PUBLISHED')));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('tells staff in Bulgarian when publishing fails for lack of connection or on the server', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', () => {
+      throw new TypeError('Failed to fetch');
+    });
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Публикувай' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+    expect(
+      await within(dialog).findByText('Няма връзка със сървъра. Проверете мрежата и опитайте отново.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
+
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', () => json({ status: 500 }, 500));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+    expect(
+      await within(dialog).findByText('Сървърът не успя да изпълни заявката. Опитайте отново по-късно.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 500/)).not.toBeInTheDocument();
+  });
+
+  it('lets the tab bar scroll so every staff tab, also „Преподаватели“, is reachable on a narrow screen', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    route('GET /api/teacher-availability', () => json([]));
+    render(<App />);
+
+    const tab = await screen.findByRole('tab', { name: 'Преподаватели' });
     const bar = screen.getByRole('tablist', { name: 'Раздели' });
     expect(bar.closest('.MuiTabs-scroller')).toHaveClass('MuiTabs-scrollableX');
-    expect(screen.getByRole('tab', { name: 'Преподаватели' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Настройки' })).toBeInTheDocument();
+    fireEvent.click(tab);
+    await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe('#teachers');
+  });
+
+  it('hides „Преподаватели“ from a visitor and sends #teachers to login', async () => {
+    window.history.replaceState(null, '', '/#teachers');
+    serve([]);
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+
+    expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Преподаватели' })).not.toBeInTheDocument();
+    expect(calls('GET /api/teacher-availability')).toHaveLength(0);
+  });
+
+  it('tells a visitor that the timetables could not be loaded, not that none is published', async () => {
+    serve([]);
+    route('GET /api/timetables', () => {
+      throw new TypeError('Failed to fetch');
+    });
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+
+    expect(
+      await screen.findByText(/Разписите не могат да бъдат заредени\. Няма връзка със сървъра/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Все още няма публикувани разписи/)).not.toBeInTheDocument();
   });
 });

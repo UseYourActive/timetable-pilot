@@ -100,6 +100,7 @@ Staff can pin classes of a solved draft; a new run can start from an existing ti
 - View: timetable sheets as above.
 - Search and filter by teacher, specialty, course and group (the committee will ask for these).
 - Settings: part-time start and end dates; the AI prompt (slice 2).
+- Login (F14): visitors open the client without an account and see only the tab „Разписи“ with the published timetables. Staff and admin log in („Вход“) and get the tabs „Генериране“, „Импорт“, „Преподаватели“ (teacher availability and preferences) and „Настройки“, the state of each timetable (чернова, публикуван, отменен) and the buttons „Публикувай“ and „Отмени публикуването“, each with a confirmation. The page is kept in the address (`#generate`); a staff page opened without login, or a session that ended, shows the login and returns to that page.
 
 ## Plan
 Slice 1 is done. The rest follows the milestones in GitHub issues and `annotation.md`.

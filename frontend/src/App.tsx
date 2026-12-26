@@ -1,98 +1,187 @@
-import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from '@mui/material';
+import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typography } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
+import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
+import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
 import { AvailabilityPage } from './pages/AvailabilityPage';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
+import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 
 type Page = 'timetables' | 'generate' | 'import' | 'teachers' | 'settings';
 
+/** Pages for the roles staff and admin; visitors only read the published timetables. */
+const STAFF_PAGES: Page[] = ['generate', 'import', 'teachers', 'settings'];
+const PAGES: Page[] = ['timetables', ...STAFF_PAGES];
+
+/** The page is kept in the address (#generate), so a reload or a new login returns to it. */
+function pageFromHash(): Page {
+  const name = window.location.hash.slice(1);
+  return (PAGES as string[]).includes(name) ? (name as Page) : 'timetables';
+}
+
 export function App() {
-  const [page, setPage] = useState<Page>('timetables');
+  const session = useSession();
+  const staff = isStaff(session);
+  const [page, setPageState] = useState<Page>(pageFromHash);
+  const [loginWanted, setLoginWanted] = useState(false);
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
+  const [loadError, setLoadError] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string | undefined>(
     () => localStorage.getItem('timetable.selectedRun') ?? undefined,
   );
 
-  const refresh = useCallback(async () => {
-    const [d, r] = await Promise.all([api.GET('/api/datasets'), api.GET('/api/timetables')]);
-    setDatasets(unwrap(d));
-    setRuns(unwrap(r));
+  const setPage = useCallback((next: Page) => {
+    setPageState(next);
+    window.history.replaceState(null, '', `#${next}`);
   }, []);
 
   useEffect(() => {
-    void refresh().catch(() => undefined);
-    void api.GET('/api/time-grid').then((g) => g.data && setGrid(g.data));
-  }, [refresh]);
+    const onHash = () => setPageState(pageFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).
+  useEffect(() => {
+    if (session.status === 'loading') void renew();
+  }, []);
+
+  const ready = session.status === 'visitor' || session.status === 'signed-in';
+  const refresh = useCallback(async () => {
+    try {
+      setRuns(unwrap(await api.GET('/api/timetables')));
+      setLoadError(undefined);
+    } catch (e) {
+      setLoadError(describeError(e));
+      throw e;
+    }
+    if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
+    else setDatasets([]);
+  }, [staff]);
+
+  useEffect(() => {
+    void api
+      .GET('/api/time-grid')
+      .then((g) => g.data && setGrid(g.data))
+      .catch(() => undefined);
+  }, []);
 
   // Follow running solvers, and pick up data that arrives later (e.g. after a backend restart).
   const solving = runs.some((r) => r.status === 'SOLVING');
   const waiting = runs.length === 0;
   useEffect(() => {
-    if (!solving && !waiting) return;
+    if (!ready || (!solving && !waiting)) return;
     const timer = setInterval(() => void refresh().catch(() => undefined), solving ? 2000 : 5000);
     return () => clearInterval(timer);
-  }, [solving, waiting, refresh]);
+  }, [ready, solving, waiting, refresh]);
 
   useEffect(() => {
-    void refresh().catch(() => undefined);
-  }, [page, refresh]);
+    if (ready) void refresh().catch(() => undefined);
+  }, [ready, page, refresh]);
 
   const selectRun = (id: string) => {
     setSelectedRun(id);
     localStorage.setItem('timetable.selectedRun', id);
   };
 
+  const expired = session.status === 'expired';
+  const showLogin = (ready || expired) && (loginWanted || expired || (STAFF_PAGES.includes(page) && !staff));
+
   return (
     <Box>
       <AppBar position="static" color="primary">
-        <Toolbar>
+        <Toolbar sx={{ gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Учебен разпис — ТУ Варна (пилот)
           </Typography>
+          {staff && (
+            <>
+              <Typography variant="body2">{session.username ?? 'Служител'}</Typography>
+              <Button
+                color="inherit"
+                onClick={() => {
+                  void logout();
+                  setPage('timetables');
+                }}
+              >
+                Изход
+              </Button>
+            </>
+          )}
+          {session.status === 'visitor' && !showLogin && (
+            <Button color="inherit" onClick={() => setLoginWanted(true)}>
+              Вход
+            </Button>
+          )}
         </Toolbar>
-        <Tabs value={page} onChange={(_, value: Page) => setPage(value)} textColor="inherit"
-          indicatorColor="secondary"
-          variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          aria-label="Раздели"
-        >
-          <Tab value="timetables" label="Разписи" />
-          <Tab value="generate" label="Генериране" />
-          <Tab value="import" label="Импорт" />
-          <Tab value="teachers" label="Преподаватели" />
-          <Tab value="settings" label="Настройки" />
-        </Tabs>
+        {!showLogin && (
+          <Tabs
+            value={page}
+            onChange={(_, value: Page) => setPage(value)}
+            textColor="inherit"
+            indicatorColor="secondary"
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
+            aria-label="Раздели"
+          >
+            <Tab value="timetables" label="Разписи" />
+            {staff && <Tab value="generate" label="Генериране" />}
+            {staff && <Tab value="import" label="Импорт" />}
+            {staff && <Tab value="teachers" label="Преподаватели" />}
+            {staff && <Tab value="settings" label="Настройки" />}
+          </Tabs>
+        )}
       </AppBar>
+      {session.status === 'loading' && <LinearProgress aria-label="Зареждане" />}
       <Container maxWidth={false} sx={{ py: 3 }}>
-        {page === 'import' && (
+        {showLogin && (
+          <LoginPage
+            expired={expired}
+            onLoggedIn={() => setLoginWanted(false)}
+            onCancel={() => {
+              if (expired) continueAsVisitor();
+              setLoginWanted(false);
+              setPage('timetables');
+            }}
+          />
+        )}
+        {!showLogin && ready && page === 'import' && (
           <ImportPage
             datasets={datasets}
             onImported={() => {
-              void refresh();
+              void refresh().catch(() => undefined);
               setPage('generate');
             }}
           />
         )}
-        {page === 'generate' && (
+        {!showLogin && ready && page === 'generate' && (
           <GeneratePage
             datasets={datasets}
             runs={runs}
             selectedRun={selectedRun}
             onSelectRun={selectRun}
-            onChanged={() => void refresh()}
+            onChanged={() => void refresh().catch(() => undefined)}
           />
         )}
-        {page === 'teachers' && <AvailabilityPage grid={grid} />}
-        {page === 'settings' && <SettingsPage />}
-        {page === 'timetables' && (
-          <TimetablesPage runs={runs} selectedRun={selectedRun} onSelectRun={selectRun} grid={grid} />
+        {!showLogin && ready && page === 'teachers' && <AvailabilityPage grid={grid} />}
+        {!showLogin && ready && page === 'settings' && <SettingsPage />}
+        {!showLogin && ready && page === 'timetables' && (
+          <TimetablesPage
+            runs={runs}
+            selectedRun={selectedRun}
+            onSelectRun={selectRun}
+            grid={grid}
+            canPublish={staff}
+            loadError={loadError}
+            onChanged={() => void refresh().catch(() => undefined)}
+          />
         )}
       </Container>
     </Box>
