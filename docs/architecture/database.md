@@ -36,6 +36,8 @@ erDiagram
     timestamp cancelled_at
     varchar cancelled_by
     integer version
+    uuid source_timetable_id FK
+    integer moved_count
   }
   app_setting {
     varchar setting_key PK
@@ -60,4 +62,5 @@ erDiagram
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
+  timetable ||--o{ timetable : has
 ```
