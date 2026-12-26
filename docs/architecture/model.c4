@@ -123,7 +123,7 @@ views {
   }
   view exportService of timetable.export {
     title 'Export service components (ADR 0009)'
-    include timetable.export.*, timetable.server, timetable.db
+    include timetable.export.*, timetable.server, timetable.db, timetable.keycloak
   }
 
   view authService of timetable.auth {
