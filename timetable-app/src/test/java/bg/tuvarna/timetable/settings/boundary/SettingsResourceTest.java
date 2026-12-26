@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 /** Settings: the first teaching day can be changed in the UI. */
 @QuarkusTest
 @Tag("component")
+// Staff by default; the access rules per role are tested in AccessTest (Q004).
+@TestSecurity(user = "maria", roles = "staff")
 class SettingsResourceTest {
 
   @Test

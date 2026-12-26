@@ -2,7 +2,7 @@
 name: frontend-developer
 description: Builds React and Material UI features
 tools: Read, Grep, Glob, Bash, Edit, Write
-mcp: context7, likec4, sonarqube
+mcp: context7, likec4, sonarqube, timetable
 ---
 
 ## Goal

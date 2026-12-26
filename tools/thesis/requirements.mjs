@@ -67,7 +67,7 @@ export function parseLock(text) {
   return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 }
 
-const cell = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ');
+const cell = (s) => String(s).replace(/[\\|]/g, '\\$&').replaceAll('\n', ' ');
 
 function table(head, rows) {
   return [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');

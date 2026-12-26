@@ -15,6 +15,8 @@ export const REGULAR = [
   { file: 'scheduled-agents.yml', role: 'test-writer', every: 7 * DAY },
   { file: 'ticket-upkeep.yml', every: 2 * 60 },
   { file: 'nightly.yml', every: DAY },
+  // The status page of the site is generated from GitHub at every build
+  { file: 'pages.yml', every: DAY },
   { file: 'sonar-tickets.yml', every: DAY },
   { file: 'held-updates.yml', every: 7 * DAY },
   { file: 'agent-eval.yml', every: 7 * DAY },
