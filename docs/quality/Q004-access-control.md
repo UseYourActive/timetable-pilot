@@ -17,4 +17,4 @@ characteristic: Security
 
 ## Status
 
-Not met yet: there is no login.
+Not met yet: Keycloak runs in the stack with the roles `admin` and `staff` (realm in `keycloak/realm`, ticket 23), but no endpoint checks a token yet.

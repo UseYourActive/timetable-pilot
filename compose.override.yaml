@@ -1,0 +1,12 @@
+# Local development only. `docker compose up` reads this file next to compose.yaml by itself;
+# a real installation starts the stack without it: `docker compose -f compose.yaml up -d --wait`.
+# It adds the development users to the timetable realm and a master-realm administrator.
+# Their passwords are known to everyone who reads this repository, so they must never reach a server.
+services:
+  keycloak:
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      # Imported together with timetable-realm.json: the users listed in README.md, "Users and roles".
+      - ./keycloak/dev/timetable-users-0.json:/opt/keycloak/data/import/timetable-users-0.json:ro
