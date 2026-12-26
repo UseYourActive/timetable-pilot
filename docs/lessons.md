@@ -66,6 +66,10 @@ The first tickets had a title and one sentence, so every agent had to guess.
 The copy used to test an agent still knew the current `main`, with the real solution and the hidden tests.
 **Rule:** remove every reference to newer history before testing an agent on an old task.
 
+### Protecting the API broke the agents' timetable tool without a red check ([#231](https://github.com/UseYourActive/timetable-pilot/issues/231))
+#26 made the REST API check bearer tokens and gave `setup.mjs` token files for curl, but `tools/timetable/server.mjs` still sent none. Every `plan_sample` answered `HTTP 401`, and its unit tests stayed green because the fake server ignored headers.
+**Rule:** when access to the API changes, change the agent tools that call it in the same ticket and run their check against the running server (`node tools/timetable/sample-check.mjs`). Fakes of the API check the `authorization` header where the real server does.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
