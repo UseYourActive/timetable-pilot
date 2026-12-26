@@ -1,0 +1,87 @@
+# Shared by install.sh, update.sh, backup.sh and restore.sh (#170, ADR 0016). Sourced, not run.
+# Layout on the server:
+#   /etc/timetable/timetable.env        generated passwords and settings, root only (chmod 600)
+#   /etc/timetable/timetable-realm.json the realm with the generated client secrets and first administrator
+#   /opt/timetable/releases/<version>/  compose.yaml, deploy/ and keycloak/realm of one release tag
+#   /opt/timetable/current              symlink to the running release
+#   /var/backups/timetable/             daily dumps and the dump taken before every update
+set -euo pipefail
+
+TIMETABLE_REPO="${TIMETABLE_REPO:-UseYourActive/timetable-pilot}"
+ETC_DIR="${TIMETABLE_ETC_DIR:-/etc/timetable}"
+OPT_DIR="${TIMETABLE_OPT_DIR:-/opt/timetable}"
+BACKUP_DIR="${TIMETABLE_BACKUP_DIR:-/var/backups/timetable}"
+ENV_FILE="$ETC_DIR/timetable.env"
+STATE_FILE="$OPT_DIR/version"
+
+log() { printf '%s timetable: %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
+die() { log "ERROR: $*"; exit 1; }
+
+# Reads one setting from timetable.env without sourcing the whole file into the shell.
+setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
+
+# docker compose for one release directory and one image version.
+compose_in() {
+  local dir="$1" version="$2"; shift 2
+  TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
+    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "$@"
+}
+
+# The tag of the newest release, read without any key (public repository).
+latest_release() {
+  curl -fsSL -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/$TIMETABLE_REPO/releases/latest" | jq -r '.tag_name'
+}
+
+# Puts the files of a release tag into releases/<tag>. TIMETABLE_SOURCE_DIR (CI) copies a checkout instead.
+fetch_release() {
+  local tag="$1" dir="$OPT_DIR/releases/$1"
+  if [ -f "$dir/compose.yaml" ] && [ -z "${TIMETABLE_SOURCE_DIR:-}" ]; then echo "$dir"; return; fi
+  rm -rf "$dir.tmp"; mkdir -p "$dir.tmp/deploy" "$dir.tmp/keycloak/realm"
+  if [ -n "${TIMETABLE_SOURCE_DIR:-}" ]; then
+    cp "$TIMETABLE_SOURCE_DIR/compose.yaml" "$dir.tmp/"
+    cp "$TIMETABLE_SOURCE_DIR"/deploy/* "$dir.tmp/deploy/"
+    cp "$TIMETABLE_SOURCE_DIR/keycloak/realm/timetable-realm.json" "$dir.tmp/keycloak/realm/"
+  else
+    local raw="https://raw.githubusercontent.com/$TIMETABLE_REPO/$tag" f
+    for f in compose.yaml deploy/compose.server.yaml deploy/lib.sh deploy/install.sh deploy/update.sh \
+             deploy/backup.sh deploy/restore.sh keycloak/realm/timetable-realm.json; do
+      curl -fsSL "$raw/$f" -o "$dir.tmp/$f"
+    done
+  fi
+  chmod +x "$dir.tmp"/deploy/*.sh
+  rm -rf "$dir"; mv "$dir.tmp" "$dir"
+  echo "$dir"
+}
+
+# Writes the realm of a release with the secrets of this server and the first administrator.
+# Keycloak imports it only on the first start; later starts keep the realm as it is.
+write_realm() {
+  local dir="$1" out="$ETC_DIR/timetable-realm.json"
+  jq --arg auth "$(setting AUTH_CLIENT_SECRET)" --arg export "$(setting EXPORT_CLIENT_SECRET)" \
+     --arg user "$(setting TIMETABLE_ADMIN_USER)" --arg password "$(setting TIMETABLE_ADMIN_PASSWORD)" '
+    .clients |= map(if .clientId == "timetable-auth" then .secret = $auth
+                    elif .clientId == "timetable-export" then .secret = $export else . end)
+    | .users = [{username: $user, enabled: true, emailVerified: true, realmRoles: ["admin", "staff"],
+                 credentials: [{type: "password", value: $password, temporary: false}]}]
+  ' "$dir/keycloak/realm/timetable-realm.json" > "$out.tmp"
+  chmod 644 "$out.tmp"; mv "$out.tmp" "$out"
+}
+
+# The health check from outside the containers: HTTPS through the proxy up to the server's readiness.
+healthy() {
+  local domain insecure=()
+  domain="$(setting TIMETABLE_DOMAIN)"
+  [ "${TIMETABLE_INSECURE_TLS:-0}" = 1 ] && insecure=(-k)
+  local i
+  for i in $(seq 1 "${TIMETABLE_HEALTH_TRIES:-30}"); do
+    if curl -fsS "${insecure[@]}" --max-time 5 --resolve "$domain:443:127.0.0.1" \
+         "https://$domain/q/health/ready" >/dev/null 2>&1 \
+       && curl -fsS "${insecure[@]}" --max-time 5 --resolve "$domain:443:127.0.0.1" \
+         "https://$domain/" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
