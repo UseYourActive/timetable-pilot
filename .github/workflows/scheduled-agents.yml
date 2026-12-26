@@ -5,19 +5,24 @@ run-name: Scheduled agent · ${{ inputs.role }}
 on:
   workflow_dispatch:
     inputs:
-      role: { type: choice, required: true, options: [improver, innovator, docs-keeper, test-writer] }
+      role: { type: choice, required: true, options: [improver, innovator, release-manager, docs-keeper, test-writer] }
 permissions: {}
 jobs:
   start:
     if: vars.AGENTS_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      actions: write
-      issues: read
     steps:
+      # Started as the App: agent.yml accepts no other bot.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: write
+          permission-issues: read
       - env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           ROLE: ${{ inputs.role }}
         run: |
           if [ "$ROLE" = innovator ]; then

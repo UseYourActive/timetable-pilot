@@ -27,6 +27,16 @@ jobs:
       REPEAT: ${{ vars.EVAL_REPEAT || '2' }}
       PR: ${{ github.event.pull_request.number || inputs.pr }}
     steps:
+      # Without a key every task would score 0 % on both sides, which reads like "nothing got worse".
+      - name: Is there a key?
+        id: key
+        env:
+          HAS_KEY: ${{ secrets.AGENT_API_KEY != '' }}
+        run: |
+          echo "present=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != true ]; then
+            echo "::warning::Not evaluated: the secret AGENT_API_KEY is missing. This is no result, neither good nor bad." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.event.pull_request.head.sha }}
@@ -44,6 +54,7 @@ jobs:
         with: { node-version: '24' }
       # The native package of the platform holds the binary; no install scripts are run
       - name: Install the agent command line
+        if: steps.key.outputs.present == 'true'
         run: |
           npm install -g --ignore-scripts @anthropic-ai/claude-code-linux-x64@2.1.345
           bin="$(npm root -g)/@anthropic-ai/claude-code-linux-x64/claude"
@@ -54,6 +65,7 @@ jobs:
           "$RUNNER_TEMP/bin/claude" --version
       - name: Plan
         id: plan
+        if: steps.key.outputs.present == 'true'
         run: |
           git -C branch diff --name-only "$(git -C branch merge-base HEAD origin/main)" HEAD > changed.txt
           plan=$(node main/tools/agent-eval/eval.mjs plan --changed changed.txt --repeat "$REPEAT" --budget "$BUDGET" --per-run-usd "$PER_RUN")

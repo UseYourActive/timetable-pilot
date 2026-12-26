@@ -9,7 +9,7 @@ The same check has failed repeatedly, so the previous approach does not work. Do
 1. Read the failing logs, the ticket's progress comment and the earlier fix commits.
 2. Write down at least two possible causes and find evidence for one before changing code. Reproduce the failure with the smallest possible test.
 3. Fix the cause. If the approach itself is wrong, revert it and take another.
-4. Record the cause on the ticket, so nobody repeats it. If the ticket is impossible as written, explain why and rewrite its scope within the annotation.
+4. Record the cause on the ticket. When it could happen again somewhere else, add it to `docs/lessons.md` with the rule that follows; look there first for a known cause. If the ticket is impossible as written, explain why and rewrite its scope within the annotation.
 
 Start from `node tools/workspace/setup.mjs --wait`: a failed setup already names the cause. Reproduce and confirm the fix with `node tools/workspace/check.mjs`.
 

@@ -50,13 +50,16 @@ Every day an idea agent looks at the application from a different side and propo
 ## The thesis text
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
 
+## Releases
+Every day the release manager decides whether the application gets a new release. It says yes when users would notice something, the change is complete, and `main` is green. Then it opens a PR that adds a version to `CHANGELOG.md`. After the merge `release.yml` builds the images and creates the tag and the release with that text. Version 1.0.0 is the one in which every feature of the annotation works.
+
 ## The clock
 Nothing important depends on GitHub's schedules, which can be late or not start at all. A *pulse* (`pulse.yml`) wakes the orchestrator every 15 minutes, starts the regular work that is due (`pulse.mjs` lists it) and then starts the next pulse. Between two pulses the wait timer of the environment `pulse` runs, which uses no machine. When no pulse is waiting, the orchestrator starts one, so the two keep each other alive.
 
 If the agents pause because the limit of the plan is reached, each ticket is tried again after resting 30 minutes, so work normally continues within 45 minutes after the limit is lifted.
 
 ## When agents crash
-A run that crashes before its agent starts cannot put its ticket to rest. The orchestrator therefore pauses that work itself: 10 minutes after the first crash, then 20, 40 and at most 60, until a run succeeds. Other tickets continue. After five crashes in a row for one ticket the debugger gets a ticket. When the last five runs of all agents crashed, no agent can help, so a ticket is assigned to the owner within about half an hour.
+A run that crashes before its agent starts cannot put its ticket to rest. The orchestrator therefore pauses that work itself: 10 minutes after the first crash, then 20, 40 and at most 60, until a run succeeds. Other tickets continue. After five crashes in a row for one ticket, or one of a daily or weekly role, the debugger gets a ticket. When the last five runs of all agents crashed, no agent can help, so a ticket is assigned to the owner within about half an hour.
 
 ## Nothing stays stuck
 `unstick.yml` looks every 30 minutes for work that nothing else would move:
