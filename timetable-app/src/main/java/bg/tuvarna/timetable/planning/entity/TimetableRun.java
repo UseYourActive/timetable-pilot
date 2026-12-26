@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param score the best score so far, such as "0hard/-12soft"
  * @param error why it failed
  * @param publication draft, published or cancelled once solved; empty while solving or failed
+ * @param version grows with every change saved by hand; 0 as the solver left it
  */
 public record TimetableRun(
     UUID id,
@@ -30,7 +31,36 @@ public record TimetableRun(
     int unassigned,
     @Nullable String score,
     @Nullable String error,
-    @Nullable PublicationState publication) {
+    @Nullable PublicationState publication,
+    int version) {
+
+  /** A run as the solver left it, before any change by hand. */
+  public TimetableRun(
+      UUID id,
+      UUID datasetId,
+      RunStatus status,
+      OffsetDateTime createdAt,
+      @Nullable OffsetDateTime finishedAt,
+      int timeLimitSeconds,
+      int lessonCount,
+      int unassigned,
+      @Nullable String score,
+      @Nullable String error,
+      @Nullable PublicationState publication) {
+    this(
+        id,
+        datasetId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        lessonCount,
+        unassigned,
+        score,
+        error,
+        publication,
+        0);
+  }
 
   /** A run without a publication state yet (solving, or not yet saved as solved). */
   public TimetableRun(
@@ -82,7 +112,8 @@ public record TimetableRun(
         unassigned,
         score,
         error,
-        next);
+        next,
+        version);
   }
 
   /** The same run with a newer score while it is solving. */
@@ -98,6 +129,7 @@ public record TimetableRun(
         newUnassigned,
         newScore,
         error,
-        publication);
+        publication,
+        version);
   }
 }
