@@ -17,4 +17,4 @@ characteristic: Security
 
 ## Status
 
-Not met yet: there is no login.
+Partly met. The exam endpoints check roles (`staff`, `admin`) and are tested for anonymous, staff, admin and another role in `ExamSchedulesResourceTest`; weekly timetable endpoints are still open to everyone. There is no login yet (#26), so no production request carries a role.
