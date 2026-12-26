@@ -216,4 +216,61 @@ describe('App by role', () => {
     expect(window.location.hash).toBe('#timetables');
     expect(calls('POST /auth/logout')).toHaveLength(1);
   });
+
+  it('shows progress in the dialog while publishing runs', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    let answer: (r: Response) => void = () => undefined;
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', () => new Promise((done) => (answer = done)));
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Публикувай' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+
+    expect(await within(dialog).findByRole('progressbar', { name: 'Изпълнява се' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Публикуване…/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Назад' })).toBeDisabled();
+
+    answer(json(run('PUBLISHED')));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('tells staff in Bulgarian when publishing fails for lack of connection or on the server', async () => {
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', () => {
+      throw new TypeError('Failed to fetch');
+    });
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Публикувай' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+    expect(
+      await within(dialog).findByText('Няма връзка със сървъра. Проверете мрежата и опитайте отново.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
+
+    route('POST /api/timetables/11111111-1111-1111-1111-111111111111/publish', () => json({ status: 500 }, 500));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Публикувай' }));
+    expect(
+      await within(dialog).findByText('Сървърът не успя да изпълни заявката. Опитайте отново по-късно.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 500/)).not.toBeInTheDocument();
+  });
+
+  it('tells a visitor that the timetables could not be loaded, not that none is published', async () => {
+    serve([]);
+    route('GET /api/timetables', () => {
+      throw new TypeError('Failed to fetch');
+    });
+    route('POST /auth/refresh', unauthorized);
+    render(<App />);
+
+    expect(
+      await screen.findByText(/Разписите не могат да бъдат заредени\. Няма връзка със сървъра/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Все още няма публикувани разписи/)).not.toBeInTheDocument();
+  });
 });

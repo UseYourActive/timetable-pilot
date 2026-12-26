@@ -2,6 +2,7 @@ import {
   Alert,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -11,6 +12,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { api, unwrap, type TimetableStatus } from '../api/client';
+import { describeError } from '../lib/errors';
 import { formatDateTime, publicationLabel } from '../lib/format';
 
 interface Props {
@@ -56,7 +58,12 @@ export function PublicationActions({ run, canPublish, onChanged }: Props) {
       setAsking(undefined);
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(
+        describeError(e, {
+          404: 'Разписът не е намерен. Обновете страницата.',
+          409: 'Разписът вече е в друго състояние. Обновете страницата.',
+        }),
+      );
     } finally {
       setBusy(false);
     }
@@ -76,12 +83,18 @@ export function PublicationActions({ run, canPublish, onChanged }: Props) {
         />
       )}
       {canPublish && run.publication === 'DRAFT' && run.status === 'SOLVED' && (
-        <Button variant="contained" onClick={() => setAsking('publish')}>
+        <Button variant="contained" onClick={() => {
+            setError(undefined);
+            setAsking('publish');
+          }}>
           Публикувай
         </Button>
       )}
       {canPublish && run.publication === 'PUBLISHED' && (
-        <Button variant="outlined" color="error" onClick={() => setAsking('cancel')}>
+        <Button variant="outlined" color="error" onClick={() => {
+            setError(undefined);
+            setAsking('cancel');
+          }}>
           Отмени публикуването
         </Button>
       )}
@@ -107,8 +120,9 @@ export function PublicationActions({ run, canPublish, onChanged }: Props) {
                 color={asking === 'cancel' ? 'error' : 'primary'}
                 onClick={() => void act(asking!)}
                 disabled={busy}
+                startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : undefined}
               >
-                {question.confirm}
+                {busy ? (asking === 'cancel' ? 'Отменяне…' : 'Публикуване…') : question.confirm}
               </Button>
             </DialogActions>
           </>

@@ -2,6 +2,7 @@ import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typ
 import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
 import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
+import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
@@ -29,6 +30,7 @@ export function App() {
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
+  const [loadError, setLoadError] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string | undefined>(
     () => localStorage.getItem('timetable.selectedRun') ?? undefined,
   );
@@ -51,8 +53,13 @@ export function App() {
 
   const ready = session.status === 'visitor' || session.status === 'signed-in';
   const refresh = useCallback(async () => {
-    const r = await api.GET('/api/timetables');
-    setRuns(unwrap(r));
+    try {
+      setRuns(unwrap(await api.GET('/api/timetables')));
+      setLoadError(undefined);
+    } catch (e) {
+      setLoadError(describeError(e));
+      throw e;
+    }
     if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
     else setDatasets([]);
   }, [staff]);
@@ -166,6 +173,7 @@ export function App() {
             onSelectRun={selectRun}
             grid={grid}
             canPublish={staff}
+            loadError={loadError}
             onChanged={() => void refresh().catch(() => undefined)}
           />
         )}

@@ -25,6 +25,17 @@ export interface SheetQuery {
   q?: string;
 }
 
+/** A call the server answered with an error; `status` is its HTTP status. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 /** Throws the server's problem detail when a call failed. */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || result.data === undefined) {
@@ -32,7 +43,7 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
       typeof result.error === 'object' && result.error !== null && 'detail' in result.error
         ? String((result.error as { detail?: unknown }).detail)
         : `HTTP ${result.response.status}`;
-    throw new Error(detail);
+    throw new ApiError(detail, result.response.status);
   }
   return result.data;
 }
