@@ -32,6 +32,6 @@ SS =N= SCH
 SCH -N- PL
 PL -N- E
 PL -N- RM
-E -1- RS
+E -N- RS
 RS -1- E
 @endchen

@@ -9,11 +9,12 @@ entity "Занятие" as L {
 }
 entity "Зала" as RM {
   номер <<key>>
-  капацитет
 }
 entity "Времеви интервал" as TS {
   ден
   час
+}
+relationship "започва от" as SRC {
 }
 relationship "разпределя" as A {
   закрепено
@@ -22,4 +23,6 @@ TT -N- A
 A -N- L
 A -N- RM
 A -N- TS
+TT -N- SRC
+SRC -1- TT
 @endchen
