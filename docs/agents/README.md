@@ -167,6 +167,15 @@ finished in a day (#99).
   verify 5.2 min instead of 5.5 (the modules share the 4 cores, so less than the 1.4 min they took one after the
   other), `backend` 6.2 min; four of the nine shards waited 2-6 min for a free runner, because other PRs ran at the
   same time. The number of free runners therefore limits the time to `ci-ok` as much as the slowest job.
+- Fourth run ([51945220025](https://github.com/UseYourActive/timetable-pilot/actions/runs/51945220025), complete,
+  server change): 13.3 min from creation to `ci-ok`, 10 min from the first job start; `backend` 7.0 min, `container`
+  4.6 min, shards 2.4-5.4 min each, but `exams-constraints` got a runner only 4 min after the others started.
+- Before and after, server changes (every job runs): median to `ci-ok` 17 min over 20 runs before, 13.3 min over the
+  three complete runs of PR #194 after (15.9, 7.3, 13.3). Without waiting for runners the length is the longest job,
+  `backend` at 6-7 min, so 5 minutes is not reached for a server change until #196 splits `verify`. A document or
+  client change leaves out `backend`, `container` and the shards, and its longest job (`frontend`, `docs`) takes under
+  1 minute; runs of such PRs exist only once this change is on `main`, because the diff of PR #194 itself contains
+  `ci.yml` and therefore runs everything.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
