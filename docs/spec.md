@@ -23,6 +23,19 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 | 6 | 17:15–19:00 | |
 | 7 | 19:15–20:00 | One academic hour |
 
+## Part-time grid (R9; source of truth: docs/reference/example-part-time-im-course-1-week-1.png and the two after it)
+Part-time classes are held on calendar dates between a start and an end date chosen by staff, Monday to Saturday. Holidays (such as 07.09.2026, the moved holiday of 6 September) are free and shaded grey. Design: [ADR 0015](decisions/0015-part-time-dated-timeslots.md).
+
+| Block | Time | Academic hours |
+| --- | --- | --- |
+| Morning | 8:15–11:00 | 3 (hours 2–4) |
+| Noon | 11:15–12:45 | 2 (hours 5–6) |
+| Break | 13:15–14:00 | always free |
+| Afternoon | 14:15–17:00 | 3 (hours 8–10) |
+| Evening | 17:15–19:00 | 2 (hours 11–12) |
+
+A part-time class is one 3-hour block unless stated otherwise. A part-time and a full-time class of the same teacher or room on the same weekday at overlapping hours clash.
+
 ## Planning rules
 | ID | Rule | Kind |
 | --- | --- | --- |
@@ -34,7 +47,7 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 | R6 | At most 6 academic hours per student group per day | Hard |
 | R7 | No day where a group has lectures only (new university rule; a strong preference, not a must — changed 2026-12-13) | Soft |
 | R8 | Sport is a group's last class of the day (a strong preference, not a must — changed 2026-12-13). Only courses 1 and 2 have sport. Sport has no data source yet: support an empty sport input and the rule | Soft |
-| R9 | Part-time study is planned between a start and an end date entered in the UI | Hard |
+| R9 | Part-time study is planned between a start and an end date entered in the UI, never on a holiday or a Sunday, in the blocks of the part-time grid (`part-time-period`, `part-time-holiday`, `part-time-block`) | Hard |
 | R10 | No conflicts: room, teacher, student group (subgroup), respecting odd/even weeks | Hard |
 | R11 | Teachers' fixed commitments (`additionalMemberships`) block their time | Hard |
 | R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
