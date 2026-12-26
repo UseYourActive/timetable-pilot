@@ -222,7 +222,8 @@ jobs:
           - { shard: exams-rest, classes: 'bg.tuvarna.timetable.exams.control.*', excluded: 'bg.tuvarna.timetable.exams.control.ExamScheduleService*,bg.tuvarna.timetable.exams.control.PreferenceExplainer*,bg.tuvarna.timetable.exams.control.ExamExplainer*,bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*' }
           - { shard: datasets-lessons, classes: 'bg.tuvarna.timetable.datasets.control.LessonAssembler*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
           - { shard: datasets-rest, classes: 'bg.tuvarna.timetable.datasets.control.*', excluded: 'bg.tuvarna.timetable.datasets.control.LessonAssembler*' }
-          - { shard: export-settings, classes: 'bg.tuvarna.timetable.export.control.*,bg.tuvarna.timetable.settings.control.*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          # Every other component (export, settings, students, ...), so a new component needs no new line either.
+          - { shard: others, classes: 'bg.tuvarna.timetable.*.control.*', excluded: 'bg.tuvarna.timetable.planning.*,bg.tuvarna.timetable.exams.*,bg.tuvarna.timetable.datasets.*' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -250,7 +251,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: 'mutation-report-*', path: pit-reports }
       - name: Mutation tests (80% of planted bugs must be caught)
-        run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-rest,exams-service,exams-constraints,exams-rest,datasets-lessons,datasets-rest,export-settings
+        run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-rest,exams-service,exams-constraints,exams-rest,datasets-lessons,datasets-rest,others
   ci-ok:
     if: always()
     needs: [changes, backend, container, frontend, tools, thesis, docs, security, mutation]
