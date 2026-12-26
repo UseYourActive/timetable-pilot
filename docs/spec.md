@@ -36,7 +36,7 @@ Part-time classes are held on calendar dates between a start and an end date cho
 
 A part-time class is one 3-hour block unless stated otherwise. A part-time row with weeks "a-b" becomes (b−a+1) sessions; a part-time lecture of one discipline, course and weeks for several specialties is one stream. Part-time groups are the specialty with the suffix " (задочно)" and never share a timetable with full-time groups. A part-time and a full-time class of the same teacher or room on the same weekday at overlapping hours clash only when the date falls in a term week of the full-time class (weeks count from `timetable.term.start-date`); weekly teacher commitments block part-time dates only from that day. A teacher with more part-time sessions than free blocks in the period cannot avoid a clash; the violations list names them as the cause.
 
-The period is set on the settings page (saved in `app_setting` as `part-time-start-date`, `part-time-end-date`, `part-time-holidays`); without a saved one the defaults `timetable.part-time.{start-date,end-date,holidays}` apply (31.08–19.09.2026, holiday 07.09.2026). The sheets show one page per week of the period, a row per date from Monday to Saturday, the holiday shaded. Their columns are labelled as on the official part-time sheets (12:15–13:00, break 13:15–14:00) and the header has no stream cell. The settings page refuses a period with only one date and holiday dates it cannot read (it accepts 2026-09-07 and 07.09.2026). Part-time classes are not moved by hand.
+The period is set on the settings page (saved in `app_setting` as `part-time-start-date`, `part-time-end-date`); without a saved one the defaults `timetable.part-time.{start-date,end-date}` apply (31.08–19.09.2026). Its free days are the non-teaching days of the academic calendar that fall into it (07.09.2026, the moved holiday of 6 September, in the default period). The sheets show one page per week of the period, a row per date from Monday to Saturday, the holiday shaded. Their columns are labelled as on the official part-time sheets (12:15–13:00, break 13:15–14:00) and the header has no stream cell. The settings page refuses a period with only one date. Part-time classes are not moved by hand.
 
 ## Planning rules
 | ID | Rule | Kind |
@@ -71,11 +71,16 @@ Regular and resit exam sessions are planned by their own solver model: [ADR 0012
 - Elective course projects and optional subjects in their own cells; notes under the grid.
 - Same layout in the React view and in an HTML export.
 
+## Academic calendar (F6)
+One list of non-teaching days (table `non_teaching_day`, ticket #47): each has a name and is a single day or a range from `firstDay` to `lastDay`. Staff edit it on the settings page (`GET`/`PUT /api/non-teaching-days`, staff only); ranges that end before they start, days without a name and overlapping entries are refused, and a refused list leaves the stored one unchanged. Nothing dated falls on these days: part-time classes (their free dates), exams (closed days added to every session's own `nonExamDays`) and calendar files.
+- `GET /api/non-teaching-days/public-holidays?year=` offers the Bulgarian public holidays of a year for staff to check and add (Labour Code art. 154): the fixed dates, a fixed holiday on a Saturday or Sunday moved to the next working day that is not already free (not 1 November, a free day of education only), and Orthodox Easter from Friday to Monday. Nothing is stored until staff save the list.
+- The migration seeds the public holidays of 2026 and 2027, so the list is there from the start, and moves the part-time free dates saved before.
+
 ## Calendar files (F12)
 When a run finishes, the export service stores one iCalendar file (RFC 5545, written with ical4j) per group and per teacher (ticket #40).
 - Every date of a class is one event; week 1 is the Monday-to-Sunday week that holds the first teaching day (`termStartDate`), and the week set (every, odd, even week or a range) chooses the weeks. Part-time classes use their own date and the part-time hours.
 - Times are local `Europe/Sofia` with a `VTIMEZONE` carrying the zone's daylight saving rules, so a class keeps its hour across the last Sunday of October.
-- No classes on the known Bulgarian public holidays (fixed dates moved to the next working day when on a weekend, Orthodox Easter Friday to Monday, 1 November) and on the part-time free dates of the settings; the academic calendar ticket adds the rest.
+- No classes on the non-teaching days of the academic calendar (`nonTeachingDates` of the settings).
 - The UID is the class, its subgroup and its week (or date), so publishing again updates an event instead of adding a copy.
 - `GET /api/timetables/{id}/calendars` lists the files; `GET /api/calendars/{key}` is the subscription address. The key is `group-` with a hash of the sheet's key, or `teacher-` with the teacher's id, and the address serves the file of the newest published timetable that has it, so it stays the same after re-publishing. Drafts are not served.
 
