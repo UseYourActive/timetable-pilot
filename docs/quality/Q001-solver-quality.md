@@ -28,3 +28,17 @@ Teacher availability and wishes (#49, 2026-12-26), sample, server from `tools/wo
 Pinning and re-solving (#30, 2026-12-26), sample, server from `tools/workspace/setup.mjs`, 60 s each: a fresh run reached 0hard/-286soft (R15 matches nothing in a fresh run, so the fresh search is unchanged; the value lies in the spread of earlier 60 s runs on a shared machine). A re-solve from it, with no change, moved 2 of 251 classes and reached 0hard/-270soft, of which -20 are those two moves (R15, weight 10): the other rules improved from -286 to -250. `ReSolveTest` checks the same on thirty classes (at most 5 % moved) together with pinned classes, which never move, even when they break a hard rule.
 
 Part-time planning between dates (#46, 2026-12-26), sample, server from `tools/workspace/setup.mjs`, 60 s each. Before (main): 251 weekly classes, 0hard/-286soft. After: 364 classes (251 weekly + 113 part-time sessions of the 41 part-time rows, period 31.08–19.09.2026, holiday 07.09), 0 unassigned, -6hard/-512soft. Every hard violation comes from two teachers whose part-time sessions exceed their free 3-hour blocks: Г. Копчев (35 sessions, 34 blocks in the period) and И. Иванова (32 sessions, 29 free blocks once her weekly commitments of term week 1 are taken off); the violations list names both as the cause (`PartTimeCapacity`). The full-time classes keep 0 hard violations. Steps on the way: one session per specialty -44hard/-1549soft; term weeks for clashes -36hard/-1063soft; one lecture stream for several specialties -14hard/-1920soft; weekly commitments only from the term start -5hard/-807soft; R7 on the weekly timetable only -6hard/-512soft (the hard part varies with the placement of the weekly classes, which changes the free blocks).
+
+### R6 limits per specialty, whole university, 300 s, seeds 0-2
+
+#220, 2026-12-26. `SampleSolveRun 300 data/umo/zimen-export.json` (no part-time lessons, the weights of the runner), 6 runs one after the other on the same machine (4 CPUs, Linux), order old 0, list 0, old 1, list 1, old 2, list 2. Old limit: `-Ddaily-hours.limits='Корабоводене;4;6'` (6 hours for every subgroup). List: no property, the five 7-hour entries of `application.properties` (ЕОК 1, ИКТ 1, Изкуствен интелект 1, Корабоводене 4, Топлотехника и инвестиционно проектиране 1). Seed with `-Dseed=<n>`. R6 is the `max-daily-hours` line (score and matches). A short unit-test run overlapped the first run (old, seed 0).
+
+| Seed | Old limit: hard / soft / R6 | List: hard / soft / R6 |
+| --- | --- | --- |
+| 0 | -45 / -17553 / -30 (12 matches) | -28 / -17439 / -17 (13 matches) |
+| 1 | -42 / -18722 / -30 (13 matches) | -28 / -17455 / -17 (13 matches) |
+| 2 | -44 / -18216 / -30 (12 matches) | -29 / -17138 / -18 (14 matches) |
+| Median | -44 / -18216 / -30 | -28 / -17439 / -17 |
+| Min-max spread | hard -45..-42 (3), soft -18722..-17553 (1169), R6 -30..-30 (0) | hard -29..-28 (1), soft -17455..-17138 (317), R6 -18..-17 (1) |
+
+Verdict: **not worse**. The rule: the median soft with the list (-17439) must be at least the median soft with the old limit minus its spread (-18216 - 1169 = -19385), and the median hard with the list (-28) not lower than with the old limit (-44). Both hold; the list is in fact better on both sides, by 16 hard (13 of them R6) and 777 soft. The 3 % soft loss of the single 180 s run of #21 was noise. The R6 matches left with the list are the Корабоводене 4 subgroups with 9 hours on one day against a limit of 7, so R6 needs no other look now.
