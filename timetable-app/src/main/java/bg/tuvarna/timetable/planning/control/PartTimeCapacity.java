@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Explains part-time clashes that the data makes unavoidable (R9): a teacher with more part-time
@@ -26,6 +27,10 @@ public final class PartTimeCapacity {
 
   /** Length of a part-time session in teaching hours. */
   static final int SESSION_HOURS = 3;
+
+  /** The rules a shortfall forces: two sessions in one block, or one in a blocked time. */
+  private static final Set<Rule> EXPLAINED =
+      Set.of(Rule.TEACHER_CONFLICT, Rule.TEACHER_UNAVAILABLE);
 
   private PartTimeCapacity() {}
 
@@ -85,7 +90,8 @@ public final class PartTimeCapacity {
   }
 
   /**
-   * The violations with the shortfalls of the timetable added as causes of the teacher conflicts.
+   * The violations with the shortfalls of the timetable added as causes of the teacher conflicts
+   * and of classes in a teacher's blocked time.
    */
   public static List<ViolationSummary> explain(
       List<ViolationSummary> violations, Timetable timetable) {
@@ -97,7 +103,7 @@ public final class PartTimeCapacity {
       return violations;
     }
     return violations.stream()
-        .map(v -> v.rule() == Rule.TEACHER_CONFLICT ? v.withCauses(causes) : v)
+        .map(v -> EXPLAINED.contains(v.rule()) ? v.withCauses(causes) : v)
         .toList();
   }
 

@@ -6,6 +6,9 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.datasets.control.LessonAssembler;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
@@ -77,7 +80,7 @@ class PartTimeCapacityTest {
   }
 
   @Test
-  void unplaced_part_time_classes_count_and_the_shortfall_explains_the_teacher_conflicts_only() {
+  void unplaced_part_time_classes_count_and_the_shortfall_explains_the_teacher_rules_only() {
     List<LessonSpec> specs =
         IntStream.range(0, 35)
             .mapToObj(i -> lesson().teacher(T1).groups(OTHER).hours(3).spec())
@@ -92,13 +95,53 @@ class PartTimeCapacityTest {
             ConstraintWeights.defaults().overrides());
     ViolationSummary conflict =
         new ViolationSummary(Rule.TEACHER_CONFLICT, true, 1, "-1hard", List.of());
+    ViolationSummary blocked =
+        new ViolationSummary(Rule.TEACHER_UNAVAILABLE, true, 1, "-1hard", List.of());
     ViolationSummary gaps = new ViolationSummary(Rule.STUDENT_GAPS, false, 1, "-1soft", List.of());
 
-    List<ViolationSummary> explained = PartTimeCapacity.explain(List.of(conflict, gaps), timetable);
+    List<ViolationSummary> explained =
+        PartTimeCapacity.explain(List.of(conflict, blocked, gaps), timetable);
 
     assertThat(explained.get(0).causes())
         .containsExactly(
             "ДОЦ ПЪРВИ ПРЕПОДАВАТЕЛ: 35 задочни занятия, а свободните 3-часови блока в периода са 34");
-    assertThat(explained.get(1).causes()).isEmpty();
+    assertThat(explained.get(1).causes()).isEqualTo(explained.get(0).causes());
+    assertThat(explained.get(2).causes()).isEmpty();
+  }
+
+  @Test
+  void every_part_time_session_of_the_sample_can_be_planned_and_the_short_teachers_are_known()
+      throws java.io.IOException {
+    ImportResult sample =
+        new LessonAssembler(Fixtures.settings(), Fixtures.rooms())
+            .assemble(Fixtures.sampleExport());
+    Timetable problem =
+        ProblemBuilder.build(
+            sample.lessons(),
+            sample.partTimeLessons(),
+            PERIOD,
+            sample.teachers(),
+            Fixtures.rooms(),
+            ConstraintWeights.defaults().overrides());
+
+    List<Lesson> partTime =
+        problem.getLessons().stream()
+            .filter(lesson -> lesson.getCandidateTimeslots().getFirst().isDated())
+            .toList();
+    assertThat(sample.counts().partTimeRows()).isEqualTo(41);
+    assertThat(partTime)
+        .hasSize(sample.partTimeLessons().size())
+        .allSatisfy(lesson -> {
+          assertThat(lesson.getCandidateTimeslots()).hasSize(34);
+          assertThat(lesson.getCandidateRooms()).isNotEmpty();
+        });
+    assertThat(PartTimeCapacity.of(problem.getLessons(), problem.getPartTimePeriods()))
+        .extracting(
+            s -> s.teacher().name(),
+            PartTimeCapacity.Shortfall::sessions,
+            PartTimeCapacity.Shortfall::freeBlocks)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple("Ирена Петрова Иванова", 32, 29),
+            org.assertj.core.groups.Tuple.tuple("Герман Петев Копчев", 35, 34));
   }
 }
