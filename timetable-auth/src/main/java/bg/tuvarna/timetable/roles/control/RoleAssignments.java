@@ -13,7 +13,12 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
 
-/** Gives and takes the realm roles admin and staff, through the Keycloak admin API. */
+/**
+ * Gives and takes the realm roles admin and staff, through the Keycloak admin API. The role is
+ * looked up among the user's assigned or assignable roles, so the administrator needs only the
+ * realm-management roles view-users and manage-users (composites of the realm role admin), not
+ * view-realm. Both changes are idempotent.
+ */
 @ApplicationScoped
 public class RoleAssignments {
 
@@ -63,11 +68,22 @@ public class RoleAssignments {
       }
       String userId = users.get(0).path("id").asText();
       ArrayNode roles = mapper.createArrayNode();
-      try (Response representation = keycloak.role(bearer, realm, role)) {
-        if (refused(representation)) {
+      try (Response candidates =
+          add
+              ? keycloak.availableRealmRoles(bearer, realm, userId)
+              : keycloak.realmRoles(bearer, realm, userId)) {
+        if (refused(candidates)) {
           return Outcome.FORBIDDEN;
         }
-        roles.add(body(representation));
+        for (JsonNode candidate : body(candidates)) {
+          if (role.equals(candidate.path("name").asText())) {
+            roles.add(candidate);
+          }
+        }
+      }
+      if (roles.isEmpty()) {
+        // Already given (or already taken): nothing to change.
+        return Outcome.DONE;
       }
       try (Response changed =
           add

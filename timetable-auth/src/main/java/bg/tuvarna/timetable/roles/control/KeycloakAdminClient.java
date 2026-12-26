@@ -31,12 +31,21 @@ public interface KeycloakAdminClient {
       @QueryParam("username") String username,
       @QueryParam("exact") boolean exact);
 
+  /** The realm roles the user has. */
   @GET
-  @Path("/roles/{role}")
-  Response role(
+  @Path("/users/{id}/role-mappings/realm")
+  Response realmRoles(
       @HeaderParam("Authorization") String authorization,
       @PathParam("realm") String realm,
-      @PathParam("role") String role);
+      @PathParam("id") String userId);
+
+  /** The realm roles the user could still be given. */
+  @GET
+  @Path("/users/{id}/role-mappings/realm/available")
+  Response availableRealmRoles(
+      @HeaderParam("Authorization") String authorization,
+      @PathParam("realm") String realm,
+      @PathParam("id") String userId);
 
   @POST
   @Path("/users/{id}/role-mappings/realm")
