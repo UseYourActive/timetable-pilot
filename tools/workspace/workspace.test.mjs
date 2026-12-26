@@ -77,6 +77,17 @@ test('a changed playbook or AGENTS.md runs the playbook test', () => {
   assert.deepEqual(plan(['agents/roles/architect.md'], exists), []);
 });
 
+test('a changed role, MCP file, agent workflow, playbook or prompt runs the role test', () => {
+  const exists = only('tools/docs/playbooks.test.mjs', 'tools/docs/roles.test.mjs');
+  for (const file of ['agents/roles/architect.md', 'agents/mcp/docs.json', '.github/workflows/agent.yml']) {
+    const tests = plan([file], exists).find((c) => c.name === 'tool tests');
+    assert.deepEqual(tests.args, ['--test', 'tools/docs/roles.test.mjs'], file);
+  }
+  assert.deepEqual(plan(['AGENTS.md'], exists)[0].args, ['--test', 'tools/docs/playbooks.test.mjs', 'tools/docs/roles.test.mjs']);
+  assert.ok(plan(['tools/orchestrator/run-result.mjs'], exists).some((c) => c.args.includes('tools/docs/roles.test.mjs')));
+  assert.equal(plan(['docs/agents/README.md'], exists).length, 0);
+});
+
 test('docs alone need no check', () => {
   assert.deepEqual(plan(['docs/agents/README.md', 'AGENTS.md', 'thesis/text/01.md'], only()), []);
 });

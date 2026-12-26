@@ -151,6 +151,22 @@ Turns, tokens and model time come from the last `result` message of each model s
 
 `node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
+## Roles
+Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.
+
+A role holds only what is particular to it. What every run needs (commits, progress notes, the time limit, the proof per criterion, the setup and the quick check) is in the prompt (`buildPrompt` in `tools/orchestrator/run-result.mjs`); rules for the whole repository are in `AGENTS.md`; knowledge for one kind of work is in a playbook.
+
+The front matter names the role's `tools` and its MCP servers (`mcp`). The step `mcp` in `.github/workflows/agent.yml` picks the server file per role:
+
+| File | Servers | Roles |
+| --- | --- | --- |
+| `build.json` | context7, likec4, sonarqube | the builders, debugger, test writer, improver |
+| `docs.json` | context7, likec4 | architect, docs keeper, thesis writer |
+| `ui.json` | playwright | UI tester |
+| `none.json` | none | code, security and thesis reviewers, ticket writer, idea judge, innovator, release manager |
+
+`tools/docs/roles.test.mjs` (CI job `tools`) fails when a role misses a section, a reviewer misses its parts, a tool is not allowed in the workflow that runs the role, the `mcp` line differs from the servers the workflow gives, or a role repeats a sentence of eight words or more from `AGENTS.md`, a playbook or the prompt. `node tools/workspace/check.mjs` runs it when a role, an MCP file, `agent.yml`, `AGENTS.md`, a playbook or the prompt changes.
+
 ## Playbooks
 The roles in `agents/roles/` stay short, because they are read in every run. The exact knowledge for one kind of work is in a playbook in `agents/playbooks/`, which an agent opens only when its ticket is of that kind ([ADR 0014](../decisions/0014-playbooks-on-demand.md)). `AGENTS.md` lists them with one line each.
 
