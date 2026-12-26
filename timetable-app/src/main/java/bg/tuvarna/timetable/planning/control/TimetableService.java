@@ -146,7 +146,10 @@ public class TimetableService {
     return find(id);
   }
 
-  /** A run, with the live score while it is solving. */
+  /**
+   * A run, with the live score while it is solving. An ended run shows only what is stored, also in
+   * the moment between storing its end and dropping its live best solution.
+   */
   public Optional<TimetableRun> find(UUID id) {
     return store.find(id).map(this::withLiveProgress);
   }
@@ -292,7 +295,7 @@ public class TimetableService {
 
   private TimetableRun withLiveProgress(TimetableRun run) {
     Timetable best = live.get(run.id());
-    if (best == null) {
+    if (best == null || run.status() != RunStatus.SOLVING) {
       return run;
     }
     HardSoftScore score = best.getScore();

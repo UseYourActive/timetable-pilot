@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,19 @@ class TimetableServiceTest {
     assertThat(service.violations(run.id())).isPresent();
     assertThat(service.substitutions(run.id())).isPresent();
     assertThat(service.dataset(run.id())).contains(SAMPLE);
+  }
+
+  @Test
+  void a_run_that_has_just_ended_shows_its_stored_end_and_not_its_live_progress() {
+    List<TimetableRun> seen = new ArrayList<>();
+    store.onFinish = id -> seen.add(service.find(id).orElseThrow());
+    TimetableRun run = service.start(DATASET, 1).orElseThrow();
+
+    TimetableRun ended = awaitEnd(run.id());
+
+    assertThat(seen).containsExactly(store.runs.get(run.id()));
+    assertThat(ended).isEqualTo(store.runs.get(run.id()));
+    assertThat(service.list(false)).containsExactly(ended);
   }
 
   @Test
@@ -280,6 +294,7 @@ class TimetableServiceTest {
   private static final class MemoryRuns extends TimetableStore {
     final Map<UUID, TimetableRun> runs = new LinkedHashMap<>();
     final Map<UUID, String> solutions = new LinkedHashMap<>();
+    Consumer<UUID> onFinish = id -> {};
 
     MemoryRuns() {
       super(null, null);
@@ -318,6 +333,7 @@ class TimetableServiceTest {
       if (solutionJson != null) {
         solutions.put(id, solutionJson);
       }
+      onFinish.accept(id);
     }
 
     @Override
