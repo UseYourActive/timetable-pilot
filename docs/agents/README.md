@@ -145,6 +145,16 @@ finished in a day (#99).
   1 min. After the split the limit is the `backend` job: its `verify` step alone takes about 5 minutes.
   Locally (4 cores, 2026-12-26) the whole set took 16.7 min for 1348 mutations (81 %), one shard per component
   7.4 min for `planning` (476), hence the split by class; the shard `planning-service` (155) takes 4.1 min, build included.
+- After the change, first CI run of PR #194 ([51940184761](https://github.com/UseYourActive/timetable-pilot/actions/runs/51940184761),
+  a server change, so every job ran): 15.9 min from creation to `ci-ok`, of which 8 min waiting for runners before
+  `changes` started, and 7.8 min from `changes` to `ci-ok`. `backend` 7.0 min (verify 5.9, client coverage 0.2,
+  Sonar 0.7), `container` 5.4 min, the slowest shard 4.9 min (`planning-constraints`, PIT 4.8); the shards that
+  started late (no free runner) ended at the same time as `backend`. `mutation` is no longer the limit.
+- What limits it now, and why 5 minutes is not reached without weakening a check: the `backend` job's `verify` step
+  (static checks, every unit and component test, the coverage gate) alone takes about 6 minutes, and the wait for a
+  free runner adds more when several PRs run at once. Splitting `verify` (component tests in their own job or in
+  parallel forks, the coverage reports merged before the gate) is left for a follow-up ticket; it changes how the
+  coverage gate is computed and needs its own proof that the gate counts the same lines.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
