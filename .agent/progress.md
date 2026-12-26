@@ -21,21 +21,28 @@
   setup.mjs therefore must also pass `QUARKUS_OIDC_AUTH_SERVER_URL: ''` (NOT DONE yet, see Next).
 - Dead end: rest-assured GET with a body hangs against the server → AccessTest sends `{}` only for POST/PUT.
 
+## Done (run 2)
+- Workspace: empty QUARKUS_OIDC_AUTH_SERVER_URL does NOT clear the URL (dead end, confirmed). Profile
+  `%standalone` clears it; setup.mjs runs `QUARKUS_PROFILE=prod,standalone` + QUARKUS_OIDC_PUBLIC_KEY.
+  `node tools/workspace/setup.mjs` OK (import 201, anon /api/datasets 401, staff token 200).
+- Export blocker solved with option (a): `quarkus-rest-client-oidc-filter`, `@OidcClientFilter` on ServerClient,
+  Keycloak client `timetable-export` (client credentials, audience mapper, `oidc-hardcoded-role-mapper` role staff;
+  realm.test.mjs forbids users in the realm file, so no service-account user entry). Export unit tests green.
+- compose.yaml: server QUARKUS_OIDC_AUTH_SERVER_URL + depends_on keycloak; export QUARKUS_OIDC_CLIENT_* with
+  EXPORT_CLIENT_SECRET (.env.example, README). smoke.ps1 -Persist uses the staff.dev token.
+- TimetableServiceIT: Keycloak 26.8.4 container (start-dev --import-realm, KC_HOSTNAME=http://keycloak:8080 so the
+  issuer matches), realm copy with fixed secret for timetable-export; test fetches a staff token by client
+  credentials; new test `input_data_needs_a_token_of_the_realm` (anon 401).
+  First IT run found: Keycloak client description max 255 chars → shortened + realm test added.
+- Docs: access.md (services, standalone), ADR 0010 section "How the other modules check tokens", Q004 met,
+  open-questions S3 (web client has no login), CHANGELOG.
+
 ## Next
-- setup.mjs: `QUARKUS_OIDC_AUTH_SERVER_URL: ''` added, NOT yet verified (empty env must unset the URL);
-  verify with `node tools/workspace/setup.mjs` that the sample import still works.
-- BLOCKER: timetable-export (`ExportDispatcher` → `ServerClient.sheets/timeGrid`) fetches the sheets of a
-  DRAFT after planning finished, without a token → 401 now. Options: (a) Keycloak client `timetable-export`
-  with client credentials + service-account realm role `staff`, `quarkus-oidc-client` filter on ServerClient
-  (realm in keycloak/realm, secret by env); IT then needs a token source; (b) export reads the solution
-  from the DB instead of REST. Pick (a) (ADR 0009/0010 keep services talking over REST), document in ADR 0010.
-- All app component tests green locally (Datasets, Exams, Catalog, Move, Publication, ReSolve, Timetables, Settings, Architecture: 0 failures).
-- Still to do: timetable-it TimetableServiceIT (tokens + QUARKUS_OIDC_PUBLIC_KEY + empty QUARKUS_OIDC_AUTH_SERVER_URL on APP), compose.yaml server env, smoke.ps1, Q004 status, ADR 0010, flows.md, open-questions (frontend has no login yet), CHANGELOG.
-- timetable-it `TimetableServiceIT` calls staff endpoints without token: give the app container
-  QUARKUS_OIDC_PUBLIC_KEY + sign tokens (copy Tokens approach); compose.yaml server env
-  QUARKUS_OIDC_AUTH_SERVER_URL=http://keycloak:8080/realms/timetable + depends_on keycloak.
-- smoke.ps1 / frontend: frontend has no login yet (out of scope) → note in open-questions.
-- Q004 status, ADR 0010 consequence, flows.md, CHANGELOG.
+- Verify TimetableServiceIT passes: `./mvnw -q -pl timetable-it -am verify -Dtest=none
+  -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TimetableServiceIT -Djacoco.skip=true` (log /tmp/it.log); fix what fails
+  (watch: KC_HOSTNAME issuer vs token from mapped port; export oidc-client with secret).
+- Read CI on the PR; then return done with criteria proofs: AccessTest (role matrix), AccessRulesTest (missing rule),
+  AccessTest published-only/draft-hiding tests.
 
 ## Assumptions
 - Admin has no server endpoint of its own; all non-public endpoints are staff+admin (settings chosen by staff, spec).
