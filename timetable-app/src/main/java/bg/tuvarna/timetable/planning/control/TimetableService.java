@@ -135,9 +135,8 @@ public class TimetableService {
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
       boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
       solverManager.terminateEarly(id);
-      Timetable best = live.get(id);
-      if (waiting && best != null) {
-        finish(id, best);
+      if (waiting) {
+        Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best));
       }
     }
     return find(id);
@@ -250,7 +249,7 @@ public class TimetableService {
   }
 
   /** Stores the end of a run once, even when the solver and {@link #stop} both report it. */
-  private synchronized void finish(UUID id, Timetable solution) {
+  synchronized void finish(UUID id, Timetable solution) {
     if (!solving(id)) {
       return;
     }
@@ -271,7 +270,8 @@ public class TimetableService {
     }
   }
 
-  private synchronized void fail(UUID id, Throwable error) {
+  /** Stores the failure of a run once; a run that has already ended keeps its end. */
+  synchronized void fail(UUID id, Throwable error) {
     if (!solving(id)) {
       return;
     }

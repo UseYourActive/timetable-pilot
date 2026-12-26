@@ -124,6 +124,42 @@ class TimetableServiceTest {
   }
 
   @Test
+  void a_run_that_has_ended_keeps_its_end_when_reported_again() {
+    TimetableRun solved = stored(RunStatus.SOLVED);
+    Timetable problem = service.solution(solved.id()).orElseThrow();
+
+    service.finish(solved.id(), problem);
+    service.fail(solved.id(), new IllegalStateException("late"));
+
+    assertThat(store.runs.get(solved.id())).isEqualTo(solved);
+    assertThat(store.solutions).doesNotContainKey(solved.id());
+  }
+
+  @Test
+  void the_end_of_an_unknown_run_is_not_stored() {
+    UUID unknown = UUID.randomUUID();
+    Timetable problem = service.solution(stored(RunStatus.FAILED).id()).orElseThrow();
+
+    service.finish(unknown, problem);
+    service.fail(unknown, new IllegalStateException("late"));
+
+    assertThat(store.runs).doesNotContainKey(unknown);
+    assertThat(store.solutions).isEmpty();
+  }
+
+  @Test
+  void a_failure_of_a_solving_run_is_stored() {
+    TimetableRun solving = stored(RunStatus.SOLVING);
+
+    service.fail(solving.id(), new IllegalStateException("boom"));
+
+    TimetableRun failed = store.runs.get(solving.id());
+    assertThat(failed.status()).isEqualTo(RunStatus.FAILED);
+    assertThat(failed.error()).isEqualTo("boom");
+    assertThat(failed.finishedAt()).isNotNull();
+  }
+
+  @Test
   void an_unknown_run_has_no_solution_nor_violations() {
     UUID unknown = UUID.randomUUID();
 
