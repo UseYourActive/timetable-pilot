@@ -40,6 +40,19 @@
   `SettingsResourceTest` (`the_part_time_period_can_be_chosen` resets the default at its end).
   `frontend/src/api/schema.d.ts` is generated (not tracked).
 
+## Done (run 3)
+- Sheets: `SheetEntry.date`, `SheetDay.date/holiday` (also optional in the API contract); a part-time cohort
+  (dated entries or dated candidates) gets one sheet per week of the period (`PartTimePeriod.weeks()`, key
+  `<cohort>/<n>`), rows Mon–Sat labelled "dd.MM.yyyy г.", holiday all cells shaded; `SheetLayout.layoutDates`;
+  filters keep the dated layout and drop sheets whose classes all fail a teacher/text filter.
+  Test `export/control/PartTimeSheetsTest` (6).
+- Sample solve 60 s (server from setup, before the fix below): 421 classes (251 + 170 part-time sessions),
+  0 unassigned, -44hard/-1549soft (37 teacher conflict, 7 teacher unavailable). Main baseline 0hard/-286soft (Q001).
+- Fix: term start `timetable.term.start-date` (2026-09-14) is in `PartTimePeriod.termStart` → `Lesson.termStart`
+  of part-time lessons; `Lesson.meets`: a date meets a weekly class only if `TermCalendar.week(termStart, date)`
+  is one of its weeks (dates before the term meet nothing weekly). `TermCalendar` also used by Substitutions.
+  Tests: PlanningRulesTest R9_PartTimeClashes (+3), ProblemBuilderTest `part_time_classes_know_when_the_full_time_term_starts`.
+
 ## Next
 1. (done) settings API.
 2. Rows/sheets: check `TimetableRow`/rows endpoint exposes the date of a dated lesson (add `date` to the row DTO);
