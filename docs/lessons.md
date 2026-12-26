@@ -173,6 +173,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.
 **Rule:** only the ticket writer creates tickets. Others return `followUps`.
 
+### A rate limit of Maven Central turned a PR red (#231)
+The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
+**Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
+
 ## Documentation
 
 ### The site was full of dead links and nobody looked
