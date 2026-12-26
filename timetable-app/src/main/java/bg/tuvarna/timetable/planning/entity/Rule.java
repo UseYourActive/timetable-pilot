@@ -33,7 +33,7 @@ public enum Rule {
   TEACHER_UNAVAILABLE(
       "teacher-unavailable",
       "R11",
-      "Преподавателят е зает (съвет, комисия, друга заетост)",
+      "Преподавателят е зает (съвет, комисия, друга заетост, невъзможен час)",
       Level.HARD),
   ROOM_CAPACITY("room-capacity", "R12", "Недостатъчен капацитет на залата", Level.HARD),
   ROOM_TYPE("room-type", "R12", "Неподходящ тип зала", Level.HARD),
@@ -42,6 +42,11 @@ public enum Rule {
   TEACHER_GAPS(
       "teacher-gaps", "R13", "Дупки в графика на преподавател (учебни часове)", Level.SOFT),
   STUDENT_GAPS("student-gaps", "R13", "Дупки в графика на група (учебни часове)", Level.SOFT),
+  TEACHER_PREFERENCE(
+      "teacher-preference",
+      "R16",
+      "Занятие в нежелан час или извън предпочитаните часове на преподавателя",
+      Level.SOFT),
   KEEP_PLACEMENT(
       "keep-placement",
       "R15",
