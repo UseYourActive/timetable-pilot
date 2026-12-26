@@ -42,6 +42,8 @@ also sends expired, badly signed and wrong-audience tokens.
 | listRooms | GET | /api/rooms | staff |
 | getSettings | GET | /api/settings | staff |
 | updateSettings | PUT | /api/settings | staff |
+| listTeacherAvailability | GET | /api/teacher-availability | staff |
+| updateTeacherAvailability | PUT | /api/teacher-availability | staff |
 | getTimeGrid | GET | /api/time-grid | public |
 | listTimetables | GET | /api/timetables | published |
 | startTimetable | POST | /api/timetables | staff |

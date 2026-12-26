@@ -97,6 +97,12 @@ erDiagram
     varchar faculty_number PK
     varchar group_key
   }
+  teacher_availability {
+    varchar teacher_name
+    varchar day
+    integer hour
+    varchar kind
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has

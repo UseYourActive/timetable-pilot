@@ -128,9 +128,20 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 18,600 styled components were drawn at once; the small sample hid it.
 **Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
 
+### The client image missed a new contract (#27, container check)
+`frontend/Dockerfile` copied `auth.yaml`, but the root `.dockerignore` lets only listed files into the build context, so the copy failed in CI while local `npm run gen` worked.
+**Rule:** a new file the client image reads is also listed in `.dockerignore`; try `docker build -f frontend/Dockerfile .` before pushing.
+
 ### A test helper named like a test class ([#133](https://github.com/UseYourActive/timetable-pilot/issues/133))
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
+
+### Two branches added the same migration version (#49)
+Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
+conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
+`target/classes` gives the same error after a rename.
+**Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
+the old copy from `target/classes` before running tests locally.
 
 ## Thesis
 
@@ -168,6 +179,10 @@ The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, b
 Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
 **Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
 
+### A generated diagram resolved by hand in a merge ([#49](https://github.com/UseYourActive/timetable-pilot/issues/49), docs check)
+A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
+**Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
@@ -181,3 +196,11 @@ A parameter was overwritten because names ignore upper and lower case, and Bulga
 ### Tests in `tools/docs/playbooks.test.mjs` fail locally
 Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
 **Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.
+
+### A stand-in `fetch` in Vitest never got called
+`openapi-fetch` takes `globalThis.fetch` when the client is created, at import time, and builds a `Request` from `/api/...`, which Node refuses ("Failed to parse URL") although a browser accepts it. Every call failed before it reached the stub.
+**Rule:** replace `fetch` and `Request` inside `vi.hoisted` before the imports, and resolve relative URLs against `window.location` (see `frontend/src/App.test.tsx`). For a single page, `vi.spyOn(api, 'GET')` stays simpler.
+
+### English error texts and a silent failure reached the user (#27 review)
+The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"), and a visitor whose list of timetables failed to load was told that nothing was published.
+**Rule:** turn a failed call into a Bulgarian sentence with `describeError` (`frontend/src/lib/errors.ts`), and never let an empty state stand in for an error. Test both with a stub that rejects and one that answers 500.
