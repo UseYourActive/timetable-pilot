@@ -18,6 +18,8 @@ tags:
     description: Solver runs and their results
   - name: settings
     description: Settings edited in the UI
+  - name: academic-calendar
+    description: Holidays and other non-teaching days, on which nothing dated is planned or exported (F6)
   - name: teachers
     description: When teachers cannot or would like to teach (F6), entered by staff
   - name: exams
@@ -155,6 +157,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/non-teaching-days:
+    get:
+      tags: [academic-calendar]
+      operationId: listNonTeachingDays
+      summary: The non-teaching days of the academic calendar, sorted by first day
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonTeachingDay'
+    put:
+      tags: [academic-calendar]
+      operationId: replaceNonTeachingDays
+      summary: Replace the whole list of non-teaching days
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NonTeachingDay'
+      responses:
+        '200':
+          description: The list after the change, sorted by first day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonTeachingDay'
+        '400':
+          description: A day without a name, a range that ends before it starts, or two that overlap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/non-teaching-days/public-holidays:
+    get:
+      tags: [academic-calendar]
+      operationId: suggestPublicHolidays
+      summary: The Bulgarian public holidays of a calendar year, including Orthodox Easter, for staff to confirm; nothing is stored
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1900
+            maximum: 2999
+      responses:
+        '200':
+          description: The holidays, sorted by first day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonTeachingDay'
   /api/teacher-availability:
     get:
       tags: [teachers]
@@ -1691,7 +1756,30 @@ components:
           items:
             type: string
             format: date
-          description: Dates without part-time classes in the period (Sundays are always free)
+          readOnly: true
+          description: The non-teaching days of the academic calendar within the period (Sundays are always free); edited at /api/non-teaching-days
+        nonTeachingDates:
+          type: array
+          readOnly: true
+          items:
+            type: string
+            format: date
+          description: Every date of the academic calendar's non-teaching days, sorted; nothing dated is planned or exported on them
+    NonTeachingDay:
+      type: object
+      required: [name, firstDay]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: Великден
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+          description: Last day of a range, inclusive; missing for a single day
     TeacherAvailability:
       type: object
       required: [teacher, slots]
