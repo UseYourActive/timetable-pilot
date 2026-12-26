@@ -208,6 +208,86 @@ class TimetablesResourceTest {
   }
 
   @Test
+  @Order(4)
+  void study_form_academic_year_department_and_faculty_come_from_the_data() {
+    String sit = "Софтуерни и интернет технологии";
+    String fita = "Факултет по изчислителна техника и автоматизация";
+    JsonPath options =
+        given()
+            .get("/api/timetables/" + timetableId + "/filters")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(options.getList("studyForms", String.class))
+        .containsExactly("FULL_TIME", "PART_TIME");
+    assertThat(options.getList("academicYears", String.class))
+        .isNotEmpty()
+        .allMatch(year -> year.matches("\\d{4}/\\d{4}"));
+    assertThat(options.getList("departments", String.class)).containsExactly(sit);
+    assertThat(options.getList("faculties", String.class)).containsExactly(fita);
+
+    Map<String, List<String>> offered =
+        Map.of(
+            "studyForm", options.getList("studyForms", String.class),
+            "academicYear", options.getList("academicYears", String.class),
+            "department", options.getList("departments", String.class),
+            "faculty", options.getList("faculties", String.class));
+    offered.forEach((name, values) ->
+        values.forEach(value ->
+            given()
+                .queryParam(name, value)
+                .get("/api/timetables/" + timetableId + "/sheets")
+                .then()
+                .statusCode(200)
+                .body("size()", greaterThan(0))));
+
+    given()
+        .queryParam("studyForm", "PART_TIME")
+        .queryParam("department", sit)
+        .queryParam("faculty", fita)
+        .get("/api/timetables/" + timetableId + "/sheets")
+        .then()
+        .statusCode(200)
+        .body("size()", greaterThan(0))
+        .body("days.flatten().date", everyItem(notNullValue()));
+
+    given()
+        .queryParam("studyForm", "PART_TIME")
+        .queryParam("course", 1)
+        .queryParam("department", "Няма такава катедра")
+        .get("/api/timetables/" + timetableId + "/sheets")
+        .then()
+        .statusCode(200)
+        .body("size()", equalTo(0));
+
+    JsonPath partTime =
+        given()
+            .queryParam("studyForm", "PART_TIME")
+            .get("/api/timetables/" + timetableId + "/filters")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    assertThat(partTime.getList("studyForms", String.class)).containsExactly("PART_TIME");
+    assertThat(partTime.getList("courses", Integer.class))
+        .isSubsetOf(options.getList("courses", Integer.class));
+    assertThat(partTime.getList("teachers")).hasSizeLessThan(options.getList("teachers").size());
+
+    String html =
+        given()
+            .queryParam("studyForm", "FULL_TIME")
+            .queryParam("faculty", fita)
+            .queryParam("course", 3)
+            .get("/api/timetables/" + timetableId + "/export")
+            .then()
+            .statusCode(200)
+            .extract()
+            .asString();
+    assertThat(html).contains("РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ", ">III<");
+  }
+
+  @Test
   @Order(5)
   void html_export_in_the_official_layout() {
     String html =
