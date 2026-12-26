@@ -13,8 +13,9 @@ public final class Moves {
   private Moves() {}
 
   /**
-   * Moves one class; the time or room that is not given stays as it was. Any room and start time
-   * of the grid is accepted: the rules then report what the move breaks.
+   * Moves one class; the time or room that is not given stays as it was. The new room and start
+   * time must be among the class's candidates (the solver's value ranges: rooms of a fitting type
+   * and start times inside the grid); every other rule is then reported as broken, not refused.
    *
    * @return the moved class
    * @throws IllegalArgumentException when the class, room or start time does not exist, or an
@@ -39,6 +40,10 @@ public final class Moves {
               + TimeGrid.dayLabel(slot.day())
               + " в учебната седмица");
     }
+    if (!lesson.getCandidateTimeslots().contains(slot)) {
+      throw new IllegalArgumentException(
+          "Занятието не може да започне в " + slot + ": не се побира в учебния ден");
+    }
     Room room = lesson.getRoom();
     String roomId = move.roomId();
     if (roomId != null) {
@@ -47,6 +52,10 @@ public final class Moves {
               .filter(candidate -> candidate.id().equals(roomId))
               .findFirst()
               .orElseThrow(() -> new IllegalArgumentException("Няма зала " + roomId));
+      if (!lesson.getCandidateRooms().contains(room)) {
+        throw new IllegalArgumentException(
+            "Зала " + roomId + " не отговаря на нуждите на занятието (R12: тип, капацитет, заявка)");
+      }
     }
     if (room == null) {
       throw new IllegalArgumentException("Занятието не е разпределено: посочете зала");
