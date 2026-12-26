@@ -51,11 +51,12 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | R8 | Sport is a group's last class of the day (a strong preference, not a must — changed 2026-12-13). Only courses 1 and 2 have sport. Sport has no data source yet: support an empty sport input and the rule | Soft |
 | R9 | Part-time study is planned between a start and an end date entered in the UI, never on a holiday or a Sunday, in the blocks of the part-time grid (`part-time-period`, `part-time-holiday`, `part-time-block`) | Hard |
 | R10 | No conflicts: room, teacher, student group (subgroup), respecting odd/even weeks | Hard |
-| R11 | Teachers' fixed commitments (`additionalMemberships`) block their time | Hard |
+| R11 | Teachers' fixed commitments (`additionalMemberships`) block their time, and so do the hours staff mark as impossible for a teacher (F6, `teacher-unavailable`) | Hard |
 | R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
 | R13 | Minimize gaps for teachers and student groups | Soft |
 | R14 | Teacher notes (`zabelejka`, `personalRequests`) become constraints through the AI model (slice 2) | Soft by default |
 | R15 | A re-solve keeps classes at the time and room they had in the timetable it started from, unless moving them pays off (F2); weight 10, matches nothing in a fresh run | Soft |
+| R16 | Teachers' wishes entered by staff (F6, `teacher-preference`): every hour of a class in an hour marked unwanted, or outside the preferred hours when a teacher has any, counts once; the explanation names the ignored wishes. A teacher without entries is planned as before | Soft |
 
 Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them in the data and list them separately.
 
@@ -99,6 +100,7 @@ Staff can pin classes of a solved draft; a new run can start from an existing ti
 - View: timetable sheets as above.
 - Search and filter by teacher, specialty, course and group (the committee will ask for these).
 - Settings: part-time start and end dates; the AI prompt (slice 2).
+- Login (F14): visitors open the client without an account and see only the tab „Разписи“ with the published timetables. Staff and admin log in („Вход“) and get the tabs „Генериране“, „Импорт“, „Преподаватели“ (teacher availability and preferences) and „Настройки“, the state of each timetable (чернова, публикуван, отменен) and the buttons „Публикувай“ and „Отмени публикуването“, each with a confirmation. The page is kept in the address (`#generate`); a staff page opened without login, or a session that ended, shows the login and returns to that page.
 
 ## Plan
 Slice 1 is done. The rest follows the milestones in GitHub issues and `annotation.md`.

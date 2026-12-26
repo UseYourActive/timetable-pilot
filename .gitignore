@@ -7,6 +7,7 @@ dist/
 *.iml
 .vscode/
 frontend/src/api/schema.d.ts
+frontend/src/api/auth.d.ts
 frontend/coverage/
 .quarkus/
 .run/
@@ -21,3 +22,4 @@ site/.vitepress/cache/
 !tools/agent-eval/fixtures/*/.agent/
 # Status page, generated from GitHub while the site is built (tools/docs/status.mjs)
 docs/status.md
+tools/thesis/.cache/

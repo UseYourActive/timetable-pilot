@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const backend = process.env.VITE_BACKEND_URL ?? 'http://localhost:8095';
+// The authentication service (ADR 0010) in development mode (quarkus.http.port of timetable-auth).
+const auth = process.env.VITE_AUTH_URL ?? 'http://localhost:8097';
 
 export default defineConfig({
   plugins: [react()],
@@ -10,6 +12,7 @@ export default defineConfig({
     proxy: {
       '/api': backend,
       '/q': backend,
+      '/auth': auth,
     },
   },
   test: {
