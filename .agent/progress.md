@@ -84,7 +84,14 @@
 - SettingsPage.test.tsx; GeneratePage title/hint mentions the part-time period; spec + ADR 0015 docs.
 - HTML export of the sample run shows dated sheets (31.08.2026 г. …, holiday 07.09).
 
+## Done (run 5)
+- CI red: TimetablesResourceTest.sheets_follow_the_official_layout expected `[0].days.size()==5`, but
+  sheet 0 of the sample is now a dated part-time week (6 days). Test now checks a weekly sheet (Mon–Fri labels)
+  and a part-time sheet (dates, ≤6 days, labels "dd.MM.yyyy г."). Not run locally: Maven Central gave HTTP 429
+  and setup/check failed offline; CI must confirm.
+
 ## Next
+- If CI still red on this test, read the GPath `find { s -> ... }` result in the log.
 - Nothing open for the acceptance criteria. If CI is red, follow agents/playbooks/failed-ci.md.
 
 ## Assumptions
