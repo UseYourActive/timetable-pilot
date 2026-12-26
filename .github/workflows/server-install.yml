@@ -64,13 +64,14 @@ jobs:
             test "${#value}" -ge 40 || { echo "$key is short"; exit 1; }
             ! git grep -qF "$value" || { echo "$key is in the repository"; exit 1; }
           done
-          login() { curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-            -d "{\"username\":\"$1\",\"password\":\"$2\"}" https://localhost/auth/login; }
+          # jq builds the JSON body, so no credential text is written into this file.
+          login() { jq -nc --arg username "$1" --arg password "$2" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
           test "$(login admin.dev admin.dev)" != 200
           test "$(login staff.dev staff.dev)" != 200
           admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
-          password="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
-          test "$(login "$admin" "$password")" = 200
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          test "$(login "$admin" "$admin_secret")" = 200
       - name: A backup is saved and restored
         run: |
           q() { sudo docker exec timetable-db-1 psql -U timetable -d timetable -tAc "$1"; }
