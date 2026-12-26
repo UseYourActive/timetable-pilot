@@ -101,13 +101,32 @@ public final class CalendarBuilder {
     }
     DayOfWeek day = DayOfWeek.valueOf(entry.getDay());
     List<Occurrence> result = new ArrayList<>();
-    for (Integer week : entry.getWeekNumbers()) {
+    for (Integer week : weeks(entry)) {
       LocalDate date = calendar.dateOf(week, day);
       if (calendar.isTeachingDay(date)) {
         result.add(new Occurrence(date, "w" + week));
       }
     }
     return result;
+  }
+
+  /** Term length when a sheet entry carries no week numbers (sheets written before #40). */
+  static final int TERM_WEEKS = 15;
+
+  /** The week numbers of the entry; without them, the term's weeks of its parity. */
+  static List<Integer> weeks(SheetEntry entry) {
+    if (entry.getWeekNumbers() != null && !entry.getWeekNumbers().isEmpty()) {
+      return entry.getWeekNumbers();
+    }
+    String parity = entry.getParity() == null ? "EVERY" : entry.getParity().name();
+    List<Integer> weeks = new ArrayList<>();
+    for (int week = 1; week <= TERM_WEEKS; week++) {
+      boolean odd = week % 2 == 1;
+      if ("EVERY".equals(parity) || ("ODD".equals(parity) == odd)) {
+        weeks.add(week);
+      }
+    }
+    return weeks;
   }
 
   private static VEvent event(
