@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check, estimatePages, outlinePages, templateSentences } from "./check.mjs";
+import { check, estimatePages, outlinePages, stripComments, templateSentences } from "./check.mjs";
 import { buildDocx, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
 import { parseSection, parseSources, readSections } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
@@ -204,6 +204,18 @@ test("check: sample text of the template", () => {
 test("check: comments of the template over several lines are not sample text", () => {
   const template = "<!-- Описва се областта, в която ще се използва системата,\nи се представя конкретният проблем. --!>\n[2] Анализ на проблема <!-- Тази бележка не е текст на шаблона изобщо.\n-->\n";
   assert.deepEqual(templateSentences(template), []);
+});
+
+test("check: a comment of the template that is never closed is not sample text", () => {
+  const template = "[2] Анализ на проблема\n<!-- Описва се областта, в която ще се използва системата.\n";
+  assert.deepEqual(templateSentences(template), []);
+});
+
+test("check: no comment opener is left when comments are removed", () => {
+  for (const text of ["<!<!-- a -->-- b -->", "<!--<!-- a -->", "a <!-- b", "<<!-- a -->!-- b -->!--"]) {
+    assert.ok(!stripComments(text).includes("<!--"), `${JSON.stringify(text)} -> ${JSON.stringify(stripComments(text))}`);
+  }
+  assert.equal(stripComments("a <!-- b\nc --!> d <!-- e --> f"), "a \n d \n f");
 });
 
 test("check: marks of the author", () => {
