@@ -1,0 +1,69 @@
+import { Alert, Autocomplete, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { api, unwrap, type AvailabilitySlot, type TeacherAvailability, type TimeGrid } from '../api/client';
+import { AvailabilityGrid } from '../components/AvailabilityGrid';
+
+/**
+ * When teachers cannot teach (a hard rule, with their imported commitments) and when they would
+ * rather not or would like to (a soft rule), entered by staff per teacher (F6).
+ */
+export function AvailabilityPage({ grid }: { grid: TimeGrid }) {
+  const [teachers, setTeachers] = useState<TeacherAvailability[]>([]);
+  const [teacher, setTeacher] = useState<string | null>(null);
+  const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+
+  useEffect(() => {
+    void api.GET('/api/teacher-availability').then((r) => setTeachers(unwrap(r)));
+  }, []);
+
+  function choose(name: string | null) {
+    setTeacher(name);
+    setMessage(undefined);
+    setSlots(teachers.find((t) => t.teacher === name)?.slots ?? []);
+  }
+
+  async function save() {
+    if (!teacher) return;
+    try {
+      const saved = unwrap(await api.PUT('/api/teacher-availability', { body: { teacher, slots } }));
+      setTeachers((all) => [...all.filter((t) => t.teacher !== saved.teacher), saved]);
+      setSlots(saved.slots);
+      setMessage({ ok: true, text: 'Записано.' });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  return (
+    <Paper sx={{ p: 2 }}>
+      <Typography variant="h6" gutterBottom>
+        Заетост и желания на преподавателите
+      </Typography>
+      <Stack spacing={2}>
+        <Autocomplete
+          options={teachers.map((t) => t.teacher).sort()}
+          value={teacher}
+          onChange={(_, value) => choose(value)}
+          sx={{ maxWidth: 480 }}
+          renderInput={(params) => <TextField {...params} label="Преподавател" />}
+        />
+        {teacher && (
+          <>
+            <Typography variant="body2">
+              „Невъзможно“ е задължително правило; „Нежелано“ и „Предпочитано“ са желания и неспазените се
+              показват при резултата. Въведеното се пази по име и при нов импорт.
+            </Typography>
+            <AvailabilityGrid grid={grid} slots={slots} onChange={setSlots} />
+            <Stack direction="row" spacing={2}>
+              <Button variant="contained" onClick={() => void save()}>
+                Запази
+              </Button>
+            </Stack>
+          </>
+        )}
+        {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
+      </Stack>
+    </Paper>
+  );
+}

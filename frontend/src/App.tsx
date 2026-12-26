@@ -2,12 +2,13 @@ import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from '@mui/mat
 import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
 import { DEFAULT_GRID } from './lib/format';
+import { AvailabilityPage } from './pages/AvailabilityPage';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 
-type Page = 'timetables' | 'generate' | 'import' | 'settings';
+type Page = 'timetables' | 'generate' | 'import' | 'teachers' | 'settings';
 
 export function App() {
   const [page, setPage] = useState<Page>('timetables');
@@ -59,6 +60,7 @@ export function App() {
           <Tab value="timetables" label="Разписи" />
           <Tab value="generate" label="Генериране" />
           <Tab value="import" label="Импорт" />
+          <Tab value="teachers" label="Преподаватели" />
           <Tab value="settings" label="Настройки" />
         </Tabs>
       </AppBar>
@@ -81,6 +83,7 @@ export function App() {
             onChanged={() => void refresh()}
           />
         )}
+        {page === 'teachers' && <AvailabilityPage grid={grid} />}
         {page === 'settings' && <SettingsPage />}
         {page === 'timetables' && (
           <TimetablesPage runs={runs} selectedRun={selectedRun} onSelectRun={selectRun} grid={grid} />
