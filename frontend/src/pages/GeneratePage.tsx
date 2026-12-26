@@ -88,7 +88,11 @@ export function GeneratePage({ datasets, runs, selectedRun, onSelectRun, onChang
     <Stack spacing={3}>
       <Paper sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
-          Генериране на разпис (редовно обучение)
+          Генериране на разпис (редовно и задочно обучение)
+        </Typography>
+        <Typography variant="body2" color="text.secondary" gutterBottom>
+          Задочните занятия се разпределят по дати в периода от „Настройки“: блокове 8:15–11:00 и
+          14:15–17:00, без празниците и неделите.
         </Typography>
         {datasets.length === 0 ? (
           <Alert severity="info">Първо импортирайте перфокарти.</Alert>
