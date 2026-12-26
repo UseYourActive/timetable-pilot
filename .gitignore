@@ -19,3 +19,5 @@ __pycache__/
 site/.vitepress/cache/
 # ...except the stored results of the ticket writer, which the agent evaluation judges
 !tools/agent-eval/fixtures/*/.agent/
+# Status page, generated from GitHub while the site is built (tools/docs/status.mjs)
+docs/status.md
