@@ -110,6 +110,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A clean merge from main did not compile (#21)
+The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
+**Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
+
 ### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
 The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.
 **Rule:** the outer proxy overwrites this header, and a service trusts it only from that proxy.
