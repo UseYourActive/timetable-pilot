@@ -10,6 +10,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
+"Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
+**Rule:** a job that may be re-run must not depend on being the first attempt: name artifacts per attempt (`${{ github.run_attempt }}`). Prevented by `tools/github/workflows.test.mjs`, which the quick check runs for every changed workflow.
+
 ### Red CodeQL checks were merged (2026-12-26)
 CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
 **Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets. A ticket alone is not enough: #154, #155 and #156 were passed by other work, because the scheduler preferred agents of different kinds. One security ticket now goes first within its priority.
@@ -102,7 +106,17 @@ With free rooms, every pair of time and room was tried for each class. For 2,440
 In 2.x the explanation of violated rules is part of the paid edition, and the application needs it.
 **Rule:** before a major update, check whether the features we use are still free.
 
+### A rule that joins a problem fact is silent without it ([#21](https://github.com/UseYourActive/timetable-pilot/issues/21))
+R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lessons gets no match at all, so
+`penalizesBy(0)` passes whatever the rule does, and a solution without the fact loses the rule.
+**Rule:** `Timetable` always holds the fact (the default when nothing is set), and every test of such a rule gives
+the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
+
 ## Application
+
+### A clean merge from main did not compile (#21)
+The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
+**Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
 
 ### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
 The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.

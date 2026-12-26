@@ -8,7 +8,9 @@ import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
+import bg.tuvarna.timetable.planning.control.DailyHours;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.UncheckedIOException;
@@ -33,7 +35,13 @@ class DatasetServiceTest {
   private final ObjectMapper mapper = Fixtures.mapper();
   private final MemoryStore store = new MemoryStore(mapper);
   private final DatasetService service =
-      new DatasetService(store, FixedRooms.of(Fixtures.rooms()), new SampleConfig(), mapper, CLOCK);
+      new DatasetService(
+          store,
+          FixedRooms.of(Fixtures.rooms()),
+          new SampleConfig(),
+          DailyHours.of(DailyHoursLimits.DEFAULT),
+          mapper,
+          CLOCK);
 
   @Test
   void an_export_without_teachers_is_rejected_and_nothing_is_stored() {

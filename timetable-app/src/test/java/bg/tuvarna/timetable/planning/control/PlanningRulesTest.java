@@ -20,11 +20,15 @@ import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
 import bg.tuvarna.timetable.planning.entity.Availability;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
+import bg.tuvarna.timetable.planning.entity.CalendarDay;
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
+import bg.tuvarna.timetable.planning.entity.DailyHoursMatch;
 import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
@@ -136,12 +140,33 @@ class PlanningRulesTest {
 
   @Nested
   class R6_MaxDailyHours {
+    /** The default limit of 6 hours; the rule reads it as a problem fact (#21). */
+    private final DailyHoursLimits defaults = DailyHoursLimits.DEFAULT;
+
+    /** Course 1 of A's specialty may have 8 hours a day, every other programme 6. */
+    private final DailyHoursLimits listed =
+        new DailyHoursLimits(
+            6, List.of(new DailyHoursLimits.Limit("Софтуерни и интернет технологии", 1, 8)));
+
     @Test
     void six_hours_a_day_is_fine() {
       Lesson a = lesson().groups(A).at(MONDAY, 1).build();
       Lesson b = lesson().teacher(T2).groups(A).at(MONDAY, 3).in(HALL_2).build();
       Lesson c = lesson().groups(A).at(MONDAY, 7).build();
-      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, c).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(defaults, a, b, c).penalizesBy(0);
+    }
+
+    @Test
+    void one_hour_above_the_limit_penalizes_one() {
+      Lesson a = lesson().groups(A).at(MONDAY, 1).build();
+      Lesson b = lesson().groups(A).at(MONDAY, 3).build();
+      Lesson c = lesson().groups(A).at(MONDAY, 7).build();
+      Lesson d = lesson().groups(A).hours(1).at(MONDAY, 9).build();
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(defaults, a, b, c, d).penalizesBy(1);
+      verifier
+          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
+          .given(defaults, a, b, c, d)
+          .justifiesWithExactly(new DailyHoursMatch(A, new CalendarDay(MONDAY, null), 7, 6, false));
     }
 
     @Test
@@ -150,7 +175,33 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 3).build();
       Lesson c = lesson().groups(A).at(MONDAY, 7).build();
       Lesson d = lesson().groups(A).at(MONDAY, 9).build();
-      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, c, d).penalizesBy(2);
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(defaults, a, b, c, d).penalizesBy(2);
+    }
+
+    @Test
+    void a_listed_programme_has_its_own_limit() {
+      Lesson a = lesson().groups(A).at(MONDAY, 1).build();
+      Lesson b = lesson().groups(A).at(MONDAY, 3).build();
+      Lesson c = lesson().groups(A).at(MONDAY, 7).build();
+      Lesson d = lesson().groups(A).at(MONDAY, 9).build();
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(listed, a, b, c, d).penalizesBy(0);
+      Lesson e = lesson().groups(A).hours(1).at(MONDAY, 11).build();
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(listed, a, b, c, d, e).penalizesBy(1);
+      verifier
+          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
+          .given(listed, a, b, c, d, e)
+          .justifiesWithExactly(new DailyHoursMatch(A, new CalendarDay(MONDAY, null), 9, 8, true));
+    }
+
+    @Test
+    void another_course_of_a_listed_specialty_keeps_the_default() {
+      StudentGroup second =
+          new StudentGroup("Софтуерни и интернет технологии", 2, "BULGARIAN", "1", "а");
+      Lesson a = lesson().groups(second).at(MONDAY, 1).build();
+      Lesson b = lesson().groups(second).at(MONDAY, 3).build();
+      Lesson c = lesson().groups(second).at(MONDAY, 7).build();
+      Lesson d = lesson().groups(second).at(MONDAY, 9).build();
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(listed, a, b, c, d).penalizesBy(2);
     }
 
     @Test
@@ -160,7 +211,30 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 3).build();
       Lesson odd = lesson().groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 7).build();
       Lesson even = lesson().groups(A).weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 7).build();
-      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, odd, even).penalizesBy(0);
+      verifier
+          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
+          .given(defaults, a, b, odd, even)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void odd_and_even_weeks_are_counted_separately_with_an_own_limit() {
+      // 6 hours every week plus 2 odd and 2 even: 8 in any week, the listed limit; 2 more odd: 10
+      Lesson a = lesson().groups(A).at(MONDAY, 1).build();
+      Lesson b = lesson().groups(A).at(MONDAY, 3).build();
+      Lesson c = lesson().groups(A).at(MONDAY, 7).build();
+      Lesson odd = lesson().groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 9).build();
+      Lesson even = lesson().groups(A).weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 9).build();
+      verifier
+          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
+          .given(listed, a, b, c, odd, even)
+          .penalizesBy(0);
+      Lesson oddMore =
+          lesson().groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 11).build();
+      verifier
+          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
+          .given(listed, a, b, c, odd, even, oddMore)
+          .penalizesBy(2);
     }
 
     @Test
@@ -169,7 +243,7 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 3).build();
       Lesson c = lesson().groups(B).at(MONDAY, 7).build();
       Lesson d = lesson().groups(B).at(MONDAY, 9).build();
-      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(a, b, c, d).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(defaults, a, b, c, d).penalizesBy(0);
     }
   }
 
@@ -813,7 +887,10 @@ class PlanningRulesTest {
       Lesson first = lesson().groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
       Lesson second = lesson().groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 1), 8).build();
       Lesson nextWeek = lesson().groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
-      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(first, second, nextWeek).penalizesBy(0);
+      verifier
+          .verifyThat(rule(Rule.MAX_DAILY_HOURS))
+          .given(DailyHoursLimits.DEFAULT, first, second, nextWeek)
+          .penalizesBy(0);
     }
   }
 }
