@@ -175,7 +175,7 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Mutation tests (80% of planted bugs must be caught)
         if: steps.changes.outputs.backend == 'true'
-        # The exact command of nightly.yml; tools/guard/workflows.test.mjs keeps them equal.
+        # The exact command of nightly.yml; tools/github/workflows.test.mjs keeps them equal.
         run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.changes.outputs.backend == 'true'
