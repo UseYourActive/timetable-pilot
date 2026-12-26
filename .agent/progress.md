@@ -38,7 +38,7 @@
   open-questions S3 (web client has no login), CHANGELOG.
 
 ## Next
-- Verify TimetableServiceIT passes: `./mvnw -q -pl timetable-it -am verify -Dtest=none
+- DONE: TimetableServiceIT green locally (3 tests, 0 failures) with Keycloak + export client. Command:
   -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TimetableServiceIT -Djacoco.skip=true` (log /tmp/it.log); fix what fails
   (watch: KC_HOSTNAME issuer vs token from mapped port; export oidc-client with secret).
 - Read CI on the PR; then return done with criteria proofs: AccessTest (role matrix), AccessRulesTest (missing rule),
