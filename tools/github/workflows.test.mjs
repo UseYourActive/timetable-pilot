@@ -66,9 +66,10 @@ test('the mutation shards of every PR run the command of the nightly, narrowed t
   assert.equal(shards.length, 1);
   // Only these may follow: no surefire run of its own (the backend job runs every test of the same commit), the
   // classes of the shard, and no threshold per shard because the mutation job applies it to the sum.
-  assert.equal(
-    shards[0].line,
-    `${nightly[0].line} -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=\${{ matrix.classes }}' '-Dpit.excluded=\${{ matrix.excluded }}' -Dpit.mutation.threshold=0`,
+  assert.ok(shards[0].line.startsWith(`${nightly[0].line} `), shards[0].line);
+  assert.match(
+    shards[0].line.slice(nightly[0].line.length),
+    /^ -Pfast -Dmaven\.test\.skip\.exec=true '-Dpit\.classes=\$\{\{ matrix\.classes \}\}' '-Dpit\.excluded=\$\{\{ matrix\.excluded \}\}' -Dpit\.mutation\.threshold=0$/,
   );
 });
 
