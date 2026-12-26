@@ -9,7 +9,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -47,8 +46,7 @@ public final class CalendarBuilder {
   /** The zone with its daylight saving rules, from the tz database that ical4j ships. */
   private static final VTimeZone SOFIA =
       java.util.Objects.requireNonNull(
-              TimeZoneRegistryFactory.getInstance().createRegistry().getTimeZone(ZONE),
-              ZONE)
+              TimeZoneRegistryFactory.getInstance().createRegistry().getTimeZone(ZONE), ZONE)
           .getVTimeZone();
 
   private CalendarBuilder() {}
@@ -119,7 +117,7 @@ public final class CalendarBuilder {
         LocalTime.parse(hour(hours, entry.getStartHour() + entry.getHours() - 1).getEnd());
     VEvent event = new VEvent();
     event.add(new Uid(uid(entry, occurrence)));
-    event.add(new DtStamp(stamp.atOffset(ZoneOffset.UTC).toInstant()));
+    event.replace(new DtStamp(stamp));
     event.add(local(new DtStart<>(occurrence.date().atTime(start))));
     event.add(local(new DtEnd<>(occurrence.date().atTime(end))));
     event.add(new Summary(entry.getSubject() + " (" + entry.getTypeLabel() + ")"));

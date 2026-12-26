@@ -24,8 +24,8 @@ import org.jspecify.annotations.Nullable;
  * @param weeks week label, empty for the whole term
  * @param parity odd, even or every week
  * @param date the date of a part-time class (R9), null for a weekly one
- * @param weekNumbers the teaching weeks of the class, ascending (the calendar export turns them into
- *     dates)
+ * @param weekNumbers the teaching weeks of the class, ascending (the calendar export turns them
+ *     into dates)
  */
 public record SheetEntry(
     String lessonId,

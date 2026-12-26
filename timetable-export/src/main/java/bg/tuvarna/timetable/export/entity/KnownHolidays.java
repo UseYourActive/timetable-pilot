@@ -9,9 +9,9 @@ import java.util.TreeSet;
 
 /**
  * The official holidays of Bulgaria (Labour Code, art. 154) that fall in a teaching year: no class
- * takes place on them. A fixed holiday on a Saturday or Sunday frees the next working day(s), as the
- * Labour Code says (not 1 November, a free day of education only); Easter (Orthodox) frees Friday to Monday. The academic calendar ticket adds the
- * university's own free days.
+ * takes place on them. A fixed holiday on a Saturday or Sunday frees the next working day(s), as
+ * the Labour Code says (not 1 November, a free day of education only); Easter (Orthodox) frees
+ * Friday to Monday. The academic calendar ticket adds the university's own free days.
  */
 public final class KnownHolidays {
 
