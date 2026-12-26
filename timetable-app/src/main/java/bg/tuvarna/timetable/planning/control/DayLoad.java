@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import java.util.Comparator;
@@ -8,8 +9,8 @@ import java.util.List;
 /** Measures one day of one subgroup or teacher: gaps, hours, and the lecture mix. */
 public final class DayLoad {
 
-  /** Most academic hours a subgroup may have in one day (R6). */
-  public static final int MAX_HOURS_PER_DAY = 6;
+  /** Most academic hours a subgroup may have in one day (R6) unless its programme is listed. */
+  public static final int MAX_HOURS_PER_DAY = DailyHoursLimits.DEFAULT_HOURS;
 
   private DayLoad() {}
 
@@ -50,9 +51,14 @@ public final class DayLoad {
     return peak;
   }
 
-  /** Hours above the daily maximum in the busiest week; 0 when within the limit (R6). */
+  /** Hours above the default daily maximum in the busiest week; 0 when within it (R6). */
   public static int excessHours(List<Lesson> lessons) {
-    return Math.max(0, peakWeeklyHours(lessons) - MAX_HOURS_PER_DAY);
+    return excessHours(lessons, MAX_HOURS_PER_DAY);
+  }
+
+  /** Hours above {@code limit} in the busiest week; 0 when within the limit (R6). */
+  public static int excessHours(List<Lesson> lessons, int limit) {
+    return Math.max(0, peakWeeklyHours(lessons) - limit);
   }
 
   /** True when, in some week, the day has lectures but no other kind of class (R7). */

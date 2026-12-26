@@ -55,6 +55,7 @@ public class TimetableService {
   private final ObjectMapper mapper;
   private final int defaultTimeLimitSeconds;
   private final SettingsStore settings;
+  private final DailyHours dailyHours;
   private final Clock clock = Clock.systemUTC();
 
   /** Best solution of each run that is still solving. */
@@ -68,9 +69,11 @@ public class TimetableService {
       TimetableStore store,
       ObjectMapper mapper,
       SettingsStore settings,
+      DailyHours dailyHours,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.settings = settings;
+    this.dailyHours = dailyHours;
     this.solverManager = solverManager;
     // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
     this.solutionManager = SolutionManager.create(solverManager);
@@ -367,14 +370,18 @@ public class TimetableService {
   private Optional<Timetable> problem(UUID datasetId) {
     return datasets
         .load(datasetId)
-        .map(result ->
-            ProblemBuilder.build(
-                result.lessons(),
-                result.partTimeLessons(),
-                settings.partTimePeriod().withTermStart(settings.termStart()),
-                result.teachers(),
-                rooms.rooms(),
-                weights.overrides()));
+        .map(result -> {
+          Timetable timetable =
+              ProblemBuilder.build(
+                  result.lessons(),
+                  result.partTimeLessons(),
+                  settings.partTimePeriod().withTermStart(settings.termStart()),
+                  result.teachers(),
+                  rooms.rooms(),
+                  weights.overrides());
+          timetable.setDailyHoursLimits(dailyHours.limits());
+          return timetable;
+        });
   }
 
   private TimetableRun withLiveProgress(TimetableRun run) {

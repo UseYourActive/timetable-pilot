@@ -9,6 +9,7 @@ import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -232,6 +233,7 @@ class TimetableServiceTest {
         store,
         Fixtures.mapper(),
         FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
+        DailyHours.of(DailyHoursLimits.DEFAULT),
         30);
   }
 
@@ -281,7 +283,7 @@ class TimetableServiceTest {
   /** Only the sample dataset exists. */
   private static final class OneDataset extends DatasetService {
     OneDataset() {
-      super(null, null, null, null);
+      super(null, null, null, null, null);
     }
 
     @Override
