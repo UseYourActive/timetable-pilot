@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
 import type { Sheet } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
+import { theme } from '../theme';
 import { SheetView } from './SheetView';
 
 const emptyRow = (subgroup: string, from: number) => ({
@@ -63,6 +65,26 @@ const sheet: Sheet = {
 };
 
 describe('SheetView', () => {
+  it('looks the same under the theme of the client as under the theme before it (#215)', () => {
+    // The theme before #215: Material UI defaults with only the primary colour set.
+    const before = createTheme({ palette: { primary: { main: '#1f3a68' } } });
+    const html = (t: typeof theme) =>
+      render(
+        <ThemeProvider theme={t}>
+          <SheetView sheet={sheet} grid={DEFAULT_GRID} />
+        </ThemeProvider>,
+      ).container.innerHTML;
+    const styles = () => [...document.querySelectorAll('style')].map((s) => s.textContent).join('');
+    const withBefore = html(before);
+    const stylesBefore = styles();
+    const withTheme = html(theme);
+    // Emotion names a class after its styles, so the same class means the same look.
+    expect(withTheme).toBe(withBefore);
+    expect(styles()).toBe(stylesBefore);
+    expect(stylesBefore).toContain('Times New Roman');
+  });
+
+
   it('renders the official header', () => {
     render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />);
     expect(screen.getByText('РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ')).toBeInTheDocument();

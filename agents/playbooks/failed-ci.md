@@ -68,4 +68,5 @@ verdict. Its rules are tested in `tools/guard/guard.test.mjs`.
 
 ## Check
 `gh pr checks` shows every check green, including `gate-guard`, after the push of your fix. Before
-pushing, `node tools/workspace/check.mjs` passes for the files you changed.
+pushing, `node tools/workspace/check.mjs` passes for the files of your last commit; it covers every
+server module, and `done: true` counts only with its passed result in `.run/check.json`.
