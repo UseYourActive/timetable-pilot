@@ -347,7 +347,8 @@ public class TimetablesResource implements TimetablesApi {
         .hard(summary.hard())
         .matches(summary.matches())
         .score(summary.score())
-        .examples(summary.examples());
+        .examples(summary.examples())
+        .causes(summary.causes().isEmpty() ? null : summary.causes());
   }
 
   static Sheet sheet(bg.tuvarna.timetable.export.entity.Sheet sheet) {

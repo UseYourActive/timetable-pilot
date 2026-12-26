@@ -1095,6 +1095,11 @@ components:
           type: array
           items:
             type: string
+        causes:
+          type: array
+          description: Why the data makes some violations unavoidable, such as a teacher with more part-time sessions than free blocks (R9)
+          items:
+            type: string
     FilterOptions:
       type: object
       required: [teachers, specialties, courses, groups]

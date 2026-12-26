@@ -290,7 +290,9 @@ public class TimetableService {
   /** The constraints a run's solution breaks, hard ones first. */
   public Optional<List<ViolationSummary>> violations(UUID id) {
     return solution(id)
-        .map(timetable -> ViolationExplainer.explain(solutionManager.analyze(timetable)));
+        .map(timetable ->
+            PartTimeCapacity.explain(
+                ViolationExplainer.explain(solutionManager.analyze(timetable)), timetable));
   }
 
   /**
@@ -337,7 +339,7 @@ public class TimetableService {
             !preview,
             version,
             ViolationExplainer.changes(before, after),
-            ViolationExplainer.explain(after)));
+            PartTimeCapacity.explain(ViolationExplainer.explain(after), timetable)));
   }
 
   /** Classes that need a substitute because of dated absences (empty run: not found). */
