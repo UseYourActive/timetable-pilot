@@ -10,6 +10,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
+"Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
+**Rule:** a job that may be re-run must not depend on being the first attempt: name artifacts per attempt (`${{ github.run_attempt }}`). Prevented by `tools/github/workflows.test.mjs`, which the quick check runs for every changed workflow.
+
 ### Red CodeQL checks were merged (2026-12-26)
 CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
 **Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets. A ticket alone is not enough: #154, #155 and #156 were passed by other work, because the scheduler preferred agents of different kinds. One security ticket now goes first within its priority.

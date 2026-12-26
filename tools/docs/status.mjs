@@ -43,9 +43,9 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
   const open = tickets.filter((i) => i.state === 'open');
   const finished = tickets.filter((i) => i.state === 'closed' && i.state_reason !== 'not_planned')
     .sort((a, b) => time(b.closed_at) - time(a.closed_at));
-  const current = open.filter((i) => has(i, 'agent:working') || has(i, 'agent:waiting'))
+  const current = open.filter((i) => has(i, 'agent:working') || has(i, 'agent:waiting') || has(i, 'agent:blocked'))
     .sort((a, b) => rank(a) - rank(b) || a.number - b.number);
-  const next = open.filter((i) => has(i, 'agent:ready') && !has(i, 'agent:working') && !has(i, 'agent:waiting'))
+  const next = open.filter((i) => has(i, 'agent:ready') && !['agent:working', 'agent:waiting', 'agent:blocked'].some((l) => has(i, l)))
     .sort((a, b) => rank(a) - rank(b) || a.number - b.number);
   const owner = open.filter((i) => has(i, 'needs-owner')).sort((a, b) => a.number - b.number);
 
@@ -124,7 +124,7 @@ _State of ${n.generatedAt.slice(0, 16).replace('T', ' ')} UTC._
 | ${n.counts.finished} | ${n.counts.current} | ${n.counts.next} | ${n.counts.owner} |
 
 - **Finished:** tickets closed as done. Epics and tickets closed as not planned do not count.
-- **Being built:** an agent works on it (\`agent:working\`) or it rests until the next attempt (\`agent:waiting\`).
+- **Being built:** an agent works on it (\`agent:working\`) or it rests until the next attempt (\`agent:waiting\`), or the ticket writer corrects it (\`agent:blocked\`).
 - **Next:** complete tickets (\`agent:ready\`) that no agent has started yet; they start in order of priority once their dependencies are closed.
 - **Waits for the owner:** open tickets that only the owner can do (\`needs-owner\`).
 

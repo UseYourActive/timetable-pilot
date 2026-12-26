@@ -9,6 +9,7 @@ export const LABEL = {
   ready: 'agent:ready',
   working: 'agent:working',
   waiting: 'agent:waiting',
+  blocked: 'agent:blocked',
   sonar: 'sonarqube',
   security: 'security',
 };
@@ -197,6 +198,9 @@ export function decideAll(state) {
     issue.labels.includes(LABEL.waiting) &&
     state.now - issue.updatedAt < RETRY_WAITING_MINUTES * 60_000;
   const issues = new Map(state.issues.map((i) => [i.number, i]));
+  // A blocked ticket waits for the ticket writer's decision (step 3); a ticket whose new dependency is open waits for it.
+  const blocked = (issue) => issue.labels.includes(LABEL.blocked);
+  const waitsFor = (issue) => !dependencies(issue.body).every((d) => state.closedIssues.has(d));
 
   // 1. Finish what is started: PRs first, oldest first.
   // A PR that is still not done after a day is a hard one. It is never given up, but between two attempts
@@ -210,6 +214,7 @@ export function decideAll(state) {
     if (number === null && !pr.branch.startsWith('maintenance/')) continue;
     withPr.add(number ?? pr.branch);
     const issue = issues.get(number);
+    if (issue && (blocked(issue) || waitsFor(issue))) continue; // its PR stays open, with all its work, until then
     const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
     if (!hard && pr.checks === 'pending') waiting++;
     else if (!hard) inProgress++;
@@ -226,7 +231,7 @@ export function decideAll(state) {
   const open = [...state.issues].sort(byUrgency);
   const isIdea = (i) => i.labels.includes(LABEL.idea) || i.labels.includes(LABEL.proposed);
   const unfinished = open.filter(
-    (i) => !withPr.has(i.number) && (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
+    (i) => !withPr.has(i.number) && !blocked(i) && !waitsFor(i) && (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
   );
   inProgress += unfinished.filter((i) => !isIdea(i)).length;
   for (const issue of unfinished) {
@@ -238,7 +243,13 @@ export function decideAll(state) {
 
   // 3. Judge proposed ideas, and turn accepted or human ones into tickets. One at a time, so that the ticket
   // writer sees the tickets of the idea before.
-  const thinking = [...running, ...started].some((r) => r.role === 'idea-judge' || r.role === 'ticket-writer');
+  // A blocked ticket goes to the ticket writer first, once: its run removes the label when it has decided.
+  let thinking = [...running, ...started].some((r) => r.role === 'idea-judge' || r.role === 'ticket-writer');
+  const stuck = open.find((i) => blocked(i) && !busy(i) && !resting(i));
+  if (stuck && !thinking) {
+    add({ type: 'run', role: 'ticket-writer', issue: stuck.number, pr: null, reason: 'blocked' });
+    thinking = started.some((r) => r.role === 'ticket-writer');
+  }
   const idea = open.find((i) => i.labels.includes(LABEL.proposed) && i.trusted) ?? open.find((i) => i.labels.includes(LABEL.idea) && i.trusted);
   if (idea && !thinking && !busy(idea) && !resting(idea)) {
     const judge = idea.labels.includes(LABEL.proposed);
@@ -249,8 +260,7 @@ export function decideAll(state) {
   // limit does not start one ticket after another. Different kinds of work first: they rarely touch the same files.
   const candidates = open.filter(
     (i) => i.labels.includes(LABEL.ready) && i.epic !== false && // without an epic an agent would not see the bigger picture
-      !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
-      && dependencies(i.body).every((d) => state.closedIssues.has(d)),
+      !withPr.has(i.number) && !unfinished.includes(i) && !busy(i) && !blocked(i) && !waitsFor(i),
   );
   // One security ticket does not wait for a free kind of agent. Only one, because their repairs often touch the same files.
   const isSecurity = (i) => i.labels.includes(LABEL.security);
