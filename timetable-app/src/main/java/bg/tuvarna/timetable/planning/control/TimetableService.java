@@ -5,6 +5,7 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.api.solver.SolverStatus;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
@@ -198,16 +199,28 @@ public class TimetableService {
     return find(id);
   }
 
-  /** Stops a run early; the best solution so far is kept. */
+  /**
+   * Stops a run early; the best solution so far is kept. A run still waiting for a free solver is
+   * cancelled by Timefold without a final best solution event, so it is finished here with its
+   * input problem; otherwise it would stay solving forever.
+   */
   public Optional<TimetableRun> stop(UUID id) {
     Optional<TimetableRun> run = store.find(id);
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
+      boolean resolve = run.get().sourceTimetableId() != null;
+      boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
       solverManager.terminateEarly(id);
+      if (waiting) {
+        Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best, resolve));
+      }
     }
     return find(id);
   }
 
-  /** A run, with the live score while it is solving. */
+  /**
+   * A run, with the live score while it is solving. An ended run shows only what is stored, also in
+   * the moment between storing its end and dropping its live best solution.
+   */
   public Optional<TimetableRun> find(UUID id) {
     return store.find(id).map(this::withLiveProgress);
   }
@@ -353,14 +366,18 @@ public class TimetableService {
 
   private TimetableRun withLiveProgress(TimetableRun run) {
     Timetable best = live.get(run.id());
-    if (best == null) {
+    if (best == null || run.status() != RunStatus.SOLVING) {
       return run;
     }
     HardSoftScore score = best.getScore();
     return run.withProgress(score == null ? null : score.toString(), unassigned(best));
   }
 
-  private void finish(UUID id, Timetable solution, boolean resolve) {
+  /** Stores the end of a run once, even when the solver and {@link #stop} both report it. */
+  synchronized void finish(UUID id, Timetable solution, boolean resolve) {
+    if (!solving(id)) {
+      return;
+    }
     try {
       Integer moved = resolve ? Assignments.moved(solution) : null;
       String score = solution.getScore() == null ? null : solution.getScore().toString();
@@ -380,7 +397,11 @@ public class TimetableService {
     }
   }
 
-  private void fail(UUID id, Throwable error) {
+  /** Stores the failure of a run once; a run that has already ended keeps its end. */
+  synchronized void fail(UUID id, Throwable error) {
+    if (!solving(id)) {
+      return;
+    }
     LOG.errorf(error, "Timetable %s failed", id);
     live.remove(id);
     store.finish(
@@ -390,6 +411,10 @@ public class TimetableService {
         null,
         null,
         String.valueOf(error.getMessage()));
+  }
+
+  private boolean solving(UUID id) {
+    return store.find(id).map(run -> run.status() == RunStatus.SOLVING).orElse(false);
   }
 
   private String write(Timetable timetable) {
