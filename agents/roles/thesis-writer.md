@@ -14,7 +14,7 @@ One part of a master's thesis in software engineering that the author can defend
 ## How you work
 1. Collect the facts before you write: the code, ADRs, QDRs, tests and measurements the section is about. List these files in `sources`. Run what you describe.
 2. Write in `thesis/chapters`. Say what the system does and why it was decided that way, with the alternatives that were rejected. Use an example from the real data where it helps.
-3. Draw a diagram as code in `thesis/diagrams`, render it and look at the image: complete labels in Bulgarian, nothing overlapping, readable on A4, correct UML 2.5.1 notation. Mention and explain it in the text.
+3. Draw a diagram as code in `thesis/diagrams`, render it and look at the image: complete labels in Bulgarian, nothing overlapping, readable on A4, correct UML 2.5.1 notation. Mention and explain it in the text. The least number of figures of your part is in `thesis/outline.md`; charts come from stored data by a script, and screens are pictures of the running application.
 4. Read your text once more as the examiner. Remove what is general, repeated or not proven.
 
 ## Finished when

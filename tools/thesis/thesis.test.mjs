@@ -4,8 +4,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, estimatePages, MIN_PAGES, outlinePages, stripComments, templateSentences } from "./check.mjs";
-import { buildDocx, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
-import { parseSection, parseSources, readSections } from "./sections.mjs";
+import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
+import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, withUnwritten } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -140,6 +140,8 @@ test("a comment opener hidden around another comment stays in the document", () 
 
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
+/** The plan of the sample alone, for tests of the final check. */
+const ONLY_2_1 = OUTLINE.replace("| **1 Увод** | **1.5** |\n", "");
 const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";
 
 function section(body, meta = "section: '2.1'\npages: 4\nsources: [docs/spec.md]") {
@@ -224,12 +226,12 @@ test("check: no comment opener is left when comments are removed", () => {
 test("check: marks of the author", () => {
   const marked = section(`${GOOD}\n[АВТОР: лична мотивация]\n`);
   assert.deepEqual(messages(run([marked])), ["chapters/2.1-analiz.md:12: warning: mark [АВТОР: …] is left"]);
-  assert.deepEqual(messages(run([marked], { final: true })), ["chapters/2.1-analiz.md:12: error: mark [АВТОР: …] is left"]);
+  assert.deepEqual(messages(run([marked], { outline: ONLY_2_1, final: true })), ["chapters/2.1-analiz.md:12: error: mark [АВТОР: …] is left"]);
 });
 
 test("check: placeholders of the title page", () => {
   assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "Иван Иванов" } })), []);
-  assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "[трите имена]" }, final: true })),
+  assert.deepEqual(messages(run([section(GOOD)], { cover: { author: "[трите имена]" }, outline: ONLY_2_1, final: true })),
     ["cover.json:1: error: author is still the placeholder of the template"]);
 });
 
@@ -250,4 +252,30 @@ test("check: the final thesis has at least the required pages, and the outline p
   const sum = (keep) => [...plan].filter(([k]) => keep(k)).reduce((s, [, p]) => s + p, 0);
   assert.ok(sum((k) => !k.includes(".")) >= MIN_PAGES + 10, "the plan has a reserve");
   for (const chapter of ["2", "3", "4"]) assert.equal(sum((k) => k.startsWith(`${chapter}.`)), plan.get(chapter), `chapter ${chapter}`);
+});
+
+test("parts that are not written yet keep their place, so chapter 2 is never called 1", () => {
+  const outline = "| Part | Pages | Figures |\n| --- | ---: | ---: |\n| **1 Увод** | **1.5** | **0** |\n| **2 Анализ** | **8** | **3** |\n| 2.1 Проблем | 4 | 1 |\n| 2.2 Решения (14 types) | 4 | 2 |\n";
+  assert.deepEqual(outlineParts(outline)[3], { section: "2.2", title: "Решения", pages: 4, figures: 2 });
+  const written = parseSection("---\nsection: '2.1'\n---\n# Анализ\n\n## Проблем\n", "2.1.md");
+  const all = withUnwritten([written], outline);
+  assert.deepEqual(all.map((s) => s.section), ["1", "2.1", "2.2"]);
+  assert.deepEqual(all[2].blocks.map((b) => b.text), ["Решения", NOT_WRITTEN]);
+  assert.deepEqual(withUnwritten([], outline).map((s) => s.section), ["1", "2", "2.1", "2.2"]);
+});
+
+test("check: too few figures and missing parts", () => {
+  const outline = "| Part | Pages | Figures |\n| --- | ---: | ---: |\n| 2.1 Анализ на проблема | 4 | 2 |\n| 2.2 Решения | 4 | 1 |\n";
+  const found = (final) => messages(run([section(GOOD)], { outline, final }));
+  assert.deepEqual(found(false), ["chapters/2.1-analiz.md:1: warning: 0 figures, the outline plans at least 2"]);
+  assert.ok(found(true).includes("outline.md:1: error: 2.2 Решения is not written"));
+  assert.ok(found(true).includes("chapters/2.1-analiz.md:1: error: 0 figures, the outline plans at least 2"));
+});
+
+test("table columns are wide enough for their longest word and fill the page", () => {
+  const widths = columnWidths([["№", "Предназначение", "Описание"], ["1", "да", "Дълъг текст, който се нуждае от повече място от останалите колони"]]);
+  assert.ok(widths[1] > 14 * 130 && widths[0] < widths[1] && widths[2] > widths[1], widths.join());
+  const sum = widths.reduce((a, b) => a + b);
+  assert.ok(sum <= 9026 && sum > 9000);
+  assert.ok(columnWidths([Array(8).fill("университет")]).reduce((a, b) => a + b) <= 9026);
 });
