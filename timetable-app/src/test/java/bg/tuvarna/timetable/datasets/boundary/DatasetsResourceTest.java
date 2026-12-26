@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.Test;
 /** Import: upload the perfokarta JSON (spec "UI": Import). */
 @QuarkusTest
 @Tag("component")
+// Staff by default; the access rules per role are tested in AccessTest (Q004).
+@TestSecurity(user = "maria", roles = "staff")
 class DatasetsResourceTest {
 
   @Test

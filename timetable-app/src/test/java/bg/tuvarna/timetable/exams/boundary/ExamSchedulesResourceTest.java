@@ -217,7 +217,8 @@ class ExamSchedulesResourceTest {
     given().post(SCHEDULES + "/" + any + "/stop").then().statusCode(401);
     given().post(SCHEDULES + "/" + any + "/publish").then().statusCode(401);
     given().post(SCHEDULES + "/" + any + "/cancel").then().statusCode(401);
-    given().get(SCHEDULES + "/" + any).then().statusCode(404);
+    // An unknown schedule answers like a draft, so the answer never tells that a draft exists.
+    given().get(SCHEDULES + "/" + any).then().statusCode(401);
   }
 
   @Test
