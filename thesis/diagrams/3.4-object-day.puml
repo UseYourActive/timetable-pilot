@@ -1,54 +1,85 @@
 @startuml
 ' Фиг. 3.x Диаграма на обектите: сряда на СИТ, 2 курс, 1 група, от решение на примерните данни.
-' Данните са в thesis/data/3.4.2-planned-day.json.
-' латиница: Lesson StudentGroup Timeslot Room specialty course group pinned false day startHour type capacity
+' Данните са в thesis/data/3.4.2-planned-day.json; групите на спецификациите са от data/ai-sit.json
+' (перфокарта fc19d0d1, редове r9 и r10; перфокарта 4092f38d, ред r0).
+' латиница: Lesson LessonSpec StudentGroup Timeslot Room specialty course group subgroup pinned false subject type SEMINAR LECTURE day WEDNESDAY startHour capacity SEMINAR_ROOM LECTURE_HALL spec groups timeslot room
 !include style.iuml
 left to right direction
-skinparam ranksep 25
-skinparam nodesep 15
+skinparam ranksep 10
+skinparam nodesep 12
 
-object "сит21: StudentGroup" as G {
-  specialty = "СИТ"
+object "<u>г1а: StudentGroup</u>" as GA {
+  specialty = "Софтуерни и
+    интернет технологии"
   course = 2
   group = "1"
+  subgroup = "а"
 }
-object "саУпражнение: Lesson" as L1 {
+object "<u>г1б: StudentGroup</u>" as GB {
+  specialty = "Софтуерни и
+    интернет технологии"
+  course = 2
+  group = "1"
+  subgroup = "б"
+}
+object "<u>саУпр: LessonSpec</u>" as S1 {
+  subject = "Системен анализ"
+  type = SEMINAR
+}
+object "<u>саЛек: LessonSpec</u>" as S2 {
+  subject = "Системен анализ"
+  type = LECTURE
+}
+object "<u>бдЛек: LessonSpec</u>" as S3 {
+  subject = "Бази от данни"
+  type = LECTURE
+}
+object "<u>з1: Lesson</u>" as L1 {
   pinned = false
 }
-object "сaЛекция: Lesson" as L2
-object "бдЛекция: Lesson" as L3
-object "сряда3: Timeslot" as T1 {
+object "<u>з2: Lesson</u>" as L2 {
+  pinned = false
+}
+object "<u>з3: Lesson</u>" as L3 {
+  pinned = false
+}
+object "<u>сряда3: Timeslot</u>" as T1 {
   day = WEDNESDAY
   startHour = 3
 }
-object "сряда7: Timeslot" as T2 {
+object "<u>сряда7: Timeslot</u>" as T2 {
   day = WEDNESDAY
   startHour = 7
 }
-object "сряда9: Timeslot" as T3 {
+object "<u>сряда9: Timeslot</u>" as T3 {
   day = WEDNESDAY
   startHour = 9
 }
-object "з105ТВ: Room" as R1 {
+object "<u>з105ТВ: Room</u>" as R1 {
   type = SEMINAR_ROOM
   capacity = 90
 }
-object "з212Е: Room" as R2 {
+object "<u>з212Е: Room</u>" as R2 {
   type = LECTURE_HALL
   capacity = 180
 }
-object "з517Е: Room" as R3 {
+object "<u>з517Е: Room</u>" as R3 {
   type = LECTURE_HALL
   capacity = 150
 }
 
-G -- L1
-G -- L2
-G -- L3
-L1 -- T1
-L1 -- R1
-L2 -- T2
-L2 -- R2
-L3 -- T3
-L3 -- R3
+S1 -- GA
+S2 -- GA
+S2 -- GB
+S3 -- GA
+S3 -- GB
+L1 -- S1 : spec
+L2 -- S2 : spec
+L3 -- S3 : spec
+L1 -- T1 : timeslot
+L1 -- R1 : room
+L2 -- T2 : timeslot
+L2 -- R2 : room
+L3 -- T3 : timeslot
+L3 -- R3 : room
 @enduml
