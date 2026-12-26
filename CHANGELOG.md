@@ -5,6 +5,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 ## [Unreleased]
 
 ### Added
+- Authentication service `timetable-auth` (ADR 0010, #24): login, refresh and logout over Keycloak, role
+  assignment for administrators, failed logins limited to 429; refresh token only in an HttpOnly cookie.
 - Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.
 - CI, nightly mutation tests, image release, ticket and PR templates.
 - Mutation tests also on every PR that changes backend code; unit tests for `TimetableService` and
