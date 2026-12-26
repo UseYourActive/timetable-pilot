@@ -144,7 +144,7 @@ finished in a day (#99).
   16 min (its PIT step 15-20 min), `backend` 6 min (verify 5 min, analysis 1 min), `container` 4.5 min, the rest under
   1 min. After the split the limit is the `backend` job: its `verify` step alone takes about 5 minutes.
   Locally (4 cores, 2026-12-26) the whole set took 16.7 min for 1348 mutations (81 %), one shard per component
-  7.4 min for `planning` (476), hence the split by class.
+  7.4 min for `planning` (476), hence the split by class; the shard `planning-service` (155) takes 4.1 min, build included.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
