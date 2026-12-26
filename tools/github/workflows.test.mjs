@@ -1,7 +1,7 @@
 // Checks the Maven commands of the workflows against the reactor (#139): a module list that
 // misses a module another listed module depends on fails with "Could not find artifact".
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -58,11 +58,30 @@ test('every -pl list without -am names the reactor modules its modules depend on
   }
 });
 
-test('the mutation job of every PR runs the exact command of the nightly', () => {
+test('the mutation shards of every PR run the command of the nightly, narrowed to one component', () => {
   const mutation = (wf) => mavenCommands(read(`.github/workflows/${wf}`)).filter((c) => /-Pmutation\b/.test(c.line));
   const nightly = mutation('nightly.yml');
   assert.equal(nightly.length, 1);
-  assert.deepEqual(mutation('ci.yml').map((c) => c.line), [nightly[0].line]);
+  const shards = mutation('ci.yml');
+  assert.equal(shards.length, 1);
+  // Only these may follow: unit tests only (the backend job runs the component tests), one
+  // component, and no threshold per shard because the mutation job applies it to the sum.
+  assert.equal(shards[0].line, `${nightly[0].line} -Pfast -Dpit.component=\${{ matrix.component }} -Dpit.mutation.threshold=0`);
+});
+
+test('the mutation shards cover every component with control code, and the sum waits for all of them', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const matrix = ci.match(/mutation-shard:[\s\S]*?component: \[([^\]]+)\]/)[1].split(',').map((x) => x.trim());
+  const base = new URL('../../timetable-app/src/main/java/bg/tuvarna/timetable/', import.meta.url);
+  const components = readdirSync(base, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(new URL(`${d.name}/control`, base)))
+    .map((d) => d.name);
+  assert.ok(components.includes('planning'), 'the components were read');
+  assert.deepEqual([...matrix].sort(), components.sort());
+  const summed = ci.match(/mutation-score\.mjs pit-reports (\S+)/)[1].split(',');
+  assert.deepEqual(summed.sort(), [...matrix].sort());
+  assert.match(read('timetable-app/pom.xml'), /<param>bg\.tuvarna\.timetable\.\$\{pit\.component\}\.control\.\*<\/param>/);
+  assert.match(read('timetable-app/pom.xml'), /<pit\.component>\*<\/pit\.component>/, 'the nightly mutates every component');
 });
 
 test('the backend job verifies every backend module of the reactor', () => {

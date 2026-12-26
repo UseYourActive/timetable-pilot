@@ -18,6 +18,8 @@
     <jacoco.line.minimum>0.90</jacoco.line.minimum>
     <jacoco.branch.minimum>0.90</jacoco.branch.minimum>
     <pit.mutation.threshold>80</pit.mutation.threshold>
+    <!-- One component's control code per CI shard (#99); "*" mutates all of them. -->
+    <pit.component>*</pit.component>
   </properties>
 
   <dependencies>
@@ -263,7 +265,7 @@
             </executions>
             <configuration>
               <targetClasses>
-                <param>bg.tuvarna.timetable.*.control.*</param>
+                <param>bg.tuvarna.timetable.${pit.component}.control.*</param>
               </targetClasses>
               <targetTests>
                 <param>bg.tuvarna.timetable.*</param>

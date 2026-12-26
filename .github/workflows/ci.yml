@@ -10,7 +10,28 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    # Which slow jobs this pull request needs (#99); everything runs on main and manual runs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.choose.outputs.backend }}
+      container: ${{ steps.choose.outputs.container }}
+      mutation: ${{ steps.choose.outputs.mutation }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - name: Jobs for the changed files
+        id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node tools/ci/changes.mjs
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -49,6 +70,8 @@ jobs:
             timetable-render/target/site/jacoco
           if-no-files-found: ignore
   container:
+    needs: changes
+    if: needs.changes.outputs.container == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -176,35 +199,58 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-  mutation:
-    # The nightly gate, run on every PR that changes backend code, so a drop below 80% is
-    # caught before the merge instead of on main (#139).
+  mutation-shard:
+    # The mutation gate of #139, split by component so the parts run at the same time (#99).
+    # Each part mutates the control code of one component; the mutation job below applies the
+    # 80% of timetable-app/pom.xml to their sum. tools/ci/ci.test.mjs checks that the parts
+    # cover every component. Component tests are left to the backend job (-Pfast).
+    needs: changes
+    if: needs.changes.outputs.mutation == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [planning, exams, datasets, export, settings]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, persist-credentials: false }
-      - name: Changes in the backend
-        id: changes
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ "${{ github.event_name }}" != "pull_request" ] || git diff --name-only "$BASE" HEAD | grep -qE '^(timetable-(api|render|app|export)/|pom\.xml$)'; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-          fi
+        with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: steps.changes.outputs.backend == 'true'
         with: { distribution: temurin, java-version: '21', cache: maven }
-      - name: Mutation tests (80% of planted bugs must be caught)
-        if: steps.changes.outputs.backend == 'true'
-        # The exact command of nightly.yml; tools/github/workflows.test.mjs keeps them equal.
-        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify
+      - name: Mutation tests of one component (the threshold applies to the sum)
+        # The command of nightly.yml plus the shard; tools/github/workflows.test.mjs compares them.
+        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify -Pfast -Dpit.component=${{ matrix.component }} -Dpit.mutation.threshold=0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && steps.changes.outputs.backend == 'true'
-        with: { name: mutation-report, path: timetable-app/target/pit-reports, if-no-files-found: ignore }
+        if: always()
+        with: { name: 'mutation-report-${{ matrix.component }}', path: timetable-app/target/pit-reports, if-no-files-found: ignore }
+  mutation:
+    # Mutation tests (80% of planted bugs must be caught) over the sum of the shards.
+    needs: [changes, mutation-shard]
+    if: always() && needs.changes.outputs.mutation == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - name: Every shard finished
+        run: test '${{ needs.mutation-shard.result }}' = success
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'mutation-report-*', path: pit-reports }
+      - name: Mutation tests (80% of planted bugs must be caught)
+        run: node tools/ci/mutation-score.mjs pit-reports planning,exams,datasets,export,settings
   ci-ok:
     if: always()
-    needs: [backend, container, frontend, tools, thesis, docs, security, mutation]
+    needs: [changes, backend, container, frontend, tools, thesis, docs, security, mutation]
+    # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:
-      - run: test '${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}' = false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - name: Every job succeeded or was left out on purpose
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node tools/ci/gate.mjs
