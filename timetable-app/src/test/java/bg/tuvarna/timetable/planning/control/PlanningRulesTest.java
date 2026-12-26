@@ -22,9 +22,11 @@ import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.LocalTime;
+import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -386,5 +388,66 @@ class PlanningRulesTest {
         .verifyThat()
         .given(lecture, labA, labB)
         .scores(ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore.ofSoft(-2));
+  }
+
+  @Nested
+  class R15_KeepPlacement {
+    @Test
+    void fresh_run_without_a_start_placement_is_fine() {
+      Lesson fresh = lesson().at(MONDAY, 1).build();
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(fresh).penalizesBy(0);
+    }
+
+    @Test
+    void class_where_it_started_is_fine() {
+      Lesson kept = lesson().at(MONDAY, 3).build();
+      kept.rememberStart();
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(kept).penalizesBy(0);
+    }
+
+    @Test
+    void class_moved_to_another_time_penalizes() {
+      Lesson moved = lesson().at(MONDAY, 3).build();
+      moved.rememberStart();
+      moved.setTimeslot(new Timeslot(TUESDAY, 3));
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(moved).penalizesBy(1);
+    }
+
+    @Test
+    void class_moved_to_another_room_penalizes() {
+      Lesson moved =
+          new Lesson(lesson().spec(), List.of(HALL, HALL_2), new Timeslot(MONDAY, 3), HALL);
+      moved.rememberStart();
+      moved.setRoom(HALL_2);
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(moved).penalizesBy(1);
+    }
+
+    @Test
+    void class_moved_in_time_and_room_counts_once() {
+      Lesson moved =
+          new Lesson(lesson().spec(), List.of(HALL, HALL_2), new Timeslot(MONDAY, 3), HALL);
+      moved.rememberStart();
+      moved.setTimeslot(new Timeslot(TUESDAY, 4));
+      moved.setRoom(HALL_2);
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(moved).penalizesBy(1);
+    }
+
+    @Test
+    void class_unplaced_by_the_solver_penalizes() {
+      Lesson moved = lesson().at(MONDAY, 3).build();
+      moved.rememberStart();
+      moved.setTimeslot(null);
+      moved.setRoom(null);
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(moved).penalizesBy(1);
+    }
+
+    @Test
+    void class_unplaced_at_the_start_is_fine_wherever_it_goes() {
+      Lesson unplaced = new Lesson(lesson().spec(), List.of(HALL));
+      unplaced.rememberStart();
+      unplaced.setTimeslot(new Timeslot(MONDAY, 1));
+      unplaced.setRoom(HALL);
+      verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(unplaced).penalizesBy(0);
+    }
   }
 }

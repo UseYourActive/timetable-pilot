@@ -24,7 +24,8 @@ public final class Assignments {
                 lesson.getId(),
                 lesson.slot().day(),
                 lesson.slot().startHour(),
-                lesson.assignedRoom().id()))
+                lesson.assignedRoom().id(),
+                lesson.isPinned()))
         .toList();
   }
 
@@ -47,9 +48,42 @@ public final class Assignments {
       if (lesson != null && room != null) {
         lesson.setTimeslot(new Timeslot(assignment.day(), assignment.startHour()));
         lesson.setRoom(room);
+        lesson.setPinned(assignment.pinned());
         applied++;
       }
     }
     return applied;
+  }
+
+  /**
+   * Prepares a re-solve (F2): places the classes as stored, keeps their pins and remembers each
+   * placement as the start, so the stability rule counts the classes that move away from it. A
+   * stored time or room the class may no longer use (the room catalog or the class changed since)
+   * is outside the solver's value range; such a class starts unplaced and unpinned.
+   *
+   * @return the number of classes placed at the start
+   */
+  public static int startFrom(Timetable timetable, List<Assignment> assignments) {
+    apply(timetable, assignments);
+    int placed = 0;
+    for (Lesson lesson : timetable.getLessons()) {
+      if (lesson.isAssigned()
+          && !(lesson.getCandidateTimeslots().contains(lesson.getTimeslot())
+              && lesson.getCandidateRooms().contains(lesson.getRoom()))) {
+        lesson.setTimeslot(null);
+        lesson.setRoom(null);
+        lesson.setPinned(false);
+      }
+      if (lesson.isAssigned()) {
+        placed++;
+      }
+      lesson.rememberStart();
+    }
+    return placed;
+  }
+
+  /** Classes that are no longer where the run started from. */
+  public static int moved(Timetable timetable) {
+    return (int) timetable.getLessons().stream().filter(Lesson::movedFromStart).count();
   }
 }

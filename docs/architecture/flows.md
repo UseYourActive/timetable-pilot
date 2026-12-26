@@ -97,3 +97,30 @@ sequenceDiagram
 - **Two editors.** A save is accepted only at the stored version, checked under a row lock; it raises the version by one. The second editor who sends the same version gets 409 and has to reload. A preview with an old version is also 409, so nobody judges a change against a timetable that no longer exists.
 - **Drafts only.** A published or cancelled timetable can be previewed but not changed (409); a run that is solving or has failed gives 409 for both.
 - **400 with the reason** for an unknown class, room, day or start time, a day without a start hour, nothing to change, or a room or start time outside the class's candidates (rooms that meet its needs, R12; start times for its length, R1). Those are the solver's value ranges; every other rule is reported as broken, not refused.
+
+### Pinning classes and re-solving (F2)
+
+Staff pin the classes that must stay where they are and let the solver plan the rest around them, starting from the current timetable instead of from nothing.
+
+- **Pin or unpin.** `POST /api/timetables/{id}/pins` takes `lessonIds`, `pinned` (true or false) and the loaded `version`. It is saved like a move by hand: drafts only, at the stored version, raising it by one (409 otherwise). An unknown class, an empty list or pinning a class without a time and room is 400. The pin is stored with the assignment (`"pinned": true` in `timetable.solution`); assignments stored before pins existed read as not pinned.
+- **Re-solve.** `POST /api/timetables` with `fromTimetableId` starts a new run of the same dataset from that timetable: every class starts where it is (`Assignments.startFrom`), pinned classes carry Timefold's `@PlanningPin` and are never changed by the solver, not even when they break a hard rule (the violation is reported by the score and `GET /violations`). A class whose stored time or room is no longer among its candidates starts unplaced and unpinned. The new run remembers its source (`sourceTimetableId`, column `source_timetable_id`, migration `V9`) and, once solved, how many classes it moved away from it (`moved`, column `moved_count`). An unknown source is 404, a source of another dataset 400, one that is not solved 409.
+- **Stability (R15, `keep-placement`).** Each class whose time or room differs from where the re-solve started costs one soft point times its weight (10), so a class moves only when that pays off elsewhere. A fresh run has no start placement, so the rule matches nothing there.
+
+```mermaid
+sequenceDiagram
+  actor Staff
+  participant R as TimetablesResource
+  participant S as TimetableService
+  participant DB as TimetableStore
+  participant T as Timefold
+  Staff->>R: POST /pins {lessonIds, pinned, version}
+  R->>S: pin(id, lessonIds, pinned, version)
+  S->>DB: saveEdit(id, version, score, assignments with pins)
+  Staff->>R: POST /timetables {datasetId, fromTimetableId}
+  R->>S: start(dataset, limit, source)
+  S->>DB: source solution
+  S->>S: Assignments.startFrom (place, pin, remember start)
+  S->>T: solve; pinned classes fixed, R15 active
+  T-->>S: best solution
+  S->>DB: finish(score, assignments, moved)
+```
