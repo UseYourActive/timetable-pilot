@@ -6,7 +6,10 @@ import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.FilterOptions;
 import bg.tuvarna.timetable.api.model.GenerateRequest;
 import bg.tuvarna.timetable.api.model.LessonType;
+import bg.tuvarna.timetable.api.model.MoveRequest;
+import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.SheetCell;
 import bg.tuvarna.timetable.api.model.SheetDay;
@@ -26,16 +29,19 @@ import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import bg.tuvarna.timetable.render.control.HtmlRenderer;
 import jakarta.ws.rs.NotFoundException;
+import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
@@ -111,6 +117,62 @@ public class TimetablesResource implements TimetablesApi {
     return timetables.violations(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
         .map(TimetablesResource::violation)
         .toList();
+  }
+
+  @Override
+  public MoveResult moveLesson(UUID timetableId, MoveRequest request) {
+    return timetables
+        .move(timetableId, move(request), Boolean.TRUE.equals(request.getPreview()))
+        .map(TimetablesResource::moveResult)
+        .orElseThrow(() -> notFound(timetableId));
+  }
+
+  static Move move(MoveRequest request) {
+    String day = request.getDay();
+    Integer startHour = request.getStartHour();
+    if ((day == null) != (startHour == null)) {
+      throw new IllegalArgumentException("Новият ден и началният час се посочват заедно");
+    }
+    Timeslot slot = null;
+    if (day != null && startHour != null) {
+      slot = new Timeslot(day(day), startHour);
+    }
+    return new Move(request.getLessonId(), slot, request.getRoomId(), request.getVersion());
+  }
+
+  private static DayOfWeek day(String day) {
+    try {
+      return DayOfWeek.valueOf(day.trim().toUpperCase(java.util.Locale.ROOT));
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("Няма ден " + day + " (например MONDAY)", e);
+    }
+  }
+
+  static MoveResult moveResult(bg.tuvarna.timetable.planning.entity.MoveResult result) {
+    HardSoftScore score = HardSoftScore.parseScore(result.score());
+    return new MoveResult()
+        .scoreBefore(result.scoreBefore())
+        .score(result.score())
+        .hardScore((int) score.hardScore())
+        .softScore((int) score.softScore())
+        .feasible(result.feasible())
+        .saved(result.saved())
+        .version(result.version())
+        .changes(
+            result.changes().stream()
+                .map(change ->
+                    new RuleChange()
+                        .constraint(change.rule().description())
+                        .rule(change.rule().specRule())
+                        .hard(change.hard())
+                        .matchesBefore(change.matchesBefore())
+                        .matches(change.matches())
+                        .scoreBefore(change.scoreBefore())
+                        .score(change.score())
+                        .worse(change.worse())
+                        .examples(change.examples()))
+                .toList())
+        .violations(result.violations().stream().map(TimetablesResource::violation).toList());
   }
 
   @Override
@@ -237,6 +299,7 @@ public class TimetablesResource implements TimetablesApi {
             .createdAt(run.createdAt())
             .finishedAt(run.finishedAt())
             .timeLimitSeconds(run.timeLimitSeconds())
+            .version(run.version())
             .error(run.error());
     PublicationState publication = run.publication();
     if (publication != null) {

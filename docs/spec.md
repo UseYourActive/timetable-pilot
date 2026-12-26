@@ -57,6 +57,9 @@ Regular and resit exam sessions are planned by their own solver model: [ADR 0012
 ## Publication (F2, F14)
 A solved timetable is a draft for staff until it is published; a published one can be cancelled, which hides it from the list but keeps it. Publishing a draft cancels the older published timetable of the same dataset. Each step records who (`unknown` until login) and when. States, endpoints and the 409 for a wrong step: [flows](architecture/flows.md#life-of-a-timetable).
 
+## Moving a class by hand (F2, F15)
+Staff can move one class of a solved timetable to another day and start hour, another room, or both. The server applies the change to the stored assignments and calculates the score without solving: the answer gives the score before and after, every rule that got better or worse, and the rules broken after the move. A preview only calculates. Saving is allowed for drafts only and needs the version the editor loaded, so the second of two editors gets 409 instead of overwriting the first. Rooms and start times must be among the class's candidates (R1, R12). Details: [flows](architecture/flows.md#moving-a-class-by-hand-f2-f15).
+
 ## UI (React + Material UI)
 - Import: upload the perfokarta JSON.
 - Generate: start solving, show progress and the final score, explain hard violations.
