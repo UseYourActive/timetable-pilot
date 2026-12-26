@@ -9,7 +9,7 @@ The installation log is `/var/log/timetable-install.log`; the passwords and the 
 `/etc/timetable/timetable.env` (root only).
 
 ## Updates and backups
-- `timetable-update.timer`, hourly: newest release, dump, start, HTTPS health check, return to the old release on failure
+- `timetable-update.timer`, at most 56 minutes apart (50 min + 5 min random delay + 1 min accuracy): newest release, dump, start, HTTPS health check, return to the old release on failure
   (`journalctl -u timetable-update`). A failed tag is written to `/opt/timetable/failed` and not tried again.
 - `timetable-backup.timer`, daily 03:30 UTC: dumps in `/var/backups/timetable`; restoring is in [restore.md](restore.md).
 

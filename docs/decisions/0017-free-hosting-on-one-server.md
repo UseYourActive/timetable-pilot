@@ -52,10 +52,14 @@ is created and records any change in `docs/open-questions.md`.
   only container with ports, 80 and 443, and gets the certificate of `TIMETABLE_DOMAIN` from Let's Encrypt itself.
   No database, Keycloak or service port is published, so the Keycloak console is not reachable from outside.
   Keycloak's issuer is `http://keycloak:8080`: the browser talks only to the auth service (ADR 0010).
+  Caddy drops an X-Forwarded-For the visitor sends and sets its own; the client's nginx believes it only from the
+  Docker network (`REAL_IP_FROM`), so the failed-login limit of the auth service still counts per visitor and one
+  visitor cannot lock every login out.
 * Every password is `${VAR:?}`: a missing one stops Compose before anything starts. `deploy/install.sh` creates
   them once with `openssl rand` in `/etc/timetable/timetable.env` (root only), writes the realm with the two client
   secrets and one first administrator, and imports no development user.
-* `timetable-update.timer` runs `deploy/update.sh` every hour. It reads the newest release from the public GitHub
+* `timetable-update.timer` runs `deploy/update.sh` 50 minutes after its last start, with up to 5 minutes of random
+  delay and 1 minute of accuracy, so two checks are at most 56 minutes apart and a release arrives within an hour. It reads the newest release from the public GitHub
   API, fetches `compose.yaml`, `deploy/` and the realm of that tag, pulls the images, dumps both databases, starts
   the new version and checks `https://<domain>/q/health/ready` and the start page through the proxy. When the check
   fails it stops the new version, restores both databases from the dumps and starts the previous release.
