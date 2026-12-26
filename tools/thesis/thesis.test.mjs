@@ -13,13 +13,26 @@ const thesis = join(here, "..", "..", "thesis");
 const sample = join(here, "fixtures", "sample");
 const templateBuffer = readFileSync(join(thesis, "template.docx"));
 
-function buildSample() {
+function buildSample(readImage = (path) => readFileSync(join(sample, path))) {
   const template = loadTemplate(templateBuffer);
   const sections = readSections(join(sample, "chapters"), "chapters");
   const sources = parseSources(readFileSync(join(sample, "sources.md"), "utf8"));
   const cover = JSON.parse(readFileSync(join(sample, "cover.json"), "utf8"));
-  return buildDocx({ template, sections, sources, cover, readImage: (path) => readFileSync(join(sample, path)) });
+  return buildDocx({ template, sections, sources, cover, readImage });
 }
+
+test("a PNG figure with an SVG next to it is embedded as vector with the PNG as fallback", () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10px" height="10px"/>');
+  const withSvg = readZip(buildSample((path) => (path.endsWith(".svg") ? svg : readFileSync(join(sample, path)))).buffer);
+  const document = withSvg.get("word/document.xml").toString("utf8");
+  assert.equal((document.match(/<asvg:svgBlip /g) ?? []).length, 2);
+  assert.ok([...withSvg.keys()].includes("word/media/thesis1.svg"));
+  assert.ok([...withSvg.keys()].includes("word/media/thesis1.png"));
+  assert.match(withSvg.get("[Content_Types].xml").toString("utf8"), /Extension="svg" ContentType="image\/svg\+xml"/);
+  const withoutSvg = readZip(buildSample().buffer);
+  assert.doesNotMatch(withoutSvg.get("word/document.xml").toString("utf8"), /svgBlip/);
+  assert.ok(![...withoutSvg.keys()].some((name) => name.endsWith(".svg")));
+});
 
 test("zip: what is written is read back", () => {
   const entries = new Map([["a.xml", "<a>ж</a>"], ["dir/b.bin", Buffer.from([0, 1, 2, 255])]]);

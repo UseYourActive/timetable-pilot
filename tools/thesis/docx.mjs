@@ -178,6 +178,15 @@ function imageSize(buffer) {
   throw new Error("only PNG and JPEG images are supported");
 }
 
+function vectorOf(writer, path) {
+  if (!/\.png$/i.test(path)) return null;
+  try {
+    return writer.context.readImage(path.replace(/\.png$/i, ".svg"));
+  } catch {
+    return null;
+  }
+}
+
 function drawing(writer, block) {
   const buffer = writer.context.readImage(block.path);
   const { width, height, type } = imageSize(buffer);
@@ -187,16 +196,25 @@ function drawing(writer, block) {
     cy = Math.round((cy * TEXT_WIDTH_EMU) / cx);
     cx = TEXT_WIDTH_EMU;
   }
-  const name = `media/thesis${writer.media.size + 1}.${type === "png" ? "png" : "jpeg"}`;
+  const id = writer.figures = (writer.figures ?? 0) + 1;
+  const name = `media/thesis${id}.${type === "png" ? "png" : "jpeg"}`;
   writer.media.set(`word/${name}`, buffer);
   const rel = writer.relation("image", name, false);
-  const id = writer.media.size;
+  // A rendered diagram (ADR 0016) has an SVG next to its PNG: Word shows the vector, older readers the PNG.
+  const svg = type === "png" ? vectorOf(writer, block.path) : null;
+  let extension = "";
+  if (svg) {
+    const svgName = `media/thesis${id}.svg`;
+    writer.media.set(`word/${svgName}`, svg);
+    const svgRel = writer.relation("image", svgName, false);
+    extension = `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgRel}"/></a:ext></a:extLst>`;
+  }
   const title = escapeXml(block.caption);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/>` +
     `<wp:docPr id="${1000 + id}" name="Figure ${id}" descr="${title}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
     `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
     `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${1000 + id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr>` +
-    `<pic:blipFill><a:blip r:embed="${rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:blipFill><a:blip r:embed="${rel}">${extension}</a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
     `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
     `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
@@ -343,6 +361,9 @@ export function buildDocx({ template, sections, sources, cover, readImage }) {
   let types = entries.get("[Content_Types].xml").toString("utf8");
   if (writer.media.size && !/Extension="jpeg"/.test(types)) {
     types = types.replace("<Default ", '<Default Extension="jpeg" ContentType="image/jpeg"/><Default ');
+  }
+  if ([...writer.media.keys()].some((name) => name.endsWith(".svg")) && !/Extension="svg"/.test(types)) {
+    types = types.replace("<Default ", '<Default Extension="svg" ContentType="image/svg+xml"/><Default ');
   }
   entries.set("[Content_Types].xml", types);
   let settings = entries.get("word/settings.xml").toString("utf8");
