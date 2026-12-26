@@ -1,0 +1,32 @@
+package bg.tuvarna.timetable.export.control;
+
+import bg.tuvarna.timetable.api.model.Sheet;
+import bg.tuvarna.timetable.api.model.TimeGrid;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import java.util.List;
+import java.util.UUID;
+import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
+
+/**
+ * The parts of the server's contract the exporters read (ADR 0009); the server never calls this
+ * service.
+ */
+@RegisterRestClient(configKey = "server")
+@Path("/api")
+@Produces(MediaType.APPLICATION_JSON)
+public interface ServerClient {
+
+  /** All sheets of a timetable, unfiltered ({@code listSheets}). */
+  @GET
+  @Path("/timetables/{timetableId}/sheets")
+  List<Sheet> sheets(@PathParam("timetableId") UUID timetableId);
+
+  /** The time grid ({@code getTimeGrid}). */
+  @GET
+  @Path("/time-grid")
+  TimeGrid timeGrid();
+}

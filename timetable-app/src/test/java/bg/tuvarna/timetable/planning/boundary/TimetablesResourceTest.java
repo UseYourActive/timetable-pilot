@@ -11,12 +11,15 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.export.control.ExportFileStore;
+import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +44,7 @@ class TimetablesResourceTest {
   private static final int TIME_LIMIT_SECONDS = 20;
 
   @Inject TimetableStore store;
+  @Inject ExportFileStore exportFiles;
 
   private String datasetId;
   private String timetableId;
@@ -205,6 +209,38 @@ class TimetablesResourceTest {
             .extract()
             .asString();
     assertThat(html).contains("РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ", "учебна година", ">III<", "понеделник");
+  }
+
+  @Test
+  @Order(5)
+  void without_a_filter_the_export_serves_the_stored_html_file() {
+    UUID id = UUID.fromString(timetableId);
+    String live = given().get("/api/timetables/" + timetableId + "/export").asString();
+    assertThat(live).contains("РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ");
+    assertThat(exportFiles.find(id, ExportFile.HTML)).isEmpty();
+
+    exportFiles.save(new ExportFile(id, ExportFile.HTML, "text/html", "old", OffsetDateTime.now()));
+    exportFiles.save(
+        new ExportFile(id, ExportFile.HTML, "text/html", "<p>stored</p>", OffsetDateTime.now()));
+    try {
+      given()
+          .get("/api/timetables/" + timetableId + "/export")
+          .then()
+          .statusCode(200)
+          .body(equalTo("<p>stored</p>"));
+      for (String filter : List.of("teacher", "specialty", "course", "group", "q")) {
+        assertThat(
+                given()
+                    .queryParam(filter, "course".equals(filter) ? "3" : "x")
+                    .get("/api/timetables/" + timetableId + "/export")
+                    .asString())
+            .as(filter)
+            .startsWith("<!DOCTYPE html>");
+      }
+      assertThat(exportFiles.find(id, "ics")).isEmpty();
+    } finally {
+      exportFiles.delete(id);
+    }
   }
 
   @Test

@@ -19,8 +19,9 @@ import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
-import bg.tuvarna.timetable.export.control.HtmlRenderer;
+import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
+import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
@@ -33,6 +34,7 @@ import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import bg.tuvarna.timetable.render.control.HtmlRenderer;
 import jakarta.ws.rs.NotFoundException;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -49,9 +51,11 @@ public class TimetablesResource implements TimetablesApi {
       java.time.format.DateTimeFormatter.ofPattern("HH:mm");
 
   private final TimetableService timetables;
+  private final ExportFileStore exportFiles;
 
-  public TimetablesResource(TimetableService timetables) {
+  public TimetablesResource(TimetableService timetables, ExportFileStore exportFiles) {
     this.timetables = timetables;
+    this.exportFiles = exportFiles;
   }
 
   @Override
@@ -192,8 +196,17 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable Integer course,
       @Nullable String group,
       @Nullable String q) {
+    if (teacher == null && specialty == null && course == null && group == null && q == null) {
+      var stored = exportFiles.find(timetableId, ExportFile.HTML);
+      if (stored.isPresent()) {
+        return stored.get().content();
+      }
+    }
     return HtmlRenderer.render(
-        sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)));
+        sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)).stream()
+            .map(TimetablesResource::sheet)
+            .toList(),
+        new GridResource().getTimeGrid());
   }
 
   private List<bg.tuvarna.timetable.export.entity.Sheet> sheets(UUID id, SheetFilter filter) {
@@ -275,7 +288,7 @@ public class TimetablesResource implements TimetablesApi {
             .notes(sheet.notes());
   }
 
-  private static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {
+  static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {
     return new SheetEntry()
         .lessonId(entry.lessonId())
         .day(entry.day().name())

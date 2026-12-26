@@ -13,7 +13,9 @@
 
   <modules>
     <module>timetable-api</module>
+    <module>timetable-render</module>
     <module>timetable-app</module>
+    <module>timetable-export</module>
     <module>timetable-it</module>
   </modules>
 
@@ -64,6 +66,11 @@
       <dependency>
         <groupId>bg.tuvarna.timetable</groupId>
         <artifactId>timetable-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>bg.tuvarna.timetable</groupId>
+        <artifactId>timetable-render</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
