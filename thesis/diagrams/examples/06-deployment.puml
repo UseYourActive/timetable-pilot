@@ -1,0 +1,15 @@
+@startuml
+' Диаграма на внедряването: възли, среди за изпълнение, артефакти, комуникационни пътища.
+!include ../style.iuml
+node "Сървър на университета" <<device>> as SRV {
+  node "JVM 21" <<executionEnvironment>> as JVM {
+    artifact "timetable-app.jar" as JAR
+  }
+  database "PostgreSQL" <<executionEnvironment>> as PG
+}
+node "Компютър на служителя" <<device>> as PC {
+  node "Браузър" <<executionEnvironment>> as BR
+}
+BR -- JVM : HTTPS
+JVM -- PG : JDBC
+@enduml

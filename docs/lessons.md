@@ -146,6 +146,13 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
 
+### Two branches added the same migration version (#49)
+Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
+conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
+`target/classes` gives the same error after a rename.
+**Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
+the old copy from `target/classes` before running tests locally.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -181,6 +188,10 @@ The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, b
 ### Escaping only the pipe in Markdown table cells ([#154](https://github.com/UseYourActive/timetable-pilot/issues/154), CodeQL)
 Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
 **Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
+
+### A generated diagram resolved by hand in a merge ([#49](https://github.com/UseYourActive/timetable-pilot/issues/49), docs check)
+A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
+**Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
 
 ## Working on Windows
 

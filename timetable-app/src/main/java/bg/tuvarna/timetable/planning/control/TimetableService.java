@@ -9,6 +9,7 @@ import ai.timefold.solver.core.api.solver.SolverStatus;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
+import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
@@ -56,6 +57,7 @@ public class TimetableService {
   private final int defaultTimeLimitSeconds;
   private final SettingsStore settings;
   private final DailyHours dailyHours;
+  private final AvailabilityStore availability;
   private final Clock clock = Clock.systemUTC();
 
   /** Best solution of each run that is still solving. */
@@ -70,10 +72,12 @@ public class TimetableService {
       ObjectMapper mapper,
       SettingsStore settings,
       DailyHours dailyHours,
+      AvailabilityStore availability,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.settings = settings;
     this.dailyHours = dailyHours;
+    this.availability = availability;
     this.solverManager = solverManager;
     // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
     this.solutionManager = SolutionManager.create(solverManager);
@@ -371,12 +375,14 @@ public class TimetableService {
     return datasets
         .load(datasetId)
         .map(result -> {
+          // Entered availability (F6) is kept by teacher name, so every import picks it up.
+          Map<String, List<AvailabilitySlot>> entries = availability.all();
           Timetable timetable =
               ProblemBuilder.build(
-                  result.lessons(),
-                  result.partTimeLessons(),
+                  AvailabilityStore.applyToSpecs(result.lessons(), entries),
+                  AvailabilityStore.applyToSpecs(result.partTimeLessons(), entries),
                   settings.partTimePeriod().withTermStart(settings.termStart()),
-                  result.teachers(),
+                  AvailabilityStore.apply(result.teachers(), entries),
                   rooms.rooms(),
                   weights.overrides());
           timetable.setDailyHoursLimits(dailyHours.limits());

@@ -206,6 +206,54 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_entered_availability_is_applied_by_teacher_name_to_every_import() {
+    String name = SAMPLE.lessons().getFirst().teacher().name();
+    var slots =
+        List.of(
+            new bg.tuvarna.timetable.planning.entity.AvailabilitySlot(
+                java.time.DayOfWeek.MONDAY,
+                1,
+                bg.tuvarna.timetable.planning.entity.Availability.UNAVAILABLE),
+            new bg.tuvarna.timetable.planning.entity.AvailabilitySlot(
+                java.time.DayOfWeek.MONDAY,
+                2,
+                bg.tuvarna.timetable.planning.entity.Availability.PREFERRED));
+    TimetableService withEntries =
+        new TimetableService(
+            solverManager,
+            new OneDataset(),
+            FixedRooms.of(Fixtures.rooms()),
+            ConstraintWeights.defaults(),
+            store,
+            Fixtures.mapper(),
+            FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
+            DailyHours.of(DailyHoursLimits.DEFAULT),
+            FixedAvailability.of(Map.of(name, slots)),
+            30);
+    TimetableRun run = stored(RunStatus.FAILED);
+
+    Timetable problem = withEntries.solution(run.id()).orElseThrow();
+
+    // The dataset itself is untouched; the entries are kept by name, outside of it.
+    assertThat(SAMPLE.lessons().getFirst().teacher().wishes()).isEmpty();
+    var lessons =
+        problem.getLessons().stream().filter(l -> l.getTeacher().name().equals(name)).toList();
+    assertThat(lessons)
+        .isNotEmpty()
+        .allSatisfy(l -> {
+          assertThat(l.getTeacher().isBlocked(java.time.DayOfWeek.MONDAY, 1, 1)).isTrue();
+          assertThat(l.getTeacher().wishes()).hasSize(1);
+        });
+    assertThat(problem.getTeachers().stream().filter(t -> t.name().equals(name)))
+        .allSatisfy(t -> assertThat(t.wishes()).hasSize(1));
+    // Teachers without entries are planned as before.
+    assertThat(
+            service.solution(run.id()).orElseThrow().getLessons().stream()
+                .filter(l -> l.getTeacher().name().equals(name)))
+        .allSatisfy(l -> assertThat(l.getTeacher().wishes()).isEmpty());
+  }
+
+  @Test
   void a_stored_run_without_a_solution_is_the_unsolved_problem() {
     TimetableRun run = stored(RunStatus.FAILED);
 
@@ -234,6 +282,7 @@ class TimetableServiceTest {
         Fixtures.mapper(),
         FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
         DailyHours.of(DailyHoursLimits.DEFAULT),
+        FixedAvailability.none(),
         30);
   }
 
