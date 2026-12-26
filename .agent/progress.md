@@ -29,7 +29,8 @@
   with client credentials + service-account realm role `staff`, `quarkus-oidc-client` filter on ServerClient
   (realm in keycloak/realm, secret by env); IT then needs a token source; (b) export reads the solution
   from the DB instead of REST. Pick (a) (ADR 0009/0010 keep services talking over REST), document in ADR 0010.
-- Check results of the other component tests (run started: `*ResourceTest,*ResourcesTest,...`).
+- All app component tests green locally (Datasets, Exams, Catalog, Move, Publication, ReSolve, Timetables, Settings, Architecture: 0 failures).
+- Still to do: timetable-it TimetableServiceIT (tokens + QUARKUS_OIDC_PUBLIC_KEY + empty QUARKUS_OIDC_AUTH_SERVER_URL on APP), compose.yaml server env, smoke.ps1, Q004 status, ADR 0010, flows.md, open-questions (frontend has no login yet), CHANGELOG.
 - timetable-it `TimetableServiceIT` calls staff endpoints without token: give the app container
   QUARKUS_OIDC_PUBLIC_KEY + sign tokens (copy Tokens approach); compose.yaml server env
   QUARKUS_OIDC_AUTH_SERVER_URL=http://keycloak:8080/realms/timetable + depends_on keycloak.
