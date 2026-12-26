@@ -154,7 +154,7 @@ if (isBlocked) {
   }
   // A blocked without proof is unfinished work, also when the result says done (blockedOf()).
   const next = afterBuild({ result: result && { ...result, done: finished && !blockedReport }, changed: env.CHANGED === 'true', pr });
-  if (next.openPr) await openPr(criteria, quick.note);
+  if (next.openPr) await openPr(criteria, finished ? quick.note : null);
   if (next.rest) await rest();
   if (result?.followUps?.length) {
     const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
