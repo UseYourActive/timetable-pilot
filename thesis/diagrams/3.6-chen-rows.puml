@@ -9,12 +9,10 @@ entity "Ред" as R <<weak>> {
   седмици
 }
 entity "Дисциплина" as D {
-  идентификатор <<key>>
+  код <<key>>
   наименование
 }
 entity "Специалност" as S {
-  идентификатор <<key>>
-  наименование
 }
 relationship "съдържа" as PR <<identifying>> {
 }

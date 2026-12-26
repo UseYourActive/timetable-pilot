@@ -4,29 +4,22 @@
 entity "Разпис" as TT {
   идентификатор <<key>>
   състояние
-  оценка
-  версия
 }
 entity "Занятие" as L {
 }
 entity "Зала" as RM {
   номер <<key>>
-  тип
   капацитет
 }
 entity "Времеви интервал" as TS {
   ден
-  начален час
+  час
 }
 relationship "разпределя" as A {
   закрепено
-}
-relationship "започва от" as SRC {
 }
 TT -N- A
 A -N- L
 A -N- RM
 A -N- TS
-TT -N- SRC
-SRC -1- TT
 @endchen

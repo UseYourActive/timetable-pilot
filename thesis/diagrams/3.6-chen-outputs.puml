@@ -1,0 +1,32 @@
+@startchen
+!include style.iuml
+' Изходите на решения разпис, записани от услугата за експорт
+entity "Разпис" as TT {
+}
+entity "Експортен файл" as X <<weak>> {
+  формат <<key>>
+}
+entity "Календар" as C <<weak>> {
+  ключ <<key>>
+}
+entity "Събитие" as EV {
+  вид
+  състояние
+}
+relationship "има" as TX <<identifying>> {
+}
+relationship "абонира" as TC <<identifying>> {
+}
+relationship "започва от" as SRC {
+}
+relationship "известява" as TE {
+}
+TT -1- TX
+TX =N= X
+TT -1- TC
+TC =N= C
+TT -N- SRC
+SRC -1- TT
+TT -1- TE
+TE =N= EV
+@endchen
