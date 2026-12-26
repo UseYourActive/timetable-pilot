@@ -232,6 +232,7 @@ class TimetableServiceTest {
         store,
         Fixtures.mapper(),
         FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
+        FixedAvailability.none(),
         30);
   }
 
