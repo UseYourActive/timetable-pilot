@@ -1,0 +1,39 @@
+@startuml
+' Обзорна диаграма на взаимодействията: изпитна сесия от данните до публикуван график.
+' PlantUML няма отделен вид; използва се диаграма на дейностите, всяко използване е рамка ref (ADR 0016).
+' латиница: ref sd POST GET exam-sessions exam-schedules publish violations
+!include style.iuml
+skinparam ActivityBorderColor #FFFFFF
+skinparam ActivityDiamondBorderColor #000000
+skinparam PartitionBorderColor #000000
+start
+partition sd {
+  :Служител → POST /api/exam-sessions;
+}
+if (Сесията е валидна?) then ([не])
+  :400 с името на полето;
+  stop
+else ([да])
+endif
+partition ref {
+  :„Стартиране на генерирането“;
+}
+partition ref {
+  :„Напредък и край на решаването“;
+}
+if (Пускането е SOLVED?) then ([не])
+  stop
+else ([да])
+endif
+partition sd {
+  :Служител → GET .../violations;
+}
+if (Графикът е приемлив?) then ([да])
+  partition sd {
+    :Служител → POST .../publish;
+  }
+  stop
+else ([не])
+  stop
+endif
+@enduml
