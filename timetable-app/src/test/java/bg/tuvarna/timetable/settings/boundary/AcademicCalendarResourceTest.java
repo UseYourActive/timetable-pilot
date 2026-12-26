@@ -1,0 +1,130 @@
+package bg.tuvarna.timetable.settings.boundary;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+
+import bg.tuvarna.timetable.settings.control.CalendarStore;
+import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** The academic calendar (F6): staff enter holidays as single days and ranges. */
+@QuarkusTest
+@Tag("component")
+@TestSecurity(user = "maria", roles = "staff")
+class AcademicCalendarResourceTest {
+
+  private static final String PATH = "/api/non-teaching-days";
+
+  @Inject CalendarStore store;
+
+  private AcademicCalendar seeded;
+
+  @BeforeEach
+  void remember_the_list() {
+    seeded = store.calendar();
+  }
+
+  @AfterEach
+  void restore_the_list() {
+    store.replace(seeded.days());
+  }
+
+  @Test
+  void the_public_holidays_are_there_from_the_start() {
+    given()
+        .get(PATH)
+        .then()
+        .statusCode(200)
+        .body("firstDay", hasItem("2026-09-22"))
+        .body("firstDay", hasItem("2027-05-02"))
+        .body("find { it.firstDay == '2026-12-25' }.name", equalTo("Коледа"));
+  }
+
+  @Test
+  void staff_enter_single_days_and_ranges() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            List.of(
+                Map.of("name", "Студентски празник", "firstDay", "2026-12-08"),
+                Map.of(
+                    "name", "Коледна ваканция", "firstDay", "2026-12-21", "lastDay", "2027-01-03")))
+        .put(PATH)
+        .then()
+        .statusCode(200)
+        .body("$", hasSize(2))
+        .body("[0].name", equalTo("Студентски празник"))
+        .body("[0].lastDay", nullValue())
+        .body("[1].lastDay", equalTo("2027-01-03"));
+    given().get(PATH).then().body("$", hasSize(2)).body("[1].firstDay", equalTo("2026-12-21"));
+    given()
+        .get("/api/settings")
+        .then()
+        .body("nonTeachingDates", hasItem("2026-12-08"))
+        .body("nonTeachingDates", hasItem("2026-12-31"))
+        .body("nonTeachingDates", not(hasItem("2026-09-22")));
+  }
+
+  @Test
+  void overlapping_and_reversed_ranges_are_refused_and_keep_the_list() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            List.of(
+                Map.of("name", "Ваканция", "firstDay", "2026-12-21", "lastDay", "2027-01-03"),
+                Map.of("name", "Коледа", "firstDay", "2026-12-25")))
+        .put(PATH)
+        .then()
+        .statusCode(400);
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            List.of(Map.of("name", "Ваканция", "firstDay", "2027-01-03", "lastDay", "2026-12-21")))
+        .put(PATH)
+        .then()
+        .statusCode(400);
+    given()
+        .contentType(ContentType.JSON)
+        .body(List.of(Map.of("name", " ", "firstDay", "2027-01-03")))
+        .put(PATH)
+        .then()
+        .statusCode(400);
+    given().get(PATH).then().body("$", hasSize(seeded.days().size()));
+  }
+
+  @Test
+  void the_public_holidays_of_a_year_are_offered_without_storing_them() {
+    given()
+        .queryParam("year", 2028)
+        .get(PATH + "/public-holidays")
+        .then()
+        .statusCode(200)
+        .body("find { it.name == 'Великден' }.firstDay", equalTo("2028-04-16"));
+    given().get(PATH).then().body("firstDay", not(hasItem("2028-04-16")));
+  }
+
+  @Test
+  @TestSecurity(user = "student", roles = "student")
+  void a_login_without_the_staff_role_cannot_change_the_list() {
+    given().contentType(ContentType.JSON).body(List.of()).put(PATH).then().statusCode(403);
+  }
+
+  @Test
+  @TestSecurity
+  void without_login_the_list_cannot_be_changed() {
+    given().contentType(ContentType.JSON).body(List.of()).put(PATH).then().statusCode(401);
+  }
+}
