@@ -1,6 +1,6 @@
 @startuml
 ' Фиг. 3.x Диаграма на профила: стереотипите, с които диаграмите на класовете отбелязват модела за планиране.
-' латиница: Class Property Timefold planning solution entity variable record constraint id level Level HARD SOFT OFF PlanningSolution PlanningEntity PlanningVariable PlanningConstraint Rule nullable
+' латиница: Class Property Timefold planning solution entity variable record constraint id level Level HARD SOFT OFF PlanningSolution PlanningEntity PlanningVariable PlanningConstraint Rule allowsUnassigned
 ' Разширението се чертае с цвят #010101; tools/thesis/diagrams.mjs запълва върха му (ADR 0016).
 !include style.iuml
 skinparam ranksep 40
@@ -14,7 +14,7 @@ package "<<profile>> Планиране" {
     level: Level
   }
   class "<<stereotype>>\nplanning variable" as PV {
-    nullable: boolean
+    allowsUnassigned: boolean
   }
   enum "Level" as L <<enumeration>> {
     HARD
