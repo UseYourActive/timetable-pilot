@@ -18,12 +18,20 @@ What is already known comes from the official schedules: see the [exam findings]
 | E7 | Do the summer and yearly resit sessions follow the same rules? They are not published yet | yes, with their own dates | УМО | |
 | E8 | On which weekdays may part-time exams be held? 95% of the published ones are on Fridays and Saturdays | Fridays and Saturdays for the part-time session | УМО | |
 | E9 | Part-time exams are published per specialty and course, without groups. Does the whole course sit together? | yes, one group per course | УМО | |
+| E10 | How much is a teacher's wish worth against spreading a group's exams? | an unwanted time costs 10, a preferred one earns 5 (soft; spread costs 2 per day short, a second exam a day 3) | УМО, teachers | |
 
 ## Students
 
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff; ФИ-20 in thesis section 3.1 | УМО, student office | |
+
+## Publication
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
+| P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
 
 ## Thesis document
 

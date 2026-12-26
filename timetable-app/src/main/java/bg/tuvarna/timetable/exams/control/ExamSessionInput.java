@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.exams.control;
 
 import bg.tuvarna.timetable.exams.entity.ExamKind;
+import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -18,13 +19,38 @@ import org.jspecify.annotations.Nullable;
  * @param session session settings
  * @param nonExamDays closed days
  * @param exams the exams to plan
+ * @param teacherPreferences the teachers' wishes about exam times (F9); none when left out
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ExamSessionInput(
     boolean synthetic,
     Session session,
     @Nullable List<LocalDate> nonExamDays,
-    List<ExamInput> exams) {
+    List<ExamInput> exams,
+    @Nullable List<PreferenceInput> teacherPreferences) {
+
+  /** A session without teacher wishes. */
+  public ExamSessionInput(
+      boolean synthetic,
+      Session session,
+      @Nullable List<LocalDate> nonExamDays,
+      List<ExamInput> exams) {
+    this(synthetic, session, nonExamDays, exams, null);
+  }
+
+  /**
+   * A teacher's wish (F9). Neither {@code dates} nor {@code weekdays}: every exam day; no {@code
+   * from}/{@code to}: the whole day. The note is free text and not used.
+   */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record PreferenceInput(
+      String teacher,
+      PreferenceKind kind,
+      @Nullable List<LocalDate> dates,
+      @Nullable List<DayOfWeek> weekdays,
+      @Nullable LocalTime from,
+      @Nullable LocalTime to,
+      @Nullable String note) {}
 
   /** Session settings. */
   @JsonIgnoreProperties(ignoreUnknown = true)

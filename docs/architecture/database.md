@@ -30,10 +30,24 @@ erDiagram
     varchar score
     text error
     jsonb solution
+    varchar publication
+    timestamp published_at
+    varchar published_by
+    timestamp cancelled_at
+    varchar cancelled_by
   }
   app_setting {
     varchar setting_key PK
     text value
   }
+  outbox_event {
+    uuid id PK
+    varchar event_type
+    uuid timetable_id FK
+    timestamp created_at
+    varchar state
+    timestamp handled_at
+  }
   dataset ||--o{ timetable : has
+  timetable ||--o{ outbox_event : has
 ```

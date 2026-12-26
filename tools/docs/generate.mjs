@@ -3,20 +3,28 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export function erDiagram(sql) {
-  const lines = ['erDiagram'];
+  const code = sql.replace(/--.*$/gm, '');
+  const tables = new Map();
   const links = [];
-  for (const [, table, body] of sql.replace(/--.*$/gm, '').matchAll(/CREATE TABLE (\w+)\s*\(([\s\S]*?)\n\);/gi)) {
-    lines.push(`  ${table} {`);
-    for (const raw of body.split(/,\s*\n/)) {
-      const column = /^\s*(\w+)\s+(\w+)/.exec(raw);
-      if (!column || /^(primary|foreign|unique|constraint|check)$/i.test(column[1])) continue;
-      const target = /REFERENCES (\w+)/i.exec(raw)?.[1];
-      const key = /PRIMARY KEY/i.test(raw) ? ' PK' : target ? ' FK' : '';
-      lines.push(`    ${column[2].toLowerCase()} ${column[1]}${key}`);
-      if (target) links.push(`  ${target} ||--o{ ${table} : has`);
-    }
-    lines.push('  }');
+  const column = (table, raw) => {
+    const match = /^\s*(?:ADD\s+COLUMN\s+)?(\w+)\s+(\w+)/i.exec(raw);
+    if (!match || /^(primary|foreign|unique|constraint|check)$/i.test(match[1])) return;
+    const target = /REFERENCES (\w+)/i.exec(raw)?.[1];
+    const key = /PRIMARY KEY/i.test(raw) ? ' PK' : target ? ' FK' : '';
+    tables.get(table).push(`    ${match[2].toLowerCase()} ${match[1]}${key}`);
+    if (target) links.push(`  ${target} ||--o{ ${table} : has`);
+  };
+  for (const [, table, body] of code.matchAll(/CREATE TABLE (\w+)\s*\(([\s\S]*?)\n\);/gi)) {
+    tables.set(table, []);
+    for (const raw of body.split(/,\s*\n/)) column(table, raw);
   }
+  // Columns added by later migrations.
+  for (const [, table, body] of code.matchAll(/ALTER TABLE (\w+)\s+([\s\S]*?);/gi)) {
+    if (!tables.has(table)) continue;
+    for (const raw of body.split(/,\s*\n/)) if (/^\s*ADD\s+COLUMN\s/i.test(raw)) column(table, raw);
+  }
+  const lines = ['erDiagram'];
+  for (const [table, columns] of tables) lines.push(`  ${table} {`, ...columns, '  }');
   return [...lines, ...links].join('\n');
 }
 

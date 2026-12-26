@@ -1,11 +1,13 @@
 package bg.tuvarna.timetable.exams.control;
 
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.ScoreAnalysisFetchPolicy;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.planning.entity.Room;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
@@ -64,6 +66,12 @@ public class ExamService {
     } catch (ExecutionException e) {
       throw new IllegalStateException("Exam solving failed", e.getCause());
     }
+  }
+
+  /** The teachers' wishes the schedule does not meet, each with the reason (F9). */
+  public List<IgnoredPreference> ignoredPreferences(ExamSchedule schedule) {
+    return PreferenceExplainer.explain(
+        schedule, s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
   }
 
   /** Every broken rule with its level, count and example exams, hard ones first (F15). */

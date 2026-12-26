@@ -6,6 +6,7 @@ import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.FilterOptions;
 import bg.tuvarna.timetable.api.model.GenerateRequest;
 import bg.tuvarna.timetable.api.model.LessonType;
+import bg.tuvarna.timetable.api.model.Publication;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.SheetCell;
 import bg.tuvarna.timetable.api.model.SheetDay;
@@ -24,6 +25,7 @@ import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -62,8 +64,10 @@ public class TimetablesResource implements TimetablesApi {
   }
 
   @Override
-  public List<TimetableStatus> listTimetables() {
-    return timetables.list().stream().map(TimetablesResource::status).toList();
+  public List<TimetableStatus> listTimetables(@Nullable Boolean includeCancelled) {
+    return timetables.list(Boolean.TRUE.equals(includeCancelled)).stream()
+        .map(TimetablesResource::status)
+        .toList();
   }
 
   @Override
@@ -78,6 +82,22 @@ public class TimetablesResource implements TimetablesApi {
   public TimetableStatus stopTimetable(UUID timetableId) {
     return timetables
         .stop(timetableId)
+        .map(TimetablesResource::status)
+        .orElseThrow(() -> notFound(timetableId));
+  }
+
+  @Override
+  public TimetableStatus publishTimetable(UUID timetableId) {
+    return timetables
+        .publish(timetableId)
+        .map(TimetablesResource::status)
+        .orElseThrow(() -> notFound(timetableId));
+  }
+
+  @Override
+  public TimetableStatus cancelTimetable(UUID timetableId) {
+    return timetables
+        .cancel(timetableId)
         .map(TimetablesResource::status)
         .orElseThrow(() -> notFound(timetableId));
   }
@@ -205,6 +225,15 @@ public class TimetablesResource implements TimetablesApi {
             .finishedAt(run.finishedAt())
             .timeLimitSeconds(run.timeLimitSeconds())
             .error(run.error());
+    PublicationState publication = run.publication();
+    if (publication != null) {
+      status
+          .publication(Publication.fromValue(publication.state().name()))
+          .publishedAt(publication.publishedAt())
+          .publishedBy(publication.publishedBy())
+          .cancelledAt(publication.cancelledAt())
+          .cancelledBy(publication.cancelledBy());
+    }
     String score = run.score();
     if (score != null) {
       HardSoftScore parsed = HardSoftScore.parseScore(score);

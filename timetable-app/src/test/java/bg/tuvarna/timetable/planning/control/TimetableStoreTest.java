@@ -1,15 +1,20 @@
 package bg.tuvarna.timetable.planning.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.datasets.control.DatasetStore;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
+import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -27,6 +32,95 @@ class TimetableStoreTest {
   @Inject TimetableService service;
   @Inject DatasetStore datasets;
   @Inject ObjectMapper mapper;
+  @Inject EntityManager entityManager;
+
+  @Test
+  void a_finished_run_writes_exactly_one_planning_finished_event() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    OffsetDateTime finished = run.createdAt().plusSeconds(5);
+
+    store.finish(run.id(), RunStatus.SOLVED, finished, "0hard/0soft", "[]", null);
+
+    assertThat(store.events(run.id()))
+        .singleElement()
+        .satisfies(event -> {
+          assertThat(event.type()).isEqualTo(OutboxEvent.PLANNING_FINISHED);
+          assertThat(event.timetableId()).isEqualTo(run.id());
+          assertThat(event.createdAt()).isEqualTo(finished);
+          assertThat(event.state()).isEqualTo(OutboxEvent.State.PENDING);
+          assertThat(event.handledAt()).isNull();
+        });
+  }
+
+  @Test
+  void a_failed_run_writes_no_event() {
+    TimetableRun failed = solving(dataset());
+    store.create(failed);
+    TimetableRun interrupted = solving(dataset());
+    store.create(interrupted);
+
+    store.finish(failed.id(), RunStatus.FAILED, failed.createdAt(), null, null, "boom");
+    service.onStart(null);
+
+    assertThat(store.find(interrupted.id())).map(TimetableRun::status).contains(RunStatus.FAILED);
+    assertThat(store.events(failed.id())).isEmpty();
+    assertThat(store.events(interrupted.id())).isEmpty();
+  }
+
+  @Test
+  void when_saving_the_result_fails_neither_result_nor_event_is_stored() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    String tooLongForTheScoreColumn = "x".repeat(101);
+
+    assertThatThrownBy(() ->
+            store.finish(
+                run.id(),
+                RunStatus.SOLVED,
+                run.createdAt().plusSeconds(5),
+                tooLongForTheScoreColumn,
+                "[]",
+                null))
+        .isInstanceOf(RuntimeException.class);
+
+    assertThat(store.find(run.id()))
+        .hasValueSatisfying(found -> {
+          assertThat(found.status()).isEqualTo(RunStatus.SOLVING);
+          assertThat(found.score()).isNull();
+        });
+    assertThat(store.solutionJson(run.id())).isEmpty();
+    assertThat(store.events(run.id())).isEmpty();
+  }
+
+  @Test
+  void events_are_stored_in_the_database_and_survive_a_restart() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+
+    service.onStart(null);
+
+    assertThat(pendingEventsInTheTable(run.id())).isEqualTo(1L);
+    assertThat(store.events(run.id()))
+        .singleElement()
+        .extracting(OutboxEvent::state)
+        .isEqualTo(OutboxEvent.State.PENDING);
+  }
+
+  /** Read with plain SQL, past the persistence context, as the export service will. */
+  private long pendingEventsInTheTable(UUID timetableId) {
+    return QuarkusTransaction.requiringNew()
+        .call(() ->
+            ((Number)
+                    entityManager
+                        .createNativeQuery(
+                            "select count(*) from outbox_event where timetable_id = :id"
+                                + " and event_type = 'planning-finished' and state = 'PENDING'")
+                        .setParameter("id", timetableId)
+                        .getSingleResult())
+                .longValue());
+  }
 
   @Test
   void an_unfinished_run_is_marked_as_failed_at_startup() {
@@ -61,6 +155,7 @@ class TimetableStoreTest {
           assertThat(found.finishedAt()).isEqualTo(finished);
           assertThat(found.score()).isEqualTo("0hard/-3soft");
           assertThat(found.error()).isNull();
+          assertThat(found.publication()).isEqualTo(PublicationState.draft());
         });
     assertThat(store.solutionJson(run.id())).isPresent();
     assertThat(mapper.readTree(store.solutionJson(run.id()).orElseThrow()))
@@ -78,6 +173,7 @@ class TimetableStoreTest {
     assertThat(store.solutionJson(run.id())).isEmpty();
     assertThat(store.solutionJson(UUID.randomUUID())).isEmpty();
     assertThat(store.find(run.id())).map(TimetableRun::error).contains("boom");
+    assertThat(store.find(run.id())).map(TimetableRun::publication).isEmpty();
   }
 
   private UUID dataset() {
