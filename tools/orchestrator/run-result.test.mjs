@@ -173,3 +173,13 @@ test('the decision of the ticket writer is one of four answers, and the ticket k
   assert.equal(branchOf(209, 'Agents say', []), 'feature/209-agents-say');
   assert.equal(branchOf(20, 'New', ['refs/heads/feature/209-x']), 'feature/20-new');
 });
+
+test('the ticket writer is told never to weaken the annotation, a test or a threshold, and has an example of each answer', () => {
+  const role = readFileSync(here('../../agents/roles/ticket-writer.md'), 'utf8');
+  const section = role.slice(role.indexOf('## Blocked tickets'), role.indexOf('## Finished when'));
+  assert.match(section, /Never weaken a requirement of `docs\/annotation\.md`, a test or a threshold/);
+  for (const answer of ['correct', 'split', 'depend', 'possible']) assert.match(section, new RegExp(`\\*\\*\`${answer}\`:\\*\\*.*\\*Example:`));
+  assert.match(role, /## Never[\s\S]*Weaken a requirement of `docs\/annotation\.md`, a test or a threshold/);
+  const readme = readFileSync(here('../../docs/agents/README.md'), 'utf8');
+  assert.match(readme, /## Blocked tickets[\s\S]*agent:blocked[\s\S]*ticket writer[\s\S]*own branch and PR/);
+});

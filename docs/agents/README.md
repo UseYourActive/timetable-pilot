@@ -34,6 +34,7 @@ flowchart TD
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
+| `agent:blocked` | Cannot be finished as written; the ticket writer decides (see Blocked tickets) |
 | `role:*` | Which builder does it |
 | `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
@@ -87,6 +88,19 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 | Nothing merged for two days | A ticket for the owner with the likely causes |
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
+
+## Blocked tickets
+Some tickets cannot be finished as they are written: a criterion contradicts another one or a check, needs something no run can do, or waits for something that cannot happen. Started again and again, such a ticket only uses up the plan. So a builder or a reviewer may return `blocked` instead (`SCHEMAS` in `run-result.mjs`) with four parts: the **criterion**, word for word; the **reason** why nobody can meet it as written; the **proof**, a command with its output, a file and line, or a failing test that another agent can repeat; and a **proposal**. The rule in the prompt: say `blocked` only when you know the goal cannot be reached as written; difficult, slow or not yet working means go on trying.
+
+The way of a blocked ticket:
+
+1. `finish.mjs` checks the report with `blockedOf()`. Without a proof (or another part) it is no block: a comment says so and the run counts as unfinished work, as with `done: false`. A reviewer then gives no verdict and its review runs again.
+2. With all four parts the report becomes a comment on the ticket, marked `<!-- agent-blocked -->`, and the ticket gets `agent:blocked`. Its commits stay on the branch, an open PR stays open, and the progress notes stay on the ticket.
+3. The orchestrator (`decide.mjs`) starts no builder and no reviewer on a blocked ticket, also not on its PR. It starts the ticket writer once, with the task `blocked`; one that ends without an answer lets the ticket rest 30 minutes and tries again.
+4. The ticket writer checks the proof and answers in `decision` with one of four answers (`agents/roles/ticket-writer.md`, "Blocked tickets"): **correct** the criterion, **split** the work, add a **dependency** (`Depends on: #n`), or say why it is **possible** after all. It never weakens a requirement of `docs/annotation.md`, a test or a threshold.
+5. `finish.mjs` writes the decision on the ticket, removes `agent:blocked` and sets `agent:working`. The ticket continues on its own branch and PR with its earlier work: `prepare.mjs` takes the branch that already exists for the ticket (`branchOf()`), even when the ticket writer changed the title. A ticket that now depends on an open one waits, branch and PR included, until that is closed.
+
+No number of attempts is counted or limited anywhere: whether a goal can be reached is decided from what the agent knows, never from how often it was tried. A difficult ticket that is possible is tried as often as needed (`decide.test.mjs`, "a ticket with many unfinished runs still starts").
 
 ## SonarQube findings
 CI analyses the server modules and the client (`frontend`, with the coverage of `npm run coverage`) in SonarQube Cloud and waits for the quality gate. Builders, the debugger and the test writer get the official SonarQube MCP server (`sonarsource/sonarqube-mcp`, pinned by digest in `agents/mcp/build.json`, read-only mode). When the gate fails on a PR, the task `checks-failed` tells the agent to read the findings with file and line through `search_sonar_issues_in_projects` with `pullRequest`, instead of guessing from the log.
