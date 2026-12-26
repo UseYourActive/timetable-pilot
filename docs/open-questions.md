@@ -25,6 +25,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff (format in data-dictionary.md, `PUT /api/datasets/{id}/students`, ticket #42, tested with `data/synthetic/students.csv`); ФИ-20 in thesis section 3.1 | УМО, student office | |
+| D3 | Are the calendar steps on the public page (#45) still the menu names of Google Calendar („Други календари“ → „От URL адрес“), Outlook on the web („Добавяне на календар“ → „Абониране от уеб“) and Teams (shows the Outlook calendar of the same account)? The menus change often, and the steps were written from the vendors' help pages, not tried by hand with a public address | the steps as written on 2026-12-26 | anyone with the three programs and the deployed server | |
 | D2 | F11 filters by department and faculty, but the perfokarta names them only for a teacher (`departmentName`, `facultyName`), not for a specialty or group. Is a specialty's timetable "of a department" when its teachers belong to it, or does the specialty belong to a department? | the teacher's department and faculty: the filter keeps the classes of those teachers (ticket #43) | УМО, faculty office | |
 
 ## Publication
