@@ -28,14 +28,18 @@ flowchart TD
 | --- | --- |
 | `idea` | Raw idea; the ticket writer splits it into tickets |
 | `idea:proposed` | Idea of the idea agent; waits for the judge |
+| `epic` | A bigger goal; its tickets are sub-issues (see Epics) |
 | `improvement` | Comes from the idea loop. At 10 open ones the idea agent pauses |
 | `needs-owner` | Only the owner can do this |
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
+| `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
+| `security` | CodeQL alert on `main` (see Security alerts) |
+| `retrospective` | Work finished before tickets existed |
 
 ## Working in parallel
 Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
