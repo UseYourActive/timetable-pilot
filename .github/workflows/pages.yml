@@ -29,7 +29,10 @@ jobs:
           # Read-only token for the status page (tools/docs/status.mjs); without an answer the page says the numbers are missing
           GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # One artifact name per attempt (#224): a re-run of the failed job (tools/orchestrator/unstick.mjs) keeps the
+      # artifact of the first attempt, and deploy-pages refuses a run with two artifacts of the same name.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with: { path: site/.vitepress/dist }
+        with: { path: site/.vitepress/dist, name: 'github-pages-${{ github.run_attempt }}' }
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
