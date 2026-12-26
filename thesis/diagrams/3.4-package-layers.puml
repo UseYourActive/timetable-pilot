@@ -1,0 +1,52 @@
+@startuml
+' Фиг. 3.x Диаграма на пакетите на сървъра: компонентите, слоевете boundary, control, entity и зависимостите им.
+' латиница: bg.tuvarna.timetable planning exams datasets export students settings boundary control entity Timefold
+!include style.iuml
+set separator none
+left to right direction
+skinparam ranksep 30
+skinparam nodesep 15
+package "bg.tuvarna.timetable" as Root {
+  package "exams (изпити)" {
+    package "boundary" as EB {
+    }
+    package "control" as EC {
+    }
+    package "entity" as EE {
+    }
+  }
+  package "planning (седмичен разпис)" {
+    package "boundary" as PB {
+    }
+    package "control" as PC {
+    }
+    package "entity" as PE {
+    }
+  }
+  package "datasets" as D {
+  }
+  package "export" as X {
+  }
+  package "students" as Stu {
+  }
+  package "settings" as S {
+  }
+}
+package "Timefold" as TF {
+}
+EB ..> EC
+EC ..> EE
+EE ..> PE
+EC ..> PC
+PB ..> PC
+PC ..> PE
+PB ..> X
+PB ..> Stu
+PC ..> D
+PC ..> S
+PC ..> TF
+note left of TF
+  Всички зависимости
+  са от вида «import».
+end note
+@enduml
