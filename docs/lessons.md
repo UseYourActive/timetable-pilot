@@ -14,6 +14,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 Improver, idea agent, docs-keeper and the weekly test-writer were started as `github-actions[bot]`, which the agent step refuses. The run still ended green, so nobody noticed.
 **Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record.
 
+### A test of the agents that tested nothing (2026-12-26)
+Without the API key every example task scored 0 % before and after, and the report said "No task got worse".
+**Rule:** a check that could not run says so. Zero results are an error, not a pass.
+
 ### A ticket that waited for its own PR ([#98](https://github.com/UseYourActive/timetable-pilot/issues/98))
 A criterion needed a check that runs only on a PR, but the PR was opened only for finished work: 19 runs for nothing.
 **Rule:** a run without progress opens the PR (`afterBuild`). Criteria must be provable before the PR, or say that the PR proves them.
