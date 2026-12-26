@@ -1,19 +1,10 @@
 @startuml
 ' Фиг. 3.1 Диаграма на случаите на употреба. Номерата СУ-xx са от thesis/requirements.json.
-' Render: docker run --rm --user $(id -u) -v "$PWD:/data" -w /data plantuml/plantuml:latest -tsvg -tpng 3.1-use-cases.puml
-left to right direction
-skinparam defaultFontName "DejaVu Sans"
-skinparam defaultFontSize 13
-skinparam shadowing false
+' Render: node tools/thesis/diagrams.mjs
+' Общ стил (ADR 0016).
+!include style.iuml
 skinparam packageStyle rectangle
-skinparam usecase {
-  BackgroundColor white
-  BorderColor black
-}
-skinparam actor {
-  BackgroundColor white
-  BorderColor black
-}
+left to right direction
 
 actor "Посетител" as Visitor
 actor "Служител" as Staff
