@@ -8,6 +8,7 @@ import bg.tuvarna.timetable.api.model.GenerateRequest;
 import bg.tuvarna.timetable.api.model.LessonType;
 import bg.tuvarna.timetable.api.model.MoveRequest;
 import bg.tuvarna.timetable.api.model.MoveResult;
+import bg.tuvarna.timetable.api.model.PinRequest;
 import bg.tuvarna.timetable.api.model.Publication;
 import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.Sheet;
@@ -68,9 +69,24 @@ public class TimetablesResource implements TimetablesApi {
   @SuccessStatus(202)
   public TimetableStatus startTimetable(GenerateRequest request) {
     return timetables
-        .start(request.getDatasetId(), request.getTimeLimitSeconds())
+        .start(request.getDatasetId(), request.getTimeLimitSeconds(), request.getFromTimetableId())
         .map(TimetablesResource::status)
-        .orElseThrow(() -> new NotFoundException("Няма импорт " + request.getDatasetId()));
+        .orElseThrow(() ->
+            new NotFoundException(
+                request.getFromTimetableId() == null
+                    ? "Няма импорт " + request.getDatasetId()
+                    : "Няма импорт "
+                        + request.getDatasetId()
+                        + " или разпис "
+                        + request.getFromTimetableId()));
+  }
+
+  @Override
+  public TimetableStatus pinLessons(UUID timetableId, PinRequest request) {
+    return timetables
+        .pin(timetableId, request.getLessonIds(), request.getPinned(), request.getVersion())
+        .map(TimetablesResource::status)
+        .orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
@@ -300,6 +316,8 @@ public class TimetablesResource implements TimetablesApi {
             .finishedAt(run.finishedAt())
             .timeLimitSeconds(run.timeLimitSeconds())
             .version(run.version())
+            .sourceTimetableId(run.sourceTimetableId())
+            .moved(run.moved())
             .error(run.error());
     PublicationState publication = run.publication();
     if (publication != null) {

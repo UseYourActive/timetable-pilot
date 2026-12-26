@@ -142,7 +142,7 @@ class TimetableServiceTest {
     TimetableRun solved = stored(RunStatus.SOLVED);
     Timetable problem = service.solution(solved.id()).orElseThrow();
 
-    service.finish(solved.id(), problem);
+    service.finish(solved.id(), problem, false);
     service.fail(solved.id(), new IllegalStateException("late"));
 
     assertThat(store.runs.get(solved.id())).isEqualTo(solved);
@@ -154,7 +154,7 @@ class TimetableServiceTest {
     UUID unknown = UUID.randomUUID();
     Timetable problem = service.solution(stored(RunStatus.FAILED).id()).orElseThrow();
 
-    service.finish(unknown, problem);
+    service.finish(unknown, problem, false);
     service.fail(unknown, new IllegalStateException("late"));
 
     assertThat(store.runs).doesNotContainKey(unknown);
@@ -312,7 +312,8 @@ class TimetableServiceTest {
         OffsetDateTime finishedAt,
         @Nullable String score,
         @Nullable String solutionJson,
-        @Nullable String error) {
+        @Nullable String error,
+        @Nullable Integer moved) {
       TimetableRun run = runs.get(id);
       if (run == null) {
         return;
@@ -329,7 +330,11 @@ class TimetableServiceTest {
               run.lessonCount(),
               run.unassigned(),
               score,
-              error));
+              error,
+              run.publication(),
+              run.version(),
+              run.sourceTimetableId(),
+              moved));
       if (solutionJson != null) {
         solutions.put(id, solutionJson);
       }

@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.entity;
 
 import ai.timefold.solver.core.api.domain.entity.PlanningEntity;
+import ai.timefold.solver.core.api.domain.entity.PlanningPin;
 import ai.timefold.solver.core.api.domain.lookup.PlanningId;
 import ai.timefold.solver.core.api.domain.valuerange.ValueRangeProvider;
 import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
@@ -23,6 +24,14 @@ public class Lesson {
 
   @PlanningVariable(valueRangeProviderRefs = "candidateRooms")
   private @Nullable Room room;
+
+  /** Fixed by staff: the solver never changes its time or room (F2). */
+  @PlanningPin private boolean pinned;
+
+  /** Where the class was in the timetable a re-solve started from; empty in a fresh run. */
+  private @Nullable Timeslot startTimeslot;
+
+  private @Nullable Room startRoom;
 
   /** For the solver's cloning only. */
   @SuppressWarnings("NullAway.Init")
@@ -81,6 +90,42 @@ public class Lesson {
 
   public void setRoom(@Nullable Room room) {
     this.room = room;
+  }
+
+  public boolean isPinned() {
+    return pinned;
+  }
+
+  public void setPinned(boolean pinned) {
+    this.pinned = pinned;
+  }
+
+  /** The time the class had when the run started from an existing timetable, if it had one. */
+  public @Nullable Timeslot getStartTimeslot() {
+    return startTimeslot;
+  }
+
+  /** The room the class had when the run started from an existing timetable, if it had one. */
+  public @Nullable Room getStartRoom() {
+    return startRoom;
+  }
+
+  /**
+   * Remembers the current time and room as the place the run started from, so the stability rule
+   * can count a class that moved away from it.
+   */
+  public void rememberStart() {
+    this.startTimeslot = timeslot;
+    this.startRoom = room;
+  }
+
+  /**
+   * True when the run started from an existing timetable that had this class placed, and the class
+   * no longer has that time and room.
+   */
+  public boolean movedFromStart() {
+    Timeslot before = startTimeslot;
+    return before != null && (!before.equals(timeslot) || !Objects.equals(startRoom, room));
   }
 
   public boolean isAssigned() {

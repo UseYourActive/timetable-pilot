@@ -96,12 +96,44 @@ public class TimetableService {
    * @return the new run, or empty when the dataset does not exist
    */
   public Optional<TimetableRun> start(UUID datasetId, @Nullable Integer timeLimitSeconds) {
+    return start(datasetId, timeLimitSeconds, null);
+  }
+
+  /**
+   * Starts solving a dataset in the background, from nothing or, with a source, from that timetable
+   * (F2): its classes start where they are, pinned classes stay there, and the stability rule (R15)
+   * keeps the rest where they are unless moving them pays off.
+   *
+   * @param source the timetable to start from; empty for a fresh run
+   * @return the new run, or empty when the dataset or the source does not exist
+   * @throws IllegalArgumentException when the source plans another dataset
+   * @throws EditConflictException when the source is not solved
+   */
+  public Optional<TimetableRun> start(
+      UUID datasetId, @Nullable Integer timeLimitSeconds, @Nullable UUID source) {
     Optional<Timetable> problem = problem(datasetId);
     if (problem.isEmpty()) {
       return Optional.empty();
     }
+    int placed = 0;
+    if (source != null) {
+      Optional<TimetableRun> from = store.find(source);
+      if (from.isEmpty()) {
+        return Optional.empty();
+      }
+      if (!from.get().datasetId().equals(datasetId)) {
+        throw new IllegalArgumentException(
+            "Разписът " + source + " е за друг импорт, не за " + datasetId);
+      }
+      if (from.get().status() != RunStatus.SOLVED) {
+        throw new EditConflictException(
+            "Повторно планиране е възможно само от завършен разпис: " + source);
+      }
+      placed = Assignments.startFrom(problem.get(), read(store.solutionJson(source).orElse("[]")));
+    }
     int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
     UUID id = UUID.randomUUID();
+    int lessons = problem.get().getLessons().size();
     TimetableRun run =
         new TimetableRun(
             id,
@@ -110,23 +142,61 @@ public class TimetableService {
             OffsetDateTime.now(clock),
             null,
             limit,
-            problem.get().getLessons().size(),
-            problem.get().getLessons().size(),
+            lessons,
+            lessons - placed,
             null,
             null);
+    if (source != null) {
+      run = run.from(source);
+    }
     store.create(run);
     live.put(id, problem.get());
+    boolean resolve = source != null;
     solverManager
         .solveBuilder()
         .withProblemId(id)
         .withProblem(problem.get())
         .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
-        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution()))
+        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution(), resolve))
         .withExceptionHandler((problemId, error) -> fail(id, error))
         .withConfigOverride(
             new SolverConfigOverride().withTerminationSpentLimit(Duration.ofSeconds(limit)))
         .run();
     return Optional.of(run);
+  }
+
+  /**
+   * Pins or unpins classes of a solved draft (F2): a re-solve from it never moves a pinned class.
+   * The change is saved like a move by hand, so it needs the version the editor loaded.
+   *
+   * @return the run with its new version, or empty when the run or its dataset does not exist
+   * @throws IllegalArgumentException for an unknown class, or pinning a class that is not placed
+   * @throws EditConflictException when the run is not a solved draft or the version is not the
+   *     stored one
+   */
+  public Optional<TimetableRun> pin(UUID id, List<String> lessonIds, boolean pinned, int version) {
+    Optional<TimetableRun> found = store.find(id);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    TimetableRun run = found.get();
+    if (run.status() != RunStatus.SOLVED) {
+      throw EditConflictException.notADraft(run.status(), Publication.DRAFT);
+    }
+    if (version != run.version()) {
+      throw EditConflictException.staleVersion(version, run.version());
+    }
+    Optional<Timetable> loaded = solution(id);
+    if (loaded.isEmpty()) {
+      return Optional.empty();
+    }
+    Timetable timetable = loaded.get();
+    Pins.apply(timetable, lessonIds, pinned);
+    String score = String.valueOf(solutionManager.update(timetable));
+    if (store.saveEdit(id, version, score, write(timetable)).isEmpty()) {
+      return Optional.empty();
+    }
+    return find(id);
   }
 
   /**
@@ -137,10 +207,11 @@ public class TimetableService {
   public Optional<TimetableRun> stop(UUID id) {
     Optional<TimetableRun> run = store.find(id);
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
+      boolean resolve = run.get().sourceTimetableId() != null;
       boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
       solverManager.terminateEarly(id);
       if (waiting) {
-        Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best));
+        Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best, resolve));
       }
     }
     return find(id);
@@ -303,11 +374,12 @@ public class TimetableService {
   }
 
   /** Stores the end of a run once, even when the solver and {@link #stop} both report it. */
-  synchronized void finish(UUID id, Timetable solution) {
+  synchronized void finish(UUID id, Timetable solution, boolean resolve) {
     if (!solving(id)) {
       return;
     }
     try {
+      Integer moved = resolve ? Assignments.moved(solution) : null;
       String score = solution.getScore() == null ? null : solution.getScore().toString();
       store.finish(
           id,
@@ -315,8 +387,9 @@ public class TimetableService {
           OffsetDateTime.now(clock),
           score,
           mapper.writeValueAsString(Assignments.of(solution)),
-          null);
-      LOG.infof("Timetable %s solved: %s", id, score);
+          null,
+          moved);
+      LOG.infof("Timetable %s solved: %s, moved %s", id, score, moved);
     } catch (JsonProcessingException | RuntimeException e) {
       fail(id, e);
     } finally {
