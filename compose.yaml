@@ -78,8 +78,11 @@ services:
       QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://db:5432/timetable
       QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-timetable}
       QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
+      # Bearer tokens are checked against the realm (#26, docs/architecture/access.md).
+      QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/timetable
     depends_on:
       db: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/q/health/ready"]
       interval: 5s
@@ -98,6 +101,10 @@ services:
       QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER:-timetable}
       QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
       QUARKUS_REST_CLIENT_SERVER_URL: http://server:8080
+      # Drafts are for staff (#26): the service logs in as the Keycloak client timetable-export.
+      QUARKUS_OIDC_CLIENT_AUTH_SERVER_URL: http://keycloak:8080/realms/timetable
+      # Keycloak console > Clients > timetable-export > Credentials.
+      QUARKUS_OIDC_CLIENT_CREDENTIALS_SECRET: ${EXPORT_CLIENT_SECRET:-not-set}
     depends_on:
       # The server's migrations create the tables the export service reads.
       server: { condition: service_healthy }

@@ -58,6 +58,17 @@ test('the clients of the auth service and the API are defined, the API only veri
   assert.equal(api.bearerOnly, true);
 });
 
+test('the export service logs in with client credentials and gets the role staff only (#26)', () => {
+  const exporter = json('keycloak/realm/timetable-realm.json').clients.find((c) => c.clientId === 'timetable-export');
+  assert.equal(exporter.publicClient, false);
+  assert.equal(exporter.serviceAccountsEnabled, true);
+  assert.equal(exporter.standardFlowEnabled, false);
+  assert.equal(exporter.directAccessGrantsEnabled, false);
+  assert.ok(exporter.protocolMappers.some((m) => m.config['included.client.audience'] === 'timetable-api'));
+  const roles = exporter.protocolMappers.filter((m) => m.protocolMapper === 'oidc-hardcoded-role-mapper');
+  assert.deepEqual(roles.map((m) => m.config.role), ['staff']);
+});
+
 test('the realm role admin carries the user-management rights the auth service uses (ticket 24)', () => {
   const realm = json('keycloak/realm/timetable-realm.json');
   const admin = realm.roles.realm.find((r) => r.name === 'admin');
