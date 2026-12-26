@@ -170,9 +170,13 @@ finished in a day (#99).
 - Fourth run ([51945220025](https://github.com/UseYourActive/timetable-pilot/actions/runs/51945220025), complete,
   server change): 13.3 min from creation to `ci-ok`, 10 min from the first job start; `backend` 7.0 min, `container`
   4.6 min, shards 2.4-5.4 min each, but `exams-constraints` got a runner only 4 min after the others started.
-- Before and after, server changes (every job runs): median to `ci-ok` 17 min over 20 runs before, 13.3 min over the
-  three complete runs of PR #194 after (15.9, 7.3, 13.3). Without waiting for runners the length is the longest job,
-  `backend` at 6-7 min, so 5 minutes is not reached for a server change until #196 splits `verify`. A document or
+- Fifth run ([51947253329](https://github.com/UseYourActive/timetable-pilot/actions/runs/51947253329), complete,
+  server change): 9.6 min to `ci-ok`; `backend` 7.1 min (verify 5.75, client coverage 0.3, Sonar 0.8), `container`
+  6.1 min.
+- Before and after, server changes (every job runs): median to `ci-ok` 17 min over 20 runs before, 11.4 min over the
+  four complete runs of PR #194 after (15.9, 7.3, 13.3, 9.6). Without waiting for runners the length is the longest
+  job, `backend` at 6-7 min and `container` at 5-6 min, so 5 minutes is not reached for a server change until #196
+  splits `verify` and shortens `container` (which builds the server a second time). A document or
   client change leaves out `backend`, `container` and the shards, and its longest job (`frontend`, `docs`) takes under
   1 minute; runs of such PRs exist only once this change is on `main`, because the diff of PR #194 itself contains
   `ci.yml` and therefore runs everything.
