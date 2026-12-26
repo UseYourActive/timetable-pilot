@@ -15,6 +15,7 @@
     <module>timetable-api</module>
     <module>timetable-render</module>
     <module>timetable-app</module>
+    <module>timetable-export</module>
     <module>timetable-it</module>
   </modules>
 
