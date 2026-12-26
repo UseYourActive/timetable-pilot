@@ -112,6 +112,10 @@ All exporters shared one database transaction. Catching the exception does not s
 Part-time classes have other hours and another break, but the sheet kept the weekly columns.
 **Rule:** a new kind of timetable is compared with its own official sheet, on a screen, not only in tests.
 
+### A CSV endpoint answered 415 instead of 401 (#42)
+`AccessTest` sends every endpoint a JSON body. The CSV import refused it with `415` before the role check ran, so the test saw no `401`.
+**Rule:** an access test sends each operation the media type its contract consumes; otherwise it tests the content negotiation, not the rule.
+
 ### The timetable view froze on real data
 18,600 styled components were drawn at once; the small sample hid it.
 **Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
