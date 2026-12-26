@@ -18,6 +18,8 @@ tags:
     description: Solver runs and their results
   - name: settings
     description: Settings edited in the UI
+  - name: exams
+    description: Exam sessions, exam solver runs and their results
 paths:
   /api/datasets:
     get:
@@ -453,8 +455,257 @@ paths:
                 type: string
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/exam-sessions:
+    get:
+      tags: [exams]
+      operationId: listExamSessions
+      summary: List imported exam session documents, newest first
+      description: Staff or admin only.
+      responses:
+        '200':
+          description: The sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExamSessionSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [exams]
+      operationId: importExamSession
+      summary: Import the exams, settings and teacher wishes of one exam session
+      description: >-
+        Staff or admin only. The document is stored as-is (ADR 0003, ADR 0012) and planned with
+        POST /api/exam-schedules. A missing or wrong field is 400 and the answer names it.
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Display name; defaults to the session kind, study form and first day
+          schema:
+            type: string
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamSessionInput'
+      responses:
+        '201':
+          description: Imported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamSessionSummary'
+        '400':
+          description: The document is not a valid exam session; the detail names the field
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/exam-schedules:
+    get:
+      tags: [exams]
+      operationId: listExamSchedules
+      summary: List exam solver runs, newest first
+      description: >-
+        Anonymous visitors get only published schedules; staff and admin get every run. Cancelled
+        schedules are kept but left out unless includeCancelled is true.
+      parameters:
+        - name: includeCancelled
+          in: query
+          required: false
+          description: Also list cancelled schedules
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: The runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExamScheduleStatus'
+    post:
+      tags: [exams]
+      operationId: startExamSchedule
+      summary: Start generating the exam schedule of an imported session
+      description: Staff or admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamGenerateRequest'
+      responses:
+        '202':
+          description: Solving started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamScheduleStatus'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/exam-schedules/{examScheduleId}:
+    get:
+      tags: [exams]
+      operationId: getExamSchedule
+      summary: Status, progress and score of one exam run
+      description: Public when published; otherwise staff or admin only.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamScheduleStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/exam-schedules/{examScheduleId}/exams:
+    get:
+      tags: [exams]
+      operationId: listScheduledExams
+      summary: The exams of a run with their date, start time and room, in time order
+      description: Public when published; otherwise staff or admin only.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: One entry per exam; date, start and room are absent while unplaced
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduledExam'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/exam-schedules/{examScheduleId}/violations:
+    get:
+      tags: [exams]
+      operationId: getExamViolations
+      summary: Explain the score of an exam run, hard violations first
+      description: Public when published; otherwise staff or admin only.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: One entry per exam rule with a non-zero score
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConstraintViolation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/exam-schedules/{examScheduleId}/stop:
+    post:
+      tags: [exams]
+      operationId: stopExamSchedule
+      summary: Stop solving early and keep the best exam schedule so far
+      description: Staff or admin only.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: The run after stopping
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamScheduleStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/exam-schedules/{examScheduleId}/publish:
+    post:
+      tags: [exams]
+      operationId: publishExamSchedule
+      summary: Publish a draft exam schedule for everyone
+      description: >-
+        Staff or admin only. Only a solved draft can be published. An older published schedule of
+        the same session is cancelled at the same moment.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: The published schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamScheduleStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/cancel:
+    post:
+      tags: [exams]
+      operationId: cancelExamSchedule
+      summary: Withdraw a published exam schedule; it is kept but no longer listed
+      description: Staff or admin only.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: The cancelled schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamScheduleStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   parameters:
+    ExamScheduleId:
+      name: examScheduleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     DatasetId:
       name: datasetId
       in: path
@@ -506,6 +757,18 @@ components:
       schema:
         type: string
   responses:
+    Unauthorized:
+      description: Needs a login
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The login has no role that may do this
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     NotFound:
       description: Not found
       content:
@@ -531,6 +794,279 @@ components:
         status:
           type: integer
         detail:
+          type: string
+    # ---------------------------------------------------------------- exams
+    ExamSessionInput:
+      type: object
+      description: One exam session (docs/specs/exams/exam-planning.md); left-out fields take the spec defaults
+      required: [session, exams]
+      properties:
+        synthetic:
+          type: boolean
+          description: True for invented data
+        note:
+          type: string
+        session:
+          $ref: '#/components/schemas/ExamSessionSettings'
+        nonExamDays:
+          type: array
+          items:
+            type: string
+            format: date
+        exams:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ExamInput'
+        teacherPreferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeacherPreferenceInput'
+    ExamSessionSettings:
+      type: object
+      required: [kind, studyForm, firstDay, lastDay]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ExamKind'
+        studyForm:
+          type: string
+          enum: [FULL_TIME, PART_TIME]
+        academicYear:
+          type: integer
+        semester:
+          type: string
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+        weekdays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+        startTimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClockTime'
+        minDaysBetween:
+          type: integer
+          minimum: 1
+    ExamKind:
+      type: string
+      enum: [REGULAR, RESIT]
+    Weekday:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+    ClockTime:
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+      example: '09:00'
+    ExamInput:
+      type: object
+      required: [id, discipline, examiners, students]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        discipline:
+          type: string
+          minLength: 1
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExamGroupInput'
+        examiners:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        students:
+          type: integer
+          minimum: 0
+        form:
+          type: string
+        durationHours:
+          type: integer
+          minimum: 1
+        roomType:
+          type: string
+          enum: [LECTURE_HALL, SEMINAR_ROOM, COMPUTER_LAB, SPORTS_HALL]
+        rooms:
+          type: array
+          items:
+            type: string
+        sitting:
+          type: string
+        fixed:
+          $ref: '#/components/schemas/ExamFixedSlot'
+        kind:
+          $ref: '#/components/schemas/ExamKind'
+        resitOf:
+          type: string
+    ExamGroupInput:
+      type: object
+      required: [specialty, course, group]
+      properties:
+        specialty:
+          type: string
+        course:
+          type: integer
+          minimum: 1
+          maximum: 6
+        language:
+          type: string
+        group:
+          type: string
+        subgroup:
+          type: string
+    ExamFixedSlot:
+      type: object
+      required: [date, start]
+      properties:
+        date:
+          type: string
+          format: date
+        start:
+          $ref: '#/components/schemas/ClockTime'
+        room:
+          type: string
+    TeacherPreferenceInput:
+      type: object
+      required: [teacher, kind]
+      properties:
+        teacher:
+          type: string
+        kind:
+          type: string
+          enum: [PREFERRED, UNWANTED, UNAVAILABLE]
+        dates:
+          type: array
+          items:
+            type: string
+            format: date
+        weekdays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+        from:
+          $ref: '#/components/schemas/ClockTime'
+        to:
+          $ref: '#/components/schemas/ClockTime'
+        note:
+          type: string
+    ExamSessionSummary:
+      type: object
+      required: [id, name, importedAt, kind, studyForm, firstDay, lastDay, exams]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        importedAt:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/ExamKind'
+        studyForm:
+          type: string
+          enum: [FULL_TIME, PART_TIME]
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+        exams:
+          type: integer
+    ExamGenerateRequest:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        timeLimitSeconds:
+          type: integer
+          minimum: 1
+          maximum: 3600
+          description: Solver time limit; the server default applies when absent
+    ExamScheduleStatus:
+      type: object
+      required: [id, sessionId, status, exams, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/SolveStatus'
+        score:
+          type: string
+          description: Timefold score, such as 0hard/-12soft
+        hardScore:
+          type: integer
+        softScore:
+          type: integer
+        feasible:
+          type: boolean
+        exams:
+          type: integer
+        unassigned:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        timeLimitSeconds:
+          type: integer
+        error:
+          type: string
+        publication:
+          $ref: '#/components/schemas/Publication'
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
+          type: string
+    ScheduledExam:
+      type: object
+      required: [id, discipline, kind, examiners, groups, students, durationHours]
+      properties:
+        id:
+          type: string
+        discipline:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ExamKind'
+        examiners:
+          type: array
+          items:
+            type: string
+        groups:
+          type: array
+          items:
+            type: string
+        students:
+          type: integer
+        durationHours:
+          type: integer
+        date:
+          type: string
+          format: date
+        start:
+          $ref: '#/components/schemas/ClockTime'
+        room:
           type: string
     # ---------------------------------------------------------------- input
     PerfokartaExport:
