@@ -4,10 +4,12 @@ import bg.tuvarna.timetable.api.GridApi;
 import bg.tuvarna.timetable.api.model.AcademicHour;
 import bg.tuvarna.timetable.api.model.GridDay;
 import bg.tuvarna.timetable.api.model.TimeGrid;
+import jakarta.annotation.security.PermitAll;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /** The fixed weekly grid, with the column labels of the part-time sheets (R9). */
+@PermitAll
 public class GridResource implements GridApi {
 
   private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");

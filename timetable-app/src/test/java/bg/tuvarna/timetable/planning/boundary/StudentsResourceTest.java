@@ -17,6 +17,7 @@ import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.control.LookupLimiter;
 import bg.tuvarna.timetable.students.entity.StudentList;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 @Tag("component")
+// Staff by default, to import and publish; the access rules per role are tested in AccessTest.
+@TestSecurity(user = "maria", roles = "staff")
 class StudentsResourceTest {
 
   private static final String SIT = "Софтуерни и интернет технологии";

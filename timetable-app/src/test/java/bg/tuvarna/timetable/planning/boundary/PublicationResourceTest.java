@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.Test;
 /** Publishing and cancelling timetables through the API (F2, F14). */
 @QuarkusTest
 @Tag("component")
+// Staff by default; the access rules per role are tested in AccessTest (Q004).
+@TestSecurity(user = "maria", roles = "staff")
 class PublicationResourceTest {
 
   @Inject TimetableStore store;
@@ -58,7 +61,7 @@ class PublicationResourceTest {
         .then()
         .statusCode(200)
         .body("publication", equalTo("PUBLISHED"))
-        .body("publishedBy", equalTo("unknown"))
+        .body("publishedBy", equalTo("maria"))
         .body("publishedAt", notNullValue())
         .body("cancelledAt", nullValue());
 
@@ -66,7 +69,7 @@ class PublicationResourceTest {
         .get(url(id))
         .then()
         .body("publication", equalTo("PUBLISHED"))
-        .body("publishedBy", equalTo("unknown"));
+        .body("publishedBy", equalTo("maria"));
   }
 
   @Test
@@ -79,7 +82,7 @@ class PublicationResourceTest {
         .then()
         .statusCode(200)
         .body("publication", equalTo("CANCELLED"))
-        .body("cancelledBy", equalTo("unknown"))
+        .body("cancelledBy", equalTo("maria"))
         .body("cancelledAt", notNullValue())
         .body("publishedAt", notNullValue());
 
@@ -144,7 +147,7 @@ class PublicationResourceTest {
         .get(url(older))
         .then()
         .body("publication", equalTo("CANCELLED"))
-        .body("cancelledBy", equalTo("unknown"));
+        .body("cancelledBy", equalTo("maria"));
     given().get(url(newer)).then().body("publication", equalTo("PUBLISHED"));
   }
 

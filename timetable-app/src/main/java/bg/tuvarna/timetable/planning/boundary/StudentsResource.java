@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.planning.boundary;
 
+import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
+import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
+
 import bg.tuvarna.timetable.api.StudentsApi;
 import bg.tuvarna.timetable.api.model.StudentImport;
 import bg.tuvarna.timetable.api.model.StudentTimetable;
@@ -9,6 +12,8 @@ import bg.tuvarna.timetable.students.control.StudentTimetables;
 import bg.tuvarna.timetable.students.entity.Student;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.net.SocketAddress;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
@@ -18,7 +23,7 @@ import java.util.UUID;
 /**
  * The list of faculty numbers and a student's own published timetable (F10, ticket #42). Every
  * failed lookup gets the same answer, whatever the reason, and every lookup counts against the
- * limit of its client address.
+ * limit of its client address. The lookup is public, the import is for staff (Q004).
  */
 public class StudentsResource implements StudentsApi {
 
@@ -36,6 +41,7 @@ public class StudentsResource implements StudentsApi {
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
   public StudentImport importStudents(UUID datasetId, String body) {
     List<Student> list =
         students
@@ -47,6 +53,7 @@ public class StudentsResource implements StudentsApi {
   }
 
   @Override
+  @PermitAll
   public StudentTimetable getStudentTimetable(String facultyNumber) {
     long retryAfter = limiter.acquire(client());
     if (retryAfter > 0) {

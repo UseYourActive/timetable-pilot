@@ -18,6 +18,7 @@ import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.TestInstance;
 @QuarkusTest
 @Tag("component")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+// Staff by default; the access rules per role are tested in AccessTest (Q004).
+@TestSecurity(user = "maria", roles = "staff")
 class MoveResourceTest {
 
   private static final String TEACHER_CONFLICT = "Конфликт на преподавател";

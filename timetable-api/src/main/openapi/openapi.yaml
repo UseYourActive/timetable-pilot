@@ -519,7 +519,7 @@ paths:
         A CSV file in UTF-8 with the header `faculty_number;specialty;course;language;group`
         (docs/data-dictionary.md, ticket #42). Only the number and the subgroup are stored, never a
         name. Every group must be a subgroup of the dataset, such as `1а`; a repeated number or an
-        unknown group refuses the whole file with the line numbers.
+        unknown group refuses the whole file with the line numbers. Staff and admin only.
       parameters:
         - name: datasetId
           in: path
@@ -546,6 +546,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /api/students/{facultyNumber}/timetable:

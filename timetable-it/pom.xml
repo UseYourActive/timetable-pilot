@@ -107,6 +107,7 @@
           <systemPropertyVariables>
             <app.dir>${maven.multiModuleProjectDirectory}/timetable-app/target/quarkus-app</app.dir>
             <export.dir>${maven.multiModuleProjectDirectory}/timetable-export/target/quarkus-app</export.dir>
+            <realm.file>${maven.multiModuleProjectDirectory}/keycloak/realm/timetable-realm.json</realm.file>
             <dataset.file>${maven.multiModuleProjectDirectory}/data/ai-sit.json</dataset.file>
           </systemPropertyVariables>
         </configuration>
