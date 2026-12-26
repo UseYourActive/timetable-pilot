@@ -21,7 +21,8 @@ import {
   type TimetableStatus,
 } from '../api/client';
 import { SheetView } from '../components/SheetView';
-import { formatDateTime } from '../lib/format';
+import { PublicationActions } from '../components/PublicationActions';
+import { formatDateTime, publicationLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -31,10 +32,13 @@ interface Props {
   selectedRun?: string;
   onSelectRun: (id: string) => void;
   grid: TimeGrid;
+  /** Staff and admin: drafts are listed too, with publish and cancel. */
+  canPublish?: boolean;
+  onChanged?: () => void;
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
-export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) {
+export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublish = false, onChanged = () => undefined }: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
@@ -76,6 +80,9 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
     [options, query.teacher],
   );
 
+  if (runs.length === 0 && !canPublish) {
+    return <Alert severity="info">Все още няма публикувани разписи. Проверете отново по-късно.</Alert>;
+  }
   if (runs.length === 0) {
     return <Alert severity="info">Няма генерирани разписи. Импортирайте данни и стартирайте генериране.</Alert>;
   }
@@ -97,9 +104,11 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid }: Props) 
               .map((r) => (
                 <MenuItem key={r.id} value={r.id}>
                   {formatDateTime(r.createdAt)} — {r.score ?? 'генерира се'}
+                  {publicationLabel(r) ? ` (${publicationLabel(r)})` : ''}
                 </MenuItem>
               ))}
           </TextField>
+          {run && <PublicationActions run={run} canPublish={canPublish} onChanged={onChanged} />}
           <Autocomplete
             size="small"
             sx={{ minWidth: 280 }}
