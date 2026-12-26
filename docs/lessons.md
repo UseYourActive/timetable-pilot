@@ -128,6 +128,10 @@ A requirement claimed that rules R2 and R4 are constraints with tests. They are 
 All five main links of the home page led to a 404: `README.md` files become folder pages on the site, but the links kept the old name. The build was green, because its own check does not see this. The owner found it.
 **Rule:** `npm run build` in `site` now checks every link, picture and heading of the finished pages (`tools/docs/site-links.mjs`). After changing a page, look at it in a browser. A new page goes into the menu in `site/.vitepress/config.mts`.
 
+### Escaping only the pipe in Markdown table cells ([#154](https://github.com/UseYourActive/timetable-pilot/issues/154), CodeQL)
+Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
+**Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
