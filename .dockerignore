@@ -1,0 +1,10 @@
+# Context of the client image (frontend/Dockerfile): only the client and the contract.
+# The server and export images are built from their own target/ folders and do not read this file.
+*
+!frontend/
+!timetable-api/src/main/openapi/openapi.yaml
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/src/api/schema.d.ts
+frontend/pom.xml
