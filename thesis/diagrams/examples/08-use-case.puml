@@ -1,0 +1,17 @@
+@startuml
+' Диаграма на случаите на употреба: актьори, система, случаи, «include», «extend», обобщение.
+!include ../style.iuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Служител" as S
+actor "Администратор" as A
+rectangle "Система" {
+  usecase "Генериране\nна разпис" as G
+  usecase "Импортиране\nна данни" as I
+  usecase "Преглед на\nобяснението" as E
+}
+S -- G
+A -up-|> S
+G ..> I : <<include>>
+E ..> G : <<extend>>
+@enduml

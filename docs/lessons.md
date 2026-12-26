@@ -116,9 +116,21 @@ All exporters shared one database transaction. Catching the exception does not s
 Part-time classes have other hours and another break, but the sheet kept the weekly columns.
 **Rule:** a new kind of timetable is compared with its own official sheet, on a screen, not only in tests.
 
+### A CSV endpoint answered 415 instead of 401 (#42)
+`AccessTest` sends every endpoint a JSON body. The CSV import refused it with `415` before the role check ran, so the test saw no `401`.
+**Rule:** an access test sends each operation the media type its contract consumes; otherwise it tests the content negotiation, not the rule.
+
+### A control class tested only through its endpoint lowered the mutation score (#42)
+`StudentTimetables` was covered by component tests alone. The mutation run leaves out the `component` group, so its 30 mutants counted as not covered and the score fell to 78 %.
+**Rule:** every new `control` class gets its own unit test; dependencies that need a database or a solver are replaced by small in-memory stand-ins.
+
 ### The timetable view froze on real data
 18,600 styled components were drawn at once; the small sample hid it.
 **Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
+
+### The client image missed a new contract (#27, container check)
+`frontend/Dockerfile` copied `auth.yaml`, but the root `.dockerignore` lets only listed files into the build context, so the copy failed in CI while local `npm run gen` worked.
+**Rule:** a new file the client image reads is also listed in `.dockerignore`; try `docker build -f frontend/Dockerfile .` before pushing.
 
 ### A test helper named like a test class ([#133](https://github.com/UseYourActive/timetable-pilot/issues/133))
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
@@ -173,3 +185,11 @@ A parameter was overwritten because names ignore upper and lower case, and Bulga
 ### Tests in `tools/docs/playbooks.test.mjs` fail locally
 Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
 **Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.
+
+### A stand-in `fetch` in Vitest never got called
+`openapi-fetch` takes `globalThis.fetch` when the client is created, at import time, and builds a `Request` from `/api/...`, which Node refuses ("Failed to parse URL") although a browser accepts it. Every call failed before it reached the stub.
+**Rule:** replace `fetch` and `Request` inside `vi.hoisted` before the imports, and resolve relative URLs against `window.location` (see `frontend/src/App.test.tsx`). For a single page, `vi.spyOn(api, 'GET')` stays simpler.
+
+### English error texts and a silent failure reached the user (#27 review)
+The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"), and a visitor whose list of timetables failed to load was told that nothing was published.
+**Rule:** turn a failed call into a Bulgarian sentence with `describeError` (`frontend/src/lib/errors.ts`), and never let an empty state stand in for an error. Test both with a stub that rejects and one that answers 500.

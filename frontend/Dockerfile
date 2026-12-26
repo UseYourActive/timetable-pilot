@@ -6,6 +6,7 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY timetable-api/src/main/openapi/openapi.yaml /src/timetable-api/src/main/openapi/openapi.yaml
+COPY timetable-auth/src/main/openapi/auth.yaml /src/timetable-auth/src/main/openapi/auth.yaml
 COPY frontend/ ./
 RUN npm run gen && npm run build
 
