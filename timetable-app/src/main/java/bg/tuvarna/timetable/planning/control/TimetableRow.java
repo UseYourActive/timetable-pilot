@@ -73,6 +73,14 @@ class TimetableRow {
   @Column(name = "version", nullable = false)
   int version;
 
+  /** The timetable a re-solve started from (F2). */
+  @Column(name = "source_timetable_id")
+  @Nullable UUID sourceTimetableId;
+
+  /** Classes a solved re-solve moved away from its source. */
+  @Column(name = "moved_count")
+  @Nullable Integer movedCount;
+
   /** For Hibernate. */
   protected TimetableRow() {}
 
@@ -87,6 +95,8 @@ class TimetableRow {
     this.lessonCount = run.lessonCount();
     this.score = run.score();
     this.error = run.error();
+    this.sourceTimetableId = run.sourceTimetableId();
+    this.movedCount = run.moved();
     setPublication(run.publication());
   }
 
@@ -121,6 +131,8 @@ class TimetableRow {
         score,
         error,
         publicationState(),
-        version);
+        version,
+        sourceTimetableId,
+        movedCount);
   }
 }

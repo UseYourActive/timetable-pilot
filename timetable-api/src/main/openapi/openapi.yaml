@@ -186,6 +186,10 @@ paths:
       tags: [timetables]
       operationId: startTimetable
       summary: Start generating a full-time timetable for a dataset
+      description: >-
+        With fromTimetableId the run re-solves that solved timetable of the same dataset (F2): its
+        classes start where they are, pinned classes never move, and the rest stay unless moving
+        them pays off (R15). A source of another dataset is 400, one that is not solved is 409.
       requestBody:
         required: true
         content:
@@ -207,6 +211,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/timetables/{timetableId}:
     get:
       tags: [timetables]
@@ -304,6 +310,39 @@ paths:
                 $ref: '#/components/schemas/MoveResult'
         '400':
           description: Unknown class, room, day or start time, or nothing to change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/timetables/{timetableId}/pins:
+    post:
+      tags: [timetables]
+      operationId: pinLessons
+      summary: Pin or unpin classes, so a re-solve keeps them where they are (F2)
+      description: >-
+        Saved with the assignments of a solved draft and raises the version, like a move by hand;
+        a wrong version or a timetable that is not a draft is 409.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PinRequest'
+      responses:
+        '200':
+          description: The timetable with its new version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableStatus'
+        '400':
+          description: No class given, an unknown class, or pinning a class that is not placed
           content:
             application/json:
               schema:
@@ -799,6 +838,10 @@ components:
           minimum: 1
           maximum: 3600
           description: Solver time limit; the server default applies when absent
+        fromTimetableId:
+          type: string
+          format: uuid
+          description: Re-solve this solved timetable of the same dataset instead of starting from nothing
     TimetableStatus:
       type: object
       required: [id, datasetId, status, lessons, createdAt]
@@ -837,6 +880,13 @@ components:
         version:
           type: integer
           description: Grows with every saved change by hand; a move must send the one it loaded
+        sourceTimetableId:
+          type: string
+          format: uuid
+          description: The timetable this run re-solved; absent for a fresh run
+        moved:
+          type: integer
+          description: Classes a solved re-solve moved away from its source; absent otherwise
         publication:
           $ref: '#/components/schemas/Publication'
         publishedAt:
@@ -937,6 +987,22 @@ components:
           type: boolean
           default: false
           description: Only calculate; nothing is saved
+    PinRequest:
+      type: object
+      required: [lessonIds, pinned, version]
+      properties:
+        lessonIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: The classes, as in SheetEntry.lessonId; other classes keep their pin
+        pinned:
+          type: boolean
+          description: True to pin, false to unpin
+        version:
+          type: integer
+          description: The version of the timetable the editor loaded (TimetableStatus.version)
     MoveResult:
       type: object
       required: [scoreBefore, score, hardScore, softScore, feasible, saved, version, changes, violations]

@@ -19,6 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @param error why it failed
  * @param publication draft, published or cancelled once solved; empty while solving or failed
  * @param version grows with every change saved by hand; 0 as the solver left it
+ * @param sourceTimetableId the timetable a re-solve started from; empty for a fresh run
+ * @param moved classes a solved re-solve moved away from its source; empty otherwise
  */
 public record TimetableRun(
     UUID id,
@@ -32,7 +34,40 @@ public record TimetableRun(
     @Nullable String score,
     @Nullable String error,
     @Nullable PublicationState publication,
-    int version) {
+    int version,
+    @Nullable UUID sourceTimetableId,
+    @Nullable Integer moved) {
+
+  /** A fresh run, not started from another timetable. */
+  public TimetableRun(
+      UUID id,
+      UUID datasetId,
+      RunStatus status,
+      OffsetDateTime createdAt,
+      @Nullable OffsetDateTime finishedAt,
+      int timeLimitSeconds,
+      int lessonCount,
+      int unassigned,
+      @Nullable String score,
+      @Nullable String error,
+      @Nullable PublicationState publication,
+      int version) {
+    this(
+        id,
+        datasetId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        lessonCount,
+        unassigned,
+        score,
+        error,
+        publication,
+        version,
+        null,
+        null);
+  }
 
   /** A run as the solver left it, before any change by hand. */
   public TimetableRun(
@@ -113,7 +148,9 @@ public record TimetableRun(
         score,
         error,
         next,
-        version);
+        version,
+        sourceTimetableId,
+        moved);
   }
 
   /** The same run with a newer score while it is solving. */
@@ -130,6 +167,27 @@ public record TimetableRun(
         newScore,
         error,
         publication,
-        version);
+        version,
+        sourceTimetableId,
+        moved);
+  }
+
+  /** The same run, started from another timetable. */
+  public TimetableRun from(UUID source) {
+    return new TimetableRun(
+        id,
+        datasetId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        lessonCount,
+        unassigned,
+        score,
+        error,
+        publication,
+        version,
+        source,
+        moved);
   }
 }

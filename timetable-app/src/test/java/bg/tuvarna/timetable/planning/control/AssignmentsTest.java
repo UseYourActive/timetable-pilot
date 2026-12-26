@@ -53,4 +53,78 @@ class AssignmentsTest {
     assertThat(applied).isZero();
     assertThat(fresh.getLessons().getFirst().isAssigned()).isFalse();
   }
+
+  @Test
+  void pins_are_stored_with_the_assignments() throws Exception {
+    LessonSpec a = lesson().spec();
+    Timetable timetable = problem(a);
+    Lesson lesson = timetable.getLessons().getFirst();
+    lesson.setTimeslot(new Timeslot(DayOfWeek.MONDAY, 3));
+    lesson.setRoom(HALL);
+    lesson.setPinned(true);
+
+    var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+    String json = mapper.writeValueAsString(Assignments.of(timetable));
+    List<Assignment> read =
+        mapper.readValue(
+            json, new com.fasterxml.jackson.core.type.TypeReference<List<Assignment>>() {});
+    assertThat(read).containsExactly(new Assignment(a.id(), DayOfWeek.MONDAY, 3, "608 Е", true));
+
+    Timetable loaded = problem(a);
+    Assignments.apply(loaded, read);
+    assertThat(loaded.getLessons().getFirst().isPinned()).isTrue();
+  }
+
+  @Test
+  void assignments_stored_before_pins_existed_are_not_pinned() throws Exception {
+    List<Assignment> read =
+        new com.fasterxml.jackson.databind.ObjectMapper()
+            .readValue(
+                "[{\"lessonId\":\"x\",\"day\":\"MONDAY\",\"startHour\":1,\"roomId\":\"608 Е\"}]",
+                new com.fasterxml.jackson.core.type.TypeReference<List<Assignment>>() {});
+    assertThat(read).containsExactly(new Assignment("x", DayOfWeek.MONDAY, 1, "608 Е"));
+  }
+
+  @Test
+  void start_from_remembers_the_placement_and_counts_moved_classes() {
+    LessonSpec a = lesson().spec();
+    LessonSpec b = lesson().spec();
+    Timetable timetable = problem(a, b);
+    int placed =
+        Assignments.startFrom(
+            timetable,
+            List.of(
+                new Assignment(a.id(), DayOfWeek.MONDAY, 3, "608 Е", true),
+                new Assignment(b.id(), DayOfWeek.TUESDAY, 1, "608 Е")));
+    assertThat(placed).isEqualTo(2);
+    Lesson first = timetable.getLessons().get(0);
+    Lesson second = timetable.getLessons().get(1);
+    assertThat(first.isPinned()).isTrue();
+    assertThat(first.getStartTimeslot()).isEqualTo(new Timeslot(DayOfWeek.MONDAY, 3));
+    assertThat(first.getStartRoom()).isEqualTo(HALL);
+    assertThat(Assignments.moved(timetable)).isZero();
+
+    second.setTimeslot(new Timeslot(DayOfWeek.WEDNESDAY, 1));
+    assertThat(Assignments.moved(timetable)).isEqualTo(1);
+  }
+
+  @Test
+  void start_from_leaves_a_class_unplaced_when_its_stored_place_is_no_longer_allowed() {
+    LessonSpec a = lesson().spec();
+    Timetable timetable = problem(a);
+    // Hour 2 is no start time for a two-hour class (R1), so it is outside the value range.
+    int placed =
+        Assignments.startFrom(
+            timetable, List.of(new Assignment(a.id(), DayOfWeek.MONDAY, 2, "608 Е", true)));
+    Lesson lesson = timetable.getLessons().getFirst();
+    assertThat(placed).isZero();
+    assertThat(lesson.isAssigned()).isFalse();
+    assertThat(lesson.isPinned()).isFalse();
+    assertThat(lesson.getStartTimeslot()).isNull();
+  }
+
+  private static Timetable problem(LessonSpec... specs) {
+    return ProblemBuilder.build(
+        List.of(specs), List.of(), List.of(HALL, LAB), ConstraintWeights.defaults().overrides());
+  }
 }
