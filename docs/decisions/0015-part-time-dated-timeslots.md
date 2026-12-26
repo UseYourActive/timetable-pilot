@@ -27,10 +27,12 @@ clashes between them are ordinary R10 conflicts, and every rule, weight, explana
 works for both.
 
 - **Clashes** (`Lesson.meets`): two weekly classes meet in overlapping weeks; two dated classes on
-  the same date; a dated and a weekly class on the same weekday whatever the weeks (the week
-  repeats; mapping a date to a term week is left until the term start is an input).
-- **Per-day rules** (R6, R7, R13) count by `CalendarDay`: a weekday, or a date for a part-time
-  class, so two Tuesdays of the period are two days.
+  the same date; a dated and a weekly class on the same weekday only when the date falls in one of
+  the term weeks of the weekly class (`timetable.term.start-date`, `TermCalendar`). Weekly
+  teacher commitments (R12) block a date only from the term start.
+- **Per-day rules** (R6, R13) count by `CalendarDay`: a weekday, or a date for a part-time
+  class, so two Tuesdays of the period are two days. R7 (no lectures-only day) counts the weekly
+  timetable only: the official part-time sheets have dates with lectures only.
 - **Period and holidays**: a problem fact `PartTimePeriod(start, end, holidays)`. A part-time class
   gets the timeslots of the teaching dates (Monday–Saturday, no holidays) and the part-time block
   starts as candidates. Hard rules `part-time-period`, `part-time-holiday` and `part-time-block`

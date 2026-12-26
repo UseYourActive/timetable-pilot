@@ -194,6 +194,23 @@ class PlanningRulesTest {
     }
 
     @Test
+    void a_part_time_date_with_only_lectures_is_fine() {
+      Lesson lecture = lesson().groups(A).hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
+      Lesson labOtherDate =
+          lesson()
+              .type(LessonType.LAB)
+              .groups(A)
+              .hours(3)
+              .on(LocalDate.of(2026, 9, 2), 2)
+              .in(LAB)
+              .build();
+      verifier
+          .verifyThat(rule(Rule.LECTURES_ONLY_DAY))
+          .given(lecture, labOtherDate, new ExerciseGroup(A))
+          .penalizesBy(0);
+    }
+
+    @Test
     void a_seminar_also_breaks_the_lecture_only_day() {
       Lesson lecture = lesson().groups(A).at(MONDAY, 1).build();
       Lesson seminar =
