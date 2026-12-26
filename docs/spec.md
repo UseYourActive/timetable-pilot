@@ -39,6 +39,7 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 | R11 | Teachers' fixed commitments (`additionalMemberships`) block their time | Hard |
 | R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
 | R13 | Minimize gaps for teachers and student groups | Soft |
+| R15 | A re-solve keeps classes at the time and room they had in the timetable it started from, unless moving them pays off (F2); weight 10, matches nothing in a fresh run | Soft |
 | R14 | Teacher notes (`zabelejka`, `personalRequests`) become constraints through the AI model (slice 2) | Soft by default |
 
 Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them in the data and list them separately.
@@ -59,6 +60,9 @@ A solved timetable is a draft for staff until it is published; a published one c
 
 ## Moving a class by hand (F2, F15)
 Staff can move one class of a solved timetable to another day and start hour, another room, or both. The server applies the change to the stored assignments and calculates the score without solving: the answer gives the score before and after, every rule that got better or worse, and the rules broken after the move. A preview only calculates. Saving is allowed for drafts only and needs the version the editor loaded, so the second of two editors gets 409 instead of overwriting the first. Rooms and start times must be among the class's candidates (R1, R12). Details: [flows](architecture/flows.md#moving-a-class-by-hand-f2-f15).
+
+## Pinning and re-solving (F2)
+Staff can pin classes of a solved draft; a new run can start from an existing timetable of the same dataset instead of from nothing. Pinned classes never move, even when they break a hard rule (the violation is reported); the other classes start where they are and stay there unless moving them pays off (R15). The new run remembers its source and reports how many classes it moved. Details: [flows](architecture/flows.md#pinning-classes-and-re-solving-f2).
 
 ## UI (React + Material UI)
 - Import: upload the perfokarta JSON.
