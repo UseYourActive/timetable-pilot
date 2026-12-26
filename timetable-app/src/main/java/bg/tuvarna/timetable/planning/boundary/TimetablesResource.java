@@ -32,6 +32,7 @@ import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import bg.tuvarna.timetable.render.control.HtmlRenderer;
 import jakarta.ws.rs.NotFoundException;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -39,7 +40,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import bg.tuvarna.timetable.render.HtmlRenderer;
 import org.jspecify.annotations.Nullable;
 
 /** Starts and follows solver runs; serves the sheets, filters and HTML export of their results. */
@@ -278,7 +278,7 @@ public class TimetablesResource implements TimetablesApi {
             .notes(sheet.notes());
   }
 
-  private static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {
+  static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {
     return new SheetEntry()
         .lessonId(entry.lessonId())
         .day(entry.day().name())

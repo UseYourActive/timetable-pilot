@@ -33,7 +33,7 @@ The server keeps `SheetBuilder` and `SheetLayout`: they need the planning and da
 server uses them for `listSheets`, the filter options and filtered exports. They are not copied into the
 export service. The `Sheet` of the contract (`openapi.yaml`) is the only thing both sides share:
 
-* `timetable-render` is a plain library (no Quarkus, no CDI) that holds the HTML renderer. It renders
+* `timetable-render` is a plain library (no Quarkus, no CDI) that holds the HTML renderer (`render.control.HtmlRenderer`). It renders
   contract `Sheet`s and the contract `TimeGrid`, so it depends on `timetable-api` only.
 * The server maps its sheets to the contract (as for `listSheets`) and renders filtered exports with it.
 * The export service reads the sheets and the time grid from the server's REST API

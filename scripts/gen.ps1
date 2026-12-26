@@ -12,7 +12,7 @@ param()
 
 Use-Jdk | Out-Null
 Write-Step 'OpenAPI code generation'
-Invoke-Mvnw -q install -pl timetable-api -DskipTests
+Invoke-Mvnw -q install -pl timetable-api,timetable-render -DskipTests
 Invoke-Mvnw -q generate-sources -pl timetable-app
 
 $frontend = Join-Path $script:Root 'frontend'

@@ -1,4 +1,4 @@
-package bg.tuvarna.timetable.render;
+package bg.tuvarna.timetable.render.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
