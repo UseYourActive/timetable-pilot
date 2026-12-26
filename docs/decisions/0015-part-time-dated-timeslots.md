@@ -11,8 +11,8 @@ decision-makers: solver engineer (ticket #46)
 R9 asks for part-time classes on real dates between a start and an end date chosen by staff. The
 official part-time sheets (`docs/reference/example-part-time-im-course-1-week-{1,2,3}.png`) show
 one row per calendar date, Monday to Saturday, holidays shaded grey (07.09.2026), 3-hour blocks at
-8:15–11:00 and 14:15–17:00, 2-hour blocks at 11:15–12:45 and 17:15–19:00, and a free
-13:15–14:00 column. Part-time teachers also teach full-time classes, so the two must not clash.
+8:15–11:00 and 14:15–17:00, 2-hour blocks at 11:15–13:00 and 17:15–19:00, and a free
+13:15–14:00 column. Their header has no stream cell; the specialty spans two columns. Part-time teachers also teach full-time classes, so the two must not clash.
 
 ## Considered Options
 
@@ -37,6 +37,10 @@ works for both.
   gets the timeslots of the teaching dates (Monday–Saturday, no holidays) and the part-time block
   starts as candidates. Hard rules `part-time-period`, `part-time-holiday` and `part-time-block`
   (R9) report a pinned or hand-moved class that breaks them.
+- **Sheets**: the academic hours stay the same 13 indexes; only their labels differ. `TimeGrid.partTimeHours()`
+  (contract `TimeGrid.partTimeHours`) labels hour 6 as 12:15–13:00 and hour 7, the break, as
+  13:15–14:00. A sheet whose days carry dates uses these labels and the part-time header (no
+  stream) in the web client and in the HTML export.
 
 ### Consequences
 

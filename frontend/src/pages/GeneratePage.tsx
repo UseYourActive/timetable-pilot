@@ -108,7 +108,8 @@ export function GeneratePage({ datasets, runs, selectedRun, onSelectRun, onChang
             >
               {datasets.map((d) => (
                 <MenuItem key={d.id} value={d.id}>
-                  {d.name} ({d.lessons} занятия)
+                  {d.name} ({d.lessons} седмични занятия
+                  {d.partTimeRows ? `, ${d.partTimeRows} задочни реда` : ''})
                 </MenuItem>
               ))}
             </TextField>
