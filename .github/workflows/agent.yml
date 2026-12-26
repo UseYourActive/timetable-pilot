@@ -77,7 +77,8 @@ jobs:
           case "$ROLE" in
             ui-tester) file=ui ;;
             code-reviewer) file=review ;; # the timetable tool, to see what a change does to the sample
-            security-reviewer|thesis-reviewer|ticket-writer|idea-judge) file=none ;;
+            security-reviewer|thesis-reviewer|ticket-writer|idea-judge|innovator|release-manager) file=none ;;
+            architect|docs-keeper|thesis-writer) file=docs ;;
             *) file=build ;;
           esac
           echo "file=$file" >> "$GITHUB_OUTPUT"

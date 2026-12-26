@@ -11,6 +11,7 @@ const APP = 'timetable-app/';
 const APP_MAIN = `${APP}src/main/java/`;
 const APP_TEST = `${APP}src/test/java/`;
 const PLAYBOOK_TEST = 'tools/docs/playbooks.test.mjs';
+const ROLES_TEST = 'tools/docs/roles.test.mjs';
 
 /** The test classes that belong to a changed Java file: the file itself if it is a test, else <Name>Test. */
 export function testsFor(file, exists = existsSync) {
@@ -54,7 +55,10 @@ export function plan(files, exists = existsSync) {
   }
   // The playbooks name files of the whole repository; their test checks that each one exists.
   const playbooks = files.some((f) => f === 'AGENTS.md' || (f.startsWith('agents/playbooks/') && f.endsWith('.md')));
-  const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : [])])]
+  // The roles must not repeat AGENTS.md or a playbook, and get only the tools and MCP servers the workflows give.
+  const roles = playbooks || files.some((f) => /^agents\/(roles|mcp)\//.test(f)
+    || ['.github/workflows/agent.yml', '.github/workflows/dependency-analysis.yml', 'tools/orchestrator/run-result.mjs'].includes(f));
+  const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });
   for (const file of shell) {

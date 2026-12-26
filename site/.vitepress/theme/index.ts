@@ -1,5 +1,6 @@
 import DefaultTheme from 'vitepress/theme';
 import BpmnDiagram from './BpmnDiagram.vue';
+import './style.css';
 
 export default {
   extends: DefaultTheme,
