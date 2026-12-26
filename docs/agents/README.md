@@ -155,6 +155,14 @@ finished in a day (#99).
   free runner adds more when several PRs run at once. Splitting `verify` (component tests in their own job or in
   parallel forks, the coverage reports merged before the gate) is left for a follow-up ticket; it changes how the
   coverage gate is computed and needs its own proof that the gate counts the same lines.
+- Second run ([51942415707](https://github.com/UseYourActive/timetable-pilot/actions/runs/51942415707), server
+  change): 7.3 min to `ci-ok`; `backend` 6.7 min (verify 5.5: `app` 3.8, then `export` 0.5 and `auth` 0.9 one after
+  the other), slowest shard 5.7 min (`planning-constraints`). Median of the two runs: 11.6 min.
+- Since then `verify` builds the modules in parallel (`-T 1C`): `export` and `auth` do not depend on `app`, so they
+  run next to it instead of after it (about 1.4 min less; every module keeps its own tests and coverage gate, and
+  every Quarkus test takes a free port, `quarkus.http.test-port=0`). The rest is in `app`'s tests, two of which take
+  80 s and 30 s (`OfficialExam*`, `ExamServ*` in `exams/control`), and in the planning-constraints shard; both are
+  left for the follow-up ticket.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
