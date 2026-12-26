@@ -440,8 +440,20 @@ paths:
       tags: [timetables]
       operationId: getFilterOptions
       summary: Values available for the search filters
+      description: >-
+        Every value comes from the sheets of the timetable and returns at least one sheet. Filters
+        already chosen narrow the values to the sheets they leave.
       parameters:
         - $ref: '#/components/parameters/TimetableId'
+        - $ref: '#/components/parameters/Teacher'
+        - $ref: '#/components/parameters/Specialty'
+        - $ref: '#/components/parameters/Course'
+        - $ref: '#/components/parameters/Group'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/StudyForm'
+        - $ref: '#/components/parameters/AcademicYear'
+        - $ref: '#/components/parameters/Department'
+        - $ref: '#/components/parameters/Faculty'
       responses:
         '200':
           description: The filter values
@@ -463,6 +475,10 @@ paths:
         - $ref: '#/components/parameters/Course'
         - $ref: '#/components/parameters/Group'
         - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/StudyForm'
+        - $ref: '#/components/parameters/AcademicYear'
+        - $ref: '#/components/parameters/Department'
+        - $ref: '#/components/parameters/Faculty'
       responses:
         '200':
           description: The sheets
@@ -489,6 +505,10 @@ paths:
         - $ref: '#/components/parameters/Course'
         - $ref: '#/components/parameters/Group'
         - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/StudyForm'
+        - $ref: '#/components/parameters/AcademicYear'
+        - $ref: '#/components/parameters/Department'
+        - $ref: '#/components/parameters/Faculty'
       responses:
         '200':
           description: A standalone HTML document
@@ -926,6 +946,35 @@ components:
       in: query
       required: false
       description: Free text matched against subject, teacher, room and specialty
+      schema:
+        type: string
+    StudyForm:
+      name: studyForm
+      in: query
+      required: false
+      description: FULL_TIME or PART_TIME; part-time sheets are those with dates (R9)
+      schema:
+        type: string
+        example: FULL_TIME
+    AcademicYear:
+      name: academicYear
+      in: query
+      required: false
+      description: Academic year as on the sheets, such as 2026/2027
+      schema:
+        type: string
+    Department:
+      name: department
+      in: query
+      required: false
+      description: Department name, exact; keeps only classes of its teachers
+      schema:
+        type: string
+    Faculty:
+      name: faculty
+      in: query
+      required: false
+      description: Faculty name, exact; keeps only classes of its teachers
       schema:
         type: string
   responses:
@@ -1889,7 +1938,7 @@ components:
             type: string
     FilterOptions:
       type: object
-      required: [teachers, specialties, courses, groups]
+      required: [teachers, specialties, courses, groups, studyForms, academicYears, departments, faculties]
       properties:
         teachers:
           type: array
@@ -1905,6 +1954,25 @@ components:
             type: integer
         groups:
           type: array
+          items:
+            type: string
+        studyForms:
+          type: array
+          description: FULL_TIME and PART_TIME, as far as the timetable has such sheets
+          items:
+            type: string
+        academicYears:
+          type: array
+          items:
+            type: string
+        departments:
+          type: array
+          description: Departments of the teachers with classes (perfokarta departmentName)
+          items:
+            type: string
+        faculties:
+          type: array
+          description: Faculties of the teachers with classes (perfokarta facultyName)
           items:
             type: string
     TeacherOption:
