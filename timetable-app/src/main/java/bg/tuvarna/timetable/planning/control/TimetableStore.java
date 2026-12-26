@@ -46,6 +46,19 @@ public class TimetableStore {
       @Nullable String score,
       @Nullable String solutionJson,
       @Nullable String error) {
+    finish(id, status, finishedAt, score, solutionJson, error, null);
+  }
+
+  /** Records the end of a run, with the number of classes a re-solve moved away from its source. */
+  @Transactional
+  public void finish(
+      UUID id,
+      RunStatus status,
+      OffsetDateTime finishedAt,
+      @Nullable String score,
+      @Nullable String solutionJson,
+      @Nullable String error,
+      @Nullable Integer moved) {
     timetables
         .findByIdOptional(id)
         .ifPresent(row -> {
@@ -54,6 +67,7 @@ public class TimetableStore {
           row.score = score;
           row.solution = solutionJson;
           row.error = error;
+          row.movedCount = moved;
           row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
             events.persist(
