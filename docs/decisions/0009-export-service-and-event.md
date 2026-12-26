@@ -48,8 +48,11 @@ renderer produced before the move.
 `timetable-export` polls `outbox_event` for `PENDING` `planning-finished` rows with
 `SELECT … FOR UPDATE SKIP LOCKED`, one row per transaction. A second instance skips the locked row, so
 each event is handled once. In the same transaction the service fires a CDI `PlanningFinished` event;
-every exporter observes it, and the dispatcher calls each one on its own, so one that throws is logged
-and does not stop the others. The event is marked `HANDLED` once all exporters have run.
+every exporter observes it, and the dispatcher calls each one on its own. Each exporter builds and
+stores its file in its own transaction (`QuarkusTransaction.requiringNew()`), apart from the claim
+transaction that holds the row lock. So an exporter that throws, whose insert the database rejects,
+or that marks its transaction rollback-only is rolled back and logged, and the others still store
+their files. The event is marked `HANDLED` once all exporters have run, also when one failed.
 
 ### Storage
 

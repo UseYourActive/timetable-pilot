@@ -21,7 +21,7 @@ sequenceDiagram
   Server-->>Client: JSON
 ```
 
-When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances one event is handled once; it fires a CDI `PlanningFinished` event, calls every exporter on its own (one that fails is logged, the others still run), stores each file in `export_file` and marks the event `HANDLED`. `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, or before the file exists, the server renders it on request.
+When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances one event is handled once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` and marks the event `HANDLED`. `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, or before the file exists, the server renders it on request.
 
 ### The `planning-finished` event
 
