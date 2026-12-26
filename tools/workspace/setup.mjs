@@ -182,6 +182,8 @@ async function setup({ frontend }) {
       QUARKUS_DATASOURCE_JDBC_URL: `jdbc:postgresql://127.0.0.1:${DB_PORT}/timetable`,
       QUARKUS_DATASOURCE_USERNAME: 'timetable',
       QUARKUS_DATASOURCE_PASSWORD: 'timetable',
+      // A server URL wins over the key in quarkus-oidc, so it is cleared here.
+      QUARKUS_OIDC_AUTH_SERVER_URL: '',
       QUARKUS_OIDC_PUBLIC_KEY: keys.publicDer,
     },
     url: `http://localhost:${PORT}/api/time-grid`,

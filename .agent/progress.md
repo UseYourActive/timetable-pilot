@@ -15,8 +15,21 @@
 - Existing component tests: class-level `@TestSecurity(user = "maria", roles = "staff")`.
 - setup.mjs: generates key pair, `QUARKUS_OIDC_PUBLIC_KEY`, `.run/staff-token`/`.run/admin-token`, imports with token.
 
+- AccessRulesTest (3) and AccessTest (157) green locally (`-Dtest='AccessRulesTest,AccessTest'`).
+- `%test.quarkus.oidc.auth-server-url=` (empty) is REQUIRED: when a server URL is set, quarkus-oidc ignores
+  public-key and tries discovery (dead end: requests hung / "OIDC Server is not available").
+  setup.mjs therefore must also pass `QUARKUS_OIDC_AUTH_SERVER_URL: ''` (NOT DONE yet, see Next).
+- Dead end: rest-assured GET with a body hangs against the server → AccessTest sends `{}` only for POST/PUT.
+
 ## Next
-- Run AccessRulesTest, AccessTest and all component tests; fix.
+- setup.mjs: `QUARKUS_OIDC_AUTH_SERVER_URL: ''` added, NOT yet verified (empty env must unset the URL);
+  verify with `node tools/workspace/setup.mjs` that the sample import still works.
+- BLOCKER: timetable-export (`ExportDispatcher` → `ServerClient.sheets/timeGrid`) fetches the sheets of a
+  DRAFT after planning finished, without a token → 401 now. Options: (a) Keycloak client `timetable-export`
+  with client credentials + service-account realm role `staff`, `quarkus-oidc-client` filter on ServerClient
+  (realm in keycloak/realm, secret by env); IT then needs a token source; (b) export reads the solution
+  from the DB instead of REST. Pick (a) (ADR 0009/0010 keep services talking over REST), document in ADR 0010.
+- Check results of the other component tests (run started: `*ResourceTest,*ResourcesTest,...`).
 - timetable-it `TimetableServiceIT` calls staff endpoints without token: give the app container
   QUARKUS_OIDC_PUBLIC_KEY + sign tokens (copy Tokens approach); compose.yaml server env
   QUARKUS_OIDC_AUTH_SERVER_URL=http://keycloak:8080/realms/timetable + depends_on keycloak.
