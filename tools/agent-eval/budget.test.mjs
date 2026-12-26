@@ -44,6 +44,10 @@ test('a repeated weekly test plays the tasks that got worse, and compares them w
   assert.equal(choose({ mode: 'small', tasks, evals, now: NOW, run: '78' }).tasks.length, 3);
 });
 
+test('no test runs without the consent of the owner', () => {
+  assert.match(readFileSync('.github/workflows/agent-eval.yml', 'utf8'), /\n {4}if: vars\.AGENT_EVAL_ENABLED == 'true' && \(/);
+});
+
 test('a PR is tested once, not after every push', () => {
   assert.match(readFileSync('.github/workflows/agent-eval.yml', 'utf8'), /types: \[opened\]/);
 });

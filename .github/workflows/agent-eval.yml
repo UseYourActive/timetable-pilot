@@ -1,6 +1,6 @@
 name: Agent evaluation
 # Plays example tasks of tools/agent-eval and compares the results with the stored ones of main. It uses the plan, so
-# budget.mjs keeps it small: a big test only by hand, three tasks every week (started by the pulse), and up to three
+# it is off until the owner sets the variable AGENT_EVAL_ENABLED to true, and budget.mjs keeps it small: a big test only by hand, three tasks every week (started by the pulse), and up to three
 # tasks once when a PR that changes roles is opened. The last two share a weekly limit.
 on:
   pull_request:
@@ -14,8 +14,8 @@ concurrency:
   group: agent-eval
 jobs:
   play:
-    # Never for forks: the run uses the plan token
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    # Only with the owner's consent, and never for forks: the run uses the plan token
+    if: vars.AGENT_EVAL_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:

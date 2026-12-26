@@ -25,6 +25,8 @@ Each task is a folder in `tools/agent-eval/tasks/` with a `task.json`: the role,
 No model judges a result (`tools/agent-eval/judge.mjs`). `judge.test.mjs` checks every judge against a stored good and bad result: the merged code against code without the deduplication, real ticket #90 against a title with a checklist, and stored reviews.
 
 ## When the tasks are played
+**Off by default.** Nothing is played, not even by hand, until the owner sets the repository variable `AGENT_EVAL_ENABLED` to `true`. No agent may set it. When it is on:
+
 | Test | When | Tasks | At most |
 | --- | --- | --- | ---: |
 | Big | by hand: after large changes to the agents or a new model | all, once | $20 |
