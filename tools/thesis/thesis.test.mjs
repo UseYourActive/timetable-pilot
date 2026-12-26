@@ -133,6 +133,11 @@ test("text next to an HTML comment stays in the document", () => {
   assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!-- note --> Текст.", "<!-- never closed"]);
 });
 
+test("a comment opener hidden around another comment stays in the document", () => {
+  const parsed = parseSection("<!<!-- a -->-- b -->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!<!-- a -->-- b -->"]);
+});
+
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
 const TEMPLATE = "[NoIndent] Заглавие\n\n[2] Анализ на проблема\n\nОписва се областта, в която ще се използва системата, и се представя конкретният проблем.\n";
