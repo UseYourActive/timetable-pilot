@@ -22,5 +22,4 @@ Staff -- UC02
 Staff -- UC09
 Staff -- UC03
 UC09 .right.> UC02 : <<extend>>
-UC03 .left.> UC09 : <<include>>
 @enduml
