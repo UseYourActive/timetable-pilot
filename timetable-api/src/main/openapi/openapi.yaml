@@ -1753,6 +1753,11 @@ components:
         weeks:
           type: string
           description: Week label, empty when the class runs every week of the term
+        weekNumbers:
+          type: array
+          description: The teaching weeks (1-based) of a weekly class, ascending; week 1 holds the first teaching day
+          items:
+            type: integer
         parity:
           $ref: '#/components/schemas/WeekParity'
         date:

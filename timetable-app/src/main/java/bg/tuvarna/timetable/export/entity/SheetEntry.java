@@ -4,6 +4,7 @@ import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -23,6 +24,8 @@ import org.jspecify.annotations.Nullable;
  * @param weeks week label, empty for the whole term
  * @param parity odd, even or every week
  * @param date the date of a part-time class (R9), null for a weekly one
+ * @param weekNumbers the teaching weeks of the class, ascending (the calendar export turns them into
+ *     dates)
  */
 public record SheetEntry(
     String lessonId,
@@ -38,7 +41,46 @@ public record SheetEntry(
     String room,
     String weeks,
     WeekParity parity,
-    @Nullable LocalDate date) {
+    @Nullable LocalDate date,
+    List<Integer> weekNumbers) {
+
+  public SheetEntry {
+    weekNumbers = List.copyOf(weekNumbers);
+  }
+
+  /** A class without its week numbers. */
+  public SheetEntry(
+      String lessonId,
+      DayOfWeek day,
+      int startHour,
+      int hours,
+      String subgroup,
+      LessonType type,
+      String subject,
+      String subjectShort,
+      String teacher,
+      String teacherId,
+      String room,
+      String weeks,
+      WeekParity parity,
+      @Nullable LocalDate date) {
+    this(
+        lessonId,
+        day,
+        startHour,
+        hours,
+        subgroup,
+        type,
+        subject,
+        subjectShort,
+        teacher,
+        teacherId,
+        room,
+        weeks,
+        parity,
+        date,
+        List.of());
+  }
 
   /** A weekly class. */
   public SheetEntry(
