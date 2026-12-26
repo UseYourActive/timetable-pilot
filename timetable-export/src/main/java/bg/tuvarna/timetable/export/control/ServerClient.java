@@ -14,8 +14,9 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
  * The parts of the server's contract the exporters read (ADR 0009); the server never calls this
- * service. The sheets of a draft are for staff only (#26): every call carries a token of the service
- * account of the Keycloak client {@code timetable-export}, which has the realm role {@code staff}.
+ * service. The sheets of a draft are for staff only (#26): every call carries a token of the
+ * service account of the Keycloak client {@code timetable-export}, which has the realm role {@code
+ * staff}.
  */
 @RegisterRestClient(configKey = "server")
 @OidcClientFilter

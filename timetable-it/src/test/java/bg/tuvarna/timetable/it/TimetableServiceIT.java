@@ -78,8 +78,7 @@ class TimetableServiceIT {
               "/opt/keycloak/data/import/timetable-realm.json")
           .withExposedPorts(8080)
           .waitingFor(
-              Wait.forHttp("/realms/timetable/.well-known/openid-configuration")
-                  .forStatusCode(200))
+              Wait.forHttp("/realms/timetable/.well-known/openid-configuration").forStatusCode(200))
           .withStartupTimeout(Duration.ofMinutes(3));
 
   @Container
@@ -129,8 +128,9 @@ class TimetableServiceIT {
     try {
       ObjectMapper json = new ObjectMapper();
       ObjectNode realm = (ObjectNode) json.readTree(REALM.toFile());
-      realm.withArray("clients").forEach(
-          client -> {
+      realm
+          .withArray("clients")
+          .forEach(client -> {
             if ("timetable-export".equals(client.path("clientId").asText())) {
               ((ObjectNode) client).put("secret", EXPORT_SECRET);
             }
