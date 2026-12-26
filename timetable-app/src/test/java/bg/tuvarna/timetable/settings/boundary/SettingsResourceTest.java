@@ -50,7 +50,7 @@ class SettingsResourceTest {
         .statusCode(200)
         .body("partTimeStartDate", equalTo("2026-08-31"))
         .body("partTimeEndDate", equalTo("2026-09-19"))
-        .body("partTimeHolidays", equalTo(List.of("2026-09-07")));
+        .body("partTimeHolidays", equalTo(List.of("2026-09-06", "2026-09-07")));
     given()
         .contentType(ContentType.JSON)
         .body(
