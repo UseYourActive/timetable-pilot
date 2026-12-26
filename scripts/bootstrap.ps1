@@ -29,8 +29,8 @@ try { $jdk = Use-Jdk; Report 'JDK 21' $true $jdk } catch { Report 'JDK 21' $fals
 Report 'Maven wrapper' (Test-Path (Join-Path $script:Root 'mvnw')) 'mvnw'
 Report 'Docker' (Test-DockerRunning) 'needed for Dev Services (Postgres) and tests'
 $node = if (Test-Command 'node') { (& node --version) } else { '' }
-$nodeOk = $node -match '^v(\d+)' -and [int]$Matches[1] -ge 20
-Report 'Node 20+' $nodeOk $node
+$nodeOk = Test-NodeSupported $node
+Report 'Node 22.22+/24.15+' $nodeOk $node
 Report 'PowerShell 7' ($PSVersionTable.PSVersion.Major -ge 7) "running $($PSVersionTable.PSVersion); scripts also work on 5.1" -Optional
 Report 'k3d' (Test-Command 'k3d') 'only for deploy-local (slice 4)' -Optional
 
