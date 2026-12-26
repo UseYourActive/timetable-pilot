@@ -2,21 +2,22 @@
 
 Open this when a ticket adds an output format for a solved timetable (HTML, iCalendar, a printable
 file) or changes one. The target design is in [ADR 0009](../../docs/decisions/0009-export-service-and-event.md):
-a separate export service whose exporters observe a "planning finished" event. Until that service
-exists (#19), export runs inside the server. This is open work: the steps give the direction, the
-ticket and the ADR decide the details.
+a separate export service (`timetable-export`) whose exporters run when a planning run finishes.
+The service claims the outbox event, `ExportDispatcher` calls every `Exporter` bean on its own and
+`ExportFileWriter` stores each file with its format and timetable id. The server serves the stored file.
 
 ## Steps
 1. Start from the model every format shares: `SheetBuilder.build(...)` turns a solved `Timetable`
    into `Sheet` records (in `timetable-app/src/main/java/bg/tuvarna/timetable/export/entity/`), and
    `SheetBuilder.filter(...)` applies the same filters as the web view. A new format reads `Sheet`,
    `SheetEntry` and the week set of each entry; it never reads planning entities or the database.
-2. Write the format as one class in `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/`
-   with a pure function from sheets to text or bytes, as `HtmlRenderer.render(List<Sheet>)` does.
-   Pure means unit tests need no server and no solver.
-3. Once ADR 0009 is built, the class also observes the planning-finished event and stores its file;
-   one failing exporter must not stop the others. Before that, serve it from an endpoint (the REST
-   endpoint playbook, `agents/playbooks/rest-endpoint.md`) with its media type in the contract.
+2. Write the format as a pure function from the contract's `Sheet` and `TimeGrid` to text, as
+   `HtmlRenderer.render(List<Sheet>, TimeGrid)` in `timetable-render/` does. Pure means unit tests
+   need no server and no solver.
+3. Add one class in `timetable-export/src/main/java/bg/tuvarna/timetable/export/control/` that
+   implements `Exporter` (format, media type, `export(timetableId)`), as `HtmlExporter.java` does.
+   It reads the sheets through `ServerClient`. No existing class changes; the dispatcher finds it
+   and a failure in it does not stop the others.
 4. Dates: a class has teaching weeks, not dates. Week 1 is the Monday-to-Sunday week that holds the
    first teaching day (`SettingsStore.termStart()`); the same arithmetic is in
    `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Substitutions.java`. Reuse it,
@@ -24,14 +25,15 @@ ticket and the ADR decide the details.
 5. Layout of printed formats follows the official sheet,
    `docs/reference/example-timetable.png`; the rules for it are in `docs/spec.md`.
 6. Choose a library only for a real standard (RFC 5545 for iCalendar); record the choice and why on
-   the ticket, pin the version in `timetable-app/pom.xml`.
+   the ticket, pin the version in `timetable-export/pom.xml`.
 7. Tests: unit tests of the pure function on a small hand-built timetable, plus one component test
-   of the endpoint on the sample. For a standard format, parse the output with a parser other than
+   of the exporter on the sample (as `ExportServiceTest`). For a standard format, parse the output with a parser other than
    the writer.
 
 ## Commands
 ```bash
-./mvnw -B -ntp -o -q -Pfast -pl timetable-app test -Dtest=HtmlRendererTest,SheetsTest
+./mvnw -B -ntp -o -q -Pfast -pl timetable-render test -Dtest=HtmlRendererTest
+./mvnw -B -ntp -o -q -pl timetable-export verify -Dtest=ExportServiceTest
 # The export of the running server, for the sample
 RUN=$(curl -s localhost:8095/api/timetables | jq -r '.[0].id')
 curl -s "localhost:8095/api/timetables/$RUN/export?course=3" -o export.html
@@ -40,14 +42,18 @@ No run yet? Start one as in the planning rule playbook (`agents/playbooks/planni
 
 ## Example
 The HTML export in the official layout:
-- format: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/HtmlRenderer.java`,
-  one static `render(List<Sheet>)` with its stylesheet as a text block, escaping every value;
+- format: `timetable-render/src/main/java/bg/tuvarna/timetable/render/control/HtmlRenderer.java`,
+  one static `render(List<Sheet>, TimeGrid)` with its stylesheet as a text block, escaping every value;
+- exporter: `timetable-export/src/main/java/bg/tuvarna/timetable/export/control/HtmlExporter.java`;
 - shared model: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`
   and `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetLayout.java` (which
   cells a class spans, used by the web view as well);
 - endpoint: `exportHtml` in `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`,
   contract `/api/timetables/{timetableId}/export` with `text/html`;
-- tests: `timetable-app/src/test/java/bg/tuvarna/timetable/export/control/HtmlRendererTest.java`
+- tests: `timetable-render/src/test/java/bg/tuvarna/timetable/render/control/HtmlRendererTest.java`
+  (golden sample), `timetable-export/src/test/java/bg/tuvarna/timetable/outbox/control/ExportServiceTest.java`
+  (stored file, failing exporter, two workers),
+  `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/HtmlExportTest.java`
   (`text_is_escaped`, `exercises_show_subgroup_subject_and_room_and_even_weeks_are_grey`) and
   `html_export_in_the_official_layout` in
   `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java`.
