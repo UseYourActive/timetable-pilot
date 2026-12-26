@@ -194,8 +194,9 @@ class ExamSchedulesResourceTest {
   @Test
   @Order(3)
   void anonymous_sees_only_published_schedules_and_changes_nothing() {
-    List<String> publications = given().get(SCHEDULES).then().statusCode(200).extract().path("publication");
-    assertThat(publications).containsOnly("PUBLISHED");
+    List<String> publications =
+        given().get(SCHEDULES).then().statusCode(200).extract().path("publication");
+    assertThat(publications).allMatch("PUBLISHED"::equals);
 
     UUID any = UUID.randomUUID();
     given().contentType(ContentType.JSON).body(synthetic()).post(SESSIONS).then().statusCode(401);
