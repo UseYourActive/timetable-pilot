@@ -74,12 +74,13 @@ export function remedies(state) {
     });
     return result.filter((x) => x && !(x.title && state.openTitles.has(x.title)));
   }
-  for (const { issue, pr, count } of crashesOf(agentRuns).values()) {
-    if (count < CRASHES_IN_A_ROW) continue;
-    const work = issue ? `#${issue}` : pr ? `PR #${pr}` : 'the regular roles';
+  for (const { role, issue, pr, count } of crashesOf(agentRuns).values()) {
+    // Regular work runs once a day or a week, so its first crash counts.
+    if ((issue || pr) && count < CRASHES_IN_A_ROW) continue;
+    const work = issue ? `#${issue}` : pr ? `PR #${pr}` : `the regular work of ${role}`;
     result.push({
       type: 'ticket', title: `Fix the agent runs for ${work}`, role: 'debugger',
-      text: `The last ${count} agent runs for ${work} crashed while others work. Find the cause in the logs of the workflow "Agent" and fix it.`,
+      text: `The newest agent runs for ${work} crashed (${count} in a row) while others work. Find the cause in the logs of the workflow "Agent" and fix it.`,
     });
   }
 

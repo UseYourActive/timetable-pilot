@@ -176,5 +176,8 @@ export function resultOf({ planOutcome, backupOutcome, raw }) {
 /** What a build run leaves behind: open a PR, and/or rest with `agent:waiting` until the orchestrator resumes. */
 export function afterBuild({ result, changed, pr }) {
   if (result?.done) return { openPr: true, rest: Boolean(pr) && !changed };
+  // Work without progress may wait for something that only a PR brings, such as its checks. With commits a PR is
+  // opened, and its reviewers say what is missing; without commits openPr() lets the ticket rest.
+  if (result && !changed && !pr) return { openPr: true, rest: false };
   return { openPr: false, rest: !result || !changed };
 }

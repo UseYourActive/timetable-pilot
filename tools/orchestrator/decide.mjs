@@ -97,12 +97,12 @@ function decidePr(pr, issue, mine, landing) {
 const CRASHED = ['failure', 'timed_out', 'startup_failure'];
 const CRASH_PAUSE_MINUTES = 10;
 const LONGEST_CRASH_PAUSE_MINUTES = 60;
-const workOf = ({ issue, pr }) => `${issue ?? '-'}/${pr ?? '-'}`;
+const workOf = ({ role, issue, pr }) => (issue || pr ? `${issue ?? '-'}/${pr ?? '-'}` : role);
 
 /**
  * Work whose newest runs crashed, for example before the model started. Such a run cannot put its ticket to rest itself.
  * @param {object[]} runs finished agent runs as GitHub lists them, newest first
- * @returns {Map<string, { issue, pr, count: number, last: number }>} crashes in a row and the time of the newest
+ * @returns {Map<string, { role, issue, pr, count: number, last: number }>} crashes in a row and the time of the newest
  */
 export function crashesOf(runs) {
   const crashes = new Map();
@@ -114,7 +114,7 @@ export function crashesOf(runs) {
     if (!work.role || recovered.has(key) || !CRASHED.includes(r.conclusion)) continue;
     const known = crashes.get(key);
     if (known) known.count++;
-    else crashes.set(key, { issue: work.issue, pr: work.pr, count: 1, last: Date.parse(r.updated_at) });
+    else crashes.set(key, { ...work, count: 1, last: Date.parse(r.updated_at) });
   }
   return crashes;
 }

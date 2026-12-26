@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { crashesOf, decideAll } from './decide.mjs';
 import { OWNER_TITLE, remedies } from './unstick.mjs';
@@ -38,4 +39,16 @@ test('the owner hears at once when every agent crashes, and an agent repairs a s
   assert.deepEqual(found([...crashes(26, 3, 1), ...crashes(40, 3, 9)]).map((x) => x.title), [OWNER_TITLE]);
   const one = found([run(40, 'success', 1), ...crashes(26, 5, 2)]);
   assert.deepEqual(one.map((x) => [x.type, x.role, x.title]), [['ticket', 'debugger', 'Fix the agent runs for #26']]);
+});
+
+test('regular work counts per role, and its first crash is reported', () => {
+  const regular = (role, conclusion) => ({ ...run(1, conclusion, 1), display_title: `${role} · issue - · PR - · scheduled` });
+  const titles = found([regular('innovator', 'success'), regular('improver', 'failure'), regular('improver', 'success')]).map((x) => x.title);
+  assert.deepEqual(titles, ['Fix the agent runs for the regular work of improver']);
+});
+
+test('regular agents are started as the App, because agent.yml refuses other bots', () => {
+  const yaml = readFileSync('.github/workflows/scheduled-agents.yml', 'utf8');
+  assert.match(yaml, /GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}/);
+  assert.doesNotMatch(yaml, /github\.token/);
 });

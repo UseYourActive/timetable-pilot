@@ -59,7 +59,7 @@ Nothing important depends on GitHub's schedules, which can be late or not start 
 If the agents pause because the limit of the plan is reached, each ticket is tried again after resting 30 minutes, so work normally continues within 45 minutes after the limit is lifted.
 
 ## When agents crash
-A run that crashes before its agent starts cannot put its ticket to rest. The orchestrator therefore pauses that work itself: 10 minutes after the first crash, then 20, 40 and at most 60, until a run succeeds. Other tickets continue. After five crashes in a row for one ticket the debugger gets a ticket. When the last five runs of all agents crashed, no agent can help, so a ticket is assigned to the owner within about half an hour.
+A run that crashes before its agent starts cannot put its ticket to rest. The orchestrator therefore pauses that work itself: 10 minutes after the first crash, then 20, 40 and at most 60, until a run succeeds. Other tickets continue. After five crashes in a row for one ticket, or one of a daily or weekly role, the debugger gets a ticket. When the last five runs of all agents crashed, no agent can help, so a ticket is assigned to the owner within about half an hour.
 
 ## Nothing stays stuck
 `unstick.yml` looks every 30 minutes for work that nothing else would move:

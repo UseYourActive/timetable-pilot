@@ -10,6 +10,14 @@ What went wrong in this project, why, and what to do differently. Read the headi
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### The improvement loop never ran, and looked green (2026-12-26)
+Improver, idea agent, docs-keeper and the weekly test-writer were started as `github-actions[bot]`, which the agent step refuses. The run still ended green, so nobody noticed.
+**Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record.
+
+### A ticket that waited for its own PR ([#98](https://github.com/UseYourActive/timetable-pilot/issues/98))
+A criterion needed a check that runs only on a PR, but the PR was opened only for finished work: 19 runs for nothing.
+**Rule:** a run without progress opens the PR (`afterBuild`). Criteria must be provable before the PR, or say that the PR proves them.
+
 ### A schedule that never ran (2026-12-25, [#129](https://github.com/UseYourActive/timetable-pilot/pull/129))
 The agents stopped at the limit of the plan, and nothing woke them, because no `schedule:` trigger of this repository had ever been started by GitHub.
 **Rule:** do not rely on `schedule:`. Add regular work to `REGULAR` in `tools/orchestrator/pulse.mjs`. Before saying that something runs on its own, look at a run that started on its own.
