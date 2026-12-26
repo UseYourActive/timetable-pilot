@@ -17,6 +17,8 @@ test('a run started from a fork is skipped before the app key is used', () => {
 });
 
 test('only main is checked out and run, never the code of the triggering run', () => {
-  assert.match(job, /actions\/checkout@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+ref: main\n\s+persist-credentials: false/);
+  assert.doesNotMatch(job, /actions\/checkout@/);
+  assert.match(job, /git fetch -q --depth 1 "\$GITHUB_SERVER_URL\/\$GITHUB_REPOSITORY" main\n\s+git checkout -q FETCH_HEAD/);
+  assert.ok(job.indexOf('git checkout -q FETCH_HEAD') < job.indexOf('node tools/orchestrator/run.mjs'));
   assert.doesNotMatch(yaml, /workflow_run\.head_(sha|branch)|github\.head_ref/);
 });

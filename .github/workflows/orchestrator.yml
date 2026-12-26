@@ -13,7 +13,7 @@ concurrency:
 jobs:
   decide:
     # A run of a fork never reaches the step with the app key: only branches of this repository start the orchestrator.
-    # The checkout below is always main, never the code of the run that started this one.
+    # The code fetched below is always main, never the code of the run that started this one.
     if: >-
       vars.AGENTS_ENABLED == 'true' &&
       (github.event_name != 'workflow_run' ||
@@ -28,10 +28,12 @@ jobs:
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          persist-credentials: false
+      # Plain git instead of actions/checkout, like gate-guard.yml: only main is fetched, never the code of the
+      # triggering run, and no credentials stay behind in the working copy.
+      - run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" main
+          git checkout -q FETCH_HEAD
       - run: node tools/orchestrator/run.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
