@@ -1,0 +1,32 @@
+@startuml
+' Фиг. 3.x Диаграма на съставната структура на TimetableService: частите (полетата), портовете и съединителите.
+' PlantUML няма отделен вид; използва се правоъгълник с вложени части и портове (ADR 0016).
+' латиница: TimetableService SolverManager SolutionManager ConstraintWeights TimetableStore DatasetService SettingsStore RoomCatalog Map live solverManager solutionManager weights store datasets settings rooms
+!include style.iuml
+skinparam componentStyle rectangle
+skinparam ranksep 15
+skinparam nodesep 10
+left to right direction
+rectangle "TimetableService" as S {
+  portin "заявки          " as IN
+  portout "          хранилище" as OUT
+  rectangle "datasets:\nDatasetService [1]" as D
+  rectangle "settings:\nSettingsStore [1]" as ST
+  rectangle "rooms:\nRoomCatalog [1]" as R
+  rectangle "weights:\nConstraintWeights [1]" as W
+  rectangle "solverManager:\nSolverManager [1]" as SM
+  rectangle "live:\nMap [0..*]" as L
+  rectangle "solutionManager:\nSolutionManager [1]" as SOL
+  rectangle "store:\nTimetableStore [1]" as T
+  IN -- D
+  D -- SM
+  ST -- SM
+  R -- SM
+  W -- SM
+  SM -- L
+  SM -- T
+  SOL -- L
+
+  T -- OUT
+}
+@enduml
