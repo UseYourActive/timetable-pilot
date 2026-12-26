@@ -58,6 +58,13 @@ test('the clients of the auth service and the API are defined, the API only veri
   assert.equal(api.bearerOnly, true);
 });
 
+test('every description fits the 255 characters of Keycloak's database', () => {
+  const realm = json('keycloak/realm/timetable-realm.json');
+  for (const item of [...realm.clients, ...realm.roles.realm]) {
+    assert.ok((item.description ?? '').length <= 255, `${item.clientId ?? item.name}: description too long`);
+  }
+});
+
 test('the export service logs in with client credentials and gets the role staff only (#26)', () => {
   const exporter = json('keycloak/realm/timetable-realm.json').clients.find((c) => c.clientId === 'timetable-export');
   assert.equal(exporter.publicClient, false);
