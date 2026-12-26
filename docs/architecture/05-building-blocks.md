@@ -1,0 +1,70 @@
+# 5. Building blocks
+
+## Level 1: containers
+
+LikeC4 view: [Containers](https://useyouractive.github.io/timetable-pilot/c4/view/containers/). Every container is one service of [`compose.yaml`](../../compose.yaml).
+
+```mermaid
+flowchart LR
+  client[client<br/>React, MUI, nginx] -->|REST /api| server[server<br/>Quarkus]
+  client -->|/auth| auth[auth<br/>Quarkus]
+  auth --> keycloak[keycloak<br/>Keycloak 26]
+  keycloak --> keycloakDb[(keycloak-db)]
+  server --> db[(db<br/>PostgreSQL)]
+  server -->|checks tokens| keycloak
+  export[export<br/>Quarkus] -->|claims events, stores files| db
+  export -->|client token| keycloak
+  export -->|reads sheets and time grid| server
+```
+
+| Compose service | Maven or npm module | Task | Decision |
+| --- | --- | --- | --- |
+| `client` | `frontend` | Web pages; nginx passes `/api`, `/q` and `/auth` on | [ADR 0004](../decisions/0004-frontend-stack.md) |
+| `server` | `timetable-app` (with `timetable-api`, `timetable-render`) | REST API, import, planning of timetables and exams, storage | [ADR 0008](../decisions/0008-constraints-as-strategies.md), [ADR 0012](../decisions/0012-exam-planning-model.md) |
+| `export` | `timetable-export` (with `timetable-render`) | Writes HTML and iCalendar files when a planning run has finished | [ADR 0009](../decisions/0009-export-service-and-event.md) |
+| `auth` | `timetable-auth` | Login, refresh, logout, role assignment | [ADR 0010](../decisions/0010-auth-service.md) |
+| `keycloak` | realm in `keycloak/realm` | Accounts, roles, tokens | [ADR 0010](../decisions/0010-auth-service.md) |
+| `keycloak-db` | — | Keycloak's own database | — |
+| `db` | migrations in `timetable-app/src/main/resources/db/migration` | Input data, timetables, exam schedules, events, files ([database](database.md)) | [ADR 0003](../decisions/0003-store-assignments-not-solutions.md) |
+
+Two modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
+DTOs) and `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service).
+`timetable-it` holds the integration tests.
+
+## Level 2: server
+
+LikeC4 view: [Server components](https://useyouractive.github.io/timetable-pilot/c4/view/server/). Every component has the packages `boundary`, `control` and `entity`
+under `bg.tuvarna.timetable.<component>`.
+
+### Server
+
+| Component | boundary | control | entity |
+| --- | --- | --- | --- |
+| `datasets` | `DatasetsResource` | `DatasetService`, `DatasetStore` (Panache: `DatasetRow`, `DatasetListing` projection, `DatasetRepository`), `LessonAssembler`, `RoomNames`, `WeekRanges`, `GroupLabels`, `Memberships`, `ReferenceTables` (specialties, biweekly disciplines), `ImportConfig` | `ImportResult`, `ImportSettings`, `ImportCounts`, `CourseProjectItem`, `DatasetInfo`, `SpecialtyInfo`, `RoomRequest`, `BiweeklyRule` |
+| `planning` | `TimetablesResource`, `RoomsResource`, `GridResource`, `CalendarsResource`, `PlanningProblemMappers` | `TimetableService`, `TimetableStore` (Panache: `TimetableRow`, `TimetableRepository`, `OutboxEventRow`, `OutboxEventRepository`), `RoomCatalog` (Panache: `RoomRow`, `RoomRepository`), `TimetableConstraintProvider` (collects the `PlanningConstraint` classes in `control.constraints`, one per rule, [ADR 0008](../decisions/0008-constraints-as-strategies.md)), `DayLoad`, `ConstraintWeights`, `ConstraintConfig`, `ProblemBuilder`, `Feasibility` (checks before solving), `ViolationExplainer`, `PartTimeCapacity`, `Assignments`, `Moves` and `Pins` (editing by hand), `Substitutions` (dated absences) | `Lesson` (planning entity), `Timetable` (solution), `LessonSpec`, `TimeGrid`, `Timeslot`, `TermCalendar`, `WeekSet`, `StudentGroup`, `Teacher`, `Room`, `Rule`, `Publication`, `OutboxEvent`, `Move`, `Substitution`, `DatedAbsence` |
+| `export` | — (served by `TimetablesResource` and `CalendarsResource`) | `SheetBuilder`, `SheetLayout`, `Names`, `ExportFileStore` (Panache: `ExportFileRow`, `ExportFileRepository`; the HTML files of the export service), `CalendarFileStore` (Panache: `CalendarFileRow`, `CalendarFileRepository`; its iCalendar files); `HtmlRenderer` is in the module `timetable-render`, shared with the export service | `Sheet`, `SheetEntry`, `SheetDay`, `SheetRow`, `SheetCell`, `SheetFilter`, `ExportFile`, `CalendarFile` |
+| `exams` ([ADR 0012](../decisions/0012-exam-planning-model.md)) | `ExamSchedulesResource` | `ExamService`, `ExamScheduleService`, `ExamStore` (Panache: `ExamSessionRow`, `ExamScheduleRow`, `ExamEventRow` and their repositories), `ExamProblemBuilder`, `ExamSessionInput`, `ExamPlacements`, `OfficialExams` (the official schedules as input), `ExamConstraintProvider` (one class per rule in `control.constraints`), `ExamConstraintWeights`, `ExamGaps`, `ExamExplainer`, `PreferenceExplainer` (unmet wishes of teachers), `ExamSolving` | `ExamSchedule` (solution), `Exam` (planning entity), `ExamSession`, `ExamSlot`, `ExamPlacement`, `TeacherPreference`, `IgnoredPreference`, `ExamViolation` |
+| `settings` | `SettingsResource` | `SettingsStore` (Panache: `AppSettingRow`, `AppSettingRepository`) | — |
+| `commons` | `ProblemMappers`, `Roles`, `SuccessStatus` with `SuccessStatusFilter` | — | — |
+
+ArchUnit (`ArchitectureTest`) enforces the layout and the call directions, and keeps JPA classes out of `entity` packages: JPA entities (`*Row`) and Panache repositories live in `control` and map to the domain records ([ADR 0007](../decisions/0007-hibernate-panache.md)).
+
+
+## Level 2: export service
+
+LikeC4 view: [Export service components](https://useyouractive.github.io/timetable-pilot/c4/view/exportService/).
+
+| Component | boundary | control | entity |
+| --- | --- | --- | --- |
+| `outbox` | `OutboxPoller` (scheduled) | `OutboxClaimer` (`FOR UPDATE SKIP LOCKED`) | `PlanningFinished` (CDI event) |
+| `export` | — | `ExportDispatcher`, `Exporter` (one per format), `HtmlExporter`, `ExportFileWriter`, `CalendarExporter`, `CalendarBuilder`, `CalendarFileWriter`, `ServerClient` | `ExportFile`, `CalendarFile`, `TeachingCalendar`, `KnownHolidays` |
+
+## Level 2: authentication service
+
+LikeC4 view: [Authentication service components](https://useyouractive.github.io/timetable-pilot/c4/view/authService/).
+
+| Component | boundary | control | entity |
+| --- | --- | --- | --- |
+| `session` | `SessionResource` | `KeycloakSessions`, `KeycloakTokenClient`, `LoginAttemptLimiter` | `Tokens`, `InvalidCredentials`, `KeycloakUnavailable` |
+| `roles` | `RolesResource` | `RoleAssignments`, `KeycloakAdminClient` | — |
+| `commons` | `Problems` | — | — |
