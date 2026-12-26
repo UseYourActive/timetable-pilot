@@ -26,7 +26,7 @@ export default withMermaid({
       { text: 'GitHub', link: 'https://github.com/UseYourActive/timetable-pilot' },
     ],
     sidebar: [
-      { text: 'Project', items: [{ text: 'Overview', link: '/' }, { text: 'Annotation', link: '/annotation' }, { text: 'Specification', link: '/spec' }, { text: 'Input data', link: '/data-dictionary' }, { text: 'Official timetables', link: '/reference/' }, { text: 'Official exam schedules', link: '/reference/exam-findings' }, { text: 'Open questions', link: '/open-questions' }, { text: 'Pilot history', link: '/history/pilot-progress' }, { text: 'Planning process', link: '/process/' }] },
+      { text: 'Project', items: [{ text: 'Overview', link: '/' }, { text: 'Annotation', link: '/annotation' }, { text: 'Specification', link: '/spec' }, { text: 'Input data', link: '/data-dictionary' }, { text: 'Official timetables', link: '/reference/' }, { text: 'Official exam schedules', link: '/reference/exam-findings' }, { text: 'Open questions', link: '/open-questions' }, { text: 'Lessons', link: '/lessons' }, { text: 'Pilot history', link: '/history/pilot-progress' }, { text: 'Planning process', link: '/process/' }] },
       { text: 'Architecture', items: [{ text: 'Overview', link: '/architecture/' }, { text: 'Flows and states', link: '/architecture/flows' }, { text: 'Database', link: '/architecture/database' }] },
       { text: 'Records', items: [{ text: 'Decisions', link: '/decisions/' }, { text: 'Quality targets', link: '/quality/' }] },
       { text: 'Agents', items: [{ text: 'How they work', link: '/agents/' }, { text: 'Setup', link: '/agents/setup' }] },

@@ -9,7 +9,7 @@ const ANALYSES_PER_DAY = 3;
 const CRASHES_IN_A_ROW = 5;
 export const OWNER_TITLE = 'The agents need the owner';
 /** Workflows whose failure on main nobody else looks at. */
-export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml', 'pulse.yml', 'sonar-tickets.yml'];
+export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml', 'pulse.yml', 'sonar-tickets.yml', 'release.yml'];
 export const failureTitle = (name) => `Fix the workflow "${name}" on main`;
 
 function updateRemedy(pr, now) {

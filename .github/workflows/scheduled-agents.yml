@@ -5,7 +5,7 @@ run-name: Scheduled agent · ${{ inputs.role }}
 on:
   workflow_dispatch:
     inputs:
-      role: { type: choice, required: true, options: [improver, innovator, docs-keeper, test-writer] }
+      role: { type: choice, required: true, options: [improver, innovator, release-manager, docs-keeper, test-writer] }
 permissions: {}
 jobs:
   start:

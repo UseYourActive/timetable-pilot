@@ -9,4 +9,5 @@ Automated weekly timetables and exam schedules for a university. Master's thesis
 | University process | [Planning process](process/README.md) |
 | Decisions | [ADRs](decisions/README.md) |
 | Quality targets | [QDRs](quality/README.md) |
+| What went wrong and why | [Lessons](lessons.md) |
 | How it is built | [Agents](agents/README.md) |

@@ -561,6 +561,33 @@ export const DETAILS = {
     ['The file opens in PowerPoint without repair, and each slide was looked at as an image', 'Every answer names its section or file'],
     ['thesis/template.md', 'thesis/outline.md', 'thesis/rules.md'],
     ['annotation.md']),
+  'deploy-stack': d(
+    'The application runs only on a developer machine. For the defence and for the university it must be reachable, and nobody should have to maintain a server by hand.',
+    '`compose.yaml` starts all containers, with default passwords for local use and plain HTTP. `release.yml` publishes images for x86 only. The client container already serves the web pages and forwards the API, so everything can run on one server behind one address.',
+    ['An additional Compose file for a server, with a proxy that gets certificates by itself', 'A cloud-init file for the first installation', 'Regular update from the newest release, health check and return to the old version', 'Daily backup, and a playbook for restoring', 'ADR about the hosting'],
+    ['Creating the account and the server (own ticket)', 'Kubernetes, several servers', 'Access of agents to the server'],
+    ['Start with the ADR. Compare Oracle Cloud Always Free (ARM), a small paid server, and separate free services for client and database; read current limits on the official pages', 'Let the server fetch releases itself, so that GitHub needs no key to it', 'Make every password required, so that a missing one stops the start', 'Migrations only go forward: save the database before an update, and say what a return to the old version means for the data', 'Check whether the sample data may be shown first, so that visitors see a published timetable'],
+    ['The installation runs in CI on an empty container or virtual machine up to a successful health check', 'An update to a broken image ends with the old version running', 'A port scan from outside finds only 22, 80 and 443'],
+    ['compose.yaml', 'compose.override.yaml', '.env.example', '.github/workflows/release.yml', 'keycloak/realm/timetable-realm.json', 'scripts/smoke.ps1'],
+    ['0009', '0010', 'Q004']),
+  'deploy-owner': d(
+    'Creating an account at a hosting provider needs identity data and usually a payment card, also for free offers. Agents must not have either of them, so this is one of the few steps that only the owner can do. Everything after it runs by itself.',
+    'The ticket before this one prepares the installation text, measures how much memory the system needs, and recommends a provider with its current price and limits. Until then nothing has to be decided or paid here.',
+    ['One account and one server', 'The address of the application'],
+    ['Installing anything by hand'],
+    ['Read the guide that the ticket before this one wrote', 'Create the account and the server, and paste the installation text into the field for user data', 'Open ports 80 and 443 as the guide shows', 'Optional: point an own domain to the server', 'Write the address here, never a password, and close this ticket'],
+    ['The address opens the application over HTTPS'],
+    ['compose.yaml', 'docs/agents/setup.md'],
+    ['0010']),
+  'deploy-check': d(
+    'A server can fail without any change in the repository: a full disk, an expired certificate, a removed free machine.',
+    'CI checks the containers before the merge. Nothing looks at a running installation.',
+    ['A workflow with a small script, started by the pulse and by releases', 'A ticket when it fails twice', 'Links to the online version'],
+    ['Load tests', 'Monitoring inside the server'],
+    ['Read the address from a repository variable, and do nothing while it is missing', 'Reuse the smoke checks where they only read', 'Add the workflow to the regular work of the pulse and to the watched workflows', 'Compare the running version with the newest release'],
+    ['Tests for the script with a healthy, a slow and a broken answer', 'One real run is linked in the PR'],
+    ['tools/orchestrator/pulse.mjs', 'tools/orchestrator/unstick.mjs', 'scripts/smoke.ps1'],
+    ['0011', 'Q004']),
 };
 
 /** What the finished work contained, taken from the commit messages, in the order of HISTORY. */
