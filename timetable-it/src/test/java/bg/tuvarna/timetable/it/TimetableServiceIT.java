@@ -6,8 +6,17 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.restassured.RestAssured;
+import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -23,6 +32,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.ImageFromDockerfile;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -31,6 +41,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * Black-box test of what ships: the packaged service in its container image, next to Postgres.
  * Imports the sample export, generates a timetable and reads it back. Two instances of the export
  * service run next to it (ADR 0009) and store the HTML file once, without any call from the server.
+ * Keycloak runs the production realm (#26); only the secret of the client timetable-export is fixed
+ * here. The export service and this test both log in as that client, whose tokens carry the role
+ * staff.
  */
 @Testcontainers
 class TimetableServiceIT {
@@ -39,6 +52,9 @@ class TimetableServiceIT {
   private static final Path APP_DIR = Path.of(System.getProperty("app.dir"));
   private static final Path EXPORT_DIR = Path.of(System.getProperty("export.dir"));
   private static final Path DATASET = Path.of(System.getProperty("dataset.file"));
+  private static final Path REALM = Path.of(System.getProperty("realm.file"));
+  private static final String REALM_URL = "http://keycloak:8080/realms/timetable";
+  private static final String EXPORT_SECRET = "it-export-secret";
 
   @Container
   private static final PostgreSQLContainer POSTGRES =
@@ -50,6 +66,22 @@ class TimetableServiceIT {
           .withPassword("timetable");
 
   @Container
+  private static final GenericContainer<?> KEYCLOAK =
+      new GenericContainer<>("quay.io/keycloak/keycloak:26.8.4")
+          .withNetwork(NETWORK)
+          .withNetworkAliases("keycloak")
+          .withCommand("start-dev", "--import-realm")
+          // Every token names this issuer, also those this test fetches through the mapped port.
+          .withEnv("KC_HOSTNAME", "http://keycloak:8080")
+          .withCopyToContainer(
+              Transferable.of(realmWithExportSecret()),
+              "/opt/keycloak/data/import/timetable-realm.json")
+          .withExposedPorts(8080)
+          .waitingFor(
+              Wait.forHttp("/realms/timetable/.well-known/openid-configuration").forStatusCode(200))
+          .withStartupTimeout(Duration.ofMinutes(3));
+
+  @Container
   private static final GenericContainer<?> APP =
       new GenericContainer<>(
               new ImageFromDockerfile("timetable-app-it", false)
@@ -58,10 +90,11 @@ class TimetableServiceIT {
                       "Dockerfile", APP_DIR.resolve("../../src/main/docker/Dockerfile.jvm")))
           .withNetwork(NETWORK)
           .withNetworkAliases("app")
-          .dependsOn(POSTGRES)
+          .dependsOn(POSTGRES, KEYCLOAK)
           .withEnv("QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://db:5432/timetable")
           .withEnv("QUARKUS_DATASOURCE_USERNAME", "timetable")
           .withEnv("QUARKUS_DATASOURCE_PASSWORD", "timetable")
+          .withEnv("QUARKUS_OIDC_AUTH_SERVER_URL", REALM_URL)
           .withExposedPorts(8080)
           .waitingFor(Wait.forHttp("/q/health/ready").forStatusCode(200))
           .withStartupTimeout(Duration.ofMinutes(3));
@@ -82,16 +115,68 @@ class TimetableServiceIT {
         .withEnv("QUARKUS_DATASOURCE_USERNAME", "timetable")
         .withEnv("QUARKUS_DATASOURCE_PASSWORD", "timetable")
         .withEnv("QUARKUS_REST_CLIENT_SERVER_URL", "http://app:8080")
+        .withEnv("QUARKUS_OIDC_CLIENT_AUTH_SERVER_URL", REALM_URL)
+        .withEnv("QUARKUS_OIDC_CLIENT_CREDENTIALS_SECRET", EXPORT_SECRET)
         .withEnv("TIMETABLE_EXPORT_POLL_INTERVAL", "1s")
         .withExposedPorts(8080)
         .waitingFor(Wait.forHttp("/q/health/ready").forStatusCode(200))
         .withStartupTimeout(Duration.ofMinutes(3));
   }
 
+  /** The production realm with a known secret for the client timetable-export. */
+  private static byte[] realmWithExportSecret() {
+    try {
+      ObjectMapper json = new ObjectMapper();
+      ObjectNode realm = (ObjectNode) json.readTree(REALM.toFile());
+      realm
+          .withArray("clients")
+          .forEach(client -> {
+            if ("timetable-export".equals(client.path("clientId").asText())) {
+              ((ObjectNode) client).put("secret", EXPORT_SECRET);
+            }
+          });
+      return json.writeValueAsBytes(realm);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  /** A staff token: the service account of timetable-export, issued by the realm. */
+  private static String staffToken() {
+    return given()
+        .baseUri("http://" + KEYCLOAK.getHost())
+        .port(KEYCLOAK.getMappedPort(8080))
+        .formParam("grant_type", "client_credentials")
+        .formParam("client_id", "timetable-export")
+        .formParam("client_secret", EXPORT_SECRET)
+        .post("/realms/timetable/protocol/openid-connect/token")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("access_token");
+  }
+
   @BeforeAll
   static void restAssured() {
     RestAssured.baseURI = "http://" + APP.getHost();
     RestAssured.port = APP.getMappedPort(8080);
+    String token = staffToken();
+    RestAssured.requestSpecification =
+        new RequestSpecBuilder().addHeader("Authorization", "Bearer " + token).build();
+  }
+
+  @Test
+  void input_data_needs_a_token_of_the_realm() throws Exception {
+    given().get("/api/datasets").then().statusCode(200);
+    // Without the token of the realm: no default request specification, plain HTTP.
+    HttpResponse<String> anonymous =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create(RestAssured.baseURI + ":" + RestAssured.port + "/api/datasets"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+    assertThat(anonymous.statusCode()).isEqualTo(401);
   }
 
   @Test

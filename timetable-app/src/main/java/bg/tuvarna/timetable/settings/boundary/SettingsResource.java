@@ -1,14 +1,19 @@
 package bg.tuvarna.timetable.settings.boundary;
 
+import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
+import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
+
 import bg.tuvarna.timetable.api.SettingsApi;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.settings.control.SettingsStore;
+import jakarta.annotation.security.RolesAllowed;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
 /** Settings edited in the UI. */
+@RolesAllowed({STAFF, ADMIN})
 public class SettingsResource implements SettingsApi {
 
   private final SettingsStore store;

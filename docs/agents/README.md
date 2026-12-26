@@ -28,14 +28,18 @@ flowchart TD
 | --- | --- |
 | `idea` | Raw idea; the ticket writer splits it into tickets |
 | `idea:proposed` | Idea of the idea agent; waits for the judge |
+| `epic` | A bigger goal; its tickets are sub-issues (see Epics) |
 | `improvement` | Comes from the idea loop. At 10 open ones the idea agent pauses |
 | `needs-owner` | Only the owner can do this |
 | `agent:ready` | Complete ticket; starts when its dependencies are closed |
 | `agent:working` | An agent has started it |
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `role:*` | Which builder does it |
+| `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
+| `security` | CodeQL alert on `main` (see Security alerts) |
+| `retrospective` | Work finished before tickets existed |
 
 ## Working in parallel
 Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
@@ -98,6 +102,9 @@ Findings that are already on `main` become tickets every day (`sonar-tickets.yml
 | A finding named in any earlier ticket, open or closed, is never written again | No finding twice; the key list sits in a comment at the end of the ticket |
 
 Nothing is ever marked "won't fix" or "false positive" by the agents; the quality gate is not lowered.
+
+## The timetable tool
+Builders, the debugger and the code reviewer get the MCP server `timetable`: it plans the sample for a number of seconds, explains the broken rules and shows one group or teacher as text, through the REST API of the server in the workspace. See [timetable-tool.md](timetable-tool.md).
 
 ## The workspace
 Before the model starts, `agent.yml` builds the branch and starts the server with the sample in the background. Agents read the result with `node tools/workspace/setup.mjs --wait` and check their changes with `node tools/workspace/check.mjs`, which runs only the checks of the changed files: [workspace](workspace.md).

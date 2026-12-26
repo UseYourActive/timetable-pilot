@@ -16,6 +16,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 - Docs site with LikeC4, Mermaid and BPMN diagrams; ADRs 0006-0011 and quality targets Q001-Q005.
 - Thesis build (`tools/thesis`): Word file and PDF from `thesis/` with the template's styles, the rule check, and a CI artifact (ADR 0013).
 
+- The server checks Keycloak tokens on every endpoint (#26, Q004): deny by default, rules in
+  `docs/architecture/access.md`, published timetables only without login; the export service logs in
+  as the Keycloak client `timetable-export` (`EXPORT_CLIENT_SECRET`).
+
 ### Changed
 - Java 21 instead of 25.
 - All persistence through Hibernate ORM with Panache; jOOQ and its code generation removed (ADR 0007).
