@@ -88,8 +88,12 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
   };
 }
 
-/** Backslashes too, so a title ending in `\` cannot undo the escape of a following `|`; `&` so `&lt;` in a title stays text. */
-const escape = (s) => String(s).replace(/[\\|<>&]/g, (c) => ({ '\\': '\\\\', '|': '\\|', '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
+/**
+ * Backslashes too, so a title ending in `\` cannot undo the escape of a following `|`; `&` so `&lt;` in a title stays text.
+ * Braces as entities, because VitePress compiles each page as a Vue template: `{{ … }}` in a title would run as code
+ * in the build and in every browser. Vue looks for `{{` before entities are decoded.
+ */
+const escape = (s) => String(s).replace(/[\\|<>&{}]/g, (c) => ({ '\\': '\\\\', '|': '\\|', '<': '&lt;', '>': '&gt;', '&': '&amp;', '{': '&#123;', '}': '&#125;' })[c]);
 const list = (items, empty) => (items.length ? items.map((t) => `- [#${t.number}](${t.url}) ${escape(t.title)}`).join('\n') : `_${empty}_`);
 const duration = (h) => (h === null ? '–' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${(h / 24).toFixed(1)} d`);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

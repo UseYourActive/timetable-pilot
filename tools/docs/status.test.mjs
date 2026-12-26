@@ -111,6 +111,15 @@ test('the page lists the tickets, explains each number and escapes titles', () =
   }
 });
 
+test('braces in ticket and milestone titles are no Vue template code', () => {
+  const issues = [issue(9, ['needs-owner'], { title: 'x {{ 1+1 }}' })];
+  const milestones = [{ title: 'M {{ 7*191 }}', html_url: 'https://m', state: 'open', open_issues: 1, closed_issues: 0 }];
+  const page = statusPage(statusNumbers({ issues, milestones, now: NOW }));
+  assert.match(page, /\) x &#123;&#123; 1\+1 &#125;&#125;$/m);
+  assert.match(page, /\[M &#123;&#123; 7\*191 &#125;&#125;\]/);
+  assert.doesNotMatch(page, /[{}]/);
+});
+
 test('when GitHub does not answer the page says that the numbers are missing', async () => {
   const out = join(mkdtempSync(join(tmpdir(), 'status-')), 'status.md');
   const original = globalThis.fetch;

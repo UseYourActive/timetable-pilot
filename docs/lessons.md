@@ -128,6 +128,10 @@ A requirement claimed that rules R2 and R4 are constraints with tests. They are 
 All five main links of the home page led to a 404: `README.md` files become folder pages on the site, but the links kept the old name. The build was green, because its own check does not see this. The owner found it.
 **Rule:** `npm run build` in `site` now checks every link, picture and heading of the finished pages (`tools/docs/site-links.mjs`). After changing a page, look at it in a browser. A new page goes into the menu in `site/.vitepress/config.mts`.
 
+### Issue titles would have run as code on the site ([#191](https://github.com/UseYourActive/timetable-pilot/pull/191), found in review)
+The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, but not `{` and `}`. VitePress compiles every page as a Vue template, so a title with `{{ … }}` would run in the build, holding the token, and in every visitor's browser; one that does not parse stops the deploy. Anyone can open an issue on a public repository.
+**Rule:** text from GitHub or any other outside source that goes into a page passes through `escape` in `tools/docs/status.mjs`, which also turns braces into `&#123;` and `&#125;`. Test it with a `{{ 1+1 }}` title.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
