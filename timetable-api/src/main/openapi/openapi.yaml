@@ -361,6 +361,9 @@ paths:
       tags: [timetables]
       operationId: exportHtml
       summary: HTML export of the filtered sheets in the official layout
+      description: >-
+        Without a filter, the file the export service stored after the run finished (ADR 0009);
+        with a filter, or before that file exists, rendered on request in the same layout.
       parameters:
         - $ref: '#/components/parameters/TimetableId'
         - $ref: '#/components/parameters/Teacher'

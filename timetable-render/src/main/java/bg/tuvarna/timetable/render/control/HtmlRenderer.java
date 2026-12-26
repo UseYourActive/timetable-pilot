@@ -1,17 +1,21 @@
-package bg.tuvarna.timetable.export.control;
+package bg.tuvarna.timetable.render.control;
 
-import bg.tuvarna.timetable.export.entity.Sheet;
-import bg.tuvarna.timetable.export.entity.SheetCell;
-import bg.tuvarna.timetable.export.entity.SheetDay;
-import bg.tuvarna.timetable.export.entity.SheetEntry;
-import bg.tuvarna.timetable.export.entity.SheetRow;
-import bg.tuvarna.timetable.planning.entity.AcademicHour;
-import bg.tuvarna.timetable.planning.entity.LessonType;
-import bg.tuvarna.timetable.planning.entity.TimeGrid;
+import bg.tuvarna.timetable.api.model.AcademicHour;
+import bg.tuvarna.timetable.api.model.LessonType;
+import bg.tuvarna.timetable.api.model.Sheet;
+import bg.tuvarna.timetable.api.model.SheetCell;
+import bg.tuvarna.timetable.api.model.SheetDay;
+import bg.tuvarna.timetable.api.model.SheetEntry;
+import bg.tuvarna.timetable.api.model.SheetRow;
+import bg.tuvarna.timetable.api.model.TimeGrid;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 
-/** Renders sheets as a standalone HTML document in the official layout. */
+/**
+ * Renders the contract's sheets as a standalone HTML document in the official layout. Shared by the
+ * server (filtered exports) and the export service (stored files), ADR 0009.
+ */
 public final class HtmlRenderer {
 
   private static final String STYLE =
@@ -41,7 +45,16 @@ public final class HtmlRenderer {
 
   private HtmlRenderer() {}
 
-  public static String render(List<Sheet> sheets) {
+  /** Value of {@link SheetEntry#getSubgroup()} for a class that spans every subgroup. */
+  public static final String ALL_SUBGROUPS = "*";
+
+  /**
+   * One HTML document with every sheet, in order.
+   *
+   * @param sheets the sheets, as {@code GET /api/timetables/{id}/sheets} returns them
+   * @param grid the academic hours, as {@code GET /api/time-grid} returns them
+   */
+  public static String render(List<Sheet> sheets, TimeGrid grid) {
     StringBuilder html = new StringBuilder(64 * 1024);
     html.append("<!DOCTYPE html>\n<html lang=\"bg\">\n<head>\n<meta charset=\"UTF-8\">\n")
         .append("<title>Разпис на учебните занятия</title>\n<style>")
@@ -51,82 +64,83 @@ public final class HtmlRenderer {
       html.append("<p>Няма разписи, отговарящи на търсенето.</p>\n");
     }
     for (Sheet sheet : sheets) {
-      html.append(sheet(sheet));
+      html.append(sheet(sheet, grid.getHours()));
     }
     return html.append("</body>\n</html>\n").toString();
   }
 
-  static String sheet(Sheet sheet) {
+  static String sheet(Sheet sheet, List<AcademicHour> hours) {
     StringBuilder html = new StringBuilder();
     html.append("<section class=\"sheet\">\n<table class=\"grid\">\n");
-    html.append(colgroup());
+    html.append(colgroup(hours.size()));
     html.append(header(sheet));
     html.append("<tr><th>ден/час</th>");
-    for (AcademicHour hour : TimeGrid.hours()) {
+    for (AcademicHour hour : hours) {
       html.append("<th class=\"hour\">")
-          .append(time(hour.start()))
+          .append(time(LocalTime.parse(hour.getStart())))
           .append(" - ")
-          .append(time(hour.end()))
+          .append(time(LocalTime.parse(hour.getEnd())))
           .append("</th>");
     }
     html.append("</tr>\n");
-    for (SheetDay day : sheet.days()) {
-      List<SheetRow> rows = day.rows();
+    for (SheetDay day : sheet.getDays()) {
+      List<SheetRow> rows = day.getRows();
       for (int r = 0; r < rows.size(); r++) {
         html.append(r == 0 ? "<tr class=\"day-start\">" : "<tr>");
         if (r == 0) {
           html.append("<td class=\"day\" rowspan=\"")
               .append(rows.size())
               .append("\">")
-              .append(esc(day.label()))
+              .append(esc(day.getLabel()))
               .append("</td>");
         }
-        for (SheetCell cell : rows.get(r).cells()) {
+        for (SheetCell cell : rows.get(r).getCells()) {
           html.append(cell(cell, sheet));
         }
         html.append("</tr>\n");
       }
     }
     html.append("</table>\n");
-    if (!sheet.electives().isEmpty()) {
+    if (!sheet.getElectives().isEmpty()) {
       html.append("<div class=\"electives\"><b>Курсови проекти:</b> ")
-          .append(esc(String.join("; ", sheet.electives())))
+          .append(esc(String.join("; ", sheet.getElectives())))
           .append("</div>\n");
     }
-    if (!sheet.notes().isEmpty()) {
+    if (!sheet.getNotes().isEmpty()) {
       html.append("<div class=\"notes\">Забележка:<ol>");
-      sheet.notes().forEach(note -> html.append("<li>").append(esc(note)).append("</li>"));
+      sheet.getNotes().forEach(note -> html.append("<li>").append(esc(note)).append("</li>"));
       html.append("</ol></div>\n");
     }
     return html.append("</section>\n").toString();
   }
 
-  private static String colgroup() {
+  private static String colgroup(int hours) {
     StringBuilder html = new StringBuilder("<colgroup><col style=\"width:70px\">");
-    for (int i = 0; i < TimeGrid.HOURS_PER_DAY; i++) {
+    for (int i = 0; i < hours; i++) {
       html.append("<col>");
     }
     return html.append("</colgroup>\n").toString();
   }
 
   private static String header(Sheet sheet) {
-    String specialty = sheet.specialtyShort();
-    String language = "BULGARIAN".equals(sheet.language()) ? "" : " (" + sheet.language() + ")";
+    String specialty = sheet.getSpecialtyShort();
+    String language =
+        "BULGARIAN".equals(sheet.getLanguage()) ? "" : " (" + sheet.getLanguage() + ")";
     return "<tr class=\"head\"><td colspan=\"2\" class=\"big\">"
-        + esc(sheet.academicYear())
+        + esc(sheet.getAcademicYear())
         + "</td><td colspan=\"2\" class=\"big\">"
-        + esc(sheet.semester())
+        + esc(sheet.getSemester())
         + "</td><td colspan=\"6\" rowspan=\"2\" class=\"title\">РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ</td>"
         + "<td class=\"big\">"
-        + esc(sheet.courseRoman())
+        + esc(Objects.toString(sheet.getCourseRoman(), ""))
         + "</td><td class=\"big\">"
-        + esc(sheet.stream().isBlank() ? "—" : sheet.stream())
+        + esc(sheet.getStream().isBlank() ? "—" : sheet.getStream())
         + "</td><td class=\"big\" title=\""
-        + esc(sheet.specialty())
+        + esc(sheet.getSpecialty())
         + "\">"
         + esc(specialty + language)
         + "</td><td class=\"big\">"
-        + esc(sheet.group())
+        + esc(sheet.getGroup())
         + "</td></tr>\n"
         + "<tr class=\"head\"><td colspan=\"2\" class=\"label\">учебна година</td>"
         + "<td colspan=\"2\" class=\"label\">семестър</td><td class=\"label\">курс</td>"
@@ -136,60 +150,62 @@ public final class HtmlRenderer {
 
   private static String cell(SheetCell cell, Sheet sheet) {
     StringBuilder html = new StringBuilder("<td class=\"cell");
-    if (cell.shaded()) {
+    if (Boolean.TRUE.equals(cell.getShaded())) {
       html.append(" shaded");
     }
     html.append('"');
-    if (cell.colSpan() > 1) {
-      html.append(" colspan=\"").append(cell.colSpan()).append('"');
+    if (cell.getColSpan() > 1) {
+      html.append(" colspan=\"").append(cell.getColSpan()).append('"');
     }
-    if (cell.rowSpan() > 1) {
-      html.append(" rowspan=\"").append(cell.rowSpan()).append('"');
+    if (cell.getRowSpan() > 1) {
+      html.append(" rowspan=\"").append(cell.getRowSpan()).append('"');
     }
     html.append('>');
-    for (int index : cell.entries()) {
-      html.append(entry(sheet.entries().get(index)));
+    for (int index : cell.getEntries()) {
+      html.append(entry(sheet.getEntries().get(index)));
     }
     return html.append("</td>").toString();
   }
 
   /** "л. КМИ / Р. Радков / 608 Е" for lectures; "1а) л.у. СИС - 302 ТВ" for exercises. */
-  static String entry(SheetEntry entry) {
+  public static String entry(SheetEntry entry) {
     String weeks = weeksLabel(entry);
-    if (entry.type() == LessonType.LECTURE) {
+    if (entry.getType() == LessonType.LECTURE) {
       return "<div class=\"entry lecture\" title=\""
-          + esc(entry.subject())
+          + esc(entry.getSubject())
           + "\">"
           + weeks
-          + esc(entry.type().label() + " " + entry.subjectShort())
+          + esc(entry.getTypeLabel() + " " + entry.getSubjectShort())
           + "<span class=\"teacher\">"
-          + esc(entry.teacher())
+          + esc(entry.getTeacher())
           + "</span><span class=\"room\">"
-          + esc(entry.room())
+          + esc(entry.getRoom())
           + "</span></div>";
     }
-    String prefix = entry.spansAllSubgroups() ? "" : esc(entry.subgroup()) + ") ";
+    String prefix =
+        ALL_SUBGROUPS.equals(entry.getSubgroup()) ? "" : esc(entry.getSubgroup()) + ") ";
     return "<div class=\"entry exercise\" title=\""
-        + esc(entry.subject() + " – " + entry.teacher())
+        + esc(entry.getSubject() + " – " + entry.getTeacher())
         + "\">"
         + weeks
         + prefix
-        + esc(entry.type().label() + " " + entry.subjectShort() + " - " + entry.room())
+        + esc(entry.getTypeLabel() + " " + entry.getSubjectShort() + " - " + entry.getRoom())
         + "</div>";
   }
 
   private static String weeksLabel(SheetEntry entry) {
-    if (entry.weeks().isEmpty()) {
+    if (entry.getWeeks().isEmpty()) {
       return "";
     }
-    return "<span class=\"weeks\">(" + esc(entry.weeks()) + ")</span> ";
+    return "<span class=\"weeks\">(" + esc(entry.getWeeks()) + ")</span> ";
   }
 
   private static String time(LocalTime time) {
     return time.getHour() + "<sup>" + String.format("%02d", time.getMinute()) + "</sup>";
   }
 
-  static String esc(String value) {
+  /** Escapes text for HTML content and attribute values. */
+  public static String esc(String value) {
     return value
         .replace("&", "&amp;")
         .replace("<", "&lt;")

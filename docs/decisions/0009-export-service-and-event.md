@@ -24,3 +24,41 @@ The annotation lists export as a module, says modules ship as separate container
 
 * Good: matches the annotation; a new format is one new observer; events survive restarts.
 * Bad: a second service to run, and exports appear shortly after solving ends rather than instantly.
+
+## Building the export service (ticket #19)
+
+### How the sheet code is shared
+
+The server keeps `SheetBuilder` and `SheetLayout`: they need the planning and dataset model, and the
+server uses them for `listSheets`, the filter options and filtered exports. They are not copied into the
+export service. The `Sheet` of the contract (`openapi.yaml`) is the only thing both sides share:
+
+* `timetable-render` is a plain library (no Quarkus, no CDI) that holds the HTML renderer (`render.control.HtmlRenderer`). It renders
+  contract `Sheet`s and the contract `TimeGrid`, so it depends on `timetable-api` only.
+* The server maps its sheets to the contract (as for `listSheets`) and renders filtered exports with it.
+* The export service reads the sheets and the time grid from the server's REST API
+  (`GET /api/timetables/{id}/sheets`, `GET /api/time-grid`) and renders the same HTML with the same
+  library. The server never calls the export service.
+
+So one layout exists once, and a test checks that the HTML of the sample is byte for byte what the
+renderer produced before the move.
+
+### Picking up events
+
+`timetable-export` polls `outbox_event` for `PENDING` `planning-finished` rows with
+`SELECT … FOR UPDATE SKIP LOCKED`, one row per transaction. A second instance skips the locked row, so
+each event is handled once. In the same transaction the service fires a CDI `PlanningFinished` event;
+every exporter observes it, and the dispatcher calls each one on its own. Each exporter builds and
+stores its file in its own transaction (`QuarkusTransaction.requiringNew()`), apart from the claim
+transaction that holds the row lock. So an exporter that throws, whose insert the database rejects,
+or that marks its transaction rollback-only is rolled back and logged, and the others still store
+their files. The event is marked `HANDLED` once all exporters have run, also when one failed.
+
+### Storage
+
+Each exporter stores its result in `export_file` (timetable id, format, media type, content, created
+at), unique per timetable and format. `GET /api/timetables/{id}/export` without a filter serves the
+stored HTML file when there is one, and renders it live otherwise or when a filter is set.
+
+A new format is one new class in `timetable-export` that observes `PlanningFinished`; no existing class
+changes.

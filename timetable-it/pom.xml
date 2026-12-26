@@ -29,6 +29,18 @@
       </exclusions>
     </dependency>
     <dependency>
+      <groupId>bg.tuvarna.timetable</groupId>
+      <artifactId>timetable-export</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
@@ -36,6 +48,11 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -89,6 +106,7 @@
         <configuration>
           <systemPropertyVariables>
             <app.dir>${maven.multiModuleProjectDirectory}/timetable-app/target/quarkus-app</app.dir>
+            <export.dir>${maven.multiModuleProjectDirectory}/timetable-export/target/quarkus-app</export.dir>
             <dataset.file>${maven.multiModuleProjectDirectory}/data/ai-sit.json</dataset.file>
           </systemPropertyVariables>
         </configuration>

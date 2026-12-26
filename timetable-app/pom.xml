@@ -25,6 +25,10 @@
       <groupId>bg.tuvarna.timetable</groupId>
       <artifactId>timetable-api</artifactId>
     </dependency>
+    <dependency>
+      <groupId>bg.tuvarna.timetable</groupId>
+      <artifactId>timetable-render</artifactId>
+    </dependency>
 
     <!-- REST, OpenAPI, health, metrics -->
     <dependency>
