@@ -38,10 +38,10 @@ async function reviewsOf(sha, depth = 0) {
   return { ...(await reviewsOf(commit.parents[0].sha, depth + 1)), ...reviews };
 }
 
-const activeRuns = async () => (await Promise.all(
-  // "pending" is a run that waits for the one before it
-  ['queued', 'pending', 'in_progress'].map((status) => all(`/{repo}/actions/workflows/agent.yml/runs?status=${status}`, 'workflow_runs')),
-)).flat();
+// One question for all states: asked state by state, a run that starts in between is in none of the answers, and its
+// work would be started twice.
+const agentRuns = async () => (await api('/{repo}/actions/workflows/agent.yml/runs?per_page=100')).workflow_runs;
+const activeRuns = async () => (await agentRuns()).filter((r) => r.status !== 'completed');
 
 async function readPr(number) {
   const pr = await api(`/{repo}/pulls/${number}`);
