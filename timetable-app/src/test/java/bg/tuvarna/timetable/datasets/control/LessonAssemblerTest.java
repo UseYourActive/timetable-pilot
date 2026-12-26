@@ -57,11 +57,11 @@ class LessonAssemblerTest {
       // 1-7, 1-8 and 2-4 week ranges), one 3-hour session per week of the range (R9a).
       assertThat(result.partTimeLessons()).isNotEmpty().allMatch(spec -> spec.hours() == 3);
       assertThat(result.partTimeLessons())
-          .allMatch(spec ->
-              spec.groups().stream().allMatch(g -> g.specialty().endsWith(" (задочно)")));
+          .allMatch(
+              spec -> spec.groups().stream().allMatch(g -> g.specialty().endsWith(" (задочно)")));
       assertThat(result.lessons())
-          .noneMatch(spec ->
-              spec.groups().stream().anyMatch(g -> g.specialty().endsWith(" (задочно)")));
+          .noneMatch(
+              spec -> spec.groups().stream().anyMatch(g -> g.specialty().endsWith(" (задочно)")));
       long rowsCovered =
           result.partTimeLessons().stream()
               .filter(spec -> spec.id().endsWith("/s1"))

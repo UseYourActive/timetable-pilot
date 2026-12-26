@@ -37,7 +37,8 @@ public class SettingsStore {
           List<LocalDate> partTimeHolidays) {
     this.settings = settings;
     this.termStartDefault = termStartDefault;
-    this.partTimeDefault = new PartTimePeriod(partTimeStart, partTimeEnd, Set.copyOf(partTimeHolidays));
+    this.partTimeDefault =
+        new PartTimePeriod(partTimeStart, partTimeEnd, Set.copyOf(partTimeHolidays));
   }
 
   /** The dates of part-time study (R9): the saved period, or the configured default. */
@@ -65,7 +66,10 @@ public class SettingsStore {
     save(PART_TIME_END, period.end().toString());
     save(
         PART_TIME_HOLIDAYS,
-        period.holidays().stream().sorted().map(LocalDate::toString).collect(Collectors.joining(",")));
+        period.holidays().stream()
+            .sorted()
+            .map(LocalDate::toString)
+            .collect(Collectors.joining(",")));
   }
 
   static Set<LocalDate> parseDates(String text) {

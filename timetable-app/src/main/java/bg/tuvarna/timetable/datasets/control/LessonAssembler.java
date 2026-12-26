@@ -195,7 +195,8 @@ public final class LessonAssembler {
       }
       for (List<Draft> list : partTimeDrafts.values()) {
         for (Draft draft : list) {
-          partTimeLessons.addAll(draft.toPartTimeSpecs(teacher, language, yearLabel, semesterLabel));
+          partTimeLessons.addAll(
+              draft.toPartTimeSpecs(teacher, language, yearLabel, semesterLabel));
         }
       }
     }
