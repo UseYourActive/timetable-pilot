@@ -22,6 +22,8 @@ tags:
     description: Exam sessions, exam solver runs and their results
   - name: calendars
     description: iCalendar files (RFC 5545) of the published timetable, to subscribe to
+  - name: students
+    description: Faculty numbers with their subgroup, and a student's own published timetable
 paths:
   /api/datasets:
     get:
@@ -508,6 +510,80 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/datasets/{datasetId}/students:
+    put:
+      tags: [students]
+      operationId: importStudents
+      summary: Replace the list of faculty numbers and their subgroups
+      description: >-
+        A CSV file in UTF-8 with the header `faculty_number;specialty;course;language;group`
+        (docs/data-dictionary.md, ticket #42). Only the number and the subgroup are stored, never a
+        name. Every group must be a subgroup of the dataset, such as `1а`; a repeated number or an
+        unknown group refuses the whole file with the line numbers.
+      parameters:
+        - name: datasetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: The list was replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImport'
+        '400':
+          description: The file is refused; the detail lists every wrong line
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/students/{facultyNumber}/timetable:
+    get:
+      tags: [students]
+      operationId: getStudentTimetable
+      summary: The published timetable of one student, found by faculty number
+      description: >-
+        The sheets of the student's group in the newest published timetable that has it, narrowed
+        to the student's subgroup. An unknown number, a malformed one and a number without a
+        published timetable get the same 404, and every lookup counts against the limit per client
+        address, so trying out numbers tells nothing about which ones exist.
+      parameters:
+        - name: facultyNumber
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: The student's sheets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentTimetable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Too many lookups from this address; try again after Retry-After seconds
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/exam-sessions:
     get:
       tags: [exams]
@@ -835,6 +911,32 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    StudentImport:
+      type: object
+      required: [students, groups]
+      properties:
+        students:
+          type: integer
+          description: Faculty numbers stored
+        groups:
+          type: integer
+          description: Different subgroups they belong to
+    StudentTimetable:
+      type: object
+      required: [timetableId, subgroup, sheets]
+      properties:
+        timetableId:
+          type: string
+          format: uuid
+          description: The published timetable the sheets come from
+        subgroup:
+          type: string
+          description: The student's subgroup letter, such as а
+        sheets:
+          type: array
+          description: The group's sheets with only the subgroup's own row (several for part-time study)
+          items:
+            $ref: '#/components/schemas/Sheet'
     Problem:
       type: object
       description: Error response (RFC 9457 shape)

@@ -123,7 +123,25 @@ public final class SheetBuilder {
     return text.toLowerCase(Locale.ROOT).contains(lowerQuery);
   }
 
+  /**
+   * The sheet as one subgroup sees it (ticket #42): only its own classes and those of the whole
+   * group, in one row per day.
+   */
+  public static Sheet forSubgroup(Sheet sheet, String subgroup) {
+    List<SheetEntry> entries =
+        sheet.entries().stream()
+            .filter(entry ->
+                entry.subgroup().equals(subgroup)
+                    || entry.subgroup().equals(SheetEntry.ALL_SUBGROUPS))
+            .toList();
+    return withEntries(sheet, List.of(subgroup), entries);
+  }
+
   private static Sheet withEntries(Sheet sheet, List<SheetEntry> entries) {
+    return withEntries(sheet, sheet.subgroups(), entries);
+  }
+
+  private static Sheet withEntries(Sheet sheet, List<String> subgroups, List<SheetEntry> entries) {
     return new Sheet(
         sheet.key(),
         sheet.academicYear(),
@@ -135,16 +153,17 @@ public final class SheetBuilder {
         sheet.specialtyShort(),
         sheet.group(),
         sheet.language(),
-        sheet.subgroups(),
+        subgroups,
         entries,
-        relayout(sheet, entries),
+        relayout(sheet, subgroups, entries),
         sheet.electives(),
         sheet.notes());
   }
 
-  private static List<SheetDay> relayout(Sheet sheet, List<SheetEntry> entries) {
+  private static List<SheetDay> relayout(
+      Sheet sheet, List<String> subgroups, List<SheetEntry> entries) {
     if (sheet.days().stream().noneMatch(day -> day.date() != null)) {
-      return SheetLayout.layout(entries, sheet.subgroups());
+      return SheetLayout.layout(entries, subgroups);
     }
     List<LocalDate> dates = new ArrayList<>();
     Set<LocalDate> holidays = new HashSet<>();
@@ -155,7 +174,7 @@ public final class SheetBuilder {
         holidays.add(date);
       }
     }
-    return SheetLayout.layoutDates(entries, sheet.subgroups(), dates, holidays);
+    return SheetLayout.layoutDates(entries, subgroups, dates, holidays);
   }
 
   /**
