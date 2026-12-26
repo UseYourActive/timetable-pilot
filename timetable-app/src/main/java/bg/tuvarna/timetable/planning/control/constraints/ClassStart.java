@@ -17,7 +17,7 @@ public final class ClassStart implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.placed(factory)
+    return SharedStreams.timedLessons(factory)
         .filter(lesson -> !TimeGrid.startHours(lesson.getHours()).contains(lesson.getStartHour()))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
