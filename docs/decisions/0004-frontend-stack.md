@@ -15,3 +15,11 @@ decision-makers: pilot team
   The generated file is not committed.
 * The sheet grid layout (cells, spans, shading) is computed once by the backend
   (`SheetLayout`) and rendered by both the React view and the HTML export, so they cannot drift.
+* The client of the authentication service is generated the same way from
+  `timetable-auth/src/main/openapi/auth.yaml` into `src/api/auth.d.ts` (`npm run gen`, not committed).
+* The session lives in `src/auth/session.ts` (ADR 0010): the access token only in memory, renewed
+  30 seconds before it runs out and after every page load with the refresh cookie. A middleware on
+  the typed client adds `Authorization: Bearer`; a `401` to a signed-in user tries one renewal, and
+  when that fails the client shows the login and goes back to the same page afterwards. Hiding
+  tabs and buttons by role is only for the user: the server refuses the calls anyway
+  (`docs/architecture/access.md`).
