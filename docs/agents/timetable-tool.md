@@ -14,6 +14,21 @@ A wrong input gives a readable answer with `isError`: an unknown teacher, specia
 the known ones, a rule that is not broken lists the broken ones, and a server that does not answer
 names the command that starts it.
 
+## Token
+The API checks bearer tokens (`docs/architecture/access.md`), and the staff token is enough for every
+call of the tool. Each request carries `Authorization: Bearer <token>`, taken in this order:
+1. the environment variable `TIMETABLE_TOKEN`, if set and not empty;
+2. otherwise the file `.run/staff-token` in the working directory (the workspace root, not the folder
+   of `server.mjs`, which is `.control/` for the agents), with surrounding white space removed.
+
+The file is read again for every request, so a new `node tools/workspace/setup.mjs` run, which makes
+a new key pair and new tokens, is picked up without restarting the MCP server. Without a token the
+request is still sent, so the public time grid works.
+
+On `HTTP 401` the tool says whether no token was found (and where it looked) or the server refused
+the token, because it expired after a week or comes from an older setup run. The fix is the same:
+start or restart the workspace with `node tools/workspace/setup.mjs`, or set `TIMETABLE_TOKEN`.
+
 ## The same code as the application
 The tool does not plan or explain by itself. It calls the REST API of the server that
 `node tools/workspace/setup.mjs` starts with the sample (`TIMETABLE_URL`, default
@@ -43,7 +58,7 @@ tools of the run.
 
 ## Checks
 - `node --test tools/timetable/server.test.mjs`: every tool against a fake of the REST API, including
-  wrong input and the wiring above.
+  wrong input, the wiring above, and the token (sources, order, a changed file, `401`).
 - `node tools/timetable/sample-check.mjs [seconds]`: every tool with the sample on the running server
   over stdio, an unknown group and teacher, and the explanation compared with
-  `GET /api/timetables/{id}/violations`.
+  `GET /api/timetables/{id}/violations` (sent with the same token).

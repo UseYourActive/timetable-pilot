@@ -29,7 +29,8 @@ export function slug(title) {
 
 const TASK = {
   start: 'Build the ticket.',
-  resume: 'An earlier run was interrupted. Continue from the progress notes and the existing commits; do not start over.',
+  resume: 'An earlier run was interrupted. Continue from the progress notes and the existing commits; do not start over. '
+    + 'Read the newest comments first: a decision of the ticket writer on a blocked ticket may have changed it.',
   'checks-failed': 'Checks failed on the PR. Others may still be running: `.agent/checks.md` is updated every minute. Read it first, again before every commit '
     + 'and before you finish, and repair what failed meanwhile too. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit. '
     + 'A failed SonarQube quality gate: read its findings with file and line through the `sonarqube` tools '
@@ -42,7 +43,15 @@ const TASK = {
   judge: 'Judge the proposed idea.',
   epics: 'Bring the texts of the epics up to date, as step 6 of your role says. There is no idea to work on.',
   scheduled: 'Do your regular job as described in your role.',
+  blocked: 'An agent reported that the ticket cannot be finished as it is written; its report is the newest comment marked "Blocked". '
+    + 'Check its proof yourself and decide, as the section "Blocked tickets" of your role says. Return the decision in `decision`.',
 };
+
+/** When to say `blocked`, for builders and reviewers alike (docs/agents/README.md, "Blocked tickets"). */
+const BLOCKED_RULE = 'Return `blocked` only when you know that a criterion cannot be met as the ticket is written, whatever anybody tries: '
+  + 'it contradicts another criterion, `docs/annotation.md` or a check; it needs something no run can do; or it waits for something that cannot happen. '
+  + 'Name the criterion, the reason, the proof (a command with its output, a file and line, or a failing test that another agent can repeat) and a proposal. '
+  + 'Difficult, slow or not yet working is no reason: then go on trying. Never decide from the number of earlier runs. A `blocked` without proof counts as unfinished work.';
 
 export function buildPrompt({ role, reason, pr }) {
   const lines = [
@@ -53,7 +62,7 @@ export function buildPrompt({ role, reason, pr }) {
   ];
   const mode = modeOf(role);
   if (mode === 'review') {
-    lines.push(`Review PR #${pr}: \`git diff origin/main...HEAD\`. Return the verdict in the required JSON. Change no files.`);
+    lines.push(`Review PR #${pr}: \`git diff origin/main...HEAD\`. Return the verdict in the required JSON. Change no files.`, BLOCKED_RULE);
     if (role === 'code-reviewer') {
       lines.push('In `criteria`, confirm or reject every acceptance criterion of the ticket, copied word for word, '
         + 'after running or reading its proof yourself; say in `how` what you ran or read. An approval counts only when every criterion is confirmed.');
@@ -71,6 +80,7 @@ export function buildPrompt({ role, reason, pr }) {
         + 'a test, a command with its output, or a screenshot that another agent can repeat. A missing proof keeps the ticket unfinished. '
         + 'Never change the criteria of the ticket.',
       'Never create tickets yourself: GitHub drops their labels, so nobody would work on them. Return work that belongs into another ticket in `followUps`.',
+      BLOCKED_RULE,
     );
   }
   if (mode === 'build' || role === 'ui-tester') {
@@ -83,6 +93,26 @@ export function buildPrompt({ role, reason, pr }) {
   }
   return lines.join('\n');
 }
+
+const BLOCKED = {
+  type: 'object',
+  description: 'Only when a criterion cannot be met as the ticket is written; the ticket writer then corrects the ticket',
+  required: ['criterion', 'reason', 'proof', 'proposal'],
+  properties: {
+    criterion: { type: 'string', minLength: 1, description: 'The acceptance criterion, word for word' },
+    reason: { type: 'string', minLength: 1, description: 'Why nobody can meet it as written' },
+    proof: { type: 'string', minLength: 1, description: 'A command with its output, a file and line, or a failing test; repeatable' },
+    proposal: { type: 'string', minLength: 1, description: 'How the ticket could be corrected, split or made to depend on another' },
+  },
+};
+
+/** The answers of the ticket writer to a blocked ticket. */
+export const DECISIONS = {
+  correct: 'The criterion is corrected',
+  split: 'The work is split',
+  depend: 'The ticket now depends on another',
+  possible: 'It is possible after all',
+};
 
 export const SCHEMAS = {
   build: {
@@ -104,6 +134,7 @@ export const SCHEMAS = {
           },
         },
       },
+      blocked: BLOCKED,
       followUps: {
         type: 'array',
         maxItems: 3,
@@ -138,6 +169,7 @@ export const SCHEMAS = {
           },
         },
       },
+      blocked: BLOCKED,
     },
   },
   ideas: {
@@ -156,7 +188,14 @@ export const SCHEMAS = {
     },
   },
   judge: { type: 'object', required: ['accept', 'reason'], properties: { accept: { type: 'boolean' }, reason: { type: 'string', minLength: 1 } } },
-  tickets: { type: 'object', required: ['summary'], properties: { summary: { type: 'string' } } },
+  tickets: {
+    type: 'object',
+    required: ['summary'],
+    properties: {
+      summary: { type: 'string' },
+      decision: { type: 'string', enum: Object.keys(DECISIONS), description: 'Only for a blocked ticket: the answer to the report' },
+    },
+  },
 };
 
 /** The issues for proposed ideas; titles that already exist are left out. */
@@ -209,4 +248,48 @@ export function afterBuild({ result, changed, pr }) {
   // opened, and its reviewers say what is missing; without commits openPr() lets the ticket rest.
   if (result && !changed && !pr) return { openPr: true, rest: false };
   return { openPr: false, rest: !result || !changed };
+}
+
+export const BLOCKED_MARK = '<!-- agent-blocked -->';
+const filled = (x) => typeof x === 'string' && x.trim().length > 0;
+
+/**
+ * What a `blocked` in a result means. With criterion, reason, proof and proposal the ticket goes to the ticket writer;
+ * without a proof (or another part) it counts as unfinished work, and the comment says why.
+ * @returns {{ blocked: boolean, comment: string|null }}
+ */
+export function blockedOf(result, role) {
+  const report = result?.blocked;
+  if (!report) return { blocked: false, comment: null };
+  const missing = ['criterion', 'reason', 'proof', 'proposal'].filter((k) => !filled(report[k]));
+  if (missing.length) {
+    return {
+      blocked: false,
+      comment: `**Not blocked: \`${role}\` reported the ticket as blocked without ${missing.join(', ')}.** `
+        + 'It counts as unfinished work; the next run goes on, or reports again with a repeatable proof.',
+    };
+  }
+  return {
+    blocked: true,
+    comment: withoutAttribution([
+      `${BLOCKED_MARK}\n**Blocked: \`${role}\` reports that the ticket cannot be finished as it is written.** The ticket writer decides; until then no builder or reviewer starts on it.`,
+      `## Criterion\n${report.criterion.trim()}`,
+      `## Reason\n${report.reason.trim()}`,
+      `## Proof\n${report.proof.trim()}`,
+      `## Proposal\n${report.proposal.trim()}`,
+    ].join('\n\n')),
+  };
+}
+
+/** The comment with the ticket writer's decision on a blocked ticket. */
+export function decisionComment(result) {
+  const answer = DECISIONS[result?.decision] ?? 'Decided';
+  return withoutAttribution(`**Decision on the blocked ticket: ${answer}.** The work continues on its branch and PR.\n\n${result?.summary ?? ''}`.trim());
+}
+
+/** The branch of a ticket: the one that already exists for it, so a corrected title keeps the earlier work. */
+export function branchOf(issue, title, refs = []) {
+  const prefix = `feature/${issue}-`;
+  const known = refs.map((r) => r.replace(/^refs\/heads\//, '')).filter((r) => r.startsWith(prefix)).sort();
+  return known[0] ?? `${prefix}${slug(title)}`;
 }

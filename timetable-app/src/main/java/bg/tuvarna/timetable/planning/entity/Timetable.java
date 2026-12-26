@@ -26,6 +26,10 @@ public class Timetable {
   /** The part-time period (R9): one entry when the run plans part-time classes, else none. */
   @ProblemFactCollectionProperty private List<PartTimePeriod> partTimePeriods = List.of();
 
+  /** The daily-hours limits of R6: always exactly one entry, the default when nothing is set. */
+  @ProblemFactCollectionProperty
+  private List<DailyHoursLimits> dailyHoursLimits = List.of(DailyHoursLimits.DEFAULT);
+
   @PlanningEntityCollectionProperty private List<Lesson> lessons;
 
   private ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides;
@@ -85,6 +89,19 @@ public class Timetable {
 
   public void setPartTimePeriods(List<PartTimePeriod> partTimePeriods) {
     this.partTimePeriods = List.copyOf(partTimePeriods);
+  }
+
+  public List<DailyHoursLimits> getDailyHoursLimits() {
+    return dailyHoursLimits;
+  }
+
+  /** The limits R6 applies (#21). */
+  public DailyHoursLimits dailyHours() {
+    return dailyHoursLimits.getFirst();
+  }
+
+  public void setDailyHoursLimits(DailyHoursLimits limits) {
+    this.dailyHoursLimits = List.of(limits);
   }
 
   public List<Lesson> getLessons() {
