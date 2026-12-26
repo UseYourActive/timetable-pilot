@@ -1,15 +1,14 @@
-// Pure helpers for the evaluation: which tasks a change needs, how many runs fit the budget, and the
-// table of results before and after.
+// Pure helpers for the evaluation: which tasks a change needs, and the table of results before and after.
+// How many of them run is decided in budget.mjs.
 
 /** Builder roles share the builder tasks; every other role has tasks of its own. */
 export const BUILDERS = ['backend-developer', 'frontend-developer', 'solver-engineer', 'test-writer', 'debugger'];
 export const groupOf = (role) => (BUILDERS.includes(role) ? 'builder' : role);
 
-/** Roles whose file changed, from `git diff --name-only` lines. A change to anything else in agents/ tests every role. */
+/** Roles whose file changed, from `git diff --name-only` lines. Other files in agents/ need no test. */
 export function changedRoles(files, allRoles) {
   const inAgents = files.filter((f) => f.startsWith('agents/'));
   const roles = inAgents.map((f) => f.match(/^agents\/roles\/([\w-]+)\.md$/)?.[1]);
-  if (roles.some((r) => r === undefined)) return [...allRoles];
   return [...new Set(roles)].filter((r) => allRoles.includes(r));
 }
 
@@ -19,26 +18,13 @@ export function tasksFor(tasks, roles) {
   return tasks.filter((t) => groups.has(groupOf(t.role)));
 }
 
-/**
- * One comparison runs every task `repeat` times with the roles of main and of the branch. The plan keeps the
- * worst case under the budget: runs × the cap of one run. Repeats are reduced first, then tasks are dropped.
- */
-export function planRuns({ tasks, repeat, budgetUsd, perRunUsd }) {
-  const sides = 2;
-  const affordable = Math.floor(budgetUsd / (perRunUsd * sides));
-  let n = Math.max(1, Math.min(repeat, Math.floor(affordable / Math.max(tasks.length, 1))));
-  let chosen = tasks.slice(0, Math.max(0, Math.min(tasks.length, Math.floor(affordable / n))));
-  if (!chosen.length) n = 0;
-  return { tasks: chosen, repeat: n, maxCostUsd: chosen.length * n * sides * perRunUsd, dropped: tasks.slice(chosen.length).map((t) => t.id) };
-}
-
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** Mean, lowest and highest score and the cost of the runs of one task. */
 export function summarise(runs) {
-  const scores = runs.map((r) => r.score);
+  const scores = runs.map((r) => r.score).filter((s) => s !== null); // null: the model gave no answer
   return {
-    runs: runs.length,
+    runs: scores.length,
     mean: mean(scores),
     min: scores.length ? Math.min(...scores) : null,
     max: scores.length ? Math.max(...scores) : null,
@@ -50,7 +36,13 @@ const pct = (x) => (x === null ? '-' : `${Math.round(x * 100)}%`);
 const spread = (s) => (s.runs ? `${pct(s.mean)} (${pct(s.min)}–${pct(s.max)})` : '-');
 const usd = (x) => `$${x.toFixed(2)}`;
 
-/** Markdown for the PR: one row per task, main against the branch, with the spread of the repeats. */
+/** Tasks whose result fell by more than 10 points. */
+export function worseTasks(before, after) {
+  const pick = (runs, id) => summarise(runs.filter((r) => r.task === id)).mean;
+  return [...new Set(after.map((r) => r.task))].filter((id) => pick(before, id) !== null && pick(after, id) !== null && pick(after, id) < pick(before, id) - 0.1);
+}
+
+/** Markdown: one row per task, the stored results of main against the new ones, with the spread. */
 export function formatComparison({ before, after, budgetUsd }) {
   const ids = [...new Set([...before, ...after].map((r) => r.task))].sort();
   const pick = (runs, id) => summarise(runs.filter((r) => r.task === id));
@@ -64,19 +56,22 @@ export function formatComparison({ before, after, budgetUsd }) {
   const total = (runs) => summarise(runs);
   const tb = total(before);
   const ta = total(after);
-  const worse = ids.some((id) => (pick(after, id).mean ?? 0) < (pick(before, id).mean ?? 0) - 0.1);
+  const worse = worseTasks(before, after).length > 0;
+  const missing = after.filter((r) => r.score === null).length;
+  const compared = after.some((r) => r.score !== null && before.some((b) => b.task === r.task));
+  const verdict = worse ? '**At least one task got worse.**' : compared ? 'No task got worse by more than 10 points.' : 'Nothing to compare with yet.';
   return [
     '<!-- agent-eval -->',
     '## Agent evaluation',
     '',
-    worse ? '**At least one task got worse.**' : 'No task got worse by more than 10 points.',
+    `${verdict}${missing ? ` ${missing} run(s) without an answer of the model, for example at the limit of the plan; they are not counted.` : ''}`,
     '',
-    '| Task | main: mean (min–max) | branch: mean (min–max) | Change |',
+    '| Task | main before: mean (min–max) | now: mean (min–max) | Change |',
     '| --- | --- | --- | --- |',
     ...rows,
     `| **All** | ${spread(tb)} | ${spread(ta)} | ${tb.mean === null || ta.mean === null ? '-' : `${Math.round((ta.mean - tb.mean) * 100)}`} |`,
     '',
-    `Runs: ${tb.runs} on main, ${ta.runs} on the branch. Cost: ${usd(tb.costUsd)} + ${usd(ta.costUsd)} = ${usd(tb.costUsd + ta.costUsd)} (limit ${usd(budgetUsd)}).`,
+    `New runs: ${ta.runs}, compared with ${tb.runs} stored ones. Used: ${usd(ta.costUsd)} (limit ${usd(budgetUsd)}); on a subscription this is a share of the plan, not a payment.`,
     'Scores come from the hidden tests of the real PRs and from scripts (`tools/agent-eval/judge.mjs`), not from a model.',
   ].join('\n');
 }

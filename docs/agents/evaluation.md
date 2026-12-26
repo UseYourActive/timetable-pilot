@@ -1,6 +1,6 @@
 # Tests for the agents
 
-A change to a role can make an agent worse while it reads well. Every PR that changes `agents/` therefore plays fixed example tasks with the roles of `main` and of the PR, and comments both results (`.github/workflows/agent-eval.yml`). Code: `tools/agent-eval/`.
+A change to a role can make an agent worse while it reads well. Fixed example tasks show it: they are played with the current roles, and the results are compared with the stored ones of `main` (`.github/workflows/agent-eval.yml`). Code: `tools/agent-eval/`.
 
 ## The example tasks
 Each task is a folder in `tools/agent-eval/tasks/` with a `task.json`: the role, the real ticket it comes from, the starting commit and what counts as a good result. None needs the internet.
@@ -24,28 +24,26 @@ Each task is a folder in `tools/agent-eval/tasks/` with a `task.json`: the role,
 
 No model judges a result (`tools/agent-eval/judge.mjs`). `judge.test.mjs` checks every judge against a stored good and bad result: the merged code against code without the deduplication, real ticket #90 against a title with a checklist, and stored reviews.
 
-## A comparison
-`eval.mjs plan` picks the tasks of the roles that changed (any other file in `agents/` tests every role) and how often they run. Results vary, so each task runs `EVAL_REPEAT` times (2 by default) on each side, and the comment shows mean, lowest and highest score per task. A task more than 10 points worse is marked `⚠ worse`.
+## When the tasks are played
+| Test | When | Tasks | At most |
+| --- | --- | --- | ---: |
+| Big | by hand: after large changes to the agents or a new model | all, once | $20 |
+| Small | every week, started by the pulse | 3: a builder, the code reviewer and the ticket writer; those tested longest ago first | $6 |
+| Change | once, when a PR that changes files in `agents/roles` is opened | up to 3 of the changed roles | $6 |
 
-Tasks, judges and runner always come from `main`, so a PR cannot change how it is judged through them. The workflow file itself comes from the PR on `pull_request` events; only branches of this repository run it, and the evaluation is not a required gate.
+Small tests and changes together use at most $12 in seven days; `budget.mjs` counts the stored results and plays nothing when the limit is reached. The dollars are what the same work would cost through the API. The tests run on the plan of the agents, so they are a share of its limits, not a payment. The first task without an answer, for example because the limit of the plan is reached, ends the test and is not counted.
+
+Results are kept in `evals/` on the branch `agent-runs`. A task more than 10 points below the mean of its last three results on `main` is marked `⚠ worse`. Results vary, so one bad result is a hint: a weekly test that got worse is repeated once and then becomes a ticket. A PR shows the table as a comment; it is no required check.
+
+Tasks, judges and runner always come from `main`, so a PR cannot change how it is judged through them. The workflow file itself comes from the PR on `pull_request` events; only branches of this repository run it.
 
 Each run works in a fresh repository that holds only the history up to the task's start commit (for reviews: the base and the PR). It has no remote, no other branch and no tag, and `origin/main` is the start commit (the base for reviews). So the merged solution, its tests and the tasks with their hidden tests and planted defects cannot be looked up with `git log`, `git show` or `git fetch`. `eval.test.mjs` checks this on a small repository.
 
-## Cost
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `EVAL_RUN_USD` | 2 | Cap of one run (`claude --max-budget-usd`) |
-| `EVAL_BUDGET_USD` | 40 | Cap of one comparison: both sides, all repeats |
-| `EVAL_REPEAT` | 2 | Runs per task and side |
-
-The plan keeps the worst case (runs × `EVAL_RUN_USD`) under `EVAL_BUDGET_USD`: first fewer repeats, then fewer tasks; the comment lists the real cost of both sides and the limit. A change to the code reviewer alone costs at most 4 tasks × 2 repeats × 2 sides × $2 = $32. The runs use the backup key `AGENT_API_KEY`; forks never run.
-
 ## By hand
 ```bash
-node tools/agent-eval/eval.mjs run --roles agents/roles --tasks review-sonar-correct --repeat 1 --out main.json
-node tools/agent-eval/eval.mjs report --before main.json --after branch.json --budget 40
+gh workflow run agent-eval.yml -f mode=full
+node tools/agent-eval/eval.mjs run --tasks review-sonar-correct --out runs.json   # one task on this computer
 ```
-The Agent evaluation workflow can also be started for any branch (`ref`, optional `pr` for the comment).
 
 ## Adding a task
 Take a merged ticket whose tests show whether the work is right, and keep it small. Copy the tests of the PR to `hidden/` at their paths, write `task.json` like the existing ones, and check that the hidden tests fail at the starting commit and pass at the merge commit.

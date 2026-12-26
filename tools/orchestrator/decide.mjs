@@ -16,10 +16,31 @@ const HARD_PR_AFTER_HOURS = 24;
 const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
-/** The reviews a PR needs, from the files it changes. */
+/** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
+export const CI_JOBS = ['backend', 'container', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation'];
+/** Besides the agents at work, so many PRs may wait for their checks before no new ticket is started. */
+const WAITING_PRS = 2;
+
+/**
+ * How many commits in a row, before the newest, failed the same checks. The repair starts at the first failure, so the
+ * newest commit may show fewer failures than the ones before it.
+ * @param {string[]} current failed checks of the newest commit
+ * @param {string[][]} earlier the same for the commits before it, newest first; empty for commits without results
+ */
+export function sameFailures(current, earlier) {
+  let count = 0;
+  for (const names of earlier) {
+    if (!names.length) continue;
+    if (!current.length || !current.every((n) => names.includes(n))) break;
+    count++;
+  }
+  return count;
+}
+
 /**
  * The state of the checks of a PR, from check runs and commit statuses. CI, the gate guard and CodeQL must be green;
- * CodeQL reports its result only when all its languages are analysed, and PRs without code have none.
+ * CodeQL reports its result only when all its languages are analysed, and PRs without code have none. The first
+ * failed job makes the PR fail, also while others are still running.
  */
 export function gateState(runs, statuses) {
   const newest = (match) => runs.filter(match).sort((a, b) => b.id - a.id)[0];
@@ -27,11 +48,13 @@ export function gateState(runs, statuses) {
   const alerts = newest((r) => r.name === 'CodeQL');
   const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
   const failed = (r) => r?.status === 'completed' && !['success', 'neutral', 'skipped'].includes(r.conclusion);
-  if (guard === 'failure' || (ci?.status === 'completed' && ci.conclusion !== 'success') || failed(alerts)) return 'failure';
+  const broken = CI_JOBS.some((name) => ['failure', 'timed_out'].includes(newest((r) => r.name === name)?.conclusion));
+  if (guard === 'failure' || broken || (ci?.status === 'completed' && ci.conclusion !== 'success') || failed(alerts)) return 'failure';
   const analysing = runs.some((r) => r.name.startsWith('codeql (') && r.status !== 'completed') || (alerts && alerts.status !== 'completed');
   return guard === 'success' && ci?.conclusion === 'success' && !analysing ? 'success' : 'pending';
 }
 
+/** The reviews a PR needs, from the files it changes. */
 export function requiredReviews(files) {
   const touches = (re) => files.some((f) => re.test(f));
   // The text of the thesis has its own examiner; anything else in the PR still needs the code reviewer.
@@ -169,7 +192,8 @@ export function decideAll(state) {
   // A PR that is still not done after a day is a hard one. It is never given up, but between two attempts
   // it pauses, and it no longer keeps other tickets from starting.
   const withPr = new Set();
-  let inProgress = 0;
+  let inProgress = 0; // work that needs an agent now or soon
+  let waiting = 0; // PRs that only wait for their checks
   let landing = false;
   for (const pr of [...state.prs].sort((a, b) => a.number - b.number)) {
     const number = issueOfBranch(pr.branch);
@@ -177,7 +201,8 @@ export function decideAll(state) {
     withPr.add(number ?? pr.branch);
     const issue = issues.get(number);
     const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
-    if (!hard) inProgress++;
+    if (!hard && pr.checks === 'pending') waiting++;
+    else if (!hard) inProgress++;
     if (issue && resting(issue)) continue;
     const mine = running.filter((r) => r.pr === pr.number || (number !== null && r.issue === number));
     const next = decidePr(pr, issue, mine, landing);
@@ -216,7 +241,7 @@ export function decideAll(state) {
     (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
       && dependencies(i.body).every((d) => state.closedIssues.has(d)),
   );
-  while (candidates.length && inProgress < slots && running.length + started.length < slots) {
+  while (candidates.length && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
     const roles = new Set([...running, ...started].map((r) => r.role));
     const urgent = candidates.filter((i) => later(i) === later(candidates[0]) && priority(i) === priority(candidates[0]));
     const next = urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];

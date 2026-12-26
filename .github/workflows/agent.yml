@@ -97,6 +97,11 @@ jobs:
       - name: Image of the SonarQube MCP server (pulled before the model starts, so the server starts in time)
         if: steps.mcp.outputs.file == 'build'
         run: docker pull -q "$(jq -r '.mcpServers.sonarqube.args[-1]' .control/agents/mcp/build.json)" || echo "::warning::SonarQube MCP image not pulled"
+      - name: Tell the agent about checks that fail while it works
+        if: inputs.reason == 'checks-failed' && inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ steps.reader.outputs.token }}
+        run: nohup node .control/tools/orchestrator/checks-watch.mjs > /dev/null 2>&1 &
       - name: Push commits every two minutes
         if: steps.prepare.outputs.mode == 'build'
         env:

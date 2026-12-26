@@ -1,45 +1,33 @@
 name: Agent evaluation
-# Plays the example tasks of tools/agent-eval with the roles of main and of the PR, and comments the
-# results before and after. Only for PRs that change agents/; the cost is capped by EVAL_BUDGET_USD.
+# Plays example tasks of tools/agent-eval and compares the results with the stored ones of main. It uses the plan, so
+# budget.mjs keeps it small: a big test only by hand, three tasks every week (started by the pulse), and up to three
+# tasks once when a PR that changes roles is opened. The last two share a weekly limit.
 on:
   pull_request:
-    paths: ['agents/**']
+    types: [opened]
+    paths: ['agents/roles/**']
   workflow_dispatch:
     inputs:
-      ref: { type: string, required: true, description: Branch whose roles are compared with main }
-      pr: { type: string, default: '', description: PR to comment on (optional) }
+      mode: { type: choice, options: [small, full], default: small }
 permissions: {}
 concurrency:
-  group: agent-eval-${{ github.event.pull_request.number || inputs.ref }}
-  cancel-in-progress: true
+  group: agent-eval
 jobs:
-  compare:
-    # Never for forks: the run uses the model key
+  play:
+    # Never for forks: the run uses the plan token
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 240
     permissions:
       contents: read
       pull-requests: write
     env:
-      BUDGET: ${{ vars.EVAL_BUDGET_USD || '40' }}
-      PER_RUN: ${{ vars.EVAL_RUN_USD || '2' }}
-      REPEAT: ${{ vars.EVAL_REPEAT || '2' }}
-      PR: ${{ github.event.pull_request.number || inputs.pr }}
+      MODE: ${{ github.event_name == 'pull_request' && 'change' || inputs.mode || 'small' }}
+      PR: ${{ github.event.pull_request.number }}
     steps:
-      # Without a key every task would score 0 % on both sides, which reads like "nothing got worse".
-      - name: Is there a key?
-        id: key
-        env:
-          HAS_KEY: ${{ secrets.AGENT_API_KEY != '' }}
-        run: |
-          echo "present=$HAS_KEY" >> "$GITHUB_OUTPUT"
-          if [ "$HAS_KEY" != true ]; then
-            echo "::warning::Not evaluated: the secret AGENT_API_KEY is missing. This is no result, neither good nor bad." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || 'main' }}
           path: branch
           fetch-depth: 0
           persist-credentials: false
@@ -52,9 +40,19 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -C branch diff --name-only "$(git -C branch merge-base HEAD origin/main)" HEAD > changed.txt
+          cd main
+          plan=$(node tools/agent-eval/eval.mjs plan --mode "$MODE" --changed ../changed.txt)
+          echo "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "tasks=$(jq -r .tasks <<< "$plan")" >> "$GITHUB_OUTPUT"
       # The native package of the platform holds the binary; no install scripts are run
       - name: Install the agent command line
-        if: steps.key.outputs.present == 'true'
+        if: steps.plan.outputs.tasks != ''
         run: |
           npm install -g --ignore-scripts @anthropic-ai/claude-code-linux-x64@2.1.345
           bin="$(npm root -g)/@anthropic-ai/claude-code-linux-x64/claude"
@@ -63,39 +61,45 @@ jobs:
           ln -sf "$bin" "$RUNNER_TEMP/bin/claude"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/bin/claude" --version
-      - name: Plan
-        id: plan
-        if: steps.key.outputs.present == 'true'
-        run: |
-          git -C branch diff --name-only "$(git -C branch merge-base HEAD origin/main)" HEAD > changed.txt
-          plan=$(node main/tools/agent-eval/eval.mjs plan --changed changed.txt --repeat "$REPEAT" --budget "$BUDGET" --per-run-usd "$PER_RUN")
-          echo "$plan"
-          echo "tasks=$(jq -r .tasks <<< "$plan")" >> "$GITHUB_OUTPUT"
-          echo "repeat=$(jq -r .repeat <<< "$plan")" >> "$GITHUB_OUTPUT"
-      - name: Roles of main
+      - name: Play
         if: steps.plan.outputs.tasks != ''
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.AGENT_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.AGENT_PLAN_TOKEN }}
           TASKS: ${{ steps.plan.outputs.tasks }}
-          N: ${{ steps.plan.outputs.repeat }}
-        run: node main/tools/agent-eval/eval.mjs run --roles main/agents/roles --tasks "$TASKS" --repeat "$N" --per-run-usd "$PER_RUN" --model "${{ vars.AGENT_MODEL }}" --out before.json
-      - name: Roles of the branch
-        if: steps.plan.outputs.tasks != ''
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.AGENT_API_KEY }}
-          TASKS: ${{ steps.plan.outputs.tasks }}
-          N: ${{ steps.plan.outputs.repeat }}
-        run: node main/tools/agent-eval/eval.mjs run --roles branch/agents/roles --tasks "$TASKS" --repeat "$N" --per-run-usd "$PER_RUN" --model "${{ vars.AGENT_MODEL }}" --out after.json
+          MODEL: ${{ vars.AGENT_MODEL || 'opus' }} # the default of .github/actions/agent
+        run: node main/tools/agent-eval/eval.mjs run --roles branch/agents/roles --tasks "$TASKS" --model "$MODEL" --out runs.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.plan.outputs.tasks != ''
+        with: { name: agent-eval, path: runs.json, if-no-files-found: ignore }
       - name: Report
         if: always() && steps.plan.outputs.tasks != ''
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          for f in before.json after.json; do [ -f "$f" ] || echo '[]' > "$f"; done
-          { node main/tools/agent-eval/eval.mjs report --before before.json --after after.json --budget "$BUDGET"; echo; echo "[Run]($RUN_URL)"; } > report.md
+          code=0
+          (cd main && node tools/agent-eval/eval.mjs report --mode "$MODE" --runs ../runs.json) > report.md || code=$?
+          printf '\n[Run](%s)\n' "$RUN_URL" >> report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$PR" ]; then gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md; fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with: { name: agent-eval, path: '*.json', if-no-files-found: ignore }
+          exit "$code"
+  # A job of its own, because it may write and no model runs in it
+  store:
+    needs: play
+    if: always() && needs.play.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        id: runs
+        continue-on-error: true # nothing was played
+        with: { name: agent-eval }
+      - if: steps.runs.outcome == 'success'
+        run: node tools/agent-eval/eval.mjs store --mode "$MODE" --runs runs.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ github.event_name == 'pull_request' && 'change' || inputs.mode || 'small' }}
