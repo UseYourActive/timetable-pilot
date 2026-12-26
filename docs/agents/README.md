@@ -62,7 +62,7 @@ CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; 
 Every day the release manager decides whether the application gets a new release. It says yes when users would notice something, the change is complete, and `main` is green. Then it opens a PR that adds a version to `CHANGELOG.md`. After the merge `release.yml` builds the images and creates the tag and the release with that text. Version 1.0.0 is the one in which every feature of the annotation works.
 
 ## The clock
-Nothing important depends on GitHub's schedules, which can be late or not start at all. A *pulse* (`pulse.yml`) wakes the orchestrator every 15 minutes, starts the regular work that is due (`pulse.mjs` lists it) and then starts the next pulse. Between two pulses the wait timer of the environment `pulse` runs, which uses no machine. When no pulse is waiting, the orchestrator starts one, so the two keep each other alive.
+Nothing important depends on GitHub's schedules, which can be late or not start at all. A *pulse* (`pulse.yml`) wakes the orchestrator every 15 minutes, starts the regular work that is due (`pulse.mjs` lists it) and then starts the next pulse. Between two pulses the wait timer of the environment `pulse` runs, which uses no machine. When no pulse is waiting, the orchestrator starts one, so the two keep each other alive. A daily or weekly role that crashed is tried again after one hour, then two, four and at most a day, instead of waiting for its next turn.
 
 If the agents pause because the limit of the plan is reached, each ticket is tried again after resting 30 minutes, so work normally continues within 45 minutes after the limit is lifted.
 
