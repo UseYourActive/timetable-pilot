@@ -10,6 +10,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
+"Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
+**Rule:** a job that may be re-run must not depend on being the first attempt: name artifacts per attempt (`${{ github.run_attempt }}`). Prevented by `tools/github/workflows.test.mjs`, which the quick check runs for every changed workflow.
+
 ### Red CodeQL checks were merged (2026-12-26)
 CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
 **Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets. A ticket alone is not enough: #154, #155 and #156 were passed by other work, because the scheduler preferred agents of different kinds. One security ticket now goes first within its priority.
@@ -140,6 +144,13 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
 
+### Two branches added the same migration version (#49)
+Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
+conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
+`target/classes` gives the same error after a rename.
+**Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
+the old copy from `target/classes` before running tests locally.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -175,6 +186,10 @@ The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, b
 ### Escaping only the pipe in Markdown table cells ([#154](https://github.com/UseYourActive/timetable-pilot/issues/154), CodeQL)
 Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
 **Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
+
+### A generated diagram resolved by hand in a merge ([#49](https://github.com/UseYourActive/timetable-pilot/issues/49), docs check)
+A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
+**Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
 
 ## Working on Windows
 

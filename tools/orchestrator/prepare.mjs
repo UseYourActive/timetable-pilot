@@ -2,7 +2,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { all, api } from './gh.mjs';
-import { buildPrompt, modeOf, SCHEMAS, slug } from './run-result.mjs';
+import { branchOf, buildPrompt, modeOf, SCHEMAS } from './run-result.mjs';
 import { criteriaOf } from './criteria.mjs';
 
 export const PROGRESS_MARK = '<!-- agent-progress -->';
@@ -21,7 +21,9 @@ let criteria = [];
 if (issue) {
   const ticket = await api(`/{repo}/issues/${issue}`);
   if (!trusted(ticket)) throw new Error(`Issue #${issue} was not written by a trusted author`);
-  branch = `feature/${issue}-${slug(ticket.title)}`;
+  // An existing branch wins, so a ticket whose title the ticket writer corrected keeps its earlier work.
+  const refs = await api(`/{repo}/git/matching-refs/heads/feature/${issue}-`);
+  branch = branchOf(issue, ticket.title, (refs ?? []).map((r) => r.ref));
   criteria = criteriaOf(ticket.body);
   const comments = (await all(`/{repo}/issues/${issue}/comments`)).filter(trusted);
   context.push(`# Ticket #${issue}: ${ticket.title}`, ticket.body ?? '');

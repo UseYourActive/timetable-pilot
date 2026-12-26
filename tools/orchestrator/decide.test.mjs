@@ -279,3 +279,42 @@ test('a ticket that names no files does not run next to work of its own kind', (
 test('a ticket without an epic does not start', () => {
   assert.deepEqual(short({ issues: [issue(1, ['agent:ready'], { epic: false }), issue(2, ['agent:ready'], { epic: true })] }), ['backend-developer 2']);
 });
+
+test('a blocked ticket goes to the ticket writer once, and no builder or reviewer starts before the decision', () => {
+  const blocked = issue(7, ['agent:blocked'], { updatedAt: NOW - 3_600_000 });
+  const failing = pr({ checks: 'failure', files: ['src/a.java'] });
+  const unreviewed = pr({ files: ['src/a.java'] });
+  for (const prs of [[], [failing], [unreviewed], [pr({ conflicting: true })]]) {
+    assert.deepEqual(decideAll(state({ issues: [blocked], prs, slots: 3 })), [
+      { type: 'run', role: 'ticket-writer', issue: 7, pr: null, reason: 'blocked' },
+    ]);
+  }
+  // while the ticket writer is at work, or the label also says it works, nothing else starts on it
+  const deciding = [{ role: 'ticket-writer', issue: 7, pr: null }];
+  assert.deepEqual(decideAll(state({ issues: [issue(7, ['agent:blocked', 'agent:working'])], prs: [failing], running: deciding, slots: 3 })), []);
+  // a blocked ticket is no new work either: only the ticket writer starts
+  assert.deepEqual(decideAll(state({ issues: [issue(7, ['agent:blocked', 'agent:ready'])], slots: 3 })).map((a) => a.role), ['ticket-writer']);
+  // a ticket writer that found no answer lets the ticket rest, then tries again
+  assert.deepEqual(decideAll(state({ issues: [issue(7, ['agent:blocked', 'agent:waiting'], { updatedAt: NOW })], slots: 3 })), []);
+});
+
+test('after the decision the ticket continues on its branch and PR', () => {
+  const decided = issue(7, ['agent:working'], { updatedAt: NOW });
+  assert.deepEqual(decide(state({ issues: [decided], prs: [pr({ checks: 'failure' })] })),
+    { type: 'run', role: 'backend-developer', issue: 7, pr: 50, reason: 'checks-failed' });
+  assert.deepEqual(decide(state({ issues: [decided] })), { type: 'run', role: 'backend-developer', issue: 7, pr: null, reason: 'resume' });
+  // a dependency added by the decision holds the ticket until it is closed
+  const depends = issue(7, ['agent:working'], { body: 'Depends on: #12' });
+  assert.equal(decide(state({ issues: [depends], prs: [pr({ checks: 'failure' })] })), null);
+  assert.equal(decide(state({ issues: [depends] })), null);
+  assert.equal(decide(state({ issues: [depends], closedIssues: new Set([12]) })).reason, 'resume');
+});
+
+test('a ticket with many unfinished runs still starts: no attempt is counted or limited', () => {
+  const old = NOW - 4 * 3_600_000;
+  const crashes = new Map([['7/-', { role: 'backend-developer', issue: 7, pr: null, count: 500, last: old }]]);
+  assert.deepEqual(decide(state({ issues: [issue(7, ['agent:waiting'], { updatedAt: old })], crashes })),
+    { type: 'run', role: 'backend-developer', issue: 7, pr: null, reason: 'resume' });
+  const hard = pr({ checks: 'failure', createdAt: NOW - 30 * 24 * 3_600_000, updatedAt: old, sameFailureCount: 1000 });
+  assert.equal(decide(state({ issues: [issue(7, ['agent:working'], { updatedAt: old })], prs: [hard] })).reason, 'checks-failed');
+});

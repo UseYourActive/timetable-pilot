@@ -57,3 +57,6 @@ export function exportUrl(timetableId: string, query: SheetQuery): string {
   const suffix = params.toString();
   return `/api/timetables/${timetableId}/export${suffix ? `?${suffix}` : ''}`;
 }
+
+export type TeacherAvailability = Schemas['TeacherAvailability'];
+export type AvailabilitySlot = Schemas['AvailabilitySlot'];
