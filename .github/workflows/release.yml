@@ -1,14 +1,42 @@
 name: Release
-# A version tag publishes every image of compose.yaml (server, export service, authentication service, client). The app runs with Docker Compose.
+# A new version section in CHANGELOG.md (written by the release-manager) publishes every image of compose.yaml
+# (server, export service, authentication service, client) and creates the tag with the release.
 on:
   push:
-    tags: ['v*.*.*']
-permissions:
-  contents: write
-  packages: write
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: release
 jobs:
-  image:
+  version:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node tools/release/version.mjs)
+          if [ -z "$version" ]; then echo "No version yet"; exit 0; fi
+          if gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' | grep -qx "v$version"; then
+            echo "v$version is already released"; exit 0
+          fi
+          echo "new=v$version" >> "$GITHUB_OUTPUT"
+  image:
+    needs: version
+    if: needs.version.outputs.new != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -20,7 +48,7 @@ jobs:
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
       - name: Build and push every image (server, export, auth, client) with the version and latest
         env:
-          TIMETABLE_VERSION: ${{ github.ref_name }}
+          TIMETABLE_VERSION: ${{ needs.version.outputs.new }}
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY,,}"
           version="${TIMETABLE_VERSION#v}"
@@ -33,4 +61,7 @@ jobs:
           done
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
+          VERSION: ${{ needs.version.outputs.new }}
+        run: |
+          node tools/release/version.mjs notes.md
+          gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md

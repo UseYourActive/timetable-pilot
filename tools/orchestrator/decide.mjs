@@ -17,6 +17,21 @@ const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The reviews a PR needs, from the files it changes. */
+/**
+ * The state of the checks of a PR, from check runs and commit statuses. CI, the gate guard and CodeQL must be green;
+ * CodeQL reports its result only when all its languages are analysed, and PRs without code have none.
+ */
+export function gateState(runs, statuses) {
+  const newest = (match) => runs.filter(match).sort((a, b) => b.id - a.id)[0];
+  const ci = newest((r) => r.name === 'ci-ok');
+  const alerts = newest((r) => r.name === 'CodeQL');
+  const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
+  const failed = (r) => r?.status === 'completed' && !['success', 'neutral', 'skipped'].includes(r.conclusion);
+  if (guard === 'failure' || (ci?.status === 'completed' && ci.conclusion !== 'success') || failed(alerts)) return 'failure';
+  const analysing = runs.some((r) => r.name.startsWith('codeql (') && r.status !== 'completed') || (alerts && alerts.status !== 'completed');
+  return guard === 'success' && ci?.conclusion === 'success' && !analysing ? 'success' : 'pending';
+}
+
 export function requiredReviews(files) {
   const touches = (re) => files.some((f) => re.test(f));
   // The text of the thesis has its own examiner; anything else in the PR still needs the code reviewer.
@@ -97,12 +112,12 @@ function decidePr(pr, issue, mine, landing) {
 const CRASHED = ['failure', 'timed_out', 'startup_failure'];
 const CRASH_PAUSE_MINUTES = 10;
 const LONGEST_CRASH_PAUSE_MINUTES = 60;
-const workOf = ({ issue, pr }) => `${issue ?? '-'}/${pr ?? '-'}`;
+const workOf = ({ role, issue, pr }) => (issue || pr ? `${issue ?? '-'}/${pr ?? '-'}` : role);
 
 /**
  * Work whose newest runs crashed, for example before the model started. Such a run cannot put its ticket to rest itself.
  * @param {object[]} runs finished agent runs as GitHub lists them, newest first
- * @returns {Map<string, { issue, pr, count: number, last: number }>} crashes in a row and the time of the newest
+ * @returns {Map<string, { role, issue, pr, count: number, last: number }>} crashes in a row and the time of the newest
  */
 export function crashesOf(runs) {
   const crashes = new Map();
@@ -114,7 +129,7 @@ export function crashesOf(runs) {
     if (!work.role || recovered.has(key) || !CRASHED.includes(r.conclusion)) continue;
     const known = crashes.get(key);
     if (known) known.count++;
-    else crashes.set(key, { issue: work.issue, pr: work.pr, count: 1, last: Date.parse(r.updated_at) });
+    else crashes.set(key, { ...work, count: 1, last: Date.parse(r.updated_at) });
   }
   return crashes;
 }

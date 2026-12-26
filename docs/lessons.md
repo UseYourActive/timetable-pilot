@@ -1,0 +1,137 @@
+# Lessons learned
+
+What went wrong in this project, why, and what to do differently. Read the headings before you start; read a whole entry when your work touches it.
+
+**Adding one:** when something failed in a way that could happen again, or cost more than an hour. Newest first within its group, at most five lines: what happened, the cause, the rule. Link the PR or ticket. When a test or check now prevents it, say which. Remove an entry that is no longer true. How to do recurring work belongs in `agents/playbooks`, decisions in `docs/decisions`.
+
+## Agents and automation
+
+### One committed notes file stopped every agent (2026-12-26, [#150](https://github.com/UseYourActive/timetable-pilot/pull/150))
+#148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
+**Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
+
+### Red CodeQL checks were merged (2026-12-26)
+CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
+**Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets.
+
+### The improvement loop never ran, and looked green (2026-12-26)
+Improver, idea agent, docs-keeper and the weekly test-writer were started as `github-actions[bot]`, which the agent step refuses. The run still ended green, so nobody noticed.
+**Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record.
+
+### A test of the agents that tested nothing (2026-12-26)
+Without the API key every example task scored 0 % before and after, and the report said "No task got worse".
+**Rule:** a check that could not run says so. Zero results are an error, not a pass.
+
+### A ticket that waited for its own PR ([#98](https://github.com/UseYourActive/timetable-pilot/issues/98))
+A criterion needed a check that runs only on a PR, but the PR was opened only for finished work: 19 runs for nothing.
+**Rule:** a run without progress opens the PR (`afterBuild`). Criteria must be provable before the PR, or say that the PR proves them.
+
+### A schedule that never ran (2026-12-25, [#129](https://github.com/UseYourActive/timetable-pilot/pull/129))
+The agents stopped at the limit of the plan, and nothing woke them, because no `schedule:` trigger of this repository had ever been started by GitHub.
+**Rule:** do not rely on `schedule:`. Add regular work to `REGULAR` in `tools/orchestrator/pulse.mjs`. Before saying that something runs on its own, look at a run that started on its own.
+
+### A reached limit looks like success (2026-12-25)
+When the plan has no tokens left, the model step ends within a second and the workflow is green.
+**Rule:** judge a run by its record on the branch `agent-runs` (`out-of-tokens`, `unfinished`, `done`), not by its colour.
+
+### Alarms came too late (2026-12-26)
+The only alarm for the owner waited for two days without a merge.
+**Rule:** new automation needs an answer to "who notices within an hour when this stops?"
+
+### SonarQube did not find the project ([#91](https://github.com/UseYourActive/timetable-pilot/pull/91))
+"Maven session does not declare a top level project": the analysis ran with `-pl` but without the root project.
+**Rule:** keep `.` in the `-pl` list of the analysis.
+
+### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
+The guard always runs the version on `main`, so a dependency update of its action could never pass.
+**Rule:** `gate-guard.yml` uses no actions, only plain Git.
+
+### A check that runs only at night finds things too late ([#141](https://github.com/UseYourActive/timetable-pilot/pull/141))
+The mutation score fell below 80 % through several merged PRs, and only the nightly run noticed.
+**Rule:** a threshold that matters is checked on the PR that can break it.
+
+### An interrupted run came back in the wrong role ([#92](https://github.com/UseYourActive/timetable-pilot/pull/92))
+Ideas that stopped halfway would have been resumed by a backend developer.
+**Rule:** the role of resumed work comes from its labels, in one function (`roleOf` in `decide.mjs`) with tests.
+
+### Tickets without text ([backlog](https://github.com/UseYourActive/timetable-pilot/blob/main/tools/github/details.mjs))
+The first tickets had a title and one sentence, so every agent had to guess.
+**Rule:** a ticket has why, current state, scope, steps, tests and files. `tools/github` tests this for the prepared ones.
+
+### An evaluation that contained its own answers ([#128](https://github.com/UseYourActive/timetable-pilot/pull/128))
+The copy used to test an agent still knew the current `main`, with the real solution and the hidden tests.
+**Rule:** remove every reference to newer history before testing an agent on an old task.
+
+## Data and domain
+
+### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
+3-hour classes were allowed for every maritime specialty instead of only Корабоводене, and the last year had 15 weeks instead of 10.
+**Rule:** ask or look up for whom a rule holds, and make the list configurable.
+
+### Whole-university data showed what the sample hid ([ed60edf](https://github.com/UseYourActive/timetable-pilot/commit/ed60edf))
+One-off absences of a teacher blocked the whole week, and borrowed classes were limited by number instead of hours.
+**Rule:** test import and rules with `data/umo` too, not only with `data/ai-sit.json`.
+
+### Reading the official sheets wrongly
+"(нечетна седмица - 1-9 с.)" has parity and weeks in one bracket, and "л. УЕЕС" is a lecture although "У" follows.
+**Rule:** new spellings get a test with the original text before the parser changes.
+
+### "There is no exam data" was wrong
+The official exam schedules were public all the time.
+**Rule:** search `data/`, `docs/reference/` and umo.tu-varna.bg before saying that something is missing. Real gaps go to `docs/open-questions.md`.
+
+### Too many hard rules
+Rules R7 and R8 were hard, but the official timetables break them.
+**Rule:** check a new hard rule against the official timetables first (`docs/reference/umo-findings.md`).
+
+## Planning
+
+### The first placement did not finish ([8eef2d8](https://github.com/UseYourActive/timetable-pilot/commit/8eef2d8))
+With free rooms, every pair of time and room was tried for each class. For 2,440 classes that took more than 10 minutes.
+**Rule:** place the time first, then the room (`solverConfig.xml`). Try changes to the solver on the whole university.
+
+### Rules were blind during the first placement ([0205eb8](https://github.com/UseYourActive/timetable-pilot/commit/0205eb8))
+`forEach(Lesson.class)` skips classes without a room, so clashes were seen only after the times were fixed.
+**Rule:** rules about time start from classes that have a time (`SharedStreams`), also without a room.
+
+### Timefold 2 was more tempting than it is (ADR 0001)
+In 2.x the explanation of violated rules is part of the paid edition, and the application needs it.
+**Rule:** before a major update, check whether the features we use are still free.
+
+## Application
+
+### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
+The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.
+**Rule:** the outer proxy overwrites this header, and a service trusts it only from that proxy.
+
+### One failing exporter could stop the others ([#142](https://github.com/UseYourActive/timetable-pilot/pull/142), found in review)
+All exporters shared one database transaction. Catching the exception does not save a transaction that is already marked to fail.
+**Rule:** independent work gets its own transaction, and the test lets a database call fail, not only the code.
+
+### Dated classes under the headings of the weekly sheet ([#148](https://github.com/UseYourActive/timetable-pilot/pull/148), found in review)
+Part-time classes have other hours and another break, but the sheet kept the weekly columns.
+**Rule:** a new kind of timetable is compared with its own official sheet, on a screen, not only in tests.
+
+### The timetable view froze on real data
+18,600 styled components were drawn at once; the small sample hid it.
+**Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
+
+## Thesis
+
+### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
+A requirement claimed that rules R2 and R4 are constraints with tests. They are applied during the import.
+**Rule:** look up every named rule, class and number while writing. Generated chapters are corrected in their data file, never in the text.
+
+## Working on Windows
+
+### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
+8080 and 8090 were used by other programs, and scripts could stop the database of another project.
+**Rule:** the server uses 8095 locally. Scripts check the port first and touch only containers of this project (ADR 0005).
+
+### PowerShell surprises ([ed60edf](https://github.com/UseYourActive/timetable-pilot/commit/ed60edf))
+A parameter was overwritten because names ignore upper and lower case, and Bulgarian JSON was read with the wrong encoding.
+**Rule:** use distinct names, and always give `-Encoding utf8`. Scripts must work in PowerShell 5.1 and 7.
+
+### Tests in `tools/docs/playbooks.test.mjs` fail locally
+Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
+**Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.

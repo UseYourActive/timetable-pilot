@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decide, decideAll, dependencies, issueOfBranch, parseRun, requiredReviews } from './decide.mjs';
+import { decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews } from './decide.mjs';
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
@@ -200,4 +200,18 @@ test('SonarQube tickets start after the annotation work, whatever their priority
   // alone, it starts; among themselves the more serious goes first
   const medium = issue(4, ['agent:ready', 'P2', 'sonarqube'], { milestone: null });
   assert.equal(decide(state({ issues: [medium, sonar] })).issue, 5);
+});
+
+test('a PR with a CodeQL alert is not merged, and the analysis is waited for', () => {
+  const run = (name, conclusion, id = 1) => ({ id, name, status: conclusion ? 'completed' : 'in_progress', conclusion });
+  const guard = [{ context: 'gate-guard', state: 'success' }];
+  const ci = run('ci-ok', 'success');
+  assert.equal(gateState([ci], guard), 'success');
+  assert.equal(gateState([ci, run('CodeQL', 'success')], guard), 'success');
+  assert.equal(gateState([ci, run('CodeQL', 'neutral')], guard), 'success');
+  assert.equal(gateState([ci, run('CodeQL', 'failure')], guard), 'failure');
+  assert.equal(gateState([ci, run('CodeQL', 'failure', 1), run('CodeQL', 'success', 2)], guard), 'success');
+  assert.equal(gateState([ci, run('codeql (actions)', null)], guard), 'pending');
+  assert.equal(gateState([run('ci-ok', 'failure')], guard), 'failure');
+  assert.equal(gateState([ci], []), 'pending');
 });

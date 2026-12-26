@@ -32,7 +32,8 @@ const TASK = {
   resume: 'An earlier run was interrupted. Continue from the progress notes and the existing commits; do not start over.',
   'checks-failed': 'Checks failed on the PR. Read their results and logs (`gh pr checks`, `gh run view --log-failed`), fix the causes and commit. '
     + 'A failed SonarQube quality gate: read its findings with file and line through the `sonarqube` tools '
-    + '(`search_sonar_issues_in_projects` with `pullRequest` set to the PR number, project key in `$SONAR_PROJECT_KEY`).',
+    + '(`search_sonar_issues_in_projects` with `pullRequest` set to the PR number, project key in `$SONAR_PROJECT_KEY`). '
+    + 'A failed check "CodeQL": its annotations name rule, file and line (`gh api repos/{owner}/{repo}/check-runs/<id>/annotations`); repair the cause, never dismiss an alert.',
   'changes-requested': 'A reviewer requested changes. Address every finding, or explain in the progress notes why one is wrong.',
   'merge-conflict': 'The branch conflicts with main. Merge `origin/main`, keep the intent of both sides, and commit.',
   'review-needed': 'Review the PR.',
@@ -176,5 +177,8 @@ export function resultOf({ planOutcome, backupOutcome, raw }) {
 /** What a build run leaves behind: open a PR, and/or rest with `agent:waiting` until the orchestrator resumes. */
 export function afterBuild({ result, changed, pr }) {
   if (result?.done) return { openPr: true, rest: Boolean(pr) && !changed };
+  // Work without progress may wait for something that only a PR brings, such as its checks. With commits a PR is
+  // opened, and its reviewers say what is missing; without commits openPr() lets the ticket rest.
+  if (result && !changed && !pr) return { openPr: true, rest: false };
   return { openPr: false, rest: !result || !changed };
 }

@@ -9,7 +9,7 @@ const ANALYSES_PER_DAY = 3;
 const CRASHES_IN_A_ROW = 5;
 export const OWNER_TITLE = 'The agents need the owner';
 /** Workflows whose failure on main nobody else looks at. */
-export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml', 'pulse.yml', 'sonar-tickets.yml'];
+export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml', 'pulse.yml', 'sonar-tickets.yml', 'release.yml', 'ticket-upkeep.yml'];
 export const failureTitle = (name) => `Fix the workflow "${name}" on main`;
 
 function updateRemedy(pr, now) {
@@ -74,12 +74,13 @@ export function remedies(state) {
     });
     return result.filter((x) => x && !(x.title && state.openTitles.has(x.title)));
   }
-  for (const { issue, pr, count } of crashesOf(agentRuns).values()) {
-    if (count < CRASHES_IN_A_ROW) continue;
-    const work = issue ? `#${issue}` : pr ? `PR #${pr}` : 'the regular roles';
+  for (const { role, issue, pr, count } of crashesOf(agentRuns).values()) {
+    // Regular work runs once a day or a week, so its first crash counts.
+    if ((issue || pr) && count < CRASHES_IN_A_ROW) continue;
+    const work = issue ? `#${issue}` : pr ? `PR #${pr}` : `the regular work of ${role}`;
     result.push({
       type: 'ticket', title: `Fix the agent runs for ${work}`, role: 'debugger',
-      text: `The last ${count} agent runs for ${work} crashed while others work. Find the cause in the logs of the workflow "Agent" and fix it.`,
+      text: `The newest agent runs for ${work} crashed (${count} in a row) while others work. Find the cause in the logs of the workflow "Agent" and fix it.`,
     });
   }
 

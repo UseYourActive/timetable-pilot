@@ -15,7 +15,8 @@ The failing logs, the progress notes and the earlier fix commits: they show what
 1. Write down at least two possible causes, and find evidence for one before changing code.
 2. Reproduce the failure with the smallest possible test or command.
 3. Fix the cause. When the earlier approach is wrong, revert it and take another.
-4. If the ticket is impossible as written, explain why and narrow its scope within the annotation.
+4. Look in `docs/lessons.md` for a known cause first. When the cause could happen again elsewhere, add it there with the rule that follows.
+5. If the ticket is impossible as written, explain why and narrow its scope within the annotation.
 
 ## Finished when
 The reproduction passes, the failing check is green, and the cause with its evidence is in the progress notes.

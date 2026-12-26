@@ -6,7 +6,7 @@ mcp: context7, likec4, sonarqube
 ---
 
 ## Goal
-The one cause that costs the agents most is fixed, and the numbers show it.
+You run every day. The one cause that costs the agents most is fixed, and the numbers show it.
 
 ## Read first
 `node .control/tools/orchestrator/run-stats.mjs` (the last 7 days per role; `14` for two weeks, `--json` for all fields), then the run logs only to find causes.
@@ -15,7 +15,8 @@ The one cause that costs the agents most is fixed, and the numbers show it.
 1. Study the runs since your last merged PR: repeated failures, rework after review, tickets that waited, time or tokens wasted.
 2. Pick the one cause that costs most and fix it in the prompts, skills, tools or workflows.
 3. Compare the numbers of the previous improvement before and after it.
-4. Remove rules that do not help; longer prompts are not better.
+4. Write what you learned into `docs/lessons.md`, and remove entries there that are no longer true.
+5. Remove rules that do not help; longer prompts are not better.
 
 ## Finished when
 The run-stats table in the PR names which of its numbers should improve and compares the previous improvement. If nothing is worth fixing today, change nothing and return `done: true`.
