@@ -23,6 +23,9 @@ public class Timetable {
 
   @ProblemFactCollectionProperty private List<ExerciseGroup> exerciseGroups;
 
+  /** The part-time period (R9): one entry when the run plans part-time classes, else none. */
+  @ProblemFactCollectionProperty private List<PartTimePeriod> partTimePeriods = List.of();
+
   @PlanningEntityCollectionProperty private List<Lesson> lessons;
 
   private ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides;
@@ -74,6 +77,14 @@ public class Timetable {
   /** Subgroups with at least one class other than a lecture (R7 applies to them). */
   public List<ExerciseGroup> getExerciseGroups() {
     return exerciseGroups;
+  }
+
+  public List<PartTimePeriod> getPartTimePeriods() {
+    return partTimePeriods;
+  }
+
+  public void setPartTimePeriods(List<PartTimePeriod> partTimePeriods) {
+    this.partTimePeriods = List.copyOf(partTimePeriods);
   }
 
   public List<Lesson> getLessons() {

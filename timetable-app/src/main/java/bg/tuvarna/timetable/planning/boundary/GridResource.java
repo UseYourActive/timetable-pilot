@@ -5,8 +5,9 @@ import bg.tuvarna.timetable.api.model.AcademicHour;
 import bg.tuvarna.timetable.api.model.GridDay;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
-/** The fixed weekly grid. */
+/** The fixed weekly grid, with the column labels of the part-time sheets (R9). */
 public class GridResource implements GridApi {
 
   private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
@@ -21,18 +22,22 @@ public class GridResource implements GridApi {
                         .day(day.name())
                         .label(bg.tuvarna.timetable.planning.entity.TimeGrid.dayLabel(day)))
                 .toList())
-        .hours(
-            bg.tuvarna.timetable.planning.entity.TimeGrid.hours().stream()
-                .map(hour ->
-                    new AcademicHour()
-                        .index(hour.index())
-                        .start(hour.start().format(HH_MM))
-                        .end(hour.end().format(HH_MM))
-                        .period(hour.period())
-                        .lunchAfter(
-                            hour.index()
-                                == bg.tuvarna.timetable.planning.entity.TimeGrid
-                                    .LAST_HOUR_BEFORE_LUNCH))
-                .toList());
+        .hours(hours(bg.tuvarna.timetable.planning.entity.TimeGrid.hours()))
+        .partTimeHours(hours(bg.tuvarna.timetable.planning.entity.TimeGrid.partTimeHours()));
+  }
+
+  private static List<AcademicHour> hours(
+      List<bg.tuvarna.timetable.planning.entity.AcademicHour> hours) {
+    return hours.stream()
+        .map(hour ->
+            new AcademicHour()
+                .index(hour.index())
+                .start(hour.start().format(HH_MM))
+                .end(hour.end().format(HH_MM))
+                .period(hour.period())
+                .lunchAfter(
+                    hour.index()
+                        == bg.tuvarna.timetable.planning.entity.TimeGrid.LAST_HOUR_BEFORE_LUNCH))
+        .toList();
   }
 }

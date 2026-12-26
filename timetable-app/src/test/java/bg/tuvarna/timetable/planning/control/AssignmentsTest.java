@@ -39,6 +39,46 @@ class AssignmentsTest {
   }
 
   @Test
+  void a_part_time_class_keeps_its_date() throws Exception {
+    LessonSpec weekly = lesson().spec();
+    LessonSpec partTime = lesson().hours(3).spec();
+    java.time.LocalDate date = java.time.LocalDate.of(2026, 9, 1);
+    bg.tuvarna.timetable.planning.entity.PartTimePeriod period =
+        new bg.tuvarna.timetable.planning.entity.PartTimePeriod(
+            date, date.plusDays(4), java.util.Set.of());
+    Timetable solved =
+        ProblemBuilder.build(
+            List.of(weekly),
+            List.of(partTime),
+            period,
+            List.of(),
+            List.of(HALL, LAB),
+            ConstraintWeights.defaults().overrides());
+    Lesson dated = solved.getLessons().get(1);
+    dated.setTimeslot(Timeslot.on(date, 2));
+    dated.setRoom(HALL);
+    com.fasterxml.jackson.databind.ObjectMapper mapper =
+        new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+    String json = mapper.writeValueAsString(Assignments.of(solved));
+    List<Assignment> stored =
+        mapper.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<>() {});
+    assertThat(stored).singleElement().extracting(Assignment::date).isEqualTo(date);
+
+    Timetable fresh =
+        ProblemBuilder.build(
+            List.of(weekly),
+            List.of(partTime),
+            period,
+            List.of(),
+            List.of(HALL, LAB),
+            ConstraintWeights.defaults().overrides());
+    Assignments.apply(fresh, stored);
+    assertThat(fresh.getLessons().get(1).slot()).isEqualTo(Timeslot.on(date, 2));
+    assertThat(fresh.getLessons().get(1).getCandidateTimeslots())
+        .contains(fresh.getLessons().get(1).slot());
+  }
+
+  @Test
   void unknown_lessons_or_rooms_are_skipped() {
     LessonSpec a = lesson().spec();
     Timetable fresh =

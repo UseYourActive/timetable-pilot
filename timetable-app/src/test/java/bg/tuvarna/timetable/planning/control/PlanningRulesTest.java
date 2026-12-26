@@ -14,19 +14,24 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static bg.tuvarna.timetable.planning.control.RuleUnderTest.rule;
 import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.TUESDAY;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
+import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -185,6 +190,23 @@ class PlanningRulesTest {
       verifier
           .verifyThat(rule(Rule.LECTURES_ONLY_DAY))
           .given(lecture, lab, new ExerciseGroup(A))
+          .penalizesBy(0);
+    }
+
+    @Test
+    void a_part_time_date_with_only_lectures_is_fine() {
+      Lesson lecture = lesson().groups(A).hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
+      Lesson labOtherDate =
+          lesson()
+              .type(LessonType.LAB)
+              .groups(A)
+              .hours(3)
+              .on(LocalDate.of(2026, 9, 2), 2)
+              .in(LAB)
+              .build();
+      verifier
+          .verifyThat(rule(Rule.LECTURES_ONLY_DAY))
+          .given(lecture, labOtherDate, new ExerciseGroup(A))
           .penalizesBy(0);
     }
 
@@ -448,6 +470,223 @@ class PlanningRulesTest {
       unplaced.setTimeslot(new Timeslot(MONDAY, 1));
       unplaced.setRoom(HALL);
       verifier.verifyThat(rule(Rule.KEEP_PLACEMENT)).given(unplaced).penalizesBy(0);
+    }
+  }
+
+  /** The period of the official part-time sheets: 31.08–19.09.2026, 07.09.2026 a holiday. */
+  private static final PartTimePeriod PERIOD =
+      new PartTimePeriod(
+          LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 19), Set.of(LocalDate.of(2026, 9, 7)));
+
+  @Nested
+  class R9_PartTimePeriod {
+    @Test
+    void class_inside_the_period_is_fine() {
+      Lesson inside = lesson().hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_PERIOD)).given(inside, PERIOD).penalizesBy(0);
+    }
+
+    @Test
+    void first_and_last_day_are_inside() {
+      Lesson first = lesson().hours(3).on(LocalDate.of(2026, 8, 31), 2).build();
+      Lesson last = lesson().hours(3).on(LocalDate.of(2026, 9, 19), 8).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_PERIOD)).given(first, last, PERIOD).penalizesBy(0);
+    }
+
+    @Test
+    void day_before_and_day_after_penalize() {
+      Lesson before = lesson().hours(3).on(LocalDate.of(2026, 8, 30), 2).build();
+      Lesson after = lesson().hours(3).on(LocalDate.of(2026, 9, 20), 2).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_PERIOD)).given(before, after, PERIOD).penalizesBy(2);
+    }
+
+    @Test
+    void weekly_class_is_not_part_time() {
+      Lesson weekly = lesson().hours(2).at(MONDAY, 1).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_PERIOD)).given(weekly, PERIOD).penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class R9_PartTimeHoliday {
+    @Test
+    void class_on_a_holiday_penalizes() {
+      Lesson holiday = lesson().hours(3).on(LocalDate.of(2026, 9, 7), 2).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_HOLIDAY)).given(holiday, PERIOD).penalizesBy(1);
+    }
+
+    @Test
+    void class_on_a_sunday_penalizes() {
+      Lesson sunday = lesson().hours(3).on(LocalDate.of(2026, 9, 6), 2).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_HOLIDAY)).given(sunday, PERIOD).penalizesBy(1);
+    }
+
+    @Test
+    void the_days_around_a_holiday_and_saturday_are_fine() {
+      Lesson saturday = lesson().hours(3).on(LocalDate.of(2026, 9, 5), 2).build();
+      Lesson tuesday = lesson().hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
+      verifier
+          .verifyThat(rule(Rule.PART_TIME_HOLIDAY))
+          .given(saturday, tuesday, PERIOD)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void the_holidays_are_never_candidates() {
+      assertThat(PERIOD.teachingDates())
+          .hasSize(17)
+          .doesNotContain(LocalDate.of(2026, 9, 7), LocalDate.of(2026, 9, 6));
+    }
+  }
+
+  @Nested
+  class R9_PartTimeBlock {
+    @Test
+    void the_blocks_of_the_official_sheets_are_fine() {
+      LocalDate day = LocalDate.of(2026, 9, 1);
+      Lesson morning = lesson().hours(3).on(day, 2).build();
+      Lesson noon = lesson().hours(2).on(day, 5).build();
+      Lesson afternoon = lesson().hours(3).on(day, 8).build();
+      Lesson evening = lesson().hours(2).on(day, 11).build();
+      verifier
+          .verifyThat(rule(Rule.PART_TIME_BLOCK))
+          .given(morning, noon, afternoon, evening)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void a_class_in_the_break_or_off_the_blocks_penalizes() {
+      LocalDate day = LocalDate.of(2026, 9, 1);
+      Lesson inBreak = lesson().hours(3).on(day, 7).build();
+      Lesson early = lesson().hours(3).on(day, 1).build();
+      verifier.verifyThat(rule(Rule.PART_TIME_BLOCK)).given(inBreak, early).penalizesBy(2);
+    }
+
+    @Test
+    void blocks_end_at_11_00_and_17_00_and_skip_the_break() {
+      assertThat(TimeGrid.hour(2).start()).isEqualTo(LocalTime.of(8, 15));
+      assertThat(TimeGrid.hour(4).end()).isEqualTo(LocalTime.of(11, 0));
+      assertThat(TimeGrid.hour(8).start()).isEqualTo(LocalTime.of(14, 15));
+      assertThat(TimeGrid.hour(10).end()).isEqualTo(LocalTime.of(17, 0));
+      assertThat(PERIOD.timeslots(3))
+          .extracting(Timeslot::startHour)
+          .containsOnly(2, 8)
+          .doesNotContain(TimeGrid.PART_TIME_BREAK_HOUR);
+    }
+  }
+
+  @Nested
+  class R9_PartTimeClashes {
+    @Test
+    void part_time_and_full_time_class_of_one_teacher_on_the_same_weekday_clash() {
+      Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 3).build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(fullTime, partTime).penalizesBy(1);
+    }
+
+    @Test
+    void a_part_time_class_before_the_term_starts_does_not_meet_the_weekly_classes() {
+      Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 3).build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
+      partTime.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(fullTime, partTime).penalizesBy(0);
+    }
+
+    @Test
+    void a_part_time_class_in_the_first_term_week_meets_the_weekly_class_of_that_week() {
+      Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 3).build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 15), 2).build();
+      partTime.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(fullTime, partTime).penalizesBy(1);
+    }
+
+    @Test
+    void a_part_time_class_in_a_term_week_the_weekly_class_skips_does_not_meet_it() {
+      Lesson evenWeeks =
+          lesson()
+              .teacher(T1)
+              .groups(A)
+              .hours(2)
+              .weeks(WeekSet.fullTerm().evenWeeks())
+              .at(TUESDAY, 3)
+              .build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 15), 2).build();
+      partTime.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(evenWeeks, partTime).penalizesBy(0);
+    }
+
+    @Test
+    void weekly_commitments_block_part_time_dates_from_the_term_start_only() {
+      Teacher busy =
+          LessonMother.blockedTeacher(
+              new BlockedTime(TUESDAY, LocalTime.of(8, 0), LocalTime.of(11, 0), "съвет"));
+      Lesson before =
+          lesson().teacher(busy).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
+      Lesson inTerm =
+          lesson().teacher(busy).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 15), 2).build();
+      before.setTermStart(LocalDate.of(2026, 9, 14));
+      inTerm.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_UNAVAILABLE)).given(before).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.TEACHER_UNAVAILABLE)).given(inTerm).penalizesBy(1);
+    }
+
+    @Test
+    void part_time_class_on_another_weekday_or_hour_does_not_clash() {
+      Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 5).build();
+      Lesson otherDay =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 2), 2).build();
+      Lesson otherHour =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
+      verifier
+          .verifyThat(rule(Rule.TEACHER_CONFLICT))
+          .given(fullTime, otherDay, otherHour)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void part_time_classes_on_two_tuesdays_do_not_clash_but_on_one_date_do() {
+      Lesson first =
+          lesson()
+              .teacher(T1)
+              .groups(OTHER)
+              .hours(3)
+              .on(LocalDate.of(2026, 9, 1), 2)
+              .in(HALL)
+              .build();
+      Lesson nextWeek =
+          lesson()
+              .teacher(T2)
+              .groups(OTHER)
+              .hours(3)
+              .on(LocalDate.of(2026, 9, 8), 2)
+              .in(HALL)
+              .build();
+      Lesson sameDate =
+          lesson()
+              .teacher(T1)
+              .groups(B)
+              .hours(3)
+              .on(LocalDate.of(2026, 9, 1), 2)
+              .in(HALL_2)
+              .build();
+      verifier
+          .verifyThat(rule(Rule.TEACHER_CONFLICT))
+          .given(first, nextWeek, sameDate)
+          .penalizesBy(1);
+      verifier.verifyThat(rule(Rule.ROOM_CONFLICT)).given(first, nextWeek).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.STUDENT_GROUP_CONFLICT)).given(first, nextWeek).penalizesBy(0);
+    }
+
+    @Test
+    void hours_are_counted_per_date() {
+      Lesson first = lesson().groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 1), 2).build();
+      Lesson second = lesson().groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 1), 8).build();
+      Lesson nextWeek = lesson().groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
+      verifier.verifyThat(rule(Rule.MAX_DAILY_HOURS)).given(first, second, nextWeek).penalizesBy(0);
     }
   }
 }

@@ -90,6 +90,29 @@ describe('SheetView', () => {
     expect(screen.getByText(/четна седмица, са в сив цвят/)).toBeInTheDocument();
   });
 
+  it('labels a part-time sheet as the official one: break 13:15–14:00, no stream', () => {
+    const partTime: Sheet = {
+      ...sheet,
+      specialtyShort: 'ИМ',
+      days: [{ ...sheet.days[0], label: '31.08.2026 г.', date: '2026-08-31' }],
+    };
+    const { container } = render(<SheetView sheet={partTime} grid={DEFAULT_GRID} />);
+    const headers = Array.from(container.querySelectorAll('th.hour')).map((th) => th.textContent);
+    expect(headers).toContain('1215 - 1300');
+    expect(headers).toContain('1315 - 1400');
+    expect(headers).not.toContain('1330 - 1415');
+    expect(screen.queryByText('поток')).not.toBeInTheDocument();
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+    expect(screen.getByText('ИМ')).toHaveAttribute('colspan', '2');
+  });
+
+  it('keeps the weekly labels and the stream on a weekly sheet', () => {
+    const { container } = render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />);
+    const headers = Array.from(container.querySelectorAll('th.hour')).map((th) => th.textContent);
+    expect(headers).toContain('1330 - 1415');
+    expect(screen.getByText('поток')).toBeInTheDocument();
+  });
+
   it('marks English-taught groups', () => {
     render(<SheetView sheet={{ ...sheet, language: 'ENGLISH', stream: 'VI' }} grid={DEFAULT_GRID} />);
     expect(screen.getByText('СИТ (ENGLISH)')).toBeInTheDocument();

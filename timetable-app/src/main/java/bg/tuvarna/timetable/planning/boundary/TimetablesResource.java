@@ -347,7 +347,8 @@ public class TimetablesResource implements TimetablesApi {
         .hard(summary.hard())
         .matches(summary.matches())
         .score(summary.score())
-        .examples(summary.examples());
+        .examples(summary.examples())
+        .causes(summary.causes().isEmpty() ? null : summary.causes());
   }
 
   static Sheet sheet(bg.tuvarna.timetable.export.entity.Sheet sheet) {
@@ -384,13 +385,16 @@ public class TimetablesResource implements TimetablesApi {
         .teacherId(entry.teacherId())
         .room(entry.room())
         .weeks(entry.weeks())
-        .parity(WeekParity.fromValue(entry.parity().name()));
+        .parity(WeekParity.fromValue(entry.parity().name()))
+        .date(entry.date());
   }
 
   private static SheetDay day(bg.tuvarna.timetable.export.entity.SheetDay day) {
     return new SheetDay()
         .day(day.day().name())
         .label(day.label())
+        .date(day.date())
+        .holiday(day.date() == null ? null : day.holiday())
         .rows(
             day.rows().stream()
                 .map(row ->

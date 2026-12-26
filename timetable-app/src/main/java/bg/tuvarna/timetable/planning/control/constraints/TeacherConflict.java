@@ -25,7 +25,7 @@ public final class TeacherConflict implements PlanningConstraint {
             Joiners.equal(Lesson::getDay),
             Joiners.equal(lesson -> lesson.getTeacher().id()),
             Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))
-        .filter((first, second) -> first.getWeeks().overlaps(second.getWeeks()))
+        .filter((first, second) -> first.meets(second))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
   }

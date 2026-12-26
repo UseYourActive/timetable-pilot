@@ -24,8 +24,7 @@ public final class RoomConflict implements PlanningConstraint {
             Joiners.equal(Lesson::getDay),
             Joiners.equal(Lesson::assignedRoom),
             Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))
-        .filter((first, second) ->
-            !first.assignedRoom().isShared() && first.getWeeks().overlaps(second.getWeeks()))
+        .filter((first, second) -> !first.assignedRoom().isShared() && first.meets(second))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
   }

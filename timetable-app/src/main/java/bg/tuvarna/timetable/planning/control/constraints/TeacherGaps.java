@@ -21,7 +21,7 @@ public final class TeacherGaps implements PlanningConstraint {
   @Override
   public Constraint define(ConstraintFactory factory) {
     return SharedStreams.placed(factory)
-        .groupBy(Lesson::getTeacher, Lesson::getDay, toList())
+        .groupBy(Lesson::getTeacher, Lesson::getCalendarDay, toList())
         .filter((teacher, day, lessons) -> DayLoad.gapHours(lessons) > 0)
         .penalize(HardSoftScore.ONE_SOFT, (teacher, day, lessons) -> DayLoad.gapHours(lessons))
         .asConstraint(id());

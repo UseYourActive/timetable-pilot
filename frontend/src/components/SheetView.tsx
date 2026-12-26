@@ -39,6 +39,11 @@ const STYLES = {
  */
 export function SheetView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
+  // A part-time sheet (R9) has dated rows, the part-time column labels (break 13:15–14:00) and,
+  // as on the official part-time sheets, no stream cell.
+  const partTime = sheet.days.some((day) => day.date);
+  const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  const labels = partTime ? ['курс', 'спец.', 'група'] : ['курс', 'поток', 'спец.', 'група'];
   return (
     <Box
       component="section"
@@ -48,7 +53,7 @@ export function SheetView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
       <table>
         <colgroup>
           <col style={{ width: 80 }} />
-          {grid.hours.map((h) => (
+          {hours.map((h) => (
             <col key={h.index} />
           ))}
         </colgroup>
@@ -64,8 +69,8 @@ export function SheetView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
               РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ
             </td>
             <td className="big">{sheet.courseRoman ?? String(sheet.course)}</td>
-            <td className="big">{sheet.stream || '—'}</td>
-            <td className="big" title={sheet.specialty}>
+            {!partTime && <td className="big">{sheet.stream || '—'}</td>}
+            <td className="big" colSpan={partTime ? 2 : undefined} title={sheet.specialty}>
               {`${sheet.specialtyShort}${language}`}
             </td>
             <td className="big">{sheet.group}</td>
@@ -77,15 +82,19 @@ export function SheetView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
             <td colSpan={2} className="label">
               семестър
             </td>
-            {['курс', 'поток', 'спец.', 'група'].map((label) => (
-              <td key={label} className="label">
+            {labels.map((label) => (
+              <td
+                key={label}
+                className="label"
+                colSpan={partTime && label === 'спец.' ? 2 : undefined}
+              >
                 {label}
               </td>
             ))}
           </tr>
           <tr>
             <th className="hour">ден/час</th>
-            {grid.hours.map((h) => {
+            {hours.map((h) => {
               const start = hourParts(h.start);
               const end = hourParts(h.end);
               return (

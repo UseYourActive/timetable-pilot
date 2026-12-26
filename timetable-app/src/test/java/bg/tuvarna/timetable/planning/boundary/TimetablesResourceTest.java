@@ -144,9 +144,18 @@ class TimetablesResourceTest {
         .body("size()", greaterThan(10))
         .body("academicYear", everyItem(equalTo("2026/2027")))
         .body("semester", everyItem(equalTo("ЗИМЕН")))
-        .body("[0].days.size()", equalTo(5))
-        .body("[0].days[0].label", equalTo("понеделник"))
         .body("[0].subgroups", notNullValue());
+    JsonPath sheets =
+        given().get("/api/timetables/" + timetableId + "/sheets").then().extract().jsonPath();
+    // A weekly sheet: Monday to Friday by name; a part-time sheet (R9): one week, a row per date.
+    String weekly = "find { s -> s.days.every { d -> d.date == null } }";
+    assertThat(sheets.getList(weekly + ".days.label", String.class))
+        .containsExactly("понеделник", "вторник", "сряда", "четвъртък", "петък");
+    String partTime = "find { s -> s.days.any { d -> d.date != null } }";
+    List<String> dates = sheets.getList(partTime + ".days.date", String.class);
+    assertThat(dates).isNotEmpty().hasSizeLessThanOrEqualTo(6).doesNotContainNull();
+    assertThat(sheets.getList(partTime + ".days.label", String.class))
+        .allSatisfy(label -> assertThat(label).endsWith("г."));
   }
 
   @Test
