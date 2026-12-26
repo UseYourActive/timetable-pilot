@@ -9,7 +9,7 @@ Small useful changes that belong to no larger goal are kept together, visible an
 - **The ticket writer**, who sees here which new goal is growing.
 
 ## What it contains
-Single tickets, listed below. They do not depend on each other and can be built in any order.
+Single tickets and ideas that were turned down, listed below. They do not depend on each other and can be built in any order.
 
 ## Already there
 The rules that connect a ticket with its epic by label, milestone or title. Only tickets that no rule and no agent could place arrive here.

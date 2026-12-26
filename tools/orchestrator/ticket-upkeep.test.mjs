@@ -83,10 +83,10 @@ test('a ticket an agent left without labels is found after an hour; those of peo
   assert.match(readFileSync('.github/workflows/ticket-upkeep.yml', 'utf8'), /epics\.mjs\r?\n\s+env:\r?\n\s+GH_TOKEN: .+\r?\n\s+AGENT_BOT: /);
 });
 
-test('a ticket that fits nowhere gets a home after ten minutes, a finished one is left alone', () => {
+test('a ticket that fits nowhere gets a home after ten minutes, a finished one too', () => {
   const rest = issue(300, { title: epics.REST, labels: ['epic'] });
   const found = epics.plan({ now: NOW, issues: [rest, issue(1, { createdAt: NOW - HOUR }), issue(2, { createdAt: NOW - 60_000 }), issue(3, { state: 'closed', createdAt: 1 })], children: new Map([[300, []]]) });
-  assert.deepEqual(found.link.map((l) => [l.epic, l.issue]), [[300, 1]]);
+  assert.deepEqual(found.link.map((l) => [l.epic, l.issue]), [[300, 1], [300, 3]]);
   assert.deepEqual(found.orphans, [2]);
 });
 
@@ -100,4 +100,12 @@ test('an epic knows for which tickets its text was written', () => {
   assert.match(epics.outdated(body, [{ number: 1, state: 'closed' }, tickets[1], { number: 3, state: 'open' }]).join(), /#1x #3$/);
   assert.match(epics.outdated(body, [tickets[0]]).join(), /left: #2x/);
   assert.equal(epics.outdated(text, tickets).length, 1, 'never stored: every ticket is new');
+});
+
+test('finished ideas and the early history have an epic, an open idea waits for the ticket writer', () => {
+  assert.equal(epics.epicTitleOf(issue(2, { labels: ['retrospective'], milestone: 'History' })), 'Epic: the first version (before tickets)');
+  const rest = issue(300, { title: epics.REST, labels: ['epic'] });
+  const found = epics.plan({ now: NOW, issues: [rest, issue(1, { state: 'closed', labels: ['idea:proposed'] }), issue(4, { labels: ['idea'] })], children: new Map([[300, []]]) });
+  assert.deepEqual(found.link.map((l) => l.issue), [1]);
+  assert.deepEqual(found.orphans, []);
 });

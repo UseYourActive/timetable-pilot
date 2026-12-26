@@ -24,18 +24,19 @@ const PICTURE_WORDS = 50;
 
 /** The first epics; their texts are in epics/<file>.md. `tickets` are earlier ones; labels, milestones and titles say where new ones belong. */
 export const EPICS = [
-  { title: 'Epic: code quality and security', standing: true, labels: ['security', 'sonarqube'], file: 'quality-security' },
+  { title: 'Epic: code quality and security', standing: true, tickets: [73], labels: ['security', 'sonarqube'], file: 'quality-security' },
   { title: 'Epic: dependency updates', standing: true, labels: ['type:dependency'], text: /^\[deps\]/, file: 'dependencies' },
   { title: 'Epic: agents and their tools', standing: true, milestone: 'M0 Foundation', text: /^Fix the (workflow|agent runs|analysis)/, file: 'agents' },
-  { title: 'Epic: timetables that are measurably good and fast', tickets: [21, 50, 52, 82, 89, 90], file: 'measured-quality' },
+  { title: 'Epic: timetables that are measurably good and fast', tickets: [21, 50, 52, 82, 86, 87, 89, 90], file: 'measured-quality' },
   { title: 'Epic: architecture of the annotation', milestone: 'M1 Annotation architecture', file: 'architecture' },
   { title: 'Epic: login, roles and published timetables (F2, F14)', milestone: 'M2 Access and publishing', file: 'login-publishing' },
-  { title: 'Epic: change a timetable by hand', milestone: 'M3 Editing', file: 'manual-editing' },
+  { title: 'Epic: change a timetable by hand', tickets: [178], milestone: 'M3 Editing', file: 'manual-editing' },
   { title: 'Epic: exam schedules', milestone: 'M4 Exams', file: 'exams' },
-  { title: 'Epic: my timetable (search and calendars)', milestone: 'M5 Search and calendars', file: 'my-timetable' },
+  { title: 'Epic: my timetable (search and calendars)', tickets: [179], milestone: 'M5 Search and calendars', file: 'my-timetable' },
   { title: 'Epic: part-time studies, holidays and preferences', milestone: 'M6 Part-time and preferences', file: 'part-time-preferences' },
   { title: 'Epic: diploma thesis', milestone: 'Thesis document', file: 'thesis' },
   { title: 'Epic: the application online', milestone: 'Online', file: 'online' },
+  { title: 'Epic: the first version (before tickets)', milestone: 'History', file: 'history' },
   { title: REST, standing: true, file: 'small-improvements' },
 ];
 
@@ -105,11 +106,12 @@ export function plan({ now, issues, children }) {
   const orphans = [];
   for (const issue of issues) {
     if (isEpic(issue) || parented.has(issue.number)) continue;
-    if (issue.labels.some((l) => ['retrospective', 'idea', 'idea:proposed'].includes(l))) continue;
+    // An open idea gets its epic from the ticket writer; everything else has one, also when it is finished
+    if (issue.state === 'open' && issue.labels.some((l) => ['idea', 'idea:proposed'].includes(l))) continue;
     const old = now - (issue.createdAt ?? 0) > LINK_AFTER;
-    const epic = known.get(epicTitleOf(issue)) ?? (old && issue.state === 'open' ? known.get(REST) : undefined);
+    const epic = known.get(epicTitleOf(issue)) ?? (old ? known.get(REST) : undefined);
     if (epic) link.push({ epic: epic.number, issue: issue.number, id: issue.id, reopen: epic.state === 'closed' && issue.state === 'open' });
-    else if (issue.state === 'open') orphans.push(issue.number);
+    else orphans.push(issue.number);
   }
   const unlabelled = issues.filter((i) => i.state === 'open' && i.byAgent && !i.labels.length && now - i.createdAt > DAY / 24).map((i) => i.number);
   const byNumber = new Map(issues.map((i) => [i.number, i]));
