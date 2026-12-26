@@ -232,3 +232,13 @@ test('a PR with a CodeQL alert is not merged, and the analysis is waited for', (
   assert.equal(gateState([run('ci-ok', 'failure')], guard), 'failure');
   assert.equal(gateState([ci], []), 'pending');
 });
+
+test('one security ticket goes first within its priority, also when its kind of agent is busy', () => {
+  const security = (n) => issue(n, ['agent:ready', 'P1', 'security', 'role:backend-developer'], { milestone: null });
+  const other = (n) => issue(n, ['agent:ready', 'P1', 'role:frontend-developer']);
+  const started = (issues, extra = {}) => decideAll(state({ issues, slots: 3, running: [run('backend-developer', 99)], ...extra })).map((a) => a.issue);
+  assert.deepEqual(started([other(40), security(154), security(155)]), [154, 40]);
+  const inPr = { prs: [pr({ branch: 'feature/154-x', checks: 'pending' })] };
+  assert.deepEqual(started([issue(154, ['agent:working', 'P1', 'security']), security(155), other(40)], inPr)[0], 40, 'one at a time');
+  assert.equal(started([issue(26, ['agent:ready', 'P0', 'role:backend-developer']), security(154)])[0], 26, 'P0 stays first');
+});
