@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -20,19 +21,29 @@ import java.util.stream.Collectors;
  */
 public final class Feasibility {
 
-  /** Most hours a subgroup can have in one week: every teaching day filled up to the R6 limit. */
+  /**
+   * Most hours a subgroup can have in one week with the default R6 limit: every teaching day filled
+   * up to it. A programme with its own limit (#21) can have five times that limit.
+   */
   public static final int MAX_HOURS_PER_WEEK = TimeGrid.DAYS.size() * DayLoad.MAX_HOURS_PER_DAY;
 
   private Feasibility() {}
 
-  /** The R6 findings sorted by subgroup, then the R12 findings in the order of the lessons. */
+  /** The findings with the default daily limit of 6 hours for every subgroup. */
   public static List<FeasibilityFinding> check(List<LessonSpec> lessons, List<Room> rooms) {
-    List<FeasibilityFinding> findings = new ArrayList<>(weeklyLoad(lessons));
+    return check(lessons, rooms, DailyHoursLimits.DEFAULT);
+  }
+
+  /** The R6 findings sorted by subgroup, then the R12 findings in the order of the lessons. */
+  public static List<FeasibilityFinding> check(
+      List<LessonSpec> lessons, List<Room> rooms, DailyHoursLimits limits) {
+    List<FeasibilityFinding> findings = new ArrayList<>(weeklyLoad(lessons, limits));
     findings.addAll(rooms(lessons, rooms));
     return findings;
   }
 
-  private static List<FeasibilityFinding> weeklyLoad(List<LessonSpec> lessons) {
+  private static List<FeasibilityFinding> weeklyLoad(
+      List<LessonSpec> lessons, DailyHoursLimits limits) {
     Map<StudentGroup, int[]> load = new TreeMap<>();
     for (LessonSpec spec : lessons) {
       for (int week : spec.weeks().weeks()) {
@@ -49,18 +60,15 @@ public final class Feasibility {
           peakWeek = week;
         }
       }
-      if (weeks[peakWeek] > MAX_HOURS_PER_WEEK) {
+      int daily = limits.hoursFor(group);
+      int weekly = TimeGrid.DAYS.size() * daily;
+      if (weeks[peakWeek] > weekly) {
         findings.add(
             new FeasibilityFinding(
                 "R6",
                 "R6: %s – %d ч. в седмица %d, а най-много %d (%d дни × %d ч.)"
                     .formatted(
-                        group,
-                        weeks[peakWeek],
-                        peakWeek,
-                        MAX_HOURS_PER_WEEK,
-                        TimeGrid.DAYS.size(),
-                        DayLoad.MAX_HOURS_PER_DAY)));
+                        group, weeks[peakWeek], peakWeek, weekly, TimeGrid.DAYS.size(), daily)));
       }
     });
     return findings;

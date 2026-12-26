@@ -18,6 +18,8 @@ tags:
     description: Solver runs and their results
   - name: settings
     description: Settings edited in the UI
+  - name: teachers
+    description: When teachers cannot or would like to teach (F6), entered by staff
   - name: exams
     description: Exam sessions, exam solver runs and their results
   - name: calendars
@@ -149,6 +151,43 @@ paths:
                 $ref: '#/components/schemas/Settings'
         '400':
           description: Invalid settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/teacher-availability:
+    get:
+      tags: [teachers]
+      operationId: listTeacherAvailability
+      summary: The entered availability of every teacher of the newest dataset and of every teacher with entries, by name
+      responses:
+        '200':
+          description: One entry per teacher, sorted by name; a teacher without entries has no slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeacherAvailability'
+    put:
+      tags: [teachers]
+      operationId: updateTeacherAvailability
+      summary: Replace the entered availability of one teacher; no slots removes every entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailability'
+      responses:
+        '200':
+          description: The availability after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherAvailability'
+        '400':
+          description: No teacher name, an hour outside the grid or one hour entered twice
           content:
             application/json:
               schema:
@@ -1653,6 +1692,33 @@ components:
             type: string
             format: date
           description: Dates without part-time classes in the period (Sundays are always free)
+    TeacherAvailability:
+      type: object
+      required: [teacher, slots]
+      properties:
+        teacher:
+          type: string
+          description: Teacher name as in the perfokarta export; entries are kept by name, so a new import keeps them
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilitySlot'
+    AvailabilitySlot:
+      type: object
+      required: [day, hour, kind]
+      properties:
+        day:
+          type: string
+          enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY]
+        hour:
+          type: integer
+          minimum: 1
+          maximum: 13
+          description: Academic hour of the time grid
+        kind:
+          type: string
+          enum: [UNAVAILABLE, UNWANTED, PREFERRED]
+          description: UNAVAILABLE is a hard rule (teacher-unavailable, R11), UNWANTED and PREFERRED a soft one (teacher-preference, R16)
     SubstitutionNeed:
       type: object
       required: [date, dayLabel, week, teacherId, teacherName, reason, from, to, status, groups]

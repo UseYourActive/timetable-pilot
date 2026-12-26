@@ -13,6 +13,14 @@ import java.time.LocalTime;
  */
 public record BlockedTime(DayOfWeek day, LocalTime from, LocalTime to, String reason) {
 
+  /** Reason of an hour staff marked as impossible for the teacher (F6). */
+  public static final String ENTERED_REASON = "Невъзможно (въведено от учебен отдел)";
+
+  /** True when staff entered this block, rather than the import. */
+  public boolean entered() {
+    return ENTERED_REASON.equals(reason);
+  }
+
   /**
    * True when a class of {@code length} hours starting at {@code startHour} on {@code onDay}
    * overlaps.

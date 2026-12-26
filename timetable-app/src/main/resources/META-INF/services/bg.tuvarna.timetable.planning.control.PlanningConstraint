@@ -16,6 +16,7 @@ bg.tuvarna.timetable.planning.control.constraints.RoomRequest
 bg.tuvarna.timetable.planning.control.constraints.RoomMultimedia
 bg.tuvarna.timetable.planning.control.constraints.TeacherGaps
 bg.tuvarna.timetable.planning.control.constraints.StudentGaps
+bg.tuvarna.timetable.planning.control.constraints.TeacherPreference
 bg.tuvarna.timetable.planning.control.constraints.KeepPlacement
 bg.tuvarna.timetable.planning.control.constraints.PartTimeInPeriod
 bg.tuvarna.timetable.planning.control.constraints.PartTimeHoliday

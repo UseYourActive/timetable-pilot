@@ -40,6 +40,25 @@ class ConstraintWeightsTest {
   }
 
   @Test
+  void teacher_availability_is_hard_and_wishes_soft_and_both_configurable() {
+    ConstraintWeights defaults = ConstraintWeights.defaults();
+    assertThat(defaults.weightOf(Rule.TEACHER_UNAVAILABLE)).isEqualTo(HardSoftScore.ONE_HARD);
+    assertThat(defaults.weightOf(Rule.TEACHER_PREFERENCE)).isEqualTo(HardSoftScore.ONE_SOFT);
+    ConstraintConfig config =
+        () ->
+            Map.of(
+                "teacher-unavailable", entry(Optional.of(Rule.Level.SOFT), Optional.of(50)),
+                "teacher-preference", entry(Optional.of(Rule.Level.SOFT), Optional.of(7)));
+    ConstraintWeights weights = new ConstraintWeights(config);
+    assertThat(weights.weightOf(Rule.TEACHER_UNAVAILABLE)).isEqualTo(HardSoftScore.ofSoft(50));
+    assertThat(weights.weightOf(Rule.TEACHER_PREFERENCE)).isEqualTo(HardSoftScore.ofSoft(7));
+    ConstraintConfig off =
+        () -> Map.of("teacher-preference", entry(Optional.of(Rule.Level.OFF), Optional.empty()));
+    assertThat(new ConstraintWeights(off).weightOf(Rule.TEACHER_PREFERENCE))
+        .isEqualTo(HardSoftScore.ZERO);
+  }
+
+  @Test
   void unknown_rules_and_non_positive_weights_are_rejected() {
     assertThatThrownBy(() ->
             new ConstraintWeights(
