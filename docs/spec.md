@@ -39,8 +39,8 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 | R11 | Teachers' fixed commitments (`additionalMemberships`) block their time | Hard |
 | R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
 | R13 | Minimize gaps for teachers and student groups | Soft |
-| R15 | A re-solve keeps classes at the time and room they had in the timetable it started from, unless moving them pays off (F2); weight 10, matches nothing in a fresh run | Soft |
 | R14 | Teacher notes (`zabelejka`, `personalRequests`) become constraints through the AI model (slice 2) | Soft by default |
+| R15 | A re-solve keeps classes at the time and room they had in the timetable it started from, unless moving them pays off (F2); weight 10, matches nothing in a fresh run | Soft |
 
 Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them in the data and list them separately.
 
