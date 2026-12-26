@@ -19,26 +19,28 @@
     VTIMEZONE, holidays, part-time, same UID after re-publish, subgroups, bad hour).
 - `node tools/workspace/check.mjs` ok.
 
-## Next
-1. `ServerClient.settings()` (GET /api/settings → `Settings`, termStartDate).
-2. `CalendarExporter` in `export/control`: observes `PlanningFinished` (own `QuarkusTransaction.requiringNew()`
-   + catch, like `ExportDispatcher`), reads sheets + grid + settings, builds one file per group (merge sheets
-   with the same `key`; calendar key `group-<first 16 hex of sha256(sheet.key)>`) and per teacher
-   (`teacher-<teacherId>`), holidays = `KnownHolidays.around(termStart)` ∪ settings.partTimeHolidays.
-   Stores them via a `CalendarFileWriter` (upsert on (timetable_id, calendar_key)).
-3. Server: migration `V11__calendar_file.sql` (id, timetable_id FK cascade, calendar_key varchar(100),
-   name, content text, created_at, unique(timetable_id, calendar_key)); test mapping `CalendarFileRow` in
-   export `src/test` (tests create tables via drop-and-create).
-4. Contract + server: `GET /api/calendars/{calendarKey}` (text/calendar, public) serving the file of the
-   newest PUBLISHED timetable that has it → stable subscription address across re-publishing; maybe
-   `GET /api/timetables/{id}/calendars` listing keys+names+URLs. Component test: publish A, publish B,
-   same URL serves B's content.
-5. Component test in `ExportServiceTest` for the calendar files; keep export coverage ≥ 90%.
-6. Docs: ADR 0009 note (calendar exporter observer + calendar_file), spec F12 iCalendar section,
-   data dictionary if needed; regenerate frontend `api/schema.d.ts` if check asks (it passed so far).
+## Done (run 2)
+- `ServerClient.settings()`; `CalendarExporter` (observes `PlanningFinished`, own transaction, failure logged)
+  writes one file per group (`group-<16 hex of sha256(sheet.key)>`) and per teacher (`teacher-<id>`) via
+  `CalendarFileWriter` (replaces all files of the run). Entries without `weekNumbers` fall back to the
+  term's 15 weeks of their parity.
+- Server: `V11__calendar_file.sql`, `export/control/CalendarFileRow|Repository|Store`, `export/entity/CalendarFile`,
+  contract tag `calendars`: `GET /api/timetables/{id}/calendars` (CalendarLink list) and
+  `GET /api/calendars/{calendarKey}` (text/calendar, newest PUBLISHED run with the key; drafts 404; bad key 400),
+  implemented in `planning/boundary/CalendarsResource`.
+- Tests: `CalendarsResourceTest` (5), `ExportServiceTest` (+3: files per group/teacher parse with biweekly,
+  keys stable on re-run, failing calendar export leaves HTML). Export coverage 98.5% line / 93% branch.
+- Docs: spec "Calendar files (F12)", ADR 0009 storage note, database.md and flows.md.
+
+## Next (optional follow-ups, not in the criteria)
+- Show the calendar links in the web client.
 
 ## Assumptions
 - Lesson ids are stable between runs of the same dataset, so UIDs stay stable after re-solving/publishing.
 - Classes in week 1 on days before the first teaching day are dropped.
 - One event per date (no RRULE/RDATE) for best Google/Outlook compatibility; subgroups get their own UID.
 - 1 November is free (day of education) but not moved when on a weekend.
+- Library choice (for the ticket's "Assumptions"): ical4j 4.5.2 is maintained and ships the tz database's
+  VTIMEZONE definitions; biweekly 0.6.8 is the independent test parser.
+- The subscription address serves only published timetables; drafts give 404.
+- A sheet entry without week numbers (older stored sheets) runs in the 15 term weeks of its parity.
