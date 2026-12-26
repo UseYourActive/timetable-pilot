@@ -124,7 +124,8 @@ class AccessTest {
     UUID published = solved(dataset);
     service.publish(published, "maria");
     UUID draft = solved(dataset);
-    UUID cancelled = solved(dataset);
+    // Of another dataset: publishing it would cancel the published one of the same dataset.
+    UUID cancelled = solved(dataset());
     service.publish(cancelled, "maria");
     service.cancel(cancelled, "maria");
     String base = "/api/timetables/";
