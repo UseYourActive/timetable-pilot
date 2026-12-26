@@ -23,7 +23,9 @@ public class ProblemMappers {
     return problem(Response.Status.BAD_REQUEST, e.getMessage());
   }
 
-  /** A body that does not fit the contract: the detail names the field, such as session.firstDay. */
+  /**
+   * A body that does not fit the contract: the detail names the field, such as session.firstDay.
+   */
   @ServerExceptionMapper
   public Response badJson(MismatchedInputException e) {
     return problem(Response.Status.BAD_REQUEST, describe(e));

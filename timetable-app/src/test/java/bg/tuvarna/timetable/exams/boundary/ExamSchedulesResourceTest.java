@@ -103,7 +103,8 @@ class ExamSchedulesResourceTest {
                 .extract()
                 .path("id"));
     for (int i = 0; i < 60; i++) {
-      String status = given().get(SCHEDULES + "/" + id).then().statusCode(200).extract().path("status");
+      String status =
+          given().get(SCHEDULES + "/" + id).then().statusCode(200).extract().path("status");
       if (!"SOLVING".equals(status)) {
         assertThat(status).isEqualTo("SOLVED");
         return id;
@@ -168,9 +169,15 @@ class ExamSchedulesResourceTest {
         .then()
         .body("id", hasItem(id.toString()));
 
-    given().post(SCHEDULES + "/" + newer + "/cancel").then().statusCode(200)
+    given()
+        .post(SCHEDULES + "/" + newer + "/cancel")
+        .then()
+        .statusCode(200)
         .body("publication", equalTo("CANCELLED"));
-    given().post(SCHEDULES + "/" + newer + "/stop").then().statusCode(200)
+    given()
+        .post(SCHEDULES + "/" + newer + "/stop")
+        .then()
+        .statusCode(200)
         .body("status", equalTo("SOLVED"));
   }
 
@@ -220,12 +227,21 @@ class ExamSchedulesResourceTest {
     UUID published = ids[0];
     UUID draft = ids[1];
 
-    given().get(SCHEDULES + "/" + published).then().statusCode(200)
+    given()
+        .get(SCHEDULES + "/" + published)
+        .then()
+        .statusCode(200)
         .body("publication", equalTo("PUBLISHED"));
-    given().get(SCHEDULES + "/" + published + "/exams").then().statusCode(200)
+    given()
+        .get(SCHEDULES + "/" + published + "/exams")
+        .then()
+        .statusCode(200)
         .body("size()", equalTo(11));
     given().get(SCHEDULES + "/" + published + "/violations").then().statusCode(200);
-    given().get(SCHEDULES).then().body("id", hasItem(published.toString()))
+    given()
+        .get(SCHEDULES)
+        .then()
+        .body("id", hasItem(published.toString()))
         .body("id", not(hasItem(draft.toString())));
 
     given().get(SCHEDULES + "/" + draft).then().statusCode(401);
@@ -249,27 +265,58 @@ class ExamSchedulesResourceTest {
   @TestSecurity(user = "maria", roles = "staff")
   void wrong_input_is_400_and_names_the_field() {
     String noFirstDay = synthetic().replace("\"firstDay\": \"2027-01-25\",", "");
-    given().contentType(ContentType.JSON).body(noFirstDay).post(SESSIONS).then().statusCode(400)
+    given()
+        .contentType(ContentType.JSON)
+        .body(noFirstDay)
+        .post(SESSIONS)
+        .then()
+        .statusCode(400)
         .body(containsString("firstDay"));
 
     String badDate = synthetic().replace("\"2027-01-25\"", "\"25.01.2027\"");
-    given().contentType(ContentType.JSON).body(badDate).post(SESSIONS).then().statusCode(400)
+    given()
+        .contentType(ContentType.JSON)
+        .body(badDate)
+        .post(SESSIONS)
+        .then()
+        .statusCode(400)
         .body("detail", containsString("session.firstDay"));
 
     String badKind = synthetic().replace("\"kind\": \"REGULAR\"", "\"kind\": \"FINAL\"");
-    given().contentType(ContentType.JSON).body(badKind).post(SESSIONS).then().statusCode(400)
+    given()
+        .contentType(ContentType.JSON)
+        .body(badKind)
+        .post(SESSIONS)
+        .then()
+        .statusCode(400)
         .body("detail", containsString("session.kind"));
 
     String badTime = synthetic().replace("\"08:00\"", "\"8 o'clock\"");
-    given().contentType(ContentType.JSON).body(badTime).post(SESSIONS).then().statusCode(400)
+    given()
+        .contentType(ContentType.JSON)
+        .body(badTime)
+        .post(SESSIONS)
+        .then()
+        .statusCode(400)
         .body(containsString("startTimes"));
 
-    String reversed = synthetic().replace("\"lastDay\": \"2027-02-12\"", "\"lastDay\": \"2027-01-01\"");
-    given().contentType(ContentType.JSON).body(reversed).post(SESSIONS).then().statusCode(400)
+    String reversed =
+        synthetic().replace("\"lastDay\": \"2027-02-12\"", "\"lastDay\": \"2027-01-01\"");
+    given()
+        .contentType(ContentType.JSON)
+        .body(reversed)
+        .post(SESSIONS)
+        .then()
+        .statusCode(400)
         .body("detail", containsString("lastDay"));
 
-    given().contentType(ContentType.JSON).body("{\"timeLimitSeconds\":2}").post(SCHEDULES)
-        .then().statusCode(400).body(containsString("sessionId"));
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"timeLimitSeconds\":2}")
+        .post(SCHEDULES)
+        .then()
+        .statusCode(400)
+        .body(containsString("sessionId"));
     given()
         .contentType(ContentType.JSON)
         .body("{\"sessionId\":\"" + UUID.randomUUID() + "\"}")

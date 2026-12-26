@@ -235,7 +235,8 @@ public class ExamScheduleService {
   private Optional<ExamSchedule> problem(UUID sessionId) {
     return store
         .session(sessionId)
-        .map(stored -> exams.problem(read(stored.inputJson(), ExamSessionInput.class), rooms.rooms()));
+        .map(stored ->
+            exams.problem(read(stored.inputJson(), ExamSessionInput.class), rooms.rooms()));
   }
 
   private ExamRun withLiveProgress(ExamRun run) {

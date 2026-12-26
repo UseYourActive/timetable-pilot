@@ -55,9 +55,7 @@ public class ExamStore {
   /** Newest first. */
   @Transactional
   public List<StoredSession> sessions() {
-    return sessions.findAll(Sort.descending("importedAt")).stream()
-        .map(ExamStore::stored)
-        .toList();
+    return sessions.findAll(Sort.descending("importedAt")).stream().map(ExamStore::stored).toList();
   }
 
   private static StoredSession stored(ExamSessionRow row) {
@@ -101,8 +99,8 @@ public class ExamStore {
   }
 
   /**
-   * Publishes or cancels a run, recording who and when. Publishing also cancels the schedule of
-   * the same session that was published before.
+   * Publishes or cancels a run, recording who and when. Publishing also cancels the schedule of the
+   * same session that was published before.
    *
    * @return the run after the step, or empty when it does not exist
    * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the step is not

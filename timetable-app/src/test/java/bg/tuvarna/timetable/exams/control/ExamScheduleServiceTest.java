@@ -59,9 +59,17 @@ class ExamScheduleServiceTest {
     store.create(ExamRun.started(id, session(), OffsetDateTime.now(ZoneOffset.UTC), 60, 11));
     String placements =
         "[{\"examId\":\"sit2-math\",\"date\":\"2027-01-26\",\"start\":\"08:00\","
-            + "\"roomId\":\"" + firstLectureHall(id) + "\"}]";
+            + "\"roomId\":\""
+            + firstLectureHall(id)
+            + "\"}]";
     store.finish(
-        id, RunStatus.SOLVED, OffsetDateTime.now(ZoneOffset.UTC), "0hard/0soft", placements, null, 10);
+        id,
+        RunStatus.SOLVED,
+        OffsetDateTime.now(ZoneOffset.UTC),
+        "0hard/0soft",
+        placements,
+        null,
+        10);
 
     ExamRun run = service.find(id).orElseThrow();
     assertThat(run.publication().state()).isEqualTo(Publication.DRAFT);
