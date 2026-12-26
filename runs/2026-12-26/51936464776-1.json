@@ -1,0 +1,25 @@
+{
+  "role": "ticket-writer",
+  "issue": 178,
+  "pr": null,
+  "reason": "idea",
+  "mode": "tickets",
+  "runId": 51936464776,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-26T10:44:53.000Z",
+  "finishedAt": "2026-12-26T10:47:25.147Z",
+  "durationMs": 152147,
+  "turns": 20,
+  "modelMs": 136042,
+  "tokens": {
+    "input": 38,
+    "output": 12294,
+    "cacheRead": 840345,
+    "cacheWrite": 63401,
+    "total": 916078
+  },
+  "costUsd": 0.9214523999999998,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
