@@ -116,6 +116,10 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 18,600 styled components were drawn at once; the small sample hid it.
 **Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
 
+### A test helper named like a test class ([#133](https://github.com/UseYourActive/timetable-pilot/issues/133))
+`RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
+**Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
