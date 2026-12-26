@@ -183,7 +183,7 @@ export function cropSvg({ png, crop, marks, source }) {
     parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="#c0392b" stroke="#ffffff" stroke-width="1.5"/>`);
     parts.push(text(cx, cy, `${i + 1}`, { size: 12, weight: "bold", fill: "#ffffff" }));
   });
-  parts.push(text(4, height + 12, source, { anchor: "start", size: 11, fill: "#555" }));
+  parts.push(text(4, height + 12, source, { anchor: "start", size: 10, fill: "#555" }));
   return svg(640, height + 24, parts.join("\n"));
 }
 
@@ -332,17 +332,17 @@ function pngInfo(path) {
 const SHEETS = {
   "2.1-full-time-sheet": {
     file: "docs/reference/example-timetable.png",
-    crop: [0, 0, 912, 600],
+    crop: [0, 0, 910, 602],
     // header, hours, subgroup rows, lecture over both subgroups, odd and even week, a class that ends at 12:45
-    marks: [[520, 22], [110, 79], [40, 120], [550, 300], [915, 420], [478, 247]],
-    source: "Източник: УМО на ТУ-Варна, umo.tu-varna.bg, разпис СИТ, III курс, група 1, изтеглен на 13.12.2026 г.; номерата са добавени",
+    marks: [[690, 48], [140, 53], [40, 120], [620, 225], [785, 357], [478, 228]],
+    source: "Източник: УМО, umo.tu-varna.bg, СИТ, III курс, група 1, изтеглен на 13.12.2026 г.; номерата са добавени",
   },
   "2.1-part-time-sheet": {
     file: "docs/reference/example-part-time-im-course-1-week-1.png",
     crop: [0, 0, 1003, 405],
     // header without stream, dates as rows, a block of three academic hours, the break at 13:15
-    marks: [[520, 22], [58, 140], [275, 226], [553, 353]],
-    source: "Източник: УМО на ТУ-Варна, umo.tu-varna.bg, задочно, ИМ, I курс, група 1, седмица 1, изтеглен на 13.12.2026 г.; номерата са добавени",
+    marks: [[705, 45], [55, 110], [185, 207], [553, 353]],
+    source: "Източник: УМО, umo.tu-varna.bg, задочно, ИМ, I курс, група 1, изтеглен на 13.12.2026 г.; номерата са добавени",
   },
 };
 
