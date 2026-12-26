@@ -17,6 +17,9 @@ bg.tuvarna.timetable.planning.control.constraints.RoomMultimedia
 bg.tuvarna.timetable.planning.control.constraints.TeacherGaps
 bg.tuvarna.timetable.planning.control.constraints.StudentGaps
 bg.tuvarna.timetable.planning.control.constraints.KeepPlacement
+bg.tuvarna.timetable.planning.control.constraints.PartTimeInPeriod
+bg.tuvarna.timetable.planning.control.constraints.PartTimeHoliday
+bg.tuvarna.timetable.planning.control.constraints.PartTimeBlock
 # Exam rules (ADR 0012), collected by ExamConstraintProvider.
 bg.tuvarna.timetable.exams.control.constraints.GroupSameDay
 bg.tuvarna.timetable.exams.control.constraints.MinDaysBetween

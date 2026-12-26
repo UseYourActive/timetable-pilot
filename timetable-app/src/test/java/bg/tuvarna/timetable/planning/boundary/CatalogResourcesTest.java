@@ -45,7 +45,13 @@ class CatalogResourcesTest {
         .body("hours[5].end", equalTo("12:45"))
         .body("hours[5].lunchAfter", equalTo(true))
         .body("hours[6].start", equalTo("13:30"))
-        .body("hours[12].end", equalTo("20:00"));
+        .body("hours[12].end", equalTo("20:00"))
+        .body("partTimeHours", hasSize(13))
+        .body("partTimeHours[5].start", equalTo("12:15"))
+        .body("partTimeHours[5].end", equalTo("13:00"))
+        .body("partTimeHours[6].start", equalTo("13:15"))
+        .body("partTimeHours[6].end", equalTo("14:00"))
+        .body("partTimeHours[7].start", equalTo("14:15"));
   }
 
   @Test

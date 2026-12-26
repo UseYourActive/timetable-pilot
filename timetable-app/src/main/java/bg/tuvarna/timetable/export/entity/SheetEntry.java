@@ -3,6 +3,8 @@ package bg.tuvarna.timetable.export.entity;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One class on a sheet.
@@ -20,6 +22,7 @@ import java.time.DayOfWeek;
  * @param room room
  * @param weeks week label, empty for the whole term
  * @param parity odd, even or every week
+ * @param date the date of a part-time class (R9), null for a weekly one
  */
 public record SheetEntry(
     String lessonId,
@@ -34,7 +37,40 @@ public record SheetEntry(
     String teacherId,
     String room,
     String weeks,
-    WeekParity parity) {
+    WeekParity parity,
+    @Nullable LocalDate date) {
+
+  /** A weekly class. */
+  public SheetEntry(
+      String lessonId,
+      DayOfWeek day,
+      int startHour,
+      int hours,
+      String subgroup,
+      LessonType type,
+      String subject,
+      String subjectShort,
+      String teacher,
+      String teacherId,
+      String room,
+      String weeks,
+      WeekParity parity) {
+    this(
+        lessonId,
+        day,
+        startHour,
+        hours,
+        subgroup,
+        type,
+        subject,
+        subjectShort,
+        teacher,
+        teacherId,
+        room,
+        weeks,
+        parity,
+        null);
+  }
 
   /** Marks a class that every subgroup of the sheet attends. */
   public static final String ALL_SUBGROUPS = "*";

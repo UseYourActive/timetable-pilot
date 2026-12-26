@@ -103,6 +103,46 @@ class HtmlRendererTest {
         .contains("<li>Бележка &amp; още</li>");
   }
 
+  @Test
+  void a_part_time_sheet_has_the_part_time_hours_and_no_stream() {
+    Sheet sheet =
+        new Sheet()
+            .academicYear("2026/2027").semester("ЗИМЕН").course(1).courseRoman("I").stream("")
+                .specialty("Индустриален мениджмънт (задочно)")
+                .specialtyShort("ИМ")
+                .group("1")
+                .language("BULGARIAN")
+                .entries(List.of())
+                .days(
+                    List.of(
+                        new SheetDay()
+                            .day("MONDAY")
+                            .label("31.08.2026 г.")
+                            .date(java.time.LocalDate.of(2026, 8, 31))
+                            .rows(
+                                List.of(
+                                    new SheetRow().cells(List.of(cell(List.of(), 1, 1, false)))))))
+                .electives(List.of())
+                .notes(List.of());
+    TimeGrid grid =
+        grid()
+            .partTimeHours(
+                List.of(
+                    new AcademicHour().index(1).start("07:15").end("08:00").period(1),
+                    new AcademicHour().index(2).start("13:15").end("14:00").period(4)));
+
+    String html = HtmlRenderer.render(List.of(sheet), grid);
+
+    assertThat(html)
+        .contains("<th class=\"hour\">13<sup>15</sup> - 14<sup>00</sup></th>")
+        .doesNotContain("08<sup>10</sup>", "8<sup>10</sup>", "поток", ">—<")
+        .contains(
+            "<td colspan=\"2\" class=\"big\" title=\"Индустриален мениджмънт (задочно)\">ИМ</td>")
+        .contains("<td colspan=\"2\" class=\"label\">спец.</td>");
+    assertThat(HtmlRenderer.render(List.of(sheet.days(List.of())), grid))
+        .contains("8<sup>10</sup>", "поток");
+  }
+
   private static TimeGrid grid() {
     return new TimeGrid()
         .hours(

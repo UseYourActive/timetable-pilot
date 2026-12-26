@@ -19,6 +19,13 @@ public enum Rule {
   MAX_DAILY_HOURS("max-daily-hours", "R6", "Над 6 учебни часа на ден за група", Level.HARD),
   LECTURES_ONLY_DAY("lectures-only-day", "R7", "Ден само с лекции за група", Level.SOFT),
   SPORT_LAST("sport-last", "R8", "Спортът не е последното занятие за деня", Level.SOFT),
+  PART_TIME_PERIOD("part-time-period", "R9", "Задочно занятие извън избрания период", Level.HARD),
+  PART_TIME_HOLIDAY("part-time-holiday", "R9", "Задочно занятие в празничен ден", Level.HARD),
+  PART_TIME_BLOCK(
+      "part-time-block",
+      "R9",
+      "Задочното занятие не е в блок 8:15–11:00, 11:15–12:45, 14:15–17:00 или 17:15–19:00",
+      Level.HARD),
   ROOM_CONFLICT("room-conflict", "R10", "Конфликт на зала", Level.HARD),
   TEACHER_CONFLICT("teacher-conflict", "R10", "Конфликт на преподавател", Level.HARD),
   STUDENT_GROUP_CONFLICT(
