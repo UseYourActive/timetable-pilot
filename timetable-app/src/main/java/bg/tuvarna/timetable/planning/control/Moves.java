@@ -19,7 +19,8 @@ public final class Moves {
    *
    * @return the moved class
    * @throws IllegalArgumentException when the class, room or start time does not exist, or an
-   *     unplaced class is given only a time or only a room; the timetable is unchanged then
+   *     unplaced class is given only a time or only a room, or the class is part-time (moving
+   *     part-time classes by hand is not supported); the timetable is unchanged then
    */
   public static Lesson apply(Timetable timetable, Move move) {
     Lesson lesson =
@@ -28,6 +29,10 @@ public final class Moves {
             .findFirst()
             .orElseThrow(() ->
                 new IllegalArgumentException("Няма занятие " + move.lessonId() + " в разписа"));
+    if (isPartTime(lesson)) {
+      throw new IllegalArgumentException(
+          "Задочните занятия не се местят ръчно: сменете периода и генерирайте отново (R9)");
+    }
     Timeslot slot = move.timeslot() == null ? lesson.getTimeslot() : move.timeslot();
     if (slot == null) {
       throw new IllegalArgumentException("Занятието не е разпределено: посочете ден и начален час");
@@ -69,5 +74,14 @@ public final class Moves {
     lesson.setTimeslot(slot);
     lesson.setRoom(room);
     return lesson;
+  }
+
+  /** A part-time class, placed on a date or with dates as candidates (R9). */
+  private static boolean isPartTime(Lesson lesson) {
+    Timeslot slot = lesson.getTimeslot();
+    if (slot != null) {
+      return slot.isDated();
+    }
+    return lesson.getCandidateTimeslots().stream().anyMatch(Timeslot::isDated);
   }
 }
