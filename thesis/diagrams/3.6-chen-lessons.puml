@@ -1,0 +1,33 @@
+@startchen
+!include style.iuml
+' Занятията се извеждат от редовете при всяко прочитане на набора данни (ADR 0003)
+entity "Набор данни" as DS {
+  идентификатор <<key>>
+  име
+}
+entity "Ред" as R <<weak>> {
+}
+entity "Занятие" as L {
+  код <<key>>
+  вид
+  часове
+  брой студенти <<derived>>
+}
+entity "Подгрупа" as G {
+  ключ <<key>>
+  специалност
+  курс
+}
+relationship "включва" as DR {
+}
+relationship "образува" as RL {
+}
+relationship "посещава" as GL {
+}
+DS -1- DR
+DR =N= R
+R -M- RL
+RL -N- L
+G -M- GL
+GL =N= L
+@endchen

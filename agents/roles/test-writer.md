@@ -2,7 +2,7 @@
 name: test-writer
 description: Raises test quality where it is weak
 tools: Read, Grep, Glob, Bash, Edit, Write
-mcp: context7, likec4, sonarqube, timetable
+mcp: context7, likec4, sonarqube, timetable, database
 ---
 
 ## Goal

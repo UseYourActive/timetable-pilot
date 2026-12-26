@@ -12,5 +12,7 @@ skinparam BorderColor #000000
 skinparam ArrowThickness 1
 skinparam packageStyle folder
 hide circle
+' UML 2.5.1 visibility as the characters + - # ~, not PlantUML icons
+skinparam classAttributeIconSize 0
 hide empty members
 !pragma layout smetana

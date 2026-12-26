@@ -4,11 +4,11 @@ Each run starts on an empty Linux runner. Two commands save the agent from worki
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `node tools/workspace/setup.mjs` | Installs the client packages, generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json` and checks that the server answers | about 50 s with the caches |
+| `node tools/workspace/setup.mjs` | Installs the client packages, generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
 | `node tools/workspace/setup.mjs --wait` | Waits for a setup started in the background and prints its line | |
 | `node tools/workspace/setup.mjs --frontend` | Also starts the client dev server on port 5173 (the UI tester) | |
 | `node tools/workspace/setup.mjs --stop` | Stops the server, the client and the database | |
-| `node tools/workspace/check.mjs` | Runs only the checks of the files changed against `main` (commits, uncommitted and new files) | 2–45 s |
+| `node tools/workspace/check.mjs` | Runs only the checks of the files changed against `main` (commits, uncommitted and new files) and writes `.run/check.json`; exit 0 passed, 1 failed, 2 could not run | 2–50 s |
 | `node tools/workspace/check.mjs --list` | Shows which checks it would run | |
 
 `agent.yml` starts the setup in the background before the model, for every builder and the UI tester, so the build runs while the model reads the ticket. The prompt tells the agent to read its result with `--wait` (`buildPrompt` in `tools/orchestrator/run-result.mjs`). The quick check waits for a setup still running, because both build in `target/`. Maven and npm use the caches that CI fills (`setup-java` and `setup-node` with `cache`).
@@ -21,17 +21,25 @@ When the server does not start, the setup says so and why, for example `setup fa
 
 | Changed | Checks |
 | --- | --- |
-| `timetable-app/**/*.java` | Spotless, compile with Error Prone and NullAway, the class's own `<Name>Test` (or the changed test), and `ArchitectureTest` for production code; offline |
-| Other files under `timetable-app/` (migrations, resources) | Spotless and compile |
-| `timetable-api/` or a `pom.xml` | Both server modules, then the client from the contract, the type check and all client tests; online when a pom changed |
+| Java in any server module (`timetable-render`, `-app`, `-export`, `-auth`, `-it`) | Spotless and compile with Error Prone and NullAway of that module and of the modules that compile against it (render: app and export; `timetable-it` with export, whose jar setup does not install); the class's own `<Name>Test` (or the changed test), `ArchitectureTest` of each module for production code, `AccessRulesTest` when a `boundary` class of the app changes, then the tests of the classes that use a changed class directly (they name it and share its package or import it), at most 25 test classes in all; offline |
+| Other files of a server module (migrations, resources) | Spotless and compile of that module and its users |
+| `timetable-api/` | api, render, app and export installed, `AccessRulesTest`, then the client from the contract, the type check and all client tests |
+| A `pom.xml` | The modules of that pom (all for the root pom), online |
 | `frontend/` code | Type check and `vitest related` for the changed files |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `*.sh` | `bash -n` |
 | `.github/workflows/*.yml` | actionlint (skipped when Docker is missing) |
-| Docs, thesis text | Nothing; CI checks them |
+| Docs, thesis text, tickets | Nothing, no server build; CI checks them |
 
-The quick check is a fast first answer, not the gate: component tests, the coverage gate and the black-box tests still run in CI. The mapping is unit tested in `tools/workspace/workspace.test.mjs`.
+Setup installs only api, render and app. When Maven offline misses a library of another module (`in offline mode ... has not been downloaded`), the check runs that build once more online; the first such run takes about 20 s longer.
+
+Measured on 26 December 2026 with a one-line change and the server running: `RoomCatalog` in the app 36 s (5 test classes), `Lesson` in the app 42 s (20 test classes of its users), `HtmlRenderer` in render 49 s (render, app and export installed); a compile error in `timetable-auth` 7 s, a format error in `timetable-export` 4 s. When more tests of users exist than fit, the check name says `N tests of users left to CI`.
+
+## The result and `done: true`
+Every run writes `.run/check.json`: `state` (`passed`, `failed` or `unable`), the commit, the `tree` of the checked files as `git add -A` would commit them, the checks, the seconds and, unless passed, the `reason`. After the run `tools/orchestrator/finish.mjs` compares that tree with the tree of the last commit (`quickCheckDecision` in `tools/orchestrator/quick-check.mjs`). A build that says `done: true` counts as unfinished, with the reason as a comment on the ticket, when the check is missing, failed, or ran on other files than the last commit. When the check could not run at all (no network, a missing program, a library that cannot be fetched), it exits with 2, the work is handed in, and the reason goes onto the ticket and into the PR text; CI runs the checks.
+
+The quick check is a fast first answer, not the gate: component tests, the coverage gate and the black-box tests still run in CI. The mapping is unit tested in `tools/workspace/workspace.test.mjs`, the decision in `tools/orchestrator/quick-check.test.mjs`.
 
 ## Time to the first change
 `node tools/workspace/first-change.mjs [count]` lists recent builder runs that started a ticket, with the time from the job's start to the first commit on the ticket's PR, and their median.

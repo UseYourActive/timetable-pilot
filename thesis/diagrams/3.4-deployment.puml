@@ -1,0 +1,35 @@
+@startuml
+' Фиг. 3.x Диаграма на внедряването: контейнерите от compose.yaml, образите, томовете и портовете.
+' латиница: Docker Compose nginx JVM Quarkus PostgreSQL Keycloak HTTP HTTPS JDBC OIDC client server export auth db keycloak keycloak-db db-data keycloak-data postgres:17-alpine 26.8.4 8088 8180 8080 5432 TCP
+!include style.iuml
+skinparam ranksep 35
+skinparam nodesep 10
+node "Браузър на служителя" <<executionEnvironment>> as BR
+node "Сървър на университета" <<device>> as H {
+    node "client: nginx" <<container>> as CL {
+      artifact "уеб клиент" as UI
+    }
+    node "server: JVM 21" <<container>> as SV {
+      artifact "timetable-app.jar" as APP
+    }
+    node "export: JVM 21" <<container>> as EX {
+      artifact "timetable-export.jar" as EXA
+    }
+    node "auth: JVM 21" <<container>> as AU {
+      artifact "timetable-auth.jar" as AUA
+    }
+    node "keycloak: Keycloak 26.8.4" <<container>> as KC
+    database "db: postgres:17-alpine\nтом db-data" as DB
+    database "keycloak-db: postgres:17-alpine\nтом keycloak-data" as KDB
+}
+BR -- CL : HTTP :8088
+CL -- SV : HTTP /api/
+CL -- AU : HTTP /auth/
+EX -- SV : HTTP
+SV -- DB : JDBC
+EX -- DB : JDBC
+SV -- KC : OIDC
+EX -- KC : OIDC
+AU -- KC : OIDC
+KC -- KDB : JDBC
+@enduml
