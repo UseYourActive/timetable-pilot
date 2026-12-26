@@ -43,6 +43,8 @@ jobs:
             timetable-app/target/surefire-reports
             timetable-export/target/surefire-reports
             timetable-app/target/site/jacoco
+            timetable-export/target/site/jacoco
+            timetable-render/target/site/jacoco
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest
