@@ -1,5 +1,5 @@
 name: Release
-# A version tag publishes the images (server and export service). The app itself runs with Docker Compose.
+# A version tag publishes every image of compose.yaml (server, export service, client). The app runs with Docker Compose.
 on:
   push:
     tags: ['v*.*.*']
@@ -18,14 +18,19 @@ jobs:
       - run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export package -DskipTests
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
-      - name: Build and push
+      - name: Build and push every image (server, export, client) with the version and latest
+        env:
+          TIMETABLE_VERSION: ${{ github.ref_name }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}/server:${GITHUB_REF_NAME#v}"
-          docker build -f timetable-app/src/main/docker/Dockerfile.jvm -t "$image" timetable-app/target
-          docker push "$image"
-          export_image="ghcr.io/${GITHUB_REPOSITORY,,}/export:${GITHUB_REF_NAME#v}"
-          docker build -f timetable-export/src/main/docker/Dockerfile.jvm -t "$export_image" timetable-export/target
-          docker push "$export_image"
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${TIMETABLE_VERSION#v}"
+          # compose.yaml names and builds each image; each is pushed with the version and as latest.
+          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose build server export client
+          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose push server export client
+          for service in server export client; do
+            docker tag "$registry/$service:$version" "$registry/$service:latest"
+            docker push "$registry/$service:latest"
+          done
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes

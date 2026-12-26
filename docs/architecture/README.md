@@ -3,7 +3,10 @@
 ## Context
 
 A single service: Quarkus backend (`timetable-app`) with Postgres, and a React frontend
-(`frontend/`) that talks to it only through the OpenAPI contract (`timetable-api`).
+(`frontend/`) that talks to it only through the OpenAPI contract (`timetable-api`). The export
+service (`timetable-export`, [ADR 0009](../decisions/0009-export-service-and-event.md)) runs in its
+own container. `docker compose up` (`compose.yaml`) starts client, server, export service and
+Postgres, each in its own container; the C4 deployment view `composeStack` shows them.
 
 ```mermaid
 sequenceDiagram

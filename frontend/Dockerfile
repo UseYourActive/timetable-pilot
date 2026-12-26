@@ -1,0 +1,18 @@
+# Client image: builds the app and serves it with nginx, which forwards /api and /q to the server.
+# Build from the repository root (the client types are generated from the contract in timetable-api):
+#   docker build -f frontend/Dockerfile -t timetable-client .
+FROM node:24-alpine AS build
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY timetable-api/src/main/openapi/openapi.yaml /src/timetable-api/src/main/openapi/openapi.yaml
+COPY frontend/ ./
+RUN npm run gen && npm run build
+
+FROM nginx:1.29-alpine
+# SERVER_URL is the server as seen from this container; nginx fills it into the template at start.
+ENV SERVER_URL=http://server:8080
+COPY frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /src/frontend/dist /usr/share/nginx/html
+EXPOSE 8080
+HEALTHCHECK --interval=5s --timeout=3s --retries=12 CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
