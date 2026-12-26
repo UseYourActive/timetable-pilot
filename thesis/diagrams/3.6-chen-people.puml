@@ -1,0 +1,40 @@
+@startchen
+!include style.iuml
+' Данни, въведени от служителите, и изходи на решения разпис
+entity "Преподавател" as T {
+}
+entity "Времеви интервал" as TS {
+}
+entity "Студент" as ST {
+  факултетен номер <<key>>
+}
+entity "Подгрупа" as G {
+}
+entity "Разпис" as TT {
+}
+entity "Експортен файл" as X <<weak>> {
+  формат <<key>>
+  съдържание
+}
+entity "Календар" as C <<weak>> {
+  ключ <<key>>
+  име
+}
+relationship "заетост" as AV {
+  вид
+}
+relationship "е в" as SG {
+}
+relationship "има" as TX <<identifying>> {
+}
+relationship "абонира" as TC <<identifying>> {
+}
+T -M- AV
+AV -N- TS
+ST =N= SG
+SG -1- G
+TT -1- TX
+TX =N= X
+TT -1- TC
+TC =N= C
+@endchen

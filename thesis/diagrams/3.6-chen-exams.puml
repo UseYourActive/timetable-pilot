@@ -1,0 +1,39 @@
+@startchen
+!include style.iuml
+' Изпитната сесия се пази като документ (exam_session.input), графикът като разпределения
+entity "Изпитна сесия" as ES {
+  идентификатор <<key>>
+  първи ден
+  последен ден
+}
+entity "Изпит" as E <<weak>> {
+  код <<key>>
+  вид
+  продължителност
+}
+entity "Изпитен график" as SCH {
+  идентификатор <<key>>
+  състояние
+  оценка
+}
+entity "Зала" as RM {
+}
+relationship "включва" as EE <<identifying>> {
+}
+relationship "решава" as SS {
+}
+relationship "поставя" as PL {
+  дата и начало
+}
+relationship "поправка на" as RS {
+}
+ES -1- EE
+EE =N= E
+ES -1- SS
+SS =N= SCH
+SCH -N- PL
+PL -N- E
+PL -N- RM
+E -1- RS
+RS -1- E
+@endchen
