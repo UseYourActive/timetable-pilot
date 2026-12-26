@@ -42,7 +42,11 @@ public final class Moves {
     }
     if (!lesson.getCandidateTimeslots().contains(slot)) {
       throw new IllegalArgumentException(
-          "Занятието не може да започне в " + slot + ": не се побира в учебния ден");
+          "Занятието не може да започне в "
+              + slot
+              + ": не е допустим начален час за занятие от "
+              + lesson.getHours()
+              + " учебни часа (R1)");
     }
     Room room = lesson.getRoom();
     String roomId = move.roomId();
