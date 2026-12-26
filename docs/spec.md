@@ -97,7 +97,7 @@ Staff can pin classes of a solved draft; a new run can start from an existing ti
 - Import: upload the perfokarta JSON. The data notes ("Бележки по данните") list reading problems first, then input no timetable can satisfy: subgroups with more than 5 days × 6 hours in some week (R6, with the peak week) and classes that no room in the catalogue can take (R12, with the missing need). They are stored with the dataset at import time.
 - Generate: start solving, show progress and the final score, explain hard violations.
 - View: timetable sheets as above.
-- Search and filter by teacher, specialty, course and group (the committee will ask for these).
+- Search and filter (F11) by specialty, course, group, study form, academic year, teacher, department and faculty, alone or combined (`GET /api/timetables/{id}/sheets`, `/export`). Department and faculty are those of the teacher (perfokarta `departmentName`, `facultyName`; open question D2) and narrow a sheet to that teacher's classes; study form is `PART_TIME` for dated sheets (R9), else `FULL_TIME`. `GET /api/timetables/{id}/filters` offers only values from the sheets left by the filters already chosen, so each value returns at least one sheet; a combination without results is an empty list.
 - Settings: part-time start and end dates; the AI prompt (slice 2).
 
 ## Plan
