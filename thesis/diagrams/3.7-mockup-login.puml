@@ -1,0 +1,17 @@
+@startsalt
+' Макет: вход на служителите (LoginPage)
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+{
+  { <b>Учебен разпис — ТУ Варна (пилот)   }
+  {+
+    <b>Вход за служители  
+    Сесията изтече. Влезте отново, за да продължите.
+    { Потребителско име   | "             " }
+    { Парола   | "*****         " }
+    { {+ Вход   } | {+ Към публикуваните разписи   } }
+  }
+}
+@endsalt

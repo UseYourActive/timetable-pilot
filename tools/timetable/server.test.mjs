@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
-import { createTools, handle, renderSheets } from './server.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { api, createTools, handle, readToken, renderSheets } from './server.mjs';
 
 const ID = '086a57e3-bd16-4139-922d-262e12525062';
 const DS = '2d95aea5-743d-41ee-81b7-5f0c32c7e45c';
@@ -36,8 +38,11 @@ const FILTERS = {
   groups: ['1', '2'],
 };
 
-/** A fake of the REST API of the application; records every call. */
-function fakeServer({ solveStatus = 'SOLVED', up = true } = {}) {
+/**
+ * A fake of the REST API of the application; records every call. With `wants`, every path except the
+ * public time grid answers 401 unless the request carries `authorization: Bearer <wants>`.
+ */
+function fakeServer({ solveStatus = 'SOLVED', up = true, wants = null } = {}) {
   const calls = [];
   let polls = 0;
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -45,7 +50,10 @@ function fakeServer({ solveStatus = 'SOLVED', up = true } = {}) {
   async function fetchImpl(url, init = {}) {
     if (!up) throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
     const { pathname, searchParams } = new URL(url);
-    calls.push({ method: init.method ?? 'GET', path: pathname, query: Object.fromEntries(searchParams), body: init.body });
+    calls.push({ method: init.method ?? 'GET', path: pathname, query: Object.fromEntries(searchParams), body: init.body, authorization: init.headers?.authorization });
+    if (wants && pathname !== '/api/time-grid' && init.headers?.authorization !== `Bearer ${wants}`) {
+      return new Response('', { status: 401, headers: { 'www-authenticate': 'Bearer' } });
+    }
     if (pathname === '/api/datasets' && init.method === 'GET') return json([{ id: DS, name: 'ai-sit.json' }]);
     if (pathname === '/api/timetables' && init.method === 'POST') {
       const body = JSON.parse(init.body);
@@ -68,10 +76,30 @@ function fakeServer({ solveStatus = 'SOLVED', up = true } = {}) {
   return { fetchImpl, calls };
 }
 
-const make = (opts) => {
+/** Tools against the fake server; the token comes from `env` and `cwd` (an empty folder by default). */
+const make = (opts, { env = {}, cwd = EMPTY } = {}) => {
   const server = fakeServer(opts);
-  return { server, ...createTools({ base: 'http://fake', fetchImpl: server.fetchImpl, pollMs: 1 }) };
+  return { server, ...createTools({ base: 'http://fake', fetchImpl: server.fetchImpl, pollMs: 1, env, cwd }) };
 };
+const EMPTY = mkdtempSync(join(tmpdir(), 'timetable-empty-'));
+const temporary = [EMPTY];
+after(() => temporary.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+/** A temporary workspace with `.run/staff-token`; never the real `.run/`. */
+function workspace(content) {
+  const dir = mkdtempSync(join(tmpdir(), 'timetable-token-'));
+  mkdirSync(join(dir, '.run'));
+  writeFileSync(join(dir, '.run', 'staff-token'), content);
+  temporary.push(dir);
+  return dir;
+}
+
+/** Runs all three tools once. */
+async function useAll(tools) {
+  await tools.plan_sample.call({ seconds: 1 });
+  await tools.explain_result.call({});
+  await tools.show_sheet.call({ teacher: 'Динев' });
+}
 
 test('plan_sample solves the imported sample for the given seconds and keeps the run', async () => {
   const { tools, state, server } = make();
@@ -194,4 +222,76 @@ test('agents that change rules or the solver, and the code reviewer, get the tim
   assert.ok(allowed.length >= 2 && allowed.every((t) => t.includes('mcp__timetable')), 'every model step allows the tool');
   const prepared = [...workflow.matchAll(/^\s+if: (.+)\n(?:.*\n){0,4}?.*setup\.mjs/gm)].map((m) => m[1]);
   assert.ok(prepared.some((c) => c.includes("inputs.role == 'code-reviewer'")), 'the reviewer gets a running server');
+});
+
+test('with TIMETABLE_TOKEN every request of the three tools carries the bearer token', async () => {
+  const { tools, server } = make({ wants: 'abc' }, { env: { TIMETABLE_TOKEN: 'abc' } });
+  await useAll(tools);
+  for (const tool of ['/api/datasets', '/api/timetables', '/violations', '/filters', '/sheets', '/api/time-grid']) {
+    assert.ok(server.calls.some((c) => c.path.endsWith(tool)), `${tool} was called`);
+  }
+  assert.deepEqual([...new Set(server.calls.map((c) => c.authorization))], ['Bearer abc']);
+});
+
+test('without TIMETABLE_TOKEN the token is read trimmed from .run/staff-token in the working directory', async () => {
+  const cwd = workspace('  file-token\n');
+  assert.equal(readToken({ env: {}, cwd }), 'file-token');
+  const { tools, server } = make({ wants: 'file-token' }, { cwd });
+  await useAll(tools);
+  assert.deepEqual([...new Set(server.calls.map((c) => c.authorization))], ['Bearer file-token']);
+});
+
+test('TIMETABLE_TOKEN wins over the file, and an empty one counts as unset', () => {
+  const cwd = workspace('file-token\n');
+  assert.equal(readToken({ env: { TIMETABLE_TOKEN: 'env-token' }, cwd }), 'env-token');
+  assert.equal(readToken({ env: { TIMETABLE_TOKEN: '' }, cwd }), 'file-token');
+  assert.equal(readToken({ env: { TIMETABLE_TOKEN: '  ' }, cwd }), 'file-token');
+  assert.equal(readToken({ env: {}, cwd: EMPTY }), null);
+});
+
+test('the token file is looked up in the working directory, not next to server.mjs', () => {
+  const cwd = workspace('here\n');
+  const before = process.cwd();
+  try {
+    process.chdir(cwd);
+    assert.equal(readToken({ env: {} }), 'here');
+  } finally {
+    process.chdir(before);
+  }
+  assert.equal(readToken({ env: {}, cwd: new URL('.', import.meta.url).pathname }), null, 'no .run next to the tool');
+});
+
+test('a token file changed between two calls is used without new tools', async () => {
+  const cwd = workspace('old\n');
+  const { tools, server } = make({}, { cwd });
+  await tools.plan_sample.call({ seconds: 1 });
+  const first = server.calls.length;
+  writeFileSync(join(cwd, '.run', 'staff-token'), 'new\n');
+  await tools.explain_result.call({ timetableId: '00000000-0000-0000-0000-000000000000' }).catch(() => {});
+  assert.ok(server.calls.slice(0, first).every((c) => c.authorization === 'Bearer old'));
+  assert.ok(server.calls.slice(first).length > 0 && server.calls.slice(first).every((c) => c.authorization === 'Bearer new'));
+});
+
+test('without any token a server that wants one gives an error result with the fix, not a crash', async () => {
+  const { tools, server } = make({ wants: 'abc' });
+  const answer = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_sample', arguments: { seconds: 1 } } }, tools);
+  assert.equal(answer.result.isError, true);
+  const text = answer.result.content[0].text;
+  for (const part of ['HTTP 401', 'node tools/workspace/setup.mjs', 'TIMETABLE_TOKEN', 'no token found in', join(EMPTY, '.run', 'staff-token')]) assert.ok(text.includes(part), part);
+  assert.equal(server.calls[0].authorization, undefined, 'the request is still sent without a token');
+});
+
+test('a wrong token gets the same hint on 401', async () => {
+  const { tools } = make({ wants: 'abc' }, { env: { TIMETABLE_TOKEN: 'wrong' } });
+  const answer = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_sample', arguments: { seconds: 1 } } }, tools);
+  assert.equal(answer.result.isError, true);
+  const text = answer.result.content[0].text;
+  for (const part of ['HTTP 401', 'node tools/workspace/setup.mjs', 'TIMETABLE_TOKEN', 'does not accept the token']) assert.ok(text.includes(part), part);
+});
+
+test('the public time grid still works without a token', async () => {
+  const server = fakeServer({ wants: 'abc' });
+  await assert.rejects(api('http://fake', server.fetchImpl, () => null).get('/api/datasets'), /HTTP 401/);
+  const grid = await api('http://fake', server.fetchImpl, () => null).get('/api/time-grid');
+  assert.deepEqual(grid, GRID);
 });

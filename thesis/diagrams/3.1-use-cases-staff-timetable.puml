@@ -1,0 +1,25 @@
+@startuml
+' Случаи на употреба на служителя за учебния разпис. Участници, номера и наименования от thesis/requirements.json
+' (проверява ги tools/thesis/use-case-diagrams.test.mjs). Render: node tools/thesis/diagrams.mjs.
+' Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Служител" as Staff
+
+rectangle "Система за учебни разписи\nи изпитни графици" {
+  usecase "СУ-10 Вход в системата" as UC10
+  usecase "СУ-01 Импортиране\nна входни данни" as UC01
+  usecase "СУ-02 Генериране на\nучебен разпис" as UC02
+  usecase "СУ-09 Преглед\nна обяснението\nна резултата" as UC09
+  usecase "СУ-03 Редактиране и\nанулиране на разпис" as UC03
+}
+
+Staff -- UC10
+Staff -- UC01
+Staff -- UC02
+Staff -- UC09
+Staff -- UC03
+UC09 .right.> UC02 : <<extend>>
+@enduml

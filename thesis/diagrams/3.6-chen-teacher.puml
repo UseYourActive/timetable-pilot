@@ -1,0 +1,28 @@
+@startchen
+!include style.iuml
+' Перфокартата и заетостите на преподавателя (входен документ, dataset.source)
+entity "Преподавател" as T {
+  идентификатор <<key>>
+  име
+  катедра
+}
+entity "Перфокарта" as P {
+  идентификатор <<key>>
+  семестър
+  език
+}
+entity "Допълнителна заетост" as M <<weak>> {
+  вид съвет
+  ден и час
+  дати <<multi>>
+}
+relationship "попълва" as TP {
+  учебна година
+}
+relationship "има" as PM <<identifying>> {
+}
+T -1- TP
+TP =N= P
+P -1- PM
+PM =N= M
+@endchen
