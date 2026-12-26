@@ -34,6 +34,8 @@
     <nullaway.version>0.14.4</nullaway.version>
     <jspecify.version>1.0.1</jspecify.version>
     <archunit.version>1.5.1</archunit.version>
+    <ical4j.version>4.5.2</ical4j.version>
+    <biweekly.version>0.6.8</biweekly.version>
     <jqwik.version>1.9.3</jqwik.version>
     <jacoco.version>0.8.16</jacoco.version>
     <pitest.version>1.31.1</pitest.version>
@@ -78,6 +80,16 @@
         <groupId>org.jspecify</groupId>
         <artifactId>jspecify</artifactId>
         <version>${jspecify.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.mnode.ical4j</groupId>
+        <artifactId>ical4j</artifactId>
+        <version>${ical4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>net.sf.biweekly</groupId>
+        <artifactId>biweekly</artifactId>
+        <version>${biweekly.version}</version>
       </dependency>
       <dependency>
         <groupId>com.tngtech.archunit</groupId>

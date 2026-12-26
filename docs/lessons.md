@@ -12,11 +12,11 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ### Red CodeQL checks were merged (2026-12-26)
 CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `ci-ok` and the gate guard, and nobody read the page with the alerts.
-**Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets.
+**Rule:** a check that nothing waits for protects nothing. New checks go into `gateState` in `decide.mjs`, and findings on `main` need something that turns them into tickets. A ticket alone is not enough: #154, #155 and #156 were passed by other work, because the scheduler preferred agents of different kinds. One security ticket now goes first within its priority.
 
 ### The improvement loop never ran, and looked green (2026-12-26)
 Improver, idea agent, docs-keeper and the weekly test-writer were started as `github-actions[bot]`, which the agent step refuses. The run still ended green, so nobody noticed.
-**Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record.
+**Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record. A crashed role counts as not run: the pulse tries it again after an hour (`pulse.mjs`).
 
 ### A test of the agents that tested nothing (2026-12-26)
 Without the API key every example task scored 0 % before and after, and the report said "No task got worse".
@@ -121,6 +121,12 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
 A requirement claimed that rules R2 and R4 are constraints with tests. They are applied during the import.
 **Rule:** look up every named rule, class and number while writing. Generated chapters are corrected in their data file, never in the text.
+
+## Documentation
+
+### The site was full of dead links and nobody looked
+All five main links of the home page led to a 404: `README.md` files become folder pages on the site, but the links kept the old name. The build was green, because its own check does not see this. The owner found it.
+**Rule:** `npm run build` in `site` now checks every link, picture and heading of the finished pages (`tools/docs/site-links.mjs`). After changing a page, look at it in a browser. A new page goes into the menu in `site/.vitepress/config.mts`.
 
 ## Working on Windows
 

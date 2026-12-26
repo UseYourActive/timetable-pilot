@@ -60,5 +60,13 @@ Each exporter stores its result in `export_file` (timetable id, format, media ty
 at), unique per timetable and format. `GET /api/timetables/{id}/export` without a filter serves the
 stored HTML file when there is one, and renders it live otherwise or when a filter is set.
 
+The calendar exporter (ticket #40) writes several files per run, so it observes `PlanningFinished`
+itself instead of implementing `Exporter`: one iCalendar file per group and per teacher in
+`calendar_file` (timetable id, calendar key, name, content, created at; unique per timetable and key;
+migration V11), all replaced in its own transaction, so a failure leaves the HTML file and the event
+alone. It reads the first teaching day from `GET /api/settings`. The server serves
+`GET /api/calendars/{key}` from the newest published timetable that has the key, which keeps the
+subscription address stable across re-publishing.
+
 A new format is one new class in `timetable-export` that observes `PlanningFinished`; no existing class
 changes.

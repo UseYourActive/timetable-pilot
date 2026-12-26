@@ -1,6 +1,8 @@
 // The orchestrator's brain: a pure function from GitHub state to the next actions.
 // No network and no LLM here, so every rule is unit-tested (decide.test.mjs).
 
+import { filesOfTicket, overlap } from './overlap.mjs';
+
 export const LABEL = {
   idea: 'idea',
   proposed: 'idea:proposed',
@@ -8,6 +10,7 @@ export const LABEL = {
   working: 'agent:working',
   waiting: 'agent:waiting',
   sonar: 'sonarqube',
+  security: 'security',
 };
 
 const RETRY_WAITING_MINUTES = 30;
@@ -109,6 +112,13 @@ function byUrgency(a, b) {
  * The next steps of one PR. `mine` are the agents working on it now; `landing` is true when another PR is
  * already on its way into main, because only one at a time can be tested on top of the newest main.
  */
+/** Whether a builder is at work on the PR, so that nothing else happens to it. */
+export function beingChanged(pr, running) {
+  const issue = issueOfBranch(pr.branch);
+  const needed = requiredReviews(pr.files);
+  return running.some((r) => (r.pr === pr.number || (issue !== null && r.issue === issue)) && !needed.includes(r.role));
+}
+
 function decidePr(pr, issue, mine, landing) {
   const run = (role, reason) => ({ type: 'run', role, issue: issue?.number ?? null, pr: pr.number, reason });
   const builder = issue ? roleOf(issue) : 'backend-developer';
@@ -241,10 +251,34 @@ export function decideAll(state) {
     (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
       && dependencies(i.body).every((d) => state.closedIssues.has(d)),
   );
+  // One security ticket does not wait for a free kind of agent. Only one, because their repairs often touch the same files.
+  const isSecurity = (i) => i.labels.includes(LABEL.security);
+  let repairing = open.some((i) => isSecurity(i) && (withPr.has(i.number) || unfinished.includes(i) || busy(i)));
+  // Files that somebody is changing. A PR that is stuck for more than a day does not hold them any longer.
+  const taken = [
+    ...state.prs.filter((p) => !(state.now - p.createdAt > HARD_PR_AFTER_HOURS * 3_600_000)).map((p) => p.files),
+    ...open.filter((i) => !withPr.has(i.number) && !isIdea(i) && (unfinished.includes(i) || busy(i))).map(filesOfTicket),
+  ];
+  const inWork = open.filter((i) => !isIdea(i) && (withPr.has(i.number) || unfinished.includes(i) || busy(i)));
+  const postponed = [];
+  // A postponed ticket also holds its files against less urgent ones, so that they cannot pass it again and again.
+  const free = (i) => {
+    const files = filesOfTicket(i);
+    // Without named files nobody knows what it will touch, so it only runs next to other kinds of work
+    if (!files.length && inWork.some((x) => roleOf(x) === roleOf(i))) return false;
+    return !taken.some((t) => overlap(files, t)) && !postponed.some((p) => priority(p) < priority(i) && overlap(files, filesOfTicket(p)));
+  };
   while (candidates.length && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
+    if (!free(candidates[0])) {
+      postponed.push(candidates.shift());
+      continue;
+    }
     const roles = new Set([...running, ...started].map((r) => r.role));
-    const urgent = candidates.filter((i) => later(i) === later(candidates[0]) && priority(i) === priority(candidates[0]));
-    const next = urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
+    const urgent = candidates.filter((i) => later(i) === later(candidates[0]) && priority(i) === priority(candidates[0]) && free(i));
+    const next = (repairing ? undefined : urgent.find(isSecurity)) ?? urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
+    if (isSecurity(next)) repairing = true;
+    taken.push(filesOfTicket(next));
+    inWork.push(next);
     candidates.splice(candidates.indexOf(next), 1);
     inProgress++;
     add({ type: 'run', role: roleOf(next), issue: next.number, pr: null, reason: 'start' });

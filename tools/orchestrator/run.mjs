@@ -1,7 +1,7 @@
 // Reads the repository's state, asks decide() for the next action and carries it out.
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { beingChanged, CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 
@@ -25,8 +25,8 @@ async function sameFailureCount(number, sha) {
  * Bringing a branch up to date makes a new commit without reviews. When GitHub itself merged main into the
  * reviewed commit, nothing in the PR changed, so the reviews of that commit still count.
  */
-async function reviewsOf(sha, depth = 0) {
-  const [statuses, commit] = await Promise.all([all(`/{repo}/commits/${sha}/statuses`), api(`/{repo}/commits/${sha}`)]);
+async function reviewsOf(sha, depth = 0, known = all(`/{repo}/commits/${sha}/statuses`)) {
+  const [statuses, commit] = await Promise.all([known, api(`/{repo}/commits/${sha}`)]);
   const reviews = {};
   for (const s of statuses.toReversed()) {
     if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
@@ -43,25 +43,30 @@ async function reviewsOf(sha, depth = 0) {
 const agentRuns = async () => (await api('/{repo}/actions/workflows/agent.yml/runs?per_page=100')).workflow_runs;
 const activeRuns = async () => (await agentRuns()).filter((r) => r.status !== 'completed');
 
-async function readPr(number) {
-  const pr = await api(`/{repo}/pulls/${number}`);
+async function readPr(number, running) {
+  const [pr, changed] = await Promise.all([api(`/{repo}/pulls/${number}`), all(`/{repo}/pulls/${number}/files`)]);
   const sha = pr.head.sha;
-  const [runs, statuses, files, reviews, compare] = await Promise.all([
+  const files = changed.map((f) => f.filename);
+  const common = {
+    number, files,
+    branch: pr.head.ref,
+    conflicting: pr.mergeable_state === 'dirty',
+    createdAt: Date.parse(pr.created_at),
+    updatedAt: Date.parse(pr.updated_at),
+  };
+  // Nothing is decided while an agent changes it, so the rest is not read: GitHub allows 5,000 requests an hour.
+  if (beingChanged(common, running)) return { ...common, checks: 'working', reviews: {}, behind: false, sameFailureCount: 0 };
+  const known = all(`/{repo}/commits/${sha}/statuses`);
+  const [runs, statuses, reviews, compare] = await Promise.all([
     all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'),
-    all(`/{repo}/commits/${sha}/statuses`),
-    all(`/{repo}/pulls/${number}/files`),
-    reviewsOf(sha),
+    known,
+    reviewsOf(sha, 0, known),
     api(`/{repo}/compare/main...${sha}`),
   ]);
   const checks = gateState(runs, statuses);
   return {
-    number, checks, reviews,
-    branch: pr.head.ref,
-    files: files.map((f) => f.filename),
-    conflicting: pr.mergeable_state === 'dirty',
+    ...common, checks, reviews,
     behind: compare.behind_by > 0,
-    createdAt: Date.parse(pr.created_at),
-    updatedAt: Date.parse(pr.updated_at),
     sameFailureCount: checks === 'failure' ? await sameFailureCount(number, sha) : 0,
   };
 }
@@ -75,9 +80,10 @@ async function readState() {
     api('/{repo}/actions/workflows/agent.yml/runs?status=completed&per_page=100'),
   ]);
   const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
+  const running = active.map((r) => parseRun(r.display_title));
   return {
     enabled: process.env.AGENTS_ENABLED === 'true',
-    running: active.map((r) => parseRun(r.display_title)),
+    running,
     slots: Number(process.env.AGENTS_PARALLEL) || 3,
     now: Date.now(),
     crashes: crashesOf(finished.workflow_runs),
@@ -90,7 +96,7 @@ async function readState() {
       trusted: TRUSTED.has(i.author_association) || i.user.login === bot,
     })),
     closedIssues: new Set(closed.filter((i) => !i.pull_request).map((i) => i.number)),
-    prs: await Promise.all(own.map((p) => readPr(p.number))),
+    prs: await Promise.all(own.map((p) => readPr(p.number, running))),
   };
 }
 
@@ -127,8 +133,13 @@ async function carryOut(action) {
   }
 }
 
+// Agents use the same limit of requests; the rest is left to them. The next pulse looks again.
+const { remaining, reset } = (await api('/rate_limit')).resources.core;
+const enough = remaining > 700;
+if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are left until ${new Date(reset * 1000).toISOString()}; waiting`);
+
 // After a merge main has changed, so look again right away.
-for (let step = 0; step < 5; step++) {
+for (let step = 0; enough && step < 5; step++) {
   const actions = decideAll(await readState());
   if (!actions.length) console.log('Nothing to do');
   let merged = false;
