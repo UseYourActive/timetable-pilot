@@ -5,9 +5,12 @@ import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
 
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.TimetablesApi;
+import bg.tuvarna.timetable.api.model.ChangeKind;
+import bg.tuvarna.timetable.api.model.ChangePlace;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.FilterOptions;
 import bg.tuvarna.timetable.api.model.GenerateRequest;
+import bg.tuvarna.timetable.api.model.GroupChangeCount;
 import bg.tuvarna.timetable.api.model.LessonType;
 import bg.tuvarna.timetable.api.model.MoveRequest;
 import bg.tuvarna.timetable.api.model.MoveResult;
@@ -22,6 +25,9 @@ import bg.tuvarna.timetable.api.model.SheetRow;
 import bg.tuvarna.timetable.api.model.SolveStatus;
 import bg.tuvarna.timetable.api.model.SubstitutionNeed;
 import bg.tuvarna.timetable.api.model.TeacherOption;
+import bg.tuvarna.timetable.api.model.TeacherChangeCount;
+import bg.tuvarna.timetable.api.model.TimetableChange;
+import bg.tuvarna.timetable.api.model.TimetableChanges;
 import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
@@ -33,6 +39,7 @@ import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonChange;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
@@ -41,6 +48,7 @@ import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import bg.tuvarna.timetable.render.control.HtmlRenderer;
@@ -156,6 +164,74 @@ public class TimetablesResource implements TimetablesApi {
     return timetables.violations(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
         .map(TimetablesResource::violation)
         .toList();
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public TimetableChanges getTimetableChanges(UUID timetableId, @Nullable UUID against) {
+    return timetables
+        .changes(timetableId, against)
+        .map(diff -> changes(timetableId, diff))
+        .orElseThrow(() ->
+            new NotFoundException(
+                against == null
+                    ? "Няма разпис " + timetableId
+                    : "Няма разпис " + timetableId + " или " + against));
+  }
+
+  static TimetableChanges changes(UUID timetableId, TimetableDiff diff) {
+    return new TimetableChanges()
+        .timetableId(timetableId)
+        .against(diff.against())
+        .changed(diff.lines().size())
+        .teachers(diff.teachers())
+        .groups(diff.groups())
+        .byTeacher(
+            diff.byTeacher().entrySet().stream()
+                .map(entry ->
+                    new TeacherChangeCount()
+                        .teacherId(entry.getKey().id())
+                        .teacher(entry.getKey().name())
+                        .count(entry.getValue()))
+                .toList())
+        .byGroup(
+            diff.byGroup().entrySet().stream()
+                .map(entry ->
+                    new GroupChangeCount()
+                        .key(entry.getKey())
+                        .specialty(entry.getValue().group().specialty())
+                        .course(entry.getValue().group().course())
+                        .group(entry.getValue().group().group())
+                        .label(entry.getValue().label())
+                        .count(entry.getValue().count()))
+                .toList())
+        .lines(diff.lines().stream().map(TimetablesResource::change).toList());
+  }
+
+  private static TimetableChange change(LessonChange line) {
+    return new TimetableChange()
+        .lessonId(line.spec().id())
+        .kind(ChangeKind.fromValue(line.kind().name()))
+        .subject(line.spec().subject())
+        .type(LessonType.fromValue(line.spec().type().name()))
+        .typeLabel(line.spec().type().label())
+        .groups(line.spec().groups().stream().map(StudentGroup::label).toList())
+        .teacher(line.spec().teacher().name())
+        .teacherId(line.spec().teacher().id())
+        .parity(WeekParity.fromValue(line.spec().weeks().parity().name()))
+        .before(place(line.before()))
+        .after(place(line.after()));
+  }
+
+  private static @Nullable ChangePlace place(LessonChange.@Nullable Placement placement) {
+    if (placement == null) {
+      return null;
+    }
+    return new ChangePlace()
+        .day(placement.timeslot().day().name())
+        .startHour(placement.timeslot().startHour())
+        .date(placement.timeslot().date())
+        .room(placement.roomId());
   }
 
   @Override
