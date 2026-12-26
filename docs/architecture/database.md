@@ -93,15 +93,15 @@ erDiagram
     text content
     timestamp created_at
   }
+  student {
+    varchar faculty_number PK
+    varchar group_key
+  }
   teacher_availability {
     varchar teacher_name
     varchar day
     integer hour
     varchar kind
-  }
-  student {
-    varchar faculty_number PK
-    varchar group_key
   }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
