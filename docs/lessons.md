@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### The read-only database user could still write (2026-12-26, [#234](https://github.com/UseYourActive/timetable-pilot/pull/234), found in review)
+Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\!`); with `-c` instead, a second statement after `SET transaction_read_only = off` wrote large objects and `ALTER ROLE … SET`. A read-only default and missing table rights do not make a role read-only.
+**Rule:** send untrusted SQL as one statement of the extended protocol inside a `READ ONLY` transaction that is rolled back (`tools/database/wire.mjs`), and probe every way round it in the setup (`WRITE_PROBES`, `server.test.mjs`).
+
 ### One committed notes file stopped every agent (2026-12-26, [#150](https://github.com/UseYourActive/timetable-pilot/pull/150))
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
