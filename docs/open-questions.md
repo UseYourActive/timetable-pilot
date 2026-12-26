@@ -46,3 +46,9 @@ What is already known comes from the official schedules: see the [exam findings]
 ## Contact
 
 The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-varna.bg/) (sector „Планиране на учебната дейност“).
+
+## Part-time planning (R9)
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| R9a | Part-time rows have no hours field; how many sessions does a row with weeks "1-7" mean? | one 3-hour block per week of the range (7 blocks) | УМО | |
+| R9b | Which dates are holidays in the part-time period? | configured list; 07.09.2026 as on the official sheet; Sundays never | УМО | |

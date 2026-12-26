@@ -11,12 +11,18 @@
 - Tests: `PlanningRulesTest` nested `R9_PartTimePeriod`, `R9_PartTimeHoliday`, `R9_PartTimeBlock`, `R9_PartTimeClashes` (15 tests, green).
 - ADR 0015, spec part-time grid + R9 row.
 
+- `ProblemBuilder.build(specs, partTimeSpecs, period, teachers, rooms, weights)`: part-time lessons get
+  `period.timeslots(hours)` as candidates, period set as fact; test `ProblemBuilderTest.part_time_classes_get_the_dates_and_blocks_of_the_period`.
+  Not yet called by `TimetableService`.
+- `CalendarDay.toString()` gives the weekday label (ViolationExplainerTest relies on it) or "dd.MM.yyyy г.".
+- Unit tests of planning.control, planning.entity, export.control: 195 run, 0 failures.
+
 ## Next
 1. Import: `LessonAssembler` skips study form 3 (line ~157). Build part-time LessonSpecs instead: needs a flag
    (`LessonSpec.partTime` or a `StudyForm`), and part-time StudentGroups distinct from full-time ones
    (same specialty/course/"1а" exists in both) — e.g. language/specialty suffix or new field.
    Number of sessions: assumption below. Check where specs are stored (dataset tables) → database playbook.
-2. `ProblemBuilder.build(..., @Nullable PartTimePeriod)`: part-time lessons use `new Lesson(spec, rooms, period.timeslots(3))`
+2. Call the new `ProblemBuilder.build` overload from `TimetableService`: part-time lessons use `new Lesson(spec, rooms, period.timeslots(3))`
    and `timetable.setPartTimePeriods(List.of(period))`; without a period, part-time lessons are left out and explained.
 3. API: `partTimeStart`, `partTimeEnd`, `holidays` on the solve request (openapi.yaml), stored date column for assignments
    (migration), `TimetableRow`/`Assignments` mapping of the date.
