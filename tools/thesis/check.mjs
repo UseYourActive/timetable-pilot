@@ -1,10 +1,14 @@
 // The rules of thesis/rules.md that a script can check. Every finding names file and line.
 import { execFileSync } from "node:child_process";
-import { citations, references } from "./sections.mjs";
+import { citations, isWritten, outlineParts, references } from "./sections.mjs";
 import { number } from "./docx.mjs";
 
 /** Words per page of Normal text: 13 pt on exactly 17 pt, 159 mm wide, about 40 lines of 10 words. */
 export const WORDS_PER_PAGE = 400;
+/** The minimum for a master's degree without appendices (thesis/template.md, "Изискван обем"). */
+export const MIN_PAGES = 120;
+/** Sections with an upper limit in thesis/rules.md; others may be longer than planned. */
+const LIMITED = new Set(["1", "2.5", "6"]);
 const TOLERANCE = 0.25;
 const MARK = /\[АВТОР:/g;
 
@@ -12,12 +16,7 @@ export const format = (f) => `${f.file}:${f.line}: ${f.level}: ${f.message}`;
 
 /** Page targets from the outline table: section number to pages. */
 export function outlinePages(outline) {
-  const pages = new Map();
-  for (const line of outline.split("\n")) {
-    const match = /^\|\s*\**\s*(\d+(?:\.\d+)*)\s[^|]*\|\s*\**([\d.]+)\**\s*\|/.exec(line);
-    if (match) pages.set(match[1], Number(match[2]));
-  }
-  return pages;
+  return new Map(outlineParts(outline).map((part) => [part.section, part.pages]));
 }
 
 /** Estimated printed pages of a section. */
@@ -36,11 +35,29 @@ export function estimatePages(section) {
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim().toLowerCase();
 
+/**
+ * The text without HTML comments, each replaced by a line break so that lines keep their style marks.
+ * A comment may span lines and may end in `--!>`; one that is never closed runs to the end, as in a browser.
+ * The text is scanned once from left to right, so no `<!--` is left behind.
+ */
+export function stripComments(text) {
+  const close = /--!?>/g;
+  let result = "";
+  let from = 0;
+  for (let start = text.indexOf("<!--"); start !== -1; start = text.indexOf("<!--", from)) {
+    result += text.slice(from, start) + "\n";
+    close.lastIndex = start + 4;
+    const end = close.exec(text);
+    if (!end) return result;
+    from = end.index + end[0].length;
+  }
+  return result + text.slice(from);
+}
+
 /** Sentences of the template text long enough to be recognised when copied. */
 export function templateSentences(template) {
   const sentences = new Set();
-  // Comments may span lines and may end in `--!>`; each becomes a line break so that lines keep their style marks.
-  for (const raw of template.replace(/<!--[\s\S]*?--!?>/g, "\n").split("\n")) {
+  for (const raw of stripComments(template).split("\n")) {
     const line = raw.replace(/^\[[^\]]+\]\s*/, "");
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       // Headings have no final stop; a heading of the template is also a heading of the thesis.
@@ -69,7 +86,7 @@ export function gitLastChange(path) {
  * Checks the sections. `exists(path)` and `lastChange(path)` are injected so that tests need no files.
  * Returns findings `{ file, line, level, message }`; `final` turns the marks of the author into errors.
  */
-export function check({ sections, sources, outline, template, exists, lastChange, cover = {}, coverFile = "cover.json", final = false }) {
+export function check({ sections, sources, outline, template, exists, lastChange, cover = {}, coverFile = "cover.json", final = false, minPages = MIN_PAGES }) {
   const findings = [];
   const add = (file, line, level, message) => findings.push({ file, line, level, message });
   for (const [key, value] of Object.entries(cover)) {
@@ -91,7 +108,7 @@ export function check({ sections, sources, outline, template, exists, lastChange
     const planned = meta.pages ?? target;
     if (planned) {
       const estimate = estimatePages(section);
-      if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
+      if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final && LIMITED.has(section.section) ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
       else if (final && estimate < planned * (1 - TOLERANCE)) add(file, 1, "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
     }
     // Objects that are not mentioned, and mentions of objects that do not exist.
@@ -137,5 +154,19 @@ export function check({ sections, sources, outline, template, exists, lastChange
   for (const source of sources.values()) {
     if (!cited.has(source.key)) add(source.file, source.line, "warning", `source ${source.key} is never cited`);
   }
+  // Figures against the outline, for parts that are written. A chapter without parts counts itself.
+  const parts = outlineParts(outline);
+  for (const part of parts) {
+    if (parts.some((p) => p.section.startsWith(`${part.section}.`))) continue; // its parts are counted
+    const own = sections.filter((s) => s.section === part.section || s.section.startsWith(`${part.section}.`));
+    if (!isWritten(part.section, sections)) {
+      if (final) add("outline.md", 1, "error", `${part.section} ${part.title} is not written`);
+      continue;
+    }
+    const figures = own.flatMap((s) => s.blocks).filter((b) => b.type === "figure").length;
+    if (figures < part.figures) add(own[0].file, 1, final ? "error" : "warning", `${figures} figures, the outline plans at least ${part.figures}`);
+  }
+  const pages = sections.filter((s) => /^\d/.test(s.section ?? "")).reduce((sum, s) => sum + estimatePages(s), 0);
+  if (final && pages < minPages) add("outline.md", 1, "error", `about ${Math.floor(pages)} pages in the chapters, at least ${minPages} are required`);
   return findings;
 }
