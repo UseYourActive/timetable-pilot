@@ -1,0 +1,25 @@
+{
+  "role": "thesis-reviewer",
+  "issue": 110,
+  "pr": 235,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 52006626300,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-26T21:02:23.000Z",
+  "finishedAt": "2026-12-26T21:04:02.716Z",
+  "durationMs": 99716,
+  "turns": 18,
+  "modelMs": 73050,
+  "tokens": {
+    "input": 30,
+    "output": 5826,
+    "cacheRead": 568931,
+    "cacheWrite": 33831,
+    "total": 608618
+  },
+  "costUsd": 0.5013813,
+  "model": "claude-opus-5-5",
+  "result": "changes-requested"
+}
