@@ -1,6 +1,7 @@
 import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { AvailabilitySlot, TimeGrid } from '../api/client';
+import { colors } from '../theme';
 
 export type Kind = AvailabilitySlot['kind'];
 type Day = AvailabilitySlot['day'];
@@ -14,11 +15,7 @@ export const KIND_LABELS: Record<Brush, string> = {
   CLEAR: 'Изчисти',
 };
 
-const COLORS: Record<Kind, string> = {
-  UNAVAILABLE: '#e57373',
-  UNWANTED: '#ffb74d',
-  PREFERRED: '#81c784',
-};
+const COLORS: Record<Kind, string> = colors.availability;
 
 const key = (day: string, hour: number) => `${day}/${hour}`;
 
@@ -139,7 +136,7 @@ export function AvailabilityGrid({
                         minWidth: 56,
                         width: 96,
                         height: 24,
-                        border: '1px solid #ccc',
+                        border: `1px solid ${colors.divider}`,
                         textAlign: 'center',
                         cursor: 'pointer',
                         fontSize: 12,

@@ -136,7 +136,7 @@ jobs:
           bot-name: ${{ steps.app.outputs.app-slug }}[bot]
           allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
           prompt: ${{ steps.prepare.outputs.prompt }}
-          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube,mcp__timetable
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube,mcp__timetable,mcp__database
           forbidden: ${{ inputs.role == 'ticket-writer' && 'NotebookEdit' || 'Bash(gh issue create:*)' }}
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}
@@ -175,7 +175,7 @@ jobs:
           bot-name: ${{ steps.app.outputs.app-slug }}[bot]
           allowed-bots: ${{ steps.app.outputs.app-slug }}[bot]
           prompt: ${{ steps.prepare.outputs.prompt }}
-          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube,mcp__timetable
+          tools: Bash,Read,Grep,Glob,Edit,Write,WebFetch,WebSearch,mcp__context7,mcp__likec4,mcp__playwright,mcp__sonarqube,mcp__timetable,mcp__database
           forbidden: ${{ inputs.role == 'ticket-writer' && 'NotebookEdit' || 'Bash(gh issue create:*)' }}
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}

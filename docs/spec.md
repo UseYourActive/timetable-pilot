@@ -46,7 +46,7 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | R3 | Maritime specialties: courses 3–4 take 3 academic hours, courses 1–2 take 2; all their classes finish by week 10 (weeks 11–15 are ship practice) | Hard |
 | R4 | Maritime specialties are a configurable list: Корабоводене; Управление на транспорта и опазване чистотата на водните пътища; Корабостроене; Корабни машини и механизми. Match names through config, never hard-coded | Config |
 | R5 | No class between 12:45 and 13:30 | Hard |
-| R6 | At most 6 academic hours per student group per day | Hard |
+| R6 | At most 6 academic hours per student group per day, counted per week (odd and even weeks apart). Programmes whose weekly load does not fit into 5 × 6 hours have their own limit per specialty and course in `timetable.daily-hours.limits` (#21; default list: ЕОК 1, ИКТ 1, Изкуствен интелект 1, Корабоводене 4, Топлотехника и инвестиционно проектиране 1, each 7 hours); the explanation names the limit that applied | Hard |
 | R7 | No day where a group has lectures only (new university rule; a strong preference, not a must — changed 2026-12-13) | Soft |
 | R8 | Sport is a group's last class of the day (a strong preference, not a must — changed 2026-12-13). Only courses 1 and 2 have sport. Sport has no data source yet: support an empty sport input and the rule | Soft |
 | R9 | Part-time study is planned between a start and an end date entered in the UI, never on a holiday or a Sunday, in the blocks of the part-time grid (`part-time-period`, `part-time-holiday`, `part-time-block`) | Hard |
@@ -103,7 +103,7 @@ Staff can pin classes of a solved draft; a new run can start from an existing ti
 - Import: upload the perfokarta JSON. The data notes ("Бележки по данните") list reading problems first, then input no timetable can satisfy: subgroups with more than 5 days × 6 hours in some week (R6, with the peak week) and classes that no room in the catalogue can take (R12, with the missing need). They are stored with the dataset at import time.
 - Generate: start solving, show progress and the final score, explain hard violations.
 - View: timetable sheets as above.
-- Search and filter by teacher, specialty, course and group (the committee will ask for these).
+- Search and filter (F11) by specialty, course, group, study form, academic year, teacher, department and faculty, alone or combined (`GET /api/timetables/{id}/sheets`, `/export`). Department and faculty are those of the teacher (perfokarta `departmentName`, `facultyName`; open question D2) and narrow a sheet to that teacher's classes; study form is `PART_TIME` for dated sheets (R9), else `FULL_TIME`. `GET /api/timetables/{id}/filters` offers only values from the sheets left by the filters already chosen, so each value returns at least one sheet; a combination without results is an empty list.
 - Settings: part-time start and end dates; the AI prompt (slice 2).
 - Login (F14): visitors open the client without an account and see only the tab „Разписи“ with the published timetables. Staff and admin log in („Вход“) and get the tabs „Генериране“, „Импорт“, „Преподаватели“ (teacher availability and preferences) and „Настройки“, the state of each timetable (чернова, публикуван, отменен) and the buttons „Публикувай“ and „Отмени публикуването“, each with a confirmation. The page is kept in the address (`#generate`); a staff page opened without login, or a session that ended, shows the login and returns to that page.
 
