@@ -12,7 +12,7 @@ object "сит21: StudentGroup" as G {
   course = 2
   group = "1"
 }
-object "сa: Lesson" as L1 {
+object "саУпражнение: Lesson" as L1 {
   pinned = false
 }
 object "сaЛекция: Lesson" as L2

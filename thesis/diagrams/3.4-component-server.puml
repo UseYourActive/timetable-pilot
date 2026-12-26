@@ -1,0 +1,33 @@
+@startuml
+' Фиг. 3.x Диаграма на компонентите на сървъра: компонентите (пакети на Java) и класовете, през които се ползват.
+' латиница: datasets planning settings exams students export TimetableService DatasetService SettingsStore SheetBuilder PlanningConstraint
+!include style.iuml
+skinparam componentStyle uml2
+skinparam ranksep 40
+skinparam nodesep 15
+left to right direction
+
+component "datasets\n(входни данни)" as D
+component "planning\n(седмичен разпис)" as P
+component "exams\n(изпитен график)" as E
+component "settings\n(настройки)" as S
+component "export\n(листове)" as X
+component "students\n(студенти)" as St
+
+interface "            DatasetService" as DI
+interface "SettingsStore            " as SI
+interface "TimetableService            " as PI
+interface "            PlanningConstraint" as PC
+interface "SheetBuilder            " as XI
+
+E --( PC
+St --( PI
+P - PC
+P - PI
+P --( DI
+P --( SI
+P --( XI
+D - DI
+S - SI
+X - XI
+@enduml
