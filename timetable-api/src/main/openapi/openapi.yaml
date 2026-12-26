@@ -20,6 +20,8 @@ tags:
     description: Settings edited in the UI
   - name: exams
     description: Exam sessions, exam solver runs and their results
+  - name: calendars
+    description: iCalendar files (RFC 5545) of the published timetable, to subscribe to
 paths:
   /api/datasets:
     get:
@@ -453,6 +455,57 @@ paths:
             text/html:
               schema:
                 type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/calendars:
+    get:
+      tags: [calendars]
+      operationId: listCalendars
+      summary: The calendars of a timetable, one per group and per teacher
+      description: >-
+        The files the export service stored after the run finished (ticket #40). Each one has a
+        subscription address that stays the same when a newer run is published.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: The calendars, groups first, by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CalendarLink'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/calendars/{calendarKey}:
+    get:
+      tags: [calendars]
+      operationId: getCalendar
+      summary: Subscription address of one group's or teacher's calendar
+      description: >-
+        The iCalendar file of the newest published timetable that has this calendar, so the address
+        stays the same after re-publishing and calendar apps update the events by their UID.
+      parameters:
+        - name: calendarKey
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^(group|teacher)-[0-9A-Za-z-]{1,92}$'
+      responses:
+        '200':
+          description: An RFC 5545 file
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '400':
+          description: Not a calendar key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
   /api/exam-sessions:
@@ -1448,6 +1501,25 @@ components:
       type: string
       description: State of a solved timetable; absent while solving or after a failure
       enum: [DRAFT, PUBLISHED, CANCELLED]
+    CalendarLink:
+      type: object
+      description: One iCalendar file of a timetable
+      required: [key, name, kind, url]
+      properties:
+        key:
+          type: string
+          description: Stable name, the same in every run of the same data
+          example: teacher-e433c891-126b-4b8f-9e6e-54e4a827cae2
+        name:
+          type: string
+          description: The group or teacher
+        kind:
+          type: string
+          enum: [GROUP, TEACHER]
+        url:
+          type: string
+          description: Subscription address, relative to the server
+          example: /api/calendars/teacher-e433c891-126b-4b8f-9e6e-54e4a827cae2
     Settings:
       type: object
       required: [termStartDate]
@@ -1753,6 +1825,11 @@ components:
         weeks:
           type: string
           description: Week label, empty when the class runs every week of the term
+        weekNumbers:
+          type: array
+          description: The teaching weeks (1-based) of a weekly class, ascending; week 1 holds the first teaching day
+          items:
+            type: integer
         parity:
           $ref: '#/components/schemas/WeekParity'
         date:
