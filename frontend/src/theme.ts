@@ -30,6 +30,8 @@ export const colors = {
   divider: '#d0d5dd',
   /** Border of a text field or a select: a control, so at least 3:1 (WCAG 1.4.11). */
   controlBorder: '#6b7280',
+  /** Cells of the availability grid of a teacher; the text on them is `text`. */
+  availability: { UNAVAILABLE: '#e57373', UNWANTED: '#ffb74d', PREFERRED: '#81c784' },
 } as const;
 
 /** Relative luminance of a colour `#rgb` or `#rrggbb` (WCAG 2.2, definition "relative luminance"). */

@@ -28,6 +28,9 @@ const textPairs: [string, string, string][] = [
   ['warning text on paper', p.warning.main, p.background.paper],
   ['info text on paper', p.info.main, p.background.paper],
   ['success text on paper', p.success.main, p.background.paper],
+  ...Object.entries(colors.availability).map(
+    ([kind, bg]): [string, string, string] => [`text on an availability cell ${kind}`, p.text.primary, bg],
+  ),
 ];
 
 const controlPairs: [string, string, string][] = [
