@@ -84,7 +84,7 @@ export function AvailabilityGrid({
         value={brush}
         onChange={(_, value: Brush | null) => value && setBrush(value)}
         aria-label="Четка"
-        sx={{ mb: 1 }}
+        sx={{ mb: 1, flexWrap: 'wrap' }}
       >
         {(Object.keys(KIND_LABELS) as Brush[]).map((b) => (
           <ToggleButton key={b} value={b}>
@@ -92,61 +92,69 @@ export function AvailabilityGrid({
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      <table role="grid" aria-label="Седмица на преподавателя" style={{ borderCollapse: 'collapse', userSelect: 'none' }}>
-        <thead>
-          <tr>
-            <th scope="col">Час</th>
-            {days.map((d) => (
-              <th key={d.day} scope="col">
-                {d.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.hours.map((h, row) => (
-            <tr key={h.index}>
-              <th scope="row" style={{ fontWeight: 'normal', paddingRight: 8 }}>
-                {h.index}. {h.start}–{h.end}
-              </th>
-              {days.map((d, col) => {
-                const kind = byKey.get(key(d.day, h.index));
-                return (
-                  <td
-                    key={d.day}
-                    role="gridcell"
-                    ref={(el) => {
-                      cells.current[key(d.day, h.index)] = el;
-                    }}
-                    tabIndex={focus.row === row && focus.col === col ? 0 : -1}
-                    aria-label={`${d.label}, ${h.index}. час: ${kind ? KIND_LABELS[kind] : 'свободно'}`}
-                    aria-selected={kind !== undefined}
-                    onMouseDown={() => {
-                      dragging.current = true;
-                      setFocus({ row, col });
-                      apply(d.day, h.index);
-                    }}
-                    onMouseEnter={() => dragging.current && apply(d.day, h.index)}
-                    onFocus={() => setFocus({ row, col })}
-                    onKeyDown={(e) => onKey(e, row, col)}
-                    style={{
-                      width: 96,
-                      height: 24,
-                      border: '1px solid #ccc',
-                      textAlign: 'center',
-                      cursor: 'pointer',
-                      fontSize: 12,
-                      background: kind ? COLORS[kind] : undefined,
-                    }}
-                  >
-                    {kind ? KIND_LABELS[kind] : ''}
-                  </td>
-                );
-              })}
+      {/* On a narrow screen only the week scrolls sideways, not the page. */}
+      <Box sx={{ overflowX: 'auto', maxWidth: '100%' }}>
+        <table
+          role="grid"
+          aria-label="Седмица на преподавателя"
+          style={{ borderCollapse: 'collapse', userSelect: 'none' }}
+        >
+          <thead>
+            <tr>
+              <th scope="col">Час</th>
+              {days.map((d) => (
+                <th key={d.day} scope="col">
+                  {d.label}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {grid.hours.map((h, row) => (
+              <tr key={h.index}>
+                <th scope="row" style={{ fontWeight: 'normal', paddingRight: 8 }}>
+                  {h.index}. {h.start}–{h.end}
+                </th>
+                {days.map((d, col) => {
+                  const kind = byKey.get(key(d.day, h.index));
+                  return (
+                    <td
+                      key={d.day}
+                      role="gridcell"
+                      ref={(el) => {
+                        cells.current[key(d.day, h.index)] = el;
+                      }}
+                      tabIndex={focus.row === row && focus.col === col ? 0 : -1}
+                      aria-label={`${d.label}, ${h.index}. час: ${kind ? KIND_LABELS[kind] : 'свободно'}`}
+                      aria-selected={kind !== undefined}
+                      onMouseDown={() => {
+                        dragging.current = true;
+                        setFocus({ row, col });
+                        apply(d.day, h.index);
+                      }}
+                      onMouseEnter={() => dragging.current && apply(d.day, h.index)}
+                      onFocus={() => setFocus({ row, col })}
+                      onKeyDown={(e) => onKey(e, row, col)}
+                      style={{
+                        minWidth: 56,
+                        width: 96,
+                        height: 24,
+                        border: '1px solid #ccc',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        fontSize: 12,
+                        background: kind ? COLORS[kind] : undefined,
+                      }}
+                    >
+                      {kind ? KIND_LABELS[kind] : ''}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
     </Box>
   );
 }

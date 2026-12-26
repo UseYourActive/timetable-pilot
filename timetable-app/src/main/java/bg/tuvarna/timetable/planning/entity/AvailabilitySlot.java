@@ -16,7 +16,7 @@ public record AvailabilitySlot(DayOfWeek day, int hour, Availability kind) {
     Objects.requireNonNull(day, "day");
     Objects.requireNonNull(kind, "kind");
     if (hour < 1 || hour > TimeGrid.HOURS_PER_DAY) {
-      throw new IllegalArgumentException("No such academic hour: " + hour);
+      throw new IllegalArgumentException("Няма такъв академичен час: " + hour);
     }
   }
 
