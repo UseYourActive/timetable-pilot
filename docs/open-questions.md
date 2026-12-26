@@ -51,4 +51,6 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | R9a | Part-time rows have no hours field; how many sessions does a row with weeks "1-7" mean? | one 3-hour block per week of the range (7 blocks) | УМО | |
+| R9c | Are part-time students separate groups from the full-time groups with the same label ("1а")? | yes: their specialty carries " (задочно)", so they have their own sheets and no clash with full-time groups | УМО | |
+| R9d | Which period is planned when staff have not chosen one? | 31.08–19.09.2026, as on the official sheets (`timetable.part-time.*`); a saved one from Settings wins | УМО | |
 | R9b | Which dates are holidays in the part-time period? | configured list; 07.09.2026 as on the official sheet; Sundays never | УМО | |

@@ -17,25 +17,47 @@
 - `CalendarDay.toString()` gives the weekday label (ViolationExplainerTest relies on it) or "dd.MM.yyyy г.".
 - Unit tests of planning.control, planning.entity, export.control: 195 run, 0 failures.
 
+## Done (run 2)
+- Import: `LessonAssembler` builds part-time drafts (same grouping as full-time; key prefix `<pkId>/z`) and
+  `Draft.toPartTimeSpecs`: one 3-hour LessonSpec per week of the range, id `<draftId>/s<k>`, groups with
+  specialty + `LessonAssembler.PART_TIME_SUFFIX` (" (задочно)"), weeks = full term (unused for dated slots).
+  `ImportResult.partTimeLessons` (8th field; 7-arg constructor kept).
+- `SettingsStore.partTimePeriod()` / `savePartTimePeriod` / `partTimeDefault()` (keys `part-time-start-date`,
+  `part-time-end-date`, `part-time-holidays` in app_setting, no migration); defaults in application.properties
+  `timetable.part-time.{start-date,end-date,holidays}` = 2026-08-31, 2026-09-19, 2026-09-07.
+  `FixedSettings` overrides it with `defaultPartTimePeriod()`.
+- `TimetableService.problem` uses the 6-arg `ProblemBuilder.build` with the settings period → part-time
+  sessions are solved together with full-time classes.
+- `Assignment` has `@Nullable LocalDate date` (5-arg constructor kept) and `timeslot()`; `Assignments.of/apply`
+  store and restore the date (JSON, no migration).
+- Tests: LessonAssemblerTest (`every_part_time_row_becomes_part_time_sessions` = 41 rows covered,
+  `a_part_time_row_is_one_3_hour_session_per_week_of_its_range`, `part_time_groups_are_not_the_full_time_groups`),
+  AssignmentsTest `a_part_time_class_keeps_its_date`, SettingsStoreTest (component, CI only)
+  `the_part_time_period_defaults_to_the_official_sheets_and_can_be_saved`. check.mjs green.
+
 ## Next
-1. Import: `LessonAssembler` skips study form 3 (line ~157). Build part-time LessonSpecs instead: needs a flag
-   (`LessonSpec.partTime` or a `StudyForm`), and part-time StudentGroups distinct from full-time ones
-   (same specialty/course/"1а" exists in both) — e.g. language/specialty suffix or new field.
-   Number of sessions: assumption below. Check where specs are stored (dataset tables) → database playbook.
-2. Call the new `ProblemBuilder.build` overload from `TimetableService`: part-time lessons use `new Lesson(spec, rooms, period.timeslots(3))`
-   and `timetable.setPartTimePeriods(List.of(period))`; without a period, part-time lessons are left out and explained.
-3. API: `partTimeStart`, `partTimeEnd`, `holidays` on the solve request (openapi.yaml), stored date column for assignments
-   (migration), `TimetableRow`/`Assignments` mapping of the date.
-4. Frontend: date pickers on GeneratePage (Settings in spec); sheet with dated rows (SheetLayout + HTML export),
-   holidays grey.
-5. Test: all 41 sample rows planned or explained; sheet structure test vs official example.
-6. Score before/after on sample (main vs branch, 60 s) into Q001 and the PR.
+1. API: settings endpoint (openapi.yaml, `termStartDate` schema near line 910) gets `partTimeStartDate`,
+   `partTimeEndDate`, `partTimeHolidays`; SettingsResource maps them; component test. Then `gen.ps1`/TS client.
+2. Rows/sheets: check `TimetableRow`/rows endpoint exposes the date of a dated lesson (add `date` to the row DTO);
+   SheetLayout + HTML export: part-time sheet with dated rows (Mon–Sat per week, blocks 8:15–11:00, 14:15–17:00,
+   break 13:15–14:00, holidays grey) vs `docs/reference/example-part-time-im-course-1-week-1.png`; structure test.
+3. Frontend: part-time start/end/holidays on the Settings page (spec line 85); GeneratePage hint.
+4. Moves (`TimetablesResource:154`) build weekly timeslots only; moving part-time by hand is out of scope, but a
+   move of a dated lesson should be rejected with a clear message (check).
+5. Test "all 41 rows planned or explained" end-to-end: solve the sample (short limit) and assert every part-time
+   lesson is assigned or explained by a violation; full-time + part-time teacher has no clash (PlanningRulesTest
+   R9_PartTimeClashes covers the rule level).
+6. Score before/after on sample (main vs branch, 60 s) into Q001 and the PR. Note the score now includes the
+   part-time sessions (more classes), so compare also the full-time part.
+7. Spec/ADR 0015: mention settings keys, session expansion, specialty suffix; README of data dictionary if needed.
 
 ## Assumptions
 - A weekly class meets every date of its weekday (no term-start mapping yet).
 - Sundays are never teaching days; Saturdays are (official sheets run Mon–Sat).
 - Default holiday list: to be configured (`timetable.part-time.holidays`), sample 07.09.2026.
-- Proposed: a part-time row with weeks "a-b" is (b-a+1) 3-hour sessions (no hours field in the data). Not yet implemented; record in open-questions.
+- A part-time row with weeks "a-b" is (b-a+1) 3-hour sessions (R9a, implemented).
+- Part-time groups are separate (R9c); default period from configuration, saved one wins (R9d).
+- A solved run re-reads the current period when loaded; changing the period later may leave stored dates outside it.
 
 ## Dead ends
 - none
