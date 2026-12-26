@@ -130,7 +130,7 @@ test('the probes cover turning read-only off, large objects, the role\'s own set
 
 test('the setup check fails when a probe gets through or left something behind', async () => {
   for (const probe of ['SET transaction_read_only = off; SELECT lo_create(0)', 'ALTER ROLE timetable_reader SET statement_timeout = 0']) {
-    const through = fakeReader([[new RegExp(`^${probe.replace(/[()]/g, '\\$&')}$`), 'ok\n'], ...refusing]);
+    const through = fakeReader([[new RegExp(`^${probe.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}$`), 'ok\n'], ...refusing]);
     await assert.rejects(checkReader({ query: through.query }), { message: `the reader could run: ${probe}` });
   }
   const left = fakeReader([[/AS unchanged$/, 'unchanged\nf\n'], ...refusing]);
