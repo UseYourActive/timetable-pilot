@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="328" viewBox="0 0 640 328" font-family="DejaVu Sans" font-size="13">
+<rect width="640" height="328" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect x="70" y="8" width="500" height="58" rx="4" fill="#fdf2e0" stroke="#b7791f" stroke-width="1.2"/>
+<text x="320" y="22.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Цел: система, която по перфокартите генерира седмичния разпис</text>
+<text x="320" y="37.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">и изпитните графици без нарушени задължителни правила,</text>
+<text x="320" y="52.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">обяснява всяко нарушение и публикува резултата</text>
+<line x1="320" y1="66" x2="80" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="5" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="80" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">данни и правила</text>
+<rect x="5" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="80" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-1</text>
+<text x="80" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">анализ на официалните</text>
+<text x="80" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">разписи и графици</text>
+<line x1="320" y1="66" x2="240" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="165" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="240" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">планиране</text>
+<rect x="165" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="240" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-2</text>
+<text x="240" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">импорт и седмичен</text>
+<text x="240" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">разпис</text>
+<rect x="165" y="190" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="240" y="201.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-3</text>
+<text x="240" y="215.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">редовна и поправителна</text>
+<text x="240" y="228.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">изпитна сесия</text>
+<rect x="165" y="248" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="240" y="259.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-4</text>
+<text x="240" y="273.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">настройка на правилата</text>
+<text x="240" y="286.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">и обяснение</text>
+<line x1="320" y1="66" x2="400" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="325" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="400" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">резултат</text>
+<rect x="325" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="400" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-5</text>
+<text x="400" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">ръчна промяна и</text>
+<text x="400" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">анулиране</text>
+<rect x="325" y="190" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="400" y="201.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-6</text>
+<text x="400" y="215.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">публикуване, търсене,</text>
+<text x="400" y="228.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">HTML и календар</text>
+<line x1="320" y1="66" x2="560" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="485" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="560" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">основа</text>
+<rect x="485" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="560" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-7</text>
+<text x="560" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">модули, REST,</text>
+<text x="560" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">удостоверяване, роли</text>
+<rect x="485" y="190" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="560" y="201.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-8</text>
+<text x="560" y="215.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">автоматични</text>
+<text x="560" y="228.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">тестове</text>
+<text x="320" y="314.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по таблица 2.5; групите са само за прегледност</text>
+</svg>

@@ -34,7 +34,7 @@ Raw numbers: [umo-analysis.txt](umo-analysis.txt).
 
 ## Start times
 
-- Classes start at period starts (7:15, 9:15, 11:15, 13:30, 15:15, 17:15) in 96% of cells.
+- Classes start at period starts (7:15, 9:15, 11:15, 13:15, 15:15, 17:15) in 97% of cells (2495 of 2567 full-time cells, counted by `tools/thesis/charts.mjs --numbers`: academic hours 1, 3, 5, 7, 9 and 11).
 - The rest are mostly **3-hour classes at 8:15–11:00** (36) and **14:15–17:00** (28): a 3-hour
   class is often centred in the morning or afternoon instead of starting at 7:15 or 13:30.
 
