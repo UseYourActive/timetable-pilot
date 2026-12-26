@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DB, READER, ToolError, checkReader, clip, createTools, handle, psql, readerSql } from './server.mjs';
+import { DB, META_PROBES, READER, ToolError, checkReader, clip, createTools, handle, psql, readerSql } from './server.mjs';
 
 /** A fake docker: answers each psql call with the first rule whose pattern matches the SQL. */
 function fakeDocker(rules) {
   const calls = [];
   const run = (cmd, args, opts) => {
-    calls.push({ cmd, args, sql: opts.input });
-    const rule = rules.find(([pattern]) => pattern.test(opts.input));
+    const c = args.indexOf('-c');
+    const sql = c >= 0 ? args[c + 1] : opts.input;
+    calls.push({ cmd, args, sql, input: opts.input });
+    const rule = rules.find(([pattern]) => pattern.test(sql));
     if (!rule) return { status: 0, stdout: '', stderr: '' };
     const answer = rule[1];
     return typeof answer === 'string' ? { status: 0, stdout: answer, stderr: '' } : { status: 1, stdout: '', stderr: answer.error };
@@ -25,7 +27,7 @@ test('the reader logs in over TCP with its password, the owner through the socke
   psql('SELECT 1', { run });
   psql('SELECT 1', { run, as: 'owner', csv: false });
   assert.equal(calls[0].cmd, 'docker');
-  assert.deepEqual(calls[0].args.slice(0, 5), ['exec', '-i', '-e', `PGPASSWORD=${READER}`, DB]);
+  assert.deepEqual(calls[0].args.slice(0, 6), ['exec', '-u', 'postgres', '-e', `PGPASSWORD=${READER}`, DB]);
   assert.ok(calls[0].args.includes('127.0.0.1') && calls[0].args.includes(READER) && calls[0].args.includes('--csv'));
   assert.ok(!calls[1].args.includes('127.0.0.1') && calls[1].args.includes('timetable') && !calls[1].args.includes('--csv'));
 });
@@ -37,6 +39,24 @@ test('the reader may connect and read, its transactions are read-only and it may
   assert.match(sql, /GRANT pg_read_all_data TO timetable_reader/);
   assert.match(sql, /REVOKE CREATE ON SCHEMA public FROM PUBLIC/);
   assert.doesNotMatch(sql, /GRANT (ALL|INSERT|UPDATE|DELETE|pg_write_all_data)/i);
+});
+
+test('the reader\'s SQL goes to the server as one -c string, never through psql\'s input', () => {
+  const { run, calls } = fakeDocker([]);
+  psql('SELECT 1;\nSELECT 2', { run });
+  assert.equal(calls[0].input, undefined, 'psql reads no input, so it runs no meta-commands');
+  assert.deepEqual(calls[0].args.slice(-2), ['-c', 'SELECT 1;\nSELECT 2']);
+  assert.ok(!calls[0].args.includes('-i'), 'no stdin is attached');
+  assert.ok(calls[0].args.includes('-u') && calls[0].args[calls[0].args.indexOf('-u') + 1] === 'postgres', 'not as root');
+});
+
+test('meta-commands are refused before psql runs, so \\connect and \\! cannot get round the reader', async () => {
+  const { run, calls } = fakeDocker([]);
+  const tools = createTools({ run });
+  for (const sql of ['\\connect - timetable\nDELETE FROM dataset;', '\\! id', '  \\c timetable timetable /var/run/postgresql\nSELECT 1', '\n\\copy dataset to x']) {
+    await assert.rejects(tools.query.call({ sql }), /meta-commands such as \\connect, \\! or \\d are refused/, sql);
+  }
+  assert.equal(calls.length, 0, 'nothing ran');
 });
 
 test('a missing container names the command that starts it; psql errors lose their prefix', () => {
@@ -88,9 +108,22 @@ test('clip cuts long output at a line and says so', () => {
 });
 
 test('the setup check passes when the reader sees rows and every write is refused', () => {
-  const { run, calls } = fakeDocker([[/^SELECT count/, ' count \n-------\n     1\n'], [/^DELETE/, READ_ONLY], [/CREATE TABLE/, DENIED]]);
+  const { run, calls } = fakeDocker([
+    [/^SELECT count/, ' count \n-------\n     1\n'], [/^DELETE/, READ_ONLY], [/^SELECT 1;/, { error: 'ERROR:  syntax error at or near "\\"' }],
+    [/CREATE TABLE/, DENIED], [/IS NULL/, 'gone\nt\n'],
+  ]);
   assert.equal(checkReader({ run }), 'reader sees 1 rows in dataset; writing is refused');
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 4 + 1 + 1, 'count, three writes, the meta-command after SQL and the table check');
+  assert.match(calls[4].sql, /^SELECT 1;\n\\connect - timetable/);
+});
+
+test('the setup check fails when a meta-command gets through or a probe left its table', () => {
+  const base = [[/^SELECT count/, '1\n'], [/^DELETE/, READ_ONLY], [/^(SET|CREATE) /, DENIED]];
+  const hidden = fakeDocker([...base, [/reader_probe'\) IS NULL/, 'gone\nt\n']]);
+  assert.throws(() => checkReader({ run: hidden.run }), /could run the meta-command: SELECT 1;\n\\connect - timetable/);
+  const left = fakeDocker([...base, [/^SELECT 1;/, { error: 'ERROR:  syntax error at or near "\\"' }], [/IS NULL/, 'gone\nf\n']]);
+  assert.throws(() => checkReader({ run: left.run }), /created the table reader_probe/);
+  assert.equal(META_PROBES.length, 3);
 });
 
 test('the setup check fails when the reader sees nothing or may write', () => {
@@ -148,5 +181,8 @@ test('against the workspace database: the reader lists tables and reads the samp
   assert.match(await tools.query.call({ sql: "SELECT name FROM dataset WHERE name = 'ai-sit.json' LIMIT 1" }), /ai-sit\.json/);
   await assert.rejects(tools.query.call({ sql: 'DELETE FROM dataset' }), /read-only/);
   await assert.rejects(tools.query.call({ sql: 'BEGIN READ WRITE; DELETE FROM dataset; COMMIT;' }), /permission denied/);
+  await assert.rejects(tools.query.call({ sql: '\\connect - timetable\nDELETE FROM dataset;' }), /meta-commands/);
+  await assert.rejects(tools.query.call({ sql: 'SELECT 1;\n\\connect - timetable\nDELETE FROM dataset;' }), /syntax error/);
+  assert.match(await tools.query.call({ sql: 'SELECT current_user' }), /timetable_reader/);
   assert.match(checkReader(), /writing is refused/);
 });

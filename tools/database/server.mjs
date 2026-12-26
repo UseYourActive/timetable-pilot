@@ -37,14 +37,25 @@ export function readerSql(user = READER, password = READER_PASSWORD, database = 
   ].join('\n');
 }
 
-/** Runs psql in the container; `as` is 'reader' (over TCP with the password) or 'owner'. */
+/**
+ * Runs psql in the container; `as` is 'reader' (over TCP with the password) or 'owner'.
+ * The reader's SQL goes to the server as one `-c` string, never through psql's input, so psql reads no
+ * meta-commands from it: `\connect` to the owner or `\!` for a shell would get round the read-only user.
+ * A `-c` string that starts with a backslash would be one meta-command, so such text is refused. The
+ * exec runs as the unprivileged user postgres of the image, not as root.
+ */
 export function psql(sql, { as = 'reader', csv = true, run = spawnSync } = {}) {
-  const login = as === 'owner' ? ['-U', 'timetable'] : ['-h', '127.0.0.1', '-U', READER];
+  const owner = as === 'owner';
+  if (!owner && /^\s*\\/.test(sql)) {
+    throw new ToolError('psql meta-commands such as \\connect, \\! or \\d are refused; send SQL only (list_tables shows tables and columns).');
+  }
+  const login = owner ? ['-U', 'timetable'] : ['-h', '127.0.0.1', '-U', READER];
   const args = [
-    'exec', '-i', '-e', `PGPASSWORD=${as === 'owner' ? 'timetable' : READER_PASSWORD}`, DB,
+    'exec', ...(owner ? ['-i'] : []), '-u', 'postgres', '-e', `PGPASSWORD=${owner ? 'timetable' : READER_PASSWORD}`, DB,
     'psql', ...login, '-d', DB_NAME, '-X', '-q', '-v', 'ON_ERROR_STOP=1', ...(csv ? ['--csv'] : []),
+    ...(owner ? [] : ['-c', sql]),
   ];
-  const r = run('docker', args, { input: sql, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });
+  const r = run('docker', args, { input: owner ? sql : undefined, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });
   if (r.error) throw new ToolError(`docker could not run psql (${r.error.code ?? r.error.message}).`);
   if (r.status !== 0) {
     const text = `${r.stderr ?? ''}`.trim() || `${r.stdout ?? ''}`.trim();
@@ -127,9 +138,16 @@ export function createTools({ run = spawnSync } = {}) {
   };
 }
 
+/** Writes through psql meta-commands: a reconnect as the owner, a shell, and one hidden after SQL. */
+export const META_PROBES = [
+  '\\connect - timetable\nCREATE TABLE reader_probe (id int);',
+  '\\! id',
+  'SELECT 1;\n\\connect - timetable\nCREATE TABLE reader_probe (id int);',
+];
+
 /**
- * The check of the setup: the reader sees the sample, and writing is refused. Throws when either fails.
- * Returns a short line for the setup log.
+ * The check of the setup: the reader sees the sample, and writing is refused, in plain SQL and through
+ * psql meta-commands. Throws when either fails. Returns a short line for the setup log.
  */
 export function checkReader({ run = spawnSync, table = 'dataset' } = {}) {
   const rows = Number(psql(`SELECT count(*) FROM ${table};`, { run, csv: false }).match(/\d+/)?.[0] ?? 0);
@@ -144,6 +162,18 @@ export function checkReader({ run = spawnSync, table = 'dataset' } = {}) {
     }
     if (!refused) throw new ToolError(`the reader could run: ${statement}`);
   }
+  for (const statement of META_PROBES) {
+    let refused = false;
+    try {
+      psql(statement, { run });
+    } catch (error) {
+      if (!(error instanceof ToolError)) throw error;
+      refused = true;
+    }
+    if (!refused) throw new ToolError(`the reader could run the meta-command: ${statement}`);
+  }
+  const left = psql("SELECT to_regclass('public.reader_probe') IS NULL AS gone;", { run }).trim().split('\n').pop();
+  if (left !== 't') throw new ToolError('a probe of the reader created the table reader_probe');
   return `reader sees ${rows} rows in ${table}; writing is refused`;
 }
 
