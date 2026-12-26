@@ -45,7 +45,8 @@
 2. Rows/sheets: check `TimetableRow`/rows endpoint exposes the date of a dated lesson (add `date` to the row DTO);
    SheetLayout + HTML export: part-time sheet with dated rows (Mon–Sat per week, blocks 8:15–11:00, 14:15–17:00,
    break 13:15–14:00, holidays grey) vs `docs/reference/example-part-time-im-course-1-week-1.png`; structure test.
-3. Frontend: part-time start/end/holidays on the Settings page (spec line 85); GeneratePage hint.
+3. Frontend: SettingsPage has part-time from/to date fields and a comma-separated holiday field (done, no
+   page test yet: add one per agents/playbooks/client-page.md). GeneratePage hint still open.
 4. Moves (`TimetablesResource:154`) build weekly timeslots only; moving part-time by hand is out of scope, but a
    move of a dated lesson should be rejected with a clear message (check).
 5. Test "all 41 rows planned or explained" end-to-end: solve the sample (short limit) and assert every part-time
