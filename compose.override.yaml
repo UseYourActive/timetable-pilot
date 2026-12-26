@@ -8,5 +8,5 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     volumes:
-      # Imported together with timetable-realm.json: the users of keycloak/dev/README.md.
+      # Imported together with timetable-realm.json: the users listed in README.md, "Users and roles".
       - ./keycloak/dev/timetable-users-0.json:/opt/keycloak/data/import/timetable-users-0.json:ro
