@@ -279,15 +279,15 @@ public class TimetablesResource implements TimetablesApi {
             SheetBuilder.filter(
                 SheetBuilder.build(timetable, List.of()),
                 new SheetFilter(
-                teacher,
-                specialty,
-                course,
-                group,
-                q,
-                studyForm,
-                academicYear,
-                department,
-                faculty),
+                    teacher,
+                    specialty,
+                    course,
+                    group,
+                    q,
+                    studyForm,
+                    academicYear,
+                    department,
+                    faculty),
                 teachers),
             teachers);
     return new FilterOptions()
@@ -322,15 +322,7 @@ public class TimetablesResource implements TimetablesApi {
     return sheets(
             timetableId,
             new SheetFilter(
-                teacher,
-                specialty,
-                course,
-                group,
-                q,
-                studyForm,
-                academicYear,
-                department,
-                faculty))
+                teacher, specialty, course, group, q, studyForm, academicYear, department, faculty))
         .stream()
         .map(TimetablesResource::sheet)
         .toList();
@@ -352,15 +344,7 @@ public class TimetablesResource implements TimetablesApi {
     visible(timetableId);
     SheetFilter filter =
         new SheetFilter(
-                teacher,
-                specialty,
-                course,
-                group,
-                q,
-                studyForm,
-                academicYear,
-                department,
-                faculty);
+            teacher, specialty, course, group, q, studyForm, academicYear, department, faculty);
     if (filter.isEmpty()) {
       var stored = exportFiles.find(timetableId, ExportFile.HTML);
       if (stored.isPresent()) {

@@ -102,14 +102,19 @@ public final class SheetBuilder {
       }
       String department = filter.department();
       if (department != null && !department.isBlank()) {
-        keep = keep.and(entry -> teacher(teachers, entry).map(Teacher::department)
-            .filter(department::equals).isPresent());
+        keep =
+            keep.and(entry ->
+                teacher(teachers, entry)
+                    .map(Teacher::department)
+                    .filter(department::equals)
+                    .isPresent());
         narrowed = true;
       }
       String faculty = filter.faculty();
       if (faculty != null && !faculty.isBlank()) {
-        keep = keep.and(entry -> teacher(teachers, entry).map(Teacher::faculty)
-            .filter(faculty::equals).isPresent());
+        keep =
+            keep.and(entry ->
+                teacher(teachers, entry).map(Teacher::faculty).filter(faculty::equals).isPresent());
         narrowed = true;
       }
       String query = filter.query() == null ? "" : filter.query().trim().toLowerCase(Locale.ROOT);

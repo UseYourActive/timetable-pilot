@@ -45,8 +45,7 @@ class SheetFiltersTest {
       new Teacher("m1", "ДОЦ МАРИЯ МАТЕВА", "Математика", FPN, List.of());
 
   private static final StudentGroup SIT_1 = new StudentGroup(SIT, 1, "BULGARIAN", "1", "а");
-  private static final StudentGroup SIT_1_GROUP_2 =
-      new StudentGroup(SIT, 1, "BULGARIAN", "2", "а");
+  private static final StudentGroup SIT_1_GROUP_2 = new StudentGroup(SIT, 1, "BULGARIAN", "2", "а");
   private static final StudentGroup KST_2 = new StudentGroup(KST, 2, "BULGARIAN", "1", "а");
   private static final StudentGroup SIT_3_PART_TIME =
       new StudentGroup(SIT, 3, "BULGARIAN", "1", "а");
@@ -128,7 +127,9 @@ class SheetFiltersTest {
   void the_fixture_has_four_sheets_one_of_them_part_time() {
     assertThat(cohorts(all))
         .containsExactlyInAnyOrder(KST + " 2 1", SIT + " 1 1", SIT + " 1 2", SIT + " 3 1");
-    assertThat(all).filteredOn(s -> s.course() == 3).extracting(Sheet::studyForm)
+    assertThat(all)
+        .filteredOn(s -> s.course() == 3)
+        .extracting(Sheet::studyForm)
         .containsOnly(Sheet.PART_TIME);
   }
 
@@ -164,10 +165,11 @@ class SheetFiltersTest {
 
     assertThat(firstCourse).hasSize(1);
     assertThat(subjects(firstCourse)).containsExactly("Математика");
-    assertThat(firstCourse.getFirst().days().stream()
-            .flatMap(day -> day.rows().stream())
-            .flatMap(row -> row.cells().stream())
-            .filter(cell -> !cell.entries().isEmpty()))
+    assertThat(
+            firstCourse.getFirst().days().stream()
+                .flatMap(day -> day.rows().stream())
+                .flatMap(row -> row.cells().stream())
+                .filter(cell -> !cell.entries().isEmpty()))
         .hasSize(1);
   }
 
@@ -221,14 +223,15 @@ class SheetFiltersTest {
   void every_offered_value_returns_at_least_one_sheet() {
     FilterValues values = SheetBuilder.values(all, TEACHERS);
     List<SheetFilter> alone = new ArrayList<>();
-    values.teachers().keySet()
+    values
+        .teachers()
+        .keySet()
         .forEach(v -> alone.add(by(v, null, null, null, null, null, null, null)));
     values.specialties().forEach(v -> alone.add(by(null, v, null, null, null, null, null, null)));
     values.courses().forEach(v -> alone.add(by(null, null, v, null, null, null, null, null)));
     values.groups().forEach(v -> alone.add(by(null, null, null, v, null, null, null, null)));
     values.studyForms().forEach(v -> alone.add(by(null, null, null, null, v, null, null, null)));
-    values.academicYears()
-        .forEach(v -> alone.add(by(null, null, null, null, null, v, null, null)));
+    values.academicYears().forEach(v -> alone.add(by(null, null, null, null, null, v, null, null)));
     values.departments().forEach(v -> alone.add(by(null, null, null, null, null, null, v, null)));
     values.faculties().forEach(v -> alone.add(by(null, null, null, null, null, null, null, v)));
 
