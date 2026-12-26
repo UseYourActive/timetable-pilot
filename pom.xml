@@ -16,6 +16,7 @@
     <module>timetable-render</module>
     <module>timetable-app</module>
     <module>timetable-export</module>
+    <module>timetable-auth</module>
     <module>timetable-it</module>
   </modules>
 
