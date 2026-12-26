@@ -73,7 +73,7 @@ $jdk = Use-Jdk
 Write-Step "JDK: $jdk"
 
 Write-Step 'Building the API contract module'
-Invoke-Mvnw -q install -DskipTests -pl timetable-api -am
+Invoke-Mvnw -q install -DskipTests -pl timetable-api,timetable-render -am
 
 $mvnw = if ($script:OnWindows) { Join-Path $script:Root 'mvnw.cmd' } else { Join-Path $script:Root 'mvnw' }
 $backend = Start-Logged 'backend' $mvnw @('-B', '-pl', 'timetable-app', 'quarkus:dev',

@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Static checks, unit and component tests, coverage gate
-        run: ./mvnw -B -ntp -pl timetable-api,timetable-app verify
+        run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export verify
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.SONAR_TOKEN != ''
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
@@ -32,7 +32,7 @@ jobs:
       - name: SonarQube quality gate (backend and client)
         if: env.SONAR_TOKEN != ''
         run: >
-          ./mvnw -B -ntp -Psonar -pl .,timetable-api,timetable-app,frontend org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          ./mvnw -B -ntp -Psonar -pl .,timetable-api,timetable-render,timetable-app,timetable-export,frontend org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
           -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -41,7 +41,10 @@ jobs:
           name: backend-reports
           path: |
             timetable-app/target/surefire-reports
+            timetable-export/target/surefire-reports
             timetable-app/target/site/jacoco
+            timetable-export/target/site/jacoco
+            timetable-render/target/site/jacoco
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest

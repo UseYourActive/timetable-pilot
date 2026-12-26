@@ -48,6 +48,15 @@ erDiagram
     varchar state
     timestamp handled_at
   }
+  export_file {
+    uuid id PK
+    uuid timetable_id FK
+    varchar format
+    varchar media_type
+    text content
+    timestamp created_at
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
+  timetable ||--o{ export_file : has
 ```
