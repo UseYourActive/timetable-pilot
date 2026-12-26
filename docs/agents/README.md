@@ -146,7 +146,8 @@ finished in a day (#99).
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
 - Mutation tests run in parallel: nine `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
   `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
-  component are separate parts. They have no surefire run of their own, because `backend` runs every test of the same
+  component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
+  so a new component is mutated without a new line. They have no surefire run of their own, because `backend` runs every test of the same
   commit; PIT still runs the unit tests against each mutant. The `mutation` job sums their reports and applies the
   80 % of `timetable-app/pom.xml` to the sum, rounded like PIT (`tools/ci/mutation-score.mjs`). The nightly still runs
   the whole set in one go. A test (`tools/github/workflows.test.mjs`) checks that every class the nightly mutates
