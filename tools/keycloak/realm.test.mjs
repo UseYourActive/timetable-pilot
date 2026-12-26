@@ -58,7 +58,7 @@ test('the clients of the auth service and the API are defined, the API only veri
   assert.equal(api.bearerOnly, true);
 });
 
-test('every description fits the 255 characters of Keycloak's database', () => {
+test('every description fits the 255 characters of the Keycloak database', () => {
   const realm = json('keycloak/realm/timetable-realm.json');
   for (const item of [...realm.clients, ...realm.roles.realm]) {
     assert.ok((item.description ?? '').length <= 255, `${item.clientId ?? item.name}: description too long`);
