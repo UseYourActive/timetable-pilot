@@ -36,6 +36,8 @@ public final class TeacherPreference implements PlanningConstraint {
   }
 
   private static Optional<IgnoredWish> ignored(Lesson lesson) {
-    return lesson.getTeacher().ignoredWish(lesson.getDay(), lesson.getStartHour(), lesson.getHours());
+    return lesson
+        .getTeacher()
+        .ignoredWish(lesson.getDay(), lesson.getStartHour(), lesson.getHours());
   }
 }

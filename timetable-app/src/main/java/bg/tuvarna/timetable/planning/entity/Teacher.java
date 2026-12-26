@@ -23,8 +23,7 @@ public record Teacher(
 
   public Teacher {
     blocked = List.copyOf(blocked);
-    wishes =
-        wishes.stream().filter(wish -> wish.kind() != Availability.UNAVAILABLE).toList();
+    wishes = wishes.stream().filter(wish -> wish.kind() != Availability.UNAVAILABLE).toList();
   }
 
   /** A teacher without entered wishes. */
