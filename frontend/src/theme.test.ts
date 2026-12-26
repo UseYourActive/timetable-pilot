@@ -7,6 +7,18 @@ const CONTROL = 3;
 
 const p = theme.palette;
 
+/** A colour drawn with an opacity over a background, as the browser mixes it. */
+function over(fg: string, opacity: number, bg: string): string {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [f, b] = [rgb(fg), rgb(bg)];
+  return `#${f.map((c, i) => Math.round(c * opacity + b[i] * (1 - opacity)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Opacity of an unselected tab with textColor="inherit" (the header), from the theme. */
+const tabOpacity = Number(
+  (theme.components?.MuiTab?.styleOverrides?.root as { opacity?: number } | undefined)?.opacity ?? 0.6,
+);
+
 /** Every pair of foreground and background the theme lets a page use. */
 const textPairs: [string, string, string][] = [
   ['text on page', p.text.primary, p.background.default],
@@ -19,6 +31,7 @@ const textPairs: [string, string, string][] = [
   ['link and text button on page', p.primary.main, p.background.default],
   ['contained primary button', p.primary.contrastText, p.primary.main],
   ['header text', p.primary.contrastText, p.primary.main],
+  ['unselected tab in the header', over(p.primary.contrastText, tabOpacity, p.primary.main), p.primary.main],
   ['secondary button', p.secondary.contrastText, p.secondary.main],
   ['contained error button', p.error.contrastText, p.error.main],
   ['contained warning button', p.warning.contrastText, p.warning.main],
