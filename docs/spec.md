@@ -78,6 +78,12 @@ When a run finishes, the export service stores one iCalendar file (RFC 5545, wri
 - The UID is the class, its subgroup and its week (or date), so publishing again updates an event instead of adding a copy.
 - `GET /api/timetables/{id}/calendars` lists the files; `GET /api/calendars/{key}` is the subscription address. The key is `group-` with a hash of the sheet's key, or `teacher-` with the teacher's id, and the address serves the file of the newest published timetable that has it, so it stays the same after re-publishing. Drafts are not served.
 
+## Timetable by faculty number (F10)
+Staff upload a list of faculty numbers with their subgroup (format in [data-dictionary.md](data-dictionary.md), ticket #42) with `PUT /api/datasets/{id}/students`; it replaces the whole list and is refused with the line numbers when a number repeats or a subgroup is not in that dataset. Only the number and the subgroup are stored.
+- `GET /api/students/{number}/timetable` returns the sheets of the student's group in the newest published timetable that has it, with only the student's subgroup row. Drafts and cancelled timetables are never used.
+- An unknown number, a malformed one and one without a published timetable get the same 404 text.
+- Every lookup, found or not, counts against a limit per client address (`timetable.students.lookups-per-window`, 30 per `timetable.students.lookup-window`, one minute); more get 429 with `Retry-After`. Behind the web client the address comes from `X-Forwarded-For`, which nginx replaces with the address it sees and the server believes only from private addresses.
+
 ## Publication (F2, F14)
 A solved timetable is a draft for staff until it is published; a published one can be cancelled, which hides it from the list but keeps it. Publishing a draft cancels the older published timetable of the same dataset. Each step records who (`unknown` until login) and when. States, endpoints and the 409 for a wrong step: [flows](architecture/flows.md#life-of-a-timetable).
 

@@ -24,7 +24,7 @@ What is already known comes from the official schedules: see the [exam findings]
 
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
-| D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff; ФИ-20 in thesis section 3.1 | УМО, student office | |
+| D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff (format in data-dictionary.md, `PUT /api/datasets/{id}/students`, ticket #42, tested with `data/synthetic/students.csv`); ФИ-20 in thesis section 3.1 | УМО, student office | |
 
 ## Publication
 
