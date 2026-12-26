@@ -35,7 +35,10 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
   useEffect(() => {
-    void api.GET('/api/non-teaching-days').then((r) => setDays(unwrap(r)));
+    api
+      .GET('/api/non-teaching-days')
+      .then((r) => setDays(unwrap(r)))
+      .catch((e: unknown) => setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) }));
   }, []);
 
   function change(index: number, patch: Partial<Day>) {
