@@ -27,6 +27,7 @@ and step, read its error, reproduce it locally, fix the cause. Never weaken a ch
 | `docs` | `docs/architecture/database.md` or an ADR index not regenerated; invalid `docs/architecture/model.c4` | `node tools/docs/generate.mjs && git diff --exit-code docs`; the model: `cd site && npm ci --ignore-scripts && npm run validate` |
 | `thesis` | A rule of `thesis/README.md` broken in the changed text | the command in the job's log |
 | `mutation` | PIT mutation score under 80 % (`pit.mutation.threshold`): new `control` code that only `@QuarkusTest` component tests reach, which PIT excludes | unit tests with in-memory fakes (see `TimetableServiceTest`); `./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-app verify`, report in the artifact `mutation-report` |
+| `backend`, `container`, `mutation` all red at once, within a minute | The PR no longer compiles against a newer `main` (CI builds the merge commit), e.g. a changed constructor used by a test fake | `git fetch origin main && git merge origin/main`, fix the compile error, `node tools/workspace/check.mjs` |
 | `security` | A vulnerable npm package with a fix, or a secret in a file | update the package; never commit secrets |
 | `gate-guard` (status) | Fewer tests, a skipped test, a lower threshold, a removed job | restore what was removed |
 
