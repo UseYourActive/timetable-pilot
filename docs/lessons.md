@@ -70,6 +70,10 @@ The first tickets had a title and one sentence, so every agent had to guess.
 The copy used to test an agent still knew the current `main`, with the real solution and the hidden tests.
 **Rule:** remove every reference to newer history before testing an agent on an old task.
 
+### Protecting the API broke the agents' timetable tool without a red check ([#231](https://github.com/UseYourActive/timetable-pilot/issues/231))
+#26 made the REST API check bearer tokens and gave `setup.mjs` token files for curl, but `tools/timetable/server.mjs` still sent none. Every `plan_sample` answered `HTTP 401`, and its unit tests stayed green because the fake server ignored headers.
+**Rule:** when access to the API changes, change the agent tools that call it in the same ticket and run their check against the running server (`node tools/timetable/sample-check.mjs`). Fakes of the API check the `authorization` header where the real server does.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
@@ -178,6 +182,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 ### A ticket without labels that nobody would have started (#196)
 A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.
 **Rule:** only the ticket writer creates tickets. Others return `followUps`.
+
+### A rate limit of Maven Central turned a PR red (#231)
+The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
+**Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
 
 ## Documentation
 
