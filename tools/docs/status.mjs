@@ -93,7 +93,7 @@ const list = (items, empty) => (items.length ? items.map((t) => `- [#${t.number}
 const duration = (h) => (h === null ? '–' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${(h / 24).toFixed(1)} d`);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** 2026-12-21 → 21 Dec, so the column of weeks does not wrap on a phone. */
-const shortDate = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso) ? `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : iso);
+const shortDate = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso) ? `${Number(iso.slice(8))}&nbsp;${MONTHS[Number(iso.slice(5, 7)) - 1]}` : iso);
 const HEAD = '# Project status\n\nGenerated from GitHub by `tools/docs/status.mjs` every time the site is built, at least once a day. Do not edit.\n';
 
 /** The Markdown of the page; `numbers` null means GitHub did not answer. */
@@ -107,7 +107,7 @@ export function statusPage(numbers, reason = 'GitHub did not answer') {
   const milestones = n.milestones.length
     ? n.milestones.map((m) => {
       const share = Math.round((100 * m.closed) / m.total);
-      return `| [${escape(m.title)}](${m.url})${m.state === 'closed' ? ' (closed)' : ''} | <progress value="${m.closed}" max="${m.total}" aria-label="${share}%" style="width: 4.5em"></progress> ${m.closed}/${m.total} |`;
+      return `| [${escape(m.title)}](${m.url})${m.state === 'closed' ? ' (closed)' : ''} | <span style="white-space: nowrap"><progress value="${m.closed}" max="${m.total}" aria-label="${share}%" style="width: 4.5em"></progress> ${m.closed}/${m.total}</span> |`;
     }).join('\n')
     : '| – | |';
   const weeks = n.weeks.map((w) => `| ${shortDate(w.week)} | ${w.merged} | ${duration(w.medianHours)} | ${w.repeated ?? '–'} |`).join('\n');

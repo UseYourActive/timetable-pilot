@@ -78,7 +78,7 @@ test('per week: merged PRs, median from the first run to the merge, repeated att
 test('a week without merges has no median, and the page shows a dash', () => {
   const n = statusNumbers({ pulls: [], runs: [], now: NOW, weeks: 1 });
   assert.deepEqual(n.weeks, [{ week: '2026-12-21', merged: 0, medianHours: null, repeated: 0 }]);
-  assert.match(statusPage(n), /\| 21 Dec \| 0 \| – \| 0 \|/);
+  assert.match(statusPage(n), /\| 21&nbsp;Dec \| 0 \| – \| 0 \|/);
 });
 
 test('short medians are shown in minutes, long ones in days', () => {
@@ -98,14 +98,14 @@ test('a run record without a start counts by its end', () => {
 test('without run records the repeated attempts are missing, not zero', () => {
   const n = statusNumbers({ pulls: [], runs: null, now: NOW, weeks: 1 });
   assert.equal(n.weeks[0].repeated, null);
-  assert.match(statusPage(n), /\| 21 Dec \| 0 \| – \| – \|/);
+  assert.match(statusPage(n), /\| 21&nbsp;Dec \| 0 \| – \| – \|/);
 });
 
 test('the page lists the tickets, explains each number and escapes titles', () => {
   const issues = [issue(8, ['needs-owner'], { title: 'Pick a | b <now>' })];
   const page = statusPage(statusNumbers({ issues, milestones: [{ title: 'M1', html_url: 'https://m', state: 'open', open_issues: 1, closed_issues: 1 }], now: NOW }));
   assert.match(page, /- \[#8\]\(https:\/\/x\/8\) Pick a \\\| b &lt;now&gt;/);
-  assert.match(page, /<progress value="1" max="2" aria-label="50%" style="width: 4.5em"><\/progress> 1\/2 \|/);
+  assert.match(page, /<progress value="1" max="2" aria-label="50%" style="width: 4.5em"><\/progress> 1\/2<\/span> \|/);
   for (const term of ['Finished', 'Being built', 'Next', 'Waits for the owner', 'Merged PRs', 'Median start to merge', 'Repeated attempts']) {
     assert.match(page, new RegExp(`\\*\\*${term}:\\*\\*`), term);
   }
