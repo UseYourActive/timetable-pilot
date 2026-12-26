@@ -34,7 +34,12 @@ public enum Rule {
   ROOM_MULTIMEDIA("room-multimedia", "R12", "Залата няма нужната мултимедия", Level.HARD),
   TEACHER_GAPS(
       "teacher-gaps", "R13", "Дупки в графика на преподавател (учебни часове)", Level.SOFT),
-  STUDENT_GAPS("student-gaps", "R13", "Дупки в графика на група (учебни часове)", Level.SOFT);
+  STUDENT_GAPS("student-gaps", "R13", "Дупки в графика на група (учебни часове)", Level.SOFT),
+  KEEP_PLACEMENT(
+      "keep-placement",
+      "R15",
+      "Занятието е преместено спрямо разписа, от който започва повторното планиране",
+      Level.SOFT);
 
   /** How a constraint counts. */
   public enum Level {
