@@ -16,6 +16,25 @@ describe('ViolationsList', () => {
     expect(screen.getByText('л. X ↔ л. Y')).toBeInTheDocument();
   });
 
+  it('shows why the data makes a conflict unavoidable', () => {
+    render(
+      <ViolationsList
+        violations={[
+          {
+            constraint: 'Конфликт на преподавател',
+            rule: 'R10',
+            hard: true,
+            matches: 1,
+            score: '-1hard',
+            examples: [],
+            causes: ['Г. Копчев: 35 задочни занятия, а свободните 3-часови блока в периода са 34'],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/35 задочни занятия/)).toBeInTheDocument();
+  });
+
   it('confirms when hard rules hold', () => {
     render(
       <ViolationsList violations={[{ constraint: 'Дупки', rule: 'R13', hard: false, matches: 1, score: '-1soft', examples: [] }]} />,

@@ -29,6 +29,11 @@ export function ViolationsList({ violations }: { violations: ConstraintViolation
             </Stack>
           </AccordionSummary>
           <AccordionDetails>
+            {v.causes?.map((cause, i) => (
+              <Alert key={`cause-${i}`} severity="info" sx={{ mb: 1 }}>
+                {cause}
+              </Alert>
+            ))}
             <ul style={{ margin: 0 }}>
               {v.examples.map((example, i) => (
                 <li key={i}>
