@@ -173,7 +173,8 @@ export function withUnwritten(sections, outline) {
     const written = isWritten(section, sections);
     const titled = sections.some((s) => s.section.split(".")[0] === section && s.blocks.some((b) => b.type === "heading" && b.level === 1));
     if (chapter ? titled : written) continue;
-    const blocks = [{ type: "heading", level: chapter ? 1 : 2, text: title, line: 1 }];
+    const level = Math.min(section.split(".").length, 3); // 1 chapter, 2 section, 3 subsection
+    const blocks = [{ type: "heading", level, text: title, line: 1 }];
     if (!written) blocks.push({ type: "paragraph", text: NOT_WRITTEN, line: 1 });
     gaps.push({ file: "outline.md", meta: {}, section, appendix: false, blocks, text: "" });
   }

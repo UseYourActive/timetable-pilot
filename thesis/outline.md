@@ -17,6 +17,20 @@
 | 3.2 Архитектура | 8 | 4 | `docs/architecture` | after the services exist |
 | 3.3 Логически модел и проектни решения | 6 | 3 | `docs/decisions` | after the services exist |
 | 3.4 UML диаграми (14 types) | 23 | 17 | code, `docs/architecture` | structure and behaviour as they are built |
+| 3.4.1 Диаграма на класовете | 3 | 2 | code, `docs/architecture` | with 3.4 |
+| 3.4.2 Диаграма на обектите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.3 Диаграма на компонентите | 2 | 2 | code, `docs/architecture` | with 3.4 |
+| 3.4.4 Диаграма на съставната структура | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.5 Диаграма на пакетите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.6 Диаграма на разполагането | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.7 Диаграма на профилите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.8 Диаграма на случаите на употреба | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.9 Диаграма на дейностите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.10 Диаграма на състоянията | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.11 Диаграма на последователностите | 2 | 2 | code, `docs/architecture` | with 3.4 |
+| 3.4.12 Диаграма на комуникацията | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.13 Обзорна диаграма на взаимодействията | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.14 Времева диаграма | 1 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.5 Диаграма на работния процес | 1.5 | 2 | `docs/process` | with 3.4 |
 | 3.6 Организация на данните | 5.5 | 4 | `docs/architecture/database.md` | with 3.4 |
 | 3.7 Макет на системата | 5 | 5 | `frontend/src/pages` | with 3.4 |
