@@ -52,6 +52,25 @@ class LessonAssemblerTest {
     }
 
     @Test
+    void every_part_time_row_becomes_part_time_sessions() {
+      // 41 rows; lectures of subgroups а and б with the same weeks are one class (sample: 1-2, 1-3,
+      // 1-7, 1-8 and 2-4 week ranges), one 3-hour session per week of the range (R9a).
+      assertThat(result.partTimeLessons()).isNotEmpty().allMatch(spec -> spec.hours() == 3);
+      assertThat(result.partTimeLessons())
+          .allMatch(spec ->
+              spec.groups().stream().allMatch(g -> g.specialty().endsWith(" (задочно)")));
+      assertThat(result.lessons())
+          .noneMatch(spec ->
+              spec.groups().stream().anyMatch(g -> g.specialty().endsWith(" (задочно)")));
+      long rowsCovered =
+          result.partTimeLessons().stream()
+              .filter(spec -> spec.id().endsWith("/s1"))
+              .mapToLong(spec -> spec.groups().size())
+              .sum();
+      assertThat(rowsCovered).isEqualTo(41);
+    }
+
+    @Test
     void union_stream_is_one_lecture_for_every_listed_subgroup() {
       List<LessonSpec> network =
           result.lessons().stream()
@@ -308,10 +327,51 @@ class LessonAssemblerTest {
       PkRow unknown = row("PRAKTIKA", "СИТ", 1, "1а", "");
       ImportResult result = assemble(partTime, project, unknown);
       assertThat(result.lessons()).isEmpty();
+      assertThat(result.partTimeLessons()).isNotEmpty();
       assertThat(result.counts().partTimeRows()).isEqualTo(1);
       assertThat(result.courseProjects()).hasSize(1);
       assertThat(result.courseProjects().getFirst().room()).isEqualTo("408ТВ");
       assertThat(result.warnings()).anyMatch(w -> w.contains("PRAKTIKA"));
+    }
+
+    @Test
+    void a_part_time_row_is_one_3_hour_session_per_week_of_its_range() {
+      PkRow lectureA =
+          row("LECII", "СИТ", 1, "1а", "")
+              .weeks("1-3")
+              .studyForm(new PkCodeText().code(3).text("Задочно"));
+      PkRow lectureB =
+          row("LECII", "СИТ", 1, "1б", "")
+              .weeks("1-3")
+              .studyForm(new PkCodeText().code(3).text("Задочно"));
+      ImportResult result = assemble(lectureA, lectureB);
+      assertThat(result.lessons()).isEmpty();
+      assertThat(result.partTimeLessons())
+          .hasSize(3)
+          .allSatisfy(spec -> {
+            assertThat(spec.hours()).isEqualTo(3);
+            assertThat(spec.type()).isEqualTo(LessonType.LECTURE);
+            assertThat(spec.groups())
+                .extracting(StudentGroup::label, StudentGroup::specialty)
+                .containsExactly(
+                    org.assertj.core.groups.Tuple.tuple("1а", "СИТ (задочно)"),
+                    org.assertj.core.groups.Tuple.tuple("1б", "СИТ (задочно)"));
+          });
+      assertThat(result.partTimeLessons()).extracting(LessonSpec::id).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void part_time_groups_are_not_the_full_time_groups() {
+      PkRow fullTime = row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "");
+      PkRow partTime =
+          row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "")
+              .weeks("1")
+              .studyForm(new PkCodeText().code(3).text("Задочно"));
+      ImportResult result = assemble(fullTime, partTime);
+      assertThat(result.lessons()).hasSize(1);
+      assertThat(result.partTimeLessons()).hasSize(1);
+      assertThat(result.partTimeLessons().getFirst().groups())
+          .doesNotContainAnyElementsOf(result.lessons().getFirst().groups());
     }
 
     @Test

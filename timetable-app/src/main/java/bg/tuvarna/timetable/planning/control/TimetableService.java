@@ -361,7 +361,12 @@ public class TimetableService {
         .load(datasetId)
         .map(result ->
             ProblemBuilder.build(
-                result.lessons(), result.teachers(), rooms.rooms(), weights.overrides()));
+                result.lessons(),
+                result.partTimeLessons(),
+                settings.partTimePeriod(),
+                result.teachers(),
+                rooms.rooms(),
+                weights.overrides()));
   }
 
   private TimetableRun withLiveProgress(TimetableRun run) {

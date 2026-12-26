@@ -15,6 +15,7 @@ import java.util.List;
  * @param warnings data problems found while reading
  * @param specialties sheet codes and streams of the specialties
  * @param absences one-off dated absences of teachers (need substitutes, do not block the week)
+ * @param partTimeLessons part-time sessions, planned on the dates of a period (R9)
  */
 public record ImportResult(
     List<LessonSpec> lessons,
@@ -23,7 +24,20 @@ public record ImportResult(
     ImportCounts counts,
     List<String> warnings,
     List<SpecialtyInfo> specialties,
-    List<DatedAbsence> absences) {
+    List<DatedAbsence> absences,
+    List<LessonSpec> partTimeLessons) {
+
+  /** A result without part-time classes. */
+  public ImportResult(
+      List<LessonSpec> lessons,
+      List<Teacher> teachers,
+      List<CourseProjectItem> courseProjects,
+      ImportCounts counts,
+      List<String> warnings,
+      List<SpecialtyInfo> specialties,
+      List<DatedAbsence> absences) {
+    this(lessons, teachers, courseProjects, counts, warnings, specialties, absences, List.of());
+  }
 
   public ImportResult {
     lessons = List.copyOf(lessons);
@@ -32,5 +46,6 @@ public record ImportResult(
     warnings = List.copyOf(warnings);
     specialties = List.copyOf(specialties);
     absences = List.copyOf(absences);
+    partTimeLessons = List.copyOf(partTimeLessons);
   }
 }
