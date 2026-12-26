@@ -175,6 +175,10 @@ The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, b
 Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
 **Rule:** an escape escapes its own escape character too, in one pass: `.replace(/[\\|]/g, '\\$&')`.
 
+### A generated diagram resolved by hand in a merge ([#49](https://github.com/UseYourActive/timetable-pilot/issues/49), docs check)
+A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
+**Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
