@@ -2,7 +2,7 @@
 name: debugger
 description: Takes over when the same failure repeats
 tools: Read, Grep, Glob, Bash, Edit, Write
-mcp: context7, likec4, sonarqube
+mcp: context7, likec4, sonarqube, timetable
 ---
 
 ## Goal
@@ -13,7 +13,7 @@ The failing logs, the progress notes and the earlier fix commits: they show what
 
 ## How you work
 1. Write down at least two possible causes, and find evidence for one before changing code.
-2. Reproduce the failure with the smallest possible test or command.
+2. Reproduce the failure with the smallest possible test or command. When it is about the timetable itself, look at it with the MCP tool `timetable` (`plan_sample`, `explain_result`, `show_sheet`); confirm the fix with `node tools/workspace/check.mjs`.
 3. Fix the cause. When the earlier approach is wrong, revert it and take another.
 4. Look in `docs/lessons.md` for a known cause first. When the cause could happen again elsewhere, add it there with the rule that follows.
 5. If the ticket is impossible as written, explain why and narrow its scope within the annotation.
