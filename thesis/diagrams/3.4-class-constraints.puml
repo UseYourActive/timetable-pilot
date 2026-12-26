@@ -1,0 +1,53 @@
+@startuml
+' Фиг. 3.x Диаграма на класовете на правилата: интерфейсът PlanningConstraint, примерни правила и доставчиците.
+' Показани са два седмични и едно изпитно правило от общо 21 и 13; останалите са в таблиците на 3.4.1.
+' латиница: PlanningConstraint ExamConstraint RoomConflict KeepPlacement GroupSameDay TimetableConstraintProvider ExamConstraintProvider ConstraintProvider Rule ExamRule id define factory Constraint rule forExams examRule defineConstraints discoverAll loader constraint room-conflict keep-placement exam-group-same-day level HARD SOFT use Optional String boolean List ClassLoader interface abstract constraints Optional<Rule>
+!include style.iuml
+skinparam ranksep 35
+skinparam nodesep 12
+
+interface PlanningConstraint {
+  + id(): String
+  + define(factory): Constraint
+  + rule(): Optional<Rule>
+  + forExams(): boolean
+}
+abstract class ExamConstraint {
+  ~ {abstract} examRule(): ExamRule
+  + id(): String
+  + forExams(): boolean
+}
+class "<<constraint>>\nRoomConflict" as RoomConflict {
+  {id = room-conflict}
+  {level = HARD}
+}
+class "<<constraint>>\nKeepPlacement" as KeepPlacement {
+  {id = keep-placement}
+  {level = SOFT}
+}
+class "<<constraint>>\nGroupSameDay" as GroupSameDay {
+  {id = exam-group-same-day}
+  {level = HARD}
+}
+class TimetableConstraintProvider {
+  + defineConstraints(factory)
+}
+class ExamConstraintProvider {
+  + defineConstraints(factory)
+}
+enum Rule <<enumeration>>
+enum ExamRule <<enumeration>>
+
+PlanningConstraint <|.. RoomConflict
+PlanningConstraint <|.. KeepPlacement
+PlanningConstraint <|.. ExamConstraint
+ExamConstraint <|-- GroupSameDay
+TimetableConstraintProvider o-- "0..*\nconstraints" PlanningConstraint
+ExamConstraintProvider o-- "0..*\nconstraints" PlanningConstraint
+PlanningConstraint .left.> Rule : <<use>>
+ExamConstraint ..> ExamRule : <<use>>
+note right of ExamRule
+  Общо 21 седмични
+  и 13 изпитни правила
+end note
+@enduml
