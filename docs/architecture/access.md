@@ -18,6 +18,15 @@ The server has no endpoint for `admin` alone: assigning roles is in the authenti
 (`PUT`/`DELETE /auth/users/{username}/roles/{role}`, admin only). Rights per department or faculty
 are out of scope.
 
+**Services.** The export service (ADR 0009) reads the sheets of a finished draft, so it needs `staff`:
+it logs in with client credentials as the Keycloak client `timetable-export`, whose tokens carry the
+realm role `staff` through a hardcoded-role mapper and the audience `timetable-api`. Its secret comes
+from the environment (`QUARKUS_OIDC_CLIENT_CREDENTIALS_SECRET`, `EXPORT_CLIENT_SECRET` in `.env`).
+
+**Without Keycloak** (tests, agent workspace) the server trusts a fixed public key instead of the
+realm: `QUARKUS_PROFILE=prod,standalone` clears the realm URL and `QUARKUS_OIDC_PUBLIC_KEY` gives the key.
+An empty `QUARKUS_OIDC_AUTH_SERVER_URL` does not clear it.
+
 **Deny by default.** `quarkus.security.jaxrs.deny-unannotated-endpoints=true` refuses an endpoint
 whose resource method has no rule. `AccessRulesTest` reads this table and fails when an operation of
 the contract is missing here, or when its `@PermitAll`/`@RolesAllowed` in the code differs from the
