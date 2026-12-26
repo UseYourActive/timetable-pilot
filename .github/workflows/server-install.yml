@@ -4,10 +4,10 @@ name: Server installation
 # a backup restored, and an update to a broken image that ends with the old version running.
 on:
   pull_request:
-    paths: [deploy/**, compose.yaml, keycloak/realm/**, .github/workflows/server-install.yml]
+    paths: [deploy/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, .github/workflows/server-install.yml]
   push:
     branches: [main]
-    paths: [deploy/**, compose.yaml, keycloak/realm/**, .github/workflows/server-install.yml]
+    paths: [deploy/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, .github/workflows/server-install.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -80,6 +80,23 @@ jobs:
             curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
           test "$(login admin.dev admin.dev)" != 200
           test "$(login staff.dev staff.dev)" != 200
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          test "$(login "$admin" "$admin_secret")" = 200
+      - name: Failed logins from one visitor do not lock out the others
+        run: |
+          # Over the host's own address the proxy sees another visitor than over localhost. 21 failed logins
+          # from there (each with a new name and a forged X-Forwarded-For, which the proxy must drop) reach the
+          # limit of 20 per address; the administrator logging in over localhost must still get in.
+          ip="$(hostname -I | awk '{print $1}')"
+          env_file=/etc/timetable/timetable.env
+          login() { jq -nc --arg username "$1" --arg password "$2" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' "${@:3}" -d @- https://localhost/auth/login; }
+          for i in $(seq 1 21); do
+            last="$(login "visitor$i" wrong --resolve "localhost:443:$ip" -H "X-Forwarded-For: 198.51.100.$i")"
+          done
+          echo "21st failed login from $ip: $last"
+          test "$last" = 429
           admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
           admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
           test "$(login "$admin" "$admin_secret")" = 200
