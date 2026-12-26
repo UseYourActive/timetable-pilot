@@ -67,8 +67,8 @@ public class StudentTimetables {
    * The sheets of the student's group in the newest published timetable that has the group,
    * narrowed to the subgroup. Drafts and cancelled timetables are never used.
    *
-   * @return empty for an unknown or malformed number and for a number without a published
-   *     timetable alike
+   * @return empty for an unknown or malformed number and for a number without a published timetable
+   *     alike
    */
   public Optional<StudentSheets> lookup(String facultyNumber) {
     String number = StudentList.normalize(facultyNumber);

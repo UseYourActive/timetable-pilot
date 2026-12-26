@@ -68,7 +68,8 @@ public final class StudentList {
       }
       Integer first = seen.putIfAbsent(number, line);
       if (first != null) {
-        errors.add("Ред " + line + ": номерът " + number + " се повтаря (вече е на ред " + first + ")");
+        errors.add(
+            "Ред " + line + ": номерът " + number + " се повтаря (вече е на ред " + first + ")");
         continue;
       }
       int course;
@@ -78,8 +79,7 @@ public final class StudentList {
         errors.add("Ред " + line + ": курсът трябва да е число");
         continue;
       }
-      String language =
-          cells[3].isBlank() ? "BULGARIAN" : cells[3].trim().toUpperCase(Locale.ROOT);
+      String language = cells[3].isBlank() ? "BULGARIAN" : cells[3].trim().toUpperCase(Locale.ROOT);
       StudentGroup group =
           groups.get(lookupKey(cells[1].trim(), course, language, cells[4].trim()));
       if (group == null) {

@@ -28,8 +28,6 @@ public class StudentStore {
   /** The subgroup of a number, empty when the number is not in the list. */
   @Transactional
   public Optional<StudentGroup> group(String facultyNumber) {
-    return students
-        .findByIdOptional(facultyNumber)
-        .map(row -> Student.group(row.groupKey));
+    return students.findByIdOptional(facultyNumber).map(row -> Student.group(row.groupKey));
   }
 }

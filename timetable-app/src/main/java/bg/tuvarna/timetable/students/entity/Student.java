@@ -22,8 +22,7 @@ public record Student(String facultyNumber, StudentGroup group) {
       return null;
     }
     try {
-      return new StudentGroup(
-          parts[0], Integer.parseInt(parts[1]), parts[2], parts[3], parts[4]);
+      return new StudentGroup(parts[0], Integer.parseInt(parts[1]), parts[2], parts[3], parts[4]);
     } catch (NumberFormatException e) {
       return null;
     }

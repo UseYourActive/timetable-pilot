@@ -55,8 +55,10 @@ class StudentsResourceTest {
     String id =
         given()
             .contentType(ContentType.JSON)
-            .body(Fixtures.sampleJson().replace("\"name\": \"" + SIT + "\"", "\"name\": \"" + specialty + "\"")
-                .replace("\"name\":\"" + SIT + "\"", "\"name\":\"" + specialty + "\""))
+            .body(
+                Fixtures.sampleJson()
+                    .replace("\"name\": \"" + SIT + "\"", "\"name\": \"" + specialty + "\"")
+                    .replace("\"name\":\"" + SIT + "\"", "\"name\":\"" + specialty + "\""))
             .post("/api/datasets")
             .then()
             .statusCode(201)
@@ -77,7 +79,14 @@ class StudentsResourceTest {
   }
 
   private String line(String number, StudentGroup group, String label) {
-    return number + ";" + group.specialty() + ";" + group.course() + ";" + group.language() + ";"
+    return number
+        + ";"
+        + group.specialty()
+        + ";"
+        + group.course()
+        + ";"
+        + group.language()
+        + ";"
         + label;
   }
 
@@ -95,7 +104,9 @@ class StudentsResourceTest {
   @Test
   void a_known_number_returns_the_published_sheet_of_its_own_subgroup() {
     importStudents(
-        csv(line("90000001", groupB, groupB.group() + "а"), line("90000002", groupB, groupB.label())));
+        csv(
+            line("90000001", groupB, groupB.group() + "а"),
+            line("90000002", groupB, groupB.label())));
     UUID published = solved();
     given().post("/api/timetables/" + published + "/publish").then().statusCode(200);
 
@@ -148,7 +159,8 @@ class StudentsResourceTest {
   void the_import_answers_with_counts_and_an_unknown_dataset_is_404() {
     given()
         .contentType("text/csv; charset=UTF-8")
-        .body(csv(line("90000011", groupB, groupB.label()), line("90000012", groupB, groupB.label())))
+        .body(
+            csv(line("90000011", groupB, groupB.label()), line("90000012", groupB, groupB.label())))
         .put("/api/datasets/" + datasetId + "/students")
         .then()
         .statusCode(200)
@@ -228,7 +240,12 @@ class StudentsResourceTest {
             .extract()
             .path("detail");
     String unknown =
-        given().get("/api/students/90000098/timetable").then().statusCode(429).extract().path("detail");
+        given()
+            .get("/api/students/90000098/timetable")
+            .then()
+            .statusCode(429)
+            .extract()
+            .path("detail");
     org.assertj.core.api.Assertions.assertThat(known).isEqualTo(unknown);
   }
 
