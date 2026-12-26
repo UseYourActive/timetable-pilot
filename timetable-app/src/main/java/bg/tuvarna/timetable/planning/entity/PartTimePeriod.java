@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The period staff chose for part-time study (R9): classes are held on dates from {@code start} to
@@ -14,8 +15,22 @@ import java.util.Set;
  * @param start first date classes may be held on
  * @param end last date classes may be held on, inclusive
  * @param holidays dates without classes
+ * @param termStart the first teaching day of the full-time term (week 1 is the Monday-to-Sunday
+ *     week that holds it), or null when unknown: then a part-time class meets the weekly classes of
+ *     its weekday on every date
  */
-public record PartTimePeriod(LocalDate start, LocalDate end, Set<LocalDate> holidays) {
+public record PartTimePeriod(
+    LocalDate start, LocalDate end, Set<LocalDate> holidays, @Nullable LocalDate termStart) {
+
+  /** A period without a known term start. */
+  public PartTimePeriod(LocalDate start, LocalDate end, Set<LocalDate> holidays) {
+    this(start, end, holidays, null);
+  }
+
+  /** The same period, related to the full-time term that starts on {@code first}. */
+  public PartTimePeriod withTermStart(LocalDate first) {
+    return new PartTimePeriod(start, end, holidays, first);
+  }
 
   public PartTimePeriod {
     if (end.isBefore(start)) {

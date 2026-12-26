@@ -82,13 +82,7 @@ public final class ProblemBuilder {
         partTimeSpecs.stream().map(LessonSpec::id).collect(java.util.stream.Collectors.toSet());
     List<Lesson> lessons =
         weekly.getLessons().stream()
-            .map(lesson ->
-                partTimeIds.contains(lesson.getId())
-                    ? new Lesson(
-                        lesson.getSpec(),
-                        lesson.getCandidateRooms(),
-                        period.timeslots(lesson.getHours()))
-                    : lesson)
+            .map(lesson -> partTimeIds.contains(lesson.getId()) ? partTime(lesson, period) : lesson)
             .toList();
     List<Timeslot> timeslots =
         java.util.stream.Stream.concat(
@@ -108,6 +102,14 @@ public final class ProblemBuilder {
             weights);
     timetable.setPartTimePeriods(List.of(period));
     return timetable;
+  }
+
+  private static Lesson partTime(Lesson weekly, PartTimePeriod period) {
+    Lesson lesson =
+        new Lesson(
+            weekly.getSpec(), weekly.getCandidateRooms(), period.timeslots(weekly.getHours()));
+    lesson.setTermStart(period.termStart());
+    return lesson;
   }
 
   /**

@@ -6,6 +6,7 @@ import ai.timefold.solver.core.api.domain.lookup.PlanningId;
 import ai.timefold.solver.core.api.domain.valuerange.ValueRangeProvider;
 import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -32,6 +33,12 @@ public class Lesson {
   private @Nullable Timeslot startTimeslot;
 
   private @Nullable Room startRoom;
+
+  /**
+   * The first teaching day of the full-time term, for a part-time class (R9): its dates before the
+   * term, or in weeks a weekly class does not run, never meet that class. Null when unknown.
+   */
+  private @Nullable LocalDate termStart;
 
   /** For the solver's cloning only. */
   @SuppressWarnings("NullAway.Init")
@@ -67,6 +74,14 @@ public class Lesson {
     this(spec, candidateRooms);
     this.timeslot = timeslot;
     this.room = room;
+  }
+
+  public @Nullable LocalDate getTermStart() {
+    return termStart;
+  }
+
+  public void setTermStart(@Nullable LocalDate termStart) {
+    this.termStart = termStart;
   }
 
   public String getId() {
@@ -173,7 +188,8 @@ public class Lesson {
   /**
    * True when both placed classes can meet in the same week on their day: two weekly classes in
    * overlapping weeks, two part-time classes on the same date, or a part-time class and a weekly
-   * one on the same weekday (the week repeats, so its weeks are not compared with a date).
+   * one on the same weekday when the date falls in a term week of the weekly class. Without a known
+   * term start a part-time class meets the weekly classes of its weekday on every date.
    */
   public boolean meets(Lesson other) {
     Timeslot mine = slot();
@@ -181,7 +197,25 @@ public class Lesson {
     if (!mine.sameCalendarDay(theirs)) {
       return false;
     }
-    return mine.isDated() || theirs.isDated() || getWeeks().overlaps(other.getWeeks());
+    if (mine.isDated() && theirs.isDated()) {
+      return true;
+    }
+    if (mine.isDated()) {
+      return inTermWeekOf(Objects.requireNonNull(mine.date()), termStart, other);
+    }
+    if (theirs.isDated()) {
+      return inTermWeekOf(Objects.requireNonNull(theirs.date()), other.termStart, this);
+    }
+    return getWeeks().overlaps(other.getWeeks());
+  }
+
+  private static boolean inTermWeekOf(
+      LocalDate date, @Nullable LocalDate termStart, Lesson weekly) {
+    if (termStart == null) {
+      return true;
+    }
+    int week = TermCalendar.week(termStart, date);
+    return week >= 1 && weekly.getWeeks().contains(week);
   }
 
   public int getStartHour() {

@@ -363,7 +363,7 @@ public class TimetableService {
             ProblemBuilder.build(
                 result.lessons(),
                 result.partTimeLessons(),
-                settings.partTimePeriod(),
+                settings.partTimePeriod().withTermStart(settings.termStart()),
                 result.teachers(),
                 rooms.rooms(),
                 weights.overrides()));

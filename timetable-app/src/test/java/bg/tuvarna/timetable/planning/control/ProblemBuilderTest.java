@@ -63,6 +63,26 @@ class ProblemBuilderTest {
   }
 
   @Test
+  void part_time_classes_know_when_the_full_time_term_starts() {
+    LessonSpec partTime = lesson().teacher(T1).hours(3).groups(LessonMother.OTHER).spec();
+    LocalDate termStart = LocalDate.of(2026, 9, 14);
+    PartTimePeriod period =
+        new PartTimePeriod(LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 19), Set.of())
+            .withTermStart(termStart);
+    Timetable problem =
+        ProblemBuilder.build(
+            List.of(),
+            List.of(partTime),
+            period,
+            List.of(T1),
+            ROOMS,
+            ConstraintWeights.defaults().overrides());
+    assertThat(problem.getLessons())
+        .singleElement()
+        .satisfies(lesson -> assertThat(lesson.getTermStart()).isEqualTo(termStart));
+  }
+
+  @Test
   void part_time_classes_get_the_dates_and_blocks_of_the_period() {
     LessonSpec weekly = lesson().teacher(T1).requires(RoomType.LECTURE_HALL).spec();
     LessonSpec partTime =

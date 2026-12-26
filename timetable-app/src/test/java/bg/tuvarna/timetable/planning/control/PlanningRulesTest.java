@@ -569,6 +569,40 @@ class PlanningRulesTest {
     }
 
     @Test
+    void a_part_time_class_before_the_term_starts_does_not_meet_the_weekly_classes() {
+      Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 3).build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 8), 2).build();
+      partTime.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(fullTime, partTime).penalizesBy(0);
+    }
+
+    @Test
+    void a_part_time_class_in_the_first_term_week_meets_the_weekly_class_of_that_week() {
+      Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 3).build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 15), 2).build();
+      partTime.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(fullTime, partTime).penalizesBy(1);
+    }
+
+    @Test
+    void a_part_time_class_in_a_term_week_the_weekly_class_skips_does_not_meet_it() {
+      Lesson evenWeeks =
+          lesson()
+              .teacher(T1)
+              .groups(A)
+              .hours(2)
+              .weeks(WeekSet.fullTerm().evenWeeks())
+              .at(TUESDAY, 3)
+              .build();
+      Lesson partTime =
+          lesson().teacher(T1).groups(OTHER).hours(3).on(LocalDate.of(2026, 9, 15), 2).build();
+      partTime.setTermStart(LocalDate.of(2026, 9, 14));
+      verifier.verifyThat(rule(Rule.TEACHER_CONFLICT)).given(evenWeeks, partTime).penalizesBy(0);
+    }
+
+    @Test
     void part_time_class_on_another_weekday_or_hour_does_not_clash() {
       Lesson fullTime = lesson().teacher(T1).groups(A).hours(2).at(TUESDAY, 5).build();
       Lesson otherDay =
