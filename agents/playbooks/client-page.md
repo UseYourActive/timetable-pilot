@@ -3,6 +3,9 @@
 Open this when a ticket adds or changes a page or a component of the web client in `frontend/`.
 Stack decision: [ADR 0004](../../docs/decisions/0004-frontend-stack.md); speed target:
 [Q005](../../docs/quality/Q005-ui-speed.md).
+How a page looks (colours, type, spacing, tables, buttons, forms, messages, states, phone) is in
+the design guide [`docs/design.md`](../../docs/design.md); its values are the theme in
+`frontend/src/theme.ts`. Never write a colour, a font size or a pixel distance in a page.
 
 ## Steps
 1. Check that the server has every call the page needs in
@@ -62,6 +65,7 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
   `frontend/src/lib/format.ts`.
 
 ## Check
-`node tools/workspace/check.mjs` runs the type check and `vitest related` for the changed files.
+Compare the page with the checks of [`docs/design.md`](../../docs/design.md); an exception names
+its rule in a comment. `node tools/workspace/check.mjs` runs the type check and `vitest related` for the changed files.
 For a visible change, open the page with `node tools/workspace/setup.mjs --frontend` and look at
 each state once.

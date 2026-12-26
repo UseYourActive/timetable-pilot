@@ -89,7 +89,9 @@ export function buildPrompt({ role, reason, pr }) {
     );
   }
   if (mode === 'build') {
-    lines.push('Check your changes with `node tools/workspace/check.mjs`: it runs only the checks of the changed files, within a minute.');
+    lines.push('Check your changes with `node tools/workspace/check.mjs`: it runs only the checks of the changed files, within a minute. '
+      + 'Run it again after your last change: `done: true` counts only when it passed on the files of your last commit. '
+      + 'When it could not run (exit 2), hand the work in; the reason goes onto the ticket.');
   }
   return lines.join('\n');
 }

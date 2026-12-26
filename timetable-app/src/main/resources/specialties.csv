@@ -1,15 +1,17 @@
 # Specialty name (as in the perfokarta export) -> code used on the official sheets and stream (поток).
-# Generated from umo.tu-varna.bg (tools/umo); codes for Е/ЕЕ/ЕСЕО/ЕТЕТ/КС/КВ/АТ/ЗНБА set by hand.
+# Generated from umo.tu-varna.bg (tools/umo); ЕОК and ИКТ are named by their code in the export (no stream known, #21); codes for Е/ЕЕ/ЕСЕО/ЕТЕТ/КС/КВ/АТ/ЗНБА set by hand.
 name;code;stream;englishStream
 Автоматика, информационни и управляващи компютърни системи;АИУКС;IV;
 Автомобилна и транспортна техника;АТ;I;
 Агрономство;А;IX;VIII
 Възобновяеми енергийни източници;ВЕИ;III;
+ЕОК;ЕОК;;
 Електроенергетика;ЕЕ;III;
 Електроника;Е;IV;
 Електроснабдяване и електрообзавеждане;ЕСЕО;III;
 Електротехника и електротехнологии;ЕТЕТ;III;
 Защита на населението при бедствия и аварии;ЗНБА;VII;
+ИКТ;ИКТ;;
 Изкуствен интелект;ИИ;V;VIII
 Индустриален мениджмънт;ИМ;VII;VIII
 Инженерна екология;ИЕ;VII;

@@ -70,6 +70,10 @@ The first tickets had a title and one sentence, so every agent had to guess.
 The copy used to test an agent still knew the current `main`, with the real solution and the hidden tests.
 **Rule:** remove every reference to newer history before testing an agent on an old task.
 
+### Protecting the API broke the agents' timetable tool without a red check ([#231](https://github.com/UseYourActive/timetable-pilot/issues/231))
+#26 made the REST API check bearer tokens and gave `setup.mjs` token files for curl, but `tools/timetable/server.mjs` still sent none. Every `plan_sample` answered `HTTP 401`, and its unit tests stayed green because the fake server ignored headers.
+**Rule:** when access to the API changes, change the agent tools that call it in the same ticket and run their check against the running server (`node tools/timetable/sample-check.mjs`). Fakes of the API check the `authorization` header where the real server does.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
@@ -106,7 +110,17 @@ With free rooms, every pair of time and room was tried for each class. For 2,440
 In 2.x the explanation of violated rules is part of the paid edition, and the application needs it.
 **Rule:** before a major update, check whether the features we use are still free.
 
+### A rule that joins a problem fact is silent without it ([#21](https://github.com/UseYourActive/timetable-pilot/issues/21))
+R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lessons gets no match at all, so
+`penalizesBy(0)` passes whatever the rule does, and a solution without the fact loses the rule.
+**Rule:** `Timetable` always holds the fact (the default when nothing is set), and every test of such a rule gives
+the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
+
 ## Application
+
+### A clean merge from main did not compile (#21)
+The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
+**Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
 
 ### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
 The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.
@@ -168,6 +182,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 ### A ticket without labels that nobody would have started (#196)
 A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.
 **Rule:** only the ticket writer creates tickets. Others return `followUps`.
+
+### A rate limit of Maven Central turned a PR red (#231)
+The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
+**Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
 
 ## Documentation
 
