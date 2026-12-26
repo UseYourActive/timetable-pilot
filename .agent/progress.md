@@ -53,7 +53,25 @@
   is one of its weeks (dates before the term meet nothing weekly). `TermCalendar` also used by Substitutions.
   Tests: PlanningRulesTest R9_PartTimeClashes (+3), ProblemBuilderTest `part_time_classes_know_when_the_full_time_term_starts`.
 
+- After the term fix, 60 s: 421 classes, -36hard/-1063soft (24 teacher conflict part-time↔part-time, 12 unavailable).
+  Cause: same part-time lecture for many specialties was a session each (Н. Арабаджиева-Калчева 49 sessions,
+  only 34 three-hour blocks per teacher in the period).
+- Import: part-time lectures with the same discipline, course and weeks in one perfokarta are one stream across
+  specialties (key without specialty, duplicate label check per specialty) → open question R9e. Test
+  `LessonAssemblerTest.a_part_time_lecture_for_several_specialties_is_one_stream`. R9f recorded too.
+- 60 s after the stream: 364 classes (251 + 113), 0 unassigned, -14hard/-1920soft: 7 teacher conflict (Копчев:
+  35 lab sessions > 34 blocks, infeasible by data; Ирена Иванова), 7 teacher unavailable (Ирена Иванова, weekly
+  commitments on part-time dates before the term).
+- Fix (committed, NOT yet measured): `TeacherUnavailable` uses `Lesson.inTerm()`: weekly commitments block a
+  part-time date only from the term start. Test PlanningRulesTest `weekly_commitments_block_part_time_dates_from_the_term_start_only`.
+
 ## Next
+0. Restart with `node tools/workspace/setup.mjs` (it rebuilds; ~25 s), solve 60 s
+   (POST /api/timetables {datasetId, timeLimitSeconds:60}), record score. Main baseline 0hard/-286soft.
+   Expected leftovers: Копчев (35 > 34 blocks) → explain it: e.g. a warning/explanation listing teachers whose
+   part-time sessions exceed the blocks of the period (2 × teaching dates), or record in Q001/PR as data-infeasible.
+   Also compare the full-time part of the score (soft rule R7 "lectures only" counts part-time dates; consider
+   whether R7/R13 should skip part-time lessons — soft -1040 from R7 after the stream change).
 1. (done) settings API.
 2. Rows/sheets: check `TimetableRow`/rows endpoint exposes the date of a dated lesson (add `date` to the row DTO);
    SheetLayout + HTML export: part-time sheet with dated rows (Mon–Sat per week, blocks 8:15–11:00, 14:15–17:00,
