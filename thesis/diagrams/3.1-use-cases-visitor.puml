@@ -1,0 +1,24 @@
+@startuml
+' Фиг. 3.2 Случаи на употреба на посетителя. Участници, номера, наименования и изисквания в бележките
+' от thesis/requirements.json (проверява ги tools/thesis/requirements.test.mjs).
+' Render: node tools/thesis/diagrams.mjs. Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
+!include style.iuml
+skinparam packageStyle rectangle
+
+actor "Посетител" as Visitor
+actor "Календарно\nприложение" as Calendar <<система>>
+
+rectangle "Система за учебни разписи\nи изпитни графици" {
+  usecase "СУ-07 Преглед, търсене\nи филтриране" as UC07
+  usecase "СУ-08 Експортиране\nна разпис" as UC08
+  note "ФИ-05, ФИ-20, ФИ-21,\nФИ-22, ФИ-25" as N07
+  note "ФИ-23, ФИ-24" as N08
+}
+
+UC07 -- Visitor
+UC08 -- Visitor
+UC08 -- Calendar
+UC08 .left.> UC07 : <<extend>>
+N07 .. UC07
+N08 .. UC08
+@enduml
