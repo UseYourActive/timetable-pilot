@@ -39,7 +39,5 @@
 <text x="555" y="303.8" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">посетители</text>
 <line x1="555" y1="222" x2="555" y2="260" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
 <text x="545" y="241.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">четат</text>
-<path d="M 480 290 L 85 290 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
-<text x="282" y="280.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">промени и нови задължения на преподавателите</text>
 <text x="320" y="336.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник</text>
 </svg>

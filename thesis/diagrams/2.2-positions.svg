@@ -15,19 +15,22 @@
 <rect x="120" y="140" width="166" height="96" fill="#f6f6f6" stroke="#bbb"/>
 <rect x="290" y="140" width="166" height="96" fill="#f6f6f6" stroke="#bbb"/>
 <rect x="460" y="140" width="166" height="96" fill="#f6f6f6" stroke="#bbb"/>
-<rect x="132" y="70" width="142" height="36" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="203" y="81.4" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Timefold Solver,</text>
-<text x="203" y="94.6" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">School timetabling</text>
-<rect x="302" y="70" width="142" height="36" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="373" y="88.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">FET</text>
-<rect x="302" y="148" width="142" height="36" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="373" y="166.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">aSc Timetables</text>
-<rect x="302" y="192" width="142" height="36" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="373" y="210.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Untis</text>
-<rect x="472" y="70" width="142" height="36" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="543" y="88.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">UniTime</text>
-<rect x="472" y="148" width="142" height="60" fill="#fdf2e0" stroke="#b7791f" stroke-dasharray="5 3"/>
-<text x="543" y="171.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#7a4f12">няма разгледано</text>
-<text x="543" y="184.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#7a4f12">решение</text>
+<rect x="132" y="50" width="142" height="34" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="203" y="60.4" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Timefold Solver,</text>
+<text x="203" y="73.6" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">School timetabling</text>
+<rect x="472" y="50" width="142" height="34" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="543" y="67.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">UniTime</text>
+<rect x="302" y="92" width="312" height="34" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="458" y="109.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">FET</text>
+<rect x="302" y="150" width="142" height="34" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="373" y="167.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">aSc Timetables</text>
+<rect x="302" y="192" width="142" height="34" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="373" y="209.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Untis</text>
+<rect x="132" y="160" width="142" height="56" fill="#fdf2e0" stroke="#b7791f" stroke-dasharray="5 3"/>
+<text x="203" y="181.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#7a4f12">няма разгледано</text>
+<text x="203" y="194.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#7a4f12">решение</text>
+<rect x="472" y="160" width="142" height="56" fill="#fdf2e0" stroke="#b7791f" stroke-dasharray="5 3"/>
+<text x="543" y="181.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#7a4f12">няма разгледано</text>
+<text x="543" y="194.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#7a4f12">решение</text>
 <text x="320" y="254.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по таблица 2.3; предишният прототип не е включен, защото не е публикуван</text>
 </svg>

@@ -1,11 +1,12 @@
 // Figures of chapter 2, made again from the files of the repository.
 //   node tools/thesis/charts.mjs            writes thesis/diagrams/2.*.svg and, with @resvg/resvg-js, the .png beside them
 //   node tools/thesis/charts.mjs --numbers  prints only the numbers that the text quotes
-// The PNG needs `npm install --prefix /tmp/resvg @resvg/resvg-js` (or the package on the module path); the SVG does not.
+// The PNG needs `npm install --prefix ~/.cache/thesis-resvg @resvg/resvg-js` (or the package on the module path); the SVG does not.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { homedir } from "node:os";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "thesis", "diagrams");
@@ -205,15 +206,13 @@ export function planningSvg() {
   parts.push(box(480, 262, 150, 56, "Студенти,\nпреподаватели,\nпосетители", { size: 11 }));
   parts.push(arrow(555, 222, 555, 260));
   parts.push(text(545, 241, "четат", { size: 11, anchor: "end" }));
-  parts.push(`<path d="M 480 290 L 85 290 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`);
-  parts.push(text(282, 280, "промени и нови задължения на преподавателите", { size: 11 }));
   parts.push(text(320, 336, `${OWN} по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник`, { size: 11, fill: "#555" }));
   return svg(640, 350, parts.join("\n"));
 }
 
 /** What each reviewed solution covers, after table 2.4. */
 export const COVERAGE = {
-  criteria: ["седмичен\nразпис", "изпитен\nграфик", "минимум дни\nмежду изпити", "четна и\nнечетна седмица", "обяснение на\nнарушенията", "български\nезик", "данни от\nперфокартите"],
+  criteria: ["седмичен\nразпис", "изпитен\nграфик", "минимум\nдни между\nизпити", "четна и\nнечетна\nседмица", "обяснение\nна\nнарушенията", "български\nезик", "данни от\nперфо-\nкартите"],
   rows: [
     ["UniTime", ["да", "да", "?", "?", "частично", "?", "?"]],
     ["FET", ["да", "?", "–", "частично", "частично", "?", "?"]],
@@ -225,9 +224,10 @@ export const COVERAGE = {
 };
 const COLOURS = { "да": "#2f7d4f", "частично": "#e0b84a", "платено": "#e0b84a", "не": "#c0392b", "?": "#d9d9d9", "–": "#ffffff" };
 export function coverageSvg(data = COVERAGE) {
-  const left = 150, top = 52, cw = 70, ch = 32;
+  // seven columns of 80 px: the longest header line („нарушенията“) is about 70 px wide at 10.5 px
+  const width = 720, left = 150, top = 62, cw = 80, ch = 32;
   const parts = [];
-  data.criteria.forEach((c, i) => parts.push(text(left + i * cw + cw / 2, top - 22, c, { size: 11 })));
+  data.criteria.forEach((c, i) => parts.push(text(left + i * cw + cw / 2, top - 26, c, { size: 10.5 })));
   data.rows.forEach(([name, values], r) => {
     parts.push(text(left - 8, top + r * ch + ch / 2, name, { anchor: "end", size: name.includes("\n") ? 11 : 12 }));
     values.forEach((v, i) => {
@@ -243,8 +243,8 @@ export function coverageSvg(data = COVERAGE) {
     parts.push(text(x + 20, bottom + 7, label, { anchor: "start", size: 11 }));
     x += 30 + label.length * 6.6;
   }
-  parts.push(text(320, bottom + 32, `${OWN} по таблици 2.3 и 2.4; „?“ означава, че прегледаният източник не казва нищо`, { size: 11, fill: "#555" }));
-  return svg(640, bottom + 46, parts.join("\n"));
+  parts.push(text(width / 2, bottom + 32, `${OWN} по таблици 2.3 и 2.4; „?“ означава, че прегледаният източник не казва нищо`, { size: 11, fill: "#555" }));
+  return svg(width, bottom + 46, parts.join("\n"));
 }
 
 /** The three kinds of reviewed tools, and where each one stands on purpose and licence. */
@@ -270,15 +270,23 @@ export function kindsSvg() {
 
 /** Where each reviewed solution stands on its purpose and its licence (table 2.3). */
 export const POSITIONS = [
-  // name, column (0 library, 1 school, 2 university), row (0 open source, 1 paid)
-  ["Timefold Solver,\nSchool timetabling", 0, 0],
-  ["FET", 1, 0],
-  ["aSc Timetables", 1, 1],
-  ["Untis", 1, 1],
-  ["UniTime", 2, 0],
+  // name, first and last column (0 library, 1 school, 2 university), row (0 open source, 1 paid)
+  ["Timefold Solver,\nSchool timetabling", [0, 0], 0],
+  // FET describes itself as a program for a school, high school or university [@fet]
+  ["FET", [1, 2], 0],
+  ["aSc Timetables", [1, 1], 1],
+  ["Untis", [1, 1], 1],
+  ["UniTime", [2, 2], 0],
 ];
+/** The cells of the purpose and licence grid that no reviewed solution covers, as "column,row". */
+export function emptyPositions(items = POSITIONS, columns = 3, rows = 2) {
+  const used = new Set(items.flatMap(([, [from, to], r]) => Array.from({ length: to - from + 1 }, (_, k) => `${from + k},${r}`)));
+  const empty = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) if (!used.has(`${c},${r}`)) empty.push(`${c},${r}`);
+  return empty;
+}
 export function positionsSvg(items = POSITIONS) {
-  const left = 120, top = 40, cw = 170, ch = 100;
+  const left = 120, top = 40, cw = 170, ch = 100, h = 34, gap = 8;
   const cols = ["библиотека\nза оптимизация", "училищен\nразпис", "университетски\nразпис"];
   const rows = ["отворен код,\nбезплатно", "платено"];
   const parts = [];
@@ -287,23 +295,28 @@ export function positionsSvg(items = POSITIONS) {
     parts.push(text(left - 10, top + j * ch + ch / 2, r, { anchor: "end", size: 12, weight: "bold" }));
     cols.forEach((_, i) => parts.push(`<rect x="${left + i * cw}" y="${top + j * ch}" width="${cw - 4}" height="${ch - 4}" fill="#f6f6f6" stroke="#bbb"/>`));
   });
-  const cells = new Map();
-  for (const [name, c, r] of items) {
-    const key = `${c},${r}`;
-    cells.set(key, [...(cells.get(key) ?? []), name]);
-  }
-  for (const [key, names] of cells) {
-    const [c, r] = key.split(",").map(Number);
-    const h = 36, gap = 8, total = names.length * h + (names.length - 1) * gap;
-    names.forEach((name, k) => {
-      const y = top + r * ch + (ch - 4 - total) / 2 + k * (h + gap);
-      parts.push(box(left + c * cw + 12, y, cw - 28, h, name, { fill: "#ffffff", size: name.includes("\n") ? 10.5 : 12 }));
+  // one slot per item in its row: a solution over two columns gets the lowest slot, so it lies under the others
+  rows.forEach((_, r) => {
+    const inRow = items.filter((item) => item[2] === r).sort((a, b) => (a[1][1] - a[1][0]) - (b[1][1] - b[1][0]));
+    const slots = new Map();
+    const levels = inRow.map(([, [from, to]]) => {
+      const level = Math.max(...Array.from({ length: to - from + 1 }, (_, k) => slots.get(from + k) ?? 0));
+      for (let c = from; c <= to; c++) slots.set(c, level + 1);
+      return level;
     });
+    const count = Math.max(0, ...slots.values());
+    const total = count * h + (count - 1) * gap;
+    inRow.forEach(([name, [from, to]], k) => {
+      const y = top + r * ch + (ch - 4 - total) / 2 + levels[k] * (h + gap);
+      parts.push(box(left + from * cw + 12, y, (to - from + 1) * cw - 28, h, name, { fill: "#ffffff", size: name.includes("\n") ? 10.5 : 12 }));
+    });
+  });
+  for (const key of emptyPositions(items, cols.length, rows.length)) {
+    const [c, r] = key.split(",").map(Number);
+    const gx = left + c * cw + 12, gy = top + r * ch + 20;
+    parts.push(`<rect x="${gx}" y="${gy}" width="${cw - 28}" height="${ch - 44}" fill="#fdf2e0" stroke="#b7791f" stroke-dasharray="5 3"/>`);
+    parts.push(text(gx + (cw - 28) / 2, gy + (ch - 44) / 2, "няма разгледано\nрешение", { size: 11, fill: "#7a4f12" }));
   }
-  // the place the reviewed tools leave free: a university timetable of TU Varna, built on the open library
-  const gx = left + 2 * cw + 12, gy = top + ch + 26;
-  parts.push(`<rect x="${gx}" y="${gy - 18}" width="${cw - 28}" height="${ch - 40}" fill="#fdf2e0" stroke="#b7791f" stroke-dasharray="5 3"/>`);
-  parts.push(text(gx + (cw - 28) / 2, gy + 12, "няма разгледано\nрешение", { size: 11, fill: "#7a4f12" }));
   const bottom = top + rows.length * ch;
   parts.push(text(320, bottom + 14, `${OWN} по таблица 2.3; предишният прототип не е включен, защото не е публикуван`, { size: 11, fill: "#555" }));
   return svg(640, bottom + 28, parts.join("\n"));
@@ -372,9 +385,9 @@ function pngInfo(path) {
 const SHEETS = {
   "2.1-full-time-sheet": {
     file: "docs/reference/example-timetable.png",
-    crop: [0, 0, 910, 602],
+    crop: [0, 0, 982, 602],
     // header, hours, subgroup rows, lecture over both subgroups, odd and even week, a class that ends at 12:45
-    marks: [[690, 48], [140, 53], [40, 120], [620, 225], [785, 357], [478, 228]],
+    marks: [[690, 48], [140, 53], [40, 120], [620, 225], [785, 357], [511, 497]],
     source: "Източник: УМО, umo.tu-varna.bg, СИТ, III курс, група 1, изтеглен на 13.12.2026 г.; номерата са добавени",
   },
   "2.1-part-time-sheet": {
@@ -407,7 +420,8 @@ export function figures(root = ROOT) {
 }
 
 async function loadResvg() {
-  for (const base of [import.meta.url, pathToFileURL("/tmp/resvg/")]) {
+  // the package on the module path, or installed by `npm install --prefix ~/.cache/thesis-resvg @resvg/resvg-js`
+  for (const base of [import.meta.url, pathToFileURL(join(homedir(), ".cache/thesis-resvg/"))]) {
     try {
       return createRequire(base)("@resvg/resvg-js").Resvg;
     } catch {
