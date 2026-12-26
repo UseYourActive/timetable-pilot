@@ -260,24 +260,49 @@ public class TimetablesResource implements TimetablesApi {
 
   @Override
   @PermitAll
-  public FilterOptions getFilterOptions(UUID timetableId) {
+  public FilterOptions getFilterOptions(
+      UUID timetableId,
+      @Nullable String teacher,
+      @Nullable String specialty,
+      @Nullable Integer course,
+      @Nullable String group,
+      @Nullable String q,
+      @Nullable String studyForm,
+      @Nullable String academicYear,
+      @Nullable String department,
+      @Nullable String faculty) {
     visible(timetableId);
     Timetable timetable = solution(timetableId);
-    Map<String, String> teachers = new TreeMap<>();
-    for (Lesson lesson : timetable.getLessons()) {
-      Teacher teacher = lesson.getTeacher();
-      teachers.put(teacher.id(), teacher.name());
-    }
-    var sheets = SheetBuilder.build(timetable, List.of());
+    Map<String, Teacher> teachers = teachers(timetable);
+    var values =
+        SheetBuilder.values(
+            SheetBuilder.filter(
+                SheetBuilder.build(timetable, List.of()),
+                new SheetFilter(
+                teacher,
+                specialty,
+                course,
+                group,
+                q,
+                studyForm,
+                academicYear,
+                department,
+                faculty),
+                teachers),
+            teachers);
     return new FilterOptions()
         .teachers(
-            teachers.entrySet().stream()
+            values.teachers().entrySet().stream()
                 .map(e -> new TeacherOption().id(e.getKey()).name(e.getValue()))
                 .sorted(Comparator.comparing(TeacherOption::getName))
                 .toList())
-        .specialties(sheets.stream().map(s -> s.specialty()).distinct().sorted().toList())
-        .courses(sheets.stream().map(s -> s.course()).distinct().sorted().toList())
-        .groups(sheets.stream().map(s -> s.group()).distinct().sorted().toList());
+        .specialties(values.specialties())
+        .courses(values.courses())
+        .groups(values.groups())
+        .studyForms(values.studyForms())
+        .academicYears(values.academicYears())
+        .departments(values.departments())
+        .faculties(values.faculties());
   }
 
   @Override
@@ -288,9 +313,25 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String specialty,
       @Nullable Integer course,
       @Nullable String group,
-      @Nullable String q) {
+      @Nullable String q,
+      @Nullable String studyForm,
+      @Nullable String academicYear,
+      @Nullable String department,
+      @Nullable String faculty) {
     visible(timetableId);
-    return sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)).stream()
+    return sheets(
+            timetableId,
+            new SheetFilter(
+                teacher,
+                specialty,
+                course,
+                group,
+                q,
+                studyForm,
+                academicYear,
+                department,
+                faculty))
+        .stream()
         .map(TimetablesResource::sheet)
         .toList();
   }
@@ -303,18 +344,31 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String specialty,
       @Nullable Integer course,
       @Nullable String group,
-      @Nullable String q) {
+      @Nullable String q,
+      @Nullable String studyForm,
+      @Nullable String academicYear,
+      @Nullable String department,
+      @Nullable String faculty) {
     visible(timetableId);
-    if (teacher == null && specialty == null && course == null && group == null && q == null) {
+    SheetFilter filter =
+        new SheetFilter(
+                teacher,
+                specialty,
+                course,
+                group,
+                q,
+                studyForm,
+                academicYear,
+                department,
+                faculty);
+    if (filter.isEmpty()) {
       var stored = exportFiles.find(timetableId, ExportFile.HTML);
       if (stored.isPresent()) {
         return stored.get().content();
       }
     }
     return HtmlRenderer.render(
-        sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)).stream()
-            .map(TimetablesResource::sheet)
-            .toList(),
+        sheets(timetableId, filter).stream().map(TimetablesResource::sheet).toList(),
         new GridResource().getTimeGrid());
   }
 
@@ -326,7 +380,17 @@ public class TimetablesResource implements TimetablesApi {
             timetable,
             dataset.map(ImportResult::courseProjects).orElse(List.of()),
             dataset.map(ImportResult::specialties).orElse(List.of())),
-        filter);
+        filter,
+        teachers(timetable));
+  }
+
+  /** The teachers of the timetable by id, for the department and faculty filters. */
+  private static Map<String, Teacher> teachers(Timetable timetable) {
+    Map<String, Teacher> teachers = new TreeMap<>();
+    for (Lesson lesson : timetable.getLessons()) {
+      teachers.putIfAbsent(lesson.getTeacher().id(), lesson.getTeacher());
+    }
+    return teachers;
   }
 
   // ------------------------------------------------------------------ access

@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.export.control;
 import bg.tuvarna.timetable.datasets.control.GroupLabels;
 import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
 import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
+import bg.tuvarna.timetable.export.entity.FilterValues;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.export.entity.SheetDay;
 import bg.tuvarna.timetable.export.entity.SheetEntry;
@@ -11,6 +12,7 @@ import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
@@ -30,6 +32,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Builds the official sheets from a solved timetable: one per specialty, course, language and
@@ -70,8 +74,20 @@ public final class SheetBuilder {
     return sheets;
   }
 
-  /** The sheets that match the filter; a teacher or text filter also narrows their classes. */
+  /** The sheets that match the filter, without teacher data: department and faculty match none. */
   public static List<Sheet> filter(List<Sheet> sheets, SheetFilter filter) {
+    return filter(sheets, filter, Map.of());
+  }
+
+  /**
+   * The sheets that match every criterion of the filter (F11). A teacher, department, faculty or
+   * text filter also narrows a sheet to the classes it matches and drops a sheet left without any;
+   * a combination that matches nothing gives an empty list.
+   *
+   * @param teachers the teachers by id, for their department and faculty
+   */
+  public static List<Sheet> filter(
+      List<Sheet> sheets, SheetFilter filter, Map<String, Teacher> teachers) {
     List<Sheet> result = new ArrayList<>();
     for (Sheet sheet : sheets) {
       if (!matchesHeader(sheet, filter)) {
@@ -79,9 +95,21 @@ public final class SheetBuilder {
       }
       Predicate<SheetEntry> keep = entry -> true;
       boolean narrowed = false;
-      if (filter.teacherId() != null && !filter.teacherId().isBlank()) {
+      if (!SheetFilter.blank(filter.teacherId())) {
         String teacherId = filter.teacherId();
         keep = keep.and(entry -> entry.teacherId().equals(teacherId));
+        narrowed = true;
+      }
+      String department = filter.department();
+      if (department != null && !department.isBlank()) {
+        keep = keep.and(entry -> teacher(teachers, entry).map(Teacher::department)
+            .filter(department::equals).isPresent());
+        narrowed = true;
+      }
+      String faculty = filter.faculty();
+      if (faculty != null && !faculty.isBlank()) {
+        keep = keep.and(entry -> teacher(teachers, entry).map(Teacher::faculty)
+            .filter(faculty::equals).isPresent());
         narrowed = true;
       }
       String query = filter.query() == null ? "" : filter.query().trim().toLowerCase(Locale.ROOT);
@@ -102,14 +130,51 @@ public final class SheetBuilder {
     return result;
   }
 
+  /**
+   * The values each filter offers, taken from the given sheets (usually already filtered, so the
+   * values narrow to the chosen ones): every value returns at least one of these sheets.
+   */
+  public static FilterValues values(List<Sheet> sheets, Map<String, Teacher> teachers) {
+    Map<String, String> teacherNames = new TreeMap<>();
+    Set<String> departments = new TreeSet<>();
+    Set<String> faculties = new TreeSet<>();
+    for (Sheet sheet : sheets) {
+      for (SheetEntry entry : sheet.entries()) {
+        Optional<Teacher> teacher = teacher(teachers, entry);
+        teacherNames.put(entry.teacherId(), teacher.map(Teacher::name).orElse(entry.teacher()));
+        teacher.map(Teacher::department).filter(s -> !s.isBlank()).ifPresent(departments::add);
+        teacher.map(Teacher::faculty).filter(s -> !s.isBlank()).ifPresent(faculties::add);
+      }
+    }
+    return new FilterValues(
+        teacherNames,
+        sorted(sheets.stream().map(Sheet::specialty)),
+        sheets.stream().map(Sheet::course).distinct().sorted().toList(),
+        sorted(sheets.stream().map(Sheet::group)),
+        sorted(sheets.stream().map(Sheet::studyForm)),
+        sorted(sheets.stream().map(Sheet::academicYear)),
+        List.copyOf(departments),
+        List.copyOf(faculties));
+  }
+
+  private static List<String> sorted(Stream<String> values) {
+    return values.filter(s -> !s.isBlank()).distinct().sorted().toList();
+  }
+
+  private static Optional<Teacher> teacher(Map<String, Teacher> teachers, SheetEntry entry) {
+    return Optional.ofNullable(teachers.get(entry.teacherId()));
+  }
+
   private static boolean matchesHeader(Sheet sheet, SheetFilter filter) {
-    return (filter.specialty() == null
-            || filter.specialty().isBlank()
-            || filter.specialty().equals(sheet.specialty()))
+    return matches(filter.specialty(), sheet.specialty())
         && (filter.course() == null || filter.course() == sheet.course())
-        && (filter.group() == null
-            || filter.group().isBlank()
-            || filter.group().equals(sheet.group()));
+        && matches(filter.group(), sheet.group())
+        && matches(filter.studyForm(), sheet.studyForm())
+        && matches(filter.academicYear(), sheet.academicYear());
+  }
+
+  private static boolean matches(@Nullable String wanted, String actual) {
+    return wanted == null || wanted.isBlank() || wanted.equals(actual);
   }
 
   private static boolean matchesText(SheetEntry entry, String query) {

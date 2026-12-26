@@ -143,7 +143,11 @@ public final class LessonAssembler {
       }
       Teacher teacher =
           new Teacher(
-              text(pkTeacher.getTeacherId()), name, text(pkTeacher.getDepartmentName()), blocked);
+              text(pkTeacher.getTeacherId()),
+              name,
+              text(pkTeacher.getDepartmentName()),
+              text(pkTeacher.getFacultyName()),
+              blocked);
       teachers.add(teacher);
       for (PkYear year : years) {
         for (Perfokarta perfokarta : nonNull(year.getPerfokartas())) {
