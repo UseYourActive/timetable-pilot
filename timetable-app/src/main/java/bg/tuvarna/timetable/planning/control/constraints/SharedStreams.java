@@ -43,18 +43,18 @@ final class SharedStreams {
       toList((lesson, group) -> lesson);
 
   /** Every class that has a timeslot. */
-  static UniConstraintStream<Lesson> placed(ConstraintFactory factory) {
+  static UniConstraintStream<Lesson> timedLessons(ConstraintFactory factory) {
     return factory.forEachIncludingUnassigned(Lesson.class).filter(PLACED);
   }
 
   /** Every part-time class that has a date. */
   static UniConstraintStream<Lesson> dated(ConstraintFactory factory) {
-    return placed(factory).filter(DATED);
+    return timedLessons(factory).filter(DATED);
   }
 
   /** Each subgroup's classes per day. */
   static TriConstraintStream<StudentGroup, CalendarDay, List<Lesson>> groupDays(
       ConstraintFactory factory) {
-    return placed(factory).expand(GROUPS).flattenLast(FLATTEN).groupBy(GROUP, DAY, LESSONS);
+    return timedLessons(factory).expand(GROUPS).flattenLast(FLATTEN).groupBy(GROUP, DAY, LESSONS);
   }
 }

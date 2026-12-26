@@ -16,7 +16,7 @@ test('starts only what is due', () => {
 });
 
 test('starts one role per pulse, also when all have never run', () => {
-  assert.deepEqual(names([]), ['unstick.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'sonar-tickets.yml', 'held-updates.yml', 'agent-eval.yml']);
+  assert.deepEqual(names([]), ['unstick.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'pages.yml', 'sonar-tickets.yml', 'held-updates.yml', 'agent-eval.yml']);
   assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml innovator', 0]]), ['improver']);
 });
 
@@ -45,6 +45,10 @@ test('everything regular can be started by hand, exists, and names its role', ()
   }
   const scheduled = readFileSync('.github/workflows/scheduled-agents.yml', 'utf8');
   assert.ok(scheduled.includes(`run-name: ${runName('${{ inputs.role }}')}`));
+});
+
+test('the docs site is built every day, so the status page stays fresh', () => {
+  assert.deepEqual(names([...fresh, ['pages.yml', NOW - 24 * HOUR]]), ['pages.yml']);
 });
 
 test('a pulse always starts the next one, also after a failure', () => {

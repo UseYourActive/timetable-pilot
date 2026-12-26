@@ -36,11 +36,30 @@ export function estimatePages(section) {
 
 const normalize = (text) => text.replace(/\s+/g, " ").trim().toLowerCase();
 
+/**
+ * The text without HTML comments, each replaced by a line break so that lines keep their style marks.
+ * A comment may span lines and may end in `--!>`; one that is never closed runs to the end, as in a browser.
+ * The text is scanned once from left to right, so no `<!--` is left behind.
+ */
+export function stripComments(text) {
+  const close = /--!?>/g;
+  let result = "";
+  let from = 0;
+  for (let start = text.indexOf("<!--"); start !== -1; start = text.indexOf("<!--", from)) {
+    result += text.slice(from, start) + "\n";
+    close.lastIndex = start + 4;
+    const end = close.exec(text);
+    if (!end) return result;
+    from = end.index + end[0].length;
+  }
+  return result + text.slice(from);
+}
+
 /** Sentences of the template text long enough to be recognised when copied. */
 export function templateSentences(template) {
   const sentences = new Set();
-  for (const raw of template.split("\n")) {
-    const line = raw.replace(/^\[[^\]]+\]\s*/, "").replace(/<!--.*?-->/g, "");
+  for (const raw of stripComments(template).split("\n")) {
+    const line = raw.replace(/^\[[^\]]+\]\s*/, "");
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       // Headings have no final stop; a heading of the template is also a heading of the thesis.
       if (/[.!?]$/.test(sentence) && sentence.split(/\s+/).length >= 6) sentences.add(normalize(sentence));
