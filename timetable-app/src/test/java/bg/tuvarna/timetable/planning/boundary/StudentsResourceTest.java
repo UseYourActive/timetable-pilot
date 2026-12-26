@@ -83,10 +83,12 @@ class StudentsResourceTest {
 
   private void importStudents(String body) {
     given()
-        .contentType("text/csv")
+        .contentType("text/csv; charset=UTF-8")
         .body(body)
         .put("/api/datasets/" + datasetId + "/students")
         .then()
+        .log()
+        .ifValidationFails()
         .statusCode(200);
   }
 
@@ -119,7 +121,7 @@ class StudentsResourceTest {
   @Test
   void the_import_answers_with_counts_and_an_unknown_dataset_is_404() {
     given()
-        .contentType("text/csv")
+        .contentType("text/csv; charset=UTF-8")
         .body(csv(line("90000011", groupB, groupB.label()), line("90000012", groupB, groupB.label())))
         .put("/api/datasets/" + datasetId + "/students")
         .then()
@@ -127,7 +129,7 @@ class StudentsResourceTest {
         .body("students", equalTo(2))
         .body("groups", equalTo(1));
     given()
-        .contentType("text/csv")
+        .contentType("text/csv; charset=UTF-8")
         .body(csv())
         .put("/api/datasets/" + UUID.randomUUID() + "/students")
         .then()
@@ -161,7 +163,7 @@ class StudentsResourceTest {
     importStudents(csv(line("90000031", groupB, groupB.label())));
 
     given()
-        .contentType("text/csv")
+        .contentType("text/csv; charset=UTF-8")
         .body(
             csv(
                 line("90000032", groupB, groupB.label()),
