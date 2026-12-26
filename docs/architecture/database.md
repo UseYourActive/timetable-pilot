@@ -43,6 +43,23 @@ erDiagram
     varchar setting_key PK
     text value
   }
+  outbox_event {
+    uuid id PK
+    varchar event_type
+    uuid timetable_id FK
+    timestamp created_at
+    varchar state
+    timestamp handled_at
+    uuid exam_schedule_id FK
+  }
+  export_file {
+    uuid id PK
+    uuid timetable_id FK
+    varchar format
+    varchar media_type
+    text content
+    timestamp created_at
+  }
   exam_session {
     uuid id PK
     varchar name
@@ -68,27 +85,10 @@ erDiagram
     timestamp cancelled_at
     varchar cancelled_by
   }
-  outbox_event {
-    uuid id PK
-    varchar event_type
-    uuid timetable_id FK
-    uuid exam_schedule_id FK
-    timestamp created_at
-    varchar state
-    timestamp handled_at
-  }
-  export_file {
-    uuid id PK
-    uuid timetable_id FK
-    varchar format
-    varchar media_type
-    text content
-    timestamp created_at
-  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
-  timetable ||--o{ timetable : has
   exam_session ||--o{ exam_schedule : has
+  timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
 ```
