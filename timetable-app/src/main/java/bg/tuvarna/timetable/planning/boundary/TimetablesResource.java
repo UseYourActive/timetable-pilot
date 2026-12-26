@@ -19,7 +19,6 @@ import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
-import bg.tuvarna.timetable.export.control.HtmlRenderer;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.control.TimetableService;
@@ -40,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import bg.tuvarna.timetable.render.HtmlRenderer;
 import org.jspecify.annotations.Nullable;
 
 /** Starts and follows solver runs; serves the sheets, filters and HTML export of their results. */
@@ -193,7 +193,10 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String group,
       @Nullable String q) {
     return HtmlRenderer.render(
-        sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)));
+        sheets(timetableId, new SheetFilter(teacher, specialty, course, group, q)).stream()
+            .map(TimetablesResource::sheet)
+            .toList(),
+        new GridResource().getTimeGrid());
   }
 
   private List<bg.tuvarna.timetable.export.entity.Sheet> sheets(UUID id, SheetFilter filter) {
