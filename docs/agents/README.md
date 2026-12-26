@@ -38,7 +38,7 @@ flowchart TD
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
 
 ## Working in parallel
-Up to three agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. Tickets for different roles start first, because they rarely touch the same files. All reviews of a PR run together.
+Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
 
 The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile.
 
