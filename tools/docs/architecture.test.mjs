@@ -76,7 +76,8 @@ const CHAPTERS = ['03-context.md', '05-building-blocks.md', '06-runtime.md', '07
 test('the context, building-block, runtime, deployment and cross-cutting chapters each link a LikeC4 view or show a Mermaid diagram', () => {
   for (const chapter of CHAPTERS) {
     const text = read(`${ARCH}/${chapter}`);
-    assert.ok(text.includes(C4) || text.includes('```mermaid'), `${chapter} has no diagram`);
+    const linksView = [...text.matchAll(/\]\(([^)\s]+)\)/g)].some(([, href]) => href.startsWith(C4));
+    assert.ok(linksView || text.includes('```mermaid'), `${chapter} has no diagram`);
   }
 });
 
