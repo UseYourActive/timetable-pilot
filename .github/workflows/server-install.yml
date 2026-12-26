@@ -41,6 +41,15 @@ jobs:
           sudo env TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR="$PWD" \
             TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local bash deploy/install.sh
           systemctl list-timers 'timetable-*' --no-pager | grep -E 'timetable-(update|backup).timer'
+      - name: Two update checks are never more than an hour apart
+        run: |
+          # The longest gap is the interval plus the random delay plus the accuracy window (man systemd.timer).
+          usec() { systemd-analyze timespan "$1" | sed -nE 's/^ *(μ|u)s: //p'; }  # μs, or us without UTF-8
+          prop() { systemctl show timetable-update.timer -p "$1" --value; }
+          interval="$(sed -n 's/^OnUnitActiveSec=//p' /etc/systemd/system/timetable-update.timer)"
+          gap=$(( $(usec "$interval") + $(usec "$(prop RandomizedDelayUSec)") + $(usec "$(prop AccuracyUSec)") ))
+          echo "longest gap: $(( gap / 60000000 )) min"
+          test "$gap" -le 3600000000
       - name: Everything over HTTPS on one address
         run: |
           curl -fsSk https://localhost/q/health/ready
@@ -49,10 +58,12 @@ jobs:
       - name: Only 22, 80 and 443 are open from outside
         run: |
           ip="$(hostname -I | awk '{print $1}')"
-          sudo nmap -Pn -p- --open -oG - "$ip" | tee scan.txt
+          # A TCP connect scan: a SYN scan of the own address bypasses Docker's port forwarding and so would
+          # not see a published container port at all.
+          sudo nmap -sT -Pn -p- --open -oG - "$ip" | tee scan.txt
           open="$(grep -o '[0-9]*/open' scan.txt | cut -d/ -f1 | sort -n | tr '\n' ' ')"
           echo "open: $open"
-          for p in $open; do case "$p" in 22|80|443) ;; *) echo "port $p is open"; exit 1 ;; esac; done
+          test "$open" = "22 80 443 " || { echo "expected exactly 22, 80 and 443"; exit 1; }
           # A plain TCP connect: nothing may accept a connection on the internal ports.
           for p in 5432 8080 8180 8088 9000; do ! timeout 3 bash -c "exec 3<>/dev/tcp/$ip/$p" 2>/dev/null || { echo "$p answers"; exit 1; }; done
       - name: Secrets are generated on the server; no default and no development user

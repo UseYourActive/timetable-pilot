@@ -79,10 +79,13 @@ EOF
 cat > /etc/systemd/system/timetable-update.timer <<'EOF'
 [Unit]
 Description=Look for a new timetable release every hour
+# A release must arrive within an hour (#170): 50 min after the last start, plus at most 5 min of random
+# delay and 1 min of accuracy, keeps two checks at most 56 min apart. server-install.yml checks the sum.
 [Timer]
 OnBootSec=5min
-OnUnitActiveSec=1h
+OnUnitActiveSec=50min
 RandomizedDelaySec=5min
+AccuracySec=1min
 Persistent=true
 [Install]
 WantedBy=timers.target
