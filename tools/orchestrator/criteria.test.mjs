@@ -82,6 +82,11 @@ test('the table shows every criterion in the order of the ticket, with missing p
   ]);
 });
 
+test('a backslash in a proof is escaped too, so it cannot undo the escaped pipe and split the cell', () => {
+  const table = proofTable(['One'], [proof('One', String.raw`C:\dir\|x`)]);
+  assert.equal(table.split('\n')[2], String.raw`| One | C:\\dir\\\|x |`);
+});
+
 test('ticking changes only the boxes of the acceptance criteria', () => {
   const ticked = tickCriteria(ticket);
   assert.deepEqual(criteriaOf(ticked), criteria);
