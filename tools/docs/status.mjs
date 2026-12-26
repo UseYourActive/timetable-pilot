@@ -91,6 +91,9 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
 const escape = (s) => String(s).replace(/[|<>]/g, (c) => ({ '|': '\\|', '<': '&lt;', '>': '&gt;' })[c]);
 const list = (items, empty) => (items.length ? items.map((t) => `- [#${t.number}](${t.url}) ${escape(t.title)}`).join('\n') : `_${empty}_`);
 const duration = (h) => (h === null ? '–' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${(h / 24).toFixed(1)} d`);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** 2026-12-21 → 21 Dec, so the column of weeks does not wrap on a phone. */
+const shortDate = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso) ? `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : iso);
 const HEAD = '# Project status\n\nGenerated from GitHub by `tools/docs/status.mjs` every time the site is built, at least once a day. Do not edit.\n';
 
 /** The Markdown of the page; `numbers` null means GitHub did not answer. */
@@ -104,10 +107,10 @@ export function statusPage(numbers, reason = 'GitHub did not answer') {
   const milestones = n.milestones.length
     ? n.milestones.map((m) => {
       const share = Math.round((100 * m.closed) / m.total);
-      return `| [${escape(m.title)}](${m.url})${m.state === 'closed' ? ' (closed)' : ''} | <progress value="${m.closed}" max="${m.total}" aria-label="${share}%"></progress> | ${m.closed} of ${m.total} |`;
+      return `| [${escape(m.title)}](${m.url})${m.state === 'closed' ? ' (closed)' : ''} | <progress value="${m.closed}" max="${m.total}" aria-label="${share}%" style="width: 4.5em"></progress> ${m.closed}/${m.total} |`;
     }).join('\n')
-    : '| – | | |';
-  const weeks = n.weeks.map((w) => `| ${w.week} | ${w.merged} | ${duration(w.medianHours)} | ${w.repeated ?? '–'} |`).join('\n');
+    : '| – | |';
+  const weeks = n.weeks.map((w) => `| ${shortDate(w.week)} | ${w.merged} | ${duration(w.medianHours)} | ${w.repeated ?? '–'} |`).join('\n');
   return `${HEAD}
 _State of ${n.generatedAt.slice(0, 16).replace('T', ' ')} UTC._
 
@@ -144,8 +147,8 @@ ${list(n.finished, 'No ticket is finished yet.')}
 
 Closed tickets of all tickets in each milestone.
 
-| Milestone | Progress | Tickets |
-| --- | --- | --- |
+| Milestone | Closed of all |
+| --- | --- |
 ${milestones}
 
 ## The last weeks
@@ -154,7 +157,7 @@ ${milestones}
 | --- | --- | --- | --- |
 ${weeks}
 
-- **Week from:** the Monday (UTC) the week starts with; the last row is the current week, still running.
+- **Week from:** the Monday (UTC) the week starts with, in the year of the date above; the last row is the current week, still running.
 - **Merged PRs:** pull requests merged into \`main\` that week, by agents, by Dependabot and by people.
 - **Median start to merge:** half of that week's merged PRs took less, half took more. The start is the first agent run on the ticket of the PR, or the opening of the PR when no run is recorded. \`–\` means nothing was merged.
 - **Repeated attempts:** agent runs that week that continued earlier work: after running out of tokens (\`resume\`), after failed checks, after a review that asked for changes, or after a merge conflict. \`–\` means the [run records](agents/README.md#measuring-the-runs) could not be read.
