@@ -65,6 +65,11 @@ public class LookupLimiter {
     return Math.max(1, Duration.between(now, current.start().plus(window)).toSeconds() + 1);
   }
 
+  /** How many client addresses are tracked now. */
+  int tracked() {
+    return windows.size();
+  }
+
   /** Forgets every client; for tests that share one server. */
   public void reset() {
     windows.clear();

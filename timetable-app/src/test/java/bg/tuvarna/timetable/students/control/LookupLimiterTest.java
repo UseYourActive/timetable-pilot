@@ -54,4 +54,31 @@ class LookupLimiterTest {
     limiter.reset();
     assertThat(limiter.acquire("a")).isZero();
   }
+
+  @Test
+  void ended_windows_are_dropped_only_above_ten_thousand_addresses() {
+    Ticking clock = new Ticking();
+    LookupLimiter limiter = new LookupLimiter(3, Duration.ofMinutes(1), clock);
+    for (int i = 0; i < 10_000; i++) {
+      limiter.acquire("c" + i);
+    }
+    clock.now = clock.now.plusSeconds(61);
+    limiter.acquire("late");
+    assertThat(limiter.tracked()).isEqualTo(10_001);
+
+    limiter.acquire("later");
+    assertThat(limiter.tracked()).isEqualTo(2);
+  }
+
+  @Test
+  void windows_still_running_are_kept_when_dropping() {
+    Ticking clock = new Ticking();
+    LookupLimiter limiter = new LookupLimiter(3, Duration.ofMinutes(1), clock);
+    for (int i = 0; i < 10_001; i++) {
+      limiter.acquire("c" + i);
+    }
+    clock.now = clock.now.plusSeconds(30);
+    limiter.acquire("new");
+    assertThat(limiter.tracked()).isEqualTo(10_002);
+  }
 }
