@@ -16,7 +16,7 @@ CodeQL had marked #124, #125 and #130 as failed, but the merge looked only at `c
 
 ### The improvement loop never ran, and looked green (2026-12-26)
 Improver, idea agent, docs-keeper and the weekly test-writer were started as `github-actions[bot]`, which the agent step refuses. The run still ended green, so nobody noticed.
-**Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record.
+**Rule:** start agents with the token of the App. A crashed run ends red (`finish.mjs`). After adding a role, look at its first run record. A crashed role counts as not run: the pulse tries it again after an hour (`pulse.mjs`).
 
 ### A test of the agents that tested nothing (2026-12-26)
 Without the API key every example task scored 0 % before and after, and the report said "No task got worse".
