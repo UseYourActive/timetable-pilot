@@ -123,6 +123,11 @@ public record TimetableRun(
         null);
   }
 
+  /** Whether everybody may see it: it is published (F14, Q004). */
+  public boolean isPublic() {
+    return publication != null && publication.isPublic();
+  }
+
   /**
    * The same run after a publication step.
    *

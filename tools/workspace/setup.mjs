@@ -8,6 +8,7 @@
 //   node tools/workspace/setup.mjs --wait      wait for a setup started in the background, print its result
 //   node tools/workspace/setup.mjs --stop      stop the server, the client and the database
 import { spawn, spawnSync } from 'node:child_process';
+import { createSign, generateKeyPairSync } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
@@ -18,6 +19,25 @@ const FRONTEND_PORT = Number(process.env.FRONTEND_PORT ?? 5173);
 const DB = 'timetable-agent-db';
 const DB_PORT = Number(process.env.AGENT_DB_PORT ?? 55432);
 const SAMPLE = 'data/ai-sit.json';
+/**
+ * The server checks bearer tokens (#26). The workspace has no Keycloak, so it trusts a key pair made
+ * here and signs its own tokens shaped like the realm's (docs/architecture/access.md).
+ */
+function workspaceKeys() {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicDer = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const token = (user, roles) => {
+    const now = Math.floor(Date.now() / 1000);
+    const body = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
+      sub: user, preferred_username: user, aud: 'timetable-api', iat: now, exp: now + 7 * 24 * 3600,
+      realm_access: { roles },
+    })}`;
+    return `${body}.${createSign('RSA-SHA256').update(body).sign(privateKey).toString('base64url')}`;
+  };
+  return { publicDer, token };
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class SetupError extends Error {}
@@ -148,6 +168,11 @@ async function setup({ frontend }) {
   }
 
   await ensurePortFree(PORT, 'the server');
+  const keys = workspaceKeys();
+  const staffToken = keys.token('agent', ['staff']);
+  // For curl: -H "Authorization: Bearer $(cat .run/staff-token)" (admin-token likewise).
+  writeFileSync('.run/staff-token', staffToken);
+  writeFileSync('.run/admin-token', keys.token('agent-admin', ['admin']));
   const backend = await startAndWait({
     name: 'the server',
     cmd: 'java',
@@ -157,6 +182,9 @@ async function setup({ frontend }) {
       QUARKUS_DATASOURCE_JDBC_URL: `jdbc:postgresql://127.0.0.1:${DB_PORT}/timetable`,
       QUARKUS_DATASOURCE_USERNAME: 'timetable',
       QUARKUS_DATASOURCE_PASSWORD: 'timetable',
+      // A server URL wins over the key in quarkus-oidc; the profile "standalone" clears it.
+      QUARKUS_PROFILE: 'prod,standalone',
+      QUARKUS_OIDC_PUBLIC_KEY: keys.publicDer,
     },
     url: `http://localhost:${PORT}/api/time-grid`,
     timeoutMs: 120_000,
@@ -166,7 +194,7 @@ async function setup({ frontend }) {
 
   const response = await fetch(`http://localhost:${PORT}/api/datasets?name=ai-sit.json`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json; charset=utf-8' },
+    headers: { 'content-type': 'application/json; charset=utf-8', authorization: `Bearer ${staffToken}` },
     body: readFileSync(SAMPLE),
   });
   const text = await response.text();
