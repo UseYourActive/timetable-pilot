@@ -94,6 +94,8 @@ Staff can move one class of a solved timetable to another day and start hour, an
 ## Pinning and re-solving (F2)
 Staff can pin classes of a solved draft; a new run can start from an existing timetable of the same dataset instead of from nothing. Pinned classes never move, even when they break a hard rule (the violation is reported); the other classes start where they are and stay there unless moving them pays off (R15). The new run remembers its source and reports how many classes it moved. Details: [flows](architecture/flows.md#pinning-classes-and-re-solving-f2).
 
+Before publishing a correction, staff can ask which classes differ from another solved timetable of the same dataset (`GET /api/timetables/{id}/changes?against=`): one line per moved (other day, hour, date or room), added (placed only in the new one) or removed (placed only in the old one) class, and how many distinct teachers and whole groups that touches (subgroups а and б of one group count once). A pin alone is no change. Without `against` a re-solve is compared with its source, a fresh run with the published timetable of its dataset; with neither the answer is empty. For a re-solve without hand moves the moved lines equal `moved`.
+
 ## UI (React + Material UI)
 - Import: upload the perfokarta JSON. The data notes ("Бележки по данните") list reading problems first, then input no timetable can satisfy: subgroups with more than 5 days × 6 hours in some week (R6, with the peak week) and classes that no room in the catalogue can take (R12, with the missing need). They are stored with the dataset at import time.
 - Generate: start solving, show progress and the final score, explain hard violations.
