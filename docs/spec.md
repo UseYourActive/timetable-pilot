@@ -45,7 +45,7 @@ An academic hour is 45 minutes, followed by a 15-minute break.
 Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them in the data and list them separately.
 
 ## Exam schedules (F8, F9)
-Regular and resit exam sessions are planned by their own solver model: [ADR 0012](decisions/0012-exam-planning-model.md), rules E1–E15 with levels and default weights in [the exam spec](specs/exams/exam-planning.md), synthetic input in `data/synthetic/exam-session-regular.json`.
+Regular and resit exam sessions are planned by their own solver model: [ADR 0012](decisions/0012-exam-planning-model.md), rules E1–E15 with levels and default weights in [the exam spec](specs/exams/exam-planning.md), synthetic input in `data/synthetic/exam-session-regular.json`. Staff import a session document, generate, read, explain, publish and cancel its schedule through `/api/exam-sessions` and `/api/exam-schedules`, with the same draft, published and cancelled states as weekly timetables; anonymous visitors see only published schedules. Details: [flows](architecture/flows.md#exam-schedules-through-the-api-f8-f13-f14-f15).
 
 ## Output format (as in the example image)
 - One sheet per academic year, semester, course, stream, specialty and group.

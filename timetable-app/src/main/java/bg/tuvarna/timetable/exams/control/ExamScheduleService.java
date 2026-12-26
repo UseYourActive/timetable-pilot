@@ -1,0 +1,324 @@
+package bg.tuvarna.timetable.exams.control;
+
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.SolverConfigOverride;
+import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.api.solver.SolverStatus;
+import bg.tuvarna.timetable.exams.entity.ExamPlacement;
+import bg.tuvarna.timetable.exams.entity.ExamRun;
+import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.planning.control.RoomCatalog;
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.runtime.StartupEvent;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Named;
+import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Imports exam sessions, runs the exam solver for them in the background and keeps each run, its
+ * best schedule and its publication (F8, F13, F14, F15), as {@code TimetableService} does for
+ * weekly timetables.
+ */
+@ApplicationScoped
+public class ExamScheduleService {
+
+  private static final Logger LOG = Logger.getLogger(ExamScheduleService.class);
+  private static final TypeReference<List<ExamPlacement>> PLACEMENTS = new TypeReference<>() {};
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+  private final SolverManager<ExamSchedule, UUID> solverManager;
+  private final SolutionManager<ExamSchedule, HardSoftScore> solutionManager;
+  private final ExamService exams;
+  private final RoomCatalog rooms;
+  private final ExamStore store;
+  private final ObjectMapper mapper;
+  private final int defaultTimeLimitSeconds;
+  private final Clock clock = Clock.systemUTC();
+
+  /** Best schedule of each run that is still solving. */
+  private final Map<UUID, ExamSchedule> live = new ConcurrentHashMap<>();
+
+  public ExamScheduleService(
+      @Named("exams") SolverManager<ExamSchedule, UUID> solverManager,
+      ExamService exams,
+      RoomCatalog rooms,
+      ExamStore store,
+      ObjectMapper mapper,
+      @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
+          int defaultTimeLimitSeconds) {
+    this.solverManager = solverManager;
+    this.solutionManager = SolutionManager.create(solverManager);
+    this.exams = exams;
+    this.rooms = rooms;
+    this.store = store;
+    this.mapper = mapper;
+    this.defaultTimeLimitSeconds = defaultTimeLimitSeconds;
+  }
+
+  /** Runs left as solving by a previous process can never finish. */
+  void onStart(@Observes StartupEvent event) {
+    int failed = store.failUnfinished(now(), "Прекъснато от рестарт");
+    if (failed > 0) {
+      LOG.infof("Marked %d interrupted exam runs as failed", failed);
+    }
+  }
+
+  /**
+   * Stores a session document after checking that it can be planned.
+   *
+   * @param name display name; a name from the session settings when empty
+   * @throws IllegalArgumentException when the document cannot be planned, naming the reason
+   */
+  public ExamSessionInfo importSession(ExamSessionInput input, @Nullable String name) {
+    ExamSessionInput.Session session = input.session();
+    if (session.lastDay().isBefore(session.firstDay())) {
+      throw new IllegalArgumentException("session.lastDay е преди session.firstDay");
+    }
+    ExamSchedule problem = exams.problem(input, rooms.rooms());
+    if (problem.getSlots().isEmpty()) {
+      throw new IllegalArgumentException("session: няма изпитни дни между firstDay и lastDay");
+    }
+    String display =
+        name == null || name.isBlank()
+            ? session.kind() + " " + session.studyForm() + " " + DAY.format(session.firstDay())
+            : name.strip();
+    ExamStore.StoredSession stored =
+        new ExamStore.StoredSession(
+            UUID.randomUUID(), display, now(), input.exams().size(), write(input));
+    store.saveSession(stored);
+    return info(stored);
+  }
+
+  /** Imported sessions, newest first. */
+  public List<ExamSessionInfo> sessions() {
+    return store.sessions().stream().map(this::info).toList();
+  }
+
+  private ExamSessionInfo info(ExamStore.StoredSession stored) {
+    ExamSessionInput.Session s = read(stored.inputJson(), ExamSessionInput.class).session();
+    return new ExamSessionInfo(
+        stored.id(),
+        stored.name(),
+        stored.importedAt(),
+        s.kind(),
+        s.studyForm(),
+        s.firstDay(),
+        s.lastDay(),
+        stored.examCount());
+  }
+
+  /**
+   * Starts solving a session in the background.
+   *
+   * @return the new run, or empty when the session does not exist
+   */
+  public Optional<ExamRun> start(UUID sessionId, @Nullable Integer timeLimitSeconds) {
+    Optional<ExamSchedule> problem = problem(sessionId);
+    if (problem.isEmpty()) {
+      return Optional.empty();
+    }
+    int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
+    UUID id = UUID.randomUUID();
+    ExamRun run =
+        ExamRun.started(id, sessionId, now(), limit, problem.get().getExams().size())
+            .withProgress(null, unassigned(problem.get()));
+    store.create(run);
+    live.put(id, problem.get());
+    solverManager
+        .solveBuilder()
+        .withProblemId(id)
+        .withProblem(problem.get())
+        .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
+        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution()))
+        .withExceptionHandler((problemId, error) -> fail(id, error))
+        .withConfigOverride(
+            new SolverConfigOverride<ExamSchedule>()
+                .withTerminationSpentLimit(Duration.ofSeconds(limit)))
+        .run();
+    return Optional.of(run);
+  }
+
+  /** Stops a run early; the best schedule so far is kept. */
+  public Optional<ExamRun> stop(UUID id) {
+    Optional<ExamRun> run = store.find(id);
+    if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
+      boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
+      solverManager.terminateEarly(id);
+      if (waiting) {
+        Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best));
+      }
+    }
+    return find(id);
+  }
+
+  /** A run, with the live score while it is solving. */
+  public Optional<ExamRun> find(UUID id) {
+    return store.find(id).map(this::withLiveProgress);
+  }
+
+  /** Runs newest first; cancelled schedules are kept but only listed when asked for. */
+  public List<ExamRun> list(boolean includeCancelled) {
+    return store.list().stream()
+        .filter(run -> includeCancelled || !run.isCancelled())
+        .map(this::withLiveProgress)
+        .toList();
+  }
+
+  /**
+   * Publishes a solved draft for everyone; an older published schedule of the same session is
+   * cancelled.
+   *
+   * @param by who publishes it
+   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not
+   *     a solved draft
+   */
+  public Optional<ExamRun> publish(UUID id, String by) {
+    return store.transition(id, Publication.Action.PUBLISH, by, now()).map(this::withLiveProgress);
+  }
+
+  /**
+   * Withdraws a published schedule; it is kept but no longer listed by default.
+   *
+   * @param by who cancels it
+   * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the run is not
+   *     published
+   */
+  public Optional<ExamRun> cancel(UUID id, String by) {
+    return store.transition(id, Publication.Action.CANCEL, by, now()).map(this::withLiveProgress);
+  }
+
+  /** The best schedule of a run so far (while solving) or its stored schedule. */
+  public Optional<ExamSchedule> schedule(UUID id) {
+    ExamSchedule best = live.get(id);
+    if (best != null) {
+      return Optional.of(best);
+    }
+    Optional<ExamRun> run = store.find(id);
+    if (run.isEmpty()) {
+      return Optional.empty();
+    }
+    Optional<ExamSchedule> problem = problem(run.get().sessionId());
+    problem.ifPresent(schedule -> {
+      store
+          .solutionJson(id)
+          .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
+      solutionManager.update(schedule);
+    });
+    return problem;
+  }
+
+  /** The rules a run's schedule breaks, hard ones first (F15). */
+  public Optional<List<ExamViolation>> violations(UUID id) {
+    return schedule(id).map(exams::explain);
+  }
+
+  private Optional<ExamSchedule> problem(UUID sessionId) {
+    return store
+        .session(sessionId)
+        .map(stored ->
+            exams.problem(read(stored.inputJson(), ExamSessionInput.class), rooms.rooms()));
+  }
+
+  private ExamRun withLiveProgress(ExamRun run) {
+    ExamSchedule best = live.get(run.id());
+    if (best == null || run.status() != RunStatus.SOLVING) {
+      return run;
+    }
+    HardSoftScore score = best.getScore();
+    return run.withProgress(score == null ? null : score.toString(), unassigned(best));
+  }
+
+  /** Stores the end of a run once, even when the solver and {@link #stop} both report it. */
+  synchronized void finish(UUID id, ExamSchedule schedule) {
+    if (!solving(id)) {
+      return;
+    }
+    try {
+      String score = schedule.getScore() == null ? null : schedule.getScore().toString();
+      store.finish(
+          id,
+          RunStatus.SOLVED,
+          now(),
+          score,
+          write(ExamPlacements.of(schedule)),
+          null,
+          unassigned(schedule));
+      LOG.infof("Exam schedule %s solved: %s", id, score);
+    } catch (RuntimeException e) {
+      fail(id, e);
+    } finally {
+      live.remove(id);
+    }
+  }
+
+  /** Stores the failure of a run once; a run that has already ended keeps its end. */
+  synchronized void fail(UUID id, Throwable error) {
+    if (!solving(id)) {
+      return;
+    }
+    LOG.errorf(error, "Exam schedule %s failed", id);
+    live.remove(id);
+    int examCount = store.find(id).map(ExamRun::examCount).orElse(0);
+    store.finish(
+        id, RunStatus.FAILED, now(), null, null, String.valueOf(error.getMessage()), examCount);
+  }
+
+  private boolean solving(UUID id) {
+    return store.find(id).map(run -> run.status() == RunStatus.SOLVING).orElse(false);
+  }
+
+  private OffsetDateTime now() {
+    return OffsetDateTime.now(clock);
+  }
+
+  static int unassigned(ExamSchedule schedule) {
+    return (int)
+        schedule.getExams().stream()
+            .filter(exam -> exam.getSlot() == null || exam.getRoom() == null)
+            .count();
+  }
+
+  private String write(Object value) {
+    try {
+      return mapper.writeValueAsString(value);
+    } catch (JsonProcessingException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private <T> T read(String json, Class<T> type) {
+    try {
+      return mapper.readValue(json, type);
+    } catch (JsonProcessingException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private <T> T read(String json, TypeReference<T> type) {
+    try {
+      return mapper.readValue(json, type);
+    } catch (JsonProcessingException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+}
