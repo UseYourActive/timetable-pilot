@@ -56,7 +56,13 @@ export function App() {
             Учебен разпис — ТУ Варна (пилот)
           </Typography>
         </Toolbar>
-        <Tabs value={page} onChange={(_, value: Page) => setPage(value)} textColor="inherit" indicatorColor="secondary">
+        <Tabs value={page} onChange={(_, value: Page) => setPage(value)} textColor="inherit"
+          indicatorColor="secondary"
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+          aria-label="Раздели"
+        >
           <Tab value="timetables" label="Разписи" />
           <Tab value="generate" label="Генериране" />
           <Tab value="import" label="Импорт" />
