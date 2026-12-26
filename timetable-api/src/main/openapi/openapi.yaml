@@ -797,6 +797,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AcademicHour'
+        partTimeHours:
+          type: array
+          description: >-
+            The column labels of a part-time sheet (R9, official part-time sheets): the same hours,
+            with 12:15–13:00 and the break 13:15–14:00 instead of 12:00–12:45 and 13:30–14:15
+          items:
+            $ref: '#/components/schemas/AcademicHour'
     GridDay:
       type: object
       required: [day, label]

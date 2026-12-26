@@ -61,3 +61,37 @@ export const DEFAULT_GRID: TimeGrid = {
     lunchAfter: i === 5,
   })),
 };
+
+/** The column labels of a part-time sheet (R9): 12:15–13:00 and the break 13:15–14:00. */
+DEFAULT_GRID.partTimeHours = DEFAULT_GRID.hours.map((h) =>
+  h.index === 6
+    ? { ...h, start: '12:15', end: '13:00' }
+    : h.index === 7
+      ? { ...h, start: '13:15', end: '14:00' }
+      : h,
+);
+
+/**
+ * The holidays typed by staff, as ISO dates. Accepts 2026-09-07 and the usual Bulgarian 07.09.2026
+ * (also "07.09.2026 г."); anything else, or a day that does not exist, is returned as invalid.
+ */
+export function parseHolidays(text: string): { dates: string[]; invalid: string[] } {
+  const dates: string[] = [];
+  const invalid: string[] = [];
+  for (const raw of text.split(/[,;]/).map((d) => d.trim()).filter((d) => d.length > 0)) {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    const bg = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(\s*г\.?)?$/.exec(raw);
+    const [y, m, d] = iso
+      ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
+      : bg
+        ? [Number(bg[3]), Number(bg[2]), Number(bg[1])]
+        : [NaN, NaN, NaN];
+    const date = new Date(Date.UTC(y, m - 1, d));
+    if (Number.isNaN(date.getTime()) || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
+      invalid.push(raw);
+    } else {
+      dates.push(date.toISOString().slice(0, 10));
+    }
+  }
+  return { dates, invalid };
+}

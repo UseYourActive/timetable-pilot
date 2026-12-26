@@ -45,6 +45,21 @@ public final class TimeGrid {
           hour(12, 18, 15, 19, 0, 6),
           hour(13, 19, 15, 20, 0, 7));
 
+  /**
+   * The column labels of a part-time sheet
+   * (docs/reference/example-part-time-im-course-1-week-1.png): the weekly hours, except hour 6
+   * (12:15–13:00) and the break hour 7 (13:15–14:00).
+   */
+  private static final List<AcademicHour> PART_TIME_HOURS =
+      HOURS.stream()
+          .map(h ->
+              switch (h.index()) {
+                case 6 -> hour(6, 12, 15, 13, 0, 3);
+                case 7 -> hour(7, 13, 15, 14, 0, 4);
+                default -> h;
+              })
+          .toList();
+
   /** Hours at which a 2-hour class may start: the first hour of every two-hour period. */
   public static final List<Integer> CLASS_START_HOURS = List.of(1, 3, 5, 7, 9, 11);
 
@@ -60,7 +75,7 @@ public final class TimeGrid {
    */
   public static final List<Integer> PART_TIME_LONG_START_HOURS = List.of(2, 8);
 
-  /** Part-time blocks of 2 hours: 11:15–12:45 and 17:15–19:00. */
+  /** Part-time blocks of 2 hours: 11:15–13:00 and 17:15–19:00 on the part-time sheets. */
   public static final List<Integer> PART_TIME_SHORT_START_HOURS = List.of(5, 11);
 
   /** The hour of the part-time break (13:15–14:00 on the sheets). */
@@ -80,6 +95,11 @@ public final class TimeGrid {
 
   public static List<AcademicHour> hours() {
     return HOURS;
+  }
+
+  /** The academic hours as the official part-time sheets label them (R9). */
+  public static List<AcademicHour> partTimeHours() {
+    return PART_TIME_HOURS;
   }
 
   /** The academic hour with the given 1-based index. */

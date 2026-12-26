@@ -64,9 +64,25 @@ public final class HtmlRenderer {
       html.append("<p>Няма разписи, отговарящи на търсенето.</p>\n");
     }
     for (Sheet sheet : sheets) {
-      html.append(sheet(sheet, grid.getHours()));
+      html.append(sheet(sheet, hours(sheet, grid)));
     }
     return html.append("</body>\n</html>\n").toString();
+  }
+
+  /**
+   * The column labels of a sheet: a part-time sheet (its days carry dates) uses the part-time
+   * labels of the grid, with the break at 13:15–14:00 as on the official part-time sheets.
+   */
+  static List<AcademicHour> hours(Sheet sheet, TimeGrid grid) {
+    List<AcademicHour> partTime = grid.getPartTimeHours();
+    return partTime != null && !partTime.isEmpty() && isPartTime(sheet)
+        ? partTime
+        : grid.getHours();
+  }
+
+  /** True for a part-time sheet, whose rows are dates (R9). */
+  static boolean isPartTime(Sheet sheet) {
+    return sheet.getDays().stream().anyMatch(day -> day.getDate() != null);
   }
 
   static String sheet(Sheet sheet, List<AcademicHour> hours) {
@@ -126,6 +142,9 @@ public final class HtmlRenderer {
     String specialty = sheet.getSpecialtyShort();
     String language =
         "BULGARIAN".equals(sheet.getLanguage()) ? "" : " (" + sheet.getLanguage() + ")";
+    if (isPartTime(sheet)) {
+      return partTimeHeader(sheet, specialty + language);
+    }
     return "<tr class=\"head\"><td colspan=\"2\" class=\"big\">"
         + esc(sheet.getAcademicYear())
         + "</td><td colspan=\"2\" class=\"big\">"
@@ -145,6 +164,28 @@ public final class HtmlRenderer {
         + "<tr class=\"head\"><td colspan=\"2\" class=\"label\">учебна година</td>"
         + "<td colspan=\"2\" class=\"label\">семестър</td><td class=\"label\">курс</td>"
         + "<td class=\"label\">поток</td><td class=\"label\">спец.</td>"
+        + "<td class=\"label\">група</td></tr>\n";
+  }
+
+  /** The official part-time header: no stream cell, the specialty over two columns. */
+  private static String partTimeHeader(Sheet sheet, String specialty) {
+    return "<tr class=\"head\"><td colspan=\"2\" class=\"big\">"
+        + esc(sheet.getAcademicYear())
+        + "</td><td colspan=\"2\" class=\"big\">"
+        + esc(sheet.getSemester())
+        + "</td><td colspan=\"6\" rowspan=\"2\" class=\"title\">РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ</td>"
+        + "<td class=\"big\">"
+        + esc(Objects.toString(sheet.getCourseRoman(), ""))
+        + "</td><td colspan=\"2\" class=\"big\" title=\""
+        + esc(sheet.getSpecialty())
+        + "\">"
+        + esc(specialty)
+        + "</td><td class=\"big\">"
+        + esc(sheet.getGroup())
+        + "</td></tr>\n"
+        + "<tr class=\"head\"><td colspan=\"2\" class=\"label\">учебна година</td>"
+        + "<td colspan=\"2\" class=\"label\">семестър</td><td class=\"label\">курс</td>"
+        + "<td colspan=\"2\" class=\"label\">спец.</td>"
         + "<td class=\"label\">група</td></tr>\n";
   }
 

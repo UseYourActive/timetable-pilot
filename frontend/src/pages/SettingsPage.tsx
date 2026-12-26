@@ -1,6 +1,7 @@
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
+import { parseHolidays } from '../lib/format';
 
 /**
  * Settings: the first teaching day (used to place dated absences in teaching weeks) and the period of
@@ -26,16 +27,25 @@ export function SettingsPage() {
   }, []);
 
   async function save() {
+    if (Boolean(partTimeStart) !== Boolean(partTimeEnd)) {
+      setMessage({ ok: false, text: 'Въведете и двете дати на задочния период („от“ и „до“).' });
+      return;
+    }
+    const parsed = parseHolidays(holidays);
+    if (parsed.invalid.length > 0) {
+      setMessage({
+        ok: false,
+        text: `Невалидна дата на празник: ${parsed.invalid.join(', ')}. Използвайте ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.`,
+      });
+      return;
+    }
     try {
       const partTime =
         partTimeStart && partTimeEnd
           ? {
               partTimeStartDate: partTimeStart,
               partTimeEndDate: partTimeEnd,
-              partTimeHolidays: holidays
-                .split(',')
-                .map((d) => d.trim())
-                .filter((d) => d.length > 0),
+              partTimeHolidays: parsed.dates,
             }
           : {};
       const s = unwrap(await api.PUT('/api/settings', { body: { termStartDate: date, ...partTime } }));
@@ -83,7 +93,7 @@ export function SettingsPage() {
           label="Празници в задочния период"
           value={holidays}
           onChange={(e) => setHolidays(e.target.value)}
-          helperText="Дати ГГГГ-ММ-ДД, разделени със запетая. Неделите са винаги свободни; занятия понеделник–събота."
+          helperText="Дати ГГГГ-ММ-ДД или ДД.ММ.ГГГГ, разделени със запетая. Неделите са винаги свободни; занятия понеделник–събота."
         />
         <Button variant="contained" onClick={() => void save()} disabled={!date} sx={{ alignSelf: 'flex-start' }}>
           Запази
