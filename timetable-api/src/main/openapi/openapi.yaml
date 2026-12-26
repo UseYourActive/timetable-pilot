@@ -918,6 +918,20 @@ components:
           format: date
           readOnly: true
           description: The configured default, used until a date is saved
+        partTimeStartDate:
+          type: string
+          format: date
+          description: First date of part-time study (R9); sent together with partTimeEndDate to choose the period
+        partTimeEndDate:
+          type: string
+          format: date
+          description: Last date of part-time study (R9), inclusive
+        partTimeHolidays:
+          type: array
+          items:
+            type: string
+            format: date
+          description: Dates without part-time classes in the period (Sundays are always free)
     SubstitutionNeed:
       type: object
       required: [date, dayLabel, week, teacherId, teacherName, reason, from, to, status, groups]
