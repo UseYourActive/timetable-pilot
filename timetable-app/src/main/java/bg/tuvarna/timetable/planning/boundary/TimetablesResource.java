@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.planning.boundary;
 
+import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
+import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
+
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.TimetablesApi;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
@@ -22,8 +25,6 @@ import bg.tuvarna.timetable.api.model.TeacherOption;
 import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
-import static bg.tuvarna.timetable.commons.boundary.Roles.ADMIN;
-import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
@@ -43,6 +44,7 @@ import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import bg.tuvarna.timetable.render.control.HtmlRenderer;
+import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
@@ -58,9 +60,10 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Starts and follows solver runs; serves the sheets, filters and HTML export of their results. Staff
- * and admin may do everything; anonymous visitors see only published timetables, and a draft or a
- * missing timetable gives them the same 401, so they cannot tell whether a draft exists (Q004).
+ * Starts and follows solver runs; serves the sheets, filters and HTML export of their results.
+ * Staff and admin may do everything; anonymous visitors see only published timetables, and a draft
+ * or a missing timetable gives them the same 401, so they cannot tell whether a draft exists
+ * (Q004).
  */
 public class TimetablesResource implements TimetablesApi {
 
@@ -339,8 +342,9 @@ public class TimetablesResource implements TimetablesApi {
   /**
    * The run when the caller may see it: everybody a published one, staff and admin every one.
    *
-   * @throws UnauthorizedException (401) for a visitor without a staff role, both for a run that is
-   *     not published and for one that does not exist, so the answer never tells that a draft exists
+   * @throws UnauthorizedException (401) for an anonymous visitor, {@link ForbiddenException} (403)
+   *     for a login without a staff role, both for a run that is not published and for one that
+   *     does not exist, so the answer never tells that a draft exists
    * @throws NotFoundException (404) for staff and a run that does not exist
    */
   private TimetableRun visible(UUID id) {
@@ -349,7 +353,8 @@ public class TimetablesResource implements TimetablesApi {
       return run.orElseThrow(() -> notFound(id));
     }
     if (run.isEmpty() || !run.get().isPublic()) {
-      throw new UnauthorizedException("Непубликуваните разписи са само за служители");
+      String why = "Непубликуваните разписи са само за служители";
+      throw identity.isAnonymous() ? new UnauthorizedException(why) : new ForbiddenException(why);
     }
     return run.get();
   }

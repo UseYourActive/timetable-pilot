@@ -1,10 +1,10 @@
 package bg.tuvarna.timetable.planning.boundary;
 
-import jakarta.annotation.security.PermitAll;
 import bg.tuvarna.timetable.api.GridApi;
 import bg.tuvarna.timetable.api.model.AcademicHour;
 import bg.tuvarna.timetable.api.model.GridDay;
 import bg.tuvarna.timetable.api.model.TimeGrid;
+import jakarta.annotation.security.PermitAll;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 

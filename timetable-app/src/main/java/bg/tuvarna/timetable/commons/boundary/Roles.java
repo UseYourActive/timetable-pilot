@@ -2,7 +2,7 @@ package bg.tuvarna.timetable.commons.boundary;
 
 /**
  * The realm roles of ADR 0010 that the access rules name (F14, Q004). The rule of every endpoint is
- * listed in {@code docs/security/access.md}.
+ * listed in {@code docs/architecture/access.md}.
  */
 public final class Roles {
 

@@ -1,0 +1,64 @@
+# Access rules of the REST API (F14, Q004)
+
+The server checks every bearer token against the Keycloak realm `timetable` (ADR 0010): signed by the
+realm, not expired, for the audience `timetable-api`; the roles come from `realm_access/roles`.
+A request without a token is anonymous. A token that is expired, badly signed or for another
+audience is refused with `401`, also on public endpoints.
+
+Rules:
+
+* `public`: everybody, also without login.
+* `published`: everybody may read a **published** timetable or exam schedule; staff and admin read
+  every one. Without login a draft, a cancelled and an unknown id all give the same `401`, and a login
+  without a staff role gets `403`, so the answer never tells that a draft exists. Lists show
+  anonymous visitors only the published ones.
+* `staff`: the roles `staff` or `admin` only; without login `401`, with a login of another role `403`.
+
+The server has no endpoint for `admin` alone: assigning roles is in the authentication service
+(`PUT`/`DELETE /auth/users/{username}/roles/{role}`, admin only). Rights per department or faculty
+are out of scope.
+
+**Deny by default.** `quarkus.security.jaxrs.deny-unannotated-endpoints=true` refuses an endpoint
+whose resource method has no rule. `AccessRulesTest` reads this table and fails when an operation of
+the contract is missing here, or when its `@PermitAll`/`@RolesAllowed` in the code differs from the
+row. `AccessTest` calls every row as anonymous, staff, admin and a login with another role, and
+also sends expired, badly signed and wrong-audience tokens.
+
+| Operation | Method | Path | Rule |
+| --- | --- | --- | --- |
+| listDatasets | GET | /api/datasets | staff |
+| importDataset | POST | /api/datasets | staff |
+| getDataset | GET | /api/datasets/{datasetId} | staff |
+| listCourseProjects | GET | /api/datasets/{datasetId}/course-projects | staff |
+| listRooms | GET | /api/rooms | staff |
+| getSettings | GET | /api/settings | staff |
+| updateSettings | PUT | /api/settings | staff |
+| getTimeGrid | GET | /api/time-grid | public |
+| listTimetables | GET | /api/timetables | published |
+| startTimetable | POST | /api/timetables | staff |
+| getTimetable | GET | /api/timetables/{timetableId} | published |
+| stopTimetable | POST | /api/timetables/{timetableId}/stop | staff |
+| publishTimetable | POST | /api/timetables/{timetableId}/publish | staff |
+| cancelTimetable | POST | /api/timetables/{timetableId}/cancel | staff |
+| moveLesson | POST | /api/timetables/{timetableId}/moves | staff |
+| pinLessons | POST | /api/timetables/{timetableId}/pins | staff |
+| getViolations | GET | /api/timetables/{timetableId}/violations | staff |
+| listSubstitutions | GET | /api/timetables/{timetableId}/substitutions | staff |
+| getFilterOptions | GET | /api/timetables/{timetableId}/filters | published |
+| listSheets | GET | /api/timetables/{timetableId}/sheets | published |
+| exportHtml | GET | /api/timetables/{timetableId}/export | published |
+| listExamSessions | GET | /api/exam-sessions | staff |
+| importExamSession | POST | /api/exam-sessions | staff |
+| listExamSchedules | GET | /api/exam-schedules | published |
+| startExamSchedule | POST | /api/exam-schedules | staff |
+| getExamSchedule | GET | /api/exam-schedules/{examScheduleId} | published |
+| listScheduledExams | GET | /api/exam-schedules/{examScheduleId}/exams | published |
+| getExamViolations | GET | /api/exam-schedules/{examScheduleId}/violations | published |
+| stopExamSchedule | POST | /api/exam-schedules/{examScheduleId}/stop | staff |
+| publishExamSchedule | POST | /api/exam-schedules/{examScheduleId}/publish | staff |
+| cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
+
+The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
+those of a weekly timetable and its substitutions (teacher absences) are for staff.
+
+Health (`/q/health`), metrics and the OpenAPI document are not part of the contract and stay open.

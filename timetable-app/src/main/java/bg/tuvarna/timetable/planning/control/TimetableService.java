@@ -247,9 +247,7 @@ public class TimetableService {
 
   /** {@link #publish(UUID)} by the named user. */
   public Optional<TimetableRun> publish(UUID id, String by) {
-    return store
-        .transition(id, Publication.Action.PUBLISH, by, now())
-        .map(this::withLiveProgress);
+    return store.transition(id, Publication.Action.PUBLISH, by, now()).map(this::withLiveProgress);
   }
 
   /**
@@ -265,9 +263,7 @@ public class TimetableService {
 
   /** {@link #cancel(UUID)} by the named user. */
   public Optional<TimetableRun> cancel(UUID id, String by) {
-    return store
-        .transition(id, Publication.Action.CANCEL, by, now())
-        .map(this::withLiveProgress);
+    return store.transition(id, Publication.Action.CANCEL, by, now()).map(this::withLiveProgress);
   }
 
   private static boolean isCancelled(TimetableRun run) {
