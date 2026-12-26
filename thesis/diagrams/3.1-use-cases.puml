@@ -1,7 +1,7 @@
 @startuml
-' Фиг. 3.1 Всички случаи на употреба. Участници, номера и наименования от thesis/requirements.json
-' (проверява ги tools/thesis/requirements.test.mjs). Render: node tools/thesis/diagrams.mjs
-' Отношенията <<include>> и <<extend>> са на диаграмите по роли (Фиг. 3.2-3.4).
+' Всички случаи на употреба. Участници, номера и наименования от thesis/requirements.json
+' (проверява ги tools/thesis/use-case-diagrams.test.mjs). Render: node tools/thesis/diagrams.mjs
+' Отношенията <<include>> и <<extend>> са на диаграмите по роли.
 ' Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
 !include style.iuml
 left to right direction
