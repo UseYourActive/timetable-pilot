@@ -252,7 +252,8 @@ export function kindsSvg() {
   const parts = [MARKER];
   parts.push(box(220, 10, 200, 40, "Инструменти за разписи", { weight: "bold" }));
   const kinds = [
-    [10, "Системи за цял\nуниверситет", "UniTime\n(Apache 2.0, безплатна)"],
+    // FET describes itself as a program for a school, high school or university [@fet], so it is named under both kinds
+    [10, "Системи за цял\nуниверситет", "UniTime\n(Apache 2.0, безплатна)\nFET – и за университет"],
     [225, "Програми за\nучилищни разписи", "FET (AGPL v3, безплатна)\naSc Timetables (платена)\nUntis (платена)"],
     [440, "Библиотеки за\nоптимизация", "Timefold Solver\n(Apache 2.0) с пример\nSchool timetabling"],
   ];

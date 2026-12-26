@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { brokenWords, lettersPerColumn } from "./check.mjs";
 import {
-  classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
+  classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, kindsSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
 } from "./charts.mjs";
 
 const cell = (day, startHour, text = "л. Математика - 212 Е") => ({ day, startHour, text });
@@ -95,4 +95,11 @@ test("broken words: a word longer than its column is reported", () => {
   const long = "ж".repeat(room + 1);
   assert.deepEqual(brokenWords({ rows: [["а", "б", "в", "г", "д", "е", long]] }).words, [long]);
   assert.deepEqual(brokenWords({ rows: [["потребности", "непосочено"]] }).words, []);
+});
+
+test("tool kinds: FET is named under university systems and school programs, as in 2.2 and its positions figure", () => {
+  const svg = kindsSvg();
+  assert.match(svg, /FET – и за университет/);
+  assert.match(svg, /FET \(AGPL v3, безплатна\)/);
+  assert.equal(POSITIONS.find(([name]) => name === "FET")[1].join(), "1,2");
 });
