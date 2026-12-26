@@ -6,7 +6,10 @@
 // application. Speaks MCP over stdio (newline-delimited JSON-RPC 2.0) without dependencies.
 //
 //   node tools/timetable/server.mjs     TIMETABLE_URL (default http://localhost:8095) names the server
-import { readFileSync } from 'node:fs';
+//
+// Every request carries `Authorization: Bearer <token>` (ticket #231): TIMETABLE_TOKEN if set and not
+// empty, otherwise .run/staff-token in the working directory, read again for every request.
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,14 +23,35 @@ export class ToolError extends Error {}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** The REST API of the application, with readable errors. */
-export function api(base, fetchImpl = fetch) {
+/** Where the token file lies: in the working directory (the workspace), never next to this file. */
+export const tokenFile = (cwd = process.cwd()) => join(cwd, '.run', 'staff-token');
+
+/**
+ * The bearer token of the workspace, or null: TIMETABLE_TOKEN if set and not empty, otherwise the
+ * trimmed content of <cwd>/.run/staff-token written by `node tools/workspace/setup.mjs`.
+ */
+export function readToken({ env = process.env, cwd = process.cwd() } = {}) {
+  const fromEnv = env.TIMETABLE_TOKEN?.trim();
+  if (fromEnv) return fromEnv;
+  const file = tokenFile(cwd);
+  if (!existsSync(file)) return null;
+  return readFileSync(file, 'utf8').trim() || null;
+}
+
+/**
+ * The REST API of the application, with readable errors. `getToken` is asked before every request,
+ * so a new setup run is picked up without a restart; `where` names the token sources for messages.
+ */
+export function api(base, fetchImpl = fetch, getToken = () => null, where = `TIMETABLE_TOKEN or ${tokenFile()}`) {
   async function call(method, path, body) {
     let response;
+    const bearer = getToken();
+    const headers = body === undefined ? {} : { 'content-type': 'application/json; charset=utf-8' };
+    if (bearer) headers.authorization = `Bearer ${bearer}`;
     try {
       response = await fetchImpl(`${base}${path}`, {
         method,
-        headers: body === undefined ? {} : { 'content-type': 'application/json; charset=utf-8' },
+        headers,
         body: body === undefined ? undefined : typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body),
       });
     } catch (error) {
@@ -43,6 +67,12 @@ export function api(base, fetchImpl = fetch) {
         detail = problem.detail ?? problem.title ?? detail;
       } catch {
         // not a problem document
+      }
+      if (response.status === 401) {
+        const cause = bearer ? 'the server does not accept the token (expired, or from an older setup run)' : `no token found in ${where}`;
+        throw new ToolError(
+          `${method} ${path} failed with HTTP 401: the server wants a token, and ${cause}. Start or restart the workspace with: node tools/workspace/setup.mjs (it writes .run/staff-token), or set TIMETABLE_TOKEN.`,
+        );
       }
       throw new ToolError(`${method} ${path} failed with HTTP ${response.status}: ${detail}`);
     }
@@ -73,8 +103,16 @@ function sameText(a, b) {
 }
 
 /** The tools; `state` keeps the runs of this session in memory, so explaining does not plan again. */
-export function createTools({ base = process.env.TIMETABLE_URL ?? 'http://localhost:8095', fetchImpl = fetch, pollMs = 1000, samplePath = join(ROOT, 'data', SAMPLE_NAME) } = {}) {
-  const rest = api(base, fetchImpl);
+export function createTools({
+  base = process.env.TIMETABLE_URL ?? 'http://localhost:8095',
+  fetchImpl = fetch,
+  pollMs = 1000,
+  samplePath = join(ROOT, 'data', SAMPLE_NAME),
+  env = process.env,
+  cwd = process.cwd(),
+  token = () => readToken({ env, cwd }),
+} = {}) {
+  const rest = api(base, fetchImpl, token, `TIMETABLE_TOKEN or ${tokenFile(cwd)}`);
   const state = { last: null, runs: new Map() };
 
   async function sampleDataset() {
