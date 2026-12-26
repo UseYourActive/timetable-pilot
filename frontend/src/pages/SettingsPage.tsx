@@ -2,10 +2,16 @@ import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/materia
 import { useEffect, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 
-/** Settings: the first teaching day (used to place dated absences in teaching weeks). */
+/**
+ * Settings: the first teaching day (used to place dated absences in teaching weeks) and the period of
+ * part-time study (R9): classes Monday to Saturday from its start to its end date, never on a holiday.
+ */
 export function SettingsPage() {
   const [settings, setSettings] = useState<Schemas['Settings']>();
   const [date, setDate] = useState('');
+  const [partTimeStart, setPartTimeStart] = useState('');
+  const [partTimeEnd, setPartTimeEnd] = useState('');
+  const [holidays, setHolidays] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
   useEffect(() => {
@@ -13,12 +19,26 @@ export function SettingsPage() {
       const s = unwrap(r);
       setSettings(s);
       setDate(s.termStartDate);
+      setPartTimeStart(s.partTimeStartDate ?? '');
+      setPartTimeEnd(s.partTimeEndDate ?? '');
+      setHolidays((s.partTimeHolidays ?? []).join(', '));
     });
   }, []);
 
   async function save() {
     try {
-      const s = unwrap(await api.PUT('/api/settings', { body: { termStartDate: date } }));
+      const partTime =
+        partTimeStart && partTimeEnd
+          ? {
+              partTimeStartDate: partTimeStart,
+              partTimeEndDate: partTimeEnd,
+              partTimeHolidays: holidays
+                .split(',')
+                .map((d) => d.trim())
+                .filter((d) => d.length > 0),
+            }
+          : {};
+      const s = unwrap(await api.PUT('/api/settings', { body: { termStartDate: date, ...partTime } }));
       setSettings(s);
       setMessage({ ok: true, text: 'Записано.' });
     } catch (e) {
@@ -42,6 +62,28 @@ export function SettingsPage() {
             (settings?.termStartDefault ? ` (по подразбиране ${settings.termStartDefault}).` : '.')
           }
           slotProps={{ inputLabel: { shrink: true } }}
+        />
+        <Stack direction="row" spacing={2}>
+          <TextField
+            type="date"
+            label="Задочно обучение: от"
+            value={partTimeStart}
+            onChange={(e) => setPartTimeStart(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+          <TextField
+            type="date"
+            label="до"
+            value={partTimeEnd}
+            onChange={(e) => setPartTimeEnd(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+        </Stack>
+        <TextField
+          label="Празници в задочния период"
+          value={holidays}
+          onChange={(e) => setHolidays(e.target.value)}
+          helperText="Дати ГГГГ-ММ-ДД, разделени със запетая. Неделите са винаги свободни; занятия понеделник–събота."
         />
         <Button variant="contained" onClick={() => void save()} disabled={!date} sx={{ alignSelf: 'flex-start' }}>
           Запази
