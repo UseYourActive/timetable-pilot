@@ -1,11 +1,11 @@
 @startuml
-' Фиг. 3.1 Диаграма на случаите на употреба. Номерата СУ-xx са от thesis/requirements.json.
-' Render: node tools/thesis/diagrams.mjs
-' Общ стил (ADR 0016).
+' Фиг. 3.1 Всички случаи на употреба. Участници, номера и наименования от thesis/requirements.json
+' (проверява ги tools/thesis/requirements.test.mjs). Render: node tools/thesis/diagrams.mjs
+' Отношенията <<include>> и <<extend>> са на диаграмите по роли (Фиг. 3.2-3.4).
+' Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
 !include style.iuml
-skinparam packageStyle rectangle
 left to right direction
-skinparam ranksep 20
+skinparam packageStyle rectangle
 
 actor "Посетител" as Visitor
 actor "Служител" as Staff
@@ -17,8 +17,8 @@ rectangle "Система за учебни разписи\nи изпитни г
   usecase "СУ-10 Вход в системата" as UC10
   usecase "СУ-01 Импортиране\nна входни данни" as UC01
   usecase "СУ-02 Генериране на\nучебен разпис" as UC02
-  usecase "СУ-09 Преглед\nна обяснението\nна резултата" as UC09
   usecase "СУ-05 Генериране на\nизпитен график" as UC05
+  usecase "СУ-09 Преглед\nна обяснението\nна резултата" as UC09
   usecase "СУ-03 Редактиране и\nанулиране на разпис" as UC03
   usecase "СУ-06 Публикуване на\nразпис или график" as UC06
   usecase "СУ-04 Конфигуриране\nна правилата" as UC04
@@ -36,10 +36,9 @@ Staff -- UC02
 Staff -- UC05
 Staff -- UC03
 Staff -- UC06
+Staff -- UC09
 Admin -- UC04
-Admin -|> Staff
+Admin -up-|> Staff
 UC08 -- Calendar
 
-UC09 .up.> UC02 : <<extend>>
-UC09 .up.> UC05 : <<extend>>
 @enduml
