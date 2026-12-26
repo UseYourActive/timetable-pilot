@@ -1,0 +1,527 @@
+package bg.tuvarna.timetable.exams.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.config.solver.SolverManagerConfig;
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamRun;
+import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.planning.control.FixedRooms;
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/** Exam runs without a database: sessions, runs and placements are kept in memory. */
+class ExamRunsTest {
+
+  private static final int EXAMS = ExamSolveFixtures.synthetic().exams().size();
+
+  /** Exams without an agreed place: all but one of the sample. */
+  private static final int UNPLACED = EXAMS - 1;
+
+  private final SolverManager<ExamSchedule, UUID> solverManager =
+      SolverManager.create(ExamSolving.factory(Duration.ofSeconds(60)));
+  private final MemoryExams store = new MemoryExams();
+  private final ExamScheduleService service = serviceWith(solverManager);
+
+  @AfterEach
+  void close() {
+    solverManager.close();
+  }
+
+  @Test
+  void an_imported_session_is_named_after_its_settings_unless_a_name_is_given() {
+    ExamSessionInfo unnamed = service.importSession(ExamSolveFixtures.synthetic(), null);
+    ExamSessionInfo blank = service.importSession(ExamSolveFixtures.synthetic(), "  ");
+    ExamSessionInfo named = service.importSession(ExamSolveFixtures.synthetic(), "  Зимна  ");
+
+    assertThat(unnamed.name()).isEqualTo("REGULAR FULL_TIME 25.01.2027");
+    assertThat(blank.name()).isEqualTo("REGULAR FULL_TIME 25.01.2027");
+    assertThat(named.name()).isEqualTo("Зимна");
+    assertThat(named.exams()).isEqualTo(EXAMS);
+    assertThat(named.kind()).hasToString("REGULAR");
+    assertThat(named.studyForm()).hasToString("FULL_TIME");
+    assertThat(named.firstDay()).isEqualTo(LocalDate.of(2027, 1, 25));
+    assertThat(named.lastDay()).isEqualTo(LocalDate.of(2027, 2, 12));
+    assertThat(named.importedAt()).isNotNull();
+    assertThat(service.sessions()).containsExactly(named, blank, unnamed);
+  }
+
+  @Test
+  void a_session_that_ends_before_it_starts_is_refused() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    ExamSessionInput.Session s = input.session();
+    ExamSessionInput backwards = withSession(input, s.lastDay(), s.firstDay(), s.weekdays());
+
+    assertThatThrownBy(() -> service.importSession(backwards, "x"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("lastDay");
+    assertThat(store.sessions).isEmpty();
+  }
+
+  @Test
+  void a_session_of_a_single_day_ends_on_the_day_it_starts() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    LocalDate agreed = LocalDate.of(2027, 1, 27);
+
+    assertThat(service.importSession(withSession(input, agreed, agreed, null), "x").lastDay())
+        .isEqualTo(agreed);
+  }
+
+  @Test
+  void a_session_without_exam_days_is_refused() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    LocalDate saturday = LocalDate.of(2027, 1, 30);
+    ExamSessionInput weekend =
+        withSession(input, saturday, saturday, List.of(java.time.DayOfWeek.MONDAY));
+
+    assertThatThrownBy(() -> service.importSession(weekend, "x"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(store.sessions).isEmpty();
+  }
+
+  @Test
+  void an_unknown_session_starts_no_run() {
+    assertThat(service.start(UUID.randomUUID(), 1)).isEmpty();
+    assertThat(store.runs).isEmpty();
+  }
+
+  @Test
+  void a_run_solves_its_session_and_keeps_its_placements() {
+    UUID session = session();
+
+    ExamRun run = service.start(session, 1).orElseThrow();
+
+    assertThat(run.status()).isEqualTo(RunStatus.SOLVING);
+    assertThat(run.sessionId()).isEqualTo(session);
+    assertThat(run.timeLimitSeconds()).isEqualTo(1);
+    assertThat(run.examCount()).isEqualTo(EXAMS);
+    assertThat(run.unassigned()).isEqualTo(UNPLACED);
+    assertThat(store.runs).containsKey(run.id());
+
+    ExamRun solved = awaitEnd(run.id());
+
+    assertThat(solved.status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(solved.finishedAt()).isNotNull();
+    assertThat(solved.score()).isNotNull();
+    assertThat(solved.error()).isNull();
+    assertThat(solved.unassigned()).isZero();
+    assertThat(solved.publication().state()).isEqualTo(Publication.DRAFT);
+    assertThat(store.solutions).containsKey(run.id());
+    assertThat(service.list(false)).containsExactly(solved);
+
+    ExamSchedule schedule = service.schedule(run.id()).orElseThrow();
+    assertThat(schedule.getExams()).hasSize(EXAMS).allMatch(e -> e.getSlot() != null);
+    assertThat(ExamScheduleService.unassigned(schedule)).isZero();
+    assertThat(schedule.getScore()).hasToString(solved.score());
+    assertThat(service.violations(run.id())).isPresent();
+  }
+
+  @Test
+  void a_run_without_a_time_limit_takes_the_default_shows_its_progress_and_can_be_stopped() {
+    ExamRun run = service.start(session(), null).orElseThrow();
+
+    assertThat(run.timeLimitSeconds()).isEqualTo(30);
+    ExamRun live = service.find(run.id()).orElseThrow();
+    assertThat(live.status()).isEqualTo(RunStatus.SOLVING);
+    assertThat(live.unassigned()).isBetween(0, EXAMS);
+    assertThat(service.list(false)).hasSize(1).allMatch(r -> r.status() == RunStatus.SOLVING);
+    assertThat(service.schedule(run.id())).isPresent();
+
+    service.stop(run.id());
+
+    assertThat(awaitEnd(run.id()).status()).isEqualTo(RunStatus.SOLVED);
+  }
+
+  @Test
+  void the_live_progress_carries_the_score_of_the_best_schedule() {
+    ExamRun run = service.start(session(), 30).orElseThrow();
+    long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+    ExamRun live = service.find(run.id()).orElseThrow();
+    while (live.score() == null && System.nanoTime() < deadline) {
+      pause();
+      live = service.find(run.id()).orElseThrow();
+    }
+
+    assertThat(live.score()).isNotNull();
+    assertThat(live.status()).isEqualTo(RunStatus.SOLVING);
+    assertThat(store.runs.get(run.id()).score()).isNull();
+    service.stop(run.id());
+    awaitEnd(run.id());
+  }
+
+  @Test
+  void a_run_stopped_before_its_solver_starts_still_ends() {
+    try (SolverManager<ExamSchedule, UUID> oneSolver =
+        SolverManager.create(
+            ExamSolving.factory(Duration.ofSeconds(60)),
+            new SolverManagerConfig().withParallelSolverCount("1"))) {
+      ExamScheduleService queued = serviceWith(oneSolver);
+      UUID session = session();
+      ExamRun busy = queued.start(session, 30).orElseThrow();
+      ExamRun waiting = queued.start(session, 30).orElseThrow();
+
+      queued.stop(waiting.id());
+
+      ExamRun ended = store.runs.get(waiting.id());
+      assertThat(ended.status()).isEqualTo(RunStatus.SOLVED);
+      assertThat(ended.finishedAt()).isNotNull();
+      assertThat(ended.unassigned()).isEqualTo(UNPLACED);
+      assertThat(store.solutions).containsKey(waiting.id());
+      queued.stop(busy.id());
+    }
+  }
+
+  @Test
+  void a_finished_run_is_not_stopped_again() {
+    ExamRun run = stored(RunStatus.SOLVED);
+
+    assertThat(service.stop(run.id())).contains(run);
+    assertThat(service.stop(UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void a_run_that_has_ended_keeps_its_end_when_reported_again() {
+    ExamRun solved = stored(RunStatus.SOLVED);
+    ExamSchedule problem = service.schedule(solved.id()).orElseThrow();
+
+    service.finish(solved.id(), problem);
+    service.fail(solved.id(), new IllegalStateException("late"));
+
+    assertThat(store.runs.get(solved.id())).isEqualTo(solved);
+    assertThat(store.solutions).doesNotContainKey(solved.id());
+  }
+
+  @Test
+  void the_end_of_an_unknown_run_is_not_stored() {
+    UUID unknown = UUID.randomUUID();
+    ExamSchedule problem = service.schedule(stored(RunStatus.FAILED).id()).orElseThrow();
+
+    service.finish(unknown, problem);
+    service.fail(unknown, new IllegalStateException("late"));
+
+    assertThat(store.runs).doesNotContainKey(unknown);
+    assertThat(store.solutions).isEmpty();
+  }
+
+  @Test
+  void a_failure_of_a_solving_run_is_stored() {
+    ExamRun solving = stored(RunStatus.SOLVING);
+
+    service.fail(solving.id(), new IllegalStateException("boom"));
+
+    ExamRun failed = store.runs.get(solving.id());
+    assertThat(failed.status()).isEqualTo(RunStatus.FAILED);
+    assertThat(failed.error()).isEqualTo("boom");
+    assertThat(failed.finishedAt()).isNotNull();
+    assertThat(failed.unassigned()).isEqualTo(EXAMS);
+    assertThat(failed.publication()).isNull();
+    assertThat(store.solutions).doesNotContainKey(solving.id());
+  }
+
+  @Test
+  void a_schedule_that_cannot_be_stored_fails_its_run() {
+    ExamRun solving = stored(RunStatus.SOLVING);
+    ExamSchedule problem = service.schedule(solving.id()).orElseThrow();
+    store.failNextFinish = true;
+
+    service.finish(solving.id(), problem);
+
+    ExamRun failed = store.runs.get(solving.id());
+    assertThat(failed.status()).isEqualTo(RunStatus.FAILED);
+    assertThat(failed.error()).isEqualTo("disk full");
+  }
+
+  @Test
+  void an_unknown_run_has_no_schedule_nor_violations() {
+    UUID unknown = UUID.randomUUID();
+
+    assertThat(service.find(unknown)).isEmpty();
+    assertThat(service.schedule(unknown)).isEmpty();
+    assertThat(service.violations(unknown)).isEmpty();
+  }
+
+  @Test
+  void a_run_whose_session_is_gone_has_no_schedule() {
+    ExamRun orphan = ExamRun.started(UUID.randomUUID(), UUID.randomUUID(), now(), 1, EXAMS);
+    store.create(orphan);
+
+    assertThat(service.schedule(orphan.id())).isEmpty();
+    assertThat(service.start(orphan.sessionId(), 1)).isEmpty();
+  }
+
+  @Test
+  void a_stored_run_without_placements_is_the_unsolved_problem_with_a_score() {
+    ExamRun run = stored(RunStatus.FAILED);
+
+    ExamSchedule problem = service.schedule(run.id()).orElseThrow();
+
+    assertThat(ExamScheduleService.unassigned(problem)).isEqualTo(UNPLACED);
+    assertThat(problem.getScore()).isNotNull();
+  }
+
+  @Test
+  void runs_left_solving_by_a_restart_are_failed_on_start() {
+    ExamRun left = stored(RunStatus.SOLVING);
+    ExamRun done = stored(RunStatus.SOLVED);
+
+    service.onStart(null);
+    service.onStart(null);
+
+    assertThat(store.runs.get(left.id()).status()).isEqualTo(RunStatus.FAILED);
+    assertThat(store.runs.get(left.id()).error()).isEqualTo("Прекъснато от рестарт");
+    assertThat(store.runs.get(done.id())).isEqualTo(done);
+  }
+
+  @Test
+  void published_and_cancelled_runs_are_listed_as_asked() {
+    UUID session = session();
+    ExamRun older = stored(RunStatus.SOLVED, session);
+    ExamRun newer = stored(RunStatus.SOLVED, session);
+    ExamRun other = stored(RunStatus.SOLVED);
+    service.publish(other.id(), "maria");
+
+    assertThat(service.publish(older.id(), "maria").orElseThrow().publication().publishedBy())
+        .isEqualTo("maria");
+    ExamRun published = service.publish(newer.id(), "ivan").orElseThrow();
+
+    assertThat(published.publication().state()).isEqualTo(Publication.PUBLISHED);
+    assertThat(store.runs.get(older.id()).isCancelled()).isTrue();
+    assertThat(store.runs.get(other.id()).isPublic()).isTrue();
+    assertThat(service.list(false)).extracting(ExamRun::id).containsExactly(other.id(), newer.id());
+    assertThat(service.list(true))
+        .extracting(ExamRun::id)
+        .containsExactly(other.id(), newer.id(), older.id());
+
+    ExamRun cancelled = service.cancel(newer.id(), "ivan").orElseThrow();
+
+    assertThat(cancelled.publication().state()).isEqualTo(Publication.CANCELLED);
+    assertThat(cancelled.publication().cancelledBy()).isEqualTo("ivan");
+    assertThat(service.list(false)).extracting(ExamRun::id).containsExactly(other.id());
+    assertThat(service.publish(UUID.randomUUID(), "maria")).isEmpty();
+    assertThat(service.cancel(UUID.randomUUID(), "maria")).isEmpty();
+  }
+
+  @Test
+  void unplaced_exams_are_counted() {
+    ExamSchedule schedule = service.schedule(stored(RunStatus.FAILED).id()).orElseThrow();
+    List<Exam> free = schedule.getExams().stream().filter(e -> !e.isPinned()).toList();
+    Exam first = free.get(0);
+    Exam second = free.get(1);
+
+    first.place(first.getCandidateSlots().get(0), first.getCandidateRooms().get(0), false);
+    second.setSlot(second.getCandidateSlots().get(0));
+    assertThat(ExamScheduleService.unassigned(schedule)).isEqualTo(UNPLACED - 1);
+
+    second.setSlot(null);
+    second.setRoom(second.getCandidateRooms().get(0));
+    assertThat(ExamScheduleService.unassigned(schedule)).isEqualTo(UNPLACED - 1);
+  }
+
+  private ExamScheduleService serviceWith(SolverManager<ExamSchedule, UUID> solvers) {
+    return new ExamScheduleService(
+        solvers,
+        ExamSolveFixtures.service(),
+        FixedRooms.of(Fixtures.rooms()),
+        store,
+        Fixtures.mapper(),
+        30);
+  }
+
+  private UUID session() {
+    return service.importSession(ExamSolveFixtures.synthetic(), "test").id();
+  }
+
+  private ExamRun stored(RunStatus status) {
+    return stored(status, session());
+  }
+
+  private ExamRun stored(RunStatus status, UUID session) {
+    ExamRun run = ExamRun.started(UUID.randomUUID(), session, now(), 1, EXAMS);
+    store.create(run);
+    if (status != RunStatus.SOLVING) {
+      store.finish(run.id(), status, now(), null, null, null, EXAMS);
+      store.solutions.remove(run.id());
+    }
+    return store.runs.get(run.id());
+  }
+
+  private static ExamSessionInput withSession(
+      ExamSessionInput input,
+      LocalDate first,
+      LocalDate last,
+      @Nullable List<java.time.DayOfWeek> weekdays) {
+    ExamSessionInput.Session s = input.session();
+    return new ExamSessionInput(
+        input.synthetic(),
+        new ExamSessionInput.Session(
+            s.kind(),
+            s.studyForm(),
+            s.academicYear(),
+            s.semester(),
+            first,
+            last,
+            weekdays,
+            s.startTimes(),
+            s.minDaysBetween()),
+        input.nonExamDays(),
+        input.exams(),
+        input.teacherPreferences());
+  }
+
+  private ExamRun awaitEnd(UUID id) {
+    long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+    while (System.nanoTime() < deadline) {
+      ExamRun run = service.find(id).orElseThrow();
+      if (run.status() != RunStatus.SOLVING) {
+        return run;
+      }
+      pause();
+    }
+    throw new AssertionError("run " + id + " did not end");
+  }
+
+  private static void pause() {
+    try {
+      Thread.sleep(20);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static OffsetDateTime now() {
+    return OffsetDateTime.now(ZoneOffset.UTC);
+  }
+
+  /** Sessions, runs and placements in memory, newest first. */
+  private static final class MemoryExams extends ExamStore {
+    final Map<UUID, StoredSession> sessions = new LinkedHashMap<>();
+    final Map<UUID, ExamRun> runs = new LinkedHashMap<>();
+    final Map<UUID, String> solutions = new LinkedHashMap<>();
+    boolean failNextFinish;
+
+    MemoryExams() {
+      super(null, null, null);
+    }
+
+    @Override
+    public synchronized void saveSession(StoredSession session) {
+      sessions.put(session.id(), session);
+    }
+
+    @Override
+    public synchronized Optional<StoredSession> session(UUID id) {
+      return Optional.ofNullable(sessions.get(id));
+    }
+
+    @Override
+    public synchronized List<StoredSession> sessions() {
+      return List.copyOf(sessions.values()).reversed();
+    }
+
+    @Override
+    public synchronized void create(ExamRun run) {
+      runs.put(run.id(), run);
+    }
+
+    @Override
+    public synchronized void finish(
+        UUID id,
+        RunStatus status,
+        OffsetDateTime finishedAt,
+        @Nullable String score,
+        @Nullable String solutionJson,
+        @Nullable String error,
+        int unassigned) {
+      if (failNextFinish) {
+        failNextFinish = false;
+        throw new IllegalStateException("disk full");
+      }
+      ExamRun run = runs.get(id);
+      if (run == null) {
+        return;
+      }
+      runs.put(
+          id,
+          new ExamRun(
+              id,
+              run.sessionId(),
+              status,
+              run.createdAt(),
+              finishedAt,
+              run.timeLimitSeconds(),
+              run.examCount(),
+              unassigned,
+              score,
+              error,
+              status == RunStatus.SOLVED
+                  ? bg.tuvarna.timetable.planning.entity.PublicationState.draft()
+                  : null));
+      if (solutionJson != null) {
+        solutions.put(id, solutionJson);
+      }
+    }
+
+    @Override
+    public synchronized Optional<ExamRun> transition(
+        UUID id, Publication.Action action, String by, OffsetDateTime at) {
+      ExamRun run = runs.get(id);
+      if (run == null) {
+        return Optional.empty();
+      }
+      ExamRun next = run.with(action, by, at);
+      if (action == Publication.Action.PUBLISH) {
+        runs.replaceAll((other, value) ->
+            !other.equals(id) && value.sessionId().equals(run.sessionId()) && value.isPublic()
+                ? value.with(Publication.Action.CANCEL, by, at)
+                : value);
+      }
+      runs.put(id, next);
+      return Optional.of(next);
+    }
+
+    @Override
+    public synchronized int failUnfinished(OffsetDateTime now, String reason) {
+      List<UUID> solving = new ArrayList<>();
+      runs.forEach((id, run) -> {
+        if (run.status() == RunStatus.SOLVING) {
+          solving.add(id);
+        }
+      });
+      solving.forEach(id -> finish(id, RunStatus.FAILED, now, null, null, reason, 0));
+      return solving.size();
+    }
+
+    @Override
+    public synchronized Optional<ExamRun> find(UUID id) {
+      return Optional.ofNullable(runs.get(id));
+    }
+
+    @Override
+    public synchronized List<ExamRun> list() {
+      return List.copyOf(runs.values()).reversed();
+    }
+
+    @Override
+    public synchronized Optional<String> solutionJson(UUID id) {
+      return Optional.ofNullable(solutions.get(id));
+    }
+  }
+}

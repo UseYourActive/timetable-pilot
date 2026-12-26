@@ -99,7 +99,10 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   (Q002). Making `ViolationExplainer` generic was dropped: its examples describe lessons, and the
   shared part is a few lines of sorting.
 * **Storage** follows [ADR 0003](0003-store-assignments-not-solutions.md): the input document as
-  JSONB, the solution as assignments (exam id, date, start time, room).
+  JSONB in `exam_session`, each run in `exam_schedule` with the solution as placements (exam id,
+  date, start time, room) and the publication states of weekly timetables (V10). A solved run
+  writes an `exam-planning-finished` event to the shared outbox (`exam_schedule_id` instead of
+  `timetable_id`).
 
 ### Consequences
 
