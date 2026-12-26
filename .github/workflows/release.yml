@@ -1,5 +1,5 @@
 name: Release
-# A version tag publishes every image of compose.yaml (server, export service, client). The app runs with Docker Compose.
+# A version tag publishes every image of compose.yaml (server, export service, authentication service, client). The app runs with Docker Compose.
 on:
   push:
     tags: ['v*.*.*']
@@ -15,19 +15,19 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
-      - run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export package -DskipTests
+      - run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
-      - name: Build and push every image (server, export, client) with the version and latest
+      - name: Build and push every image (server, export, auth, client) with the version and latest
         env:
           TIMETABLE_VERSION: ${{ github.ref_name }}
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY,,}"
           version="${TIMETABLE_VERSION#v}"
           # compose.yaml names and builds each image; each is pushed with the version and as latest.
-          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose build server export client
-          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose push server export client
-          for service in server export client; do
+          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose build server export auth client
+          IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker compose push server export auth client
+          for service in server export auth client; do
             docker tag "$registry/$service:$version" "$registry/$service:latest"
             docker push "$registry/$service:latest"
           done

@@ -1,10 +1,12 @@
 // The safety net against stuck work: finds things that no other workflow will move again, and moves them.
 // remedies() is a pure function (tested); the rest reads GitHub and carries the remedies out.
 // Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/unstick.mjs [--dry-run]
+import { crashesOf } from './decide.mjs';
 import { all, api, setLabels } from './gh.mjs';
 
 const HOUR = 3_600_000;
 const ANALYSES_PER_DAY = 3;
+const CRASHES_IN_A_ROW = 5;
 export const OWNER_TITLE = 'The agents need the owner';
 /** Workflows whose failure on main nobody else looks at. */
 export const WATCHED = ['ci.yml', 'nightly.yml', 'pages.yml', 'codeql.yml', 'held-updates.yml', 'scheduled-agents.yml', 'orchestrator.yml', 'pulse.yml', 'sonar-tickets.yml'];
@@ -31,7 +33,8 @@ function updateRemedy(pr, now) {
 
 /**
  * @param {object} state now, updates (Dependabot PRs), maintenance (PRs of scheduled agents), leftovers (branch names), workflows (latest
- *   finished run on main), openTitles (Set), closedAt (Map of ticket title to closing time), readyTickets, lastMerge
+ *   finished run on main), openTitles (Set), closedAt (Map of ticket title to closing time), readyTickets, lastMerge,
+ *   agentRuns (finished agent runs, newest first)
  * @returns {object[]} what to do; empty when everything moves
  */
 export function remedies(state) {
@@ -59,6 +62,25 @@ export function remedies(state) {
         text: `The newest run of "${run.name}" on \`main\` failed twice: ${run.url}. Find the cause in its logs and fix it. Do not weaken or remove the check.`,
       });
     }
+  }
+
+  // Agents that crash as soon as they start. When all do, no agent can repair it, so the owner hears of it at once.
+  const agentRuns = (state.agentRuns ?? []).filter((r) => r.conclusion !== 'cancelled' && r.conclusion !== 'skipped');
+  const crashed = agentRuns.slice(0, CRASHES_IN_A_ROW);
+  if (crashed.length === CRASHES_IN_A_ROW && crashed.every((r) => r.conclusion !== 'success')) {
+    result.push({
+      type: 'owner', title: OWNER_TITLE,
+      text: `The last ${CRASHES_IN_A_ROW} agent runs crashed, so no agent can repair this. Newest: ${crashed[0].html_url}. The agents keep trying, at most once an hour per ticket. This ticket can be closed once work continues.`,
+    });
+    return result.filter((x) => x && !(x.title && state.openTitles.has(x.title)));
+  }
+  for (const { issue, pr, count } of crashesOf(agentRuns).values()) {
+    if (count < CRASHES_IN_A_ROW) continue;
+    const work = issue ? `#${issue}` : pr ? `PR #${pr}` : 'the regular roles';
+    result.push({
+      type: 'ticket', title: `Fix the agent runs for ${work}`, role: 'debugger',
+      text: `The last ${count} agent runs for ${work} crashed while others work. Find the cause in the logs of the workflow "Agent" and fix it.`,
+    });
   }
 
   // Everything above is work for agents. This is for when the agents themselves do not get anywhere.
@@ -102,7 +124,7 @@ async function readPr(listed, issues, analyses, now) {
 async function readState() {
   const now = Date.now();
   const runsOf = async (file, query) => (await api(`/{repo}/actions/workflows/${file}/runs?${query}`)).workflow_runs;
-  const [items, pulls, closedPulls, branches, analyses, latest, merged] = await Promise.all([
+  const [items, pulls, closedPulls, branches, analyses, latest, merged, agentRuns] = await Promise.all([
     all('/{repo}/issues?state=all'),
     all('/{repo}/pulls?state=open'),
     all('/{repo}/pulls?state=closed'),
@@ -110,11 +132,13 @@ async function readState() {
     runsOf('dependency-analysis.yml', 'per_page=100'),
     Promise.all(WATCHED.map((file) => runsOf(file, 'branch=main&status=completed&per_page=20'))),
     api('/{repo}/commits?sha=main&per_page=1'),
+    runsOf('agent.yml', 'status=completed&per_page=100'),
   ]);
   const issues = new Map(items.filter((i) => !i.pull_request).map((i) => [i.number, i]));
   const read = (list) => Promise.all(list.map((p) => readPr(p, issues, analyses, now)));
   return {
     now,
+    agentRuns,
     updates: await read(pulls.filter((p) => p.user.login === 'dependabot[bot]')),
     maintenance: await read(pulls.filter((p) => p.head.ref.startsWith('maintenance/'))),
     leftovers: branches.map((b) => b.name).filter((name) => /^(dependabot|maintenance)\//.test(name)

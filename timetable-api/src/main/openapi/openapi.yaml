@@ -1333,6 +1333,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AcademicHour'
+        partTimeHours:
+          type: array
+          description: >-
+            The column labels of a part-time sheet (R9, official part-time sheets): the same hours,
+            with 12:15–13:00 and the break 13:15–14:00 instead of 12:00–12:45 and 13:30–14:15
+          items:
+            $ref: '#/components/schemas/AcademicHour'
     GridDay:
       type: object
       required: [day, label]
@@ -1454,6 +1461,20 @@ components:
           format: date
           readOnly: true
           description: The configured default, used until a date is saved
+        partTimeStartDate:
+          type: string
+          format: date
+          description: First date of part-time study (R9); sent together with partTimeEndDate to choose the period
+        partTimeEndDate:
+          type: string
+          format: date
+          description: Last date of part-time study (R9), inclusive
+        partTimeHolidays:
+          type: array
+          items:
+            type: string
+            format: date
+          description: Dates without part-time classes in the period (Sundays are always free)
     SubstitutionNeed:
       type: object
       required: [date, dayLabel, week, teacherId, teacherName, reason, from, to, status, groups]
@@ -1617,6 +1638,11 @@ components:
           type: array
           items:
             type: string
+        causes:
+          type: array
+          description: Why the data makes some violations unavoidable, such as a teacher with more part-time sessions than free blocks (R9)
+          items:
+            type: string
     FilterOptions:
       type: object
       required: [teachers, specialties, courses, groups]
@@ -1729,6 +1755,10 @@ components:
           description: Week label, empty when the class runs every week of the term
         parity:
           $ref: '#/components/schemas/WeekParity'
+        date:
+          type: string
+          format: date
+          description: Date of a part-time class (R9); absent for a weekly class
     SheetDay:
       type: object
       required: [day, label, rows]
@@ -1737,6 +1767,14 @@ components:
           type: string
         label:
           type: string
+          description: Bulgarian day name, or the date (such as "31.08.2026 г.") on a part-time sheet
+        date:
+          type: string
+          format: date
+          description: Date of a day of a part-time sheet (R9), one sheet per week; absent on a weekly sheet
+        holiday:
+          type: boolean
+          description: A free day of a part-time sheet, shaded grey
         rows:
           type: array
           description: One row per subgroup

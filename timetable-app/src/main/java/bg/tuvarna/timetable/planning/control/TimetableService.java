@@ -290,7 +290,9 @@ public class TimetableService {
   /** The constraints a run's solution breaks, hard ones first. */
   public Optional<List<ViolationSummary>> violations(UUID id) {
     return solution(id)
-        .map(timetable -> ViolationExplainer.explain(solutionManager.analyze(timetable)));
+        .map(timetable ->
+            PartTimeCapacity.explain(
+                ViolationExplainer.explain(solutionManager.analyze(timetable)), timetable));
   }
 
   /**
@@ -337,7 +339,7 @@ public class TimetableService {
             !preview,
             version,
             ViolationExplainer.changes(before, after),
-            ViolationExplainer.explain(after)));
+            PartTimeCapacity.explain(ViolationExplainer.explain(after), timetable)));
   }
 
   /** Classes that need a substitute because of dated absences (empty run: not found). */
@@ -361,7 +363,12 @@ public class TimetableService {
         .load(datasetId)
         .map(result ->
             ProblemBuilder.build(
-                result.lessons(), result.teachers(), rooms.rooms(), weights.overrides()));
+                result.lessons(),
+                result.partTimeLessons(),
+                settings.partTimePeriod().withTermStart(settings.termStart()),
+                result.teachers(),
+                rooms.rooms(),
+                weights.overrides()));
   }
 
   private TimetableRun withLiveProgress(TimetableRun run) {

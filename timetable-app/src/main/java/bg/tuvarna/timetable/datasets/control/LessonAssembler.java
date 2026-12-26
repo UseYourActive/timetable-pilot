@@ -44,8 +44,9 @@ import org.jspecify.annotations.Nullable;
  *       are one lecture for the whole stream; a subgroup listed twice means a second weekly
  *       lecture.
  *   <li>Other lab and seminar rows are one class each.
- *   <li>Course projects are listed separately; part-time rows are counted but not planned (slice
- *       2).
+ *   <li>Course projects are listed separately.
+ *   <li>Part-time rows are grouped the same way into part-time classes (R9): one 3-hour session per
+ *       week of the row's range (open question R9a), for part-time groups of their own.
  * </ul>
  */
 public final class LessonAssembler {
@@ -55,6 +56,12 @@ public final class LessonAssembler {
 
   /** Study form code of part-time study. */
   static final int PART_TIME = 3;
+
+  /** Length in academic hours of one part-time session (R9: blocks 8:15–11:00, 14:15–17:00). */
+  static final int PART_TIME_HOURS = 3;
+
+  /** Added to the specialty of part-time groups, so their sheets stay apart from full-time ones. */
+  public static final String PART_TIME_SUFFIX = " (задочно)";
 
   private final ImportSettings settings;
   private final RoomNames roomNames;
@@ -89,6 +96,7 @@ public final class LessonAssembler {
   /** Mutable state of one assembly. */
   private final class Run {
     private final List<LessonSpec> lessons = new ArrayList<>();
+    private final List<LessonSpec> partTimeLessons = new ArrayList<>();
     private final List<Teacher> teachers = new ArrayList<>();
     private final List<CourseProjectItem> projects = new ArrayList<>();
     private final List<DatedAbsence> absences = new ArrayList<>();
@@ -150,16 +158,18 @@ public final class LessonAssembler {
       String semesterLabel = semester(perfokarta.getSemesterType());
       String language = perfokarta.getLanguage() == null ? "BULGARIAN" : perfokarta.getLanguage();
       Map<String, List<Draft>> drafts = new LinkedHashMap<>();
+      Map<String, List<Draft>> partTimeDrafts = new LinkedHashMap<>();
       List<PkRow> pkRows = nonNull(perfokarta.getRows());
       for (int i = 0; i < pkRows.size(); i++) {
         PkRow row = pkRows.get(i);
         rows++;
         int studyForm = code(row.getStudyForm(), code(perfokarta.getStudyForm(), FULL_TIME));
-        if (studyForm != FULL_TIME) {
+        boolean partTime = studyForm != FULL_TIME;
+        if (partTime) {
           partTimeRows++;
-          continue;
+        } else {
+          fullTimeRows++;
         }
-        fullTimeRows++;
         String activity = row.getActivity() == null ? "" : text(row.getActivity().getName());
         if ("PROEKT".equals(activity)) {
           projects.add(project(teacher, language, row));
@@ -170,19 +180,39 @@ public final class LessonAssembler {
           warnings.add("Непознат вид занятие '" + activity + "': " + teacher.name());
           continue;
         }
+        if (partTime) {
+          addToDraft(partTimeDrafts, perfokarta.getId() + "/z", i, row, type.get(), true);
+          continue;
+        }
         academicYear = yearLabel;
         semester = semesterLabel;
-        addToDraft(drafts, perfokarta.getId(), i, row, type.get());
+        addToDraft(drafts, perfokarta.getId(), i, row, type.get(), false);
       }
       for (List<Draft> list : drafts.values()) {
         for (Draft draft : list) {
           lessons.add(draft.toSpec(teacher, language, yearLabel, semesterLabel));
         }
       }
+      for (List<Draft> list : partTimeDrafts.values()) {
+        for (Draft draft : list) {
+          partTimeLessons.addAll(
+              draft.toPartTimeSpecs(teacher, language, yearLabel, semesterLabel));
+        }
+      }
     }
 
+    /**
+     * Adds a row to its class. A part-time lecture is one stream for every specialty of the
+     * perfokarta with the same discipline, course and weeks: the teacher gives it once to all of
+     * them (open question R9e).
+     */
     private void addToDraft(
-        Map<String, List<Draft>> drafts, String pkId, int rowIndex, PkRow row, LessonType type) {
+        Map<String, List<Draft>> drafts,
+        String pkId,
+        int rowIndex,
+        PkRow row,
+        LessonType type,
+        boolean partTime) {
       int union = row.getUnionNumber() == null ? 0 : row.getUnionNumber();
       String key;
       if (union > 0) {
@@ -192,7 +222,7 @@ public final class LessonAssembler {
             "l|"
                 + name(row.getDiscipline())
                 + "|"
-                + name(row.getSpecialnost())
+                + (partTime ? "" : name(row.getSpecialnost()))
                 + "|"
                 + course(row)
                 + "|"
@@ -201,7 +231,8 @@ public final class LessonAssembler {
         key = "r" + rowIndex;
       }
       List<Draft> list = drafts.computeIfAbsent(key, k -> new ArrayList<>());
-      String label = text(row.getGroup()).trim();
+      String group = text(row.getGroup()).trim();
+      String label = partTime ? name(row.getSpecialnost()) + "|" + group : group;
       Draft target =
           list.stream()
               .filter(draft -> union > 0 || !draft.labels.contains(label))
@@ -339,7 +370,8 @@ public final class LessonAssembler {
           counts,
           List.copyOf(warnings),
           settings.specialties(),
-          absences);
+          absences,
+          partTimeLessons);
     }
 
     // ---------------------------------------------------------------- one weekly class
@@ -359,6 +391,76 @@ public final class LessonAssembler {
       void add(PkRow row, String label) {
         rows.add(row);
         labels.add(label);
+      }
+
+      /**
+       * The sessions of a part-time class (R9): one 3-hour block per week of the rows' range (open
+       * question R9a), for part-time groups; the date comes from the period, so weeks are not
+       * clipped to the full-time term.
+       */
+      List<LessonSpec> toPartTimeSpecs(
+          Teacher teacher, String language, String year, String semesterLabel) {
+        String subject = name(rows.getFirst().getDiscipline());
+        String what = subject + " (" + teacher.name() + ", задочно)";
+        Set<StudentGroup> groups = new TreeSet<>();
+        WeekSet weeks = new WeekSet(0);
+        Set<String> roomIds = new LinkedHashSet<>();
+        Set<String> roomTexts = new LinkedHashSet<>();
+        boolean projector = false;
+        boolean pc = false;
+        for (PkRow row : rows) {
+          String specialty = name(row.getSpecialnost()) + PART_TIME_SUFFIX;
+          int rowCourse = course(row);
+          Optional<GroupLabels.GroupLabel> label = GroupLabels.parse(row.getGroup());
+          if (label.isEmpty()) {
+            warnings.add("Неразпозната група '" + row.getGroup() + "': " + what);
+          }
+          label.ifPresent(l ->
+              l.subgroups()
+                  .forEach(sub ->
+                      groups.add(
+                          new StudentGroup(specialty, rowCourse, language, l.group(), sub))));
+          Optional<WeekSet> rowWeeks = WeekRanges.parse(row.getWeeks());
+          if (rowWeeks.isEmpty()) {
+            warnings.add("Неразпознати седмици '" + row.getWeeks() + "' (приета 1): " + what);
+          }
+          weeks = weeks.union(rowWeeks.orElse(WeekSet.range(1, 1)));
+          String roomText = text(row.getRoom()).replace('\n', ' ').trim();
+          if (!roomText.isEmpty()) {
+            roomTexts.add(roomText);
+            RoomRequest request = roomNames.parse(roomText);
+            roomIds.addAll(request.roomIds());
+            request
+                .unknown()
+                .forEach(room -> warnings.add("Непозната зала '" + room + "': " + what));
+          }
+          projector |= yes(row.getMultimediaPC()) || yes(row.getMultimediaLaptop());
+          pc |= yes(row.getMultimediaPC());
+        }
+        RoomType required = roomIds.isEmpty() ? RoomType.defaultFor(type) : null;
+        int sessions = Math.max(1, weeks.weeks().size());
+        List<LessonSpec> specs = new ArrayList<>();
+        for (int session = 1; session <= sessions; session++) {
+          specs.add(
+              new LessonSpec(
+                  id + "/s" + session,
+                  subject,
+                  teacher,
+                  type,
+                  List.copyOf(groups),
+                  PART_TIME_HOURS,
+                  WeekSet.fullTerm(),
+                  WeekSet.fullTerm().lastWeek(),
+                  Math.max(1, groups.size()) * settings.subgroupSize(),
+                  required,
+                  roomIds,
+                  projector,
+                  pc,
+                  String.join(", ", roomTexts),
+                  semesterLabel,
+                  year));
+        }
+        return specs;
       }
 
       LessonSpec toSpec(Teacher teacher, String language, String year, String semesterLabel) {

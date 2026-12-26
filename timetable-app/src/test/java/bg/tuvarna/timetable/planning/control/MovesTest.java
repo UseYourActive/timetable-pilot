@@ -44,6 +44,30 @@ class MovesTest {
   }
 
   @Test
+  void a_part_time_class_is_not_moved_by_hand() {
+    Lesson partTime =
+        new Lesson(
+            lesson().hours(3).spec(),
+            List.of(HALL, HALL_2),
+            Timeslot.on(java.time.LocalDate.of(2026, 9, 1), 2),
+            HALL);
+    Timetable withPartTime =
+        new Timetable(
+            TimeGrid.timeslots(),
+            List.of(HALL, HALL_2),
+            List.of(A),
+            List.of(T1),
+            List.of(partTime),
+            ConstraintWeights.defaults().overrides());
+
+    assertThatThrownBy(
+            () -> Moves.apply(withPartTime, new Move(partTime.getId(), null, HALL_2.id(), 0)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Задочните занятия не се местят ръчно");
+    assertThat(partTime.assignedRoom()).isEqualTo(HALL);
+  }
+
+  @Test
   void a_new_room_keeps_the_time() {
     Moves.apply(timetable, new Move(placed.getId(), null, HALL_2.id(), 0));
 

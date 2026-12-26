@@ -3,7 +3,6 @@ package bg.tuvarna.timetable.planning.control;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Room;
-import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +24,8 @@ public final class Assignments {
                 lesson.slot().day(),
                 lesson.slot().startHour(),
                 lesson.assignedRoom().id(),
-                lesson.isPinned()))
+                lesson.isPinned(),
+                lesson.slot().date()))
         .toList();
   }
 
@@ -46,7 +46,7 @@ public final class Assignments {
       Lesson lesson = lessons.get(assignment.lessonId());
       Room room = rooms.get(assignment.roomId());
       if (lesson != null && room != null) {
-        lesson.setTimeslot(new Timeslot(assignment.day(), assignment.startHour()));
+        lesson.setTimeslot(assignment.timeslot());
         lesson.setRoom(room);
         lesson.setPinned(assignment.pinned());
         applied++;

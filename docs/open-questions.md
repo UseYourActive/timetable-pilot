@@ -33,6 +33,13 @@ What is already known comes from the official schedules: see the [exam findings]
 | P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
 
+## Security
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| S1 | Every login token carries the Keycloak admin-API audience (`kc-admin-api`, ADR 0010), so a leaked administrator token reaches the whole admin API. Should role calls get a narrow admin-API token by token exchange instead? | the default scope stays; tokens live in memory for 5 minutes and are never logged | maintainer | |
+| S2 | Five wrong guesses block an account for 15 minutes, the administrator's too, and anyone who knows the name can repeat it. Is that acceptable? | yes, accepted risk in ADR 0010 | maintainer, УМО | |
+
 ## Thesis document
 
 | # | Question | Used until answered | Who may know | Answer |
@@ -46,3 +53,14 @@ What is already known comes from the official schedules: see the [exam findings]
 ## Contact
 
 The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-varna.bg/) (sector „Планиране на учебната дейност“).
+
+## Part-time planning (R9)
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| R9a | Part-time rows have no hours field; how many sessions does a row with weeks "1-7" mean? | one 3-hour block per week of the range (7 blocks) | УМО | |
+| R9c | Are part-time students separate groups from the full-time groups with the same label ("1а")? | yes: their specialty carries " (задочно)", so they have their own sheets and no clash with full-time groups | УМО | |
+| R9d | Which period is planned when staff have not chosen one? | 31.08–19.09.2026, as on the official sheets (`timetable.part-time.*`); a saved one from Settings wins | УМО | |
+| R9b | Which dates are holidays in the part-time period? | configured list; 07.09.2026 as on the official sheet; Sundays never | УМО | |
+| R9e | A teacher gives the same part-time lecture (discipline, course, weeks) to several specialties (sample: "Програмиране и използване на компютри", nine specialties). One stream or a session each? | one stream: the lecture is held once for all of them; labs and seminars stay one per row | УМО | |
+| R9f | Does a full-time class clash with a part-time date before the term starts? | no: a date meets a weekly class only in a term week it runs in (`timetable.term.start-date`, week 1 = the week of 14.09.2026) | УМО | |
+| R9g | May a part-time class run across the 13:15–14:00 break? On `example-part-time-im-course-1-week-1.png`, 31.08.2026 has Математика at 13:15–16:00 and ММИ at 16:15–18:00, while every other date keeps the break free | no: the break stays free and 3-hour blocks start at 8:15 or 14:15 (ticket #46) | УМО | |

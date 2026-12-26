@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The time grid of docs/spec.md ("Time grid"). */
@@ -84,5 +85,20 @@ class TimeGridTest {
     assertThat(first.overlaps(LocalTime.of(8, 0), LocalTime.of(9, 0))).isFalse();
     assertThat(first.overlaps(LocalTime.of(7, 0), LocalTime.of(7, 16))).isTrue();
     assertThat(first.overlaps(LocalTime.of(6, 0), LocalTime.of(7, 15))).isFalse();
+  }
+
+  @Test
+  void part_time_sheets_label_the_noon_hour_and_the_break_as_the_official_sheets() {
+    List<AcademicHour> partTime = TimeGrid.partTimeHours();
+    assertThat(partTime).hasSize(TimeGrid.HOURS_PER_DAY);
+    assertThat(partTime.get(5).start()).isEqualTo(LocalTime.of(12, 15));
+    assertThat(partTime.get(5).end()).isEqualTo(LocalTime.of(13, 0));
+    assertThat(partTime.get(TimeGrid.PART_TIME_BREAK_HOUR - 1).start())
+        .isEqualTo(LocalTime.of(13, 15));
+    assertThat(partTime.get(TimeGrid.PART_TIME_BREAK_HOUR - 1).end())
+        .isEqualTo(LocalTime.of(14, 0));
+    for (int i : List.of(0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12)) {
+      assertThat(partTime.get(i)).isEqualTo(TimeGrid.hours().get(i));
+    }
   }
 }

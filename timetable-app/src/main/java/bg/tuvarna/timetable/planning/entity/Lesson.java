@@ -6,6 +6,7 @@ import ai.timefold.solver.core.api.domain.lookup.PlanningId;
 import ai.timefold.solver.core.api.domain.valuerange.ValueRangeProvider;
 import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +34,12 @@ public class Lesson {
 
   private @Nullable Room startRoom;
 
+  /**
+   * The first teaching day of the full-time term, for a part-time class (R9): its dates before the
+   * term, or in weeks a weekly class does not run, never meet that class. Null when unknown.
+   */
+  private @Nullable LocalDate termStart;
+
   /** For the solver's cloning only. */
   @SuppressWarnings("NullAway.Init")
   protected Lesson() {}
@@ -50,11 +57,31 @@ public class Lesson {
     this.candidateTimeslots = TimeGrid.timeslots(spec.hours());
   }
 
+  /**
+   * A new, unplaced class with its own start times, such as the dates of a part-time class (R9).
+   *
+   * @param spec the fixed facts
+   * @param candidateRooms the rooms the solver may choose from
+   * @param candidateTimeslots the timeslots the solver may choose from
+   */
+  public Lesson(LessonSpec spec, List<Room> candidateRooms, List<Timeslot> candidateTimeslots) {
+    this(spec, candidateRooms);
+    this.candidateTimeslots = List.copyOf(candidateTimeslots);
+  }
+
   /** A placed class. */
   public Lesson(LessonSpec spec, List<Room> candidateRooms, Timeslot timeslot, Room room) {
     this(spec, candidateRooms);
     this.timeslot = timeslot;
     this.room = room;
+  }
+
+  public @Nullable LocalDate getTermStart() {
+    return termStart;
+  }
+
+  public void setTermStart(@Nullable LocalDate termStart) {
+    this.termStart = termStart;
   }
 
   public String getId() {
@@ -148,6 +175,58 @@ public class Lesson {
     return slot().day();
   }
 
+  /** The weekday, or the date of a part-time class: the day the per-day rules count in. */
+  public CalendarDay getCalendarDay() {
+    return CalendarDay.of(slot());
+  }
+
+  /** True for a part-time class, placed on a calendar date (R9). */
+  public boolean isDated() {
+    return slot().isDated();
+  }
+
+  /**
+   * True when both placed classes can meet in the same week on their day: two weekly classes in
+   * overlapping weeks, two part-time classes on the same date, or a part-time class and a weekly
+   * one on the same weekday when the date falls in a term week of the weekly class. Without a known
+   * term start a part-time class meets the weekly classes of its weekday on every date.
+   */
+  public boolean meets(Lesson other) {
+    Timeslot mine = slot();
+    Timeslot theirs = other.slot();
+    if (!mine.sameCalendarDay(theirs)) {
+      return false;
+    }
+    if (mine.isDated() && theirs.isDated()) {
+      return true;
+    }
+    if (mine.isDated()) {
+      return inTermWeekOf(Objects.requireNonNull(mine.date()), termStart, other);
+    }
+    if (theirs.isDated()) {
+      return inTermWeekOf(Objects.requireNonNull(theirs.date()), other.termStart, this);
+    }
+    return getWeeks().overlaps(other.getWeeks());
+  }
+
+  /**
+   * True when the class can meet the weekly commitments of the term: a weekly class, or a part-time
+   * date on or after the term start (or with no known term start).
+   */
+  public boolean inTerm() {
+    LocalDate date = slot().date();
+    return date == null || termStart == null || TermCalendar.week(termStart, date) >= 1;
+  }
+
+  private static boolean inTermWeekOf(
+      LocalDate date, @Nullable LocalDate termStart, Lesson weekly) {
+    if (termStart == null) {
+      return true;
+    }
+    int week = TermCalendar.week(termStart, date);
+    return week >= 1 && weekly.getWeeks().contains(week);
+  }
+
   public int getStartHour() {
     return slot().startHour();
   }
@@ -185,10 +264,9 @@ public class Lesson {
 
   /** True when both are placed on the same day, at overlapping hours, in overlapping weeks. */
   public boolean clashesWith(Lesson other) {
-    return getDay() == other.getDay()
-        && getStartHour() < other.getEndHour()
+    return getStartHour() < other.getEndHour()
         && other.getStartHour() < getEndHour()
-        && getWeeks().overlaps(other.getWeeks());
+        && meets(other);
   }
 
   @Override

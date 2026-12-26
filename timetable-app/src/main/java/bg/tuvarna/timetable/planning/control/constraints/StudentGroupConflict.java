@@ -24,8 +24,7 @@ public final class StudentGroupConflict implements PlanningConstraint {
             Joiners.lessThan(Lesson::getId),
             Joiners.equal(Lesson::getDay),
             Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))
-        .filter((first, second) ->
-            first.sharesGroupWith(second) && first.getWeeks().overlaps(second.getWeeks()))
+        .filter((first, second) -> first.sharesGroupWith(second) && first.meets(second))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
   }

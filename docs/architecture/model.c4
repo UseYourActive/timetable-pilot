@@ -19,7 +19,12 @@ model {
   timetable = system 'Timetable system' {
     description 'Generates weekly timetables and exam schedules'
     client = container 'Web client' { technology 'React, Material UI' }
-    auth = container 'Authentication service' { #planned technology 'Quarkus' }
+    auth = container 'Authentication service' {
+      technology 'Quarkus, Java 21'
+      description 'Own container (ADR 0010): login, refresh, logout, role assignment; limits failed logins'
+      session = component 'Session' { description 'Password and refresh grants, logout; refresh token in an HttpOnly cookie' }
+      roles = component 'Roles' { description 'Admins give and take admin and staff with their own token' }
+    }
     keycloak = container 'Keycloak' {
       technology 'Keycloak 26, OpenID Connect'
       description 'Realm timetable as code (keycloak/realm): roles admin and staff, clients timetable-auth and timetable-api'
@@ -46,7 +51,8 @@ model {
   admin -> timetable.client 'Administers'
   visitor -> timetable.client 'Looks up'
   timetable.client -> timetable.auth 'Logs in'
-  timetable.auth -> timetable.keycloak 'Checks identity'
+  timetable.auth.session -> timetable.keycloak 'Checks identity, issues tokens'
+  timetable.auth.roles -> timetable.keycloak 'Assigns realm roles (admin API)'
   timetable.keycloak -> timetable.keycloakDb 'Stores realm and users'
   timetable.client -> timetable.server 'Uses REST API'
   timetable.server.datasets -> timetable.db 'Stores imports'
@@ -68,12 +74,16 @@ deployment {
   // docker compose up (compose.yaml): each module in its own container, one network.
   host compose 'Docker Compose' {
     node clientC 'client' {
-      technology 'nginx: serves the build, forwards /api and /q'
+      technology 'nginx: serves the build, forwards /api, /q and /auth'
       instanceOf timetable.client
     }
     node serverC 'server' {
       technology 'Eclipse Temurin 21 JRE'
       instanceOf timetable.server
+    }
+    node authC 'auth' {
+      technology 'Eclipse Temurin 21 JRE, reached through the client proxy at /auth'
+      instanceOf timetable.auth
     }
     node exportC 'export' {
       technology 'Eclipse Temurin 21 JRE'
@@ -112,6 +122,11 @@ views {
   view exportService of timetable.export {
     title 'Export service components (ADR 0009)'
     include timetable.export.*, timetable.server, timetable.db
+  }
+
+  view authService of timetable.auth {
+    title 'Authentication service components (ADR 0010)'
+    include timetable.auth.*, timetable.keycloak, timetable.client
   }
 
   deployment view composeStack {

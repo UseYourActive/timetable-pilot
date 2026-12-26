@@ -4,13 +4,11 @@ import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.TermCalendar;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -40,9 +38,7 @@ public final class Substitutions {
     List<Substitution> out = new ArrayList<>();
     for (DatedAbsence absence : absences) {
       String name = names.getOrDefault(absence.teacherId(), absence.teacherId());
-      LocalDate monday = termStart.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-      long days = ChronoUnit.DAYS.between(monday, absence.date());
-      int week = absence.date().isBefore(termStart) ? 0 : (int) (days / 7) + 1;
+      int week = TermCalendar.week(termStart, absence.date());
       if (week < 1 || week > WeekSet.MAX_WEEK) {
         out.add(new Substitution(absence, name, 0, null));
         continue;
