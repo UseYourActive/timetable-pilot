@@ -9,37 +9,45 @@
 <rect x="5" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
 <text x="80" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">данни и правила</text>
 <rect x="5" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="80" y="150.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-1: анализ на официалните</text>
-<text x="80" y="163.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">разписи и графици</text>
+<text x="80" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-1</text>
+<text x="80" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">анализ на официалните</text>
+<text x="80" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">разписи и графици</text>
 <line x1="320" y1="66" x2="240" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
 <rect x="165" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
 <text x="240" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">планиране</text>
 <rect x="165" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="240" y="150.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-2: импорт и седмичен</text>
-<text x="240" y="163.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">разпис</text>
+<text x="240" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-2</text>
+<text x="240" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">импорт и седмичен</text>
+<text x="240" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">разпис</text>
 <rect x="165" y="190" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="240" y="208.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-3: редовна и поправителна</text>
-<text x="240" y="221.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">изпитна сесия</text>
+<text x="240" y="201.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-3</text>
+<text x="240" y="215.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">редовна и поправителна</text>
+<text x="240" y="228.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">изпитна сесия</text>
 <rect x="165" y="248" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="240" y="266.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-4: настройка на правилата</text>
-<text x="240" y="279.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">и обяснение</text>
+<text x="240" y="259.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-4</text>
+<text x="240" y="273.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">настройка на правилата</text>
+<text x="240" y="286.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">и обяснение</text>
 <line x1="320" y1="66" x2="400" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
 <rect x="325" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
 <text x="400" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">резултат</text>
 <rect x="325" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="400" y="150.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-5: ръчна промяна и</text>
-<text x="400" y="163.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">анулиране</text>
+<text x="400" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-5</text>
+<text x="400" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">ръчна промяна и</text>
+<text x="400" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">анулиране</text>
 <rect x="325" y="190" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="400" y="208.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-6: публикуване, търсене,</text>
-<text x="400" y="221.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">HTML и календар</text>
+<text x="400" y="201.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-6</text>
+<text x="400" y="215.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">публикуване, търсене,</text>
+<text x="400" y="228.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">HTML и календар</text>
 <line x1="320" y1="66" x2="560" y2="92" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
 <rect x="485" y="94" width="150" height="26" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
 <text x="560" y="107.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">основа</text>
 <rect x="485" y="132" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="560" y="150.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-7: модули, REST,</text>
-<text x="560" y="163.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">удостоверяване, роли</text>
+<text x="560" y="143.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-7</text>
+<text x="560" y="157.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">модули, REST,</text>
+<text x="560" y="170.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">удостоверяване, роли</text>
 <rect x="485" y="190" width="150" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
-<text x="560" y="208.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-8: автоматични</text>
-<text x="560" y="221.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">тестове</text>
+<text x="560" y="201.9" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">З-8</text>
+<text x="560" y="215.0" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">автоматични</text>
+<text x="560" y="228.1" font-size="10.5" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">тестове</text>
 <text x="320" y="314.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по таблица 2.5; групите са само за прегледност</text>
 </svg>

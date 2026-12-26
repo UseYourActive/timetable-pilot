@@ -157,7 +157,7 @@ export function benchmarkSvg(bench) {
     const w = (value / max) * width;
     parts.push(text(left - 10, y + bh / 2, label, { anchor: "end" }));
     parts.push(`<rect x="${left}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${i < 2 ? "#9fb7d1" : "#2f5d8a"}"/>`);
-    parts.push(text(left + w + 8, y + bh / 2, `${value} s`, { anchor: "start", size: 12 }));
+    parts.push(text(left + w - 8, y + bh / 2, `${value} s`, { anchor: "end", size: 12, weight: "bold", fill: i < 2 ? "#1a1a1a" : "#ffffff" }));
   });
   const axisY = top + 4 * (bh + 10) + 10;
   for (let s = 0; s <= max; s += 50) {
@@ -331,7 +331,7 @@ export function aimSvg(tasks = TASKS) {
     parts.push(box(x, 94, w, 26, label, { size: 12, weight: "bold" }));
     for (let i = from; i < to; i++) {
       const y = 132 + (i - from) * 58;
-      parts.push(box(x, y, w, 50, `${tasks[i][0]}: ${tasks[i][1]}`, { fill: "#ffffff", size: 11 }));
+      parts.push(box(x, y, w, 50, `${tasks[i][0]}\n${tasks[i][1]}`, { fill: "#ffffff", size: 10.5 }));
     }
   });
   parts.push(text(320, 314, `${OWN} по таблица 2.5; групите са само за прегледност`, { size: 11, fill: "#555" }));
@@ -348,7 +348,7 @@ export function layersSvg() {
   layer(6, 70, "Клиент");
   parts.push(box(120, 22, 400, 46, "React 19, Material UI 9, TypeScript 5.9, Vite\nклиент, генериран от openapi.yaml", { size: 12 }));
   layer(84, 30, "Договор");
-  parts.push(text(320, 99, "REST с JSON, описан в OpenAPI (openapi.yaml)", { size: 12 }));
+  parts.push(text(270, 99, "REST с JSON, описан в OpenAPI (openapi.yaml)", { size: 12 }));
   layer(122, 118, "Услуги");
   parts.push(box(16, 140, 140, 90, "Удостоверяване\nQuarkus\nпред Keycloak", { size: 12 }));
   parts.push(box(166, 140, 300, 90, "Сървър: Java 21, Quarkus 3.40\nTimefold Solver 1.35 (Constraint Streams)\nHibernate ORM с Panache, Flyway", { size: 12, weight: "bold" }));
@@ -356,9 +356,8 @@ export function layersSvg() {
   layer(248, 60, "Данни");
   parts.push(box(166, 262, 300, 36, "PostgreSQL", { size: 12 }));
   parts.push(arrow(316, 230, 316, 260));
-  parts.push(arrow(551, 260, 551, 232));
-  parts.push(`<line x1="466" y1="280" x2="551" y2="280" stroke="#333" stroke-width="1.3"/><line x1="551" y1="280" x2="551" y2="262" stroke="#333" stroke-width="1.3"/>`);
-  parts.push(arrow(320, 68, 320, 138));
+  parts.push(`<path d="M 466 280 L 551 280 L 551 232" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>`);
+  parts.push(arrow(446, 68, 446, 138));
   parts.push(text(14, 322, "Всеки модул работи в собствен контейнер на Docker; Docker Compose ги стартира заедно.", { anchor: "start", size: 11 }));
   parts.push(text(320, 342, `${OWN} по таблица 2.6 и решенията 0001, 0004, 0006, 0007, 0009, 0010`, { size: 11, fill: "#555" }));
   return svg(640, 356, parts.join("\n"));
