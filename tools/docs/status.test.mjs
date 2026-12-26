@@ -102,9 +102,9 @@ test('without run records the repeated attempts are missing, not zero', () => {
 });
 
 test('the page lists the tickets, explains each number and escapes titles', () => {
-  const issues = [issue(8, ['needs-owner'], { title: 'Pick a | b <now>' })];
+  const issues = [issue(8, ['needs-owner'], { title: 'Pick a | b <now> \\| & c' })];
   const page = statusPage(statusNumbers({ issues, milestones: [{ title: 'M1', html_url: 'https://m', state: 'open', open_issues: 1, closed_issues: 1 }], now: NOW }));
-  assert.match(page, /- \[#8\]\(https:\/\/x\/8\) Pick a \\\| b &lt;now&gt;/);
+  assert.match(page, /- \[#8\]\(https:\/\/x\/8\) Pick a \\\| b &lt;now&gt; \\\\\\\| &amp; c/);
   assert.match(page, /<progress value="1" max="2" aria-label="50%" style="width: 4.5em"><\/progress> 1\/2<\/span> \|/);
   for (const term of ['Finished', 'Being built', 'Next', 'Waits for the owner', 'Merged PRs', 'Median start to merge', 'Repeated attempts']) {
     assert.match(page, new RegExp(`\\*\\*${term}:\\*\\*`), term);
