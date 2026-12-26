@@ -58,7 +58,7 @@ export const DayView = memo(function DayView({ sheet, grid }: { sheet: Sheet; gr
                       entry.room && `зала ${entry.room}`,
                       entry.teacher,
                       entry.subgroup !== '*' && `подгрупа ${entry.subgroup}`,
-                      entry.weeks && `седмици: ${entry.weeks}`,
+                      entry.weeks,
                     ]
                       .filter(Boolean)
                       .join(' · ')}

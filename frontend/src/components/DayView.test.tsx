@@ -15,7 +15,7 @@ const partTime = {
   key: 'pt', academicYear: '2026/2027', semester: 'ЗИМЕН', course: 1, stream: '', specialty: 'СИТ', specialtyShort: 'СИТ',
   group: '1', language: 'BULGARIAN', subgroups: ['а'], electives: [], notes: ['Занятията са в НУК'],
   entries: [
-    entry({ lessonId: 'b', day: 'SATURDAY', date: '2026-10-03', startHour: 5, subgroup: 'а', weeks: '1-7' }),
+    entry({ lessonId: 'b', day: 'SATURDAY', date: '2026-10-03', startHour: 5, subgroup: 'а', weeks: 'седм. 1-7' }),
     entry({ lessonId: 'a', day: 'SATURDAY', date: '2026-10-03', startHour: 1 }),
     entry({ lessonId: 'c', day: 'SATURDAY', date: '2026-10-10', startHour: 1 }),
   ],
@@ -38,7 +38,7 @@ describe('DayView', () => {
   it('lists room, teacher, subgroup and weeks of a class, and the notes', () => {
     render(<DayView sheet={partTime} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { name: '03.10.2026 г.' })).toBeInTheDocument();
-    expect(screen.getByText('зала 301 Е · гл. ас. Петров · подгрупа а · седмици: 1-7')).toBeInTheDocument();
+    expect(screen.getByText('зала 301 Е · гл. ас. Петров · подгрупа а · седм. 1-7')).toBeInTheDocument();
     expect(screen.getByText('Забележка: Занятията са в НУК')).toBeInTheDocument();
   });
 });
