@@ -1,0 +1,50 @@
+@startuml
+' Връзка на функциите на учебния разпис с изискванията. Функции F1-F15, групи от функционални изисквания и случаи на употреба
+' от thesis/requirements.json (проверява ги tools/thesis/requirements.test.mjs).
+' Група: изискванията на една функция в един случай. Render: node tools/thesis/diagrams.mjs. Общ стил (ADR 0016).
+!include style.iuml
+left to right direction
+
+rectangle "F1" <<функция>> as F1
+rectangle "F2" <<функция>> as F2
+rectangle "F3" <<функция>> as F3
+rectangle "F4" <<функция>> as F4
+rectangle "F5" <<функция>> as F5
+rectangle "F6" <<функция>> as F6
+rectangle "F7" <<функция>> as F7
+
+rectangle "ФИ-01, ФИ-30" <<изисквания>> as G0
+rectangle "ФИ-02, ФИ-03,\nФИ-04" <<изисквания>> as G1
+rectangle "ФИ-05" <<изисквания>> as G2
+rectangle "ФИ-06, ФИ-07" <<изисквания>> as G3
+rectangle "ФИ-08" <<изисквания>> as G4
+rectangle "ФИ-09" <<изисквания>> as G5
+rectangle "ФИ-10" <<изисквания>> as G6
+rectangle "ФИ-11, ФИ-12,\nФИ-13" <<изисквания>> as G7
+rectangle "ФИ-14" <<изисквания>> as G8
+
+usecase "СУ-01 Импортиране на\nвходни данни" as UC01
+usecase "СУ-02 Генериране на учебен\nразпис" as UC02
+usecase "СУ-03 Редактиране и\nанулиране на разпис" as UC03
+usecase "СУ-04 Конфигуриране на\nправилата" as UC04
+usecase "СУ-07 Преглед, търсене и\nфилтриране" as UC07
+
+F1 <.. G0 : <<trace>>
+G0 ..> UC01 : <<refine>>
+F1 <.. G1 : <<trace>>
+G1 ..> UC02 : <<refine>>
+F1 <.. G2 : <<trace>>
+G2 ..> UC07 : <<refine>>
+F2 <.. G3 : <<trace>>
+G3 ..> UC03 : <<refine>>
+F3 <.. G4 : <<trace>>
+G4 ..> UC04 : <<refine>>
+F4 <.. G5 : <<trace>>
+G5 ..> UC02 : <<refine>>
+F5 <.. G6 : <<trace>>
+G6 ..> UC02 : <<refine>>
+F6 <.. G7 : <<trace>>
+G7 ..> UC02 : <<refine>>
+F7 <.. G8 : <<trace>>
+G8 ..> UC02 : <<refine>>
+@enduml
