@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="234" viewBox="0 0 640 234" font-family="DejaVu Sans" font-size="13">
+<rect width="640" height="234" fill="#ffffff"/>
+<text x="320" y="14.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Време за 3 000 000 изчисления на оценката, s (по-малко е по-добре)</text>
+<text x="170" y="47.0" font-size="13" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">преди, изпълнение 1</text>
+<rect x="180" y="34" width="322.4" height="26" fill="#9fb7d1"/>
+<text x="510.3636363636364" y="47.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">197 s</text>
+<text x="170" y="83.0" font-size="13" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">преди, изпълнение 2</text>
+<rect x="180" y="70" width="309.3" height="26" fill="#9fb7d1"/>
+<text x="497.2727272727273" y="83.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">189 s</text>
+<text x="170" y="129.0" font-size="13" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">след, изпълнение 1</text>
+<rect x="180" y="116" width="327.3" height="26" fill="#2f5d8a"/>
+<text x="515.2727272727273" y="129.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">200 s</text>
+<text x="170" y="165.0" font-size="13" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">след, изпълнение 2</text>
+<rect x="180" y="152" width="314.2" height="26" fill="#2f5d8a"/>
+<text x="502.1818181818182" y="165.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">192 s</text>
+<line x1="180" y1="30" x2="180" y2="188" stroke="#ccc" stroke-width="0.8"/>
+<text x="180" y="198.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
+<line x1="261.8181818181818" y1="30" x2="261.8181818181818" y2="188" stroke="#ccc" stroke-width="0.8"/>
+<text x="261.8181818181818" y="198.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">50</text>
+<line x1="343.6363636363636" y1="30" x2="343.6363636363636" y2="188" stroke="#ccc" stroke-width="0.8"/>
+<text x="343.6363636363636" y="198.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">100</text>
+<line x1="425.45454545454544" y1="30" x2="425.45454545454544" y2="188" stroke="#ccc" stroke-width="0.8"/>
+<text x="425.45454545454544" y="198.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">150</text>
+<line x1="507.27272727272725" y1="30" x2="507.27272727272725" y2="188" stroke="#ccc" stroke-width="0.8"/>
+<text x="507.27272727272725" y="198.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">200</text>
+<text x="320" y="220.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура; измерване от 25.12.2026 г. (docs/quality/Q001); и четирите достигат 0hard/-102soft</text>
+</svg>

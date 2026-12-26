@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="300" viewBox="0 0 640 300" font-family="DejaVu Sans" font-size="13">
+<rect width="640" height="300" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect x="220" y="10" width="200" height="40" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="320" y="30.0" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Инструменти за разписи</text>
+<line x1="320" y1="50" x2="105" y2="78" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="10" y="80" width="190" height="44" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="105" y="94.5" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Системи за цял</text>
+<text x="105" y="109.5" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">университет</text>
+<rect x="10" y="136" width="190" height="66" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="105" y="162.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">UniTime</text>
+<text x="105" y="175.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">(Apache 2.0, безплатна)</text>
+<line x1="320" y1="50" x2="320" y2="78" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="225" y="80" width="190" height="44" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="320" y="94.5" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Програми за</text>
+<text x="320" y="109.5" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">училищни разписи</text>
+<rect x="225" y="136" width="190" height="66" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="320" y="155.3" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">FET (AGPL v3, безплатна)</text>
+<text x="320" y="169.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">aSc Timetables (платена)</text>
+<text x="320" y="182.8" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Untis (платена)</text>
+<line x1="320" y1="50" x2="535" y2="78" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="440" y="80" width="190" height="44" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="535" y="94.5" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Библиотеки за</text>
+<text x="535" y="109.5" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">оптимизация</text>
+<rect x="440" y="136" width="190" height="66" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="535" y="155.3" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Timefold Solver</text>
+<text x="535" y="169.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">(Apache 2.0) с пример</text>
+<text x="535" y="182.8" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">School timetabling</text>
+<rect x="440" y="218" width="190" height="50" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="535" y="236.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Предишен прототип</text>
+<text x="535" y="249.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">на автора (Timefold)</text>
+<line x1="535" y1="202" x2="535" y2="216" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<rect x="10" y="218" width="405" height="50" rx="4" fill="#fdf2e0" stroke="#b7791f" stroke-width="1.2"/>
+<text x="212.5" y="236.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Нужно за ТУ-Варна: седмичен разпис и изпитни сесии,</text>
+<text x="212.5" y="249.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">четни и нечетни седмици, обяснение, перфокарти</text>
+<text x="320" y="286.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по раздел 2.2</text>
+</svg>

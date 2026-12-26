@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="344" viewBox="0 0 640 344" font-family="DejaVu Sans" font-size="13">
+<rect width="640" height="344" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect x="10" y="20" width="150" height="70" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="85" y="46.9" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Катедри и</text>
+<text x="85" y="63.1" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">преподаватели</text>
+<rect x="245" y="20" width="150" height="70" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="320" y="38.8" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">УМО, сектор</text>
+<text x="320" y="55.0" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">„Планиране на</text>
+<text x="320" y="71.3" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">учебната дейност“</text>
+<rect x="480" y="20" width="150" height="70" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="555" y="46.9" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Сайт</text>
+<text x="555" y="63.1" font-size="13" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">umo.tu-varna.bg</text>
+<line x1="160" y1="55" x2="243" y2="55" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<text x="202" y="38.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">перфокарти</text>
+<text x="202" y="72.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">(подписани)</text>
+<line x1="395" y1="55" x2="478" y2="55" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<text x="437" y="38.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">публикува</text>
+<rect x="10" y="130" width="150" height="92" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="85" y="155.4" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Перфокарта:</text>
+<text x="85" y="169.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">дисциплина, вид,</text>
+<text x="85" y="182.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">специалност, курс,</text>
+<text x="85" y="196.6" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">група, седмици, зала</text>
+<rect x="245" y="130" width="150" height="92" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="320" y="155.4" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">седмичен учебен разпис</text>
+<text x="320" y="169.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">+</text>
+<text x="320" y="182.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">графици на редовна</text>
+<text x="320" y="196.6" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">и поправителна сесия</text>
+<rect x="480" y="130" width="150" height="92" rx="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="555" y="162.3" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">298 разписа</text>
+<text x="555" y="176.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">на 67 специалности;</text>
+<text x="555" y="189.8" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">4 изпитни графика</text>
+<line x1="85" y1="90" x2="85" y2="130" stroke="#888" stroke-dasharray="4 3"/>
+<line x1="320" y1="90" x2="320" y2="130" stroke="#888" stroke-dasharray="4 3"/>
+<line x1="555" y1="90" x2="555" y2="130" stroke="#888" stroke-dasharray="4 3"/>
+<rect x="480" y="262" width="150" height="50" rx="4" fill="#eef3fa" stroke="#2f5d8a" stroke-width="1.2"/>
+<text x="555" y="280.1" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Студенти, преподаватели,</text>
+<text x="555" y="293.9" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">посетители</text>
+<line x1="555" y1="222" x2="555" y2="260" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>
+<text x="545" y="241.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">четат</text>
+<path d="M 480 287 L 85 287 L 85 224" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+<text x="282" y="277.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">промени и нови задължения на преподавателите</text>
+<text x="320" y="330.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура по раздел 2.1; начинът на съставяне в УМО не е описан в нито един източник</text>
+</svg>
