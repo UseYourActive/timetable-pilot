@@ -14,23 +14,21 @@ The installation log is `/var/log/timetable-install.log`; the passwords and the 
 - `timetable-backup.timer`, daily 03:30 UTC: dumps in `/var/backups/timetable`; restoring is in [restore.md](restore.md).
 
 ## Server size
-Measured on the agent workspace with `docker stats --no-stream`, the stack of `compose.server.yaml` idle after start:
+Measured on the agent workspace (4 cores, x86) on the stack of `compose.server.yaml` installed by `deploy/install.sh`,
+2026-12-26: the sample `data/ai-sit.json` (251 weekly classes, 364 lessons) imported through `https://localhost/api/datasets`
+as the first administrator and planned for 60 s, with `docker stats --no-stream` every 2 s.
 
-| Container | Memory |
-| --- | --- |
-| keycloak | 501 MiB |
-| server | 265 MiB |
-| export | 171 MiB |
-| auth | 134 MiB |
-| keycloak-db | 52 MiB |
-| db | 39 MiB |
-| proxy | 13 MiB |
-| client | 5 MiB |
-
-While the sample timetable is planned (`data/ai-sit.json`, 251 weekly classes, 364 lessons, 90 s), the resident
-memory of the server process rose from 347 MiB to a peak of 393 MiB; the Java heap stayed below 133 MiB committed
-(`ps -o rss=` every 2 s and `jcmd <pid> GC.heap_info`, workspace of #170, 2026-12-26). The other containers do not
-work during planning, so the stack needs about **1.3 GB** at peak.
+| Container | Idle after start | Peak while planning |
+| --- | --- | --- |
+| keycloak | 488 MiB | 490 MiB |
+| server | 291 MiB | 365 MiB |
+| export | 172 MiB | 205 MiB |
+| auth | 118 MiB | 119 MiB |
+| keycloak-db | 52 MiB | 53 MiB |
+| db | 47 MiB | 50 MiB |
+| proxy | 13 MiB | 13 MiB |
+| client | 5 MiB | 5 MiB |
+| **sum** | **1.19 GB** | **1.30 GB** |
 
 **Needed server size:** 2 GB of memory is the least that works, without room for the operating system and Docker
 to spare. Use **4 GB or more**, 1 to 2 CPU cores and 20 GB of disk (images about 2 GB, dumps a few MB each).
