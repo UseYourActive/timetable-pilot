@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-26
 decision-makers: architect (ticket #109)
 ---
@@ -30,7 +30,7 @@ machine, sequence, timing. Tested alternatives (examples in `thesis/diagrams/exa
 | Composite structure | rectangle with nested parts `име: Тип [кратност]`, `portin`/`portout` and connectors |
 | Profile | classes with `«stereotype»`/`«metaclass»`; the extension arrow is drawn in `#010101` and `tools/thesis/diagrams.mjs` fills its head in the SVG |
 | Communication | object diagram; message numbers and a direction arrow `→` written next to the link |
-| Interaction overview | activity diagram whose nodes are `ref` interaction uses |
+| Interaction overview | activity diagram; each interaction use is a `partition ref` frame, the action inside has a white border so only its name shows. The control flow ends inside the frame, not on its edge (PlantUML limit) |
 
 Style: `thesis/diagrams/style.iuml` (theme plain, DejaVu Sans 13 px, black on white, no shadows, square corners).
 `node tools/thesis/diagrams.mjs` renders all `.puml` below `thesis/diagrams` to SVG and PNG and fails when PlantUML
@@ -41,6 +41,10 @@ and a `' латиница:` list are allowed).
 ### Consequences
 
 - Good: one tool, one style file, diagrams diff as text; a broken diagram fails CI.
-- Bad: the PNG fallback of the profile diagram keeps a hollow extension head; only the SVG is correct. Embedding
-  SVG in the Word file is still open.
+- Good: `tools/thesis/docx.mjs` embeds a PNG figure that has an SVG next to it as vector (`asvg:svgBlip`, Word 2016
+  and later) with the PNG as fallback, so the figures stay sharp when printed.
+- Bad: the PNG fallback of the profile diagram keeps a hollow extension head; only the SVG is correct. Readers
+  that ignore the SVG show the fallback.
+- Bad: Word draws the SVG text in DejaVu Sans only when that font is installed; otherwise it substitutes a font of
+  similar or smaller width (Arial, Verdana), so the text stays inside its shapes.
 - Bad: a diagram is limited to 650 px width at 13 px; larger ones must be split.
