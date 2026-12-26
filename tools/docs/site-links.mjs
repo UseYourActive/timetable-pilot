@@ -9,7 +9,7 @@ const isFile = (path) => existsSync(path) && statSync(path).isFile();
 export function brokenLinks(folder, base, skip = ['c4', 'assets']) {
   const files = readdirSync(folder, { recursive: true }).map((f) => String(f).replaceAll('\\', '/'))
     .filter((f) => f.endsWith('.html') && f !== '404.html' && !skip.includes(f.split('/')[0]));
-  const html = new Map(files.map((f) => [f, readFileSync(join(folder, f), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '')]));
+  const html = new Map(files.map((f) => [f, readFileSync(join(folder, f), 'utf8')]));
   const ids = new Map([...html].map(([f, text]) => [f, new Set([...text.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))]));
   const broken = new Set();
   for (const [file, text] of html) {
