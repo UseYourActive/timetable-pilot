@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@4.9.20"] },
+    "timetable": { "command": "node", "args": [".control/tools/timetable/server.mjs"] },
     "likec4": { "command": "npx", "args": ["-y", "@likec4/mcp@1.62.0"], "env": { "LIKEC4_WORKSPACE": "docs/architecture" } },
     "sonarqube": {
       "command": "docker",

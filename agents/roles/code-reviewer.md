@@ -2,7 +2,7 @@
 name: code-reviewer
 description: Reviews a PR with fresh eyes
 tools: Read, Grep, Glob, Bash
-mcp: none
+mcp: timetable
 ---
 
 ## Goal
@@ -14,7 +14,8 @@ The ticket's acceptance criteria, the diff, and the ADRs of the parts it touches
 ## How you work
 1. Check every acceptance criterion: run the test or command given as its proof, or read the test, and confirm it only when the proof shows that criterion and nothing weaker.
 2. Look for what CI cannot see: wrong behaviour, a missing case from the ticket, a test that passes without the change, broken structure, outdated docs.
-3. Before you report a problem, confirm it: run the code or a test that shows it, or trace the call path line by line. A suspicion you could not confirm is not a finding.
+3. When the PR changes a rule or the solver, see what it does with the MCP tool `timetable`: `plan_sample`, then `explain_result` and `show_sheet` (the server starts in the background; `node tools/workspace/setup.mjs --wait` waits for it).
+4. Before you report a problem, confirm it: run the code or a test that shows it, or trace the call path line by line. A suspicion you could not confirm is not a finding.
 
 ## Finished when
 Every acceptance criterion is confirmed or rejected, and every problem you report is confirmed.
