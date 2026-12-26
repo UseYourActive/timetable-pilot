@@ -2,11 +2,25 @@
 
 ## Context
 
-A single service: Quarkus backend (`timetable-app`) with Postgres, and a React frontend
-(`frontend/`) that talks to it only through the OpenAPI contract (`timetable-api`). The export
-service (`timetable-export`, [ADR 0009](../decisions/0009-export-service-and-event.md)) runs in its
-own container. `docker compose up` (`compose.yaml`) starts client, server, export service and
-Postgres, each in its own container; the C4 deployment view `composeStack` shows them.
+Staff and visitors use a React client (`frontend`). It talks to the server (`timetable-app`, Quarkus) only through
+the OpenAPI contract (`timetable-api`). The server holds the data, plans timetables and exams, and stores everything in
+PostgreSQL. Two parts run on their own: the export service (`timetable-export`,
+[ADR 0009](../decisions/0009-export-service-and-event.md)) and the authentication service (`timetable-auth`,
+[ADR 0010](../decisions/0010-auth-service.md)), which stands in front of Keycloak.
+
+| Container | Task |
+| --- | --- |
+| `client` | Web pages; passes API calls on |
+| `server` | REST API, import, planning, storage |
+| `export` | Writes files when a planning run has finished |
+| `auth` | Login, tokens and roles |
+| `keycloak`, `keycloak-db` | Accounts and their database |
+| `db` | Input data, timetables and exam schedules |
+
+`docker compose up` starts all of them. The [C4 model](https://useyouractive.github.io/timetable-pilot/c4/) shows the same
+parts as a map to click through.
+
+## From import to timetable
 
 ```mermaid
 sequenceDiagram
@@ -35,8 +49,8 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | `datasets` | `DatasetsResource` | `DatasetService`, `DatasetStore` (Panache: `DatasetRow`, `DatasetListing` projection, `DatasetRepository`), `LessonAssembler`, `RoomNames`, `WeekRanges`, `GroupLabels`, `Memberships` | `ImportResult`, `ImportSettings`, `CourseProjectItem`, `DatasetInfo` |
 | `planning` | `TimetablesResource`, `RoomsResource`, `GridResource` | `TimetableService`, `TimetableStore` (Panache: `TimetableRow`, `TimetableRepository`), `RoomCatalog` (Panache: `RoomRow`, `RoomRepository`), `TimetableConstraintProvider` (collects the `PlanningConstraint` classes in `control.constraints`, one per rule, [ADR 0008](../decisions/0008-constraints-as-strategies.md)), `DayLoad`, `ConstraintWeights`, `ProblemBuilder`, `ViolationExplainer`, `Assignments` | `Lesson` (planning entity), `Timetable` (solution), `LessonSpec`, `TimeGrid`, `WeekSet`, `StudentGroup`, `Teacher`, `Room`, `Rule` |
-| `export` | — (served by `TimetablesResource`) | `SheetBuilder`, `SheetLayout`, `HtmlRenderer`, `Names` | `Sheet`, `SheetEntry`, `SheetDay`, `SheetRow`, `SheetCell`, `SheetFilter` |
-| `exams` (planned, [ADR 0012](../decisions/0012-exam-planning-model.md)) | exam sessions resource (#37) | `ExamService`, `ExamConstraintProvider`, exam rules | `ExamSchedule` (solution), `Exam` (planning entity), `ExamSession`, `ExamSlot`, `ExamPreference` |
+| `export` | — (served by `TimetablesResource`) | `SheetBuilder`, `SheetLayout`, `Names`; `HtmlRenderer` is in the module `timetable-render`, shared with the export service | `Sheet`, `SheetEntry`, `SheetDay`, `SheetRow`, `SheetCell`, `SheetFilter` |
+| `exams` ([ADR 0012](../decisions/0012-exam-planning-model.md)) | `ExamSchedulesResource` | `ExamService`, `ExamScheduleService`, `ExamStore`, `ExamConstraintProvider` (one class per rule in `control.constraints`), `ExamExplainer` | `ExamSchedule` (solution), `Exam` (planning entity), `ExamSession`, `ExamSlot`, `ExamPreference` |
 | `settings` | `SettingsResource` | `SettingsStore` (Panache: `AppSettingRow`, `AppSettingRepository`) | — |
 | `commons` | `ProblemMappers`, `SuccessStatus` filter | — | — |
 
