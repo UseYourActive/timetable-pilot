@@ -1207,6 +1207,10 @@ components:
           description: Week label, empty when the class runs every week of the term
         parity:
           $ref: '#/components/schemas/WeekParity'
+        date:
+          type: string
+          format: date
+          description: Date of a part-time class (R9); absent for a weekly class
     SheetDay:
       type: object
       required: [day, label, rows]
@@ -1215,6 +1219,14 @@ components:
           type: string
         label:
           type: string
+          description: Bulgarian day name, or the date (such as "31.08.2026 г.") on a part-time sheet
+        date:
+          type: string
+          format: date
+          description: Date of a day of a part-time sheet (R9), one sheet per week; absent on a weekly sheet
+        holiday:
+          type: boolean
+          description: A free day of a part-time sheet, shaded grey
         rows:
           type: array
           description: One row per subgroup

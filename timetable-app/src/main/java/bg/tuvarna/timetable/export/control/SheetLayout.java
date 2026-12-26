@@ -4,12 +4,16 @@ import bg.tuvarna.timetable.export.entity.SheetCell;
 import bg.tuvarna.timetable.export.entity.SheetDay;
 import bg.tuvarna.timetable.export.entity.SheetEntry;
 import bg.tuvarna.timetable.export.entity.SheetRow;
+import bg.tuvarna.timetable.planning.entity.CalendarDay;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Lays a sheet's classes out on the official grid: days down the side with one row per subgroup,
@@ -24,7 +28,38 @@ public final class SheetLayout {
     List<String> rows = subgroups.isEmpty() ? List.of("") : subgroups;
     List<SheetDay> days = new ArrayList<>();
     for (DayOfWeek day : TimeGrid.DAYS) {
-      days.add(day(day, entries, rows));
+      days.add(day(day, entry -> entry.day() == day, entries, rows));
+    }
+    return days;
+  }
+
+  /**
+   * Lays a part-time sheet out (R9): one day per date, labelled with the date as on the official
+   * part-time sheets; a holiday is left free and shaded grey.
+   */
+  public static List<SheetDay> layoutDates(
+      List<SheetEntry> entries,
+      List<String> subgroups,
+      List<LocalDate> dates,
+      Set<LocalDate> holidays) {
+    List<String> rows = subgroups.isEmpty() ? List.of("") : subgroups;
+    List<SheetDay> days = new ArrayList<>();
+    for (LocalDate date : dates) {
+      CalendarDay calendarDay = new CalendarDay(date.getDayOfWeek(), date);
+      if (holidays.contains(date)) {
+        List<SheetRow> free = new ArrayList<>();
+        for (String row : rows) {
+          List<SheetCell> cells = new ArrayList<>();
+          for (int hour = 1; hour <= TimeGrid.HOURS_PER_DAY; hour++) {
+            cells.add(new SheetCell(hour, 1, 1, List.of(), true));
+          }
+          free.add(new SheetRow(row, cells));
+        }
+        days.add(new SheetDay(date.getDayOfWeek(), calendarDay.toString(), free, date, true));
+        continue;
+      }
+      SheetDay day = day(date.getDayOfWeek(), entry -> date.equals(entry.date()), entries, rows);
+      days.add(new SheetDay(day.day(), calendarDay.toString(), day.rows(), date, false));
     }
     return days;
   }
@@ -53,10 +88,11 @@ public final class SheetLayout {
     }
   }
 
-  private static SheetDay day(DayOfWeek day, List<SheetEntry> entries, List<String> rows) {
+  private static SheetDay day(
+      DayOfWeek day, Predicate<SheetEntry> onDay, List<SheetEntry> entries, List<String> rows) {
     List<Integer> ofDay = new ArrayList<>();
     for (int i = 0; i < entries.size(); i++) {
-      if (entries.get(i).day() == day) {
+      if (onDay.test(entries.get(i))) {
         ofDay.add(i);
       }
     }

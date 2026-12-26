@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.planning.entity;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -38,6 +39,28 @@ public record PartTimePeriod(LocalDate start, LocalDate end, Set<LocalDate> holi
         .datesUntil(end.plusDays(1))
         .filter(date -> date.getDayOfWeek() != DayOfWeek.SUNDAY && !isHoliday(date))
         .toList();
+  }
+
+  /**
+   * The weeks of the period, one list per week from Monday to Saturday, holidays included: the
+   * official part-time sheets show one week each.
+   */
+  public List<List<LocalDate>> weeks() {
+    List<List<LocalDate>> weeks = new ArrayList<>();
+    List<LocalDate> week = new ArrayList<>();
+    for (LocalDate date : start.datesUntil(end.plusDays(1)).toList()) {
+      if (date.getDayOfWeek() == DayOfWeek.MONDAY && !week.isEmpty()) {
+        weeks.add(List.copyOf(week));
+        week.clear();
+      }
+      if (date.getDayOfWeek() != DayOfWeek.SUNDAY) {
+        week.add(date);
+      }
+    }
+    if (!week.isEmpty()) {
+      weeks.add(List.copyOf(week));
+    }
+    return weeks;
   }
 
   /** Every timeslot a part-time class of the given length may start in (R9). */

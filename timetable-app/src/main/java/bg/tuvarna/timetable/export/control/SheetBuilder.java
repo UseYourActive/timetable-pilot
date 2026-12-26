@@ -4,20 +4,26 @@ import bg.tuvarna.timetable.datasets.control.GroupLabels;
 import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
 import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
 import bg.tuvarna.timetable.export.entity.Sheet;
+import bg.tuvarna.timetable.export.entity.SheetDay;
 import bg.tuvarna.timetable.export.entity.SheetEntry;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -60,7 +66,7 @@ public final class SheetBuilder {
     }
     List<Sheet> sheets = new ArrayList<>();
     cohorts.forEach(
-        (key, groups) -> sheets.add(sheet(key, groups, timetable, projects, specialties)));
+        (key, groups) -> sheets.addAll(sheets(key, groups, timetable, projects, specialties)));
     return sheets;
   }
 
@@ -72,15 +78,21 @@ public final class SheetBuilder {
         continue;
       }
       Predicate<SheetEntry> keep = entry -> true;
+      boolean narrowed = false;
       if (filter.teacherId() != null && !filter.teacherId().isBlank()) {
         String teacherId = filter.teacherId();
         keep = keep.and(entry -> entry.teacherId().equals(teacherId));
+        narrowed = true;
       }
       String query = filter.query() == null ? "" : filter.query().trim().toLowerCase(Locale.ROOT);
       if (!query.isEmpty() && !contains(sheet.specialty(), query)) {
         keep = keep.and(entry -> matchesText(entry, query));
+        narrowed = true;
       }
       List<SheetEntry> entries = sheet.entries().stream().filter(keep).toList();
+      if (narrowed && entries.isEmpty()) {
+        continue;
+      }
       if (entries.size() == sheet.entries().size()) {
         result.add(sheet);
       } else if (!entries.isEmpty()) {
@@ -125,9 +137,87 @@ public final class SheetBuilder {
         sheet.language(),
         sheet.subgroups(),
         entries,
-        SheetLayout.layout(entries, sheet.subgroups()),
+        relayout(sheet, entries),
         sheet.electives(),
         sheet.notes());
+  }
+
+  private static List<SheetDay> relayout(Sheet sheet, List<SheetEntry> entries) {
+    if (sheet.days().stream().noneMatch(day -> day.date() != null)) {
+      return SheetLayout.layout(entries, sheet.subgroups());
+    }
+    List<LocalDate> dates = new ArrayList<>();
+    Set<LocalDate> holidays = new HashSet<>();
+    for (SheetDay day : sheet.days()) {
+      LocalDate date = Objects.requireNonNull(day.date());
+      dates.add(date);
+      if (day.holiday()) {
+        holidays.add(date);
+      }
+    }
+    return SheetLayout.layoutDates(entries, sheet.subgroups(), dates, holidays);
+  }
+
+  /**
+   * The sheets of one cohort: one weekly sheet, or for part-time groups (R9) one sheet per week of
+   * the period with a row per date, as on the official part-time sheets.
+   */
+  private static List<Sheet> sheets(
+      String key,
+      List<StudentGroup> groups,
+      Timetable timetable,
+      List<CourseProjectItem> projects,
+      List<SpecialtyInfo> specialties) {
+    Sheet sheet = sheet(key, groups, timetable, projects, specialties);
+    boolean partTime =
+        sheet.entries().stream().anyMatch(entry -> entry.date() != null)
+            || timetable.getLessons().stream()
+                .filter(lesson ->
+                    lesson.getGroups().stream().anyMatch(group -> group.cohortKey().equals(key)))
+                .anyMatch(
+                    lesson -> lesson.getCandidateTimeslots().stream().anyMatch(Timeslot::isDated));
+    Optional<PartTimePeriod> period = period(timetable, sheet.entries());
+    if (!partTime || period.isEmpty()) {
+      return List.of(sheet);
+    }
+    List<Sheet> weeks = new ArrayList<>();
+    List<List<LocalDate>> dates = period.get().weeks();
+    for (int i = 0; i < dates.size(); i++) {
+      Set<LocalDate> week = Set.copyOf(dates.get(i));
+      List<SheetEntry> entries =
+          sheet.entries().stream().filter(entry -> week.contains(entry.date())).toList();
+      weeks.add(
+          new Sheet(
+              key + "/" + (i + 1),
+              sheet.academicYear(),
+              sheet.semester(),
+              sheet.course(),
+              sheet.courseRoman(),
+              sheet.stream(),
+              sheet.specialty(),
+              sheet.specialtyShort(),
+              sheet.group(),
+              sheet.language(),
+              sheet.subgroups(),
+              entries,
+              SheetLayout.layoutDates(
+                  entries, sheet.subgroups(), dates.get(i), period.get().holidays()),
+              sheet.electives(),
+              sheet.notes()));
+    }
+    return weeks;
+  }
+
+  /** The chosen part-time period, or the dates the classes were placed on. */
+  private static Optional<PartTimePeriod> period(Timetable timetable, List<SheetEntry> entries) {
+    if (!timetable.getPartTimePeriods().isEmpty()) {
+      return Optional.of(timetable.getPartTimePeriods().getFirst());
+    }
+    List<LocalDate> dates =
+        entries.stream().map(SheetEntry::date).filter(Objects::nonNull).sorted().toList();
+    return dates.isEmpty()
+        ? Optional.empty()
+        : Optional.of(new PartTimePeriod(dates.getFirst(), dates.getLast(), Set.of()));
   }
 
   private static Sheet sheet(
@@ -172,7 +262,10 @@ public final class SheetBuilder {
       }
     }
     entries.sort(
-        Comparator.comparing(SheetEntry::day)
+        Comparator.comparing(
+                (SheetEntry entry) -> entry.date(),
+                Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()))
+            .thenComparing(SheetEntry::day)
             .thenComparingInt(SheetEntry::startHour)
             .thenComparing(SheetEntry::subgroup));
     List<String> electives = electives(first, projects);
@@ -209,7 +302,8 @@ public final class SheetBuilder {
         spec.teacher().id(),
         lesson.assignedRoom().id(),
         spec.weeks().label(),
-        spec.weeks().parity());
+        spec.weeks().parity(),
+        lesson.slot().date());
   }
 
   /** Course projects of the group: "к.пр. Web програмиране - 408ТВ". */
