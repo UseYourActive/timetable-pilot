@@ -42,6 +42,7 @@ Wrong user name and wrong password give the same `401` problem. After 5 failures
 
 * The server verifies every bearer token itself (`quarkus-oidc`, realm `timetable`, audience `timetable-api`, roles from `realm_access/roles`) and denies every endpoint without a rule; the rules are in `docs/architecture/access.md`.
 * The export service is a client of its own, `timetable-export`, with client credentials only. Its tokens get the realm role `staff` from a hardcoded-role mapper, so the realm file still holds no user and no secret. It keeps reading the server over REST (ADR 0009) instead of reading drafts from the database.
+* Keycloak has one public address, `KEYCLOAK_URL` (`KC_HOSTNAME`, default `http://localhost:8180`), and the token and key endpoints follow the caller's address (`KC_HOSTNAME_BACKCHANNEL_DYNAMIC`). A token fetched on the host and one fetched inside the Compose network carry the same issuer, and that issuer is the one the server reads from the realm's discovery document. Without the fixed address, a token from `localhost:8180` was refused by a server that knows Keycloak as `keycloak:8080`.
 
 ### Consequences
 
