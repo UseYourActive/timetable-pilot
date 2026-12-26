@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { due, REGULAR, runName } from './pulse.mjs';
+import { crashedRoles, due, REGULAR, runName } from './pulse.mjs';
 
 const HOUR = 3_600_000;
 const NOW = 10_000 * HOUR;
@@ -18,6 +18,24 @@ test('starts only what is due', () => {
 test('starts one role per pulse, also when all have never run', () => {
   assert.deepEqual(names([]), ['unstick.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'sonar-tickets.yml', 'held-updates.yml', 'agent-eval.yml']);
   assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml innovator', 0]]), ['improver']);
+});
+
+test('a crashed role is tried again after an hour, then more and more rarely, at most once a day', () => {
+  const started = (hours) => [...fresh, ['scheduled-agents.yml docs-keeper', NOW - hours * HOUR]];
+  const roles = (hours, count, crashed = hours) => due({ now: NOW, last: new Map(started(hours)), crashes: new Map([['docs-keeper', { count, last: NOW - crashed * HOUR + 1000 }]]) }).map((x) => x.role);
+  assert.deepEqual(roles(0.5, 1), []);
+  assert.deepEqual(roles(1.1, 1), ['docs-keeper']);
+  assert.deepEqual(roles(3, 3), []);
+  assert.deepEqual(roles(4.1, 3), ['docs-keeper']);
+  assert.deepEqual(roles(23, 9), []);
+  assert.deepEqual(roles(24.1, 9), ['docs-keeper']);
+  assert.deepEqual(roles(0.2, 1, 5), [], 'the repetition is running');
+});
+
+test('only crashes of regular work since its last success count', () => {
+  const run = (role, conclusion, issue = '-') => ({ display_title: `${role} · issue ${issue} · PR - · scheduled`, conclusion, updated_at: '2026-12-26T10:00:00Z' });
+  const found = crashedRoles([run('innovator', 'success'), run('innovator', 'failure'), run('docs-keeper', 'failure'), run('docs-keeper', 'failure'), run('test-writer', 'failure', 94)]);
+  assert.deepEqual([...found].map(([role, c]) => [role, c.count]), [['docs-keeper', 2]]);
 });
 
 test('everything regular can be started by hand, exists, and names its role', () => {

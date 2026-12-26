@@ -1,5 +1,6 @@
 // The clock of the automation. GitHub may start schedules late or not at all, so nothing important depends on them:
 // every 15 minutes a pulse wakes the orchestrator, starts what is due and then starts the next pulse (pulse.yml).
+import { crashesOf } from './decide.mjs';
 import { all, api } from './gh.mjs';
 
 const MINUTE = 60_000;
@@ -20,12 +21,25 @@ export const REGULAR = [
 ];
 export const runName = (role) => `Scheduled agent · ${role}`;
 
+/** A crashed role has done nothing, so it does not wait for its next day or week: 1 hour, then 2, 4 and at most 24. */
+const retryAfter = (count) => Math.min(60 * 2 ** (count - 1), DAY);
+
+/** The newest crash of every regular role, from agent runs as GitHub lists them, newest first. */
+export const crashedRoles = (runs) => new Map([...crashesOf(runs).values()].filter((c) => !c.issue && !c.pr).map((c) => [c.role, c]));
+
 /**
- * What to start now. `last` maps the file, or "file role", to the time of its newest run.
+ * What to start now. `last` maps the file, or "file role", to the time of its newest run;
+ * `crashes` maps a role to its crashes in a row ({ count, last }).
  * Only one role per pulse, so that regular work does not take all places of the tickets at once.
  */
-export function due({ now, last, regular = REGULAR }) {
-  const late = regular.filter((x) => now - (last.get(x.role ? `${x.file} ${x.role}` : x.file) ?? 0) >= x.every * MINUTE);
+export function due({ now, last, crashes = new Map(), regular = REGULAR }) {
+  const late = regular.filter((x) => {
+    const started = last.get(x.role ? `${x.file} ${x.role}` : x.file) ?? 0;
+    const crash = crashes.get(x.role);
+    // A start after the crash is the repetition, which may still be running
+    if (crash && crash.last > started && now - crash.last >= retryAfter(crash.count) * MINUTE) return true;
+    return now - started >= x.every * MINUTE;
+  });
   const role = late.find((x) => x.role);
   return late.filter((x) => !x.role || x === role);
 }
@@ -56,7 +70,9 @@ async function main() {
       if (newest) last.set(x.role ? `${file} ${x.role}` : file, Date.parse(newest.created_at));
     }
   }));
-  const start = [{ file: 'orchestrator.yml' }, ...due({ now: Date.now(), last })];
+  const pages = await Promise.all([1, 2, 3].map((page) => api(`/{repo}/actions/workflows/agent.yml/runs?status=completed&per_page=100&page=${page}`)));
+  const crashes = crashedRoles(pages.flatMap((p) => p.workflow_runs));
+  const start = [{ file: 'orchestrator.yml' }, ...due({ now: Date.now(), last, crashes })];
   for (const { file, role } of start) {
     try {
       await dispatch(file, role ? { role } : {});

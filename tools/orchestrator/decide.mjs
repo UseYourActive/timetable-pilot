@@ -8,6 +8,7 @@ export const LABEL = {
   working: 'agent:working',
   waiting: 'agent:waiting',
   sonar: 'sonarqube',
+  security: 'security',
 };
 
 const RETRY_WAITING_MINUTES = 30;
@@ -241,10 +242,14 @@ export function decideAll(state) {
     (i) => i.labels.includes(LABEL.ready) && !withPr.has(i.number) && !unfinished.includes(i) && !busy(i)
       && dependencies(i.body).every((d) => state.closedIssues.has(d)),
   );
+  // One security ticket does not wait for a free kind of agent. Only one, because their repairs often touch the same files.
+  const isSecurity = (i) => i.labels.includes(LABEL.security);
+  let repairing = open.some((i) => isSecurity(i) && (withPr.has(i.number) || unfinished.includes(i) || busy(i)));
   while (candidates.length && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
     const roles = new Set([...running, ...started].map((r) => r.role));
     const urgent = candidates.filter((i) => later(i) === later(candidates[0]) && priority(i) === priority(candidates[0]));
-    const next = urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
+    const next = (repairing ? undefined : urgent.find(isSecurity)) ?? urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
+    if (isSecurity(next)) repairing = true;
     candidates.splice(candidates.indexOf(next), 1);
     inProgress++;
     add({ type: 'run', role: roleOf(next), issue: next.number, pr: null, reason: 'start' });
