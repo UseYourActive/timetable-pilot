@@ -17,4 +17,4 @@ characteristic: Security
 
 ## Status
 
-Not met yet: Keycloak runs in the stack with the roles `admin` and `staff` (realm in `keycloak/realm`, ticket 23), but no endpoint checks a token yet.
+Partly met. Keycloak runs in the stack with the roles `admin` and `staff` (realm in `keycloak/realm`, ticket 23). The exam endpoints check roles (`staff`, `admin`) and are tested for anonymous, staff, admin and another role in `ExamSchedulesResourceTest`; weekly timetable endpoints are still open to everyone. No endpoint checks a Keycloak token yet (#26), so no production request carries a role.

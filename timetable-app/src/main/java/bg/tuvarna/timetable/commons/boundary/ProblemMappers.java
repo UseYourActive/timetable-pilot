@@ -1,7 +1,10 @@
 package bg.tuvarna.timetable.commons.boundary;
 
 import bg.tuvarna.timetable.api.model.Problem;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
@@ -18,6 +21,48 @@ public class ProblemMappers {
   @ServerExceptionMapper
   public Response badRequest(IllegalArgumentException e) {
     return problem(Response.Status.BAD_REQUEST, e.getMessage());
+  }
+
+  /**
+   * A body that does not fit the contract: the detail names the field, such as session.firstDay.
+   */
+  @ServerExceptionMapper
+  public Response badJson(MismatchedInputException e) {
+    return problem(Response.Status.BAD_REQUEST, describe(e));
+  }
+
+  @ServerExceptionMapper
+  public Response badJson(JsonMappingException e) {
+    return problem(Response.Status.BAD_REQUEST, describe(e));
+  }
+
+  /**
+   * The JSON reader wraps some binding errors, such as an unknown enum value, in a plain 400; those
+   * get a problem body naming the field too. Any other web exception keeps its own response.
+   */
+  @ServerExceptionMapper
+  public Response wrapped(WebApplicationException e) {
+    if (e.getCause() instanceof JsonMappingException cause) {
+      return problem(Response.Status.BAD_REQUEST, describe(cause));
+    }
+    return e.getResponse();
+  }
+
+  /** "Грешно поле exams[0].students: <reason>", or the reason alone without a path. */
+  static String describe(JsonMappingException e) {
+    StringBuilder path = new StringBuilder();
+    for (JsonMappingException.Reference ref : e.getPath()) {
+      if (ref.getFieldName() != null) {
+        if (!path.isEmpty()) {
+          path.append('.');
+        }
+        path.append(ref.getFieldName());
+      } else if (ref.getIndex() >= 0) {
+        path.append('[').append(ref.getIndex()).append(']');
+      }
+    }
+    String reason = e.getOriginalMessage();
+    return path.isEmpty() ? reason : "Грешно поле " + path + ": " + reason;
   }
 
   public static Response problem(Response.Status status, @Nullable String detail) {

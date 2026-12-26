@@ -30,8 +30,9 @@ One row of `outbox_event` per solved run. Other modules read it from the databas
 | Column | Type | Meaning |
 |---|---|---|
 | `id` | UUID | Unique id of the event; a reader uses it to handle each event once. |
-| `event_type` | VARCHAR(50) | `planning-finished`. Other types may follow. |
-| `timetable_id` | UUID | The solved run (`timetable.id`); its status, score and assignments are in `timetable`. Deleting the run deletes its events. |
+| `event_type` | VARCHAR(50) | `planning-finished` for a weekly timetable, `exam-planning-finished` for an exam schedule. The export service claims only `planning-finished`. |
+| `timetable_id` | UUID | The solved run (`timetable.id`); its status, score and assignments are in `timetable`. Deleting the run deletes its events. Empty for an exam event. |
+| `exam_schedule_id` | UUID | The solved exam run (`exam_schedule.id`); empty for a weekly event. A check makes exactly one of the two set. |
 | `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`. |
 | `state` | VARCHAR(20) | `PENDING` when written; `HANDLED` once a reader has handled it. |
 | `handled_at` | TIMESTAMPTZ | When it was handled; empty while pending. |
@@ -124,3 +125,12 @@ sequenceDiagram
   T-->>S: best solution
   S->>DB: finish(score, assignments, moved)
 ```
+
+## Exam schedules through the API (F8, F13, F14, F15)
+
+1. `POST /api/exam-sessions` stores an exam session document (`ExamSessionInput`, [exam spec](../specs/exams/exam-planning.md)) as-is in `exam_session` after building its problem once; a missing or wrong field is 400 and the detail names it (`Грешно поле session.firstDay: ...`).
+2. `POST /api/exam-schedules {sessionId, timeLimitSeconds}` starts the `exams` solver in the background (202); `GET /api/exam-schedules/{id}` shows the live score while solving, `POST .../stop` keeps the best schedule so far.
+3. A solved run stores its placements (exam id, date, start, room) in `exam_schedule.solution`, becomes a `DRAFT` and writes one `exam-planning-finished` event in the same transaction. A run left solving by a restart is marked failed (`Прекъснато от рестарт`).
+4. `GET .../exams` lists the exams in time order, `GET .../violations` explains the score (hard rules first), `POST .../publish` and `.../cancel` follow the same states as weekly timetables; publishing cancels the older published schedule of the same session.
+
+Access (Q004, ADR 0010): importing, starting, stopping, publishing, cancelling and listing sessions need the role `staff` or `admin` (401 without a login, 403 with another role). Published schedules and their exams and violations are public; anonymous visitors get only published schedules in the list and 401 for any other. Publishing records the user's name. Until the token check of #26 exists, no production request has a login, so only the public reads work there.
