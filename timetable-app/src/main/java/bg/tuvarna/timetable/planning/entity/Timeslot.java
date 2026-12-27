@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record Timeslot(DayOfWeek day, int startHour, @Nullable LocalDate date) {
 
-  private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+  private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
   public Timeslot {
     if (date != null && date.getDayOfWeek() != day) {
@@ -52,7 +52,7 @@ public record Timeslot(DayOfWeek day, int startHour, @Nullable LocalDate date) {
 
   @Override
   public String toString() {
-    String when = date == null ? TimeGrid.dayLabel(day) : DATE.format(date) + " г.";
+    String when = date == null ? TimeGrid.dayLabel(day) : DATE_FORMAT.format(date) + " г.";
     return when + " " + TimeGrid.hour(startHour).start();
   }
 }

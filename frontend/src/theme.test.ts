@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colors, contrastRatio, SPACING, theme } from './theme';
+import { colors, contrastRatio, luminance, SPACING, theme } from './theme';
 
 /** WCAG 2.2: 4.5:1 for normal text (1.4.3), 3:1 for borders of controls and focus marks (1.4.11). */
 const TEXT = 4.5;
@@ -9,7 +9,7 @@ const p = theme.palette;
 
 /** A colour drawn with an opacity over a background, as the browser mixes it. */
 function over(fg: string, opacity: number, bg: string): string {
-  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const rgb = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
   const [f, b] = [rgb(fg), rgb(bg)];
   return `#${f.map((c, i) => Math.round(c * opacity + b[i] * (1 - opacity)).toString(16).padStart(2, '0')).join('')}`;
 }
@@ -53,6 +53,15 @@ const controlPairs: [string, string, string][] = [
   ['marker of the selected tab on the header', p.secondary.main, p.primary.main],
   ['error border on paper', p.error.main, p.background.paper],
 ];
+
+describe('luminance', () => {
+  it('reads long and short hex colours', () => {
+    expect(luminance('#ffffff')).toBeCloseTo(1, 10);
+    expect(luminance('#000')).toBe(0);
+    expect(luminance('#f00')).toBeCloseTo(0.2126, 10);
+    expect(luminance('#808080')).toBeCloseTo(0.2158605, 6);
+  });
+});
 
 describe('contrast ratio', () => {
   it('follows the WCAG formula', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SheetEntry, TimetableStatus } from '../api/client';
 import { exportUrl } from '../api/client';
-import { DEFAULT_GRID, entryLines, hourParts, progress, statusLabel } from './format';
+import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseHolidays, progress, statusLabel } from './format';
 
 const entry = (over: Partial<SheetEntry>): SheetEntry => ({
   lessonId: 'l1',
@@ -72,5 +72,36 @@ describe('grid and status helpers', () => {
     expect(exportUrl('abc', { specialty: 'СИТ', course: 3, q: '' })).toBe(
       '/api/timetables/abc/export?specialty=%D0%A1%D0%98%D0%A2&course=3',
     );
+  });
+});
+
+describe('parseHolidays', () => {
+  it('reads ISO and Bulgarian dates', () => {
+    expect(parseHolidays('2026-09-07, 24.05.2027 г.; 1.1.2027')).toEqual({
+      dates: ['2026-09-07', '2027-05-24', '2027-01-01'],
+      invalid: [],
+    });
+  });
+
+  it('returns text that is no date and days that do not exist as invalid', () => {
+    expect(parseHolidays('утре, 2026-02-30, 31.04.2027')).toEqual({
+      dates: [],
+      invalid: ['утре', '2026-02-30', '31.04.2027'],
+    });
+  });
+});
+
+describe('formatDate and parseDate', () => {
+  it('shows an ISO date as ДД.ММ.ГГГГ г.', () => {
+    expect(formatDate('2027-01-25')).toBe('25.01.2027 г.');
+  });
+
+  it('reads one typed date in the Bulgarian or ISO form', () => {
+    expect(parseDate('25.01.2027')).toBe('2027-01-25');
+    expect(parseDate('5.1.2027 г.')).toBe('2027-01-05');
+    expect(parseDate('2027-01-25')).toBe('2027-01-25');
+    expect(parseDate('32.13.2027')).toBeUndefined();
+    expect(parseDate('25.01.2027, 26.01.2027')).toBeUndefined();
+    expect(parseDate('')).toBeUndefined();
   });
 });

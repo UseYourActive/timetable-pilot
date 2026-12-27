@@ -5,6 +5,7 @@ import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/se
 import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
 import { AvailabilityPage } from './pages/AvailabilityPage';
+import { ExamsPage } from './pages/ExamsPage';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
 import { LoginPage } from './pages/LoginPage';
@@ -12,11 +13,11 @@ import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 
-type Page = 'search' | 'timetables' | 'generate' | 'import' | 'teachers' | 'settings';
+type Page = 'search' | 'timetables' | 'exams' | 'generate' | 'import' | 'teachers' | 'settings';
 
 /** Pages for the roles staff and admin; visitors only read the published timetables. */
 const STAFF_PAGES: Page[] = ['generate', 'import', 'teachers', 'settings'];
-const PAGES: Page[] = ['search', 'timetables', ...STAFF_PAGES];
+const PAGES: Page[] = ['search', 'timetables', 'exams', ...STAFF_PAGES];
 
 /**
  * The page is kept in the address (#generate), so a reload or a new login returns to it. Without
@@ -139,6 +140,7 @@ export function App() {
           >
             <Tab value="search" label="Моят разпис" />
             <Tab value="timetables" label="Разписи" />
+            <Tab value="exams" label="Изпити" />
             {staff && <Tab value="generate" label="Генериране" />}
             {staff && <Tab value="import" label="Импорт" />}
             {staff && <Tab value="teachers" label="Преподаватели" />}
@@ -179,6 +181,7 @@ export function App() {
         )}
         {!showLogin && ready && page === 'teachers' && <AvailabilityPage grid={grid} />}
         {!showLogin && ready && page === 'settings' && <SettingsPage />}
+        {!showLogin && ready && page === 'exams' && <ExamsPage staff={staff} />}
         {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
