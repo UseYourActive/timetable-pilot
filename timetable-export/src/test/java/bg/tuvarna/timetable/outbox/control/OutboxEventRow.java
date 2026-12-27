@@ -23,8 +23,11 @@ class OutboxEventRow {
   @Column(name = "event_type", length = 50, nullable = false)
   String type;
 
-  @Column(name = "timetable_id", nullable = false)
-  UUID timetableId;
+  @Column(name = "timetable_id")
+  @Nullable UUID timetableId;
+
+  @Column(name = "exam_schedule_id")
+  @Nullable UUID examScheduleId;
 
   @Column(name = "created_at", nullable = false)
   OffsetDateTime createdAt;

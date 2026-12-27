@@ -1,0 +1,26 @@
+@startuml
+' Фиг. 3.x Контейнерите на compose.yaml, протоколите и обменяните данни.
+' латиница: HTTP HTTPS JSON JDBC OIDC SQL REST nginx Quarkus Keycloak PostgreSQL React api auth client server export keycloak db keycloak-db outbox_event export_file Bearer JWT Admin API
+!include style.iuml
+skinparam componentStyle uml2
+skinparam ranksep 45
+skinparam nodesep 20
+actor "Браузър" as B
+component "client\n(nginx)" as Client
+component "auth" as Auth
+component "server" as Server
+component "export" as Export
+component "keycloak" as KC
+database "db" as DB
+database "keycloak-db" as KDB
+B --> Client : HTTP :8088
+Client --> Auth : /auth\nвход
+Client --> Server : /api, /q\nJSON, Bearer
+Auth --> KC : OIDC,\nAdmin API
+Server --> KC : ключове\nна подписа
+Export --> KC : токен\nна клиента
+Export --> Server : REST\nлистове
+Server --> DB : JDBC
+Export --> DB : JDBC
+KC --> KDB : JDBC
+@enduml
