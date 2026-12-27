@@ -1,12 +1,14 @@
 import UploadFileIcon from '@mui/icons-material/UploadFile';
-import { Alert, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { api, ApiError, unwrap, type Schemas } from '../api/client';
 import { describeError } from '../lib/errors';
 import {
+  DEFAULT_GAP,
   FORM_LABEL,
   KIND_LABEL,
   parseSessionDocument,
+  typedDate,
   validateSession,
   withSettings,
   type ExamSessionInput,
@@ -29,7 +31,6 @@ export function ExamSessionForm({ onImported }: Props) {
   const [fields, setFields] = useState<SessionFields>({ firstDay: '', lastDay: '', minDaysBetween: '' });
   const [nonExamDays, setNonExamDays] = useState('');
   const [name, setName] = useState('');
-  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -45,16 +46,15 @@ export function ExamSessionForm({ onImported }: Props) {
     setDoc(read);
     if (!read) return;
     setFields({
-      firstDay: read.session.firstDay ?? '',
-      lastDay: read.session.lastDay ?? '',
-      minDaysBetween: read.session.minDaysBetween !== undefined ? String(read.session.minDaysBetween) : '3',
+      firstDay: typedDate(read.session.firstDay),
+      lastDay: typedDate(read.session.lastDay),
+      // no gap in the file: the field stays empty and the server's default applies
+      minDaysBetween: read.session.minDaysBetween != null ? String(read.session.minDaysBetween) : '',
     });
-    setNonExamDays((read.nonExamDays ?? []).join(', '));
-    setTouched(false);
+    setNonExamDays((read.nonExamDays ?? []).map(typedDate).join(', '));
   }
 
   async function submit() {
-    setTouched(true);
     if (!doc || !valid) return;
     setBusy(true);
     setError(undefined);
@@ -78,10 +78,22 @@ export function ExamSessionForm({ onImported }: Props) {
     }
   }
 
-  const show = (field: keyof SessionFields) => (touched || fields[field] !== '' ? errors[field] : undefined);
+  const defaultGap = doc ? DEFAULT_GAP[doc.session.kind] : 0;
+  const gapHint = doc
+    ? `Празно поле: важи настройката на сървъра, по подразбиране ${defaultGap} ${defaultGap === 1 ? 'ден' : 'дни'} за ${KIND_LABEL[doc.session.kind]} сесия.`
+    : undefined;
 
   return (
-    <Stack spacing={2}>
+    <Stack
+      component="form"
+      noValidate
+      spacing={2}
+      sx={{ maxWidth: 640 }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
       <Typography variant="body2" color="text.secondary">
         Изберете файла на сесията (JSON с изпитите, настройките и желанията на преподавателите). Датите и
         дните между изпитите могат да се променят преди импорта.
@@ -112,55 +124,51 @@ export function ExamSessionForm({ onImported }: Props) {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
               size="small"
-              type="date"
               label="Първи ден"
               value={fields.firstDay}
               onChange={(e) => setFields({ ...fields, firstDay: e.target.value })}
-              error={!!show('firstDay')}
-              helperText={show('firstDay')}
-              slotProps={{ inputLabel: { shrink: true } }}
+              error={!!errors.firstDay}
+              helperText={errors.firstDay ?? 'ДД.ММ.ГГГГ'}
+              fullWidth
             />
             <TextField
               size="small"
-              type="date"
               label="Последен ден"
               value={fields.lastDay}
               onChange={(e) => setFields({ ...fields, lastDay: e.target.value })}
-              error={!!show('lastDay')}
-              helperText={show('lastDay')}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
-            <TextField
-              size="small"
-              label={`Най-малко дни между изпитите (${FORM_LABEL[doc.session.studyForm]})`}
-              value={fields.minDaysBetween}
-              onChange={(e) => setFields({ ...fields, minDaysBetween: e.target.value })}
-              error={!!show('minDaysBetween')}
-              helperText={show('minDaysBetween')}
-              slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-              sx={{ minWidth: 320 }}
+              error={!!errors.lastDay}
+              helperText={errors.lastDay ?? 'ДД.ММ.ГГГГ'}
+              fullWidth
             />
           </Stack>
           <TextField
             size="small"
+            label={`Най-малко дни между изпитите (${FORM_LABEL[doc.session.studyForm]})`}
+            value={fields.minDaysBetween}
+            onChange={(e) => setFields({ ...fields, minDaysBetween: e.target.value })}
+            error={!!errors.minDaysBetween}
+            helperText={errors.minDaysBetween ?? gapHint}
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+          />
+          <TextField
+            size="small"
             label="Дни без изпити"
-            placeholder="01.02.2027, 03.03.2027"
             value={nonExamDays}
             onChange={(e) => setNonExamDays(e.target.value)}
             error={!!daysError}
             helperText={daysError ?? 'Дати, разделени със запетая, например 01.02.2027.'}
           />
           <TextField size="small" label="Име (по желание)" value={name} onChange={(e) => setName(e.target.value)} />
-          <div>
+          <Box>
             <Button
+              type="submit"
               variant="contained"
-              onClick={() => void submit()}
-              disabled={busy}
+              disabled={busy || !valid}
               startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label="Импортиране" /> : undefined}
             >
               Импортирай сесията
             </Button>
-          </div>
+          </Box>
         </>
       )}
       {error && <Alert severity="error">{error}</Alert>}

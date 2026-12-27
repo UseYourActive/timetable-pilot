@@ -49,6 +49,19 @@ export function publicationLabel(run: Pick<TimetableStatus, 'publication'>): str
   }
 }
 
+/** "25.01.2027 г." for an ISO date (design D7.4); the user never reads the ISO form. */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  return `${d}.${m}.${y} г.`;
+}
+
+/** The ISO date of one typed date (25.01.2027, 25.01.2027 г. or 2027-01-25), or undefined. */
+export function parseDate(text: string): string | undefined {
+  if (/[,;]/.test(text)) return undefined;
+  const { dates, invalid } = parseHolidays(text);
+  return dates.length === 1 && invalid.length === 0 ? dates[0] : undefined;
+}
+
 export function formatDateTime(iso?: string): string {
   return iso ? new Date(iso).toLocaleString('bg-BG') : '';
 }

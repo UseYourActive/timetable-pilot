@@ -22,8 +22,8 @@ describe('ExamScheduleView', () => {
     render(<ExamScheduleView exams={exams} />);
     const days = screen.getAllByRole('region');
     expect(days.map((d) => d.getAttribute('aria-label'))).toEqual([
-      '25.01.2027, понеделник',
-      '28.01.2027, четвъртък',
+      '25.01.2027 г., понеделник',
+      '28.01.2027 г., четвъртък',
       'Неразпределени',
     ]);
     const first = within(days[0]).getAllByText(/^(Математика 2|Физика)$/).map((e) => e.textContent);

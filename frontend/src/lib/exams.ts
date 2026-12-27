@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client';
+import { formatDate, parseDate } from './format';
 
 export type ExamSessionInput = Schemas['ExamSessionInput'];
 export type ExamSessionSettings = Schemas['ExamSessionSettings'];
@@ -13,24 +14,33 @@ function utc(iso: string): number {
   return Date.UTC(y, m - 1, d);
 }
 
-/** "25.01.2027, понеделник" for an ISO date; the user never reads the ISO form. */
+/** "25.01.2027 г., понеделник" for an ISO date; the user never reads the ISO form (design D7.4). */
 export function dateLabel(iso: string): string {
-  const [y, m, d] = iso.split('-');
-  return `${d}.${m}.${y}, ${WEEKDAYS[new Date(utc(iso)).getUTCDay()]}`;
+  return `${formatDate(iso)}, ${WEEKDAYS[new Date(utc(iso)).getUTCDay()]}`;
 }
 
-/** "25.01.2027" for an ISO date. */
-export function shortDate(iso: string): string {
+/** "25.01.2027 г." for an ISO date. */
+export const shortDate = formatDate;
+
+/** "25.01.2027", the form in which a date is typed into a field. */
+export function typedDate(iso?: string): string {
+  if (!iso) return '';
   const [y, m, d] = iso.split('-');
   return `${d}.${m}.${y}`;
 }
 
-/** The settings the staff can change before a session is imported. */
+/**
+ * The settings the staff can change before a session is imported. The days are typed as
+ * ДД.ММ.ГГГГ; an empty gap leaves the server's configured default for the session's kind.
+ */
 export interface SessionFields {
   firstDay: string;
   lastDay: string;
   minDaysBetween: string;
 }
+
+/** The server's default gap when a session sets none (docs/specs/exams/exam-planning.md). */
+export const DEFAULT_GAP: Record<Schemas['ExamKind'], number> = { REGULAR: 4, RESIT: 1 };
 
 export type SessionErrors = Partial<Record<keyof SessionFields, string>>;
 
@@ -41,15 +51,19 @@ export type SessionErrors = Partial<Record<keyof SessionFields, string>>;
  */
 export function validateSession(fields: SessionFields): SessionErrors {
   const errors: SessionErrors = {};
-  if (!fields.firstDay) errors.firstDay = 'Изберете първия ден на сесията.';
-  if (!fields.lastDay) errors.lastDay = 'Изберете последния ден на сесията.';
-  const length = fields.firstDay && fields.lastDay ? (utc(fields.lastDay) - utc(fields.firstDay)) / DAY : undefined;
+  const first = parseDate(fields.firstDay);
+  const last = parseDate(fields.lastDay);
+  if (!fields.firstDay.trim()) errors.firstDay = 'Въведете първия ден на сесията, например 25.01.2027.';
+  else if (!first) errors.firstDay = 'Неразпозната дата. Въведете я като ДД.ММ.ГГГГ, например 25.01.2027.';
+  if (!fields.lastDay.trim()) errors.lastDay = 'Въведете последния ден на сесията, например 12.02.2027.';
+  else if (!last) errors.lastDay = 'Неразпозната дата. Въведете я като ДД.ММ.ГГГГ, например 12.02.2027.';
+  const length = first && last ? (utc(last) - utc(first)) / DAY : undefined;
   if (length !== undefined && length < 0) {
     errors.lastDay = 'Последният ден е преди първия. Изберете по-късна дата.';
   }
   const gap = fields.minDaysBetween.trim();
   if (gap === '') {
-    errors.minDaysBetween = 'Въведете най-малкия брой дни между два изпита.';
+    // empty: the server's default for the session's kind applies
   } else if (!/^\d+$/.test(gap) || Number(gap) < 1) {
     errors.minDaysBetween = 'Въведете цяло число дни, поне 1.';
   } else if (length !== undefined && length >= 0 && Number(gap) > length) {
@@ -58,18 +72,20 @@ export function validateSession(fields: SessionFields): SessionErrors {
   return errors;
 }
 
-/** The document with the changed settings and non-exam days. */
+/**
+ * The document with the changed settings and non-exam days, for valid fields. An empty gap is left
+ * out, so the server uses its configured default instead of a value the user never chose.
+ */
 export function withSettings(doc: ExamSessionInput, fields: SessionFields, nonExamDays: string[]): ExamSessionInput {
-  return {
-    ...doc,
-    session: {
-      ...doc.session,
-      firstDay: fields.firstDay,
-      lastDay: fields.lastDay,
-      minDaysBetween: Number(fields.minDaysBetween),
-    },
-    nonExamDays,
+  const session: ExamSessionSettings = {
+    ...doc.session,
+    firstDay: parseDate(fields.firstDay) ?? fields.firstDay,
+    lastDay: parseDate(fields.lastDay) ?? fields.lastDay,
   };
+  const gap = fields.minDaysBetween.trim();
+  if (gap === '') delete session.minDaysBetween;
+  else session.minDaysBetween = Number(gap);
+  return { ...doc, session, nonExamDays };
 }
 
 /** Reads a session document; the error is a sentence for the user. */
