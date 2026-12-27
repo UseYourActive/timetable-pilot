@@ -14,7 +14,7 @@ import {
   type ExamSessionInput,
   type SessionFields,
 } from '../lib/exams';
-import { parseHolidays } from '../lib/format';
+import { parseDates } from '../lib/format';
 
 interface Props {
   onImported: (session: Schemas['ExamSessionSummary']) => void;
@@ -35,7 +35,7 @@ export function ExamSessionForm({ onImported }: Props) {
   const [error, setError] = useState<string>();
 
   const errors = validateSession(fields);
-  const days = parseHolidays(nonExamDays);
+  const days = parseDates(nonExamDays);
   const daysError = days.invalid.length > 0 ? `Неразпозната дата: ${days.invalid.join(', ')}` : undefined;
   const valid = Object.keys(errors).length === 0 && !daysError;
 
