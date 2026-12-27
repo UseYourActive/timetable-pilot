@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -31,7 +32,8 @@ public class OutboxClaimer {
       "update outbox_event set state = 'HANDLED', handled_at = ?1 where id = ?2";
 
   static final String OLDEST =
-      "select min(created_at) from outbox_event where state = 'PENDING' and event_type in (?1, ?2)";
+      "select extract(epoch from now() - min(created_at)) from outbox_event"
+          + " where state = 'PENDING' and event_type in (?1, ?2)";
 
   private final EntityManager em;
   private final Event<PlanningFinished> finished;
@@ -46,6 +48,19 @@ public class OutboxClaimer {
     this.examFinished = examFinished;
   }
 
+  /** How long the oldest event that still waits for an export has waited; empty when none waits. */
+  @Transactional
+  public Optional<Duration> oldestWaiting() {
+    Object seconds =
+        em.createNativeQuery(OLDEST)
+            .setParameter(1, PlanningFinished.TYPE)
+            .setParameter(2, ExamPlanningFinished.TYPE)
+            .getSingleResult();
+    return seconds instanceof Number age
+        ? Optional.of(Duration.ofSeconds(age.longValue()))
+        : Optional.empty();
+  }
+
   /**
    * Claims the oldest pending event no other instance holds, lets every exporter handle it and
    * marks it handled.
@@ -53,26 +68,6 @@ public class OutboxClaimer {
    * @return the handled event ({@link PlanningFinished} or {@link ExamPlanningFinished}), empty
    *     when there was none to take
    */
-  /** When the oldest event that still waits for an export was written; empty when none waits. */
-  @Transactional
-  public Optional<OffsetDateTime> oldestWaiting() {
-    Object oldest =
-        em.createNativeQuery(OLDEST)
-            .setParameter(1, PlanningFinished.TYPE)
-            .setParameter(2, ExamPlanningFinished.TYPE)
-            .getSingleResult();
-    if (oldest instanceof OffsetDateTime time) {
-      return Optional.of(time);
-    }
-    if (oldest instanceof java.time.Instant instant) {
-      return Optional.of(instant.atOffset(ZoneOffset.UTC));
-    }
-    if (oldest instanceof java.sql.Timestamp timestamp) {
-      return Optional.of(timestamp.toInstant().atOffset(ZoneOffset.UTC));
-    }
-    return Optional.empty();
-  }
-
   @Transactional
   public Optional<Record> handleNext() {
     @SuppressWarnings("unchecked")

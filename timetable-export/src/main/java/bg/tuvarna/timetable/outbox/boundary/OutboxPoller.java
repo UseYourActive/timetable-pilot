@@ -5,8 +5,6 @@ import bg.tuvarna.timetable.outbox.control.OutboxClaimer;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 
 /** Looks for new outbox events every few seconds and handles all that are waiting (ADR 0009). */
 @ApplicationScoped
@@ -35,11 +33,7 @@ public class OutboxPoller {
    */
   public int poll() {
     // The age as it is before this poll handles anything: how long the oldest export waited.
-    metrics.oldestWaiting(
-        claimer
-            .oldestWaiting()
-            .map(oldest -> Duration.between(oldest, OffsetDateTime.now(ZoneOffset.UTC)))
-            .orElse(Duration.ZERO));
+    metrics.oldestWaiting(claimer.oldestWaiting().orElse(Duration.ZERO));
     int handled = 0;
     while (claimer.handleNext().isPresent()) {
       handled++;
