@@ -1,22 +1,22 @@
 @startuml
 ' Фиг. 3.x Пътят на едно събитие: от края на решаването до файловете на експорта.
-' латиница: outbox_event planning-finished PENDING HANDLED SKIP LOCKED FOR UPDATE PlanningFinished GET api sheets time-grid export_file calendar_file CDI SolverManager TimetableStore OutboxPoller HtmlExporter CalendarExporter
+' латиница: outbox_event planning-finished PENDING HANDLED SKIP LOCKED FOR UPDATE PlanningFinished GET sheets time-grid settings export_file calendar_file CDI TimetableStore OutboxClaimer HtmlExporter CalendarExporter ExportDispatcher server db export
 !include style.iuml
-participant "server\n(SolverManager)" as S
+participant "server" as S
 database "db" as D
-participant "export\n(OutboxPoller)" as P
-participant "HtmlExporter" as H
-participant "CalendarExporter" as Cal
-S -> D : разпис + събитие\nplanning-finished (PENDING)\nв една транзакция
+participant "export" as P
+participant "Диспечер\nна експорта" as H
+participant "Календарен\nекспорт" as Cal
+S -> D : разпис и\nPENDING събитие\n(една транзакция)
 loop на всеки 2 s
-  P -> D : FOR UPDATE SKIP LOCKED
-  D --> P : най-старото събитие
+  P -> D : FOR UPDATE\nSKIP LOCKED
+  D --> P : събитие
 end
-P ->> H : PlanningFinished (CDI)
-P ->> Cal : PlanningFinished (CDI)
-H -> S : GET /api/timetables/{id}/sheets
-H -> D : export_file (HTML)
-Cal -> S : GET /api/timetables/{id}/sheets
-Cal -> D : calendar_file (iCalendar)
-P -> D : събитието е HANDLED
+P ->> H : PlanningFinished
+P ->> Cal : PlanningFinished
+H -> S : GET sheets
+H -> D : export_file
+Cal -> S : GET sheets
+Cal -> D : calendar_file
+P -> D : HANDLED
 @enduml

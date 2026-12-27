@@ -1,14 +1,14 @@
 @startuml
-' Фиг. 3.x Шаблонът Strategy: ролите му в решателя и пътят на ново правило до него.
-' латиница: Timefold ConstraintProvider TimetableConstraintProvider ExamConstraintProvider PlanningConstraint ServiceLoader ConstraintWeights ConstraintConfig Setting Rule id define defineConstraints discover forExams level weight factory Constraint String boolean List Map Setting> application.properties META-INF services StudentGaps RoomConflict Context Strategy ConcreteStrategy HARD SOFT OFF
+' Фиг. 3.x Шаблонът Strategy: ролите му в решателя.
+' латиница: Timefold ConstraintProvider TimetableConstraintProvider PlanningConstraint ServiceLoader ConstraintWeights id define defineConstraints discover forExams factory Constraint String boolean List StudentGaps RoomConflict application.properties META-INF services
 !include style.iuml
-skinparam ranksep 35
-skinparam nodesep 15
+skinparam ranksep 40
+skinparam nodesep 20
 interface ConstraintProvider <<interface>> {
-  + defineConstraints(factory): Constraint[]
+  + defineConstraints(factory)
 }
 class TimetableConstraintProvider {
-  ~ discover(loader): List<PlanningConstraint>
+  ~ discover(loader)
 }
 interface PlanningConstraint <<interface>> {
   + id(): String
@@ -17,29 +17,17 @@ interface PlanningConstraint <<interface>> {
 }
 class RoomConflict
 class StudentGaps
-class ServiceLoader
-class ConstraintWeights {
-  + level и тегло по id
-}
-artifact "META-INF/services/..." as Svc
-artifact "application.properties" as Props
 ConstraintProvider <|.. TimetableConstraintProvider
 TimetableConstraintProvider o-- "22" PlanningConstraint
 PlanningConstraint <|.. RoomConflict
 PlanningConstraint <|.. StudentGaps
-TimetableConstraintProvider ..> ServiceLoader : <<use>>
-ServiceLoader ..> Svc : чете
-ConstraintWeights ..> Props : чете
 note right of TimetableConstraintProvider
-  Контекст: събира правилата,
-  не съдържа правило
+  Контекст: намира
+  правилата чрез
+  ServiceLoader
 end note
-note bottom of RoomConflict
-  Конкретни стратегии:
-  клас и ред в списъка
-end note
-note bottom of ConstraintWeights
-  Ниво и тегло идват от
-  настройките, не от класа
+note right of PlanningConstraint
+  Ниво и тегло от
+  application.properties
 end note
 @enduml

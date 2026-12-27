@@ -3,17 +3,17 @@
 ' латиница: JSON HTML iCalendar Google Calendar Outlook Teams
 !include style.iuml
 skinparam componentStyle uml2
-left to right direction
+skinparam ranksep 45
+skinparam nodesep 20
 actor "Служител" as Staff
 actor "Администратор" as Admin
 actor "Студент или\nпреподавател" as Visitor
-component "Система за учебни\nразписи и изпитни графици" as Sys
-component "Календарно приложение\n(Google Calendar,\nOutlook, Teams)" as Cal
-artifact "Експорт на перфокартите\n(файл JSON)" as Perfo
-Staff --> Sys : перфокарти, настройки,\nпреместване, публикуване
-Admin --> Sys : роли на потребителите
-Visitor --> Sys : филтри, факултетен номер
-Sys --> Visitor : публикувани разписи
-Cal --> Sys : абонамент за файл iCalendar
+artifact "Експорт на\nперфокартите\n(JSON)" as Perfo
+component "Система за\nучебни разписи\nи изпитни графици" as Sys
+component "Календарно\nприложение" as Cal
 Perfo ..> Staff : качва се от
+Staff --> Sys : перфокарти,\nнастройки,\nпубликуване
+Admin --> Sys : роли
+Visitor --> Sys : филтри,\nфакултетен №
+Sys --> Cal : файл iCalendar\n(абонамент)
 @enduml
