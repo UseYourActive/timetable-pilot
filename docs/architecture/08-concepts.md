@@ -20,5 +20,5 @@ flowchart LR
 | Errors | Exceptions mapped to RFC 9457 problem responses (`ProblemMappers`, `Problems`) | Component tests | — |
 | Explanation | Timefold score analysis turned into texts per rule and class | [Q002](../quality/Q002-explainability.md) | [ADR 0001](../decisions/0001-timefold-1x-for-open-score-analysis.md) |
 | Time grid | Academic hours and the official sheet layout, shared through `timetable-render` | [spec](../spec.md), [example](../reference/example-timetable.png) | [ADR 0015](../decisions/0015-part-time-dated-timeslots.md) |
-| Health and metrics | SmallRye Health (`/q/health/ready`, used by every Compose health check), Micrometer with Prometheus | Compose `--wait` | — |
+| Health and metrics | SmallRye Health (`/q/health/ready`, used by every Compose health check), Micrometer with Prometheus; the Compose profile `monitoring` adds Prometheus, which scrapes `/q/metrics` over the Docker network, and Grafana with its data source provisioned from `monitoring/` | Compose `--wait`, `scripts/smoke.ps1 -Monitoring` in the `container` job | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | Testing | Unit tests for `control` and `entity`, component tests for endpoints, ConstraintVerifier for rules, integration tests in `timetable-it`, mutation tests | CI | [blueprint](../blueprint.md) |

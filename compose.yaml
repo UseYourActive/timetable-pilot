@@ -202,7 +202,7 @@ services:
       - grafana-data:/var/lib/grafana
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
-    mem_limit: 256m
+    mem_limit: 512m
     depends_on:
       prometheus: { condition: service_healthy }
     healthcheck:
