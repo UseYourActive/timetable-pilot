@@ -164,7 +164,7 @@ finished in a day (#99).
   runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
-- Mutation tests run in parallel: nine `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
+- Mutation tests run in parallel: eleven `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
   `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
   component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
   so a new component is mutated without a new line. They have no surefire run of their own, because `backend` runs every test of the same
@@ -215,6 +215,15 @@ finished in a day (#99).
   client change leaves out `backend`, `container` and the shards, and its longest job (`frontend`, `docs`) takes under
   1 minute; runs of such PRs exist only once this change is on `main`, because the diff of PR #194 itself contains
   `ci.yml` and therefore runs everything.
+- #196, first steps (the measurements before and after belong to its PR): the two exam solver tests (tag `solve`,
+  `ExamServiceTest` 30 s and `OfficialExamSessionSolveTest` 60 + 20 s) are marked `@Execution(CONCURRENT)` and run
+  next to the other tests of `app` instead of after them (`timetable-app/src/test/resources/junit-platform.properties`:
+  every other class still runs one after the other, so the Quarkus tests are unchanged). Each solver keeps its full
+  time limit and its checks; locally (4 cores) they and two component tests took 1.7 min instead of about 3. The
+  client coverage for the analysis is built in the background while `verify` runs, and a later step waits for it and
+  fails with it. The shards `planning-constraints` and `exams-constraints` are split in two by the first letter of the
+  rule classes; `*-rest` takes the remaining rules, the provider and the weights, so a new rule needs no new line.
+  The coverage gate is unchanged: the same `verify`, the same data files, the same thresholds.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
