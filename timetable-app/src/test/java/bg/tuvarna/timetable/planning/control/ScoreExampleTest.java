@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The small example of thesis section 4.3: one Monday of two subgroups, scored with the weight of
- * R13 from application.properties (2 per idle hour), before and after moves of the solver: one
- * change or swap move per test, and three change moves in the last one.
+ * R13 from application.properties (2 per idle hour): at the start, after one change move, after
+ * one swap move and after three change moves of the solver.
  */
 class ScoreExampleTest {
 
