@@ -120,7 +120,7 @@ export function byDate(exams: ScheduledExam[]): { date?: string; exams: Schedule
     else days.set(exam.date, [...(days.get(exam.date) ?? []), exam]);
   }
   const result: { date?: string; exams: ScheduledExam[] }[] = [...days.keys()]
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .map((date) => ({
       date,
       exams: days.get(date)!.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')),
