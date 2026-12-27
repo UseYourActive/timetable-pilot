@@ -15,6 +15,8 @@ FROM nginx:1.29-alpine
 ENV SERVER_URL=http://server:8080
 # AUTH_URL is the authentication service (ADR 0010), filled in the same way.
 ENV AUTH_URL=http://auth:8080
+# REAL_IP_FROM is the proxy whose X-Forwarded-For nginx believes; the server overlay sets the Docker network.
+ENV REAL_IP_FROM=127.0.0.1/32
 COPY frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/frontend/dist /usr/share/nginx/html
 EXPOSE 8080
