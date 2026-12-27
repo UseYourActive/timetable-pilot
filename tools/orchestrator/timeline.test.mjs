@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commandShape, formatTimeline, phaseOf, safePath, timelineNumbers, timelineOf } from './timeline.mjs';
+import { commandShape, formatTimeline, phaseOf, safePath, timelineNumbers, timelineOf, writeTimeline } from './timeline.mjs';
 
 const CWD = '/home/runner/work/repo/repo';
 let id = 0;
@@ -146,4 +146,26 @@ test('steps belong to phases by their kind and command', () => {
   assert.equal(commandShape(42), null);
   assert.equal(safePath(`${CWD}/docs/V12__add_exam_schedule_table.sql`, CWD), 'docs/V12__add_exam_schedule_table.sql');
   assert.equal(safePath('a b.txt', CWD), null);
+});
+
+test('each finished or stopped run writes its timeline into the summary of the job, and nothing there fails the run', async () => {
+  const { readFileSync } = await import('node:fs');
+  const written = [];
+  const append = (file, text) => written.push([file, text]);
+  for (const [logs, outcome] of [[[complete()], 'done'], [[complete(), ''], 'unfinished'], [['{broken'], 'crashed'], [[], undefined]]) {
+    assert.equal(writeTimeline({ logs, ...times, result: outcome, file: '/summary.md', append }), true);
+  }
+  assert.equal(written.length, 4);
+  assert.ok(written.every(([file, text]) => file === '/summary.md' && text.startsWith('## Timeline of the run')));
+  const printed = [];
+  assert.equal(writeTimeline({ logs: [complete()], file: '/summary.md', append: () => { throw new Error('disk full'); }, print: (t) => printed.push(t) }), false);
+  assert.match(printed[0], /::warning::Timeline not written: disk full/);
+  // finish.mjs writes it before anything else can stop it, also without a record; the step runs after every model step.
+  const finish = readFileSync(new URL('./finish.mjs', import.meta.url), 'utf8');
+  assert.match(finish, /writeTimeline\(\{ logs, startedAt: env\.STARTED, modelStartedAt: env\.MODEL_STARTED, finishedAt, result: record\?\.result, file: env\.GITHUB_STEP_SUMMARY \}\)/);
+  assert.ok(finish.indexOf('await saveRun();') < finish.indexOf('await saveProgress();'));
+  const workflow = readFileSync(new URL('../../.github/workflows/agent.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /- name: Model starts\n\s+id: clock\n\s+if: always\(\) && steps\.branch\.outcome == 'success'/);
+  assert.match(workflow, /- name: Finish\n\s+if: always\(\) && steps\.last\.outcome == 'success'\n\s+run: node \.control\/tools\/orchestrator\/finish\.mjs/);
+  assert.match(workflow, /MODEL_STARTED: \$\{\{ steps\.clock\.outputs\.at \}\}/);
 });

@@ -1,9 +1,12 @@
 // The timeline of one agent run, from the model step's `execution_file`: what the agent did in which phase,
-// where its time went, which commands failed and which files it read or changed most. Pure functions.
+// where its time went, which commands failed and which files it read or changed most. Pure functions, apart from
+// `writeTimeline`, which puts it into the summary of the job (finish.mjs).
 //
 // Only fields from an allowed list are taken: the type of each message, the kind of each step, the file path of a
 // read or change, the first words of a command, whether a step failed, the time stamps and the totals of the last
 // `result` message. Contents of messages, results of commands and anything that looks like a secret never leave it.
+
+import { appendFileSync } from 'node:fs';
 
 export const PHASES = ['preparation', 'reading', 'changing', 'checking', 'handingIn'];
 export const PHASE_LABEL = {
@@ -245,4 +248,20 @@ export function formatTimeline(t) {
   list('Files read most often', t.readFiles);
   list('Files changed most often', t.changedFiles);
   return withoutNames(lines.join('\n'));
+}
+
+/**
+ * Writes the timeline into the summary of the job (`GITHUB_STEP_SUMMARY`), or prints it without one. Never throws:
+ * a missing or broken log, or a summary that cannot be written, gives a warning and the run goes on.
+ */
+export function writeTimeline({ file, append = appendFileSync, print = console.log, ...run } = {}) {
+  try {
+    const text = formatTimeline(timelineOf(run));
+    if (file) append(file, `${text}\n`);
+    else print(text);
+    return true;
+  } catch (error) {
+    print(`::warning::Timeline not written: ${error?.message}`);
+    return false;
+  }
 }
