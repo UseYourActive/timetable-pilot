@@ -90,19 +90,13 @@ class PlanningMetricsResourceTest {
     Matcher labels = Pattern.compile("^timetable_\\w+\\{([^}]*)}", Pattern.MULTILINE).matcher(text);
     while (labels.find()) {
       for (String pair : labels.group(1).split(",")) {
-        assertThat(pair.substring(0, pair.indexOf('=')))
-            .isIn("kind", "event", "outcome", "level");
+        assertThat(pair.substring(0, pair.indexOf('='))).isIn("kind", "event", "outcome", "level");
       }
     }
   }
 
   private static String metrics() {
-    return given()
-        .get("/q/metrics")
-        .then()
-        .statusCode(200)
-        .extract()
-        .asString();
+    return given().get("/q/metrics").then().statusCode(200).extract().asString();
   }
 
   /** The value of a line of the Prometheus text, 0 when it is not there yet. */

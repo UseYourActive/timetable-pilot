@@ -16,9 +16,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The numbers of the planning runs of both solvers (#312, table in docs/architecture/08-concepts.md):
- * runs by event, their duration and the score of the last finished run per level. Labels take only
- * the fixed values of {@link Kind}, the event, the outcome and the score level, never a run id.
+ * The numbers of the planning runs of both solvers (#312, table in
+ * docs/architecture/08-concepts.md): runs by event, their duration and the score of the last
+ * finished run per level. Labels take only the fixed values of {@link Kind}, the event, the outcome
+ * and the score level, never a run id.
  */
 @ApplicationScoped
 public class PlanningMetrics {

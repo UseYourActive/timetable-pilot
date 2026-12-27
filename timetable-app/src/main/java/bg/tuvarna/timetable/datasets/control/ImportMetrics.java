@@ -29,7 +29,8 @@ public class ImportMetrics {
   public void accepted(Duration duration, int rejectedRows) {
     record("accepted", duration);
     Counter.builder("timetable.import.rejected.rows")
-        .description("Warnings of stored imports: rows skipped or read with an assumption, impossible input")
+        .description(
+            "Warnings of stored imports: rows skipped or read with an assumption, impossible input")
         .register(registry)
         .increment(rejectedRows);
   }
