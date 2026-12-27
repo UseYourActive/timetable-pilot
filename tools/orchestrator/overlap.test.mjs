@@ -33,3 +33,8 @@ test('the API contract and documents are shared, migrations and code are not', (
   assert.equal(overlap([`${main}/resources/db/migration`], [`${main}/resources/db/migration/V11__x.sql`]), true);
   assert.equal(overlap(['frontend/src/App.tsx'], ['frontend/src/App.tsx']), true);
 });
+
+test('the list of checks is shared, other workflows and the scripts of the checks are not', () => {
+  assert.equal(overlap(['.github/workflows/ci.yml'], ['.github/workflows/ci.yml']), false);
+  for (const own of ['.github/workflows/agent.yml', 'tools/ci/changes.mjs', 'tools/github/workflows.test.mjs']) assert.equal(overlap([own], [own]), true, own);
+});
