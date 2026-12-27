@@ -70,7 +70,7 @@ class ScoreExampleTest {
   @Test
   void moving_the_lab_of_b_next_to_the_lecture_clashes_with_the_lab_of_a() {
     labB.setTimeslot(new Timeslot(MONDAY, 3));
-    // The gap is gone, but T2 and room 408 ТВ are used twice in hours 3-4 (R10, R12).
+    // The gap is gone, but T2 and room 408 ТВ are used twice in hours 3-4 (R10 twice).
     assertThat(score()).isEqualTo(HardSoftScore.of(-2, 0));
     assertThat(score()).isLessThan(HardSoftScore.of(0, -4));
   }
@@ -84,6 +84,7 @@ class ScoreExampleTest {
 
   @Test
   void the_lab_of_b_before_the_lecture_moves_the_gap_to_the_teacher() {
+    // Not one move: three change moves, one per lesson.
     // 1б: lab 1-2, lecture 3-4; 1а: lecture 3-4, lab 5-6. No subgroup waits, but T2
     lecture.setTimeslot(new Timeslot(MONDAY, 3));
     labA.setTimeslot(new Timeslot(MONDAY, 5));
