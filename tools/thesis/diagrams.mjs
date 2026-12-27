@@ -5,7 +5,7 @@
 // when it uses a colour other than black and white, or when its text is not Bulgarian.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,18 +63,22 @@ export async function download(url, { fetchImpl = fetch, tries = 6, wait = sleep
 export async function plantumlJar() {
   if (process.env.PLANTUML_JAR) return process.env.PLANTUML_JAR;
   const jar = join(here, ".cache", `plantuml-${PLANTUML.version}.jar`);
-  if (!existsSync(jar)) {
+  // No check before the write, so that the file cannot change in between (CodeQL js/file-system-race, #329):
+  // the jar of an earlier run is read and must have the expected hash, otherwise it is downloaded again.
+  const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  let cached = null;
+  try {
+    cached = readFileSync(jar);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (!cached || sha256(cached) !== PLANTUML.sha256) {
     mkdirSync(dirname(jar), { recursive: true });
     const url = `https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/${PLANTUML.version}/plantuml-${PLANTUML.version}.jar`;
     const bytes = await download(url);
-    const hash = createHash("sha256").update(bytes).digest("hex");
+    const hash = sha256(bytes);
     if (hash !== PLANTUML.sha256) throw new Error(`PlantUML jar has sha256 ${hash}, expected ${PLANTUML.sha256}`);
-    // "wx" never overwrites: a jar written meanwhile by another run stays (CodeQL js/file-system-race, #329).
-    try {
-      writeFileSync(jar, bytes, { flag: "wx" });
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
-    }
+    writeFileSync(jar, bytes);
   }
   return jar;
 }
