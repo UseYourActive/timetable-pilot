@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { collect, main, parseJUnit, record, summary } from './test-report.mjs';
+import { collect, main, parseJUnit, record, summary, withoutComments } from './test-report.mjs';
 
 // Reports as the tools write them (Surefire 3, Vitest 5 `--reporter=junit`, node 24 `--test-reporter=junit`).
 const SUREFIRE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -185,4 +185,18 @@ test('main writes the summary and the record and returns 0, also for failures an
   const twice = record({ job: 'tools', ...collect([join(dir, 'reports/tools.xml'), join(dir, 'reports/again.xml')], dir) }, {});
   assert.deepEqual(twice.passed, ['tool:tools/ci/gate.test.mjs:passes'], 'a test that passed twice is kept once');
   assert.equal(main(['--job', 'x', '--out', join(dir, 'no/such/folder/r.json')], {}), 0, 'an unwritable record changes nothing');
+});
+
+test('removing comments leaves no "<!--", also none joined from the parts around an inner comment', () => {
+  assert.equal(withoutComments('a<!-- x -->b'), 'a b');
+  assert.equal(withoutComments('<!<!---->--'), '<! --');
+  assert.ok(!withoutComments('<!<!--<!-- -->-->--').includes('<!--'));
+  assert.equal(withoutComments('<a/><!-- cut off'), '<a/> ', 'a comment left open ends the text');
+  assert.equal(withoutComments('no comment'), 'no comment');
+});
+
+test('a testcase inside a comment is no test; comments do not nest, as in XML', () => {
+  const xml = '<testsuite name="s"><!--<!-- --><testcase name="after"/>--><testcase name="real"/></testsuite>';
+  assert.deepEqual(parseJUnit(xml).tests.map((t) => t.name), ['s > after', 's > real']);
+  assert.equal(parseJUnit('<testsuite name="s"><!-- <testcase name="gone"/> --></testsuite>').tests.length, 0);
 });

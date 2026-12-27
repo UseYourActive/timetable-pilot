@@ -34,6 +34,24 @@ function placeIn(text, classname) {
 }
 
 /**
+ * The text with each XML comment replaced by one space, scanned once from left to right. The space keeps the text
+ * around a removed comment apart, so no "<!--" is joined together from its parts (as from `<!<!---->--`); a comment
+ * left open by a cut-off report ends the text.
+ * @param {string} xml
+ */
+export function withoutComments(xml) {
+  let out = '';
+  let at = 0;
+  for (let start = xml.indexOf('<!--'); start !== -1; start = xml.indexOf('<!--', at)) {
+    out += `${xml.slice(at, start)} `;
+    const end = xml.indexOf('-->', start + 4);
+    if (end === -1) return out;
+    at = end + 3;
+  }
+  return out + xml.slice(at);
+}
+
+/**
  * Reads one JUnit XML report. A report that ends early (a killed run) gives the tests it holds and `complete: false`.
  * @param {string} xml
  * @param {{tool?: string, source?: string, root?: string, cwd?: string}} where tool name, report path, folder of the
@@ -42,7 +60,7 @@ function placeIn(text, classname) {
  */
 export function parseJUnit(xml, { tool = 'test', source = '', root = '', cwd = '' } = {}) {
   const tests = [];
-  const body = xml.replace(/<!--[\s\S]*?-->/g, '');
+  const body = withoutComments(xml);
   const opened = body.match(/<testsuites?\b/g)?.length ?? 0;
   const complete = opened > 0 && /<\/testsuites>\s*$|<\/testsuite>\s*$|<testsuites?\b[^>]*\/>\s*$/.test(body.trim());
   const suites = [];
