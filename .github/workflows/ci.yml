@@ -50,7 +50,12 @@ jobs:
       - name: Client coverage for the analysis, started next to the server build (#196)
         if: env.SONAR_TOKEN != ''
         working-directory: frontend
-        run: nohup sh -c 'npm ci --ignore-scripts && npm run gen && npm run coverage; echo $? > "$RUNNER_TEMP/client-coverage.exit"' > "$RUNNER_TEMP/client-coverage.log" 2>&1 &
+        run: |
+          (
+            status=0
+            npm ci --ignore-scripts && npm run gen && npm run coverage || status=$?
+            echo "$status" > "$RUNNER_TEMP/client-coverage.exit"
+          ) > "$RUNNER_TEMP/client-coverage.log" 2>&1 < /dev/null &
       - name: Static checks, unit and component tests, coverage gate
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
       - name: Client coverage for the analysis finished
