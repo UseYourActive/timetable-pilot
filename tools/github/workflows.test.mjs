@@ -202,8 +202,8 @@ test('CodeQL scans every language with security-extended from its config, and ev
   assert.doesNotMatch(config, /security-and-quality\n/, 'SonarQube covers maintainability');
   const lines = config.split('\n');
   lines.forEach((line, i) => {
-    if (!/^ {2}- (?!uses:)/.test(line) && !/^ {6}id:/.test(line)) return;
-    const above = lines.slice(0, i).reverse().find((l) => !/^ {2}- '/.test(l));
+    if (!/^ {2}- '/.test(line) && !/^ {6}id:/.test(line)) return;
+    const above = lines.slice(0, i).reverse().find((l) => !/^ {2}- ('|exclude:$)/.test(l));
     assert.match(above ?? '', /^\s*#/, `exclusion without a reason: ${line.trim()}`);
   });
 });

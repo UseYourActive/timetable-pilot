@@ -18,3 +18,13 @@ paths-ignore:
   - 'site/.vitepress/dist/**'
   # Planted faults of the agent evaluation: wrong on purpose, so that the judge can see whether an agent finds them.
   - 'tools/agent-eval/fixtures/**'
+
+query-filters:
+  # Decisions per alert: docs/reference/codeql-extended.md. Node code with file system access exists only in the
+  # developer tools (tools/, run by people and CI on their own data); the client runs in the browser and has none.
+  # In those tools, sending a file (the GitHub token, the sample) to a server is what they are for:
+  - exclude:
+      id: js/file-access-to-http
+  # ...and so is storing what they download (issues, check runs, UMO pages, PlantUML) in the workspace:
+  - exclude:
+      id: js/http-to-file-access
