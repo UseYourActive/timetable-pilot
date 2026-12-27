@@ -169,7 +169,13 @@ test('the plugin download tries again after a failure and asks Central again', (
   assert.equal(run.status, 0);
   assert.equal(run.tries, 3);
   assert.match(run.args, /(^| )-U( |$)/);
-  assert.match(run.args, /-Pmutation .*dependency:resolve-plugins spotless:check/);
+  assert.match(run.args, /-Pmutation .*org\.apache\.maven\.plugins:maven-dependency-plugin:\d[\d.]*:resolve-plugins spotless:check/);
+});
+
+test('a plugin prefix that could not be looked up counts as a download failure', () => {
+  const run = plugins(2, "No plugin found for prefix 'dependency' in the current project and in the plugin groups");
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 3);
 });
 
 test('the plugin download fails after four failed tries', () => {
