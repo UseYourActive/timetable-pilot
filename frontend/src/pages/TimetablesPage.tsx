@@ -22,10 +22,15 @@ import {
 } from '../api/client';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
+import { FilterSelect } from '../components/FilterSelect';
+import { describeError } from '../lib/errors';
 import { formatDateTime, publicationLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
+
+/** How the codes of the study form are shown; they are sent as they are. */
+const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
 
 interface Props {
   runs: TimetableStatus[];
@@ -46,6 +51,7 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
   const [text, setText] = useState('');
   const [sheets, setSheets] = useState<Sheet[]>();
   const [error, setError] = useState<string>();
+  const [filtersError, setFiltersError] = useState<string>();
   const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
@@ -55,14 +61,22 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
     return () => clearTimeout(timer);
   }, [text]);
 
+  // A new timetable has other values; the old ones must not be offered for it.
+  useEffect(() => setOptions(undefined), [runId]);
+
+  // The offered values shrink to those that still give a sheet with the filters already chosen.
   useEffect(() => {
-    setOptions(undefined);
     if (!runId) return;
-    void api
-      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId } } })
-      .then((r) => setOptions(unwrap(r)))
-      .catch((e: unknown) => setError(String(e)));
-  }, [runId]);
+    let current = true;
+    setFiltersError(undefined);
+    api
+      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
+      .then((r) => current && setOptions(unwrap(r)))
+      .catch((e: unknown) => current && setFiltersError(describeError(e)));
+    return () => {
+      current = false;
+    };
+  }, [runId, query]);
 
   useEffect(() => setVisible(PAGE), [runId, query]);
 
@@ -80,6 +94,16 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
   const teacher = useMemo(
     () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
     [options, query.teacher],
+  );
+
+  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>) => (
+    <FilterSelect
+      label={label}
+      value={query[key]}
+      values={values}
+      names={names}
+      onChange={(v) => setQuery((q) => ({ ...q, [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v }))}
+    />
   );
 
   if (runs.length === 0 && loadError) {
@@ -129,51 +153,13 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
             onChange={(_, t) => setQuery((q) => ({ ...q, teacher: t?.id }))}
             renderInput={(params) => <TextField {...params} label="Преподавател" />}
           />
-          <TextField
-            select
-            size="small"
-            label="Специалност"
-            value={query.specialty ?? ''}
-            onChange={(e) => setQuery((q) => ({ ...q, specialty: e.target.value || undefined }))}
-            sx={{ minWidth: 240 }}
-          >
-            <MenuItem value="">Всички</MenuItem>
-            {options?.specialties.map((s) => (
-              <MenuItem key={s} value={s}>
-                {s}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label="Курс"
-            value={query.course ?? ''}
-            onChange={(e) => setQuery((q) => ({ ...q, course: e.target.value ? Number(e.target.value) : undefined }))}
-            sx={{ minWidth: 100 }}
-          >
-            <MenuItem value="">Всички</MenuItem>
-            {options?.courses.map((c) => (
-              <MenuItem key={c} value={c}>
-                {c}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label="Група"
-            value={query.group ?? ''}
-            onChange={(e) => setQuery((q) => ({ ...q, group: e.target.value || undefined }))}
-            sx={{ minWidth: 100 }}
-          >
-            <MenuItem value="">Всички</MenuItem>
-            {options?.groups.map((g) => (
-              <MenuItem key={g} value={g}>
-                {g}
-              </MenuItem>
-            ))}
-          </TextField>
+          {select('Специалност', 'specialty', options?.specialties)}
+          {select('Курс', 'course', options?.courses)}
+          {select('Група', 'group', options?.groups)}
+          {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS)}
+          {select('Учебна година', 'academicYear', options?.academicYears)}
+          {select('Катедра', 'department', options?.departments)}
+          {select('Факултет', 'faculty', options?.faculties)}
           <TextField
             size="small"
             label="Търсене (предмет, зала, преподавател)"
@@ -204,10 +190,11 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
         <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
       )}
       {error && <Alert severity="error">{error}</Alert>}
+      {filtersError && <Alert severity="error">Филтрите не могат да бъдат обновени. {filtersError}</Alert>}
       {sheets && (
         <Typography variant="body2" color="text.secondary">
           {sheets.length} разписа{sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по
-          специалност, курс, група или преподавател
+          преподавател, специалност, курс, група, форма на обучение, учебна година, катедра или факултет
         </Typography>
       )}
       {sheets?.length === 0 && <Alert severity="info">Няма разписи, отговарящи на търсенето.</Alert>}
