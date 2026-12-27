@@ -1,0 +1,25 @@
+{
+  "role": "security-reviewer",
+  "issue": 82,
+  "pr": 357,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 52189822122,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-27T23:45:23.000Z",
+  "finishedAt": "2026-12-27T23:46:24.294Z",
+  "durationMs": 61294,
+  "turns": 8,
+  "modelMs": 46615,
+  "tokens": {
+    "input": 14,
+    "output": 3858,
+    "cacheRead": 223497,
+    "cacheWrite": 27102,
+    "total": 254471
+  },
+  "costUsd": 0.33890079999999995,
+  "model": "claude-opus-5-5",
+  "result": "approved"
+}
