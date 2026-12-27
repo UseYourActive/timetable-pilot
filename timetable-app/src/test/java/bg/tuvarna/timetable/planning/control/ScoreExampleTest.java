@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The small example of thesis section 4.3: one Monday of two subgroups, scored with the weight of
- * R13 from application.properties (2 per idle hour), before and after one move of the solver.
+ * R13 from application.properties (2 per idle hour), before and after moves of the solver: one
+ * change or swap move per test, and three change moves in the last one.
  */
 class ScoreExampleTest {
 
@@ -85,7 +86,7 @@ class ScoreExampleTest {
   @Test
   void the_lab_of_b_before_the_lecture_moves_the_gap_to_the_teacher() {
     // Not one move: three change moves, one per lesson.
-    // 1б: lab 1-2, lecture 3-4; 1а: lecture 3-4, lab 5-6. No subgroup waits, but T2
+    // 1б: lab 1-2, lecture 3-4; 1а: lecture 3-4, lab 5-6. No subgroup waits and no clash.
     lecture.setTimeslot(new Timeslot(MONDAY, 3));
     labA.setTimeslot(new Timeslot(MONDAY, 5));
     labB.setTimeslot(new Timeslot(MONDAY, 1));
