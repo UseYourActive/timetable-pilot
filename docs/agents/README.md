@@ -258,6 +258,7 @@ finished in a day (#99).
   | 52086099146 | 122cd00 | 7.4 min | 6.1 min (verify 4.7, Sonar 0.9) | 5.1 min | 4.7 min (`planning-constraints-rest`), 6.8 min after the start of the run | 49 s |
   | 52087967423 | 814bf9a | 6.9 min | 3.9 min (`backend-services` 2.3 min beside it) | 6.2 min | 4.5 min (`planning-rest`, started 1.2 min late), 5.7 min after the start of the run | 6 s |
   | 52090164035 | 27551ce | 6.5 min | 4.4 min (`backend-services` 2.2 min beside it) | 5.6 min | 3.6 min (`exams-service`, started 1.2 min late), 4.9 min after the start of the run | 7 s |
+  | 52175166254 | 8eb2b3b | - | 3.7 min (`backend-services` 1.8 min) | - | 5.2 min (`planning-service`, PIT 4.8: coverage pass 81 s, mutants 155 s) | - |
 
   The median after is 8.5 min over the fourteen runs and 6.9 min over the newest three, so the goal is not reached yet.
   In 52090164035 `container` (5.6 min, #280) was the last job; without it `ci-ok` would have ended about 5.4 min
@@ -318,6 +319,14 @@ finished in a day (#99).
   other job ended without it) and runs the same Sonar analysis over all modules. Every module is still verified, by
   exactly one of the two jobs (api and render, which the others need, by both); `ci-ok` waits for both, and the
   `changes` job runs `backend-services` exactly when it runs `backend`. It costs one more runner per server change.
+- #196, the time-outs of `planning-service`: in 52175166254 the shard took 5.2 min; 8 of its 180 mutants, in
+  `TimetableService.stop`, `start` and `finish`, ended in a PIT time-out (4 s more than the test normally takes).
+  PIT runs the mutants of one class one after the other, and each time-out restarts the test process, about 15 s
+  each. `TimetableServiceTest` waited up to 30 s for the end of a run; it now waits the time limit plus 2 s, or 2 s
+  after a stop (a run normally ends some 20 ms after either), so these mutants fail its assertion before the
+  time-out. Locally the mutants of the shard took 107 s instead of 155 s in CI, with the same 103 of 180 caught
+  (the 8 are now killed instead of timed out); only one time-out is left, in `DayLoad`. Splitting the shard would not
+  have helped: the other classes already run on the other threads beside `TimetableService`.
 - #196, the planning classes in two shards: in 52087967423 `container` (6.2 min, #280) was the last job, and after it
   `planning-rest` (247 mutants: PIT 82 s coverage pass, 113 s mutants), which ended 5.7 min after the run was
   created. `planning-capacity` now mutates `PartTimeCapacity`, `Feasibility`, `Substitutions` and `Moves` (123 of
