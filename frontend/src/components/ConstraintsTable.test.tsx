@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, type ConstraintRule } from "../api/client";
+import { NO_CONNECTION } from "../lib/errors";
 import { ConstraintsTable } from "./ConstraintsTable";
 
 const rules: ConstraintRule[] = [
@@ -129,25 +130,46 @@ describe("ConstraintsTable", () => {
     expect(screen.getAllByText("променено")).toHaveLength(2);
   });
 
-  it("says that a group is empty and shows why loading failed", async () => {
+  it("says in an info alert that a group is empty", async () => {
     vi.spyOn(api, "GET").mockReturnValue(answer(rules.slice(0, 1)));
-    const { unmount } = render(<ConstraintsTable />);
-    expect(
-      await screen.findAllByText("Няма правила с това ниво."),
-    ).toHaveLength(2);
-    unmount();
+    render(<ConstraintsTable />);
+    const empty = await screen.findAllByText(/Няма правила с това ниво/);
+    expect(empty).toHaveLength(2);
+    for (const e of empty)
+      expect(e.closest(".MuiAlert-colorInfo")).not.toBeNull();
+  });
 
+  it("says in an info alert what to do when the server returns no rules", async () => {
+    vi.spyOn(api, "GET").mockReturnValue(answer([]));
+    render(<ConstraintsTable />);
+    const text = await screen.findByText(/Сървърът не върна правила/);
+    expect(text.closest(".MuiAlert-colorInfo")).not.toBeNull();
+    expect(text).toHaveTextContent(/Проверете timetable.constraints/);
+  });
+
+  it("explains a failed load in Bulgarian, not with the server's English text", async () => {
     vi.spyOn(api, "GET").mockReturnValue(
       Promise.resolve({
         data: undefined,
-        error: { detail: "Сървърът не отговаря" },
+        error: { detail: "Internal server error, see log for details" },
         response: new Response(null, { status: 500 }),
       }) as never,
     );
-    render(<ConstraintsTable />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /Правилата не могат да бъдат заредени: Сървърът не отговаря/,
+    const { unmount } = render(<ConstraintsTable />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Правилата не могат да бъдат заредени. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.",
     );
+    expect(alert).not.toHaveTextContent(/Internal server error/);
+    unmount();
+
+    vi.spyOn(api, "GET").mockReturnValue(
+      Promise.reject(new TypeError("Failed to fetch")) as never,
+    );
+    render(<ConstraintsTable />);
+    const offline = await screen.findByRole("alert");
+    expect(offline).toHaveTextContent(NO_CONNECTION);
+    expect(offline).not.toHaveTextContent(/Failed to fetch/);
   });
 
   it("shows progress while the rules load", () => {

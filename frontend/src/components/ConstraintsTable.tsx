@@ -18,6 +18,7 @@ import {
   type ConstraintLevel,
   type ConstraintRule,
 } from "../api/client";
+import { describeError } from "../lib/errors";
 
 const LEVELS: { level: ConstraintLevel; title: string; name: string }[] = [
   { level: "HARD", title: "Задължителни правила", name: "задължително" },
@@ -58,9 +59,10 @@ export function ConstraintsGroup({
         {title} ({rules.length})
       </Typography>
       {rules.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
-          Няма правила с това ниво.
-        </Typography>
+        <Alert severity="info">
+          Няма правила с това ниво; ниво се задава в timetable.constraints в
+          конфигурационния файл.
+        </Alert>
       ) : (
         <TableContainer sx={{ overflowX: "auto" }}>
           <Table aria-label={title}>
@@ -128,9 +130,7 @@ export function ConstraintsTable() {
     api
       .GET("/api/constraints")
       .then((r) => setRules(unwrap(r)))
-      .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : String(e)),
-      );
+      .catch((e: unknown) => setError(describeError(e)));
   }, []);
 
   const groups = useMemo(
@@ -156,17 +156,17 @@ export function ConstraintsTable() {
       </Typography>
       {error && (
         <Alert severity="error">
-          Правилата не могат да бъдат заредени: {error}
+          Правилата не могат да бъдат заредени. {error}
         </Alert>
       )}
       {!rules && !error && (
         <LinearProgress aria-label="Зареждане на правилата" />
       )}
       {rules?.length === 0 && (
-        <Typography variant="body2">
-          Сървърът не върна правила; проверете timetable.constraints в
-          конфигурацията.
-        </Typography>
+        <Alert severity="info">
+          Сървърът не върна правила. Проверете timetable.constraints в
+          конфигурационния файл и рестартирайте сървъра.
+        </Alert>
       )}
       {rules &&
         rules.length > 0 &&
