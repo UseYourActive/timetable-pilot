@@ -44,15 +44,22 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
-      - name: Static checks, unit and component tests, coverage gate
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.SONAR_TOKEN != ''
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - name: Client coverage for the analysis
+      - name: Client coverage for the analysis, started next to the server build (#196)
         if: env.SONAR_TOKEN != ''
         working-directory: frontend
-        run: npm ci --ignore-scripts && npm run gen && npm run coverage
+        run: nohup sh -c 'npm ci --ignore-scripts && npm run gen && npm run coverage; echo $? > "$RUNNER_TEMP/client-coverage.exit"' > "$RUNNER_TEMP/client-coverage.log" 2>&1 &
+      - name: Static checks, unit and component tests, coverage gate
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
+      - name: Client coverage for the analysis finished
+        if: env.SONAR_TOKEN != ''
+        timeout-minutes: 5
+        run: |
+          until [ -f "$RUNNER_TEMP/client-coverage.exit" ]; do sleep 2; done
+          cat "$RUNNER_TEMP/client-coverage.log"
+          exit "$(cat "$RUNNER_TEMP/client-coverage.exit")"
       - name: SonarQube quality gate (backend and client)
         if: env.SONAR_TOKEN != ''
         run: >
