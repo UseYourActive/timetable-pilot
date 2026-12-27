@@ -122,6 +122,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### An ordered check of a set failed now and then ([#258](https://github.com/UseYourActive/timetable-pilot/issues/258), backend check)
+`SettingsStoreTest` checked `PartTimePeriod.holidays()` with `containsExactly`, but the record keeps them in `Set.copyOf`, whose order changes from one JVM start to the next; a branch that did not touch settings went red.
+**Rule:** a `Set` is checked with `containsExactlyInAnyOrder`; `containsExactly` only for lists whose order is part of the result.
+
 ### A clean merge from main did not compile (#21)
 The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
 **Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
