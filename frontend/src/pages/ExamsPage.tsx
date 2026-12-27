@@ -3,6 +3,7 @@ import StopIcon from '@mui/icons-material/Stop';
 import {
   Alert,
   Button,
+  CircularProgress,
   LinearProgress,
   MenuItem,
   Paper,
@@ -49,6 +50,7 @@ export function ExamsPage({ staff }: Props) {
   const [sessionId, setSessionId] = useState('');
   const [seconds, setSeconds] = useState(60);
   const [startError, setStartError] = useState<string>();
+  const [starting, setStarting] = useState(false);
   const [exams, setExams] = useState<ScheduledExam[]>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
   const [detailError, setDetailError] = useState<string>();
@@ -102,6 +104,7 @@ export function ExamsPage({ staff }: Props) {
 
   async function start() {
     setStartError(undefined);
+    setStarting(true);
     try {
       const started = unwrap(
         await api.POST('/api/exam-schedules', { body: { sessionId: chosenSession, timeLimitSeconds: seconds } }),
@@ -110,6 +113,8 @@ export function ExamsPage({ staff }: Props) {
       await refresh();
     } catch (e) {
       setStartError(describeError(e, { 404: 'Сесията не е намерена. Обновете страницата.' }));
+    } finally {
+      setStarting(false);
     }
   }
 
@@ -175,7 +180,12 @@ export function ExamsPage({ staff }: Props) {
                 onChange={(e) => setSeconds(Math.max(1, Math.min(3600, Number(e.target.value))))}
                 sx={{ width: 160 }}
               />
-              <Button variant="contained" startIcon={<PlayArrowIcon />} onClick={() => void start()}>
+              <Button
+                variant="contained"
+                disabled={starting}
+                startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
+                onClick={() => void start()}
+              >
                 Генерирай
               </Button>
             </Stack>
