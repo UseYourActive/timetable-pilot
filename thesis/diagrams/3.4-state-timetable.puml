@@ -1,13 +1,14 @@
 @startuml
 ' Диаграма на състоянията на един разпис: RunStatus и Publication от кода.
-' латиница: SOLVING SOLVED FAILED DRAFT PUBLISHED CANCELLED live finish fail stop publish cancel start move pin
+' латиница: SOLVING SOLVED FAILED DRAFT PUBLISHED CANCELLED live finish fail stop publish cancel start move pin failUnfinished store
 !include style.iuml
 [*] --> SOLVING : start / store.create
 SOLVING : entry / live.put
 SOLVING : do / по-добро решение → live
 SOLVING : exit / live.remove
 SOLVING --> SOLVED : край на времето или stop\n/ finish
-SOLVING --> FAILED : грешка или рестарт\n/ fail
+SOLVING --> FAILED : грешка\n/ fail
+SOLVING --> FAILED : рестарт на сървъра\n/ store.failUnfinished
 state SOLVED {
   [*] --> DRAFT : / събитие planning-finished
   DRAFT --> DRAFT : move или pin\n[версията съвпада] / версия + 1
