@@ -21,6 +21,7 @@ import {
   type TimeGrid,
   type TimetableStatus,
 } from '../api/client';
+import { MovePanel, useLessonEditor } from '../components/LessonEditor';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
@@ -62,6 +63,23 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
   const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
+  // Read the sheets again after a change by hand.
+  const [reload, setReload] = useState(0);
+  // Only a solved draft can be changed, and only by staff (#163).
+  const editable = canPublish && run?.status === 'SOLVED' && run.publication === 'DRAFT';
+  const editor = useLessonEditor({
+    run,
+    grid,
+    enabled: editable,
+    onSaved: () => {
+      setReload((n) => n + 1);
+      onChanged();
+    },
+    onSolving: (started) => {
+      onChanged();
+      onSelectRun(started.id);
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery((q) => ({ ...q, q: text || undefined })), 300);
@@ -104,7 +122,7 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
     return () => {
       current = false;
     };
-  }, [runId, query, run?.status, run?.score === undefined || run?.score === null]);
+  }, [runId, query, run?.status, run?.score === undefined || run?.score === null, reload]);
 
   const teacher = useMemo(
     () =>
@@ -243,10 +261,12 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
           преподавател, специалност, курс, група, форма на обучение, учебна година, катедра или факултет
         </Typography>
       )}
+      {editable && <MovePanel editor={editor} grid={grid} />}
       {sheets?.length === 0 && <Alert severity="info">Няма разписи, отговарящи на търсенето.</Alert>}
       {sheets?.slice(0, visible).map((sheet) => (
         <Paper key={sheet.key} sx={{ p: 2 }}>
-          <SheetView sheet={sheet} grid={grid} />
+          {/* A part-time sheet has dated days; a move by hand sets a weekday, so only weekly sheets are edited. */}
+          <SheetView sheet={sheet} grid={grid} editing={sheet.days.some((d) => d.date) ? undefined : editor.editing} />
         </Paper>
       ))}
       {sheets && sheets.length > visible && (
