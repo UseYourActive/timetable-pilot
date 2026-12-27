@@ -1,0 +1,97 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../api/client';
+import { ExamsPage } from './ExamsPage';
+
+const session = {
+  id: 's1', name: 'Зимна сесия 2027', importedAt: '2026-12-01T10:00:00Z', kind: 'REGULAR',
+  studyForm: 'FULL_TIME', firstDay: '2027-01-25', lastDay: '2027-02-12', exams: 2,
+};
+const draft = {
+  id: 'r1', sessionId: 's1', status: 'SOLVED', exams: 2, unassigned: 0, createdAt: '2026-12-01T10:00:00Z',
+  score: '-1hard/-5soft', feasible: false, publication: 'DRAFT',
+};
+const exams = [
+  { id: 'e1', discipline: 'Математика 2', kind: 'REGULAR', examiners: ['Иванов'], groups: ['СИТ 2 к. гр. 1'], students: 30, durationHours: 3, date: '2027-01-25', start: '08:00', room: '201' },
+];
+const violations = [
+  { rule: 'E3', constraint: 'Дни между изпитите на група', hard: true, matches: 1, score: '-1hard', examples: ['СИТ 2 к. гр. 1: Математика 2 и Физика са през 1 ден'] },
+  { rule: 'E12', constraint: 'Нежелано време на преподавател', hard: false, matches: 1, score: '-5soft', examples: ['Иванов: 25.01.2027 08:00'], causes: ['Желанието е пренебрегнато: няма друга свободна зала.'] },
+];
+
+function answer(data: unknown) {
+  return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
+}
+
+function mockGet(runs: unknown[]) {
+  return vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+    answer(
+      path === '/api/exam-sessions'
+        ? [session]
+        : path === '/api/exam-schedules'
+          ? runs
+          : path.endsWith('/exams')
+            ? exams
+            : violations,
+    )) as never);
+}
+
+describe('ExamsPage', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('explains the broken rules and ignored wishes of a run to staff', async () => {
+    mockGet([draft]);
+    render(<ExamsPage staff />);
+    expect(await screen.findByText(/Нарушени твърди правила: E3 Дни между изпитите на група \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText('Нарушени правила и неспазени желания')).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Нежелано време на преподавател/));
+    expect(await screen.findByText('Желанието е пренебрегнато: няма друга свободна зала.')).toBeInTheDocument();
+    expect(screen.getAllByText('Математика 2').length).toBeGreaterThan(0);
+  });
+
+  it('starts a run of the chosen session', async () => {
+    mockGet([]);
+    const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, status: 'SOLVING' }));
+    render(<ExamsPage staff />);
+    expect(await screen.findByText('Още няма изпитни графици. Импортирайте сесия и я генерирайте.')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Генерирай' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 60 } }),
+    );
+  });
+
+  it('publishes a solved draft after a confirmation', async () => {
+    mockGet([draft]);
+    const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, publication: 'PUBLISHED' }));
+    render(<ExamsPage staff />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Публикувай' }));
+    expect(screen.getByText('Публикуване на изпитния график')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Публикувай' }).at(-1)!);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/api/exam-schedules/{examScheduleId}/publish', {
+        params: { path: { examScheduleId: 'r1' } },
+      }),
+    );
+  });
+
+  it('shows visitors the published schedule without staff parts', async () => {
+    const get = mockGet([{ ...draft, publication: 'PUBLISHED', feasible: true }]);
+    render(<ExamsPage staff={false} />);
+    expect(await screen.findByText('Математика 2')).toBeInTheDocument();
+    expect(screen.queryByText('Нова изпитна сесия')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отмени публикуването' })).not.toBeInTheDocument();
+    expect(get).not.toHaveBeenCalledWith('/api/exam-sessions');
+    expect(get).toHaveBeenCalledWith('/api/exam-schedules', { params: { query: { includeCancelled: false } } });
+  });
+
+  it('says when nothing is published yet and when the server cannot be reached', async () => {
+    mockGet([]);
+    const { unmount } = render(<ExamsPage staff={false} />);
+    expect(await screen.findByText('Още няма публикувани изпитни графици.')).toBeInTheDocument();
+    unmount();
+    vi.restoreAllMocks();
+    vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<ExamsPage staff={false} />);
+    expect(await screen.findByText('Няма връзка със сървъра. Проверете мрежата и опитайте отново.')).toBeInTheDocument();
+  });
+});
