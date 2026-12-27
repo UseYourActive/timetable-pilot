@@ -34,7 +34,7 @@ function mockApi(changes: 'ok' | 'fail' = 'ok') {
 }
 
 const changeCalls = (get: ReturnType<typeof mockApi>['get']) =>
-  get.mock.calls.filter(([path]) => String(path).endsWith('/changes'));
+  (get.mock.calls as unknown[][]).filter((call) => String(call[0]).endsWith('/changes'));
 
 afterEach(() => vi.restoreAllMocks());
 
