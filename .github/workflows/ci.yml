@@ -46,6 +46,12 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job backend timetable-api/target/surefire-reports timetable-render/target/surefire-reports timetable-app/target/surefire-reports timetable-export/target/surefire-reports timetable-auth/target/surefire-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-backend, path: test-results.json, if-no-files-found: ignore }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.SONAR_TOKEN != ''
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
@@ -86,6 +92,12 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Black-box tests against the container image
         run: ./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job container timetable-it/target/failsafe-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-container, path: test-results.json, if-no-files-found: ignore }
       - name: Vulnerable libraries in the built server (high and critical, fix available)
         uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # master
         with:
@@ -128,7 +140,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
-      - run: npm test
+      # The JUnit report feeds the test summary; the exit code stays the one of the tests
+      - run: npm test -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        working-directory: .
+        run: node tools/ci/test-report.mjs --job frontend frontend/reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-frontend, path: test-results.json, if-no-files-found: ignore }
       - run: npm run build
   tools:
     runs-on: ubuntu-latest
@@ -144,7 +164,14 @@ jobs:
           path: tools/thesis/.cache
           key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
           restore-keys: plantuml-
-      - run: node --test tools/*/*.test.mjs
+      # The JUnit report feeds the test summary; the exit code stays the one of the tests
+      - run: mkdir -p test-reports && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-reports/tools.xml tools/*/*.test.mjs
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job tools test-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-tools, path: test-results.json, if-no-files-found: ignore }
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
   thesis:

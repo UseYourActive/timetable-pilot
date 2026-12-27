@@ -24,3 +24,7 @@ site/.vitepress/cache/
 docs/status.md
 scan.txt
 tools/thesis/.cache/
+# Test summary of CI (tools/ci/test-report.mjs)
+test-results.json
+test-reports/
+frontend/reports/
