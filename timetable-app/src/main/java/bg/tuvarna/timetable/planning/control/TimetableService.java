@@ -17,6 +17,7 @@ import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import bg.tuvarna.timetable.settings.control.SettingsStore;
@@ -353,6 +354,64 @@ public class TimetableService {
             version,
             ViolationExplainer.changes(before, after),
             PartTimeCapacity.explain(ViolationExplainer.explain(after), timetable)));
+  }
+
+  /**
+   * The classes of a solved run that differ from another solved run of the same dataset (F2, F14).
+   * Without {@code against} the run is compared with its source (a re-solve), else with the
+   * published timetable of its dataset; with neither, or against itself, the answer is empty.
+   *
+   * @return the comparison, or empty when the run, the other run or their dataset does not exist
+   * @throws IllegalArgumentException when the other run plans another dataset, or a run is not
+   *     solved
+   */
+  public Optional<TimetableDiff> changes(UUID id, @Nullable UUID against) {
+    Optional<TimetableRun> found = store.find(id);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    TimetableRun run = found.get();
+    requireSolved(run);
+    UUID otherId = against == null ? defaultAgainst(run) : against;
+    if (otherId == null || otherId.equals(id)) {
+      return Optional.of(TimetableDiff.none());
+    }
+    Optional<TimetableRun> other = store.find(otherId);
+    if (other.isEmpty()) {
+      return Optional.empty();
+    }
+    if (!other.get().datasetId().equals(run.datasetId())) {
+      throw new IllegalArgumentException(
+          "Разписът " + otherId + " е за друг импорт; сравняват се само разписи на един импорт");
+    }
+    requireSolved(other.get());
+    Optional<Timetable> older = solution(otherId);
+    Optional<Timetable> newer = solution(id);
+    if (older.isEmpty() || newer.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(TimetableChanges.compare(older.get(), newer.get(), otherId));
+  }
+
+  private @Nullable UUID defaultAgainst(TimetableRun run) {
+    UUID source = run.sourceTimetableId();
+    if (source != null && store.find(source).isPresent()) {
+      return source;
+    }
+    return store.list().stream()
+        .filter(other -> other.datasetId().equals(run.datasetId()))
+        .filter(other -> !other.id().equals(run.id()))
+        .filter(TimetableRun::isPublic)
+        .map(TimetableRun::id)
+        .findFirst()
+        .orElse(null);
+  }
+
+  private static void requireSolved(TimetableRun run) {
+    if (run.status() != RunStatus.SOLVED) {
+      throw new IllegalArgumentException(
+          "Сравняват се само завършени разписи; разписът " + run.id() + " е " + run.status());
+    }
   }
 
   /** Classes that need a substitute because of dated absences (empty run: not found). */
