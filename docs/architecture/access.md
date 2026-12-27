@@ -47,6 +47,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | suggestPublicHolidays | GET | /api/non-teaching-days/public-holidays | staff |
 | listTeacherAvailability | GET | /api/teacher-availability | staff |
 | updateTeacherAvailability | PUT | /api/teacher-availability | staff |
+| listConstraints | GET | /api/constraints | public |
 | getTimeGrid | GET | /api/time-grid | public |
 | listTimetables | GET | /api/timetables | published |
 | startTimetable | POST | /api/timetables | staff |
