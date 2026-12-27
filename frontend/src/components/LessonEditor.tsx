@@ -108,14 +108,17 @@ export function useLessonEditor({
     setTarget(undefined);
   }, []);
 
+  // The grid comes from the server; until it arrives it may lack its hours and days.
+  const hourCount = grid.hours?.length ?? 0;
+  const dayOrder = useMemo(() => grid.days?.map((d) => d.day) ?? [], [grid.days]);
   const moveTo = useCallback((entry: SheetEntry, day: string, startHour: number) => {
-    const last = grid.hours.length - entry.hours + 1;
+    const last = hourCount - entry.hours + 1;
     const hour = Math.max(1, Math.min(last, startHour));
     setTarget((t) => {
       if (entry.day === day && entry.startHour === hour) return undefined;
       return t?.day === day && t.startHour === hour ? t : { day, startHour: hour };
     });
-  }, [grid.hours.length]);
+  }, [hourCount]);
 
   const editing = useMemo<SheetEditing | undefined>(() => {
     if (!enabled) return undefined;
@@ -134,14 +137,14 @@ export function useLessonEditor({
         if (selected?.lessonId === lessonId) moveTo(selected, day, startHour);
       },
       onNudge: (entry, days, hours) => {
-        const order = grid.days.map((d) => d.day);
+        const order = dayOrder;
         const from = target ?? { day: entry.day, startHour: entry.startHour };
         const index = Math.max(0, Math.min(order.length - 1, order.indexOf(from.day) + days));
         moveTo(entry, order[index] ?? from.day, from.startHour + hours);
       },
       onCancel: cancel,
     };
-  }, [enabled, selected, target, preview, checking, grid.days, moveTo, cancel]);
+  }, [enabled, selected, target, preview, checking, dayOrder, moveTo, cancel]);
 
   const call = async (work: () => Promise<string>) => {
     setBusy(true);
