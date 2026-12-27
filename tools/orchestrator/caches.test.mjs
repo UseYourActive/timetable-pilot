@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { choose, IN_USE_HOURS, MAIN, purposeOf, summary, WARN_BYTES } from './caches.mjs';
+import { choose, IN_USE_HOURS, MAIN, purposeOf, report, summary, WARN_BYTES } from './caches.mjs';
 
 // The caches as GitHub listed them on 2026-12-27 (10.6 GB in 159), and the pull requests open then.
 const recorded = JSON.parse(readFileSync('tools/orchestrator/fixtures/caches-2026-12-27.json', 'utf8'));
@@ -78,6 +80,20 @@ test('on the recorded list the cleaning brings the total far below 8 GB', () => 
   assert.match(text, /before the cleaning 10\.\d\d GB in 159/);
   assert.doesNotMatch(text, /Above the limit/);
   assert.match(summary(recorded, []).text, /Above the limit of 8 GB/);
+});
+
+test('every run writes the total into its summary and its log', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'caches-')), 'summary.md');
+  const lines = [];
+  const result = summary(recorded, choose(recorded, OPEN, NOW));
+  report(result, (line) => lines.push(line), file);
+  const total = `${(result.total / 1e9).toFixed(2)} GB in`;
+  assert.ok(readFileSync(file, 'utf8').includes(total), 'summary of the run');
+  assert.ok(lines.join('\n').includes(total), 'log');
+  assert.ok(!lines.some((l) => l.startsWith('::warning::')));
+  const full = [];
+  report(summary(recorded, []), (line) => full.push(line), undefined);
+  assert.match(full.at(-1), /::warning::The caches hold 10\.\d\d GB, more than 8 GB/);
 });
 
 test('a cleaning that fails only warns, so nothing waits for it', () => {

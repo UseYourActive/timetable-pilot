@@ -109,10 +109,14 @@ async function main() {
       console.log(`::warning::Could not remove ${c.key}: ${error.message}`);
     }
   }
-  const { text, total } = summary(caches, dryRun ? chosen : removed);
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  if (total >= WARN_BYTES) console.log(`::warning::The caches hold ${size(total)}, more than 8 GB`);
+  report(summary(caches, dryRun ? chosen : removed));
+}
+
+/** Writes the summary into the log and, in a run of GitHub Actions, into the summary of the run; warns above 8 GB. */
+export function report({ text, total }, log = console.log, file = process.env.GITHUB_STEP_SUMMARY) {
+  log(text);
+  if (file) appendFileSync(file, text);
+  if (total >= WARN_BYTES) log(`::warning::The caches hold ${size(total)}, more than 8 GB`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
