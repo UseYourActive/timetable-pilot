@@ -202,4 +202,46 @@ describe('LessonEditor', () => {
     fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
     expect(await screen.findByText(/Промяната не е възможна\. .*код 409/)).toBeInTheDocument();
   });
+
+  it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {
+    mockPost();
+    const days = DEFAULT_GRID.days.map((d) => d.day);
+    // Every hour of every day holds a class: the densest sheet the grid can show.
+    const full = (n: number): Sheet => ({
+      ...sheet,
+      key: `k${n}`,
+      group: String(n),
+      entries: days.flatMap((day) =>
+        Array.from({ length: 13 }, (_, h) => ({ ...sheet.entries[0], lessonId: `${n}-${day}-${h}`, day, startHour: h + 1, hours: 1 })),
+      ),
+      days: days.map((day, d) => ({
+        day,
+        label: day,
+        rows: [{ subgroup: 'а', cells: Array.from({ length: 13 }, (_, h) => ({ startHour: h + 1, colSpan: 1, rowSpan: 1, entries: [d * 13 + h], shaded: false })) }],
+      })),
+    });
+    const sheets = Array.from({ length: 10 }, (_, n) => full(n));
+    function Many() {
+      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onSolving: () => undefined });
+      return (
+        <>
+          <MovePanel editor={editor} grid={DEFAULT_GRID} />
+          {sheets.map((s) => (
+            <SheetView key={s.key} sheet={s} grid={DEFAULT_GRID} editing={editor.editing} />
+          ))}
+        </>
+      );
+    }
+    const start = performance.now();
+    render(<Many />);
+    const rendered = performance.now() - start;
+    const first = screen.getAllByRole('button', { name: /Програмни среди/ })[0];
+    const before = performance.now();
+    fireEvent.keyDown(first, { key: 'Enter' });
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    const selected = performance.now() - before;
+    expect(screen.getAllByRole('button', { name: /Програмни среди/ })).toHaveLength(650);
+    expect(rendered).toBeLessThan(2000);
+    expect(selected).toBeLessThan(2000);
+  });
 });
