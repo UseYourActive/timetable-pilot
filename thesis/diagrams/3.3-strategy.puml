@@ -1,0 +1,34 @@
+@startuml
+' Фиг. 3.x Шаблонът Strategy: ролите му в решателя.
+' латиница: Optional Rule rule Timefold ConstraintProvider TimetableConstraintProvider PlanningConstraint ServiceLoader ConstraintWeights id define defineConstraints discover forExams factory Constraint String boolean List StudentGaps RoomConflict application.properties META-INF services
+!include style.iuml
+skinparam ranksep 40
+skinparam nodesep 20
+interface ConstraintProvider <<interface>> {
+  + defineConstraints(factory)
+}
+class TimetableConstraintProvider {
+  ~ discover(loader)
+}
+interface PlanningConstraint <<interface>> {
+  + id(): String
+  + define(factory): Constraint
+  + rule(): Rule [0..1]
+  + forExams(): boolean
+}
+class RoomConflict
+class StudentGaps
+ConstraintProvider <|.. TimetableConstraintProvider
+TimetableConstraintProvider o-- "22" PlanningConstraint
+PlanningConstraint <|.. RoomConflict
+PlanningConstraint <|.. StudentGaps
+note right of TimetableConstraintProvider
+  Контекст: намира
+  правилата чрез
+  ServiceLoader
+end note
+note right of PlanningConstraint
+  Ниво и тегло от
+  application.properties
+end note
+@enduml
