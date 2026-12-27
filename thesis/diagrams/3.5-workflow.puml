@@ -3,6 +3,8 @@
 ' Експортът е след решаването, още в чернова: TimetableStore.finish пише planning-finished при SOLVED,
 ' ExportDispatcher.onPlanningFinished изнася файловете; публикуването само избира кои файлове се показват.
 !include style.iuml
+' UML 2.5.1: действие и състояние са със заоблени ъгли (ADR 0016)
+skinparam roundCorner 20
 |Учебен отдел|
 start
 :Нов семестър;

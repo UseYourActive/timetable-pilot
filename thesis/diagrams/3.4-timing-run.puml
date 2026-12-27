@@ -1,11 +1,11 @@
 @startuml
 ' Времева диаграма на измерено пускане с ограничение 10 s (thesis/data/3.4-timing-run.txt).
-' латиница: SOLVING SOLVED DRAFT TimetableService App timeLimitSeconds
+' латиница: SOLVING SOLVED DRAFT TimetableService App timeLimitSeconds GET
 !include style.iuml
 scale 1 as 36 pixels
 robust "Пускане" as S
 concise "Публикация" as P
-concise "Твърда оценка в App" as H
+concise "Твърда оценка (GET всяка секунда, показана всяка втора)" as H
 @0
 S is SOLVING
 P is {-}

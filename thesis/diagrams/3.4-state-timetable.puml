@@ -2,6 +2,8 @@
 ' Диаграма на състоянията на един разпис: RunStatus и Publication от кода.
 ' латиница: SOLVING SOLVED FAILED DRAFT PUBLISHED CANCELLED live finish fail stop publish cancel start move pin failUnfinished store
 !include style.iuml
+' UML 2.5.1: действие и състояние са със заоблени ъгли (ADR 0016)
+skinparam roundCorner 20
 [*] --> SOLVING : start / store.create
 SOLVING : entry / live.put
 SOLVING : do / по-добро решение → live
