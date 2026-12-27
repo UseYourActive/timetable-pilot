@@ -88,7 +88,8 @@ class ScoreExampleTest {
     lecture.setTimeslot(new Timeslot(MONDAY, 3));
     labA.setTimeslot(new Timeslot(MONDAY, 5));
     labB.setTimeslot(new Timeslot(MONDAY, 1));
-    // T2 idles in hours 3-4: teacher-gaps, weight 1, so -2soft, better than the -4soft of the start.
+    // T2 idles in hours 3-4: teacher-gaps, weight 1, so -2soft, better than the -4soft of the
+    // start.
     assertThat(score()).isEqualTo(HardSoftScore.of(0, -2));
     assertThat(score()).isGreaterThan(HardSoftScore.of(0, -4));
   }
