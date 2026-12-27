@@ -39,7 +39,7 @@ class ExamCalendarBuilderTest {
         .contains("BEGIN:VTIMEZONE")
         .contains("TZID:Europe/Sofia")
         .contains("PRODID:-//TU Varna//Timetable//BG")
-        .contains("X-WR-CALNAME:СИТ 2к. 1а, изпити");
+        .contains("X-WR-CALNAME:СИТ 2к. 1а\\, изпити");
     VEvent event = single(ics);
     assertThat(event.getDateStart().getValue().toInstant())
         .isEqualTo(LocalDateTime.of(2027, 1, 20, 9, 0).atZone(SOFIA).toInstant())
