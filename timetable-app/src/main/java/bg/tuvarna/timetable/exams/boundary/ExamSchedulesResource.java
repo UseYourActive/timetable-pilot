@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.exams.boundary;
 
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.ExamsApi;
+import bg.tuvarna.timetable.api.model.CalendarLink;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
 import bg.tuvarna.timetable.api.model.ExamKind;
@@ -19,6 +20,8 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
+import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,6 +40,10 @@ import org.jspecify.annotations.Nullable;
  * Imports exam sessions, starts and follows exam solver runs and serves their results (F8, F13,
  * F14, F15). Staff and admin may do everything; anonymous visitors see only published schedules
  * (Q004, ADR 0010).
+ *
+ * <p>Exam calendars (F12, ticket #259): the list follows the schedule's visibility; the file itself
+ * is public at an address that names its stable key, because calendar apps subscribe without a
+ * token, and only the newest published schedule's file is ever served.
  */
 public class ExamSchedulesResource implements ExamsApi {
 
@@ -45,15 +52,23 @@ public class ExamSchedulesResource implements ExamsApi {
 
   static final String ADMIN = Roles.ADMIN;
 
+  /** Prefix of the subscription addresses of exam calendars. */
+  static final String CALENDARS = "/api/exam-calendars/";
+
   private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
 
   private final ExamScheduleService schedules;
+  private final ExamCalendarFileStore calendars;
   private final ObjectMapper mapper;
   private final SecurityIdentity identity;
 
   public ExamSchedulesResource(
-      ExamScheduleService schedules, ObjectMapper mapper, SecurityIdentity identity) {
+      ExamScheduleService schedules,
+      ExamCalendarFileStore calendars,
+      ObjectMapper mapper,
+      SecurityIdentity identity) {
     this.schedules = schedules;
+    this.calendars = calendars;
     this.mapper = mapper;
     this.identity = identity;
   }
@@ -119,6 +134,22 @@ public class ExamSchedulesResource implements ExamsApi {
     return schedules.violations(examScheduleId).orElseThrow(() -> notFound(examScheduleId)).stream()
         .map(ExamSchedulesResource::violation)
         .toList();
+  }
+
+  @Override
+  @PermitAll
+  public List<CalendarLink> listExamCalendars(UUID examScheduleId) {
+    visible(examScheduleId);
+    return calendars.list(examScheduleId).stream().map(ExamSchedulesResource::link).toList();
+  }
+
+  @Override
+  @PermitAll
+  public String getExamCalendar(String calendarKey) {
+    return calendars
+        .published(calendarKey)
+        .map(ExamCalendarFile::content)
+        .orElseThrow(() -> new NotFoundException("Няма публикуван календар " + calendarKey));
   }
 
   @Override
@@ -242,6 +273,14 @@ public class ExamSchedulesResource implements ExamsApi {
       out.room(exam.assignedRoom().id());
     }
     return out;
+  }
+
+  static CalendarLink link(ExamCalendarFile file) {
+    return new CalendarLink()
+        .key(file.key())
+        .name(file.name())
+        .kind(file.isGroup() ? CalendarLink.KindEnum.GROUP : CalendarLink.KindEnum.TEACHER)
+        .url(CALENDARS + file.key());
   }
 
   static ConstraintViolation violation(ExamViolation v) {
