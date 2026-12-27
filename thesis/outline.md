@@ -1,6 +1,6 @@
 # Outline
 
-**120 pages without appendices is the minimum, not the target.** The plan adds up to 157.5, of which 148.5 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
+**120 pages without appendices is the minimum, not the target.** The plan adds up to 159.5, of which 150.5 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
 
 | Part | Pages | Figures | Built from | Can be written |
 | --- | ---: | ---: | --- | --- |
@@ -34,10 +34,10 @@
 | 3.5 Диаграма на работния процес | 1.5 | 2 | `docs/process` | with 3.4 |
 | 3.6 Организация на данните | 5.5 | 4 | `docs/architecture/database.md` | with 3.4 |
 | 3.7 Макет на системата | 5 | 5 | `frontend/src/pages` | with 3.4 |
-| **4 Реализация на системата** | **36** | **19** | | |
+| **4 Реализация на системата** | **38** | **19** | | |
 | 4.1 Структура на данните и физически модел | 9 | 2 | migrations | after the data model is complete |
 | 4.2 Реализация на програмните модули | 11 | 3 | code | after the modules exist |
-| 4.3 Основни алгоритми | 7 | 4 | planning rules, solver configuration | after the exam solver |
+| 4.3 Основни алгоритми | 9 | 4 | planning rules, solver configuration | after the exam solver |
 | 4.4 Потребителски интерфейс | 6.5 | 10 | screenshots | after the screens exist |
 | 4.5 Връзка с поставените задачи | 2.5 | 0 | 2.4 and 3.1 | last in chapter 4 |
 | **5 Тестове и резултати** | **19.5** | **8** | tests, `docs/quality`, measurements | after the features |

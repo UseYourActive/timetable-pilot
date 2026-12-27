@@ -57,6 +57,7 @@ const TASK = {
 /** When to say `blocked`, for builders and reviewers alike (docs/agents/README.md, "Blocked tickets"). */
 const BLOCKED_RULE = 'Return `blocked` only when you know that a criterion cannot be met as the ticket is written, whatever anybody tries: '
   + 'it contradicts another criterion, `docs/annotation.md` or a check; it needs something no run can do; or it waits for something that cannot happen. '
+  + 'A criterion that is met only after another open ticket is done is `blocked` too: that ticket may wait for the files of this PR, so that each waits for the other. Name the ticket in the proposal. '
   + 'Name the criterion, the reason, the proof (a command with its output, a file and line, or a failing test that another agent can repeat) and a proposal. '
   + 'Difficult, slow or not yet working is no reason: then go on trying. Never decide from the number of earlier runs. A `blocked` without proof counts as unfinished work.';
 
