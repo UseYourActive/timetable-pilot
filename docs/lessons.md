@@ -122,6 +122,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A test asserted the order of a Set (2026-12-27, [#248](https://github.com/UseYourActive/timetable-pilot/pull/248))
+`SettingsStoreTest` checked `PartTimePeriod.holidays()` with `containsExactly`, but the record copies it with `Set.copyOf`, whose iteration order changes from JVM to JVM. Main passed once and failed once with the same code.
+**Rule:** assert a `Set` with `containsExactlyInAnyOrder`; when order matters, return a `List` or `SortedSet` instead.
+
 ### A clean merge from main did not compile (#21)
 The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
 **Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
@@ -164,6 +168,10 @@ conflict, but Flyway refused to start ("more than one migration with version 12"
 `target/classes` gives the same error after a rename.
 **Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
 the old copy from `target/classes` before running tests locally.
+
+### A set compared in order failed now and then (#183, from #47)
+`PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
+**Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
 ## Thesis
 
@@ -238,6 +246,10 @@ Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, wh
 ### English error texts and a silent failure reached the user (#27 review)
 The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"), and a visitor whose list of timetables failed to load was told that nothing was published.
 **Rule:** turn a failed call into a Bulgarian sentence with `describeError` (`frontend/src/lib/errors.ts`), and never let an empty state stand in for an error. Test both with a stub that rejects and one that answers 500.
+
+### Importing a script of the orchestrator ran it against GitHub (#216)
+`node -e "import('./finish.mjs')"`, meant as a syntax check, ran the whole script with the token of the workspace: it tried to save a run record and to change labels of the ticket. Only the read-only token stopped it.
+**Rule:** check the syntax of `prepare.mjs`, `finish.mjs` or `run.mjs` with `node --check`, and test their logic through the pure modules they import (`decide.mjs`, `run-result.mjs`, `design.mjs`).
 
 ### The calendar of the wrong group was offered (#45 review)
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
