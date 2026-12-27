@@ -43,7 +43,7 @@ class SettingsStoreTest {
     assertThat(configured.start()).isEqualTo(LocalDate.parse("2026-08-31"));
     assertThat(configured.end()).isEqualTo(LocalDate.parse("2026-09-19"));
     // Unification Day and its moved holiday come from the seeded academic calendar.
-    // The holidays are a Set.copyOf, whose order changes from one JVM run to the next.
+    // A Set has no order of its own, so its content is compared regardless of order.
     assertThat(configured.holidays())
         .containsExactlyInAnyOrder(LocalDate.parse("2026-09-06"), LocalDate.parse("2026-09-07"));
 

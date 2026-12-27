@@ -122,6 +122,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A test asserted the order of a Set (2026-12-27, [#248](https://github.com/UseYourActive/timetable-pilot/pull/248))
+`SettingsStoreTest` checked `PartTimePeriod.holidays()` with `containsExactly`, but the record copies it with `Set.copyOf`, whose iteration order changes from JVM to JVM. Main passed once and failed once with the same code.
+**Rule:** assert a `Set` with `containsExactlyInAnyOrder`; when order matters, return a `List` or `SortedSet` instead.
+
 ### A clean merge from main did not compile (#21)
 The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
 **Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
@@ -158,10 +162,6 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
 
-### A test expected the order of a Set (#228, backend check)
-`SettingsStoreTest` asserted the holidays of `PartTimePeriod` with `containsExactly`, but they are a `Set.copyOf`, whose iteration order is salted anew in each JVM run. The test passed on main and failed on an unrelated frontend branch.
-**Rule:** assert sets with `containsExactlyInAnyOrder` (or sort first); `containsExactly` only for lists whose order is part of the behaviour.
-
 ### Two branches added the same migration version (#49)
 Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
 conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
@@ -172,6 +172,10 @@ the old copy from `target/classes` before running tests locally.
 ### A `fireEvent` inside `waitFor` failed the quality gate (#228)
 A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
 **Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
+
+### A set compared in order failed now and then (#183, from #47)
+`PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
+**Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
 ## Thesis
 
