@@ -323,3 +323,28 @@ describe('exportUrl', () => {
     );
   });
 });
+
+describe('TimetablesPage editing (#31)', () => {
+  const draft = { ...run, publication: 'DRAFT', version: 1 } as TimetableStatus;
+  const page = (r: TimetableStatus, canPublish: boolean) =>
+    render(<TimetablesPage runs={[r]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish={canPublish} />);
+
+  it('offers moving classes to staff on a draft', async () => {
+    mockGet();
+    page(draft, true);
+    await loaded();
+    expect(screen.getByRole('region', { name: 'Редактиране на разписа' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Генерирай отново' })).toBeEnabled();
+  });
+
+  it('keeps a published timetable and the visitor view read-only', async () => {
+    mockGet();
+    const { unmount } = page({ ...run, publication: 'PUBLISHED' } as TimetableStatus, true);
+    await loaded();
+    expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
+    unmount();
+    page(draft, false);
+    await loaded();
+    expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
+  });
+});

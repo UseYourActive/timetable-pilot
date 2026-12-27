@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="438" viewBox="0 0 640 438" font-family="DejaVu Sans" font-size="13">
+<rect width="640" height="438" fill="#ffffff"/>
+<text x="70" y="16.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Твърда част на оценката (0 = всички твърди правила спазени)</text>
+<line x1="70" y1="180.0" x2="610" y2="180.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="180.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-40</text>
+<line x1="70" y1="142.5" x2="610" y2="142.5" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="142.5" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-30</text>
+<line x1="70" y1="105.0" x2="610" y2="105.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="105.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-20</text>
+<line x1="70" y1="67.5" x2="610" y2="67.5" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="67.5" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-10</text>
+<line x1="70" y1="30.0" x2="610" y2="30.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="30.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M83.9,180.0 L86.2,172.5 L94.7,157.5 L103.2,150.0 L111.7,146.3 L119.4,135.0 L127.9,135.0 L135.6,123.8 L144.1,123.8 L152.5,120.0 L160.3,105.0 L168.7,105.0 L176.5,105.0 L184.9,97.5 L193.4,90.0 L201.1,86.3 L209.6,82.5 L217.3,75.0 L225.8,71.3 L234.3,67.5 L242.0,63.8 L250.5,60.0 L259.0,60.0 L266.7,56.3 L275.2,56.3 L282.9,56.3 L291.4,52.5 L299.1,52.5 L307.6,52.5 L316.1,52.5 L323.8,52.5 L332.3,52.5 L340.8,52.5 L348.5,52.5 L357.0,52.5 L364.7,52.5 L373.2,52.5 L381.7,52.5 L389.4,52.5 L397.9,52.5 L405.6,52.5 L414.1,52.5 L421.8,52.5 L430.3,52.5 L438.7,52.5 L446.5,52.5 L454.9,52.5 L462.7,52.5 L471.1,52.5 L479.6,52.5 L487.3,52.5 L495.8,52.5 L503.5,52.5 L512.0,52.5 L520.5,52.5 L528.2,52.5 L536.7,52.5" fill="none" stroke="#c0392b" stroke-width="2"/>
+<circle cx="83.9" cy="180.0" r="4" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+<rect x="70" y="30" width="540" height="150" fill="none" stroke="#999" stroke-width="0.8"/>
+<text x="70" y="212.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Мека част на оценката (по-близо до 0 е по-добре)</text>
+<line x1="70" y1="376.0" x2="610" y2="376.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="376.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-2500</text>
+<line x1="70" y1="346.0" x2="610" y2="346.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="346.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-2000</text>
+<line x1="70" y1="316.0" x2="610" y2="316.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="316.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-1500</text>
+<line x1="70" y1="286.0" x2="610" y2="286.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="286.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-1000</text>
+<line x1="70" y1="256.0" x2="610" y2="256.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="256.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-500</text>
+<line x1="70" y1="226.0" x2="610" y2="226.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="226.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M83.9,267.8 L86.2,300.3 L94.7,350.8 L103.2,345.5 L111.7,339.5 L119.4,354.3 L127.9,351.5 L135.6,357.8 L144.1,346.3 L152.5,341.9 L160.3,348.0 L168.7,348.0 L176.5,340.4 L184.9,346.7 L193.4,348.0 L201.1,339.0 L209.6,351.0 L217.3,360.3 L225.8,348.6 L234.3,346.4 L242.0,349.4 L250.5,349.7 L259.0,341.3 L266.7,350.3 L275.2,346.7 L282.9,337.2 L291.4,344.5 L299.1,344.5 L307.6,331.1 L316.1,327.8 L323.8,323.6 L332.3,320.4 L340.8,315.4 L348.5,311.7 L357.0,310.8 L364.7,307.2 L373.2,304.8 L381.7,302.2 L389.4,299.0 L397.9,298.1 L405.6,297.6 L414.1,295.5 L421.8,294.5 L430.3,291.9 L438.7,290.8 L446.5,288.9 L454.9,288.8 L462.7,286.0 L471.1,285.9 L479.6,285.1 L487.3,283.1 L495.8,283.1 L503.5,281.8 L512.0,280.2 L520.5,278.6 L528.2,277.7 L536.7,277.7" fill="none" stroke="#2f5d8a" stroke-width="2"/>
+<circle cx="83.9" cy="267.8" r="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="2"/>
+<rect x="70" y="226" width="540" height="150" fill="none" stroke="#999" stroke-width="0.8"/>
+<text x="70" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
+<text x="147.14285714285714" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">10</text>
+<text x="224.28571428571428" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">20</text>
+<text x="301.42857142857144" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">30</text>
+<text x="378.57142857142856" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">40</text>
+<text x="455.7142857142857" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">50</text>
+<text x="532.8571428571429" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">60</text>
+<text x="610" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">70</text>
+<text x="340" y="406.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">Време от стартирането, s; кръгът е краят на конструктивната евристика</text>
+<text x="320" y="424.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#555">Собствена фигура; примерни данни, 60 s, запис от 27.12.2026 г. (thesis/data/4.3-score-run.txt)</text>
+</svg>

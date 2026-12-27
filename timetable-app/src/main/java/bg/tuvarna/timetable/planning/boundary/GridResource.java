@@ -25,7 +25,9 @@ public class GridResource implements GridApi {
                         .label(bg.tuvarna.timetable.planning.entity.TimeGrid.dayLabel(day)))
                 .toList())
         .hours(hours(bg.tuvarna.timetable.planning.entity.TimeGrid.hours()))
-        .partTimeHours(hours(bg.tuvarna.timetable.planning.entity.TimeGrid.partTimeHours()));
+        .partTimeHours(hours(bg.tuvarna.timetable.planning.entity.TimeGrid.partTimeHours()))
+        .classStartHours(bg.tuvarna.timetable.planning.entity.TimeGrid.CLASS_START_HOURS)
+        .longClassStartHours(bg.tuvarna.timetable.planning.entity.TimeGrid.LONG_CLASS_START_HOURS);
   }
 
   private static List<AcademicHour> hours(

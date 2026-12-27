@@ -18,3 +18,5 @@ characteristic: Performance efficiency
 ## Status
 
 Rendering all 182 sheets took about 1 s in tests (2026-12-13); no automated check yet.
+
+`frontend/src/components/LessonEditor.test.tsx` renders ten editable sheets with a class in every hour (650 classes) and holds one of them; both must stay under 2 s (#31).
