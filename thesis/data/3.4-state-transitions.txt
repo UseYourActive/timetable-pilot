@@ -1,0 +1,5 @@
+POST cancel -> 409 {"title":"Conflict","status":409,"type":null,"detail":"Разписът не може да бъде отменен: е чернова"}
+POST publish -> 200 {"id":"f8a1009f-32b8-4c06-a6c8-a3be2d2cc49a","datasetId":"fa7bdb22-eeb0-463f-8cd7-2cfe0cf6eedc","status":"SOLVED","lessons":364,"createdAt":"2026-12-26T21:35:54
+POST publish -> 409 {"title":"Conflict","status":409,"type":null,"detail":"Разписът не може да бъде публикуван: вече е публикуван"}
+POST cancel -> 200 {"id":"f8a1009f-32b8-4c06-a6c8-a3be2d2cc49a","datasetId":"fa7bdb22-eeb0-463f-8cd7-2cfe0cf6eedc","status":"SOLVED","lessons":364,"createdAt":"2026-12-26T21:35:54
+POST publish -> 409 {"title":"Conflict","status":409,"type":null,"detail":"Разписът не може да бъде публикуван: е отменен"}
