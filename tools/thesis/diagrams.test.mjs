@@ -59,7 +59,9 @@ test("a missing file is not tried again, and the last answer is named after the 
   const missing = answers(404);
   await assert.rejects(download("u", { ...missing, wait: async () => {} }), /download of PlantUML failed: 404 u/);
   assert.equal(missing.calls.length, 1);
-  const limited = answers(429, 429, 429, 429);
-  await assert.rejects(download("u", { ...limited, wait: async () => {} }), /failed: 429 u/);
-  assert.equal(limited.calls.length, 4);
+  const limited = answers(429, 429, 429, 429, 429, 429);
+  const waits = [];
+  await assert.rejects(download("u", { ...limited, wait: async (ms) => waits.push(ms) }), /failed: 429 u/);
+  assert.equal(limited.calls.length, 6);
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000, 16000]);
 });

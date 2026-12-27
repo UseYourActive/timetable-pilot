@@ -17,7 +17,7 @@ export function entryLines(entry: SheetEntry): string[] {
 }
 
 /** Progress of a run in percent, from its start time and time limit. */
-export function progress(run: TimetableStatus, now: number = Date.now()): number {
+export function progress(run: Pick<TimetableStatus, 'status' | 'timeLimitSeconds' | 'createdAt'>, now: number = Date.now()): number {
   if (run.status !== 'SOLVING') return 100;
   const limit = (run.timeLimitSeconds ?? 60) * 1000;
   const elapsed = now - new Date(run.createdAt).getTime();
@@ -36,7 +36,7 @@ export function statusLabel(run: TimetableStatus): string {
 }
 
 /** State of a solved timetable as the planner reads it (draft, published, cancelled). */
-export function publicationLabel(run: TimetableStatus): string | undefined {
+export function publicationLabel(run: Pick<TimetableStatus, 'publication'>): string | undefined {
   switch (run.publication) {
     case 'DRAFT':
       return 'Чернова';
@@ -47,6 +47,19 @@ export function publicationLabel(run: TimetableStatus): string | undefined {
     default:
       return undefined;
   }
+}
+
+/** "25.01.2027 г." for an ISO date (design D7.4); the user never reads the ISO form. */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  return `${d}.${m}.${y} г.`;
+}
+
+/** The ISO date of one typed date (25.01.2027, 25.01.2027 г. or 2027-01-25), or undefined. */
+export function parseDate(text: string): string | undefined {
+  if (/[,;]/.test(text)) return undefined;
+  const { dates, invalid } = parseHolidays(text);
+  return dates.length === 1 && invalid.length === 0 ? dates[0] : undefined;
 }
 
 export function formatDateTime(iso?: string): string {
