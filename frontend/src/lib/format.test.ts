@@ -89,6 +89,14 @@ describe('parseDates', () => {
       invalid: ['утре', '2026-02-30', '31.04.2027'],
     });
   });
+
+  it('keeps the valid dates next to invalid ones and reads blank text as no dates', () => {
+    expect(parseDates('2026-09-07; 22.9.2026, 2026-02-30, x')).toEqual({
+      dates: ['2026-09-07', '2026-09-22'],
+      invalid: ['2026-02-30', 'x'],
+    });
+    expect(parseDates('  ')).toEqual({ dates: [], invalid: [] });
+  });
 });
 
 describe('formatDate and parseDate', () => {
