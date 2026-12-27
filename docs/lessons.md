@@ -190,6 +190,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
+### Metrics tested only through /q/metrics dropped the mutation score (#312)
+`PlanningMetrics` and `ImportMetrics` were checked by `@QuarkusTest` tests that scrape `/q/metrics`. PIT does not run those, and the services use `unregistered()` numbers, so 21 of 24 mutants of the two classes survived and the sum fell to 79%.
+**Rule:** a new `control` class gets a plain unit test (for metrics: a `SimpleMeterRegistry`, asserting counts, durations and gauge values), even when a component test already covers it end to end.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
