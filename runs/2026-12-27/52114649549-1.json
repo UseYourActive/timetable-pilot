@@ -1,0 +1,25 @@
+{
+  "role": "ticket-writer",
+  "issue": null,
+  "pr": null,
+  "reason": "epics",
+  "mode": "tickets",
+  "runId": 52114649549,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-27T13:20:27.000Z",
+  "finishedAt": "2026-12-27T13:20:40.485Z",
+  "durationMs": 13485,
+  "turns": 1,
+  "modelMs": 287,
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "total": 0
+  },
+  "costUsd": 0,
+  "model": "claude-opus-5-5",
+  "result": "out-of-tokens"
+}
