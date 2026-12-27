@@ -30,6 +30,9 @@ public class OutboxClaimer {
   static final String MARK_HANDLED =
       "update outbox_event set state = 'HANDLED', handled_at = ?1 where id = ?2";
 
+  static final String OLDEST =
+      "select min(created_at) from outbox_event where state = 'PENDING' and event_type in (?1, ?2)";
+
   private final EntityManager em;
   private final Event<PlanningFinished> finished;
   private final Event<ExamPlanningFinished> examFinished;
@@ -50,6 +53,26 @@ public class OutboxClaimer {
    * @return the handled event ({@link PlanningFinished} or {@link ExamPlanningFinished}), empty
    *     when there was none to take
    */
+  /** When the oldest event that still waits for an export was written; empty when none waits. */
+  @Transactional
+  public Optional<OffsetDateTime> oldestWaiting() {
+    Object oldest =
+        em.createNativeQuery(OLDEST)
+            .setParameter(1, PlanningFinished.TYPE)
+            .setParameter(2, ExamPlanningFinished.TYPE)
+            .getSingleResult();
+    if (oldest instanceof OffsetDateTime time) {
+      return Optional.of(time);
+    }
+    if (oldest instanceof java.time.Instant instant) {
+      return Optional.of(instant.atOffset(ZoneOffset.UTC));
+    }
+    if (oldest instanceof java.sql.Timestamp timestamp) {
+      return Optional.of(timestamp.toInstant().atOffset(ZoneOffset.UTC));
+    }
+    return Optional.empty();
+  }
+
   @Transactional
   public Optional<Record> handleNext() {
     @SuppressWarnings("unchecked")

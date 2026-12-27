@@ -36,17 +36,24 @@ public class ExamCalendarExporter {
 
   private final ServerClient server;
   private final ExamCalendarFileWriter writer;
+  private final ExportMetrics metrics;
 
-  public ExamCalendarExporter(@RestClient ServerClient server, ExamCalendarFileWriter writer) {
+  public ExamCalendarExporter(
+      @RestClient ServerClient server, ExamCalendarFileWriter writer, ExportMetrics metrics) {
     this.server = server;
     this.writer = writer;
+    this.metrics = metrics;
   }
 
   /** Builds and stores the calendars of the solved exam run. */
   public void onExamPlanningFinished(@Observes ExamPlanningFinished event) {
     try {
-      QuarkusTransaction.requiringNew()
-          .run(() -> writer.replace(event.examScheduleId(), files(event.examScheduleId())));
+      metrics.record(
+          "exam-ical",
+          () ->
+              QuarkusTransaction.requiringNew()
+                  .run(
+                      () -> writer.replace(event.examScheduleId(), files(event.examScheduleId()))));
     } catch (RuntimeException e) {
       LOG.errorf(e, "Exam calendar export failed for exam schedule %s", event.examScheduleId());
     }
