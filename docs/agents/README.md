@@ -221,9 +221,15 @@ finished in a day (#99).
   every other class still runs one after the other, so the Quarkus tests are unchanged). Each solver keeps its full
   time limit and its checks; locally (4 cores) they and two component tests took 1.7 min instead of about 3. The
   client coverage for the analysis is built in the background while `verify` runs, and a later step waits for it and
-  fails with it. The shards `planning-constraints` and `exams-constraints` are split in two by the first letter of the
+  fails with it. The shards `planning-constraints` and `exams-constraints` are split by the first letter of the
   rule classes; `*-rest` takes the remaining rules, the provider and the weights, so a new rule needs no new line.
   The coverage gate is unchanged: the same `verify`, the same data files, the same thresholds.
+- #196, first PR run (52052929082, 9.5 min to `ci-ok`, 50 s waiting for runners): `backend` 5.1 min (verify 4.0
+  instead of 5.3, Sonar 0.7), `container` 5.1 min, but `planning-constraints-rest` 6.5 min: it held the provider,
+  the weights and 15 of the 23 rules (116 of 153 mutations; PIT: 43 s build, 83 s coverage of all tests, 230 s
+  mutants on 4 threads). The planning rules are therefore split in three: C/K/L/M/P (37 mutations), R/S (57), and
+  the rest (T* rules, provider, weights: 59). Every shard pays about 2.5 min before its first mutant (start,
+  build, coverage), so a shard below 4 min needs at most about 60 mutations of the rules.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
