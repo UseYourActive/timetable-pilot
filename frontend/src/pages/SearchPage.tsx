@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   LinearProgress,
-  MenuItem,
   Paper,
   Stack,
   TextField,
@@ -26,6 +25,7 @@ import {
   type TimetableStatus,
 } from '../api/client';
 import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
+import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
 import { groupCalendarKey } from '../lib/calendarKey';
@@ -196,27 +196,13 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   }
 
   const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>) => (
-    <TextField
-      select
-      size="small"
+    <FilterSelect
       label={label}
-      value={query[key] ?? ''}
-      onChange={(e) =>
-        choose({ [key]: e.target.value === '' ? undefined : key === 'course' ? Number(e.target.value) : e.target.value })
-      }
-      sx={{ minWidth: { md: 160 } }}
-    >
-      <MenuItem value="">Всички</MenuItem>
-      {(values ?? []).map((v) => (
-        <MenuItem key={v} value={v}>
-          {names?.[v] ?? v}
-        </MenuItem>
-      ))}
-      {/* A value from a shared link that the timetable no longer has stays visible. */}
-      {query[key] !== undefined && !(values ?? []).includes(query[key] as never) && (
-        <MenuItem value={query[key]}>{names?.[String(query[key])] ?? query[key]}</MenuItem>
-      )}
-    </TextField>
+      value={query[key]}
+      values={values}
+      names={names}
+      onChange={(v) => choose({ [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v })}
+    />
   );
 
   return (

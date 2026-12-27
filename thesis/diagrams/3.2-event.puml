@@ -1,0 +1,26 @@
+@startuml
+' Фиг. 3.x Пътят на едно събитие: от края на решаването до файловете на експорта.
+' латиница: outbox_event planning-finished PENDING HANDLED SKIP LOCKED FOR UPDATE PlanningFinished GET sheets time-grid settings export_file calendar_file CDI TimetableStore OutboxClaimer HtmlExporter CalendarExporter ExportDispatcher server db export
+!include style.iuml
+participant "server" as S
+database "db" as D
+participant "export" as P
+participant "Диспечер\nна експорта" as H
+participant "Календарен\nекспорт" as Cal
+S -> D : разпис и\nPENDING събитие\n(една транзакция)
+loop на всеки 2 s
+  P -> D : FOR UPDATE\nSKIP LOCKED
+  D --> P : събитие
+end
+P -> H : PlanningFinished
+H -> S : GET sheets
+H -> D : export_file
+P -> Cal : PlanningFinished
+Cal -> S : GET sheets
+Cal -> D : calendar_file
+note over P, Cal
+  Редът на двамата наблюдатели
+  не е определен; този е пример.
+end note
+P -> D : HANDLED
+@enduml
