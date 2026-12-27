@@ -254,8 +254,10 @@ finished in a day (#99).
   | 52076967120 | d71dcc5 | 10.1 min | 4.9 min (verify 3.6, Sonar 0.8) | 5.3 min | 9.6 min after the start of the run (`exams-constraints`, started 6 min late) | 1.6 min |
   | 52079100106 | 45f24e4 | 6.9 min | 5.3 min (verify 4.1, Sonar 0.8) | 4.4 min | 6.3 min after the start of the run (`exams-constraints-t`, started 3.5 min late) | 23 s |
   | 52080737139 | 66b1572 | 6.8 min | 5.2 min (verify 3.8, Sonar 0.9) | 6.2 min | 5.1 min (`planning-service`), 6.1 min after the start of the run | 6 s |
+  | 52082389629 | b313e59 | 12.0 min | 4.5 min, started 1.7 min late | 5.5 min | 11.4 min after the start of the run (`datasets-rest`, started 6.8 min late) | 7 s |
+  | 52086099146 | 122cd00 | 7.4 min | 6.1 min (verify 4.7, Sonar 0.9) | 5.1 min | 4.7 min (`planning-constraints-rest`), 6.8 min after the start of the run | 49 s |
 
-  The median after is 9.8 min over the ten runs and 6.9 min over the newest three, so the goal is not reached yet.
+  The median after is 9.8 min over the twelve runs and 7.4 min over the newest three, so the goal is not reached yet.
   In 52080737139 the runners came almost at once; the path was `container` (6.2 min, #280), then `planning-service`:
   PIT took 1.3 min for its coverage pass and 2.5 min for the 180 mutants, 112 of them and all 9 time-outs in
   `TimetableService`. PIT puts all mutants of a class into one unit, and one unit runs on one of the four threads,
@@ -287,7 +289,7 @@ finished in a day (#99).
   skipped, which `ci-ok` rejects as before.
 - #196, the Keycloak image: the tests of `timetable-auth` pulled `quay.io/keycloak/keycloak` during `verify`
   (RolesResourceTest 97 s in 52054616137), while `app` compiled on the same four cores. The `backend` job now
-  starts the pull in the background right after the checkout (the image name is read from `KeycloakResource`, so
+  (since then `backend-services`, see below) starts the pull in the background right after the checkout (the image name is read from `KeycloakResource`, so
   the two cannot differ), during the setup steps; Testcontainers then finds it locally. A failed pull changes
   nothing: the test pulls it itself, as before.
 - #196, the client coverage: in 52075161446 `verify` took 4.5 min, 0.7 more than in 52056316996, while `npm run
@@ -301,6 +303,17 @@ finished in a day (#99).
   the same 0.7-0.9 min of analysis, so it would make the path to `ci-ok` longer, not shorter. If the `frontend` job
   ends without the artifact, the wait fails at once (it reads the conclusion of that job through the same API)
   instead of after its 5 minutes.
+- #196, the services in a job of their own: in 52086099146 the runners came at once and `backend` was the last job
+  (6.1 min; verify 4.7, Sonar 0.9). In that verify `timetable-export` (ExportServiceTest 62 s) and `timetable-auth`
+  (RolesResourceTest 85 s, with the Keycloak container) ran beside `timetable-app` on the same four cores:
+  compiling `app` took 32 s and compiling its tests 34 s, and its tests 3.0 min. The job `backend-services` now
+  verifies `timetable-api`, `timetable-render`, `timetable-export` and `timetable-auth` (with the same coverage gate
+  per module, and the Keycloak pull moved with them) and uploads their classes, test classes, surefire and JaCoCo
+  reports as `backend-services-build`. `backend` verifies `timetable-api`, `timetable-render` and `timetable-app`,
+  then waits for that artifact and the client coverage (`tools/ci/wait-artifact.sh`, which fails at once when the
+  other job ended without it) and runs the same Sonar analysis over all modules. Every module is still verified, by
+  exactly one of the two jobs (api and render, which the others need, by both); `ci-ok` waits for both, and the
+  `changes` job runs `backend-services` exactly when it runs `backend`. It costs one more runner per server change.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
