@@ -179,6 +179,10 @@ conflict, but Flyway refused to start ("more than one migration with version 12"
 **Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
 the old copy from `target/classes` before running tests locally.
 
+### A `fireEvent` inside `waitFor` failed the quality gate (#228)
+A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
+**Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
+
 ### A set compared in order failed now and then (#183, from #47)
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
