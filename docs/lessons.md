@@ -18,6 +18,7 @@ Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\
 The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. Not bad luck: the `install` job of `server-install.yml` ran `package` only and saved `~/.m2` under setup-java's key first; GitHub prefers the PR's entry over main's, so nine shards restored a cache without the spotless and PIT plugins and fetched them from Central at once. Taking a new commit only hid it once.
 **Rule:** when a failure repeats, find out what a cache hit restored. A job that runs `package` only restores the Maven cache and never saves it (`actions/cache/restore`); `.mvn/maven.config` retries a rate limit 8 times. Prevented by `tools/github/workflows.test.mjs`.
 The half entry cannot be deleted by the agents (HTTP 403) and stays until the PR merges; on 2026-12-27 the backend job of the same PR failed after all 8 retries (about three minutes of 429). Jobs with the Maven cache in `ci.yml` now run `tools/ci/maven-plugins.sh` first: it fetches the plugins and waits 1, 2 and 4 minutes between tries, but only when the failure is a download (tested in `tools/ci/ci.test.mjs`). Its first version called the bare prefix `dependency:`: Maven then read the plugin metadata of every group from Central, met 429 there, and after twenty minutes said "No plugin found for prefix", which the script took for no download failure. A pre-fetch names plugins with full coordinates (`group:artifact:version:goal`), and that message counts as a download failure.
+Even the four tries can fail: on PR 267 (2026-12-27) the cache lacked `maven-dependency-plugin:3.8.1`, Central answered 429 for 25 minutes and the job hit its 30-minute limit, while `main` passed in the same minute. Agents cannot re-run a job (`gh run rerun` answers "Resource not accessible by integration"); a new commit starts CI again.
 
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
 "Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
@@ -235,7 +236,8 @@ A merge conflict in the ER diagram of `docs/architecture/database.md` was solved
 
 ### A new migration without the regenerated diagram ([#47](https://github.com/UseYourActive/timetable-pilot/issues/47), docs and backend checks)
 Migration V14 added the table `non_teaching_day`, but `docs/architecture/database.md` was not regenerated, so the docs check failed on the diff. The same seed also listed Unification Day (a Sunday) next to its moved day, and two tests expected only the moved day.
-**Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output. A test that reads seeded data takes its expected values from the migration, not from memory.
+#258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
+**Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
 
 ## Working on Windows
 
