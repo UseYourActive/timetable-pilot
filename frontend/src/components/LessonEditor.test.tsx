@@ -117,13 +117,14 @@ describe('LessonEditor', () => {
     fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
 
     await waitFor(() => expect(screen.getByText(/0hard\/-10soft → 0hard\/-8soft/)).toBeInTheDocument());
-    expect(moves(calls, true).at(-1)).toEqual({ lessonId: 'lab', day: 'TUESDAY', startHour: 4, version: 3, preview: true });
-    // The place it would go to is marked as good.
-    expect(document.querySelector('td.target-good')).not.toBeNull();
+    // → steps to the next start a 2-hour class may use (R1: 09:15 → 11:15), ↓ to the next day.
+    expect(moves(calls, true).at(-1)).toEqual({ lessonId: 'lab', day: 'TUESDAY', startHour: 5, version: 3, preview: true });
+    // The place it would go to is marked as good, in colour and in words.
+    expect(document.querySelector('td.target-good')).toHaveTextContent('✓ Допустимо');
 
     fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(moves(calls, false)).toEqual([{ lessonId: 'lab', day: 'TUESDAY', startHour: 4, version: 3, preview: false }]);
+    expect(moves(calls, false)).toEqual([{ lessonId: 'lab', day: 'TUESDAY', startHour: 5, version: 3, preview: false }]);
     expect(screen.getByText(/Преместването на „Програмни среди“ е запазено/)).toBeInTheDocument();
   });
 
@@ -149,7 +150,7 @@ describe('LessonEditor', () => {
 
     const rules = await screen.findByLabelText('Правила при преместването');
     expect(within(rules).getByText(/R3 Преподавател в две занятия едновременно \(твърдо\) се нарушава повече: 0 → 1 пъти/)).toBeInTheDocument();
-    expect(document.querySelector('td.target-bad')).not.toBeNull();
+    expect(document.querySelector('td.target-bad')).toHaveTextContent('✕ Нарушава твърдо правило');
 
     fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
     const dialog = await screen.findByRole('dialog');
@@ -201,6 +202,75 @@ describe('LessonEditor', () => {
     fireEvent.keyDown(lesson(), { key: 'Enter' });
     fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
     expect(await screen.findByText(/Промяната не е възможна\. .*код 409/)).toBeInTheDocument();
+  });
+
+  it('offers only the start hours the class may use (R1)', async () => {
+    const calls = mockPost();
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    // ← from 09:15 goes to 07:15, a second ← stays there: no start before the first one.
+    fireEvent.keyDown(lesson(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowLeft' });
+    await waitFor(() => expect(moves(calls, true)).toHaveLength(1));
+    expect(moves(calls, true)[0]).toMatchObject({ day: 'MONDAY', startHour: 1 });
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нов начален час' }));
+    const options = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['07:15', '09:15', '11:15', '13:30', '15:15', '17:15']);
+  });
+
+  it('drops a class on the start of the period that holds the hour', async () => {
+    const calls = mockPost();
+    render(<Harness />);
+    const data = { setData: vi.fn(), getData: () => 'lab' };
+    fireEvent.dragStart(lesson(), { dataTransfer: data });
+    // 14:15 is the second hour of a period: a 2-hour class starts at 13:30 there.
+    fireEvent.drop(document.querySelector('td[data-day="TUESDAY"][data-hour="8"]') as HTMLElement, { dataTransfer: data });
+    await waitFor(() => expect(moves(calls, true)).toHaveLength(1));
+    expect(moves(calls, true)[0]).toMatchObject({ day: 'TUESDAY', startHour: 7 });
+  });
+
+  it('shows the reason of the server when it refuses a place, and marks the cell', async () => {
+    const reason = 'Занятието не може да започне в четвъртък 14:15: не е допустим начален час за занятие от 2 учебни часа (R1)';
+    vi.spyOn(api, 'POST').mockImplementation((() =>
+      Promise.resolve({ data: undefined, error: { detail: reason }, response: new Response(null, { status: 400 }) })) as never);
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+    expect(await screen.findByText(`Това място не е допустимо: ${reason}`)).toBeInTheDocument();
+    expect(screen.queryByText(/код 400/)).toBeNull();
+    expect(document.querySelector('td.target-refused')).toHaveTextContent('✕ Недопустимо място');
+    expect(screen.getByRole('button', { name: 'Запази преместването' })).toBeDisabled();
+  });
+
+  it('shows a spinner on the button whose action runs, and puts the save last', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'POST').mockImplementation((() => new Promise((resolve) => (answer = resolve))) as never);
+    render(<Harness />);
+    fireEvent.click(lesson());
+    const row = screen.getByRole('button', { name: 'Запази преместването' }).parentElement as HTMLElement;
+    const names = within(row).getAllByRole('button').map((b) => b.textContent);
+    expect(names.at(-1)).toBe('Запази преместването');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+    const pin = screen.getByRole('button', { name: /Закрепи/ });
+    expect(within(pin).getByRole('progressbar', { name: 'Изпълнява се' })).toBeInTheDocument();
+    expect(within(screen.getByRole('button', { name: 'Освободи' })).queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Освободи' })).toBeDisabled();
+    answer({ data: { ...run, version: 4 }, error: undefined, response: new Response() });
+    await screen.findByText(/е закрепено/);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('clears the message of a done action once the class moves again', async () => {
+    mockPost();
+    render(<Harness />);
+    fireEvent.click(lesson());
+    fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+    await screen.findByText(/е закрепено/);
+    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    await screen.findByLabelText('Правила при преместването');
+    expect(screen.queryByText(/е закрепено/)).toBeNull();
   });
 
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {

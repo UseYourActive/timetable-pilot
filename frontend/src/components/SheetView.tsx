@@ -42,14 +42,27 @@ const EDIT_STYLES = {
   '& td.target-good': { backgroundColor: 'success.light' },
   '& td.target-bad': { backgroundColor: 'error.light' },
   '& td.target-checking': { backgroundColor: 'action.hover' },
+  '& td.target-refused': { backgroundColor: 'error.light' },
+  '& .target-label': { fontWeight: 'bold' },
 } as const;
+
+/**
+ * The word in the marked cell, so a good place differs from a bad one without its colour (D2.2).
+ */
+export const TARGET_LABELS: Record<MoveTarget['state'], string> = {
+  checking: 'Проверка…',
+  good: '✓ Допустимо',
+  bad: '✕ Нарушава твърдо правило',
+  refused: '✕ Недопустимо място',
+};
 
 /** Where a held class would go, and what the preview said about it. */
 export interface MoveTarget {
   day: string;
   startHour: number;
   hours: number;
-  state: 'checking' | 'good' | 'bad';
+  /** refused: the server does not allow the place at all (R1, R9, R12). */
+  state: 'checking' | 'good' | 'bad' | 'refused';
 }
 
 /**
@@ -249,6 +262,8 @@ function Cell({ cell, sheet, day, editing }: { cell: SheetCell; sheet: Sheet; da
     cell.startHour < target.startHour + target.hours &&
     target.startHour < cell.startHour + cell.colSpan;
   const className = [cell.shaded ? 'shaded' : '', marked ? `target-${target.state}` : ''].filter(Boolean).join(' ');
+  // The word goes into the cell where the held class would start, once per target.
+  const labelled = marked && cell.startHour <= target.startHour && target.startHour < cell.startHour + cell.colSpan;
   return (
     <td
       colSpan={cell.colSpan}
@@ -258,6 +273,11 @@ function Cell({ cell, sheet, day, editing }: { cell: SheetCell; sheet: Sheet; da
       data-day={editing ? day : undefined}
       data-hour={editing ? cell.startHour : undefined}
     >
+      {labelled && (
+        <div className="target-label">
+          {TARGET_LABELS[target.state]}
+        </div>
+      )}
       {cell.entries.map((index, i) => {
         const entry = sheet.entries[index];
         const selected = editing?.selected === entry.lessonId;

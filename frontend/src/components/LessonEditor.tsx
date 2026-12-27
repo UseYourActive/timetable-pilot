@@ -2,22 +2,23 @@ import PushPinIcon from '@mui/icons-material/PushPin';
 import UndoIcon from '@mui/icons-material/Undo';
 import {
   Alert,
+  Box,
   Button,
   Checkbox,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   FormControlLabel,
-  LinearProgress,
   MenuItem,
   Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ApiError, api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
 import type { MoveTarget, SheetEditing } from './SheetView';
 import { ViolationsList } from './ViolationsList';
@@ -35,6 +36,36 @@ interface SavedMove {
 
 /** Wait after the last place a class was held over before asking for a preview. */
 const PREVIEW_DELAY = 250;
+
+/** An editing action that talks to the server; its button shows that it runs. */
+export type EditAction = 'save' | 'undo' | 'pin' | 'unpin' | 'solve';
+
+/**
+ * The academic hours at which a weekly class of the given length may start (R1), within the day.
+ * Without the lists of the server (an older grid) every hour that fits counts.
+ */
+export function startHoursFor(grid: TimeGrid, hours: number): number[] {
+  const last = (grid.hours?.length ?? 0) - hours + 1;
+  const starts = (hours >= 3 ? grid.longClassStartHours : grid.classStartHours) ?? grid.hours?.map((h) => h.index) ?? [];
+  return starts.filter((h) => h >= 1 && h <= last);
+}
+
+/** The valid start nearest to an hour: the one whose class covers it, else the first one after it. */
+export function snapStart(starts: number[], hour: number, hours: number): number {
+  const before = starts.filter((s) => s <= hour);
+  const covering = before.at(-1);
+  if (covering !== undefined && covering + hours > hour) return covering;
+  return starts.find((s) => s > hour) ?? covering ?? hour;
+}
+
+/**
+ * The sentence for a refused preview. The move endpoint states in Bulgarian why a place is not
+ * allowed (R1, R9, R12), so that reason is shown instead of the general sentence.
+ */
+function describeRefusal(e: unknown): string {
+  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return e.message;
+  return describeError(e);
+}
 
 /** The worse hard rules of a preview: a save needs a confirmation then. */
 export function brokenHard(result: MoveResult | undefined): RuleChange[] {
@@ -65,8 +96,10 @@ export function useLessonEditor({
   const [target, setTarget] = useState<{ day: string; startHour: number }>();
   const [preview, setPreview] = useState<MoveResult>();
   const [checking, setChecking] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<EditAction>();
   const [error, setError] = useState<string>();
+  /** Why the server refused the previewed place, when it did. */
+  const [refused, setRefused] = useState<string>();
   const [message, setMessage] = useState<string>();
   const [version, setVersion] = useState(run?.version);
   const [history, setHistory] = useState<SavedMove[]>([]);
@@ -83,10 +116,12 @@ export function useLessonEditor({
   // The preview of the place the class is held over, asked once the class rests there.
   useEffect(() => {
     setPreview(undefined);
+    setRefused(undefined);
     if (!runId || !selected || !target || version === undefined) return;
     let current = true;
     setChecking(true);
     setError(undefined);
+    setMessage(undefined);
     const timer = setTimeout(() => {
       api
         .POST('/api/timetables/{timetableId}/moves', {
@@ -94,7 +129,11 @@ export function useLessonEditor({
           body: { lessonId: selected.lessonId, day: target.day, startHour: target.startHour, version, preview: true },
         })
         .then((r) => current && setPreview(unwrap(r)))
-        .catch((e: unknown) => current && setError(describeError(e)))
+        .catch((e: unknown) => {
+          if (!current) return;
+          if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
+          else setError(describeError(e));
+        })
         .finally(() => current && setChecking(false));
     }, PREVIEW_DELAY);
     return () => {
@@ -109,21 +148,20 @@ export function useLessonEditor({
   }, []);
 
   // The grid comes from the server; until it arrives it may lack its hours and days.
-  const hourCount = grid.hours?.length ?? 0;
   const dayOrder = useMemo(() => grid.days?.map((d) => d.day) ?? [], [grid.days]);
+  const startsOf = useCallback((entry: SheetEntry) => startHoursFor(grid, entry.hours), [grid]);
   const moveTo = useCallback((entry: SheetEntry, day: string, startHour: number) => {
-    const last = hourCount - entry.hours + 1;
-    const hour = Math.max(1, Math.min(last, startHour));
+    const hour = entry.startHour === startHour ? startHour : snapStart(startsOf(entry), startHour, entry.hours);
     setTarget((t) => {
       if (entry.day === day && entry.startHour === hour) return undefined;
       return t?.day === day && t.startHour === hour ? t : { day, startHour: hour };
     });
-  }, [hourCount]);
+  }, [startsOf]);
 
   const editing = useMemo<SheetEditing | undefined>(() => {
     if (!enabled) return undefined;
     const markState = (): MoveTarget['state'] =>
-      checking || !preview ? 'checking' : brokenHard(preview).length > 0 ? 'bad' : 'good';
+      refused ? 'refused' : checking || !preview ? 'checking' : brokenHard(preview).length > 0 ? 'bad' : 'good';
     return {
       selected: selected?.lessonId,
       target: selected && target ? { ...target, hours: selected.hours, state: markState() } : undefined,
@@ -140,26 +178,35 @@ export function useLessonEditor({
         const order = dayOrder;
         const from = target ?? { day: entry.day, startHour: entry.startHour };
         const index = Math.max(0, Math.min(order.length - 1, order.indexOf(from.day) + days));
-        moveTo(entry, order[index] ?? from.day, from.startHour + hours);
+        // Left and right step to the previous or next start the class may use (R1).
+        const starts = startsOf(entry);
+        const hour =
+          hours > 0
+            ? (starts.find((s) => s > from.startHour) ?? from.startHour)
+            : hours < 0
+              ? (starts.filter((s) => s < from.startHour).at(-1) ?? from.startHour)
+              : from.startHour;
+        moveTo(entry, order[index] ?? from.day, hour);
       },
       onCancel: cancel,
     };
-  }, [enabled, selected, target, preview, checking, dayOrder, moveTo, cancel]);
+  }, [enabled, selected, target, preview, checking, refused, dayOrder, startsOf, moveTo, cancel]);
 
-  const call = async (work: () => Promise<string>) => {
-    setBusy(true);
+  const call = async (action: EditAction, work: () => Promise<string>) => {
+    setBusy(action);
     setError(undefined);
+    setMessage(undefined);
     try {
       setMessage(await work());
     } catch (e) {
       setError(describeError(e));
     } finally {
-      setBusy(false);
+      setBusy(undefined);
     }
   };
 
   const save = () =>
-    call(async () => {
+    call('save', async () => {
       if (!runId || !selected || !target) return '';
       const result = unwrap(
         await api.POST('/api/timetables/{timetableId}/moves', {
@@ -178,7 +225,7 @@ export function useLessonEditor({
     });
 
   const undo = () =>
-    call(async () => {
+    call('undo', async () => {
       const last = history.at(-1);
       if (!runId || !last) return '';
       const result = unwrap(
@@ -195,7 +242,7 @@ export function useLessonEditor({
     });
 
   const pin = (pinned: boolean) =>
-    call(async () => {
+    call(pinned ? 'pin' : 'unpin', async () => {
       if (!runId || !selected) return '';
       const status = unwrap(
         await api.POST('/api/timetables/{timetableId}/pins', {
@@ -211,7 +258,7 @@ export function useLessonEditor({
     });
 
   const solveAgain = () =>
-    call(async () => {
+    call('solve', async () => {
       if (!run) return '';
       const started = unwrap(
         await api.POST('/api/timetables', { body: { datasetId: run.datasetId, fromTimetableId: run.id } }),
@@ -220,7 +267,7 @@ export function useLessonEditor({
       return 'Генерирането отново започна: закрепените занятия остават на местата си.';
     });
 
-  return { editing, selected, target, preview, checking, busy, error, message, history, save, undo, pin, solveAgain, cancel, moveTo };
+  return { editing, selected, target, preview, checking, refused, busy, error, message, history, save, undo, pin, solveAgain, cancel, moveTo };
 }
 
 export type LessonEditorState = ReturnType<typeof useLessonEditor>;
@@ -252,12 +299,19 @@ function ChangeLine({ change }: { change: RuleChange }) {
  * rule gets broken.
  */
 export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: TimeGrid }) {
-  const { selected, target, preview, checking, busy, error, message, history } = editor;
+  const { selected, target, preview, checking, refused, busy, error, message, history } = editor;
+  /** The icon of a button: a small spinner while its own action runs (D6.4). */
+  const icon = (action: EditAction, idle?: ReactNode) =>
+    busy === action ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : idle;
+
   const [confirming, setConfirming] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const hard = brokenHard(preview);
   const last = history.at(-1);
   const place = target ?? (selected && { day: selected.day, startHour: selected.startHour });
+  // Only the starts the class may use (R1), and the one it has now.
+  const starts = selected ? startHoursFor(grid, selected.hours) : [];
+  const startOptions = place && !starts.includes(place.startHour) ? [...starts, place.startHour].sort((a, b) => a - b) : starts;
 
   const save = () => {
     if (hard.length > 0) {
@@ -269,7 +323,13 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
   };
 
   return (
-    <Paper sx={{ p: 2, position: 'sticky', top: 0, zIndex: 2 }} aria-label="Редактиране на разписа" component="section">
+    <Paper
+      // Stays in view while moving on wide screens, scrolling inside itself; on phones (no editing there)
+      // it is part of the page, so the sheets below stay reachable (D10.1).
+      sx={{ p: 2, position: { md: 'sticky' }, top: { md: 0 }, zIndex: 2, maxHeight: { md: '50vh' }, overflowY: { md: 'auto' } }}
+      aria-label="Редактиране на разписа"
+      component="section"
+    >
       <Stack spacing={1}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
           <Typography variant="body2" sx={{ flexGrow: 1 }}>
@@ -277,14 +337,13 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
               ? 'Плъзнете занятието до ново място или го местете със стрелките (← → час, ↑ ↓ ден); Esc отказва.'
               : 'Изберете занятие с мишката или с Enter, за да го преместите.'}
           </Typography>
-          <Button variant="outlined" startIcon={<UndoIcon />} disabled={!last || busy} onClick={() => void editor.undo()}>
+          <Button variant="outlined" startIcon={icon('undo', <UndoIcon />)} disabled={!last || !!busy} onClick={() => void editor.undo()}>
             {last ? `Отмени последното (${last.subject})` : 'Отмени последното'}
           </Button>
-          <Button variant="outlined" disabled={busy} onClick={() => void editor.solveAgain()}>
+          <Button variant="outlined" startIcon={icon('solve')} disabled={!!busy} onClick={() => void editor.solveAgain()}>
             Генерирай отново
           </Button>
         </Stack>
-        {busy && <LinearProgress aria-label="Запазване" />}
         {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
         {message && <Alert severity="success">{message}</Alert>}
         {selected && place && (
@@ -316,25 +375,35 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
                 onChange={(e) => editor.moveTo(selected, place.day, Number(e.target.value))}
                 sx={{ minWidth: 160 }}
               >
-                {grid.hours.slice(0, grid.hours.length - selected.hours + 1).map((h) => (
-                  <MenuItem key={h.index} value={h.index}>
-                    {h.start}
+                {startOptions.map((index) => (
+                  <MenuItem key={index} value={index}>
+                    {hourLabel(grid, index)}
                   </MenuItem>
                 ))}
               </TextField>
-              <Button variant="contained" disabled={!target || !preview || checking || busy} onClick={save}>
-                Запази преместването
-              </Button>
-              <Button startIcon={<PushPinIcon />} disabled={busy} onClick={() => void editor.pin(true)}>
+              <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
+              {/* Text actions first, the main action last and rightmost (D6.2). */}
+              <Button startIcon={icon('pin', <PushPinIcon />)} disabled={!!busy} onClick={() => void editor.pin(true)}>
                 Закрепи
               </Button>
-              <Button disabled={busy} onClick={() => void editor.pin(false)}>
+              <Button startIcon={icon('unpin')} disabled={!!busy} onClick={() => void editor.pin(false)}>
                 Освободи
               </Button>
-              <Button disabled={busy} onClick={editor.cancel}>
-                Откажи
+              <Button disabled={!!busy} onClick={editor.cancel}>
+                Отказ
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={icon('save')}
+                disabled={!target || !preview || checking || !!busy}
+                onClick={save}
+              >
+                Запази преместването
               </Button>
             </Stack>
+            {target && refused && (
+              <Alert severity="error">Това място не е допустимо: {refused}</Alert>
+            )}
             {target && checking && <Typography variant="body2">Проверка на правилата…</Typography>}
             {target && preview && !checking && (
               <Stack spacing={1} aria-label="Правила при преместването">
@@ -366,7 +435,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirming(false)}>Откажи</Button>
+          <Button onClick={() => setConfirming(false)}>Отказ</Button>
           <Button
             color="error"
             variant="contained"

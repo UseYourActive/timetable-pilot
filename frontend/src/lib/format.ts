@@ -87,6 +87,9 @@ export const DEFAULT_GRID: TimeGrid = {
     period: period as number,
     lunchAfter: i === 5,
   })),
+  // The starts a weekly class may use (R1): 2-hour classes on every period, 3-hour ones also 8:15 and 14:15.
+  classStartHours: [1, 3, 5, 7, 9, 11],
+  longClassStartHours: [1, 2, 3, 7, 8, 9, 11],
 };
 
 /** The column labels of a part-time sheet (R9): 12:15–13:00 and the break 13:15–14:00. */
