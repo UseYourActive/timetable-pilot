@@ -9,6 +9,7 @@ import bg.tuvarna.timetable.api.auth.model.Session;
 import bg.tuvarna.timetable.session.control.KeycloakSessions;
 import bg.tuvarna.timetable.session.control.LoginAttemptLimiter;
 import bg.tuvarna.timetable.session.control.LoginAttemptLimiter.Attempt;
+import bg.tuvarna.timetable.session.control.LoginMetrics;
 import bg.tuvarna.timetable.session.entity.InvalidCredentials;
 import bg.tuvarna.timetable.session.entity.KeycloakUnavailable;
 import bg.tuvarna.timetable.session.entity.Tokens;
@@ -36,6 +37,7 @@ public class SessionResource implements SessionApi {
 
   private final KeycloakSessions sessions;
   private final LoginAttemptLimiter limiter;
+  private final LoginMetrics metrics;
   private final boolean secureCookie;
 
   private final HttpServerRequest request;
@@ -44,11 +46,13 @@ public class SessionResource implements SessionApi {
   public SessionResource(
       KeycloakSessions sessions,
       LoginAttemptLimiter limiter,
+      LoginMetrics metrics,
       HttpServerRequest request,
       @ConfigProperty(name = "timetable.auth.cookie.secure", defaultValue = "true")
           boolean secureCookie) {
     this.sessions = sessions;
     this.limiter = limiter;
+    this.metrics = metrics;
     this.request = request;
     this.secureCookie = secureCookie;
   }
@@ -60,18 +64,22 @@ public class SessionResource implements SessionApi {
     Attempt attempt = limiter.attempt(username, address);
     if (attempt.refused()) {
       LOG.info("Login refused: too many failed attempts");
+      metrics.blocked();
       return tooMany(attempt.refusedFor().orElseThrow());
     }
     try {
       Tokens tokens = sessions.login(username, login.getPassword());
       limiter.succeeded(attempt);
+      metrics.succeeded();
       LOG.infof("Login of %s", username);
       return session(tokens);
     } catch (InvalidCredentials e) {
       LOG.info("Login failed: invalid credentials");
+      metrics.failed();
       return invalid();
     } catch (KeycloakUnavailable e) {
       limiter.abandoned(attempt);
+      metrics.unavailable();
       return unavailable(e);
     }
   }
