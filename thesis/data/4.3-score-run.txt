@@ -58,3 +58,9 @@ POST {"id":"6b015c59-fa9b-45bf-a876-28e5a63f691c","datasetId":"c7539dd6-289b-406
 59.4 SOLVING -6hard/-862soft 0
 60.5 SOLVED -6hard/-862soft 0
 {"id":"6b015c59-fa9b-45bf-a876-28e5a63f691c","datasetId":"c7539dd6-289b-406c-b614-6241e32eacdb","status":"SOLVED","lessons":364,"createdAt":"2026-12-27T04:36:24.900072Z","score":"-6hard/-862soft","hardScore":-6,"softScore":-862,"feasible":false,"unassigned":0,"finishedAt":"2026-12-27T04:37:24.989357Z","timeLimitSeconds":60,"error":null,"version":0,"sourceTimetableId":null,"moved":null,"publication":"DRAFT","publishedAt":null,"publishedBy":null,"cancelledAt":null,"cancelledBy":null}
+# Server log (.run/backend.log) of the same run:
+# 2026-12-27 04:36:25,010 INFO  [ai.timefold.solver.core.impl.solver.DefaultSolver] (pool-5-thread-1) Solving started: time spent (39), best score (0hard/0soft), environment mode (PHASE_ASSERT), move thread count (NONE), random (JDK with seed 0).
+# 2026-12-27 04:36:25,010 INFO  [ai.timefold.solver.core.impl.solver.DefaultSolver] (pool-5-thread-1) Problem scale: entity count (364), variable count (728), approximate value count (18504), approximate problem scale (6.095774 × 10^761).
+# 2026-12-27 04:36:26,766 INFO  [ai.timefold.solver.core.impl.constructionheuristic.DefaultConstructionHeuristicPhase] (pool-5-thread-1) Construction Heuristic phase (0) ended: time spent (1796), best score (-40hard/-697soft), move evaluation speed (10543/sec), step total (728).
+# 2026-12-27 04:37:24,984 INFO  [ai.timefold.solver.core.impl.localsearch.DefaultLocalSearchPhase] (pool-5-thread-1) Local Search phase (1) ended: time spent (60014), best score (-6hard/-862soft), move evaluation speed (6902/sec), step total (144083).
+# 2026-12-27 04:37:24,985 INFO  [ai.timefold.solver.core.impl.solver.DefaultSolver] (pool-5-thread-1) Solving ended: time spent (60014), best score (-6hard/-862soft), move evaluation speed (7001/sec), phase total (2), environment mode (PHASE_ASSERT), move thread count (NONE).
