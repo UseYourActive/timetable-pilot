@@ -107,9 +107,10 @@ describe('ExamSessionForm', () => {
     const summary = { id: 's2', name: 'Поправителна', importedAt: '', kind: 'RESIT', studyForm: 'FULL_TIME', firstDay: '2027-01-25', lastDay: '2027-02-12', exams: 1 };
     const post = vi.spyOn(api, 'POST').mockReturnValue(answer(summary));
     const onImported = vi.fn();
-    const { minDaysBetween: _, ...settings } = doc.session;
+    const settings: Partial<typeof doc.session> = { ...doc.session, kind: 'RESIT' };
+    delete settings.minDaysBetween;
     render(<ExamSessionForm onImported={onImported} />);
-    await chooseFile(JSON.stringify({ ...doc, session: { ...settings, kind: 'RESIT' } }));
+    await chooseFile(JSON.stringify({ ...doc, session: settings }));
     expect(screen.getByLabelText('Най-малко дни между изпитите (редовно обучение)')).toHaveValue('');
     expect(
       screen.getByText('Празно поле: важи настройката на сървъра, по подразбиране 1 ден за поправителна сесия.'),
