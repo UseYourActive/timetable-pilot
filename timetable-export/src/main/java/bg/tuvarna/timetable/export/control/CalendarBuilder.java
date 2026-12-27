@@ -41,6 +41,8 @@ public final class CalendarBuilder {
   /** The time zone of the university. */
   public static final String ZONE = "Europe/Sofia";
 
+  static final String PRODUCT_ID = "-//TU Varna//Timetable//BG";
+
   static final String UID_DOMAIN = "@timetable.tu-varna.bg";
 
   /** The zone with its daylight saving rules, from the tz database that ical4j ships. */
@@ -66,14 +68,7 @@ public final class CalendarBuilder {
       TimeGrid grid,
       TeachingCalendar calendar,
       Instant stamp) {
-    Calendar ics = new Calendar();
-    ics.add(new ProdId("-//TU Varna//Timetable//BG"));
-    ics.add(net.fortuna.ical4j.model.property.immutable.ImmutableVersion.VERSION_2_0);
-    ics.add(net.fortuna.ical4j.model.property.immutable.ImmutableCalScale.GREGORIAN);
-    ics.add(net.fortuna.ical4j.model.property.immutable.ImmutableMethod.PUBLISH);
-    ics.add(new XProperty("X-WR-CALNAME", name));
-    ics.add(new XProperty("X-WR-TIMEZONE", ZONE));
-    ics.add(SOFIA);
+    Calendar ics = header(name);
     Map<Integer, AcademicHour> hours = byIndex(grid.getHours());
     Map<Integer, AcademicHour> partTimeHours =
         grid.getPartTimeHours() == null || grid.getPartTimeHours().isEmpty()
@@ -88,6 +83,29 @@ public final class CalendarBuilder {
       }
     }
     return ics.toString();
+  }
+
+  /**
+   * An empty calendar with the header every file of this service shares: product id, version,
+   * {@code PUBLISH}, its name and the Europe/Sofia {@code VTIMEZONE}. The exam calendars use it too.
+   */
+  static Calendar header(String name) {
+    Calendar ics = new Calendar();
+    ics.add(new ProdId(PRODUCT_ID));
+    ics.add(net.fortuna.ical4j.model.property.immutable.ImmutableVersion.VERSION_2_0);
+    ics.add(net.fortuna.ical4j.model.property.immutable.ImmutableCalScale.GREGORIAN);
+    ics.add(net.fortuna.ical4j.model.property.immutable.ImmutableMethod.PUBLISH);
+    ics.add(new XProperty("X-WR-CALNAME", name));
+    ics.add(new XProperty("X-WR-TIMEZONE", ZONE));
+    ics.add(SOFIA);
+    return ics;
+  }
+
+  /** A local date and time property in Europe/Sofia ({@code TZID}). */
+  static <T extends net.fortuna.ical4j.model.property.DateProperty<LocalDateTime>> T local(
+      T property) {
+    property.add(new TzId(ZONE));
+    return property;
   }
 
   /** One date of a class and the part of its UID that names the date. */
@@ -160,12 +178,6 @@ public final class CalendarBuilder {
       lines.add(entry.getWeeks());
     }
     return String.join("\n", lines);
-  }
-
-  private static <T extends net.fortuna.ical4j.model.property.DateProperty<LocalDateTime>> T local(
-      T property) {
-    property.add(new TzId(ZONE));
-    return property;
   }
 
   private static AcademicHour hour(Map<Integer, AcademicHour> hours, int index) {
