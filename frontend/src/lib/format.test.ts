@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SheetEntry, TimetableStatus } from '../api/client';
 import { exportUrl } from '../api/client';
-import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseHolidays, progress, statusLabel } from './format';
+import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel } from './format';
 
 const entry = (over: Partial<SheetEntry>): SheetEntry => ({
   lessonId: 'l1',
@@ -75,19 +75,27 @@ describe('grid and status helpers', () => {
   });
 });
 
-describe('parseHolidays', () => {
+describe('parseDates', () => {
   it('reads ISO and Bulgarian dates', () => {
-    expect(parseHolidays('2026-09-07, 24.05.2027 г.; 1.1.2027')).toEqual({
+    expect(parseDates('2026-09-07, 24.05.2027 г.; 1.1.2027')).toEqual({
       dates: ['2026-09-07', '2027-05-24', '2027-01-01'],
       invalid: [],
     });
   });
 
   it('returns text that is no date and days that do not exist as invalid', () => {
-    expect(parseHolidays('утре, 2026-02-30, 31.04.2027')).toEqual({
+    expect(parseDates('утре, 2026-02-30, 31.04.2027')).toEqual({
       dates: [],
       invalid: ['утре', '2026-02-30', '31.04.2027'],
     });
+  });
+
+  it('keeps the valid dates next to invalid ones and reads blank text as no dates', () => {
+    expect(parseDates('2026-09-07; 22.9.2026, 2026-02-30, x')).toEqual({
+      dates: ['2026-09-07', '2026-09-22'],
+      invalid: ['2026-02-30', 'x'],
+    });
+    expect(parseDates('  ')).toEqual({ dates: [], invalid: [] });
   });
 });
 
