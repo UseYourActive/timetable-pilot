@@ -1,0 +1,35 @@
+@startuml
+' Диаграма на случаите на употреба около генерирането на учебен разпис (СУ-02) с трите участника.
+' Участници, номера и наименования са тези от thesis/requirements.json и 3.1; отношенията са само тези от 3.1
+' (няма <<include>>; СУ-09 разширява СУ-02, СУ-08 разширява СУ-07). Общ стил (ADR 0016).
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Посетител" as Visitor
+actor "Служител" as Staff
+actor "Администратор" as Admin
+
+rectangle "Система за учебни разписи\nи изпитни графици" {
+  usecase "СУ-04 Конфигуриране\nна правилата" as UC04
+  usecase "СУ-01 Импортиране\nна входни данни" as UC01
+  usecase "СУ-02 Генериране на\nучебен разпис" as UC02
+  usecase "СУ-09 Преглед\nна обяснението\nна резултата" as UC09
+  usecase "СУ-03 Редактиране и\nанулиране на разпис" as UC03
+  usecase "СУ-06 Публикуване на\nразпис или график" as UC06
+  usecase "СУ-07 Преглед, търсене\nи филтриране" as UC07
+  usecase "СУ-08 Експортиране\nна разпис" as UC08
+}
+
+Admin -- UC04
+Admin -up-|> Staff
+Staff -- UC01
+Staff -- UC02
+Staff -- UC09
+Staff -- UC03
+Staff -- UC06
+Visitor -- UC07
+Visitor -- UC08
+UC09 .right.> UC02 : <<extend>>
+UC08 .right.> UC07 : <<extend>>
+@enduml

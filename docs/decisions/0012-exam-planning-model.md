@@ -56,8 +56,8 @@ New BCE component `bg.tuvarna.timetable.exams` (built by #34, #36, #37, #39):
 
 * An exam slot is a **calendar date × start time**. Slots are generated only for the session's exam
   days: dates from `firstDay` to `lastDay`, on the allowed weekdays (default Monday–Saturday, as in
-  the official schedules), minus non-teaching days from the session input (and from the academic
-  calendar, #47, once it exists). Days outside the grid can therefore never be chosen.
+  the official schedules), minus non-teaching days from the session input and those of the academic
+  calendar (#47), which `ExamService` adds to every session. Days outside the grid can therefore never be chosen.
 * Default start times are **09:00, 11:00 and 13:00**, the hours of the official schedules. Start times are configurable per session.
 * An exam lasts its `durationHours` academic hours (default 2, the shortest time between two official exams in one room) and must end by
   20:00. Two exams overlap when they are on the same date and their time ranges intersect.

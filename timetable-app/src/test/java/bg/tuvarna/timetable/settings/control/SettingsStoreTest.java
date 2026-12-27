@@ -1,12 +1,17 @@
 package bg.tuvarna.timetable.settings.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
+import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
+import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -19,6 +24,7 @@ class SettingsStoreTest {
 
   @Inject SettingsStore store;
   @Inject AppSettingRepository settings;
+  @Inject CalendarStore calendar;
 
   @AfterEach
   void forget_the_saved_date() {
@@ -27,7 +33,6 @@ class SettingsStoreTest {
           settings.deleteById(SettingsStore.TERM_START);
           settings.deleteById(SettingsStore.PART_TIME_START);
           settings.deleteById(SettingsStore.PART_TIME_END);
-          settings.deleteById(SettingsStore.PART_TIME_HOLIDAYS);
         });
   }
 
@@ -37,16 +42,41 @@ class SettingsStoreTest {
     PartTimePeriod configured = store.partTimePeriod();
     assertThat(configured.start()).isEqualTo(LocalDate.parse("2026-08-31"));
     assertThat(configured.end()).isEqualTo(LocalDate.parse("2026-09-19"));
-    assertThat(configured.holidays()).containsExactly(LocalDate.parse("2026-09-07"));
-    assertThat(store.partTimeDefault()).isEqualTo(configured);
+    // Unification Day and its moved holiday come from the seeded academic calendar.
+    // A Set has no order of its own, so its content is compared regardless of order.
+    assertThat(configured.holidays())
+        .containsExactlyInAnyOrder(LocalDate.parse("2026-09-06"), LocalDate.parse("2026-09-07"));
 
-    PartTimePeriod chosen =
-        new PartTimePeriod(
-            LocalDate.parse("2027-01-11"),
-            LocalDate.parse("2027-01-30"),
-            Set.of(LocalDate.parse("2027-01-20"), LocalDate.parse("2027-01-21")));
-    store.savePartTimePeriod(chosen);
-    assertThat(store.partTimePeriod()).isEqualTo(chosen);
+    store.savePartTimePeriod(LocalDate.parse("2027-01-11"), LocalDate.parse("2027-01-30"));
+    assertThat(store.partTimePeriod())
+        .isEqualTo(
+            new PartTimePeriod(
+                LocalDate.parse("2027-01-11"), LocalDate.parse("2027-01-30"), Set.of()));
+  }
+
+  @Test
+  void the_free_part_time_days_are_the_non_teaching_days_of_the_calendar() {
+    AcademicCalendar before = calendar.calendar();
+    try {
+      List<NonTeachingDay> days = new ArrayList<>(before.days());
+      days.add(
+          new NonTeachingDay(
+              "Сесия", LocalDate.parse("2027-01-20"), LocalDate.parse("2027-01-21")));
+      calendar.replace(days);
+      store.savePartTimePeriod(LocalDate.parse("2027-01-11"), LocalDate.parse("2027-01-30"));
+
+      assertThat(store.partTimePeriod().holidays())
+          .containsExactlyInAnyOrder(LocalDate.parse("2027-01-20"), LocalDate.parse("2027-01-21"));
+    } finally {
+      calendar.replace(before.days());
+    }
+  }
+
+  @Test
+  void a_reversed_period_is_refused() {
+    assertThatThrownBy(() ->
+            store.savePartTimePeriod(LocalDate.parse("2027-01-30"), LocalDate.parse("2027-01-11")))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test

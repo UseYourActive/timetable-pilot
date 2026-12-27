@@ -18,6 +18,8 @@ tags:
     description: Solver runs and their results
   - name: settings
     description: Settings edited in the UI
+  - name: academic-calendar
+    description: Holidays and other non-teaching days, on which nothing dated is planned or exported (F6)
   - name: teachers
     description: When teachers cannot or would like to teach (F6), entered by staff
   - name: exams
@@ -155,6 +157,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/non-teaching-days:
+    get:
+      tags: [academic-calendar]
+      operationId: listNonTeachingDays
+      summary: The non-teaching days of the academic calendar, sorted by first day
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonTeachingDay'
+    put:
+      tags: [academic-calendar]
+      operationId: replaceNonTeachingDays
+      summary: Replace the whole list of non-teaching days
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NonTeachingDay'
+      responses:
+        '200':
+          description: The list after the change, sorted by first day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonTeachingDay'
+        '400':
+          description: A day without a name, a range that ends before it starts, or two that overlap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/non-teaching-days/public-holidays:
+    get:
+      tags: [academic-calendar]
+      operationId: suggestPublicHolidays
+      summary: The Bulgarian public holidays of a calendar year, including Orthodox Easter, for staff to confirm; nothing is stored
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1900
+            maximum: 2999
+      responses:
+        '200':
+          description: The holidays, sorted by first day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NonTeachingDay'
   /api/teacher-availability:
     get:
       tags: [teachers]
@@ -412,6 +477,41 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ConstraintViolation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/changes:
+    get:
+      tags: [timetables]
+      operationId: getTimetableChanges
+      summary: The classes that differ from another timetable of the same dataset
+      description: |
+        Compares the classes by id with another solved timetable of the same dataset: moved (other
+        day, hour, date or room), added (placed only here) and removed (placed only there). A pin
+        alone is no change. Without `against` the run is compared with its source (a re-solve), else
+        with the published timetable of its dataset; with neither, or against itself, the answer has
+        no lines and no `against`. Lines are sorted by teacher, day and start hour.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - name: against
+          in: query
+          required: false
+          description: The timetable to compare with; by default the source, else the published one
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The changed classes and the teachers and groups they touch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimetableChanges'
+        '400':
+          description: The other timetable plans another dataset, or one of them is not solved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
   /api/timetables/{timetableId}/substitutions:
@@ -1740,7 +1840,30 @@ components:
           items:
             type: string
             format: date
-          description: Dates without part-time classes in the period (Sundays are always free)
+          readOnly: true
+          description: The non-teaching days of the academic calendar within the period (Sundays are always free); edited at /api/non-teaching-days
+        nonTeachingDates:
+          type: array
+          readOnly: true
+          items:
+            type: string
+            format: date
+          description: Every date of the academic calendar's non-teaching days, sorted; nothing dated is planned or exported on them
+    NonTeachingDay:
+      type: object
+      required: [name, firstDay]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: Великден
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+          description: Last day of a range, inclusive; missing for a single day
     TeacherAvailability:
       type: object
       required: [teacher, slots]
@@ -2129,6 +2252,120 @@ components:
     LessonType:
       type: string
       enum: [LECTURE, SEMINAR, LAB, SPORT]
+    TimetableChanges:
+      type: object
+      description: What differs between a timetable and an older one of the same dataset (F2, F14)
+      required: [timetableId, changed, teachers, groups, byTeacher, byGroup, lines]
+      properties:
+        timetableId:
+          type: string
+          format: uuid
+        against:
+          type: string
+          format: uuid
+          description: The timetable compared with; absent when there was none to compare with
+        changed:
+          type: integer
+          description: Classes that moved, were added or were removed
+        teachers:
+          type: integer
+          description: Distinct teachers of the changed classes
+        groups:
+          type: integer
+          description: Distinct whole groups of the changed classes; subgroups а and б count once
+        byTeacher:
+          type: array
+          description: Changed classes per teacher, sorted by name
+          items:
+            $ref: '#/components/schemas/TeacherChangeCount'
+        byGroup:
+          type: array
+          description: Changed classes per whole group, sorted by specialty, course and group
+          items:
+            $ref: '#/components/schemas/GroupChangeCount'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableChange'
+    TeacherChangeCount:
+      type: object
+      required: [teacherId, teacher, count]
+      properties:
+        teacherId:
+          type: string
+        teacher:
+          type: string
+        count:
+          type: integer
+    GroupChangeCount:
+      type: object
+      required: [key, specialty, course, group, label, count]
+      properties:
+        key:
+          type: string
+          description: Specialty, course, language and group number, joined by "|"
+        specialty:
+          type: string
+        course:
+          type: integer
+        group:
+          type: string
+          description: Group number, such as "1"
+        label:
+          type: string
+          description: Readable name, such as "Софтуерни и интернет технологии 1к. гр. 1"
+        count:
+          type: integer
+    TimetableChange:
+      type: object
+      description: One class that differs; `before` is absent when added, `after` when removed
+      required: [lessonId, kind, subject, type, typeLabel, groups, teacher, teacherId, parity]
+      properties:
+        lessonId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ChangeKind'
+        subject:
+          type: string
+        type:
+          $ref: '#/components/schemas/LessonType'
+        typeLabel:
+          type: string
+        groups:
+          type: array
+          description: Subgroup labels as in the perfokarta, such as "1а"
+          items:
+            type: string
+        teacher:
+          type: string
+        teacherId:
+          type: string
+        parity:
+          $ref: '#/components/schemas/WeekParity'
+        before:
+          $ref: '#/components/schemas/ChangePlace'
+        after:
+          $ref: '#/components/schemas/ChangePlace'
+    ChangePlace:
+      type: object
+      description: Where a class is in one of the two timetables
+      required: [day, startHour, room]
+      properties:
+        day:
+          type: string
+          description: MONDAY to SATURDAY
+        startHour:
+          type: integer
+        date:
+          type: string
+          format: date
+          description: The date of a part-time class (R9); absent for a weekly class
+        room:
+          type: string
+    ChangeKind:
+      type: string
+      description: MOVED to another day, hour, date or room; ADDED or REMOVED when placed in only one
+      enum: [MOVED, ADDED, REMOVED]
     WeekParity:
       type: string
       enum: [EVERY, ODD, EVEN]

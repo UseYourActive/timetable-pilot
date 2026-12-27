@@ -1,0 +1,23 @@
+@startuml
+' Диаграма на последователностите: стартиране на генерирането (ФИ-02).
+' латиница: GeneratePage TimetablesResource TimetableService TimetableStore SolverManager startTimetable start problem create put solveBuilder run TimetableStatus timeLimitSeconds source datasetId live Generate Page Timetables Resource Timetable Service Store Solver Manager id
+!include style.iuml
+skinparam maxMessageSize 90
+participant ":Generate\nPage" as C
+participant ":Timetables\nResource" as R
+participant ":Timetable\nService" as S
+participant ":Timetable\nStore" as T
+participant ":Solver\nManager" as M
+C -> R : 1: startTimetable(\nзаявка)
+activate R
+R -> S : 1.1: start(datasetId,\ntimeLimitSeconds,\nsource)
+activate S
+S -> S : 1.1.1: problem(\ndatasetId)
+S -> T : 1.1.2: create(\nrun)
+S -> S : 1.1.3: live.put(\nid, задача)
+S ->> M : 1.1.4: solveBuilder()\n...run()
+S --> R : run [SOLVING]
+deactivate S
+R --> C : 202\nTimetableStatus
+deactivate R
+@enduml

@@ -1,0 +1,21 @@
+@startuml
+' Случаи на употреба на администратора. Участници, номера и наименования от thesis/requirements.json
+' (проверява ги tools/thesis/use-case-diagrams.test.mjs). Render: node tools/thesis/diagrams.mjs.
+' Общ стил (ADR 0016), нотация от examples/08-use-case.puml.
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Администратор" as Admin
+actor "Служител" as Staff
+
+rectangle "Система за учебни разписи\nи изпитни графици" {
+  usecase "СУ-10 Вход в системата" as UC10
+  usecase "СУ-04 Конфигуриране\nна правилата" as UC04
+}
+
+Admin -- UC10
+Admin -- UC04
+Staff -- UC10
+Admin -up-|> Staff
+@enduml
