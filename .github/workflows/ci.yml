@@ -145,7 +145,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - name: Chromium of the pinned Playwright version
-        run: npx playwright install --with-deps chromium
+        # The locally installed @playwright/test, not npx, so nothing is fetched outside the lock file.
+        run: npm run e2e:browser
       - name: First 10 of 182 sheets within the Q005 limit
         env: { CI: 'true' }
         run: npm run e2e

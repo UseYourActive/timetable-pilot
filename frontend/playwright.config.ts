@@ -7,7 +7,7 @@ const PORT = 4179;
  * Browser tests of the built client (`npm run e2e`). The server is never needed: every test answers
  * the /api and /auth calls itself, so the measured time belongs to the page alone (Q005).
  * Locally a browser of the system can be used with PLAYWRIGHT_CHROMIUM=/usr/bin/chromium when
- * `npx playwright install chromium` does not support the operating system.
+ * `npm run e2e:browser` (playwright install) does not support the operating system.
  */
 export default defineConfig({
   testDir: 'e2e',
