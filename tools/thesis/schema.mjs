@@ -137,7 +137,8 @@ export function schemaMarkdown(tables) {
       ...table.checks.map((check) => `проверка \`${check.name}\`: \`${check.expression}\``),
       ...table.indexes.map((index) => `индекс \`${index.name}\` (${index.columns.join(", ")})`),
     ];
-    out.push(extra.length ? `Освен ключовете: ${extra.join("; ")}.` : "Освен ключовете таблицата няма индекси и проверки.", "");
+    const ref = `@tbl:schema-${table.name.replace(/_/g, "-")}`;
+    out.push(extra.length ? `Освен ключовете ${ref} има: ${extra.join("; ")}.` : `Освен ключовете ${ref} няма индекси и проверки.`, "");
   }
   return out.join("\n").trimEnd();
 }
