@@ -62,8 +62,18 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
+        # Fails at once when the frontend job ended without the upload, instead of after the 5 minutes.
         run: |
           until gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -qx client-coverage; do
+            # Inside the condition, a failed API call only means: look again.
+            if frontend=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "frontend") | .conclusion') \
+              && [ -n "$frontend" ] && [ "$frontend" != "null" ]; then
+              # Finished: the upload may still be listed a moment later; one last look decides.
+              sleep 5
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -qx client-coverage && break
+              echo "::error::The frontend job ended ($frontend) without the client-coverage artifact"
+              exit 1
+            fi
             sleep 5
           done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
