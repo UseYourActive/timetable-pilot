@@ -33,6 +33,8 @@ test('an invented unreliable test opens one ticket with both runs as proof, and 
   assert.deepEqual(plan(findUnreliable(second, kept(first)), [{ body: t.body }], where), [], 'an open ticket for the test is enough');
   const third = ofRun([{ job: 'backend', passed: [FLAKY.id], failed: [] }], { sha: SHA, runId: 101, attempt: 1 });
   assert.equal(findUnreliable([...third, ...second], kept(first)).length, 1, 'each test once, however many runs passed it');
+  const again = ofRun([{ job: 'backend', passed: [], failed: [FLAKY] }], { sha: SHA, runId: 99, attempt: 1 });
+  assert.deepEqual(findUnreliable(third, [...kept(first), ...kept(again)]).map((f) => f.failed.runId), ['100'], 'and the first kept failure is the proof');
 });
 
 test('a test that fails every time, or passes on another commit, or in the same run, is not unreliable', () => {

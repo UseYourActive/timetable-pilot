@@ -13,6 +13,7 @@ const decode = (text) => text
     return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1)));
   });
 
+const ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*?`;
 const attributes = (tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
   .map(([, name, a, b]) => [name, decode(a ?? b)]));
 
@@ -43,9 +44,10 @@ export function parseJUnit(xml, { tool = 'test', source = '', root = '', cwd = '
   const tests = [];
   const body = xml.replace(/<!--[\s\S]*?-->/g, '');
   const opened = body.match(/<testsuites?\b/g)?.length ?? 0;
-  let complete = opened > 0 && /<\/testsuites>\s*$|<\/testsuite>\s*$|<testsuites?\b[^>]*\/>\s*$/.test(body.trim());
+  const complete = opened > 0 && /<\/testsuites>\s*$|<\/testsuite>\s*$|<testsuites?\b[^>]*\/>\s*$/.test(body.trim());
   const suites = [];
-  const re = /<testsuite\b([^>]*?)(\/?)>|<\/testsuite>|<testcase\b([^>]*?)(\/>|>([\s\S]*?)(?:<\/testcase>|(?=<testcase\b|<\/testsuite>)|$))/g;
+  // Attribute values may hold a raw ">" (node --test writes them so), never a raw "<"
+  const re = new RegExp(`<testsuite\\b(${ATTRS})(\\/?)>|<\\/testsuite>|<testcase\\b(${ATTRS})(\\/>|>([\\s\\S]*?)(?:<\\/testcase>|(?=<testcase\\b|<\\/testsuite>)|$))`, 'g');
   for (const m of body.matchAll(re)) {
     if (m[0].startsWith('<testsuite') && !m[0].startsWith('<testsuites')) {
       if (!m[2]) suites.push(attributes(m[1]).name ?? '');
@@ -55,9 +57,7 @@ export function parseJUnit(xml, { tool = 'test', source = '', root = '', cwd = '
     if (m[3] === undefined) continue;
     const a = attributes(m[3]);
     const inner = m[5] ?? '';
-    const closed = m[4] === '/>' || /<\/testcase>$/.test(m[0]);
-    if (!closed && m.index + m[0].length >= body.length) complete = false;
-    const problem = inner.match(/<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)(?:<\/\1>|$))/);
+    const problem = inner.match(new RegExp(`<(failure|error)\\b(${ATTRS})(?:\\/>|>([\\s\\S]*?)(?:<\\/\\1>|$))`));
     const failedAttribute = a.failure !== undefined;
     const skipped = /<skipped\b/.test(inner);
     const detail = problem ? decode(problem[3] ?? '') : (a.failure ?? '');
@@ -179,6 +179,7 @@ export function main(argv = process.argv.slice(2), env = process.env, cwd = proc
     const result = { job, ...collect(paths, cwd) };
     const text = summary(result);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`);
+    console.log(text);
     writeFileSync(out, `${JSON.stringify(record(result, env), null, 2)}\n`);
   } catch (error) {
     // Never change the result of the job; say only that the summary is missing.

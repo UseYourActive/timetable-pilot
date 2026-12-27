@@ -1,0 +1,56 @@
+// The test summary of #327 in the workflows: every test job writes one, it cannot change the job's
+// result, and no job of a pull request gets more rights for it.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const ci = read('.github/workflows/ci.yml');
+
+/** The text of one job of a workflow (two-space indent under "jobs:"). */
+const job = (yaml, name) => yaml.match(new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  [\\w-]+:\\n|$)`))?.[1] ?? '';
+/** The steps of a job, each as its text. */
+const steps = (text) => text.split(/\n {6}- /).slice(1);
+
+const TEST_JOBS = {
+  backend: /\.\/mvnw .* verify$/m,
+  container: /\.\/mvnw .*-Dtest=NoUnitTests/,
+  frontend: /npm test\b/,
+  tools: /node --test /,
+};
+
+for (const [name, runsTests] of Object.entries(TEST_JOBS)) {
+  test(`the ${name} job writes a summary after its tests, even when they fail, and keeps the results`, () => {
+    const all = steps(job(ci, name));
+    const tests = all.findIndex((s) => runsTests.test(s));
+    const summary = all.findIndex((s) => s.includes(`node tools/ci/test-report.mjs --job ${name} `));
+    assert.ok(tests >= 0 && summary > tests, `the summary follows the tests in ${name}`);
+    assert.match(all[summary], /\n {8}if: always\(\)\n/, 'it runs also after a failed test step');
+    const upload = all[summary + 1];
+    assert.match(upload, /actions\/upload-artifact@/);
+    assert.match(upload, /if: always\(\)/);
+    assert.match(upload, new RegExp(`name: test-results-${name},`));
+  });
+}
+
+test('the summary steps can never fail or hide a failure: no step is allowed to fail and none has its own rights', () => {
+  assert.doesNotMatch(ci, /continue-on-error/);
+  assert.doesNotMatch(ci, /\|\|\s*true/);
+  assert.deepEqual([...ci.matchAll(/^\s*permissions:.*$/gm)].map((m) => m[0]), ['permissions:'], 'one permissions block, at the top');
+  assert.match(ci, /^permissions:\n {2}contents: read\njobs:|^permissions:\n {2}contents: read\nconcurrency:/m);
+});
+
+test('the reporters of client and tools write JUnit next to their usual output, so their exit code stays', () => {
+  assert.match(job(ci, 'frontend'), /npm test -- --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml/);
+  assert.match(job(ci, 'tools'), /node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-reports\/tools\.xml tools\/\*\/\*\.test\.mjs/);
+});
+
+test('the unreliable tests run from main with their own token, outside the jobs of the pull request', () => {
+  const flow = read('.github/workflows/unreliable-tests.yml');
+  assert.match(flow, /on:\n {2}workflow_run:\n {4}workflows: \[CI\]\n {4}types: \[completed\]/);
+  assert.match(flow, /^permissions: \{\}$/m);
+  assert.deepEqual([...flow.matchAll(/^ {4}permissions:\n((?: {6}.*\n)+)/gm)].map((m) => m[1].trim()), ['actions: read']);
+  assert.match(flow, /actions\/checkout@\S+ # v[\d.]+\n {8}with: \{ ref: main, persist-credentials: false \}/);
+  assert.doesNotMatch(flow, /head_branch|pull_request\.head|\$\{\{ github\.event\.workflow_run\.(?!id|head_sha|run_attempt|conclusion)/, 'nothing of the pull request is checked out or run');
+  assert.match(flow, /node tools\/ci\/unreliable\.mjs/);
+});

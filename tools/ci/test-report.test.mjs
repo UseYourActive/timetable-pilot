@@ -86,6 +86,12 @@ test('a failing tool test gives its suite, name, message and file', () => {
   assert.equal(tests[0].name, 'passes', 'the classname "test" of node is no suite');
 });
 
+test('a raw ">" inside a name, as node writes it, keeps the name whole', () => {
+  const xml = '<testsuites><testcase name="ending in --!> stays" classname="test" file="/r/a.test.mjs" failure="a > b"><failure message="a > b">x</failure></testcase></testsuites>';
+  const { tests } = parseJUnit(xml, {});
+  assert.deepEqual(tests.map((t) => [t.name, t.status, t.message]), [['ending in --!> stays', 'failed', 'a > b']]);
+});
+
 test('a Java failure without a stack line in the test class still names the class file', () => {
   const xml = '<testsuite name="A"><testcase name="t()" classname="bg.x.ATest"><error message="boom" type="java.lang.IllegalStateException"/></testcase></testsuite>';
   const [failed] = failures(xml, { tool: 'java', root: 'm/src/test/java' });
