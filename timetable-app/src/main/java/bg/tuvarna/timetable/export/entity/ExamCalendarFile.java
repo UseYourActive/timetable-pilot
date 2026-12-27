@@ -8,8 +8,8 @@ import java.util.UUID;
  * #258 and #259), written by the export service.
  *
  * @param examScheduleId the exam run it shows
- * @param key stable name, the same in every run of the same kind of session ({@code
- *     exam-group-…}, {@code exam-teacher-…})
+ * @param key stable name, the same in every run of the same kind of session ({@code exam-group-…},
+ *     {@code exam-teacher-…})
  * @param name the group or examiner
  * @param content the RFC 5545 file
  * @param createdAt when it was stored

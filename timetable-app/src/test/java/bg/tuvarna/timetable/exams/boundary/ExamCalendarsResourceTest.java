@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The exam calendar files and their stable subscription address (F12, ticket #259). Runs are
- * stored as solved drafts through the store, without solving, and their files through {@link
+ * The exam calendar files and their stable subscription address (F12, ticket #259). Runs are stored
+ * as solved drafts through the store, without solving, and their files through {@link
  * ExamCalendarFileStore#save}. Tests without {@code @TestSecurity} call as an anonymous visitor
  * (Q004).
  */
@@ -202,7 +202,8 @@ class ExamCalendarsResourceTest {
     UUID id = UUID.randomUUID();
     ExamRun run = ExamRun.started(id, session, now(), 1, 0);
     store.create(run);
-    store.finish(id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "{}", null, 0);
+    store.finish(
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "{}", null, 0);
     return id;
   }
 

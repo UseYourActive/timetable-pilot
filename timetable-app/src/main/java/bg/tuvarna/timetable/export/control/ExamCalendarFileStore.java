@@ -56,8 +56,7 @@ public class ExamCalendarFileStore {
     List<?> ids = em.createNativeQuery(PUBLISHED, UUID.class).setParameter(1, key).getResultList();
     return ids.isEmpty()
         ? Optional.empty()
-        : Optional.ofNullable(files.findById((UUID) ids.get(0)))
-            .map(ExamCalendarFileRow::toFile);
+        : Optional.ofNullable(files.findById((UUID) ids.get(0))).map(ExamCalendarFileRow::toFile);
   }
 
   /** Stores a file, replacing an earlier one of the same run and key. */

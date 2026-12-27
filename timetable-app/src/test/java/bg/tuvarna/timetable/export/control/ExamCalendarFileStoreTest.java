@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** The order of the exam calendar list (ticket #259): groups first, then examiners, each by name. */
+/**
+ * The order of the exam calendar list (ticket #259): groups first, then examiners, each by name.
+ */
 class ExamCalendarFileStoreTest {
 
   private static final UUID RUN = UUID.randomUUID();
