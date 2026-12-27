@@ -1,0 +1,18 @@
+POST {"id":"f8a1009f-32b8-4c06-a6c8-a3be2d2cc49a","datasetId":"fa7bdb22-eeb0-463f-8cd7-2cfe0cf6eedc","status":"SOLVING","lessons":364,"createdAt":"2026-12-26T21:35:54.189520492Z","score":null,"hardScore":null,"softScore":null,"feasible":null,"unassigned":364,"finishedAt":null,"timeLimitSeconds":10,"error":null,"version":0,"sourceTimetableId":null,"moved":null,"publication":null,"publishedAt":null,"publishedBy":null,"cancelledAt":null,"cancelledBy":null}
+1.1 SOLVING -34hard/-2268soft 0 None
+2.2 SOLVING -32hard/-1992soft 0 None
+3.2 SOLVING -28hard/-2138soft 0 None
+4.3 SOLVING -25hard/-2197soft 0 None
+5.3 SOLVING -24hard/-1932soft 0 None
+6.3 SOLVING -20hard/-2033soft 0 None
+7.4 SOLVING -18hard/-2142soft 0 None
+8.4 SOLVING -15hard/-2018soft 0 None
+9.4 SOLVING -13hard/-2185soft 0 None
+10.5 SOLVED -11hard/-2043soft 0 DRAFT
+11.5 SOLVED -11hard/-2043soft 0 DRAFT
+12.5 SOLVED -11hard/-2043soft 0 DRAFT
+13.5 SOLVED -11hard/-2043soft 0 DRAFT
+14.6 SOLVED -11hard/-2043soft 0 DRAFT
+15.6 SOLVED -11hard/-2043soft 0 DRAFT
+16.6 SOLVED -11hard/-2043soft 0 DRAFT
+{"id":"f8a1009f-32b8-4c06-a6c8-a3be2d2cc49a","datasetId":"fa7bdb22-eeb0-463f-8cd7-2cfe0cf6eedc","status":"SOLVED","lessons":364,"createdAt":"2026-12-26T21:35:54.18952Z","score":"-11hard/-2043soft","hardScore":-11,"softScore":-2043,"feasible":false,"unassigned":0,"finishedAt":"2026-12-26T21:36:04.253497Z","timeLimitSeconds":10,"error":null,"version":0,"sourceTimetableId":null,"moved":null,"publication":"DRAFT","publishedAt":null,"publishedBy":null,"cancelledAt":null,"cancelledBy":null}

@@ -34,6 +34,8 @@ machine, sequence, timing. Tested alternatives (examples in `thesis/diagrams/exa
 
 Style: `thesis/diagrams/style.iuml` (theme plain, DejaVu Sans 13 px, black on white, no shadows, square corners, visibility
 printed as the UML characters `+ - # ~` instead of PlantUML icons: `classAttributeIconSize 0`).
+Exception: activity, state machine and workflow diagrams set `skinparam roundCorner 20` after the include,
+because UML 2.5.1 draws an action (§16.2.4) and a state (§14.2.4) as a rounded rectangle; a square box there would read as an object node or class.
 `node tools/thesis/diagrams.mjs` renders all `.puml` below `thesis/diagrams` to SVG and PNG and fails when PlantUML
 reports an error, when a text would print below 9 pt (font px × 0.75 × min(1, 601.6 px / width)), when a colour other
 than black or white is used, when a word is not Bulgarian (UML keywords, stereotypes, acronyms, names from code

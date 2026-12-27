@@ -14,6 +14,11 @@ Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### A half Maven cache that made every mutation shard download (2026-12-26, [#170](https://github.com/UseYourActive/timetable-pilot/issues/170))
+The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. Not bad luck: the `install` job of `server-install.yml` ran `package` only and saved `~/.m2` under setup-java's key first; GitHub prefers the PR's entry over main's, so nine shards restored a cache without the spotless and PIT plugins and fetched them from Central at once. Taking a new commit only hid it once.
+**Rule:** when a failure repeats, find out what a cache hit restored. A job that runs `package` only restores the Maven cache and never saves it (`actions/cache/restore`); `.mvn/maven.config` retries a rate limit 8 times. Prevented by `tools/github/workflows.test.mjs`.
+The half entry cannot be deleted by the agents (HTTP 403) and stays until the PR merges; on 2026-12-27 the backend job of the same PR failed after all 8 retries (about three minutes of 429). Jobs with the Maven cache in `ci.yml` now run `tools/ci/maven-plugins.sh` first: it fetches the plugins and waits 1, 2 and 4 minutes between tries, but only when the failure is a download (tested in `tools/ci/ci.test.mjs`). Its first version called the bare prefix `dependency:`: Maven then read the plugin metadata of every group from Central, met 429 there, and after twenty minutes said "No plugin found for prefix", which the script took for no download failure. A pre-fetch names plugins with full coordinates (`group:artifact:version:goal`), and that message counts as a download failure.
+
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
 "Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
 **Rule:** a job that may be re-run must not depend on being the first attempt: name artifacts per attempt (`${{ github.run_attempt }}`). Prevented by `tools/github/workflows.test.mjs`, which the quick check runs for every changed workflow.
@@ -130,6 +135,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 The branch added a constructor argument to `DatasetService`; main had meanwhile added a test subclass that called the old constructor. Git merged both without a conflict, and backend, container and mutation all failed at test compilation.
 **Rule:** after merging main into a branch that changes a constructor, run `node tools/workspace/check.mjs` (or test-compile) before committing the merge.
 
+### A test asserted the order of a `Set` (#47, failed on #170)
+`PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes from one JVM run to the next. `containsExactly` passed on main and failed on the next branch.
+**Rule:** assert sets with `containsExactlyInAnyOrder`; use `containsExactly` only on lists or sorted sets.
+
 ### The login limit could be bypassed ([#149](https://github.com/UseYourActive/timetable-pilot/pull/149), found in review)
 The proxy kept the `X-Forwarded-For` header of the browser, and the service trusted its first entry. A new invented address per request made the limit useless.
 **Rule:** the outer proxy overwrites this header, and a service trusts it only from that proxy.
@@ -169,6 +178,10 @@ conflict, but Flyway refused to start ("more than one migration with version 12"
 **Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
 the old copy from `target/classes` before running tests locally.
 
+### A set compared in order failed now and then (#183, from #47)
+`PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
+**Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -198,6 +211,9 @@ A builder created it with a token that may only read. On a public repository Git
 ### A rate limit of Maven Central turned a PR red (#231)
 The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
 **Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
+Four tries within 7 s were still not enough on #170: the same job failed with `429` after the last try.
+**Rule:** keep a downloaded tool in the Actions cache (`tools/thesis/.cache` in the `tools` and `thesis` jobs of `ci.yml`), so Maven Central is asked once per version, and spread the tries over half a minute (six tries, 1 to 16 s).
+The Maven wrapper has the same weakness: it fetches Maven itself into `~/.m2/wrapper` (in no cache) and stops after 3 tries in 3 s, which failed the `install` job of #170. That job now runs `./mvnw -v` first with waits of 15, 45 and 90 s.
 
 ## Documentation
 
@@ -243,6 +259,10 @@ Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, wh
 ### English error texts and a silent failure reached the user (#27 review)
 The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"), and a visitor whose list of timetables failed to load was told that nothing was published.
 **Rule:** turn a failed call into a Bulgarian sentence with `describeError` (`frontend/src/lib/errors.ts`), and never let an empty state stand in for an error. Test both with a stub that rejects and one that answers 500.
+
+### A port scan that could not see Docker, and a proxy that hid every visitor (#170 review)
+`nmap -Pn -p-` (a SYN scan) of the host's own address bypasses Docker's port forwarding: it found only 22 although the proxy published 80 and 443, so it would have passed with a database published too. Putting Caddy in front of the client's nginx made `$remote_addr` the proxy's address for everybody, so the failed-login limit per address became one counter that any visitor could fill.
+**Rule:** scan with `nmap -sT` and assert the exact list of open ports, including the ones that must be open. A new proxy in front of another one passes the visitor's address on (`set_real_ip_from` only for the proxy's network), and a test proves one visitor cannot block another.
 
 ### Importing a script of the orchestrator ran it against GitHub (#216)
 `node -e "import('./finish.mjs')"`, meant as a syntax check, ran the whole script with the token of the workspace: it tried to save a run record and to change labels of the ticket. Only the read-only token stopped it.
