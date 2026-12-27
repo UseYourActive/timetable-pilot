@@ -279,3 +279,7 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 ### The calendar of the wrong group was offered (#45 review)
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
+
+### Nobody could import through the client container (#82)
+The client's nginx passed `Host $host` (no port) and `X-Forwarded-Proto`, so the server, which trusts forwarded headers, rebuilt the origin as `http://localhost` and refused every browser POST from `http://localhost:8088` with "403 CORS Rejected - Invalid origin". The smoke checks use curl, which sends no `Origin`, and the client's unit tests mock the server, so only a browser against the containers saw it.
+**Rule:** a proxy in front of the server passes `Host $http_host` and `X-Forwarded-Port`; a change of the proxy or of the CORS settings is checked by the browser tests (`npm run e2e` in `frontend`, CI job `e2e`), not by curl alone.
