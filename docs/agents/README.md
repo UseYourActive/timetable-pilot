@@ -90,6 +90,8 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 | PR of a scheduled agent that fails for a day | Closed; the next run starts again |
 | Nothing merged for two days | A ticket for the owner with the likely causes |
 
+`caches.yml` keeps the caches of GitHub Actions below 8 GB (GitHub removes the oldest above 10 GB, and losing the Maven cache of `main` means HTTP 429 from Maven Central). It runs when a PR closes and at least every hour from the pulse: it removes the caches of closed PRs and, on `main`, older generations that nothing reads any more; the newest cache of each purpose always stays. The total is in the summary of each run, and a failure only warns.
+
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
 ## Blocked tickets
