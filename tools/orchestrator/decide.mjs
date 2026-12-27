@@ -12,6 +12,8 @@ export const LABEL = {
   blocked: 'agent:blocked',
   sonar: 'sonarqube',
   security: 'security',
+  /** A ticket for a new page: the designer draws its mockup before the builder starts (agents/roles/designer.md). */
+  mockup: 'design:mockup',
 };
 
 const RETRY_WAITING_MINUTES = 30;
@@ -69,7 +71,20 @@ export function requiredReviews(files) {
     reviews.push('security-reviewer');
   }
   if (touches(/^frontend\/src\/.*(?<!\.test)\.tsx?$/)) reviews.push('ui-tester');
+  if (touches(VISIBLE)) reviews.push('designer');
   return reviews;
+}
+
+/**
+ * Files whose change can be seen in the client: components and pages, styles, the theme, the HTML page and its
+ * assets. Tests, the generated client and plain logic (`*.ts`) cannot be seen, so they need no design review.
+ */
+export const VISIBLE = /^frontend\/(index\.html|public\/.+|src\/(?!api\/).*(?<!\.test|\.spec)\.(tsx|css)|src\/theme\.ts)$/;
+
+/** The run that starts or resumes a ticket: a ticket for a new page first goes to the designer for its mockup. */
+function firstRun(issue, reason) {
+  if (issue.labels.includes(LABEL.mockup)) return { type: 'run', role: 'designer', issue: issue.number, pr: null, reason: 'mockup' };
+  return { type: 'run', role: roleOf(issue), issue: issue.number, pr: null, reason };
 }
 
 /** Who works on a ticket: ideas have their own roles, others a `role:*` label (default: backend developer). */
@@ -237,8 +252,8 @@ export function decideAll(state) {
   for (const issue of unfinished) {
     if (busy(issue) || resting(issue)) continue;
     const role = roleOf(issue);
-    const reason = { 'idea-judge': 'judge', 'ticket-writer': 'idea' }[role] ?? 'resume';
-    add({ type: 'run', role, issue: issue.number, pr: null, reason });
+    const reason = { 'idea-judge': 'judge', 'ticket-writer': 'idea' }[role];
+    add(reason ? { type: 'run', role, issue: issue.number, pr: null, reason } : firstRun(issue, 'resume'));
   }
 
   // 3. Judge proposed ideas, and turn accepted or human ones into tickets. One at a time, so that the ticket
@@ -292,7 +307,7 @@ export function decideAll(state) {
     inWork.push(next);
     candidates.splice(candidates.indexOf(next), 1);
     inProgress++;
-    add({ type: 'run', role: roleOf(next), issue: next.number, pr: null, reason: 'start' });
+    add(firstRun(next, 'start'));
   }
   return actions;
 }

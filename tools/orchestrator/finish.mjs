@@ -6,6 +6,7 @@ import { afterBuild, blockedOf, decisionComment, followUpIssues, forgotten, prop
 import { recordOf } from './run-record.mjs';
 import { saveRecord } from './run-store.mjs';
 import { headTree, quickCheckDecision, readRecord } from './quick-check.mjs';
+import { judgeDesign, mockupComment, rulesOf } from './design.mjs';
 import { criteriaOf, judgeBuild, judgeReview, proofTable, verdictTable, withTable } from './criteria.mjs';
 
 const MARK = '<!-- agent-progress -->';
@@ -92,6 +93,21 @@ async function reportBlocked() {
   return blocked;
 }
 
+/**
+ * Only a broken rule of the trusted guide rejects; in a later review a new finding must be about a changed file.
+ * Screenshots are in the artifact `screenshots` of the run.
+ */
+async function judgeDesignReview() {
+  const guide = ['.control/docs/design.md', 'docs/design.md'].find((f) => existsSync(f));
+  const rules = rulesOf(guide ? readFileSync(guide, 'utf8') : '');
+  // An unknown earlier commit (the branch was rewritten) counts as a first review.
+  const compare = env.SINCE ? await api(`/{repo}/compare/${env.SINCE}...${env.HEAD_SHA}`, { allow: [404] }) : null;
+  const changedSince = compare ? (compare.files ?? []).map((f) => f.filename) : null;
+  const judged = judgeDesign(result, { rules, changedSince });
+  const shots = `Screenshots: artifact \`screenshots\` of the [run](${runUrl}).`;
+  return { approve: judged.approve, report: [judged.report, judged.findings.length ? shots : ''].filter(Boolean).join('\n\n') };
+}
+
 await saveRun();
 await saveProgress();
 const blockedReport = mode === 'review' || mode === 'build' ? result?.blocked : undefined;
@@ -105,7 +121,7 @@ if (isBlocked) {
     // The code reviewer confirms every criterion itself; its approval counts only then.
     const criteria = await ticketCriteria();
     const required = role === 'code-reviewer' && criteria.length > 0;
-    const { approve, report } = judgeReview({ result, criteria, required });
+    const { approve, report } = role === 'designer' ? await judgeDesignReview() : judgeReview({ result, criteria, required });
     await api(`/{repo}/statuses/${env.HEAD_SHA}`, {
       method: 'POST',
       body: {
@@ -120,6 +136,12 @@ if (isBlocked) {
       method: 'POST',
       body: { event: 'COMMENT', commit_id: env.HEAD_SHA, body: parts.join('\n\n') },
     });
+  } else await rest();
+} else if (mode === 'mockup') {
+  // The mockup goes onto the ticket; then the ticket is ready for its builder.
+  if (result && issue) {
+    await comment(withoutAttribution(mockupComment(result)));
+    await setLabels(issue, { add: [LABEL.ready], remove: [LABEL.mockup, LABEL.working, LABEL.waiting] });
   } else await rest();
 } else if (mode === 'ideas') {
   const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
