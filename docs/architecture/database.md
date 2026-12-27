@@ -109,11 +109,20 @@ erDiagram
     date first_day
     date last_day
   }
+  exam_calendar_file {
+    uuid id PK
+    uuid exam_schedule_id FK
+    varchar calendar_key
+    varchar name
+    text content
+    timestamp created_at
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
   exam_session ||--o{ exam_schedule : has
   timetable ||--o{ calendar_file : has
+  exam_schedule ||--o{ exam_calendar_file : has
   timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
 ```
