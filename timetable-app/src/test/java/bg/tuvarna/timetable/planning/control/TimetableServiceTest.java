@@ -41,6 +41,7 @@ class TimetableServiceTest {
    * about 15 s each, which made the mutation shard of this class the slowest (#196).
    */
   private static final Duration END = Duration.ofSeconds(2);
+
   private static final ImportResult SAMPLE = smallSample();
   private static final UUID DATASET = UUID.randomUUID();
 
