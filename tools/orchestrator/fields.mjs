@@ -22,6 +22,19 @@ export function typeOf(issue) {
   return /^fix\b/i.test(issue.title) ? 'Bug' : 'Task';
 }
 
+/**
+ * Creates a ticket with its type of GitHub, taken from its labels. When GitHub refuses the type, the ticket is created
+ * without it, and the next upkeep tries again.
+ */
+export async function createIssue(body, call = api) {
+  try {
+    return await call('/{repo}/issues', { method: 'POST', body: { ...body, type: body.type ?? typeOf({ title: body.title, labels: body.labels ?? [] }) } });
+  } catch (error) {
+    if (!/: (403|422) /.test(error.message)) throw error;
+    return call('/{repo}/issues', { method: 'POST', body });
+  }
+}
+
 const majority = (titles) => {
   const counts = new Map();
   for (const t of titles.filter(Boolean)) counts.set(t, (counts.get(t) ?? 0) + 1);
@@ -109,10 +122,10 @@ export const countLine = (c) => `${c.tickets} tickets: ${c.type} with a type, ${
   + `${c.finished} finished, ${c.development} of them show their pull request or why there is none`;
 
 /**
- * Carries out a plan. When GitHub refuses the first type (no right to set it), the other types are left out and the
+ * Carries out a plan, one change a second (GitHub allows about 80 changes a minute). When GitHub refuses the first type (no right to set it), the other types are left out and the
  * reason is kept; milestones and comments go on.
  */
-export async function apply(planned, { call, numbers, pause = () => new Promise((r) => setTimeout(r, 300)) }) {
+export async function apply(planned, { call, numbers, pause = () => new Promise((r) => setTimeout(r, 1000)) }) {
   const done = { type: [], milestone: [], comment: [], kept: [...planned.kept] };
   for (const t of planned.type) {
     try {

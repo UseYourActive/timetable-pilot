@@ -7,6 +7,7 @@
 //        node tools/orchestrator/epics.mjs --save <number> <file>  checks a new text and stores it on the epic
 import { readFileSync } from 'node:fs';
 import { all, api } from './gh.mjs';
+import { createIssue } from './fields.mjs';
 
 export const EPIC = 'epic';
 /** In the text of an epic that never ends, such as security. */
@@ -183,7 +184,7 @@ if (process.argv[1]?.endsWith('epics.mjs') && process.argv[2] === '--check') {
   let found = plan(state);
   for (const epic of found.create) {
     console.log(`Create: ${epic.title}`);
-    if (!dryRun) await api('/{repo}/issues', { method: 'POST', body: { title: epic.title, body: epicBody(epic), labels: [EPIC] } });
+    if (!dryRun) await createIssue({ title: epic.title, body: epicBody(epic), labels: [EPIC] });
   }
   if (found.create.length && !dryRun) found = plan(await readState());
   for (const { epic, issue, id, reopen } of found.link) {

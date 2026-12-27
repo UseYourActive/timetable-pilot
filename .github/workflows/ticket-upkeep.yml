@@ -1,6 +1,6 @@
 name: Ticket upkeep
 # Started by the pulse: security alerts on main become tickets (security-tickets.mjs), and every ticket is linked to
-# the epic it belongs to (epics.mjs).
+# the epic it belongs to (epics.mjs), and the type, milestone and pull request of every ticket are filled (fields.mjs).
 on:
   workflow_dispatch:
 permissions: {}
@@ -10,7 +10,7 @@ jobs:
   upkeep:
     if: vars.AGENTS_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
       security-events: read
@@ -33,3 +33,8 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           AGENT_BOT: ${{ steps.app.outputs.app-slug }}[bot]
+      # After the epics, so that new tickets get the milestone of the epic they were just put under.
+      - if: always() && steps.app.outcome == 'success'
+        run: node tools/orchestrator/fields.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}

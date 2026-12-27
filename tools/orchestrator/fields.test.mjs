@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as fields from './fields.mjs';
 
@@ -129,4 +130,29 @@ test('the answer of GitHub becomes a ticket', () => {
     refs: [{ number: 9, pr: true, merged: true, branch: 'feature/5-a', title: 'x' }, { number: 6, pr: false, merged: false, branch: undefined, title: undefined }],
     comments: ['c'],
   });
+});
+
+test('a new ticket gets its type when it is created, and is still created when GitHub refuses the type', async () => {
+  const sent = [];
+  const issue = await fields.createIssue({ title: 'Fix it', labels: ['type:bug', 'P0'] }, async (path, { body }) => (sent.push(body), { number: 7 }));
+  assert.deepEqual([issue, sent], [{ number: 7 }, [{ title: 'Fix it', labels: ['type:bug', 'P0'], type: 'Bug' }]]);
+  const refused = [];
+  await fields.createIssue({ title: 'Epic: x', labels: ['epic'] }, async (path, { body }) => {
+    refused.push(body);
+    if (body.type) throw new Error('POST /x: 422 {"message":"type"}');
+    return { number: 8 };
+  });
+  assert.deepEqual(refused.map((b) => b.type), ['Task', undefined]);
+});
+
+test('the upkeep fills the fields after the epics, and every script creates tickets with their type', () => {
+  const upkeep = readFileSync('.github/workflows/ticket-upkeep.yml', 'utf8');
+  assert.ok(upkeep.indexOf('fields.mjs\n') > upkeep.indexOf('epics.mjs\n'), 'fields.mjs runs after epics.mjs');
+  assert.match(upkeep, /fields\.mjs\r?\n\s+env:\r?\n\s+GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}/);
+  const scripts = ['security-tickets', 'sonar-tickets', 'dependency-ticket', 'finish', 'unstick', 'epics'].map((f) => `tools/orchestrator/${f}.mjs`);
+  for (const file of [...scripts, 'tools/github/bootstrap.mjs']) {
+    const code = readFileSync(file, 'utf8');
+    assert.doesNotMatch(code, /'\/\{repo\}\/issues', \{\s*method: 'POST'/, `${file} creates tickets without their type`);
+    assert.match(code, /createIssue\(/, file);
+  }
 });
