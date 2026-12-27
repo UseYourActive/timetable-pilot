@@ -12,10 +12,10 @@ loop на всеки 2 s
   P -> D : FOR UPDATE\nSKIP LOCKED
   D --> P : събитие
 end
-P ->> H : PlanningFinished
-P ->> Cal : PlanningFinished
+P -> H : PlanningFinished
 H -> S : GET sheets
 H -> D : export_file
+P -> Cal : PlanningFinished
 Cal -> S : GET sheets
 Cal -> D : calendar_file
 P -> D : HANDLED
