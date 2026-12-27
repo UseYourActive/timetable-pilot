@@ -43,6 +43,7 @@ const EDIT_STYLES = {
   '& td.target-bad': { backgroundColor: 'error.light' },
   '& td.target-checking': { backgroundColor: 'action.hover' },
   '& td.target-refused': { backgroundColor: 'error.light' },
+  '& td.target-failed': { backgroundColor: 'action.hover' },
   '& .target-label': { fontWeight: 'bold' },
 } as const;
 
@@ -54,6 +55,7 @@ export const TARGET_LABELS: Record<MoveTarget['state'], string> = {
   good: '✓ Допустимо',
   bad: '✕ Нарушава твърдо правило',
   refused: '✕ Недопустимо място',
+  failed: '? Проверката не успя',
 };
 
 /** Where a held class would go, and what the preview said about it. */
@@ -61,8 +63,11 @@ export interface MoveTarget {
   day: string;
   startHour: number;
   hours: number;
-  /** refused: the server does not allow the place at all (R1, R9, R12). */
-  state: 'checking' | 'good' | 'bad' | 'refused';
+  /**
+   * refused: the server does not allow the place at all (R1, R9, R12);
+   * failed: the preview could not be asked (network or server error), so nothing is known.
+   */
+  state: 'checking' | 'good' | 'bad' | 'refused' | 'failed';
 }
 
 /**
@@ -157,6 +162,10 @@ export function SheetView({ sheet, grid, editing }: { sheet: Sheet; grid: TimeGr
   const partTime = sheet.days.some((day) => day.date);
   const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
   const labels = partTime ? ['курс', 'спец.', 'група'] : ['курс', 'поток', 'спец.', 'група'];
+  // The place a held class goes to is marked only on the sheets that hold the class; a sheet of
+  // another group shares the grid but not the class. Once per sheet, not per cell (Q005).
+  const held = editing?.selected;
+  const target = held && sheet.entries.some((e) => e.lessonId === held) ? editing?.target : undefined;
   return (
     <Box
       component="section"
@@ -228,7 +237,7 @@ export function SheetView({ sheet, grid, editing }: { sheet: Sheet; grid: TimeGr
                   </td>
                 )}
                 {row.cells.map((cell) => (
-                  <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} editing={editing} />
+                  <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} editing={editing} target={target} />
                 ))}
               </tr>
             )),
@@ -254,8 +263,19 @@ export function SheetView({ sheet, grid, editing }: { sheet: Sheet; grid: TimeGr
   );
 }
 
-function Cell({ cell, sheet, day, editing }: { cell: SheetCell; sheet: Sheet; day: string; editing?: SheetEditing }) {
-  const target = editing?.target;
+function Cell({
+  cell,
+  sheet,
+  day,
+  editing,
+  target,
+}: {
+  cell: SheetCell;
+  sheet: Sheet;
+  day: string;
+  editing?: SheetEditing;
+  target?: MoveTarget;
+}) {
   const marked =
     target &&
     target.day === day &&

@@ -89,12 +89,27 @@ function mockPost(preview: MoveResult = result()) {
   return calls;
 }
 
-function Harness({ onSaved = () => undefined, onSolving = () => undefined }: { onSaved?: () => void; onSolving?: (r: TimetableStatus) => void }) {
+/** The sheet of another group: the same grid, without the class of `sheet`. */
+const otherSheet = {
+  ...sheet,
+  key: 'other',
+  specialty: 'Компютърни системи и технологии',
+  specialtyShort: 'КСТ',
+  entries: [],
+  days: sheet.days.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, cells: empty(1) })) })),
+} as unknown as Sheet;
+
+function Harness({
+  onSaved = () => undefined,
+  onSolving = () => undefined,
+  others = false,
+}: { onSaved?: () => void; onSolving?: (r: TimetableStatus) => void; others?: boolean }) {
   const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved, onSolving });
   return (
     <>
       <MovePanel editor={editor} grid={DEFAULT_GRID} />
       <SheetView sheet={sheet} grid={DEFAULT_GRID} editing={editor.editing} />
+      {others && <SheetView sheet={otherSheet} grid={DEFAULT_GRID} editing={editor.editing} />}
     </>
   );
 }
@@ -240,6 +255,31 @@ describe('LessonEditor', () => {
     expect(await screen.findByText(`Това място не е допустимо: ${reason}`)).toBeInTheDocument();
     expect(screen.queryByText(/код 400/)).toBeNull();
     expect(document.querySelector('td.target-refused')).toHaveTextContent('✕ Недопустимо място');
+    expect(screen.getByRole('button', { name: 'Запази преместването' })).toBeDisabled();
+  });
+
+  it('marks the place only on the sheet that holds the class, not on sheets of other groups', async () => {
+    mockPost();
+    render(<Harness others />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+    await waitFor(() => expect(document.querySelector('td.target-good')).not.toBeNull());
+    const own = screen.getByRole('region', { name: /Разпис Софтуерни и интернет технологии/ });
+    const other = screen.getByRole('region', { name: /Разпис Компютърни системи и технологии/ });
+    expect(within(own).getByText('✓ Допустимо')).toBeInTheDocument();
+    expect(other.querySelector('td[class*="target-"]')).toBeNull();
+    expect(within(other).queryByText('✓ Допустимо')).toBeNull();
+  });
+
+  it('does not keep the cell checking when the preview fails', async () => {
+    vi.spyOn(api, 'POST').mockImplementation((() =>
+      Promise.resolve({ data: undefined, error: {}, response: new Response(null, { status: 500 }) })) as never);
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+    await waitFor(() => expect(document.querySelector('td.target-failed')).toHaveTextContent('? Проверката не успя'));
+    expect(document.querySelector('td.target-checking')).toBeNull();
+    expect(screen.getByText(/Промяната не е възможна/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Запази преместването' })).toBeDisabled();
   });
 

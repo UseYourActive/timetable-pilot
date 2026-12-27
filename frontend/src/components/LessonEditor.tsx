@@ -163,7 +163,13 @@ export function useLessonEditor({
   const editing = useMemo<SheetEditing | undefined>(() => {
     if (!enabled) return undefined;
     const markState = (): MoveTarget['state'] =>
-      refused ? 'refused' : checking || !preview ? 'checking' : brokenHard(preview).length > 0 ? 'bad' : 'good';
+      refused
+        ? 'refused'
+        : checking
+          ? 'checking'
+          : !preview
+            ? error ? 'failed' : 'checking'
+            : brokenHard(preview).length > 0 ? 'bad' : 'good';
     return {
       selected: selected?.lessonId,
       target: selected && target ? { ...target, hours: selected.hours, state: markState() } : undefined,
@@ -192,7 +198,7 @@ export function useLessonEditor({
       },
       onCancel: cancel,
     };
-  }, [enabled, selected, target, preview, checking, refused, dayOrder, startsOf, moveTo, cancel]);
+  }, [enabled, selected, target, preview, checking, refused, error, dayOrder, startsOf, moveTo, cancel]);
 
   const call = async (action: EditAction, work: () => Promise<string>) => {
     setBusy(action);
