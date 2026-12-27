@@ -1,0 +1,462 @@
+import PushPinIcon from '@mui/icons-material/PushPin';
+import UndoIcon from '@mui/icons-material/Undo';
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ApiError, api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
+import { describeError } from '../lib/errors';
+import type { MoveTarget, SheetEditing } from './SheetView';
+import { ViolationsList } from './ViolationsList';
+
+export type MoveResult = Schemas['MoveResult'];
+type RuleChange = Schemas['RuleChange'];
+
+/** A saved move, kept so it can be undone by the opposite move. */
+interface SavedMove {
+  lessonId: string;
+  subject: string;
+  day: string;
+  startHour: number;
+}
+
+/** Wait after the last place a class was held over before asking for a preview. */
+const PREVIEW_DELAY = 250;
+
+/** An editing action that talks to the server; its button shows that it runs. */
+export type EditAction = 'save' | 'undo' | 'pin' | 'unpin' | 'solve';
+
+/**
+ * The academic hours at which a weekly class of the given length may start (R1), within the day.
+ * Without the lists of the server (an older grid) every hour that fits counts.
+ */
+export function startHoursFor(grid: TimeGrid, hours: number): number[] {
+  const last = (grid.hours?.length ?? 0) - hours + 1;
+  const starts = (hours >= 3 ? grid.longClassStartHours : grid.classStartHours) ?? grid.hours?.map((h) => h.index) ?? [];
+  return starts.filter((h) => h >= 1 && h <= last);
+}
+
+/** The valid start nearest to an hour: the one whose class covers it, else the first one after it. */
+export function snapStart(starts: number[], hour: number, hours: number): number {
+  const before = starts.filter((s) => s <= hour);
+  const covering = before.at(-1);
+  if (covering !== undefined && covering + hours > hour) return covering;
+  return starts.find((s) => s > hour) ?? covering ?? hour;
+}
+
+/**
+ * The sentence for a refused preview. The move endpoint states in Bulgarian why a place is not
+ * allowed (R1, R9, R12), so that reason is shown instead of the general sentence.
+ */
+function describeRefusal(e: unknown): string {
+  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return e.message;
+  return describeError(e);
+}
+
+/** The worse hard rules of a preview: a save needs a confirmation then. */
+export function brokenHard(result: MoveResult | undefined): RuleChange[] {
+  return result?.changes.filter((c) => c.hard && c.worse) ?? [];
+}
+
+/**
+ * State of moving classes by hand in one timetable (F2, F15): the held class, the place it is
+ * held over, the preview of that place, saving, undo, pins and solving again.
+ */
+export function useLessonEditor({
+  run,
+  grid,
+  enabled,
+  onSaved,
+  onSolving,
+}: {
+  run?: TimetableStatus;
+  grid: TimeGrid;
+  enabled: boolean;
+  /** Something was saved: the sheets and the run must be read again. */
+  onSaved: () => void;
+  /** A new run started from this one. */
+  onSolving: (run: TimetableStatus) => void;
+}) {
+  const runId = run?.id;
+  const [selected, setSelected] = useState<SheetEntry>();
+  const [target, setTarget] = useState<{ day: string; startHour: number }>();
+  const [preview, setPreview] = useState<MoveResult>();
+  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState<EditAction>();
+  const [error, setError] = useState<string>();
+  /** Why the server refused the previewed place, when it did. */
+  const [refused, setRefused] = useState<string>();
+  const [message, setMessage] = useState<string>();
+  const [version, setVersion] = useState(run?.version);
+  const [history, setHistory] = useState<SavedMove[]>([]);
+
+  useEffect(() => setVersion(run?.version), [runId, run?.version]);
+  useEffect(() => {
+    setSelected(undefined);
+    setTarget(undefined);
+    setHistory([]);
+    setMessage(undefined);
+    setError(undefined);
+  }, [runId]);
+
+  // The preview of the place the class is held over, asked once the class rests there.
+  useEffect(() => {
+    setPreview(undefined);
+    setRefused(undefined);
+    if (!runId || !selected || !target || version === undefined) return;
+    let current = true;
+    setChecking(true);
+    setError(undefined);
+    const timer = setTimeout(() => {
+      api
+        .POST('/api/timetables/{timetableId}/moves', {
+          params: { path: { timetableId: runId } },
+          body: { lessonId: selected.lessonId, day: target.day, startHour: target.startHour, version, preview: true },
+        })
+        .then((r) => current && setPreview(unwrap(r)))
+        .catch((e: unknown) => {
+          if (!current) return;
+          if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
+          else setError(describeError(e));
+        })
+        .finally(() => current && setChecking(false));
+    }, PREVIEW_DELAY);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [runId, selected, target, version]);
+
+  const cancel = useCallback(() => {
+    setSelected(undefined);
+    setTarget(undefined);
+  }, []);
+
+  // The grid comes from the server; until it arrives it may lack its hours and days.
+  const dayOrder = useMemo(() => grid.days?.map((d) => d.day) ?? [], [grid.days]);
+  const startsOf = useCallback((entry: SheetEntry) => startHoursFor(grid, entry.hours), [grid]);
+  const moveTo = useCallback((entry: SheetEntry, day: string, startHour: number) => {
+    // A new place makes the result of the last action stale. The preview does not clear it, since a
+    // pin changes the version and so starts a preview, which would wipe the pin result (D8.1).
+    setMessage(undefined);
+    const hour = entry.startHour === startHour ? startHour : snapStart(startsOf(entry), startHour, entry.hours);
+    setTarget((t) => {
+      if (entry.day === day && entry.startHour === hour) return undefined;
+      return t?.day === day && t.startHour === hour ? t : { day, startHour: hour };
+    });
+  }, [startsOf]);
+
+  const editing = useMemo<SheetEditing | undefined>(() => {
+    if (!enabled) return undefined;
+    const markState = (): MoveTarget['state'] =>
+      refused
+        ? 'refused'
+        : checking
+          ? 'checking'
+          : !preview
+            ? error ? 'failed' : 'checking'
+            : brokenHard(preview).length > 0 ? 'bad' : 'good';
+    return {
+      selected: selected?.lessonId,
+      target: selected && target ? { ...target, hours: selected.hours, state: markState() } : undefined,
+      onSelect: (entry) => {
+        if (selected?.lessonId === entry.lessonId) return;
+        setSelected(entry);
+        setTarget(undefined);
+        setMessage(undefined);
+      },
+      onTarget: (lessonId, day, startHour) => {
+        if (selected?.lessonId === lessonId) moveTo(selected, day, startHour);
+      },
+      onNudge: (entry, days, hours) => {
+        const order = dayOrder;
+        const from = target ?? { day: entry.day, startHour: entry.startHour };
+        const index = Math.max(0, Math.min(order.length - 1, order.indexOf(from.day) + days));
+        // Left and right step to the previous or next start the class may use (R1).
+        const starts = startsOf(entry);
+        const hour =
+          hours > 0
+            ? (starts.find((s) => s > from.startHour) ?? from.startHour)
+            : hours < 0
+              ? (starts.filter((s) => s < from.startHour).at(-1) ?? from.startHour)
+              : from.startHour;
+        moveTo(entry, order[index] ?? from.day, hour);
+      },
+      onCancel: cancel,
+    };
+  }, [enabled, selected, target, preview, checking, refused, error, dayOrder, startsOf, moveTo, cancel]);
+
+  const call = async (action: EditAction, work: () => Promise<string>) => {
+    setBusy(action);
+    setError(undefined);
+    setMessage(undefined);
+    try {
+      setMessage(await work());
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  const save = () =>
+    call('save', async () => {
+      if (!runId || !selected || !target) return '';
+      const result = unwrap(
+        await api.POST('/api/timetables/{timetableId}/moves', {
+          params: { path: { timetableId: runId } },
+          body: { lessonId: selected.lessonId, day: target.day, startHour: target.startHour, version: version ?? 0, preview: false },
+        }),
+      );
+      setVersion(result.version);
+      setHistory((h) => [
+        ...h,
+        { lessonId: selected.lessonId, subject: selected.subject, day: selected.day, startHour: selected.startHour },
+      ]);
+      cancel();
+      onSaved();
+      return `Преместването на „${selected.subject}“ е запазено. Оценка: ${result.score}.`;
+    });
+
+  const undo = () =>
+    call('undo', async () => {
+      const last = history.at(-1);
+      if (!runId || !last) return '';
+      const result = unwrap(
+        await api.POST('/api/timetables/{timetableId}/moves', {
+          params: { path: { timetableId: runId } },
+          body: { lessonId: last.lessonId, day: last.day, startHour: last.startHour, version: version ?? 0, preview: false },
+        }),
+      );
+      setVersion(result.version);
+      setHistory((h) => h.slice(0, -1));
+      cancel();
+      onSaved();
+      return `Преместването на „${last.subject}“ е отменено. Оценка: ${result.score}.`;
+    });
+
+  const pin = (pinned: boolean) =>
+    call(pinned ? 'pin' : 'unpin', async () => {
+      if (!runId || !selected) return '';
+      const status = unwrap(
+        await api.POST('/api/timetables/{timetableId}/pins', {
+          params: { path: { timetableId: runId } },
+          body: { lessonIds: [selected.lessonId], pinned, version: version ?? 0 },
+        }),
+      );
+      setVersion(status.version);
+      onSaved();
+      return pinned
+        ? `„${selected.subject}“ е закрепено и няма да се мести при ново генериране.`
+        : `„${selected.subject}“ вече не е закрепено.`;
+    });
+
+  const solveAgain = () =>
+    call('solve', async () => {
+      if (!run) return '';
+      const started = unwrap(
+        await api.POST('/api/timetables', { body: { datasetId: run.datasetId, fromTimetableId: run.id } }),
+      );
+      onSolving(started);
+      return 'Генерирането отново започна: закрепените занятия остават на местата си.';
+    });
+
+  return { editing, selected, target, preview, checking, refused, busy, error, message, history, save, undo, pin, solveAgain, cancel, moveTo };
+}
+
+export type LessonEditorState = ReturnType<typeof useLessonEditor>;
+
+function dayLabel(grid: TimeGrid, day: string) {
+  return grid.days.find((d) => d.day === day)?.label ?? day;
+}
+
+function hourLabel(grid: TimeGrid, startHour: number) {
+  return grid.hours.find((h) => h.index === startHour)?.start ?? String(startHour);
+}
+
+/** One rule that changed with the previewed move, in words. */
+function ChangeLine({ change }: { change: RuleChange }) {
+  const severity = change.worse ? (change.hard ? 'error' : 'warning') : 'success';
+  const kind = change.hard ? 'твърдо' : 'меко';
+  const verb = change.worse ? 'се нарушава повече' : 'се подобрява';
+  return (
+    <Alert severity={severity}>
+      {change.rule} {change.constraint} ({kind}) {verb}: {change.matchesBefore} → {change.matches} пъти.
+      {change.worse && change.examples.length > 0 && ` ${change.examples.slice(0, 3).join('; ')}`}
+    </Alert>
+  );
+}
+
+/**
+ * The editing bar above the sheets: undo and solve again, and for the held class its details, the
+ * place to move it to, the rules that change there and the save, with a confirmation when a hard
+ * rule gets broken.
+ */
+export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: TimeGrid }) {
+  const { selected, target, preview, checking, refused, busy, error, message, history } = editor;
+  /** The icon of a button: a small spinner while its own action runs (D6.4). */
+  const icon = (action: EditAction, idle?: ReactNode) =>
+    busy === action ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : idle;
+
+  const [confirming, setConfirming] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const hard = brokenHard(preview);
+  const last = history.at(-1);
+  const place = target ?? (selected && { day: selected.day, startHour: selected.startHour });
+  // Only the starts the class may use (R1), and the one it has now.
+  const starts = selected ? startHoursFor(grid, selected.hours) : [];
+  const startOptions = place && !starts.includes(place.startHour) ? [...starts, place.startHour].sort((a, b) => a - b) : starts;
+
+  const save = () => {
+    if (hard.length > 0) {
+      setAccepted(false);
+      setConfirming(true);
+    } else {
+      void editor.save();
+    }
+  };
+
+  return (
+    <Paper
+      // Stays in view while moving on wide screens, scrolling inside itself; on phones (no editing there)
+      // it is part of the page, so the sheets below stay reachable (D10.1).
+      sx={{ p: 2, position: { md: 'sticky' }, top: { md: 0 }, zIndex: 2, maxHeight: { md: '50vh' }, overflowY: { md: 'auto' } }}
+      aria-label="Редактиране на разписа"
+      component="section"
+    >
+      <Stack spacing={1}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
+          <Typography variant="body2" sx={{ flexGrow: 1 }}>
+            {selected
+              ? 'Плъзнете занятието до ново място или го местете със стрелките (← → час, ↑ ↓ ден); Esc отказва.'
+              : 'Изберете занятие с мишката или с Enter, за да го преместите.'}
+          </Typography>
+          <Button variant="outlined" startIcon={icon('undo', <UndoIcon />)} disabled={!last || !!busy} onClick={() => void editor.undo()}>
+            {last ? `Отмени последното (${last.subject})` : 'Отмени последното'}
+          </Button>
+          <Button variant="outlined" startIcon={icon('solve')} disabled={!!busy} onClick={() => void editor.solveAgain()}>
+            Генерирай отново
+          </Button>
+        </Stack>
+        {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
+        {message && <Alert severity="success">{message}</Alert>}
+        {selected && place && (
+          <Stack spacing={1}>
+            <Typography>
+              <b>{selected.subject}</b> ({selected.typeLabel}) — {selected.teacher}, зала {selected.room}; сега:{' '}
+              {dayLabel(grid, selected.day)}, {hourLabel(grid, selected.startHour)}, {selected.hours} ч.
+            </Typography>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
+              <TextField
+                select
+                size="small"
+                label="Нов ден"
+                value={place.day}
+                onChange={(e) => editor.moveTo(selected, e.target.value, place.startHour)}
+                sx={{ minWidth: 160 }}
+              >
+                {grid.days.map((d) => (
+                  <MenuItem key={d.day} value={d.day}>
+                    {d.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                size="small"
+                label="Нов начален час"
+                value={place.startHour}
+                onChange={(e) => editor.moveTo(selected, place.day, Number(e.target.value))}
+                sx={{ minWidth: 160 }}
+              >
+                {startOptions.map((index) => (
+                  <MenuItem key={index} value={index}>
+                    {hourLabel(grid, index)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
+              {/* Text actions first, the main action last and rightmost (D6.2). */}
+              <Button startIcon={icon('pin', <PushPinIcon />)} disabled={!!busy} onClick={() => void editor.pin(true)}>
+                Закрепи
+              </Button>
+              <Button startIcon={icon('unpin')} disabled={!!busy} onClick={() => void editor.pin(false)}>
+                Освободи
+              </Button>
+              <Button disabled={!!busy} onClick={editor.cancel}>
+                Отказ
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={icon('save')}
+                disabled={!target || !preview || checking || !!busy}
+                onClick={save}
+              >
+                Запази преместването
+              </Button>
+            </Stack>
+            {target && refused && (
+              <Alert severity="error">Това място не е допустимо: {refused}</Alert>
+            )}
+            {target && checking && <Typography variant="body2">Проверка на правилата…</Typography>}
+            {target && preview && !checking && (
+              <Stack spacing={1} aria-label="Правила при преместването">
+                <Typography variant="body2">
+                  Оценка: {preview.scoreBefore} → {preview.score}
+                  {preview.feasible ? '' : ' (има нарушени твърди правила)'}
+                </Typography>
+                {preview.changes.length === 0 && <Alert severity="info">Никое правило не се променя.</Alert>}
+                {preview.changes.map((c) => (
+                  <ChangeLine key={`${c.rule}-${c.constraint}`} change={c} />
+                ))}
+                <ViolationsList violations={preview.violations} />
+              </Stack>
+            )}
+          </Stack>
+        )}
+      </Stack>
+      <Dialog open={confirming} onClose={() => setConfirming(false)}>
+        <DialogTitle>Преместването нарушава твърди правила</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1}>
+            {hard.map((c) => (
+              <ChangeLine key={`${c.rule}-${c.constraint}`} change={c} />
+            ))}
+            <FormControlLabel
+              control={<Checkbox checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />}
+              label="Разбирам, че разписът няма да е допустим, и искам да запазя"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirming(false)}>Отказ</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={!accepted}
+            onClick={() => {
+              setConfirming(false);
+              void editor.save();
+            }}
+          >
+            Запази въпреки това
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Paper>
+  );
+}

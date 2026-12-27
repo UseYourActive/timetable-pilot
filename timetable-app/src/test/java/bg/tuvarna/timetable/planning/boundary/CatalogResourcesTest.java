@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -54,7 +55,9 @@ class CatalogResourcesTest {
         .body("partTimeHours[5].end", equalTo("13:00"))
         .body("partTimeHours[6].start", equalTo("13:15"))
         .body("partTimeHours[6].end", equalTo("14:00"))
-        .body("partTimeHours[7].start", equalTo("14:15"));
+        .body("partTimeHours[7].start", equalTo("14:15"))
+        .body("classStartHours", contains(1, 3, 5, 7, 9, 11))
+        .body("longClassStartHours", contains(1, 2, 3, 7, 8, 9, 11));
   }
 
   @Test
