@@ -41,7 +41,7 @@ export function ChangeSummary({ timetableId }: Props) {
   useEffect(() => {
     let live = true;
     setState({ kind: 'loading' });
-    (async () => {
+    void (async () => {
       try {
         const changes = unwrap(
           await api.GET('/api/timetables/{timetableId}/changes', { params: { path: { timetableId } } }),
