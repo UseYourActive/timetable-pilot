@@ -25,10 +25,10 @@ const PAPERWORK = [
 const UNRELATED = {
   // The backend job also runs the client's coverage for the analysis, so frontend/ counts; the tests
   // of timetable-auth start Keycloak with keycloak/realm and keycloak/dev, so keycloak/ counts too.
-  backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^timetable-it\//],
+  backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^timetable-it\//],
   container: PAPERWORK,
   // PIT mutates the control code of timetable-app only, tested by the modules of its command.
-  mutation: [...PAPERWORK, /^frontend\//, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^keycloak\//, /^timetable-(it|auth)\//],
+  mutation: [...PAPERWORK, /^frontend\//, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^keycloak\//, /^timetable-(it|auth)\//],
 };
 
 /**

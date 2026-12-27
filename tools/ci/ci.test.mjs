@@ -38,6 +38,7 @@ test('the authentication service and the black-box tests run backend or containe
   assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container']);
   assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container']);
   assert.deepEqual(runs(['compose.yaml']), ['container']);
+  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container']);
   assert.deepEqual(runs(['scripts/smoke.ps1']), ['container']);
 });
 
