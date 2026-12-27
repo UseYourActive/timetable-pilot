@@ -85,3 +85,11 @@ and the event is still marked `HANDLED`. The key is `exam-group-` or `exam-teach
 hex digits of the SHA-256 of `<session kind>|<study form>|<group or examiner>`, the same for every run
 of the same kind of session; the UID of an exam is `exam/<sessionId>/<examId>@timetable.tu-varna.bg`.
 The calendars share header and `VTIMEZONE` with the weekly ones (`CalendarBuilder.header`).
+
+The server serves them at their own path, `GET /api/exam-calendars/{key}` (ticket #259; key pattern
+`^exam-(group|teacher)-[0-9a-f]{16}$`, 400 otherwise), from the newest published exam schedule that
+has the key, ties by the newer file (`ExamCalendarFileStore` in `export/control`), and 404
+`Няма публикуван календар <key>` when none has it. The address is public, like the weekly one, because
+calendar apps subscribe without a token. `GET /api/exam-schedules/{id}/calendars` lists the files of
+one run as `CalendarLink`s, groups first, then examiners, each by name, and follows the schedule's
+visibility. A separate path keeps `/api/calendars/{key}`, `calendar_file` and their tests unchanged.

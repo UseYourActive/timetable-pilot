@@ -58,7 +58,7 @@ export function formatDate(iso: string): string {
 /** The ISO date of one typed date (25.01.2027, 25.01.2027 г. or 2027-01-25), or undefined. */
 export function parseDate(text: string): string | undefined {
   if (/[,;]/.test(text)) return undefined;
-  const { dates, invalid } = parseHolidays(text);
+  const { dates, invalid } = parseDates(text);
   return dates.length === 1 && invalid.length === 0 ? dates[0] : undefined;
 }
 
@@ -102,10 +102,11 @@ DEFAULT_GRID.partTimeHours = DEFAULT_GRID.hours.map((h) =>
 );
 
 /**
- * The holidays typed by staff, as ISO dates. Accepts 2026-09-07 and the usual Bulgarian 07.09.2026
- * (also "07.09.2026 г."); anything else, or a day that does not exist, is returned as invalid.
+ * A list of dates typed by staff, separated by "," or ";" (the days without exams), as ISO dates.
+ * Accepts 2026-09-07 and the usual Bulgarian 07.09.2026 (also "07.09.2026 г."); anything else, or a
+ * day that does not exist, is returned as invalid.
  */
-export function parseHolidays(text: string): { dates: string[]; invalid: string[] } {
+export function parseDates(text: string): { dates: string[]; invalid: string[] } {
   const dates: string[] = [];
   const invalid: string[] = [];
   for (const raw of text.split(/[,;]/).map((d) => d.trim()).filter((d) => d.length > 0)) {
