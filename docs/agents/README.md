@@ -232,6 +232,12 @@ finished in a day (#99).
   build, coverage), so a shard below 4 min needs at most about 60 mutations of the rules.
   `exams-constraints-rest` (75 mutations) took 4.2 min, so the teacher rules of the exams (T*, 38) have a shard
   of their own as well (`exams-constraints-t`); the rest keeps ExamStreams, the provider and the weights (37).
+- #196, second PR run (52054616137, 7.3 min to `ci-ok`): every mutation shard below 4 min, so `backend` is the
+  critical path at 6.7 min (start 0.6, verify 5.1, Sonar 0.9). In verify, `app` waits 0.5 min for `api` and
+  `render`, compiles for 0.8 and its tests for 0.8 min, and tests for 2.8 min. The compilations are slow because the
+  tests of `auth` pull and start a Keycloak container (04:08:43 to 04:10:13) and those of `export` run at the same
+  time on the four cores. The solver tests finished 70 s before the Quarkus tests, so `ReSolveTest` (11 s, without
+  Quarkus) runs next to them as well.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
