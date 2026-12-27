@@ -20,7 +20,7 @@ public final class PartTimeBlock implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.dated(factory)
+    return SharedStreams.datedLessons(factory)
         .filter(lesson -> !TimeGrid.isPartTimeBlock(lesson.getStartHour(), lesson.getHours()))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
