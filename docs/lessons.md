@@ -146,6 +146,10 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `StudentTimetables` was covered by component tests alone. The mutation run leaves out the `component` group, so its 30 mutants counted as not covered and the score fell to 78 %.
 **Rule:** every new `control` class gets its own unit test; dependencies that need a database or a solver are replaced by small in-memory stand-ins.
 
+### A test asserted the order of a set (#262, backend check)
+`SettingsStoreTest` compared `PartTimePeriod.holidays()` with `containsExactly`, but the record keeps them as `Set.copyOf`, whose iteration order is not defined. The check failed on another branch that never touched the code.
+**Rule:** elements of a `Set` are compared with `containsExactlyInAnyOrder`; order is asserted only on lists that promise one.
+
 ### The timetable view froze on real data
 18,600 styled components were drawn at once; the small sample hid it.
 **Rule:** try screens with the whole-university dataset. Large tables use plain cells and pages (Q005).
