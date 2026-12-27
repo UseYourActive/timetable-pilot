@@ -14,6 +14,8 @@ tags:
     description: The room catalog
   - name: grid
     description: The fixed weekly time grid
+  - name: constraints
+    description: The planning rules with the level and weight set in the configuration file (F3)
   - name: timetables
     description: Solver runs and their results
   - name: settings
@@ -257,6 +259,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/constraints:
+    get:
+      tags: [constraints]
+      operationId: listConstraints
+      summary: Every rule of the timetable and exam solvers with its configured level and weight
+      description: >-
+        Read-only: levels and weights are set under timetable.constraints in the configuration
+        file (F3), never in the client. Weekly rules first, then exam rules, each in the order of
+        the solver.
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConstraintRule'
   /api/time-grid:
     get:
       tags: [grid]
@@ -989,6 +1009,61 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/calendars:
+    get:
+      tags: [exams]
+      operationId: listExamCalendars
+      summary: The calendars of an exam run, one per group and per examiner
+      description: >-
+        The files the export service stored after the exam run finished (ticket #258). Each one has
+        a subscription address that stays the same when a newer schedule is published. Public when
+        published; otherwise staff or admin only.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: The calendars, groups first, then examiners, each by name; empty when none is stored
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CalendarLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/exam-calendars/{calendarKey}:
+    get:
+      tags: [exams]
+      operationId: getExamCalendar
+      summary: Subscription address of one group's or examiner's exam calendar
+      description: >-
+        Public. The iCalendar file of the newest published exam schedule that has this calendar, so
+        the address stays the same after re-publishing and calendar apps update the events by their
+        UID (ticket #259).
+      parameters:
+        - name: calendarKey
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^exam-(group|teacher)-[0-9a-f]{16}$'
+      responses:
+        '200':
+          description: An RFC 5545 file
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '400':
+          description: Not an exam calendar key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   parameters:
     ExamScheduleId:
@@ -1797,7 +1872,7 @@ components:
       enum: [DRAFT, PUBLISHED, CANCELLED]
     CalendarLink:
       type: object
-      description: One iCalendar file of a timetable
+      description: One iCalendar file of a timetable or an exam schedule
       required: [key, name, kind, url]
       properties:
         key:
@@ -1812,8 +1887,44 @@ components:
           enum: [GROUP, TEACHER]
         url:
           type: string
-          description: Subscription address, relative to the server
+          description: Subscription address, relative to the server (/api/calendars/… or /api/exam-calendars/…)
           example: /api/calendars/teacher-e433c891-126b-4b8f-9e6e-54e4a827cae2
+    ConstraintRule:
+      type: object
+      required: [id, specRule, description, solver, level, weight, defaultLevel, defaultWeight]
+      properties:
+        id:
+          type: string
+          description: Constraint name and configuration key (timetable.constraints.<id>)
+          example: lectures-only-day
+        specRule:
+          type: string
+          description: The rule of the spec it implements (R1-R16 weekly, E2-E16 exams)
+          example: R7
+        description:
+          type: string
+          description: What a violation means, in Bulgarian
+        solver:
+          type: string
+          enum: [TIMETABLE, EXAM]
+          description: The weekly timetable or the exam schedule
+        level:
+          $ref: '#/components/schemas/ConstraintLevel'
+        weight:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Cost of one violation, relative to the other rules of the same level
+        defaultLevel:
+          $ref: '#/components/schemas/ConstraintLevel'
+        defaultWeight:
+          type: integer
+          format: int32
+          description: The weight when the configuration does not set one
+    ConstraintLevel:
+      type: string
+      enum: [HARD, SOFT, OFF]
+      description: HARD makes a timetable invalid, SOFT lowers its quality, OFF is not checked
     Settings:
       type: object
       required: [termStartDate]

@@ -1,12 +1,14 @@
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
+import { ConstraintsTable } from '../components/ConstraintsTable';
 import { NonTeachingDays } from '../components/NonTeachingDays';
 
 /**
  * Settings: the first teaching day (used to place dated absences in teaching weeks) and the period of
  * part-time study (R9): classes Monday to Saturday from its start to its end date, never on a
- * non-teaching day of the academic calendar, which is edited below (F6).
+ * non-teaching day of the academic calendar, which is edited below (F6). Under it the planning rules
+ * with their configured level and weight, read-only (F3).
  */
 export function SettingsPage() {
   const [settings, setSettings] = useState<Schemas['Settings']>();
@@ -95,6 +97,7 @@ export function SettingsPage() {
         </Button>
         {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
         <NonTeachingDays onSaved={load} />
+        <ConstraintsTable />
       </Stack>
     </Paper>
   );

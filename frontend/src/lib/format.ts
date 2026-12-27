@@ -112,7 +112,7 @@ export function parseHolidays(text: string): { dates: string[]; invalid: string[
       ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
       : bg
         ? [Number(bg[3]), Number(bg[2]), Number(bg[1])]
-        : [NaN, NaN, NaN];
+        : [Number.NaN, Number.NaN, Number.NaN];
     const date = new Date(Date.UTC(y, m - 1, d));
     if (Number.isNaN(date.getTime()) || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
       invalid.push(raw);
