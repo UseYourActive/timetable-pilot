@@ -1,0 +1,25 @@
+{
+  "role": "debugger",
+  "issue": 196,
+  "pr": 279,
+  "reason": "checks-failed",
+  "mode": "build",
+  "runId": 52068113314,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-27T06:20:55.000Z",
+  "finishedAt": "2026-12-27T06:34:57.951Z",
+  "durationMs": 842951,
+  "turns": 21,
+  "modelMs": 803993,
+  "tokens": {
+    "input": 40,
+    "output": 6222,
+    "cacheRead": 934472,
+    "cacheWrite": 41801,
+    "total": 982535
+  },
+  "costUsd": 0.6461365999999998,
+  "model": "claude-opus-5-5",
+  "result": "unfinished"
+}
