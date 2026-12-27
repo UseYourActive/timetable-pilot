@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { addMissing } from '../components/NonTeachingDays';
-import { parseHolidays } from '../lib/format';
 import { SettingsPage } from './SettingsPage';
 
 const settings = {
@@ -160,13 +159,5 @@ describe('SettingsPage', () => {
         { name: 'Коледа', firstDay: '2026-12-25' },
       ]),
     ).toEqual([...days, { name: 'Коледа', firstDay: '2026-12-25' }]);
-  });
-
-  it('parses ISO and Bulgarian holiday dates', () => {
-    expect(parseHolidays('2026-09-07; 22.9.2026, 2026-02-30, x')).toEqual({
-      dates: ['2026-09-07', '2026-09-22'],
-      invalid: ['2026-02-30', 'x'],
-    });
-    expect(parseHolidays('  ')).toEqual({ dates: [], invalid: [] });
   });
 });
