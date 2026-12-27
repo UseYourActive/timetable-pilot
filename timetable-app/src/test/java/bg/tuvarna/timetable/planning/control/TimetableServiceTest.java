@@ -33,6 +33,14 @@ import org.junit.jupiter.api.Test;
 class TimetableServiceTest {
 
   private static final int CLASSES = 6;
+
+  /**
+   * How long a run may take beyond its time limit, or after it was stopped, to store its end; it
+   * takes some 20 ms. A broken end must fail the test well before the time-out of a mutation test
+   * (four seconds more than the test normally takes): a timed-out mutant restarts the test process,
+   * about 15 s each, which made the mutation shard of this class the slowest (#196).
+   */
+  private static final Duration END = Duration.ofSeconds(2);
   private static final ImportResult SAMPLE = smallSample();
   private static final UUID DATASET = UUID.randomUUID();
 
@@ -63,7 +71,7 @@ class TimetableServiceTest {
     assertThat(run.unassigned()).isEqualTo(CLASSES);
     assertThat(store.runs).containsKey(run.id());
 
-    TimetableRun solved = awaitEnd(run.id());
+    TimetableRun solved = awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
 
     assertThat(solved.status()).isEqualTo(RunStatus.SOLVED);
     assertThat(solved.finishedAt()).isNotNull();
@@ -87,7 +95,7 @@ class TimetableServiceTest {
     store.onFinish = id -> seen.add(service.find(id).orElseThrow());
     TimetableRun run = service.start(DATASET, 1).orElseThrow();
 
-    TimetableRun ended = awaitEnd(run.id());
+    TimetableRun ended = awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
 
     assertThat(seen).containsExactly(store.runs.get(run.id()));
     assertThat(ended).isEqualTo(store.runs.get(run.id()));
@@ -106,7 +114,7 @@ class TimetableServiceTest {
 
     service.stop(run.id());
 
-    assertThat(awaitEnd(run.id()).status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(awaitEnd(run.id(), END).status()).isEqualTo(RunStatus.SOLVED);
   }
 
   @Test
@@ -294,8 +302,8 @@ class TimetableServiceTest {
     return run;
   }
 
-  private TimetableRun awaitEnd(UUID id) {
-    long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+  private TimetableRun awaitEnd(UUID id, Duration within) {
+    long deadline = System.nanoTime() + within.toNanos();
     while (System.nanoTime() < deadline) {
       TimetableRun run = service.find(id).orElseThrow();
       if (run.status() != RunStatus.SOLVING) {
