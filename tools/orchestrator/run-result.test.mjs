@@ -161,6 +161,9 @@ test('prompts say when to report blocked and when to go on trying', () => {
     assert.match(text, /Return `blocked` only when you know/);
     assert.match(text, /go on trying/);
     assert.match(text, /Never decide from the number of earlier runs/);
+    // #196: 45 runs on a time criterion that counted a job of the open #280 and the queue of shared runners
+    assert.match(text, /work of another ticket that is still open/);
+    assert.match(text, /no change in this repository controls/);
   }
   assert.match(buildPrompt({ role: 'ticket-writer', reason: 'blocked' }), /Blocked tickets/);
 });

@@ -211,6 +211,8 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 ### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
 #99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
 **Rule:** an exception belongs in the criterion itself. A criterion must be reachable by its own ticket; the rest is another ticket.
+The rule stayed in this file only, and #196 repeated it on 2026-12-27: "median time to `ci-ok` at most 5 minutes" counted the queue of shared runners and the `container` job of the open #280. In six hours 16 builder and 29 review runs (about $28) ended in the same rejection; the code reviewer even named #280, but nobody said `blocked`, because the prompt allowed it only for waiting on "something that cannot happen".
+**Rule:** a criterion that needs another open ticket, or a value no change controls, is `blocked` with a dependency, split or corrected criterion as proposal (`BLOCKED_RULE` in `tools/orchestrator/run-result.mjs`), and the ticket writer does not write one (`agents/roles/ticket-writer.md`, "Never").
 
 ### A ticket without labels that nobody would have started (#196)
 A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.

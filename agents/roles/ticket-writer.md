@@ -53,6 +53,7 @@ Every ticket has all sections, at least three testable criteria, the labels abov
 ## Never
 - Change files of the repository; you change issues only.
 - Write a criterion that no test or command could check, such as "works well".
+- Write a criterion that needs the work of another open ticket, or a measured value that no change controls, such as the wall time of CI with the queue of shared runners. Measure what the PR controls, such as the duration of its jobs.
 - Write a criterion that only a check on the PR can prove, unless it says that the PR proves it: the builder must be able to finish before the PR exists.
 - Give an epic `agent:ready`.
 - Weaken a requirement of `docs/annotation.md`, a test or a threshold, also not to unblock a ticket.
