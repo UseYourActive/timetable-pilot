@@ -23,7 +23,7 @@ const PAPERWORK = [
 ];
 
 const UNRELATED = {
-  // The backend job also runs the client's coverage for the analysis, so frontend/ counts; the tests
+  // The backend job also analyses the client with its coverage, so frontend/ counts; the tests
   // of timetable-auth start Keycloak with keycloak/realm and keycloak/dev, so keycloak/ counts too.
   backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^timetable-it\//],
   container: PAPERWORK,

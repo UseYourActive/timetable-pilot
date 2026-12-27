@@ -35,6 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     # 20 for the build plus up to 10 for tools/ci/maven-plugins.sh when Maven Central answers 429.
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # the wait for the client coverage reads the artifacts of this run
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
@@ -50,27 +53,22 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: env.SONAR_TOKEN != ''
-        with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - name: Client coverage for the analysis, started next to the server build (#196)
-        if: env.SONAR_TOKEN != ''
-        working-directory: frontend
-        run: |
-          (
-            status=0
-            npm ci --ignore-scripts && npm run gen && npm run coverage || status=$?
-            echo "$status" > "$RUNNER_TEMP/client-coverage.exit"
-          ) > "$RUNNER_TEMP/client-coverage.log" 2>&1 < /dev/null &
       - name: Static checks, unit and component tests, coverage gate
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
-      - name: Client coverage for the analysis finished
+      - name: Client coverage of the frontend job is uploaded (#196)
+        # The frontend job runs the client tests with coverage; run here next to verify they took the cores that
+        # compile timetable-app. That job takes under a minute, verify about four, so this rarely waits.
         if: env.SONAR_TOKEN != ''
         timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          until [ -f "$RUNNER_TEMP/client-coverage.exit" ]; do sleep 2; done
-          cat "$RUNNER_TEMP/client-coverage.log"
-          exit "$(cat "$RUNNER_TEMP/client-coverage.exit")"
+          until gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -qx client-coverage; do
+            sleep 5
+          done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.SONAR_TOKEN != ''
+        with: { name: client-coverage, path: frontend/coverage }
       - name: SonarQube quality gate (backend and client)
         if: env.SONAR_TOKEN != ''
         run: >
@@ -149,7 +147,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
-      - run: npm test
+      - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
+        run: npm run coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: client-coverage, path: frontend/coverage/lcov.info, if-no-files-found: error }
       - run: npm run build
   tools:
     needs: changes
