@@ -83,10 +83,22 @@ function show() {
   return render(<TimetablesPage runs={[run]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} />);
 }
 
-async function options(label: string) {
+async function open(label: string) {
   fireEvent.mouseDown(await screen.findByLabelText(label));
-  const list = await screen.findByRole('listbox');
-  return within(list).getAllByRole('option').map((o) => o.textContent);
+  return screen.findByRole('listbox');
+}
+
+const texts = (list: HTMLElement) => within(list).getAllByRole('option').map((o) => o.textContent);
+
+async function options(label: string) {
+  return texts(await open(label));
+}
+
+/** Opens a select, waits until it offers `expected` (a later /filters answer may still arrive) and closes it. */
+async function expectOptions(label: string, expected: string[]) {
+  const list = await open(label);
+  await waitFor(() => expect(texts(list)).toEqual(expected));
+  fireEvent.keyDown(list, { key: 'Escape' });
 }
 
 async function choose(label: string, option: string) {
@@ -106,8 +118,7 @@ describe('TimetablesPage filters', () => {
     mockGet();
     show();
     await loaded();
-    await waitFor(async () => expect(await options('Форма на обучение')).toEqual(['Всички', 'Редовно', 'Задочно', 'EVENING']));
-    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    await expectOptions('Форма на обучение', ['Всички', 'Редовно', 'Задочно', 'EVENING']);
     expect(await options('Учебна година')).toEqual(['Всички', '2026/2027']);
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
     expect(await options('Катедра')).toEqual(['Всички', 'Софтуерни и интернет технологии', 'Математика']);
@@ -136,10 +147,7 @@ describe('TimetablesPage filters', () => {
     await choose('Факултет', 'Корабостроителен факултет');
     await waitFor(() => expect(last(calls.sheets)).toEqual({ faculty: 'Корабостроителен факултет' }));
     expect(last(calls.filters)).toEqual({ faculty: 'Корабостроителен факултет' });
-    await waitFor(async () => {
-      expect(await options('Катедра')).toEqual(['Всички', 'Математика']);
-      fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
-    });
+    await expectOptions('Катедра', ['Всички', 'Математика']);
   });
 
   it('sends two chosen filters together, and "Всички" removes one from both calls', async () => {
@@ -172,10 +180,7 @@ describe('TimetablesPage filters', () => {
     await loaded();
     await choose('Катедра', 'Математика');
     await waitFor(() => expect(last(calls.filters)).toEqual({ department: 'Математика' }));
-    await waitFor(async () => {
-      expect(await options('Факултет')).toEqual(['Всички']);
-      fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
-    });
+    await expectOptions('Факултет', ['Всички']);
     expect(screen.getByLabelText('Катедра')).toHaveTextContent('Математика');
     expect(await options('Катедра')).toEqual(['Всички', 'Математика']);
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });

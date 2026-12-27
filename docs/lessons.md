@@ -169,6 +169,10 @@ conflict, but Flyway refused to start ("more than one migration with version 12"
 **Rule:** after merging main, list `db/migration` and give the branch's migration the next free number; delete
 the old copy from `target/classes` before running tests locally.
 
+### A `fireEvent` inside `waitFor` failed the quality gate (#228)
+A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
+**Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
