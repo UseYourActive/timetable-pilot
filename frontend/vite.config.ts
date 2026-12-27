@@ -19,6 +19,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/setupTests.ts'],
+    // e2e/ holds the Playwright browser tests (npm run e2e), which vitest cannot run.
+    include: ['src/**/*.test.{ts,tsx}'],
     // `npm run coverage` writes coverage/lcov.info, which the SonarQube analysis reads (ci.yml)
     coverage: {
       provider: 'v8',
