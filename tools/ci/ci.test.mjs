@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { ALL, FILTERED, choose } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
@@ -145,4 +148,51 @@ test('a missing shard fails the mutation gate', () => {
 test('the threshold is read from timetable-app/pom.xml and stays at 80', () => {
   assert.equal(threshold(readFileSync(new URL('../../timetable-app/pom.xml', import.meta.url), 'utf8')), 80);
   assert.throws(() => threshold('<project/>'));
+});
+
+// #170: a PR restored a Maven cache without the spotless and PIT plugins, and Central answered HTTP 429 for longer
+// than Maven's own retries wait. tools/ci/maven-plugins.sh fetches the plugins first and waits longer between tries.
+const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
+const plugins = (fails, error = 'HTTP Status: 429') => {
+  const dir = mkdtempSync(join(tmpdir(), 'mvnw-'));
+  const counter = join(dir, 'count');
+  const fake = join(dir, 'mvnw');
+  writeFileSync(counter, '0');
+  writeFileSync(fake, `#!/usr/bin/env bash\nn=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; echo "$*" > ${dir}/args\n[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }\n`);
+  chmodSync(fake, 0o755);
+  const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: fake, MAVEN_WAITS: '0.1 0.1 0.1' }, encoding: 'utf8' });
+  return { status: run.status, tries: Number(readFileSync(counter, 'utf8')), args: readFileSync(join(dir, 'args'), 'utf8') };
+};
+
+test('the plugin download tries again after a failure and asks Central again', () => {
+  const run = plugins(2);
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 3);
+  assert.match(run.args, /(^| )-U( |$)/);
+  assert.match(run.args, /-Pmutation .*dependency:resolve-plugins spotless:check/);
+});
+
+test('the plugin download fails after four failed tries', () => {
+  const run = plugins(9);
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 4);
+});
+
+test('a failure that is no download, such as unformatted code, is left to the build without waiting', () => {
+  const run = plugins(9, 'The following files had format violations');
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 1);
+});
+
+test('every CI job with the Maven cache fetches the plugins before its first Maven command', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => /cache: maven/.test(job));
+  assert.ok(jobs.length >= 3, 'backend, container and mutation-shard were found');
+  for (const job of jobs) {
+    const first = job.indexOf('./mvnw');
+    const warm = job.indexOf('tools/ci/maven-plugins.sh');
+    assert.ok(warm >= 0 && warm < first, `job ${job.split(':')[0]} builds before it fetches the plugins`);
+  }
+  const verify = ci.match(/-T 1C -pl (\S+) verify/)[1];
+  assert.equal(readFileSync(script, 'utf8').match(/modules='([^']+)'/)[1], verify, 'the script fetches for the modules of the backend job');
 });
