@@ -75,7 +75,7 @@ jobs:
       - id: mcp
         run: |
           case "$ROLE" in
-            ui-tester) file=ui ;;
+            ui-tester|designer) file=ui ;; # the browser
             code-reviewer) file=review ;; # the timetable tool, to see what a change does to the sample
             security-reviewer|thesis-reviewer|ticket-writer|idea-judge|innovator|release-manager) file=none ;;
             architect|docs-keeper|thesis-writer) file=docs ;;
@@ -83,16 +83,16 @@ jobs:
           esac
           echo "file=$file" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'code-reviewer'
+        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'designer' || inputs.role == 'code-reviewer'
         with: { distribution: temurin, java-version: '21', cache: maven }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       # Builds and starts the server with the sample while the model reads the ticket. The model
       # reads the result with `node tools/workspace/setup.mjs --wait` (docs/agents/workspace.md).
       - name: Prepare the workspace (in the background)
-        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'code-reviewer'
+        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'designer' || inputs.role == 'code-reviewer'
         env:
-          CLIENT: ${{ inputs.role == 'ui-tester' && '--frontend' || '' }}
+          CLIENT: ${{ (inputs.role == 'ui-tester' || inputs.role == 'designer') && '--frontend' || '' }}
         run: |
           # shellcheck disable=SC2086 # CLIENT is empty or one flag
           nohup node .control/tools/workspace/setup.mjs $CLIENT > /dev/null 2>&1 &
@@ -180,6 +180,15 @@ jobs:
           mcp-config: .control/agents/mcp/${{ steps.mcp.outputs.file }}.json
           schema: ${{ steps.prepare.outputs.schema }}
           model: ${{ vars.AGENT_MODEL }}
+      # The pages the browser saw; a rejection of the designer names its screenshot (tools/orchestrator/design.mjs).
+      - name: Screenshots
+        if: always() && (inputs.role == 'ui-tester' || inputs.role == 'designer')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: .agent/screenshots
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Fresh token (the first one lasts an hour)
         id: last
         if: always() && steps.branch.outcome == 'success'
@@ -217,6 +226,8 @@ jobs:
           RESULT: ${{ steps.backup.outputs.structured_output || steps.plan.outputs.structured_output }}
           # The acceptance criteria of the ticket when the run began (criteria.mjs)
           CRITERIA: ${{ steps.prepare.outputs.criteria }}
+          # The commit of the last design review of the PR, for the designer's next one (design.mjs)
+          SINCE: ${{ steps.prepare.outputs.since }}
           # For the run record on the data branch agent-runs (run-record.mjs)
           STARTED: ${{ steps.branch.outputs.started }}
           PLAN_LOG: ${{ steps.plan.outputs.execution_file }}

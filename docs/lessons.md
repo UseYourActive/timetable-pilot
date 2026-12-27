@@ -253,6 +253,10 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 `nmap -Pn -p-` (a SYN scan) of the host's own address bypasses Docker's port forwarding: it found only 22 although the proxy published 80 and 443, so it would have passed with a database published too. Putting Caddy in front of the client's nginx made `$remote_addr` the proxy's address for everybody, so the failed-login limit per address became one counter that any visitor could fill.
 **Rule:** scan with `nmap -sT` and assert the exact list of open ports, including the ones that must be open. A new proxy in front of another one passes the visitor's address on (`set_real_ip_from` only for the proxy's network), and a test proves one visitor cannot block another.
 
+### Importing a script of the orchestrator ran it against GitHub (#216)
+`node -e "import('./finish.mjs')"`, meant as a syntax check, ran the whole script with the token of the workspace: it tried to save a run record and to change labels of the ticket. Only the read-only token stopped it.
+**Rule:** check the syntax of `prepare.mjs`, `finish.mjs` or `run.mjs` with `node --check`, and test their logic through the pure modules they import (`decide.mjs`, `run-result.mjs`, `design.mjs`).
+
 ### The calendar of the wrong group was offered (#45 review)
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
