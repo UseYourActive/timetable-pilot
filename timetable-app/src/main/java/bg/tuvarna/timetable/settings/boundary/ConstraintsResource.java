@@ -15,7 +15,8 @@ import java.util.List;
 
 /**
  * The planning rules with the level and weight read from {@code timetable.constraints} in the
- * configuration file (F3). Read-only and public, so that the committee can see them without a login.
+ * configuration file (F3). Read-only and public, so that the committee can see them without a
+ * login.
  */
 @PermitAll
 public class ConstraintsResource implements ConstraintsApi {

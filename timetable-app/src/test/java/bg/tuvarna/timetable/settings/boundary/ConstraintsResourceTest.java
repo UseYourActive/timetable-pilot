@@ -29,7 +29,8 @@ class ConstraintsResourceTest {
             .getList("id", String.class);
     List<String> expected =
         Stream.concat(
-                Stream.of(Rule.values()).map(Rule::id), Stream.of(ExamRule.values()).map(ExamRule::id))
+                Stream.of(Rule.values()).map(Rule::id),
+                Stream.of(ExamRule.values()).map(ExamRule::id))
             .toList();
     assertThat(ids).containsExactlyElementsOf(expected);
 
