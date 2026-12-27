@@ -33,7 +33,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 20 for the build plus up to 10 for tools/ci/maven-plugins.sh when Maven Central answers 429.
+    timeout-minutes: 30
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
@@ -41,6 +42,8 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -79,6 +82,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
       - name: Black-box tests against the container image
         run: ./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
       - name: Vulnerable libraries in the built server (high and critical, fix available)
@@ -133,6 +138,12 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
+      - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/thesis/.cache
+          key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
+          restore-keys: plantuml-
       - run: node --test tools/*/*.test.mjs
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
@@ -158,6 +169,13 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils
+      - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
+        if: steps.changes.outputs.thesis == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/thesis/.cache
+          key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
+          restore-keys: plantuml-
       - name: Render the diagrams and check size, colour and language (ADR 0016)
         if: steps.changes.outputs.thesis == 'true'
         run: node tools/thesis/diagrams.mjs
@@ -232,6 +250,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
       - name: Mutation tests of some classes (the threshold applies to the sum)
         # The command of nightly.yml plus the shard; tools/github/workflows.test.mjs compares them.
         run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=${{ matrix.classes }}' '-Dpit.excluded=${{ matrix.excluded }}' -Dpit.mutation.threshold=0

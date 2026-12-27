@@ -22,4 +22,5 @@ site/.vitepress/cache/
 !tools/agent-eval/fixtures/*/.agent/
 # Status page, generated from GitHub while the site is built (tools/docs/status.mjs)
 docs/status.md
+scan.txt
 tools/thesis/.cache/

@@ -1,0 +1,16 @@
+@startuml
+' Диаграма на комуникацията: същото стартиране като на диаграмата на последователностите.
+' PlantUML няма отделен вид; използва се диаграма на обектите, стрелката е до текста (ADR 0016).
+' латиница: GeneratePage TimetablesResource TimetableService TimetableStore SolverManager startTimetable start problem create put solveBuilder run timeLimitSeconds source datasetId live id
+!include style.iuml
+object ":GeneratePage" as C
+object ":TimetablesResource" as R
+object ":TimetableService" as S
+object ":TimetableStore" as T
+object ":SolverManager" as M
+C -- R : 1: startTimetable(\nзаявка) ↓
+R -- S : 1.1: start(datasetId,\ntimeLimitSeconds,\nsource) ↓
+S -- S : 1.1.1: problem(\ndatasetId)\n1.1.3: live.put(\nid, задача)
+S -- T : 1.1.2: create(\nrun) ↓
+S -- M : 1.1.4: solveBuilder()\n...run() ↓
+@enduml

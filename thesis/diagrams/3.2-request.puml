@@ -1,0 +1,21 @@
+@startuml
+' Фиг. 3.x Пътят на една заявка: вход и защитено извикване за генериране на разпис.
+' латиница: POST HTTP JSON Bearer HttpOnly api auth login timetables Accepted staff timetable-api timetable_refresh SOLVING JWT client nginx keycloak server db Authorization
+!include style.iuml
+actor "Служител" as U
+participant "client" as C
+participant "auth" as A
+participant "keycloak" as K
+participant "server" as S
+database "db" as D
+U -> C : вход
+C -> A : POST\n/auth/login
+A -> K : парола
+K --> A : токени
+A --> C : токен в JSON,\nбисквитка
+U -> C : генерирай
+C -> S : POST\n/api/timetables\nBearer
+S -> S : подпис,\nаудитория,\nроля
+S -> D : разпис\nSOLVING
+S --> C : 202\nAccepted
+@enduml

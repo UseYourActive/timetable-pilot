@@ -3,6 +3,7 @@ import {
   Alert,
   Autocomplete,
   Button,
+  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -22,10 +23,17 @@ import {
 } from '../api/client';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
+import { FilterSelect } from '../components/FilterSelect';
+import { describeError } from '../lib/errors';
 import { formatDateTime, publicationLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
+
+/** How the codes of the study form are shown; they are sent as they are. */
+const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
+
+type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
@@ -46,6 +54,11 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
   const [text, setText] = useState('');
   const [sheets, setSheets] = useState<Sheet[]>();
   const [error, setError] = useState<string>();
+  const [filtersError, setFiltersError] = useState<string>();
+  const [sheetsLoading, setSheetsLoading] = useState(false);
+  const [filtersLoading, setFiltersLoading] = useState(false);
+  // The chosen teacher as last offered, so it stays shown when a narrowed /filters answer leaves it out.
+  const [chosenTeacher, setChosenTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
@@ -55,31 +68,73 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
     return () => clearTimeout(timer);
   }, [text]);
 
+  // A new timetable has other values; the old ones must not be offered for it.
+  useEffect(() => setOptions(undefined), [runId]);
+
+  // The offered values shrink to those that still give a sheet with the filters already chosen.
   useEffect(() => {
-    setOptions(undefined);
     if (!runId) return;
-    void api
-      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId } } })
-      .then((r) => setOptions(unwrap(r)))
-      .catch((e: unknown) => setError(String(e)));
-  }, [runId]);
+    let current = true;
+    setFiltersError(undefined);
+    setFiltersLoading(true);
+    api
+      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
+      .then((r) => current && setOptions(unwrap(r)))
+      .catch((e: unknown) => current && setFiltersError(describeError(e)))
+      .finally(() => current && setFiltersLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [runId, query]);
 
   useEffect(() => setVisible(PAGE), [runId, query]);
 
   useEffect(() => {
     if (!runId) return;
+    let current = true;
     setError(undefined);
+    setSheetsLoading(true);
     void api
       .GET('/api/timetables/{timetableId}/sheets', {
         params: { path: { timetableId: runId }, query },
       })
-      .then((r) => setSheets(unwrap(r)))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .then((r) => current && setSheets(unwrap(r)))
+      .catch((e: unknown) => current && setError(describeError(e)))
+      .finally(() => current && setSheetsLoading(false));
+    return () => {
+      current = false;
+    };
   }, [runId, query, run?.status, run?.score === undefined || run?.score === null]);
 
   const teacher = useMemo(
-    () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
-    [options, query.teacher],
+    () =>
+      options?.teachers.find((t) => t.id === query.teacher) ??
+      (chosenTeacher?.id === query.teacher ? chosenTeacher : undefined) ??
+      null,
+    [options, query.teacher, chosenTeacher],
+  );
+  // A chosen teacher missing from the newest answer is still offered, so it can be seen and cleared.
+  const teachers = useMemo(() => {
+    const offered = options?.teachers ?? [];
+    return teacher && !offered.some((t) => t.id === teacher.id) ? [...offered, teacher] : offered;
+  }, [options, teacher]);
+  const loading = sheetsLoading || filtersLoading;
+
+  const select = (
+    label: string,
+    key: keyof SheetQuery,
+    values: (string | number)[] | undefined,
+    names?: Record<string, string>,
+    minWidth?: number,
+  ) => (
+    <FilterSelect
+      label={label}
+      value={query[key]}
+      values={values}
+      names={names}
+      minWidth={minWidth}
+      onChange={(v) => setQuery((q) => ({ ...q, [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v }))}
+    />
   );
 
   if (runs.length === 0 && loadError) {
@@ -93,8 +148,15 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
   }
 
   return (
-    <Stack spacing={2}>
-      <Paper sx={{ p: 2 }}>
+    <Stack spacing={2} aria-busy={loading}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {/* The bar lies over the top edge of the card, so nothing below moves while it shows (D9.2). */}
+        {loading && (
+          <LinearProgress
+            aria-label="Разписите се зареждат"
+            sx={{ position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit' }}
+          />
+        )}
         {/* On a phone every field takes the full width, so a long run name cannot widen the page. */}
         <Stack
           direction={{ xs: 'column', md: 'row' }}
@@ -123,57 +185,27 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
           <Autocomplete
             size="small"
             sx={{ minWidth: { md: 280 } }}
-            options={options?.teachers ?? []}
+            options={teachers}
             getOptionLabel={(t) => t.name}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            clearText="Изчисти"
+            openText="Отвори"
+            closeText="Затвори"
+            noOptionsText="Няма преподаватели"
             value={teacher}
-            onChange={(_, t) => setQuery((q) => ({ ...q, teacher: t?.id }))}
+            onChange={(_, t) => {
+              setChosenTeacher(t ?? undefined);
+              setQuery((q) => ({ ...q, teacher: t?.id }));
+            }}
             renderInput={(params) => <TextField {...params} label="Преподавател" />}
           />
-          <TextField
-            select
-            size="small"
-            label="Специалност"
-            value={query.specialty ?? ''}
-            onChange={(e) => setQuery((q) => ({ ...q, specialty: e.target.value || undefined }))}
-            sx={{ minWidth: 240 }}
-          >
-            <MenuItem value="">Всички</MenuItem>
-            {options?.specialties.map((s) => (
-              <MenuItem key={s} value={s}>
-                {s}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label="Курс"
-            value={query.course ?? ''}
-            onChange={(e) => setQuery((q) => ({ ...q, course: e.target.value ? Number(e.target.value) : undefined }))}
-            sx={{ minWidth: 100 }}
-          >
-            <MenuItem value="">Всички</MenuItem>
-            {options?.courses.map((c) => (
-              <MenuItem key={c} value={c}>
-                {c}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label="Група"
-            value={query.group ?? ''}
-            onChange={(e) => setQuery((q) => ({ ...q, group: e.target.value || undefined }))}
-            sx={{ minWidth: 100 }}
-          >
-            <MenuItem value="">Всички</MenuItem>
-            {options?.groups.map((g) => (
-              <MenuItem key={g} value={g}>
-                {g}
-              </MenuItem>
-            ))}
-          </TextField>
+          {select('Специалност', 'specialty', options?.specialties)}
+          {select('Курс', 'course', options?.courses)}
+          {select('Група', 'group', options?.groups)}
+          {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS, 190)}
+          {select('Учебна година', 'academicYear', options?.academicYears)}
+          {select('Катедра', 'department', options?.departments)}
+          {select('Факултет', 'faculty', options?.faculties)}
           <TextField
             size="small"
             label="Търсене (предмет, зала, преподавател)"
@@ -203,11 +235,12 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
       {run?.status === 'SOLVING' && run.score && (
         <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
       )}
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Alert severity="error">Разписите не могат да бъдат заредени. {error}</Alert>}
+      {filtersError && <Alert severity="error">Филтрите не могат да бъдат обновени. {filtersError}</Alert>}
       {sheets && (
         <Typography variant="body2" color="text.secondary">
           {sheets.length} разписа{sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по
-          специалност, курс, група или преподавател
+          преподавател, специалност, курс, група, форма на обучение, учебна година, катедра или факултет
         </Typography>
       )}
       {sheets?.length === 0 && <Alert severity="info">Няма разписи, отговарящи на търсенето.</Alert>}

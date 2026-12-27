@@ -30,7 +30,7 @@ One row of `outbox_event` per solved run. Other modules read it from the databas
 | Column | Type | Meaning |
 |---|---|---|
 | `id` | UUID | Unique id of the event; a reader uses it to handle each event once. |
-| `event_type` | VARCHAR(50) | `planning-finished` for a weekly timetable, `exam-planning-finished` for an exam schedule. The export service claims only `planning-finished`. |
+| `event_type` | VARCHAR(50) | `planning-finished` for a weekly timetable, `exam-planning-finished` for an exam schedule. The export service claims both; `exam-planning-finished` fires `ExamPlanningFinished` and only the exam calendar exporter runs (#258). |
 | `timetable_id` | UUID | The solved run (`timetable.id`); its status, score and assignments are in `timetable`. Deleting the run deletes its events. Empty for an exam event. |
 | `exam_schedule_id` | UUID | The solved exam run (`exam_schedule.id`); empty for a weekly event. A check makes exactly one of the two set. |
 | `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`. |
@@ -106,6 +106,7 @@ Staff pin the classes that must stay where they are and let the solver plan the 
 - **Pin or unpin.** `POST /api/timetables/{id}/pins` takes `lessonIds`, `pinned` (true or false) and the loaded `version`. It is saved like a move by hand: drafts only, at the stored version, raising it by one (409 otherwise). An unknown class, an empty list or pinning a class without a time and room is 400. The pin is stored with the assignment (`"pinned": true` in `timetable.solution`); assignments stored before pins existed read as not pinned.
 - **Re-solve.** `POST /api/timetables` with `fromTimetableId` starts a new run of the same dataset from that timetable: every class starts where it is (`Assignments.startFrom`), pinned classes carry Timefold's `@PlanningPin` and are never changed by the solver, not even when they break a hard rule (the violation is reported by the score and `GET /violations`). A class whose stored time or room is no longer among its candidates starts unplaced and unpinned. The new run remembers its source (`sourceTimetableId`, column `source_timetable_id`, migration `V9`) and, once solved, how many classes it moved away from it (`moved`, column `moved_count`). An unknown source is 404, a source of another dataset 400, one that is not solved 409.
 - **Stability (R15, `keep-placement`).** Each class whose time or room differs from where the re-solve started costs one soft point times its weight (10), so a class moves only when that pays off elsewhere. A fresh run has no start placement, so the rule matches nothing there.
+- **What changed (F2, F14).** `GET /api/timetables/{id}/changes?against={otherId}` compares two solved runs of the same dataset class by class (`TimetableChanges.compare`, computed on request, not stored): `MOVED` when day, start hour, date or room differ, `ADDED` when placed only in the newer one, `REMOVED` when placed only in the older one; pins alone are ignored. The answer counts the changed classes, distinct teachers and whole groups (`StudentGroup.cohortKey()`), per teacher and per group, and lists the lines by teacher name, day and start hour. Without `against` the run's `sourceTimetableId` is used, else the published run of the dataset; with neither, or `against` the run itself, the answer is empty and has no `against`. Another dataset or a run that is not solved is 400, an unknown id 404. Staff only, since it reads drafts.
 
 ```mermaid
 sequenceDiagram
@@ -124,13 +125,17 @@ sequenceDiagram
   S->>T: solve; pinned classes fixed, R15 active
   T-->>S: best solution
   S->>DB: finish(score, assignments, moved)
+  Staff->>R: GET /timetables/{id}/changes
+  R->>S: changes(id, against = source or published)
+  S->>DB: both solutions
+  S->>S: TimetableChanges.compare (moved, added, removed; teachers, groups)
 ```
 
 ## Exam schedules through the API (F8, F13, F14, F15)
 
 1. `POST /api/exam-sessions` stores an exam session document (`ExamSessionInput`, [exam spec](../specs/exams/exam-planning.md)) as-is in `exam_session` after building its problem once; a missing or wrong field is 400 and the detail names it (`Грешно поле session.firstDay: ...`).
 2. `POST /api/exam-schedules {sessionId, timeLimitSeconds}` starts the `exams` solver in the background (202); `GET /api/exam-schedules/{id}` shows the live score while solving, `POST .../stop` keeps the best schedule so far.
-3. A solved run stores its placements (exam id, date, start, room) in `exam_schedule.solution`, becomes a `DRAFT` and writes one `exam-planning-finished` event in the same transaction. A run left solving by a restart is marked failed (`Прекъснато от рестарт`).
+3. A solved run stores its placements (exam id, date, start, room) in `exam_schedule.solution`, becomes a `DRAFT` and writes one `exam-planning-finished` event in the same transaction. The export service claims it and stores one iCalendar file per group and per examiner of the placed exams in `exam_calendar_file` (#258). A run left solving by a restart is marked failed (`Прекъснато от рестарт`).
 4. `GET .../exams` lists the exams in time order, `GET .../violations` explains the score (hard rules first), `POST .../publish` and `.../cancel` follow the same states as weekly timetables; publishing cancels the older published schedule of the same session.
 
 Access (Q004, ADR 0010): importing, starting, stopping, publishing, cancelling and listing sessions need the role `staff` or `admin` (401 without a login, 403 with another role). Published schedules and their exams and violations are public; anonymous visitors get only published schedules in the list and 401 for any other. Publishing records the user's name. Until the token check of #26 exists, no production request has a login, so only the public reads work there.

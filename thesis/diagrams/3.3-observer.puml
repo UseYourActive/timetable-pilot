@@ -1,0 +1,35 @@
+@startuml
+' Фиг. 3.x Шаблонът Observer в услугата за експортиране.
+' латиница: OutboxPoller OutboxClaimer PlanningFinished ExportDispatcher Exporter HtmlExporter CalendarExporter Event fire handleNext tick poll onPlanningFinished format mediaType export eventId timetableId UUID String int Optional record Observes CDI event
+!include style.iuml
+skinparam ranksep 40
+skinparam nodesep 20
+class OutboxPoller {
+  ~ tick()
+  + poll(): int
+}
+class OutboxClaimer {
+  + handleNext()
+}
+class "PlanningFinished" as PF <<record>> {
+  + eventId: UUID
+  + timetableId: UUID
+}
+class ExportDispatcher {
+  + onPlanningFinished(event)
+}
+class CalendarExporter {
+  + onPlanningFinished(event)
+}
+interface Exporter <<interface>> {
+  + format(): String
+  + export(timetableId): String
+}
+class HtmlExporter
+OutboxPoller --> OutboxClaimer : на всеки 2 s
+OutboxClaimer ..> PF : изпраща
+ExportDispatcher ..> PF : @Observes
+CalendarExporter ..> PF : @Observes
+ExportDispatcher --> "0..*" Exporter
+Exporter <|.. HtmlExporter
+@enduml

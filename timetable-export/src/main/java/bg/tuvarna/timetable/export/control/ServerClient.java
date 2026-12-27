@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.export.control;
 
+import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
+import bg.tuvarna.timetable.api.model.ExamSessionSummary;
+import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
@@ -39,4 +42,19 @@ public interface ServerClient {
   @GET
   @Path("/settings")
   Settings settings();
+
+  /** One exam run, for its session ({@code getExamSchedule}). */
+  @GET
+  @Path("/exam-schedules/{examScheduleId}")
+  ExamScheduleStatus examSchedule(@PathParam("examScheduleId") UUID examScheduleId);
+
+  /** The exams of an exam run, placed or not ({@code listScheduledExams}). */
+  @GET
+  @Path("/exam-schedules/{examScheduleId}/exams")
+  List<ScheduledExam> scheduledExams(@PathParam("examScheduleId") UUID examScheduleId);
+
+  /** The imported exam sessions, for kind and study form ({@code listExamSessions}). */
+  @GET
+  @Path("/exam-sessions")
+  List<ExamSessionSummary> examSessions();
 }

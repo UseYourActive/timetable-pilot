@@ -1,0 +1,139 @@
+name: Server installation
+# #170, ADR 0017: the installation of deploy/ on an empty Ubuntu machine (the runner) up to a healthy system over
+# HTTPS, then the checks of the ticket: only 22, 80 and 443 open, no default password and no development user,
+# a backup restored, and an update to a broken image that ends with the old version running.
+on:
+  pull_request:
+    paths: [deploy/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, .github/workflows/server-install.yml]
+  push:
+    branches: [main]
+    paths: [deploy/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, .github/workflows/server-install.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: server-install-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAGE_REGISTRY: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only: this job packages without `verify`, so the plugins of spotless, PIT and surefire never land in
+      # ~/.m2. Saving that under the key ci.yml uses made every mutation shard of the PR download them at once (HTTP 429).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      - name: Build the images of release 1.0.0 and a broken 1.0.1
+        run: |
+          # Maven itself comes from Central into ~/.m2/wrapper, which no cache holds; Central answers HTTP 429 at
+          # times, and the wrapper gives up after 3 s. Fetch it first, waiting longer between the tries.
+          for wait in 15 45 90 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
+          ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
+          TIMETABLE_VERSION=1.0.0 docker compose -f compose.yaml build server export auth client
+          for s in export auth client; do docker tag "local/$s:1.0.0" "local/$s:1.0.1"; done
+          # A server that never becomes healthy, as a release with a broken image would.
+          printf 'FROM local/server:1.0.0\nENTRYPOINT ["sleep", "infinity"]\n' | docker build -t local/server:1.0.1 -
+      - name: The cloud-init file is valid
+        run: |
+          sudo apt-get install -yq cloud-init nmap >/dev/null
+          sudo cloud-init schema --config-file deploy/cloud-init.yaml
+      - name: Install from the cloud-init steps, with this checkout instead of a release download
+        run: |
+          sudo env TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR="$PWD" \
+            TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local bash deploy/install.sh
+          systemctl list-timers 'timetable-*' --no-pager | grep -E 'timetable-(update|backup).timer'
+      - name: Two update checks are never more than an hour apart
+        run: |
+          # The longest gap is the interval plus the random delay plus the accuracy window (man systemd.timer).
+          usec() { systemd-analyze timespan "$1" | sed -nE 's/^ *(μ|u)s: //p'; }  # μs, or us without UTF-8
+          prop() { systemctl show timetable-update.timer -p "$1" --value; }
+          interval="$(sed -n 's/^OnUnitActiveSec=//p' /etc/systemd/system/timetable-update.timer)"
+          gap=$(( $(usec "$interval") + $(usec "$(prop RandomizedDelayUSec)") + $(usec "$(prop AccuracyUSec)") ))
+          echo "longest gap: $(( gap / 60000000 )) min"
+          test "$gap" -le 3600000000
+      - name: Everything over HTTPS on one address
+        run: |
+          curl -fsSk https://localhost/q/health/ready
+          curl -fsSk https://localhost/ | grep -qi '<html'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+      - name: Only 22, 80 and 443 are open from outside
+        run: |
+          ip="$(hostname -I | awk '{print $1}')"
+          # A TCP connect scan: a SYN scan of the own address bypasses Docker's port forwarding and so would
+          # not see a published container port at all.
+          sudo nmap -sT -Pn -p- --open -oG - "$ip" | tee scan.txt
+          open="$(grep -o '[0-9]*/open' scan.txt | cut -d/ -f1 | sort -n | tr '\n' ' ')"
+          echo "open: $open"
+          test "$open" = "22 80 443 " || { echo "expected exactly 22, 80 and 443"; exit 1; }
+          # A plain TCP connect: nothing may accept a connection on the internal ports.
+          for p in 5432 8080 8180 8088 9000; do ! timeout 3 bash -c "exec 3<>/dev/tcp/$ip/$p" 2>/dev/null || { echo "$p answers"; exit 1; }; done
+      - name: Secrets are generated on the server; no default and no development user
+        run: |
+          env_file=/etc/timetable/timetable.env
+          test "$(sudo stat -c %a $env_file)" = 600
+          for key in POSTGRES_PASSWORD KEYCLOAK_DB_PASSWORD AUTH_CLIENT_SECRET EXPORT_CLIENT_SECRET TIMETABLE_ADMIN_PASSWORD; do
+            value="$(sudo sed -n "s/^$key=//p" $env_file)"
+            test "${#value}" -ge 40 || { echo "$key is short"; exit 1; }
+            ! git grep -qF "$value" || { echo "$key is in the repository"; exit 1; }
+          done
+          # jq builds the JSON body, so no credential text is written into this file.
+          login() { jq -nc --arg username "$1" --arg password "$2" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
+          test "$(login admin.dev admin.dev)" != 200
+          test "$(login staff.dev staff.dev)" != 200
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          test "$(login "$admin" "$admin_secret")" = 200
+      - name: Failed logins from one visitor do not lock out the others
+        run: |
+          # Over the host's own address the proxy sees another visitor than over localhost. 21 failed logins
+          # from there (each with a new name and a forged X-Forwarded-For, which the proxy must drop) reach the
+          # limit of 20 per address; the administrator logging in over localhost must still get in.
+          ip="$(hostname -I | awk '{print $1}')"
+          env_file=/etc/timetable/timetable.env
+          login() { jq -nc --arg username "$1" --arg password "$2" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' "${@:3}" -d @- https://localhost/auth/login; }
+          for i in $(seq 1 21); do
+            last="$(login "visitor$i" wrong --resolve "localhost:443:$ip" -H "X-Forwarded-For: 198.51.100.$i")"
+          done
+          echo "21st failed login from $ip: $last"
+          test "$last" = 429
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          test "$(login "$admin" "$admin_secret")" = 200
+      - name: A backup is saved and restored
+        run: |
+          q() { sudo docker exec timetable-db-1 psql -U timetable -d timetable -tAc "$1"; }
+          q "CREATE TABLE restore_probe(x int); INSERT INTO restore_probe VALUES (42)"
+          dump="$(sudo /opt/timetable/current/deploy/backup.sh test)"
+          q "DROP TABLE restore_probe"
+          sudo /opt/timetable/current/deploy/restore.sh "$dump" timetable
+          sudo TIMETABLE_FORCE=1 TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 \
+            /opt/timetable/current/deploy/update.sh v1.0.0
+          test "$(q 'SELECT x FROM restore_probe')" = 42
+      - name: An update to a broken image ends with the old version running
+        run: |
+          set +e
+          sudo TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 TIMETABLE_WAIT_TIMEOUT=180 \
+            TIMETABLE_HEALTH_TRIES=6 /opt/timetable/current/deploy/update.sh v1.0.1
+          status=$?
+          set -e
+          test "$status" = 2
+          test "$(cat /opt/timetable/version)" = v1.0.0
+          test "$(sudo docker inspect -f '{{.Config.Image}}' timetable-server-1)" = local/server:1.0.0
+          curl -fsSk https://localhost/q/health/ready
+      - name: Memory in use
+        if: always()
+        run: sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true
+      - name: Logs
+        if: failure()
+        run: sudo docker compose --project-name timetable logs --tail 100 || true

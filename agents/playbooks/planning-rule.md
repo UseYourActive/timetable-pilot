@@ -54,7 +54,7 @@ R8, sport is the last class of the day:
 return factory
     .forEachIncludingUnassigned(Lesson.class)
     .filter(lesson -> SharedStreams.PLACED.test(lesson) && lesson.getType() == LessonType.SPORT)
-    .join(SharedStreams.placed(factory), Joiners.equal(Lesson::getDay), ...)
+    .join(SharedStreams.timedLessons(factory), Joiners.equal(Lesson::getDay), ...)
     .penalize(HardSoftScore.ONE_SOFT)
     .asConstraint(id());
 ```
@@ -66,11 +66,11 @@ that a new rule changes no existing class.
 
 ## Known mistakes
 - Filtering with a new lambda where `SharedStreams` already has one (`SharedStreams.PLACED`,
-  `SharedStreams.placed(factory)`). Timefold shares nodes only for the same function object, so a
+  `SharedStreams.timedLessons(factory)`). Timefold shares nodes only for the same function object, so a
   copy makes every rule slower; Q001 measured this in #85.
 - Starting from `forEach(Lesson.class)`: it skips a class that has a time but no room yet, so the
   construction heuristic (time first, then room; `timetable-app/src/main/resources/solverConfig.xml`)
-  does not see a time-based conflict when it picks the time. Start from `SharedStreams.placed(factory)`;
+  does not see a time-based conflict when it picks the time. Start from `SharedStreams.timedLessons(factory)`;
   only room rules wait for the room.
 - Comparing lessons of different weeks: two biweekly lessons at the same time do not clash. Join
   with `getWeeks().overlaps(...)`, as `SportLast` does.
