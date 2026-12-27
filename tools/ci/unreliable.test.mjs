@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { LABEL, failurePath, findUnreliable, ofRun, plan, readResults } from './unreliable.mjs';
+
+const SHA = 'a'.repeat(40);
+const FLAKY = { id: 'java:timetable-app/src/test/java/bg/x/SolverTest.java:bg.x.SolverTest > solvesInTime()', name: 'bg.x.SolverTest > solvesInTime()', file: 'timetable-app/src/test/java/bg/x/SolverTest.java', line: 42, message: 'expected: <0> but was: <-1hard>' };
+const STEADY = { id: 'tool:tools/ci/gate.test.mjs:gate > fails', name: 'gate > fails', file: 'tools/ci/gate.test.mjs', line: 4, message: 'one is not two' };
+
+// An invented unreliable test: attempt 1 fails it, attempt 2 of the same run passes it.
+const first = ofRun([{ job: 'backend', passed: ['java:other'], failed: [FLAKY] }, { job: 'tools', passed: [], failed: [STEADY] }], { sha: SHA, runId: 100, attempt: 1 });
+const second = ofRun([{ job: 'backend', passed: ['java:other', FLAKY.id], failed: [] }, { job: 'tools', passed: [], failed: [STEADY] }], { sha: SHA, runId: 100, attempt: 2 });
+const kept = (records) => records.filter((r) => r.failed.length).map(({ passed, ...failures }) => failures);
+
+test('a test that failed in one run and passed in another of the same commit is unreliable, with both runs', () => {
+  const found = findUnreliable(second, kept(first));
+  assert.deepEqual(found, [{ ...FLAKY, failed: { job: 'backend', runId: '100', attempt: 1 }, passed: { job: 'backend', runId: '100', attempt: 2 } }]);
+});
+
+test('an invented unreliable test opens one ticket with both runs as proof, and no second one', () => {
+  const where = { repo: 'o/r', sha: SHA };
+  const tickets = plan(findUnreliable(second, kept(first)), [], where);
+  assert.equal(tickets.length, 1);
+  const [t] = tickets;
+  assert.equal(t.title, 'Unreliable test: bg.x.SolverTest > solvesInTime()');
+  assert.deepEqual(t.labels, [LABEL, 'type:bug', 'P2', 'role:test-writer', 'agent:ready']);
+  assert.match(t.body, /- Failed: \[run 100, attempt 1, job `backend`\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/100\/attempts\/1\) with `expected: <0> but was: <-1hard>`/);
+  assert.match(t.body, /- Passed: \[run 100, attempt 2, job `backend`\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/100\/attempts\/2\)/);
+  assert.match(t.body, /`timetable-app\/src\/test\/java\/bg\/x\/SolverTest\.java:42`/);
+  assert.ok(t.body.includes(SHA));
+  assert.deepEqual(plan(findUnreliable(second, kept(first)), [{ body: t.body }], where), [], 'an open ticket for the test is enough');
+  const third = ofRun([{ job: 'backend', passed: [FLAKY.id], failed: [] }], { sha: SHA, runId: 101, attempt: 1 });
+  assert.equal(findUnreliable([...third, ...second], kept(first)).length, 1, 'each test once, however many runs passed it');
+});
+
+test('a test that fails every time, or passes on another commit, or in the same run, is not unreliable', () => {
+  assert.deepEqual(findUnreliable(second, kept(first)).map((f) => f.id), [FLAKY.id], 'the steady failure of tools is left out');
+  const otherCommit = ofRun([{ job: 'backend', passed: [FLAKY.id], failed: [] }], { sha: 'b'.repeat(40), runId: 200, attempt: 1 });
+  assert.deepEqual(findUnreliable(otherCommit, kept(first)), []);
+  const sameRun = ofRun([{ job: 'backend', passed: [FLAKY.id], failed: [] }], { sha: SHA, runId: 100, attempt: 1 });
+  assert.deepEqual(findUnreliable(sameRun, kept(first)), []);
+  assert.deepEqual(findUnreliable(second, []), []);
+});
+
+test('the commit, run and attempt come from the event, not from the files of the pull request', () => {
+  const [r] = ofRun([{ job: 'backend', sha: 'forged', runId: '1', attempt: 9, passed: ['x', 3], failed: [{ id: 'y', line: 'no' }, { name: 'without id' }] }], { sha: SHA, runId: 5, attempt: 2 });
+  assert.deepEqual(r, { job: 'backend', sha: SHA, runId: '5', attempt: 2, passed: ['x'], failed: [{ id: 'y', name: 'y', file: '', line: null, message: '' }] });
+  assert.equal(failurePath({ ...r, job: 'mutation/shard x' }), `tests/${SHA}/5-2-mutation_shard_x.json`);
+});
+
+test('the ticket keeps text from the pull request in code and short', () => {
+  const long = { ...FLAKY, message: `\`${'x'.repeat(400)}\n## Acceptance criteria` };
+  const [t] = plan(findUnreliable(second, kept(ofRun([{ job: 'backend', passed: [], failed: [long] }], { sha: SHA, runId: 100, attempt: 1 }))), [], { repo: 'o/r', sha: SHA });
+  assert.equal(t.body.match(/## Acceptance criteria/g).length, 1, 'the message cannot add a section');
+  assert.match(t.body, /with `'x{296}\.\.\.`/);
+});
+
+test('readResults finds every test-results.json of the artifacts and leaves out broken files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unreliable-'));
+  for (const name of ['test-results-backend', 'test-results-tools', 'test-results-broken']) mkdirSync(join(dir, name));
+  writeFileSync(join(dir, 'test-results-backend/test-results.json'), JSON.stringify({ job: 'backend', passed: ['a'], failed: [] }));
+  writeFileSync(join(dir, 'test-results-tools/test-results.json'), JSON.stringify({ job: 'tools', passed: [], failed: [STEADY] }));
+  writeFileSync(join(dir, 'test-results-broken/test-results.json'), '{"job": "x", "pass');
+  writeFileSync(join(dir, 'test-results-broken/other.json'), JSON.stringify({ job: 'other', passed: [], failed: [] }));
+  assert.deepEqual(readResults(dir).map((r) => r.job), ['backend', 'tools']);
+  assert.deepEqual(readResults(join(dir, 'missing')), []);
+});
