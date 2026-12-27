@@ -1,0 +1,25 @@
+{
+  "role": "thesis-writer",
+  "issue": 114,
+  "pr": 286,
+  "reason": "changes-requested",
+  "mode": "build",
+  "runId": 52075425803,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-27T07:31:21.000Z",
+  "finishedAt": "2026-12-27T07:33:22.132Z",
+  "durationMs": 121132,
+  "turns": 13,
+  "modelMs": 92582,
+  "tokens": {
+    "input": 20,
+    "output": 3555,
+    "cacheRead": 363650,
+    "cacheWrite": 29506,
+    "total": 396731
+  },
+  "costUsd": 0.3801698,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
