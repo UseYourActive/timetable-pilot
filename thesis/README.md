@@ -14,6 +14,7 @@ The text of the thesis, in Bulgarian, and everything needed to turn it into the 
 | `requirements.lock` | Every requirement number ever issued; append only |
 | `diagrams/` | UML diagrams as PlantUML code, shared style `style.iuml`, one example per type in `examples/` |
 | `sources.md` | The list of sources, `- [key] entry`; created with the first citation |
+| `words.txt` | Right words that the Bulgarian dictionary lacks: names, terms, abbreviations with a dot; one per line, sorted |
 | `out/` | The built `thesis.docx` and `thesis.pdf` (not committed) |
 
 Build: `node tools/thesis/build.mjs --pdf` (the PDF needs LibreOffice and `python3-uno`). CI builds it for every PR
@@ -28,6 +29,8 @@ the reasons in [ADR 0013](../docs/decisions/0013-thesis-build.md). Rendered page
 `node tools/thesis/charts.mjs` makes the charts and own drawings of chapter 2 and the score chart of 4.3 (`diagrams/4.3-score-run`, from `data/4.3-score-run.txt`) again from the files of the repository (`data/umo/zimen/cells.json`, `docs/quality/Q001-solver-quality.md`, the official sheets in `docs/reference/`) into `diagrams/2.*.svg` and `.png`; `--numbers` prints the numbers the text quotes. The PNG needs `@resvg/resvg-js` (`npm install --prefix ~/.cache/thesis-resvg @resvg/resvg-js`, outside the repository in a directory of the user). Its test compares the numbers with those of the text.
 
 `node tools/thesis/schema.mjs --write` generates the tables of section 4.1 and the diagrams `diagrams/4.1-schema-*.puml` from the Flyway migrations; `tools/thesis/schema.test.mjs` fails when a migration was added without generating them again. A listing is copied from the code by the build when its fence names the file (`include=`, see [`rules.md`](rules.md#markup)); a removed file or line fails the build and the test `thesis.test.mjs`.
+
+The build checks the spelling of the Bulgarian text with Hunspell and the dictionary `bg_BG` (`sudo apt-get install hunspell hunspell-bg`; the dictionary of LibreOffice, GPL-2, works offline). Checked are headings, paragraphs, lists, table cells and captions; left out are the front matter, code, formulas, comments, marks `[АВТОР: …]`, citations, cross-references, web addresses, file names, words with digits or Latin letters (`ФИ-01`, `Quarkus`), abbreviations in capitals and single letters. A word that is not in the dictionary is an error with file, line and suggestions. When the word is right, add it to `words.txt` in its sorted place, each form that the text uses (`решател`, `решателя`); a word in lower case also allows it with a capital first letter. `tools/thesis/spelling.test.mjs` fails when the list is not sorted or has a word the text no longer uses. Without Hunspell the build works and warns that spelling was not checked; in CI (`CI=true`) that is an error, and the jobs `tools` and `thesis` install it.
 
 The check names a written part that has fewer figures than the column Figures of `outline.md` plans (an error in the final build), and warns when a word of a table is longer than its column holds (Word would break it in the middle).
 
