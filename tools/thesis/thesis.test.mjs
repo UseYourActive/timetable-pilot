@@ -264,7 +264,9 @@ test("check: the final thesis has at least the required pages, and the outline p
   const plan = outlinePages(readFileSync("thesis/outline.md", "utf8"));
   const sum = (keep) => [...plan].filter(([k]) => keep(k)).reduce((s, [, p]) => s + p, 0);
   assert.ok(sum((k) => !k.includes(".")) >= MIN_PAGES + 10, "the plan has a reserve");
-  for (const chapter of ["2", "3", "4"]) assert.equal(sum((k) => k.startsWith(`${chapter}.`)), plan.get(chapter), `chapter ${chapter}`);
+  const children = (parent) => (k) => k.startsWith(`${parent}.`) && k.split(".").length === parent.split(".").length + 1;
+  for (const chapter of ["2", "3", "4"]) assert.equal(sum(children(chapter)), plan.get(chapter), `chapter ${chapter}`);
+  assert.equal(sum(children("3.4")), plan.get("3.4"), "the 14 UML diagram types add up to 3.4");
 });
 
 test("parts that are not written yet keep their place, so chapter 2 is never called 1", () => {
@@ -275,6 +277,14 @@ test("parts that are not written yet keep their place, so chapter 2 is never cal
   assert.deepEqual(all.map((s) => s.section), ["1", "2.1", "2.2"]);
   assert.deepEqual(all[2].blocks.map((b) => b.text), ["Решения", NOT_WRITTEN]);
   assert.deepEqual(withUnwritten([], outline).map((s) => s.section), ["1", "2", "2.1", "2.2"]);
+});
+
+test("a part of a section that is not written yet gets the heading of its level", () => {
+  const outline = "| Part | Pages | Figures |\n| --- | ---: | ---: |\n| **3 Проектиране** | **8** | **3** |\n| 3.4 UML диаграми | 4 | 2 |\n| 3.4.1 Класове | 2 | 1 |\n| 3.4.10 Състояния | 2 | 1 |\n";
+  const written = parseSection("---\nsection: '3.4.1'\n---\n# Проектиране\n\n## UML диаграми\n\n### Класове\n", "3.4.1.md");
+  const all = withUnwritten([written], outline);
+  assert.deepEqual(all.map((s) => s.section), ["3.4.1", "3.4.10"]);
+  assert.deepEqual(all[1].blocks.map((b) => [b.level, b.text]), [[3, "Състояния"], [undefined, NOT_WRITTEN]]);
 });
 
 test("check: too few figures and missing parts", () => {

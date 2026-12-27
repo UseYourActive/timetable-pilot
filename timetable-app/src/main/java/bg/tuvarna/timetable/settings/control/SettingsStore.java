@@ -4,11 +4,7 @@ import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /** Settings edited in the UI, stored in Postgres, with defaults from configuration. */
@@ -19,65 +15,52 @@ public class SettingsStore {
 
   static final String PART_TIME_START = "part-time-start-date";
   static final String PART_TIME_END = "part-time-end-date";
-  static final String PART_TIME_HOLIDAYS = "part-time-holidays";
 
   private final AppSettingRepository settings;
+  private final CalendarStore calendar;
   private final LocalDate termStartDefault;
-  private final PartTimePeriod partTimeDefault;
+  private final LocalDate partTimeStartDefault;
+  private final LocalDate partTimeEndDefault;
 
   SettingsStore(
       AppSettingRepository settings,
+      CalendarStore calendar,
       @ConfigProperty(name = "timetable.term.start-date", defaultValue = "2026-09-14")
           LocalDate termStartDefault,
       @ConfigProperty(name = "timetable.part-time.start-date", defaultValue = "2026-08-31")
           LocalDate partTimeStart,
       @ConfigProperty(name = "timetable.part-time.end-date", defaultValue = "2026-09-19")
-          LocalDate partTimeEnd,
-      @ConfigProperty(name = "timetable.part-time.holidays", defaultValue = "2026-09-07")
-          List<LocalDate> partTimeHolidays) {
+          LocalDate partTimeEnd) {
     this.settings = settings;
+    this.calendar = calendar;
     this.termStartDefault = termStartDefault;
-    this.partTimeDefault =
-        new PartTimePeriod(partTimeStart, partTimeEnd, Set.copyOf(partTimeHolidays));
+    this.partTimeStartDefault = partTimeStart;
+    this.partTimeEndDefault = partTimeEnd;
   }
 
-  /** The dates of part-time study (R9): the saved period, or the configured default. */
+  /**
+   * The dates of part-time study (R9): the saved period, or the configured default, with the
+   * non-teaching days of the academic calendar that fall into it as its holidays.
+   */
   @Transactional
   public PartTimePeriod partTimePeriod() {
     Optional<String> start = saved(PART_TIME_START);
     Optional<String> end = saved(PART_TIME_END);
-    if (start.isEmpty() || end.isEmpty()) {
-      return partTimeDefault;
-    }
-    return new PartTimePeriod(
-        LocalDate.parse(start.get()),
-        LocalDate.parse(end.get()),
-        parseDates(saved(PART_TIME_HOLIDAYS).orElse("")));
+    boolean chosen = start.isPresent() && end.isPresent();
+    LocalDate first = chosen ? LocalDate.parse(start.get()) : partTimeStartDefault;
+    LocalDate last = chosen ? LocalDate.parse(end.get()) : partTimeEndDefault;
+    return new PartTimePeriod(first, last, calendar.calendar().datesBetween(first, last));
   }
 
-  public PartTimePeriod partTimeDefault() {
-    return partTimeDefault;
-  }
-
-  /** Saves the part-time period, replacing any saved one. */
+  /** Saves the part-time period, replacing any saved one; its free days come from the calendar. */
   @Transactional
-  public void savePartTimePeriod(PartTimePeriod period) {
-    save(PART_TIME_START, period.start().toString());
-    save(PART_TIME_END, period.end().toString());
-    save(
-        PART_TIME_HOLIDAYS,
-        period.holidays().stream()
-            .sorted()
-            .map(LocalDate::toString)
-            .collect(Collectors.joining(",")));
-  }
-
-  static Set<LocalDate> parseDates(String text) {
-    return Arrays.stream(text.split(","))
-        .map(String::trim)
-        .filter(value -> !value.isEmpty())
-        .map(LocalDate::parse)
-        .collect(Collectors.toSet());
+  public void savePartTimePeriod(LocalDate start, LocalDate end) {
+    if (end.isBefore(start)) {
+      throw new IllegalArgumentException(
+          "Задочният период завършва преди да започне: " + start + " – " + end);
+    }
+    save(PART_TIME_START, start.toString());
+    save(PART_TIME_END, end.toString());
   }
 
   private void save(String key, String value) {
