@@ -252,8 +252,15 @@ finished in a day (#99).
   | 52075161446 | 7c96ab3 | 7.1 min | 5.9 min (verify 4.5, Sonar 0.9) | 6.5 min | 5.1 min (`planning-service`) | 6 s |
   | 52076967120 | d71dcc5 | 10.1 min | 4.9 min (verify 3.6, Sonar 0.8) | 5.3 min | 9.6 min after the start of the run (`exams-constraints`, started 6 min late) | 1.6 min |
   | 52079100106 | 45f24e4 | 6.9 min | 5.3 min (verify 4.1, Sonar 0.8) | 4.4 min | 6.3 min after the start of the run (`exams-constraints-t`, started 3.5 min late) | 23 s |
+  | 52080737139 | 66b1572 | 6.8 min | 5.2 min (verify 3.8, Sonar 0.9) | 6.2 min | 5.1 min (`planning-service`), 6.1 min after the start of the run | 6 s |
 
-  The median after is 10.1 min over the nine runs, so the goal is not reached yet. 52079100106 was the fastest so
+  The median after is 9.8 min over the ten runs and 6.9 min over the newest three, so the goal is not reached yet.
+  In 52080737139 the runners came almost at once; the path was `container` (6.2 min, #280), then `planning-service`:
+  PIT took 1.3 min for its coverage pass and 2.5 min for the 180 mutants, 112 of them and all 9 time-outs in
+  `TimetableService`. PIT puts all mutants of a class into one unit, and one unit runs on one of the four threads,
+  so three threads were idle while that class ran. `mutationUnitSize` 15 in the `mutation` profile of
+  `timetable-app/pom.xml` splits such a class into units of at most 15 mutants; the mutants, the tests and the
+  threshold stay the same. 52079100106 was the fastest so
   far, with little waiting for runners: `backend` ended 6.1 min after the start of the run (0.75 min until it had a
   runner, verify 4.1 of which `app` 3.8: compiling 0.9, the start of the surefire fork and of Quarkus 0.55, the
   tests 2.2, the serial Quarkus tests from 08:09:36 to 08:11:37 being the longest part), then `mutation` and

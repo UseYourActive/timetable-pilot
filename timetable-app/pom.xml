@@ -293,6 +293,10 @@
                 <param>XML</param>
               </outputFormats>
               <threads>4</threads>
+              <!-- PIT puts all mutants of a class into one unit by default, which runs on one thread: the 112 of
+                   TimetableService (with its time-outs) kept one thread busy while the other three were idle (#196).
+                   Units of at most 15 spread them; the same mutants run against the same tests. -->
+              <mutationUnitSize>15</mutationUnitSize>
             </configuration>
           </plugin>
         </plugins>
