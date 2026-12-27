@@ -62,19 +62,52 @@ export function pullRequestOf(issue) {
   return (byBranch ?? byTitle ?? update)?.number ?? null;
 }
 
+/** Words with which the ticket writer names the tickets an idea became, e.g. "Turned into one ticket: #89". */
+const HANDOFF = /\b(turned into|turns into|became|becomes|split into|handed (on|over) to|covered by|already covered|moved to|continues in|continued in|duplicate of|superseded by|replaced by|new tickets?)\b/i;
+
+/**
+ * The tickets a closed idea became, from the comments of the ticket writer: the numbers right after a hand-over word
+ * ("Turned into one ticket: #89", "a duplicate of #270, #282") or, when that sentence ends in a colon, the number at the
+ * start of each item of the list below it. Text in brackets is left out. Tickets mentioned in passing ("left out while
+ * #34 is open", "after #114 is merged") and tickets that only mention the idea are no hand-over.
+ */
+export function handedOnTo(issue) {
+  const named = [];
+  for (const comment of issue.comments) {
+    let list = false; // a hand-over sentence that ends in a colon names its tickets in the list below it
+    for (const line of comment.replace(/\([^)\n]*\)/g, '').split('\n')) {
+      if (list && /^\s*([-*]|\d+\.)\s/.test(line)) {
+        named.push(...run(line.replace(/^\s*([-*]|\d+\.)\s+(\*\*)?/, '')));
+        continue;
+      }
+      if (list && !line.trim()) continue;
+      list = false;
+      for (const sentence of line.split(/(?<=[.!?;])\s+/)) {
+        const at = sentence.search(HANDOFF);
+        if (at < 0) continue;
+        named.push(...run(sentence.slice(at).replace(HANDOFF, '').replace(/^[^#.]{0,80}?(?=#\d)/, '')));
+        list = /:\s*$/.test(sentence);
+      }
+    }
+  }
+  return [...new Set(named)].filter((n) => n !== issue.number);
+}
+/** The numbers of a run of tickets at the start of a text: "#282, #288 and #290 raise …" gives 282, 288, 290. */
+const run = (text) => [...(text.match(/^(#\d+\b(\s*(,|and|&|\/)\s*(?=#))?)+/)?.[0] ?? '').matchAll(/#(\d+)/g)].map((m) => Number(m[1]));
+
 /** The comment that shows the pull request of a finished ticket, or the reason why there is none; null when nothing is missing. */
 export function developmentOf(issue, epics = new Set()) {
   if (issue.state !== 'closed' || issue.labels.includes(EPIC) || issue.closedBy.length || issue.comments.some((c) => c.includes(MARK))) return null;
   const pr = pullRequestOf(issue);
   if (pr) return `${MARK}\nDevelopment: #${pr}${issue.labels.includes('type:dependency') ? ' (the update this ticket analysed)' : ''}.`;
-  const named = issue.comments.flatMap((c) => [...c.matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])));
-  const became = [...new Set([...issue.refs.filter((r) => !r.pr).map((r) => r.number), ...named])]
-    .filter((n) => n !== issue.number && !epics.has(n)).map((n) => `#${n}`).join(', ');
+  const became = handedOnTo(issue).filter((n) => !epics.has(n)).map((n) => `#${n}`).join(', ');
   const idea = !issue.labels.length || issue.labels.some((l) => [...IDEA, 'improvement'].includes(l));
   const why = issue.labels.includes('retrospective') || issue.milestone === 'History'
     ? 'the work was done before tickets were used; the commits are listed in the text.'
     : idea && became ? `this idea was closed and handed on to ${became}, where the work and its pull request are.`
-      : idea ? `this idea was closed (${issue.stateReason ?? 'completed'}) without becoming a ticket.`
+      : idea && issue.refs.some((r) => !r.pr && r.number !== issue.number && !epics.has(r.number))
+        ? `this idea was closed (${issue.stateReason ?? 'completed'}); its comments name no ticket it became.`
+        : idea ? `this idea was closed (${issue.stateReason ?? 'completed'}) without becoming a ticket.`
         : issue.stateReason === 'not_planned' ? 'the ticket was closed as not planned.'
           : `no merged pull request names this ticket in its branch (feature/${issue.number}-…) or title.`;
   return `${MARK}\nNo pull request: ${why}`;
@@ -156,7 +189,7 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) { reposito
     number title state stateReason issueType { name } milestone { title } parent { number }
     labels(first: 30) { nodes { name } }
     closedByPullRequestsReferences(first: 5, includeClosedPrs: true) { nodes { number } }
-    timelineItems(first: 60, itemTypes: [CROSS_REFERENCED_EVENT]) { nodes { ... on CrossReferencedEvent { source {
+    timelineItems(first: 60, itemTypes: [CROSS_REFERENCED_EVENT]) { nodes { ... on CrossReferencedEvent { isCrossRepository source {
       __typename ... on PullRequest { number merged headRefName title } ... on Issue { number } } } } }
     comments(last: 50) { nodes { body } } } } } }`;
 
@@ -165,7 +198,7 @@ export function issueOf(node) {
     number: node.number, title: node.title, state: node.state.toLowerCase(), stateReason: node.stateReason?.toLowerCase() ?? null,
     labels: node.labels.nodes.map((l) => l.name), milestone: node.milestone?.title ?? null, type: node.issueType?.name ?? null,
     parent: node.parent?.number ?? null, closedBy: node.closedByPullRequestsReferences.nodes.map((p) => p.number),
-    refs: node.timelineItems.nodes.map((n) => n.source).filter((s) => s?.number).map((s) => ({
+    refs: node.timelineItems.nodes.filter((n) => !n.isCrossRepository).map((n) => n.source).filter((s) => s?.number).map((s) => ({
       number: s.number, pr: s.__typename === 'PullRequest', merged: Boolean(s.merged), branch: s.headRefName, title: s.title,
     })),
     comments: node.comments.nodes.map((c) => c.body ?? ''),

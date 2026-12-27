@@ -66,11 +66,39 @@ test('a finished ticket without a pull request says why: closed idea, history, n
   ];
   const why = run(issues).comment.map((c) => `${c.number} ${c.body.replace(`${fields.MARK}\n`, '')}`);
   assert.deepEqual(why, [
-    '1 No pull request: this idea was closed and handed on to #5, #6, where the work and its pull request are.',
+    '1 No pull request: this idea was closed and handed on to #6, where the work and its pull request are.',
     '2 No pull request: this idea was closed (completed) without becoming a ticket.',
     '3 No pull request: the work was done before tickets were used; the commits are listed in the text.',
     '4 No pull request: the ticket was closed as not planned.',
     '7 No pull request: no merged pull request names this ticket in its branch (feature/7-…) or title.',
+  ]);
+});
+
+test('a closed idea names only the tickets it became, not the ones its comments mention in passing', () => {
+  const idea = (number, comments, refs = []) => issue(number, { state: 'closed', stateReason: 'completed', labels: ['idea'], comments, refs });
+  const issues = [
+    epic(163, 'Epic: editing', { state: 'closed' }),
+    idea(86, [
+      'Accepted. No ticket scores the official timetable: #52 compares branches, and #7 analysed the sheets by hand.',
+      'Turned into one ticket, following the judge\'s narrower scope: #89 (tool that scores #7 from `_official`).\n\n'
+        + '**Assumptions**\n- Left out while #34, #46, #25 and #31 are open.\n- P3, milestone M1 (next to #52).',
+    ], [{ number: 52, pr: false }, { number: 335, pr: false }]),
+    idea(178, ['Split into two tickets under the epic #163 (change a timetable by hand), P3:\n\n'
+      + '- #183: a comparer of two timetables (default: the source).\n- **#184**: a line in the dialog. Depends on #183 and #27.\n\n'
+      + 'Assumptions: #27 has no dialog yet.']),
+    idea(281, ['Turned into #282 (under epic #167), which raises the plan after #114 is merged.']),
+    idea(289, ['Already covered, so this idea is closed as a duplicate:\n- #282 raises 4.1 (estimate after #114).\n- #288 raises 4.3.']),
+    idea(303, ['Closed as a duplicate of #304 and #305; see also #292.']),
+    idea(338, ['Not planned: the release notes already say it, as #52 shows.'], [{ number: 52, pr: false }]),
+  ];
+  const why = run(issues).comment.map((c) => `${c.number}${c.body.replace(`${fields.MARK}\nNo pull request: this idea was closed`, '')}`);
+  assert.deepEqual(why, [
+    '86 and handed on to #89, where the work and its pull request are.',
+    '178 and handed on to #183, #184, where the work and its pull request are.',
+    '281 and handed on to #282, where the work and its pull request are.',
+    '289 and handed on to #282, #288, where the work and its pull request are.',
+    '303 and handed on to #304, #305, where the work and its pull request are.',
+    '338 (completed); its comments name no ticket it became.',
   ]);
 });
 
@@ -118,11 +146,12 @@ test('other errors of GitHub stop the run', async () => {
   await assert.rejects(fields.apply(run([issue(1)]), { call, numbers: new Map(), pause: async () => {} }), /500/);
 });
 
-test('the answer of GitHub becomes a ticket', () => {
+test('the answer of GitHub becomes a ticket; references from other repositories are left out', () => {
   const node = {
     number: 5, title: 'T', state: 'CLOSED', stateReason: 'NOT_PLANNED', issueType: null, milestone: { title: 'M4 Exams' }, parent: { number: 2 },
     labels: { nodes: [{ name: 'idea' }] }, closedByPullRequestsReferences: { nodes: [] },
-    timelineItems: { nodes: [{ source: { __typename: 'PullRequest', number: 9, merged: true, headRefName: 'feature/5-a', title: 'x' } }, { source: { __typename: 'Issue', number: 6 } }, {}] },
+    timelineItems: { nodes: [{ source: { __typename: 'PullRequest', number: 9, merged: true, headRefName: 'feature/5-a', title: 'x' } }, { source: { __typename: 'Issue', number: 6 } }, {},
+      { isCrossRepository: true, source: { __typename: 'PullRequest', number: 5, merged: true, headRefName: 'feature/5-b', title: 'other repo' } }] },
     comments: { nodes: [{ body: 'c' }] },
   };
   assert.deepEqual(fields.issueOf(node), {
