@@ -1,0 +1,20 @@
+# Configuration of the CodeQL scan (.github/workflows/codeql.yml), ticket #329.
+# Every rule set, excluded path and excluded rule carries its reason; a rule is never excluded only to empty the list.
+name: timetable CodeQL config
+
+# security-extended: the default rules plus those of lower severity or precision. The application has logins and
+# personal timetables, so these are worth reading. security-and-quality is left out: SonarQube covers maintainability.
+queries:
+  - uses: security-extended
+
+paths-ignore:
+  # Generated code (OpenAPI interfaces, DTOs and the TS client, build output): repaired in the generator, not here.
+  # It is not committed, but a scan after a build would otherwise read it.
+  - '**/target/**'
+  - 'frontend/src/api/schema.d.ts'
+  - 'frontend/src/api/auth.d.ts'
+  - 'frontend/dist/**'
+  - 'site/.vitepress/cache/**'
+  - 'site/.vitepress/dist/**'
+  # Planted faults of the agent evaluation: wrong on purpose, so that the judge can see whether an agent finds them.
+  - 'tools/agent-eval/fixtures/**'
