@@ -237,7 +237,8 @@ finished in a day (#99).
   `render`, compiles for 0.8 and its tests for 0.8 min, and tests for 2.8 min. The compilations are slow because the
   tests of `auth` pull and start a Keycloak container (04:08:43 to 04:10:13) and those of `export` run at the same
   time on the four cores. The solver tests finished 70 s before the Quarkus tests, so `ReSolveTest` (11 s, without
-  Quarkus) runs next to them as well.
+  Quarkus) ran next to them as well, until run 52083901760: under that load its first 3 s solve stopped short of
+  its best, the second solve moved 3 of 30 classes (at most 1 allowed), so it runs serially again.
 - #196, before and after (time from creating the run to the end of `ci-ok`, from `gh run view <id> --json jobs`):
 
   | Run | Commit | To `ci-ok` | `backend` | `container` | Last shard ends | First job waited |

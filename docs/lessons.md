@@ -134,6 +134,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A solver test with a quality bound failed when it ran concurrently (2026-12-27, #196)
+`ReSolveTest.without_changes_solving_again_moves_almost_nothing` ran with `@Execution(CONCURRENT)` next to the Quarkus tests. Its first solve has only 3 s, and under that CPU load it stopped short of its best, so the second solve improved it and moved 3 of 30 classes where at most 1 is allowed (run 52083901760).
+**Rule:** run a solver test concurrently only when its asserts hold for any feasible result (feasibility, pinned places). A test that bounds how good a time-limited solve gets stays serial; never loosen the bound instead.
+
 ### Client tests passed alone and failed next to the Maven build (2026-12-27, #196)
 While the backend job ran `npm run coverage` in the background during `mvn verify` (it has since moved to the `frontend` job), two client tests failed there while the `frontend` job passed the same code: a `findByText` gave up after the default 1 s, and `getByLabelText` after a chosen option also found the closing menu, which keeps `aria-labelledby` until its transition ends.
 **Rule:** client tests must not depend on the speed of the runner: `src/setupTests.ts` sets `asyncUtilTimeout` to 5 s, `vite.config.ts` sets `testTimeout` to 30 s (a whole test in AvailabilityPage once took longer than the default 5 s there), and after choosing in a select, query it with `getByRole('combobox', { name })`, not by its label.

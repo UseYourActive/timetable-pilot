@@ -34,11 +34,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Execution;
-import org.junit.jupiter.api.parallel.ExecutionMode;
 
 /** Re-solving from an existing timetable with pinned classes (F2, R15), with the real solver. */
-@Execution(ExecutionMode.CONCURRENT) // next to the component tests, one core each (#196)
 class ReSolveTest {
 
   private static final List<Room> ROOMS = List.of(HALL, HALL_2);
