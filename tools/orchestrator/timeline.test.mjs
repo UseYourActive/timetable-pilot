@@ -78,7 +78,7 @@ test('a stopped run shows where it stopped and why', () => {
   ]);
   const t = timelineOf({ logs: [stopped, ''], ...times, result: 'out-of-tokens' });
   assert.deepEqual(t.stop, { result: 'out-of-tokens', ended: 'error_max_turns', error: true });
-  assert.deepEqual(t.failedCommands, [{ name: 'mvn -q test -pl …', times: 1 }]);
+  assert.deepEqual(t.failedCommands, [{ name: 'mvn …', times: 1 }]);
   assert.match(formatTimeline(t), /Stopped with result `out-of-tokens`, model step: error_max_turns \(error\)/);
   // A log cut off in the middle (the job was cancelled) still gives its steps.
   const lines = `${JSON.parse(complete()).slice(0, 7).map((e) => JSON.stringify(e)).join('\n')}\n{"type":"assist`;
@@ -122,7 +122,32 @@ test('an invented log with a token, a key and a password shows none of them', ()
     assert.ok(!shown.includes(secret), `${secret} leaked:\n${shown}`);
   }
   assert.equal(t.failedSteps, 7);
-  assert.ok(t.failedCommands.some((c) => c.name.startsWith('curl -H …')));
+  assert.ok(t.failedCommands.some((c) => c.name === 'curl …'));
+});
+
+test('a password passed as a plain argument of a failed command is not shown', () => {
+  const plain = [
+    'curl -u admin:S3cretPw http://localhost:8080/api',
+    'sshpass -p hunter2 ssh host',
+    'mysql -uroot -pS3cret db',
+    'echo hunter2 | docker login -u me --password-stdin',
+    'docker login -u me -p hunter2',
+    'git push origin hunter2',
+    'gh auth login --with-token hunter2',
+    'psql -U admin -W S3cretPw',
+    'node run.mjs hunter2',
+    'hunter2',
+  ];
+  const log = JSON.stringify([init, ...plain.flatMap((command) => step('Bash', { command }, { failed: true })), result()]);
+  const t = timelineOf({ logs: [log], ...times, result: 'unfinished' });
+  const shown = `${formatTimeline(t)}\n${JSON.stringify(t)}`;
+  for (const secret of ['S3cretPw', 'hunter2', 'S3cret', 'admin', 'root']) {
+    assert.ok(!shown.includes(secret), `${secret} leaked:\n${shown}`);
+  }
+  assert.deepEqual(plain.map(commandShape), [
+    'curl …', 'sshpass …', 'mysql …', 'echo …', 'docker login …', 'git push origin …', 'gh auth login …', 'psql …',
+    'node run.mjs …', '…',
+  ]);
 });
 
 test('the summary names no tool or model', () => {
@@ -142,7 +167,10 @@ test('steps belong to phases by their kind and command', () => {
   assert.equal(phaseOf('Bash', { command: 'cd /x && ./mvnw -q verify' }), 'checking');
   assert.equal(phaseOf('Bash', { command: 'git commit -m x' }), 'changing');
   assert.equal(phaseOf('Bash', { command: 'git log --oneline' }), 'reading');
-  assert.equal(commandShape('cd /x && git log --oneline -5 | head'), 'git log --oneline -5');
+  assert.equal(commandShape('cd /x && git log --oneline -5 | head'), 'git log …');
+  assert.equal(commandShape('node tools/workspace/check.mjs'), 'node tools/workspace/check.mjs');
+  assert.equal(commandShape('npm run test -- --watch'), 'npm run test …');
+  assert.equal(commandShape('ls'), 'ls');
   assert.equal(commandShape(42), null);
   assert.equal(safePath(`${CWD}/docs/V12__add_exam_schedule_table.sql`, CWD), 'docs/V12__add_exam_schedule_table.sql');
   assert.equal(safePath('a b.txt', CWD), null);

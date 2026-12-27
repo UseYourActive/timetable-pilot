@@ -3,7 +3,7 @@
 // `writeTimeline`, which puts it into the summary of the job (finish.mjs).
 //
 // Only fields from an allowed list are taken: the type of each message, the kind of each step, the file path of a
-// read or change, the first words of a command, whether a step failed, the time stamps and the totals of the last
+// read or change, the shape of a command (program and subcommands, see `commandShape`), whether a step failed, the time stamps and the totals of the last
 // `result` message. Contents of messages, results of commands and anything that looks like a secret never leave it.
 
 import { appendFileSync } from 'node:fs';
@@ -34,20 +34,46 @@ const looksSecret = (word, patterns = SECRET_WORD) => patterns.some((pattern) =>
 /** Removes names of tools and models from a text that is already known to be free of secrets. */
 export const withoutNames = (text) => text.replace(NAMES, '…');
 
-/** The first words of a command, as long as each is plainly safe; never its arguments with values. */
+/** Programs whose subcommands and script are shown; of any other program only its name is shown. */
+const WITH_SUBCOMMANDS = new Set([
+  'git', 'gh', 'npm', 'npx', 'pnpm', 'yarn', 'node', 'mvn', 'mvnw', 'docker', 'pwsh', 'java', 'python', 'python3',
+]);
+/** Other programs whose name is shown; any other first word, even a plain one, becomes `…`. */
+const PROGRAMS = new Set([...WITH_SUBCOMMANDS,
+  'bash', 'sh', 'curl', 'wget', 'ls', 'cat', 'head', 'tail', 'grep', 'rg', 'find', 'sed', 'awk', 'echo', 'printf', 'jq',
+  'psql', 'mysql', 'ssh', 'sshpass', 'scp', 'cp', 'mv', 'rm', 'mkdir', 'touch', 'chmod', 'diff', 'wc', 'sort', 'uniq',
+  'tee', 'test', 'sleep', 'date', 'env', 'export', 'which', 'kill', 'ps', 'tar', 'unzip', 'timeout', 'xargs', 'cut',
+  'tr', 'pip', 'pip3', 'make', 'patch', 'lsof', 'netstat', 'ss', 'pgrep', 'pkill', 'true', 'false', 'stat', 'file',
+]);
+const PROGRAM = /^(\.{0,2}\/)?[A-Za-z0-9_.\/-]+$/;
+/** A subcommand: lower-case words joined by hyphens, never digits, so a value such as `hunter2` is not one. */
+const SUBCOMMAND = /^[a-z]+(-[a-z]+)*$/;
+/** A script in the repository, such as `tools/workspace/check.mjs`. */
+const SCRIPT = /^(\.{1,2}\/)?[A-Za-z0-9_-]+(\/[A-Za-z0-9_.-]+)*\.(mjs|cjs|js|ts|ps1|sh|py)$/;
+
+/**
+ * The shape of a command, from an allowed list: the program, and only for the programs in WITH_SUBCOMMANDS the
+ * subcommands and script that follow it. It stops at the first other word (a flag, a value, a URL, a user, a
+ * number), so arguments with values, such as `-u admin:pw`, `-p pw` or `-ppw`, never pass.
+ */
 export function commandShape(command) {
   if (typeof command !== 'string') return null;
   const first = command.split('\n')[0].split(/\s*(?:&&|\|\||;|\|)\s*/).map((s) => s.trim())
     .find((part) => part && !/^cd\s/.test(part));
   if (!first) return null;
-  const words = [];
-  for (const word of first.split(/\s+/)) {
-    if (words.length === MAX_WORDS || !SAFE_WORD.test(word) || word.includes('=') || looksSecret(word)) {
-      words.push('…');
-      break;
+  const all = first.split(/\s+/);
+  const [program] = all;
+  const name = program.split('/').pop();
+  if (!PROGRAM.test(program) || looksSecret(program) || !(PROGRAMS.has(name) || SCRIPT.test(program))) return '…';
+  const words = [program];
+  const rest = all.slice(1);
+  if (WITH_SUBCOMMANDS.has(name)) {
+    for (const word of rest) {
+      if (words.length === MAX_WORDS || !(SUBCOMMAND.test(word) || SCRIPT.test(word)) || looksSecret(word)) break;
+      words.push(word);
     }
-    words.push(word);
   }
+  if (words.length <= rest.length) words.push('…');
   return withoutNames(words.join(' '));
 }
 
