@@ -69,7 +69,12 @@ export async function plantumlJar() {
     const bytes = await download(url);
     const hash = createHash("sha256").update(bytes).digest("hex");
     if (hash !== PLANTUML.sha256) throw new Error(`PlantUML jar has sha256 ${hash}, expected ${PLANTUML.sha256}`);
-    writeFileSync(jar, bytes);
+    // "wx" never overwrites: a jar written meanwhile by another run stays (CodeQL js/file-system-race, #329).
+    try {
+      writeFileSync(jar, bytes, { flag: "wx" });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
   }
   return jar;
 }
@@ -181,11 +186,16 @@ export async function renderDiagrams(dir, { jar } = {}) {
   }
   for (const file of files) {
     const svgPath = file.replace(/\.puml$/, ".svg");
-    if (!existsSync(svgPath)) {
+    // Read without a check before, so that the file cannot change in between (CodeQL js/file-system-race, #329).
+    let written;
+    try {
+      written = readFileSync(svgPath, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
       problems.push(`${relative(process.cwd(), file)}: no SVG was written`);
       continue;
     }
-    const svg = fillExtensionHeads(readFileSync(svgPath, "utf8"));
+    const svg = fillExtensionHeads(written);
     writeFileSync(svgPath, svg);
     for (const problem of checkSvg(svg, readFileSync(file, "utf8"))) problems.push(`${relative(process.cwd(), file)}: ${problem}`);
   }
