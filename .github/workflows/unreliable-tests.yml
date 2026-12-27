@@ -2,6 +2,8 @@ name: Unreliable tests
 # After each CI run: keeps its test failures on the data branch, and opens one ticket for a test that failed
 # in one run and passed in another run of the same commit (#327, tools/ci/unreliable.mjs). It runs the code
 # of main and reads the test-results-* artifacts of the run only as data; CI itself keeps its rights.
+# Runs of pull requests from forks are left out: whoever opens one writes those artifacts, and the ticket gets
+# `agent:ready`. Even so, no text of an artifact goes into the ticket (see unreliable.mjs).
 on:
   workflow_run:
     workflows: [CI]
@@ -11,7 +13,9 @@ concurrency:
   group: unreliable-tests-${{ github.event.workflow_run.head_sha }}
 jobs:
   compare:
-    if: vars.AGENTS_ENABLED == 'true' && github.event.workflow_run.conclusion != 'cancelled'
+    if: >-
+      vars.AGENTS_ENABLED == 'true' && github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

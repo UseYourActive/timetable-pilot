@@ -53,5 +53,7 @@ test('the unreliable tests run from main with their own token, outside the jobs 
   assert.doesNotMatch(flow, /actions\/checkout@/, 'plain git fetches main, so no checkout of the run can creep in');
   assert.match(flow, /git fetch -q --depth 1 "\$GITHUB_SERVER_URL\/\$GITHUB_REPOSITORY" main\n {10}git checkout -q FETCH_HEAD/);
   assert.doesNotMatch(flow, /head_branch|pull_request\.head|\$\{\{ github\.event\.workflow_run\.(?!id|head_sha|run_attempt|conclusion)/, 'nothing of the pull request is checked out or run');
+  const condition = flow.match(/^ {4}if: >-\n((?: {6}.*\n)+)/m)?.[1].replace(/\s+/g, ' ').trim();
+  assert.equal(condition, "vars.AGENTS_ENABLED == 'true' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == github.repository", 'runs of forks, whose artifacts anybody writes, are left out');
   assert.match(flow, /node tools\/ci\/unreliable\.mjs/);
 });
