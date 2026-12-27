@@ -275,7 +275,7 @@ describe('TimetablesPage teacher, loading and errors', () => {
     await waitFor(() => expect(texts(list)).toEqual(['проф. Петров', 'доц. Иванов']));
   });
 
-  it('shows a progress bar while the sheets load', async () => {
+  it('shows a progress bar while the sheets load, over the top edge of the filter card so nothing moves', async () => {
     let release: (v: unknown) => void = () => undefined;
     vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
       path.endsWith('/filters')
@@ -284,7 +284,10 @@ describe('TimetablesPage teacher, loading and errors', () => {
             release = resolve;
           }) as never)) as never);
     show();
-    expect(await screen.findByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    const bar = await screen.findByRole('progressbar', { name: 'Разписите се зареждат' });
+    // D9.2: the bar is laid over the card that holds the filters, not added to the page flow.
+    expect(getComputedStyle(bar).position).toBe('absolute');
+    expect(bar.parentElement).toContainElement(screen.getByLabelText('Факултет'));
     release({ data: [sheet], error: undefined, response: new Response() });
     await loaded();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();

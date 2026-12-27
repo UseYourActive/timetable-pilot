@@ -149,7 +149,14 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
 
   return (
     <Stack spacing={2} aria-busy={loading}>
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {/* The bar lies over the top edge of the card, so nothing below moves while it shows (D9.2). */}
+        {loading && (
+          <LinearProgress
+            aria-label="Разписите се зареждат"
+            sx={{ position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit' }}
+          />
+        )}
         {/* On a phone every field takes the full width, so a long run name cannot widen the page. */}
         <Stack
           direction={{ xs: 'column', md: 'row' }}
@@ -219,7 +226,6 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
           )}
         </Stack>
       </Paper>
-      {loading && <LinearProgress aria-label="Разписите се зареждат" />}
       {run?.status === 'SOLVING' && !run.score && (
         <Alert severity="info">
           Първоначално подреждане на {run.lessons} занятия… При голям обем (цял университет) това отнема 1–3
