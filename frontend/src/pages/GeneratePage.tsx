@@ -161,7 +161,7 @@ export function GeneratePage({ datasets, runs, selectedRun, onSelectRun, onChang
                   <TableCell>{formatDateTime(r.createdAt)}</TableCell>
                   <TableCell>{statusLabel(r)}</TableCell>
                   <TableCell>
-                    <LinearProgress variant="determinate" value={progress(r)} />
+                    <LinearProgress variant="determinate" value={progress(r)} aria-label="Напредък" />
                   </TableCell>
                   <TableCell>{r.score ?? '—'}</TableCell>
                   <TableCell>{r.unassigned ?? '—'}</TableCell>
