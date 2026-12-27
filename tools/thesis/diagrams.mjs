@@ -35,9 +35,10 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**
  * Downloads a file. Maven Central answers 429 when many runners download at once, so a rate limit,
- * a server error or a failed connection is tried again after 1, 2 and 4 s (the Retry-After header wins if shorter than 30 s).
+ * a server error or a failed connection is tried again after 1, 2, 4, 8 and 16 s (the Retry-After header wins if shorter
+ * than 30 s). Four tries within 7 s were not enough on CI; there the jar is also kept in the Actions cache.
  */
-export async function download(url, { fetchImpl = fetch, tries = 4, wait = sleep, delayMs = 1000 } = {}) {
+export async function download(url, { fetchImpl = fetch, tries = 6, wait = sleep, delayMs = 1000 } = {}) {
   let last = "";
   for (let attempt = 1; attempt <= tries; attempt++) {
     let response;

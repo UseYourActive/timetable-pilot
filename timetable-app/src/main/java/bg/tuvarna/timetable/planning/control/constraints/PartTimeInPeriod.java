@@ -18,7 +18,7 @@ public final class PartTimeInPeriod implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.dated(factory)
+    return SharedStreams.datedLessons(factory)
         .join(PartTimePeriod.class)
         .filter((lesson, period) -> !period.contains(Objects.requireNonNull(lesson.slot().date())))
         .penalize(HardSoftScore.ONE_HARD)

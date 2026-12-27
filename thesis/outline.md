@@ -1,6 +1,6 @@
 # Outline
 
-**120 pages without appendices is the minimum, not the target.** The plan adds up to 150, of which 141 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
+**120 pages without appendices is the minimum, not the target.** The plan adds up to 153.5, of which 144.5 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
 
 | Part | Pages | Figures | Built from | Can be written |
 | --- | ---: | ---: | --- | --- |
@@ -12,17 +12,17 @@
 | 2.3 Изводи и добри практики | 1.5 | 0 | 2.2 | now |
 | 2.4 Цел и задачи | 1.5 | 1 | `docs/annotation.md` | now |
 | 2.5 Сравнение и избор на технологии | 4 | 2 | `docs/decisions` | now |
-| **3 Проектиране на системата** | **69** | **40** | | |
+| **3 Проектиране на системата** | **72.5** | **40** | | |
 | 3.1 Изисквания | 20 | 5 | `docs/annotation.md`, `docs/quality`, `docs/spec.md` | now |
 | 3.2 Архитектура | 8 | 4 | `docs/architecture` | after the services exist |
 | 3.3 Логически модел и проектни решения | 6 | 3 | `docs/decisions` | after the services exist |
-| 3.4 UML диаграми (14 types) | 23 | 17 | code, `docs/architecture` | structure and behaviour as they are built |
-| 3.4.1 Диаграма на класовете | 3 | 2 | code, `docs/architecture` | with 3.4 |
+| 3.4 UML диаграми (14 types) | 26.5 | 17 | code, `docs/architecture` | structure and behaviour as they are built |
+| 3.4.1 Диаграма на класовете | 5 | 2 | code, `docs/architecture` | with 3.4 |
 | 3.4.2 Диаграма на обектите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.4.3 Диаграма на компонентите | 2 | 2 | code, `docs/architecture` | with 3.4 |
 | 3.4.4 Диаграма на съставната структура | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
-| 3.4.5 Диаграма на пакетите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
-| 3.4.6 Диаграма на разполагането | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.5 Диаграма на пакетите | 2.5 | 1 | code, `docs/architecture` | with 3.4 |
+| 3.4.6 Диаграма на разполагането | 2 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.4.7 Диаграма на профилите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.4.8 Диаграма на случаите на употреба | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.4.9 Диаграма на дейностите | 1.5 | 1 | code, `docs/architecture` | with 3.4 |

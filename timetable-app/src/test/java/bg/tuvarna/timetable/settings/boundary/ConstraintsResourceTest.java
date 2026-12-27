@@ -1,0 +1,64 @@
+package bg.tuvarna.timetable.settings.boundary;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+
+import bg.tuvarna.timetable.exams.entity.ExamRule;
+import bg.tuvarna.timetable.planning.entity.Rule;
+import io.quarkus.test.junit.QuarkusTest;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** The planning rules as configured under timetable.constraints (F3), read without a login. */
+@QuarkusTest
+@Tag("component")
+class ConstraintsResourceTest {
+
+  @Test
+  void every_rule_of_both_solvers_is_returned_with_level_weight_and_description() {
+    List<String> ids =
+        given()
+            .get("/api/constraints")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath()
+            .getList("id", String.class);
+    List<String> expected =
+        Stream.concat(
+                Stream.of(Rule.values()).map(Rule::id),
+                Stream.of(ExamRule.values()).map(ExamRule::id))
+            .toList();
+    assertThat(ids).containsExactlyElementsOf(expected);
+
+    given()
+        .get("/api/constraints")
+        .then()
+        .body("find { it.id == 'room-conflict' }.specRule", equalTo("R10"))
+        .body("find { it.id == 'room-conflict' }.description", equalTo("Конфликт на зала"))
+        .body("find { it.id == 'room-conflict' }.solver", equalTo("TIMETABLE"))
+        .body("find { it.id == 'room-conflict' }.level", equalTo("HARD"))
+        .body("find { it.id == 'room-conflict' }.weight", equalTo(1))
+        .body("find { it.id == 'exam-spread' }.solver", equalTo("EXAM"))
+        .body("find { it.id == 'exam-spread' }.level", equalTo("SOFT"));
+  }
+
+  @Test
+  void a_weight_changed_in_the_configuration_appears_next_to_its_default() {
+    // application.properties: timetable.constraints.lectures-only-day.weight=20,
+    // timetable.constraints.exam-teacher-unwanted.weight=10
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'lectures-only-day' }.weight", equalTo(20))
+        .body("find { it.id == 'lectures-only-day' }.defaultWeight", equalTo(1))
+        .body("find { it.id == 'lectures-only-day' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'lectures-only-day' }.defaultLevel", equalTo("SOFT"))
+        .body("find { it.id == 'exam-teacher-unwanted' }.weight", equalTo(10))
+        .body("find { it.id == 'teacher-gaps' }.weight", equalTo(1));
+  }
+}
