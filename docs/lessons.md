@@ -216,6 +216,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 A builder created it with a token that may only read. On a public repository GitHub allows that, but drops the labels without an error.
 **Rule:** only the ticket writer creates tickets. Others return `followUps`.
 
+### Two tickets waited for each other (#196 and #280, 2026-12-27)
+#196 was rejected eleven times for the total time of the checks, although its own jobs were fast enough: the rest belonged to #280. #280 could not start, because the PR of #196 changed the same files. Every review said "not blocked, #280 can still land".
+**Rule:** a criterion that needs another open ticket is `blocked`. A ticket answers only for what its own change can reach.
+
 ### A rate limit of Maven Central turned a PR red (#231)
 The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
 **Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
