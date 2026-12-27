@@ -230,6 +230,8 @@ finished in a day (#99).
   mutants on 4 threads). The planning rules are therefore split in three: C/K/L/M/P (37 mutations), R/S (57), and
   the rest (T* rules, provider, weights: 59). Every shard pays about 2.5 min before its first mutant (start,
   build, coverage), so a shard below 4 min needs at most about 60 mutations of the rules.
+  `exams-constraints-rest` (75 mutations) took 4.2 min, so the teacher rules of the exams (T*, 38) have a shard
+  of their own as well (`exams-constraints-t`); the rest keeps ExamStreams, the provider and the weights (37).
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
