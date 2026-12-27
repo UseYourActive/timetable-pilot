@@ -41,7 +41,8 @@ class DatasetServiceTest {
           new SampleConfig(),
           DailyHours.of(DailyHoursLimits.DEFAULT),
           mapper,
-          CLOCK);
+          CLOCK,
+          ImportMetrics.unregistered());
 
   @Test
   void an_export_without_teachers_is_rejected_and_nothing_is_stored() {

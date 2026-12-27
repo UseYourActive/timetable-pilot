@@ -10,6 +10,7 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
@@ -341,6 +342,7 @@ class ExamRunsTest {
         FixedRooms.of(Fixtures.rooms()),
         store,
         Fixtures.mapper(),
+        PlanningMetrics.unregistered(),
         30);
   }
 
