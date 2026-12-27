@@ -128,6 +128,9 @@ jobs:
         if: always()
         run: docker compose down -v
   frontend:
+    # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
+    # starts the long jobs, waits behind them (3 min in 52058432357). They still run for every change.
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -143,6 +146,7 @@ jobs:
       - run: npm test
       - run: npm run build
   tools:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -160,6 +164,7 @@ jobs:
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
   thesis:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -203,6 +208,7 @@ jobs:
             thesis/out/thesis.pdf
           if-no-files-found: ignore
   docs:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -218,6 +224,7 @@ jobs:
         run: npm run generate && git diff --exit-code ../docs
       - run: npm run build
   security:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

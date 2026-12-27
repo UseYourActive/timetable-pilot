@@ -164,7 +164,7 @@ finished in a day (#99).
   runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
-- Mutation tests run in parallel: eleven `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
+- Mutation tests run in parallel: thirteen `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
   `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
   component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
   so a new component is mutated without a new line. They have no surefire run of their own, because `backend` runs every test of the same
@@ -246,6 +246,7 @@ finished in a day (#99).
   | 52052929082 | 2846260 | 9.5 min | 5.1 min | 5.1 min | 6.5 min (`planning-constraints-rest`) | 50 s |
   | 52054616137 | ed4a43b | 7.3 min | 6.7 min | 6.1 min | 3.9 min (`exams-service`) | 8 s |
   | 52056316996 | 69fd688 | 14.1 min | 5.0 min | 6.3 min | 4.4 min, started 4 min late | 3 min |
+  | 52058432357 | 76107ba | 13.6 min | 5.2 min | 4.8 min | 4.7 min (`others`), started 4 min late | 2.9 min |
 
   The median after is 9.5 min, so the goal is not reached yet. What is left on the critical path: `container`
   (6.1-6.3 min on its own, ticket #280, which counts on #196 for the rest), and waiting for runners: a server change
@@ -255,6 +256,13 @@ finished in a day (#99).
   once the solver tests run beside them), Sonar 0.7. The coverage counts the same: the JaCoCo totals of 52056316996
   equal those of `main` at the merge base (run 52051137485, commit 858b6da): `app` 4922 lines, 2045 branches, 233
   classes; `export` 224 lines, 70 branches, 14 classes; `auth` 259, 101, 11; `render` 110, 50, 1.
+- #196, the order of the first jobs: in 52058432357 the run waited 2.9 min before `changes` started, although the
+  five short jobs without `needs` (`frontend`, `security`, `docs`, `thesis`, `tools`) got runners from 11 s on, one
+  after the other as runners came free; `changes`, which starts `backend`, `container` and the shards, got the sixth.
+  The short jobs therefore wait for `changes` now (`needs: changes`); they still run for every change and `ci-ok`
+  still waits for each of them. When runners are scarce, `changes` gets the first free one, and the short jobs
+  compete with the long ones only after it, while those run for 4-5 min. A failed `changes` job leaves them
+  skipped, which `ci-ok` rejects as before.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
