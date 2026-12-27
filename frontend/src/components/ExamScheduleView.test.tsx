@@ -1,0 +1,65 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { ScheduledExam } from '../lib/exams';
+import { ExamScheduleView } from './ExamScheduleView';
+
+const exams: ScheduledExam[] = [
+  { id: '1', discipline: 'Математика 2', kind: 'REGULAR', examiners: ['Иванов'], groups: ['СИТ 2 к. гр. 1'], students: 30, durationHours: 3, date: '2027-01-25', start: '08:00', room: '201' },
+  { id: '2', discipline: 'Физика', kind: 'REGULAR', examiners: ['Петров'], groups: ['СИТ 2 к. гр. 2'], students: 28, durationHours: 2, date: '2027-01-25', start: '13:30', room: '305' },
+  { id: '3', discipline: 'Програмиране', kind: 'RESIT', examiners: ['Иванов'], groups: ['СИТ 2 к. гр. 2'], students: 5, durationHours: 2, date: '2027-01-28', start: '08:00', room: '401' },
+  { id: '4', discipline: 'Химия', kind: 'REGULAR', examiners: ['Петров'], groups: ['СИТ 2 к. гр. 1'], students: 30, durationHours: 2 },
+];
+
+function choose(label: string, option: string) {
+  const input = screen.getByLabelText(label);
+  fireEvent.mouseDown(input);
+  fireEvent.change(input, { target: { value: option } });
+  fireEvent.click(screen.getByRole('option', { name: option }));
+}
+
+describe('ExamScheduleView', () => {
+  it('lists the exams by date in time order, unplaced ones last, with regular and resit apart', () => {
+    render(<ExamScheduleView exams={exams} />);
+    const days = screen.getAllByRole('region');
+    expect(days.map((d) => d.getAttribute('aria-label'))).toEqual([
+      '25.01.2027, понеделник',
+      '28.01.2027, четвъртък',
+      'Неразпределени',
+    ]);
+    const first = within(days[0]).getAllByText(/^(Математика 2|Физика)$/).map((e) => e.textContent);
+    expect(first).toEqual(['Математика 2', 'Физика']);
+    expect(within(days[1]).getByText('поправителна')).toBeInTheDocument();
+    expect(within(days[0]).getAllByText('редовна')).toHaveLength(2);
+    expect(within(days[2]).getByText('Химия')).toBeInTheDocument();
+  });
+
+  it('shows the exams of one group', () => {
+    render(<ExamScheduleView exams={exams} />);
+    choose('Група', 'СИТ 2 к. гр. 2');
+    expect(screen.getByText('Физика')).toBeInTheDocument();
+    expect(screen.getByText('Програмиране')).toBeInTheDocument();
+    expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
+    expect(screen.queryByText('Химия')).not.toBeInTheDocument();
+  });
+
+  it('shows the exams of one teacher, and both filters together', () => {
+    render(<ExamScheduleView exams={exams} />);
+    choose('Преподавател', 'Иванов');
+    expect(screen.getByText('Математика 2')).toBeInTheDocument();
+    expect(screen.getByText('Програмиране')).toBeInTheDocument();
+    expect(screen.queryByText('Физика')).not.toBeInTheDocument();
+    choose('Група', 'СИТ 2 к. гр. 1');
+    expect(screen.getByText('Математика 2')).toBeInTheDocument();
+    expect(screen.queryByText('Програмиране')).not.toBeInTheDocument();
+  });
+
+  it('says when the filters leave nothing and when there are no exams', () => {
+    const { unmount } = render(<ExamScheduleView exams={exams.slice(0, 2)} />);
+    choose('Група', 'СИТ 2 к. гр. 1');
+    choose('Преподавател', 'Петров');
+    expect(screen.getByText('Няма изпити за избраната група и преподавател.')).toBeInTheDocument();
+    unmount();
+    render(<ExamScheduleView exams={[]} />);
+    expect(screen.getByText('В този график няма изпити.')).toBeInTheDocument();
+  });
+});
