@@ -74,6 +74,8 @@ also sends expired, badly signed and wrong-audience tokens.
 | stopExamSchedule | POST | /api/exam-schedules/{examScheduleId}/stop | staff |
 | publishExamSchedule | POST | /api/exam-schedules/{examScheduleId}/publish | staff |
 | cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
+| listExamCalendars | GET | /api/exam-schedules/{examScheduleId}/calendars | published |
+| getExamCalendar | GET | /api/exam-calendars/{calendarKey} | public |
 | importStudents | PUT | /api/datasets/{datasetId}/students | staff |
 | getStudentTimetable | GET | /api/students/{facultyNumber}/timetable | public |
 
@@ -82,7 +84,8 @@ those of a weekly timetable, its substitutions (teacher absences) and its change
 timetable (drafts included) are for staff.
 
 A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
-token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`.
+token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`. The same holds for an exam calendar (`getExamCalendar`,
+ticket #259): it serves only the file of the newest published exam schedule with the key.
 
 A student's own timetable (`getStudentTimetable`, ticket #42) is public: students have no login. It
 shows only published timetables, gives the same `404` for an unknown number and one without a
