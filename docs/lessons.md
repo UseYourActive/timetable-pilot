@@ -190,6 +190,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
+### Ten speed runs measured one page load (#50)
+The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
+**Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
