@@ -248,7 +248,7 @@ finished in a day (#99).
   | 52056316996 | 69fd688 | 14.1 min | 5.0 min | 6.3 min | 4.4 min, started 4 min late | 3 min |
   | 52058432357 | 76107ba | 13.6 min | 5.2 min | 4.8 min | 4.7 min (`others`), started 4 min late | 2.9 min |
   | 52067881480 | 686fa1a | 10.7 min | 4.7 min | 5.9 min | 3.9 min, started 4 min late | 1.5 min |
-  | 52069234909 | c208523 | 13.5 min (failed) | 5.4 min, started 4.5 min late | 6.0 min | 3.8 min | 14 s |
+  | 52069234909 | c208523 | 13.5 min (failed) | 5.4 min, started 5 min late | 5.5 min, started 4.4 min late | 12.3 min after the start of the run | 8 s |
   | 52075161446 | 7c96ab3 | 7.1 min | 5.9 min (verify 4.5, Sonar 0.9) | 6.5 min | 5.1 min (`planning-service`) | 6 s |
 
   The median after is 9.5 min, so the goal is not reached yet. What is left on the critical path: `container`
