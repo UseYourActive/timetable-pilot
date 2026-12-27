@@ -15,8 +15,13 @@ import { api, unwrap, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
 import { formatDateTime, publicationLabel } from '../lib/format';
 
+/** What the buttons need of a weekly timetable or an exam schedule. */
+type Publishable = Pick<TimetableStatus, 'id' | 'status' | 'publication' | 'publishedAt' | 'cancelledAt'>;
+
 interface Props {
-  run: TimetableStatus;
+  run: Publishable;
+  /** An exam schedule (#39) instead of a weekly timetable. */
+  exam?: boolean;
   /** Staff and admin may publish and cancel; visitors only see the state. */
   canPublish: boolean;
   onChanged: () => void;
@@ -38,8 +43,22 @@ const QUESTION: Record<Action, { title: string; text: string; confirm: string }>
   },
 };
 
+const EXAM_QUESTION: Record<Action, { title: string; text: string; confirm: string }> = {
+  publish: {
+    title: 'Публикуване на изпитния график',
+    text:
+      'Графикът ще стане видим за всички без вход. Ако има публикуван график от същата сесия, той ще бъде отменен.',
+    confirm: 'Публикувай',
+  },
+  cancel: {
+    title: 'Отмяна на изпитния график',
+    text: 'Графикът вече няма да се вижда от посетителите. Запазва се и може да бъде прегледан от служителите.',
+    confirm: 'Отмени графика',
+  },
+};
+
 /** The state of a timetable and, for staff, the buttons that fit it, each with a confirmation. */
-export function PublicationActions({ run, canPublish, onChanged }: Props) {
+export function PublicationActions({ run, canPublish, onChanged, exam = false }: Props) {
   const [asking, setAsking] = useState<Action>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -50,11 +69,20 @@ export function PublicationActions({ run, canPublish, onChanged }: Props) {
     setError(undefined);
     try {
       const path = { timetableId: run.id };
-      unwrap(
-        action === 'publish'
-          ? await api.POST('/api/timetables/{timetableId}/publish', { params: { path } })
-          : await api.POST('/api/timetables/{timetableId}/cancel', { params: { path } }),
-      );
+      const examPath = { examScheduleId: run.id };
+      if (exam) {
+        unwrap(
+          action === 'publish'
+            ? await api.POST('/api/exam-schedules/{examScheduleId}/publish', { params: { path: examPath } })
+            : await api.POST('/api/exam-schedules/{examScheduleId}/cancel', { params: { path: examPath } }),
+        );
+      } else {
+        unwrap(
+          action === 'publish'
+            ? await api.POST('/api/timetables/{timetableId}/publish', { params: { path } })
+            : await api.POST('/api/timetables/{timetableId}/cancel', { params: { path } }),
+        );
+      }
       setAsking(undefined);
       onChanged();
     } catch (e) {
@@ -69,7 +97,7 @@ export function PublicationActions({ run, canPublish, onChanged }: Props) {
     }
   };
 
-  const question = asking && QUESTION[asking];
+  const question = asking && (exam ? EXAM_QUESTION : QUESTION)[asking];
   const since =
     run.publication === 'PUBLISHED' ? run.publishedAt : run.publication === 'CANCELLED' ? run.cancelledAt : undefined;
 

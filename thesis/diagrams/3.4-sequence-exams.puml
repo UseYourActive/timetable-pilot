@@ -1,0 +1,35 @@
+@startuml
+' Диаграма на последователностите: генериране на изпитен график (ФИ-15, ФИ-16), използвана от рамката ref
+' на обзорната диаграма за изпитна сесия. Стъпките са тези на ExamScheduleService.start, finish и fail.
+' латиница: ExamSchedulesResource ExamScheduleService ExamStore SolverManager startExamSchedule start problem create put solveBuilder run ExamScheduleStatus timeLimitSeconds sessionId live finish ExamEventRow persist remove fail SOLVED FAILED Exam Schedules Resource Schedule Service Store Solver Manager id stop Status startExam
+!include style.iuml
+skinparam maxMessageSize 80
+participant ":Клиент" as C
+participant ":Exam\nSchedules\nResource" as R
+participant ":Exam\nSchedule\nService" as S
+participant ":Exam\nStore" as T
+participant ":Solver\nManager" as M
+C -> R : 1: startExam\nSchedule(заявка)
+activate R
+R -> S : 1.1: start(sessionId,\ntimeLimitSeconds)
+activate S
+S -> S : 1.1.1: problem(\nsessionId)
+S -> T : 1.1.2: create(\nrun)
+S -> S : 1.1.3: live.put(\nid, задача)
+S ->> M : 1.1.4: solveBuilder()\n...run()
+S --> R : run [SOLVING]
+deactivate S
+R --> C : 202 ExamSchedule\nStatus
+deactivate R
+alt изтече или stop
+  M ->> S : 2: крайно решение
+  S -> S : 2.1: finish(id,\nрешение)
+  S -> T : 2.1.1: finish(id,\nSOLVED, ...)
+  T -> T : 2.1.1.1: persist(\nExamEventRow)
+  S -> S : 2.1.2: live.\nremove(id)
+else грешка
+  M ->> S : 3: грешка
+  S -> S : 3.1: fail(id,\nгрешка)
+  S -> T : 3.1.1: finish(id,\nFAILED, ...)
+end
+@enduml

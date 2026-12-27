@@ -1,0 +1,86 @@
+import { Alert, Autocomplete, Box, Chip, Divider, Paper, Stack, TextField, Typography } from '@mui/material';
+import { useMemo, useState } from 'react';
+import { byDate, dateLabel, filterExams, filterOptions, KIND_LABEL, type ScheduledExam } from '../lib/exams';
+
+interface Props {
+  exams: ScheduledExam[];
+}
+
+/**
+ * The exam schedule as a list by date (a day has few exams, so a list reads better than a grid, also
+ * on a phone), filtered per group and per teacher. Regular and resit exams carry their own chip.
+ */
+export function ExamScheduleView({ exams }: Props) {
+  const [group, setGroup] = useState<string | null>(null);
+  const [teacher, setTeacher] = useState<string | null>(null);
+  const options = useMemo(() => filterOptions(exams), [exams]);
+  const days = useMemo(
+    () => byDate(filterExams(exams, { group: group ?? undefined, teacher: teacher ?? undefined })),
+    [exams, group, teacher],
+  );
+
+  if (exams.length === 0) {
+    return <Alert severity="info">В този график няма изпити.</Alert>;
+  }
+
+  return (
+    <Stack spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <Autocomplete
+          options={options.groups}
+          value={group}
+          onChange={(_, value) => setGroup(value)}
+          renderInput={(params) => <TextField {...params} size="small" label="Група" />}
+          sx={{ minWidth: 280 }}
+        />
+        <Autocomplete
+          options={options.teachers}
+          value={teacher}
+          onChange={(_, value) => setTeacher(value)}
+          renderInput={(params) => <TextField {...params} size="small" label="Преподавател" />}
+          sx={{ minWidth: 280 }}
+        />
+      </Stack>
+      {days.length === 0 && <Alert severity="info">Няма изпити за избраната група и преподавател.</Alert>}
+      {days.map((day) => (
+        <Paper key={day.date ?? 'unplaced'} variant="outlined" component="section" aria-label={day.date ? dateLabel(day.date) : 'Неразпределени'}>
+          <Box sx={{ px: 2, py: 1 }}>
+            <Typography variant="subtitle1" component="h3">
+              {day.date ? dateLabel(day.date) : 'Неразпределени изпити'}
+            </Typography>
+          </Box>
+          <Divider />
+          <Stack divider={<Divider />}>
+            {day.exams.map((exam) => (
+              <Stack
+                key={exam.id}
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={{ xs: 0.5, sm: 2 }}
+                sx={{ px: 2, py: 1 }}
+              >
+                <Typography sx={{ minWidth: 64, fontWeight: 'bold' }}>{exam.start ?? '—'}</Typography>
+                <Box sx={{ flexGrow: 1 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+                    <Typography>{exam.discipline}</Typography>
+                    <Chip
+                      size="small"
+                      color={exam.kind === 'RESIT' ? 'warning' : 'primary'}
+                      variant={exam.kind === 'RESIT' ? 'filled' : 'outlined'}
+                      label={KIND_LABEL[exam.kind]}
+                    />
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    {exam.groups.join(', ')} · {exam.examiners.join(', ')}
+                  </Typography>
+                </Box>
+                <Typography variant="body2">
+                  {exam.room ? `зала ${exam.room}` : 'без зала'} · {exam.durationHours} ч. · {exam.students} студ.
+                </Typography>
+              </Stack>
+            ))}
+          </Stack>
+        </Paper>
+      ))}
+    </Stack>
+  );
+}
