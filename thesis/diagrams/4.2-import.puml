@@ -1,0 +1,24 @@
+@startuml
+' Фиг. 4.x Импорт на перфокарта в модула datasets: от заявката до запазения набор от данни.
+' латиница: POST JSON JSONB HTTP DatasetService LessonAssembler Feasibility
+!include style.iuml
+skinparam roundCorner 20
+start
+:Заявка POST /api/datasets\nс експорта като JSON;
+if (Тялото отговаря\nна договора?) then ([не])
+  :Отговор 400 с името\nна грешното поле;
+  stop
+else ([да])
+endif
+if (Има преподаватели?) then ([не])
+  :Отговор 400\n„Документът не съдържа\nпреподаватели“;
+  stop
+else ([да])
+endif
+:Извеждане на занятията\n(LessonAssembler);
+:Проверка за невъзможен\nвход (Feasibility);
+:Запис на експорта\nнепроменен в JSONB;
+:Запомняне на занятията\nв паметта;
+:Отговор 201 с броя\nна занятията и\nпредупрежденията;
+stop
+@enduml

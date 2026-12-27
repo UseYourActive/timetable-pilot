@@ -1,5 +1,5 @@
-// Figures of chapter 2, made again from the files of the repository.
-//   node tools/thesis/charts.mjs            writes thesis/diagrams/2.*.svg and, with @resvg/resvg-js, the .png beside them
+// Figures of chapter 2 and the score chart of 4.3, made again from the files of the repository.
+//   node tools/thesis/charts.mjs            writes thesis/diagrams/2.*.svg and 4.3-score-run.svg and, with @resvg/resvg-js, the .png beside them
 //   node tools/thesis/charts.mjs --numbers  prints only the numbers that the text quotes
 // The PNG needs `npm install --prefix ~/.cache/thesis-resvg @resvg/resvg-js` (or the package on the module path); the SVG does not.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -168,6 +168,57 @@ export function benchmarkSvg(bench) {
   }
   parts.push(text(320, axisY + 32, `${OWN}; измерване от 25.12.2026 г. (docs/quality/Q001); и четирите достигат ${bench.score}`, { size: 11, fill: "#555" }));
   return svg(640, axisY + 46, parts.join("\n"));
+}
+
+/**
+ * The recorded run of thesis/data/4.3-score-run.txt: one point per GET (seconds since POST, hard, soft)
+ * and the score at the end of the construction heuristic from the server log quoted in the file.
+ */
+export function scoreRun(text) {
+  const points = [];
+  for (const line of text.split("\n")) {
+    const m = /^(\d+(?:\.\d+)?) (SOLVING|SOLVED) (-?\d+)hard\/(-?\d+)soft (\d+)$/.exec(line.trim());
+    if (m) points.push({ t: Number(m[1]), status: m[2], hard: Number(m[3]), soft: Number(m[4]) });
+  }
+  const ch = /Construction Heuristic phase \(0\) ended: time spent \((\d+)\), best score \((-?\d+)hard\/(-?\d+)soft\), move evaluation speed \(\d+\/sec\), step total \((\d+)\)/.exec(text);
+  const ls = /Local Search phase \(1\) ended: time spent \((\d+)\), best score \((-?\d+)hard\/(-?\d+)soft\), move evaluation speed \(\d+\/sec\), step total \((\d+)\)/.exec(text);
+  if (!points.length || !ch || !ls) throw new Error("score run not found");
+  return {
+    points,
+    construction: { ms: Number(ch[1]), hard: Number(ch[2]), soft: Number(ch[3]), steps: Number(ch[4]) },
+    localSearch: { ms: Number(ls[1]), hard: Number(ls[2]), soft: Number(ls[3]), steps: Number(ls[4]) },
+  };
+}
+
+/** Two panels over the same time axis: the hard and the soft part of the best score of a run. */
+export function scoreRunSvg(run) {
+  const left = 70, width = 540, ph = 150, gap = 46, top = 30;
+  const tMax = Math.ceil(Math.max(...run.points.map((p) => p.t)) / 10) * 10;
+  const xOf = (t) => left + (t / tMax) * width;
+  const parts = [];
+  const panel = (y0, key, label, step, colour) => {
+    const values = run.points.map((p) => p[key]).concat(run.construction[key]);
+    const lo = Math.floor(Math.min(...values) / step) * step;
+    const yOf = (v) => y0 + ph - ((v - lo) / (0 - lo)) * ph;
+    parts.push(text(left, y0 - 14, label, { anchor: "start", size: 12, weight: "bold" }));
+    for (let v = lo; v <= 0; v += step) {
+      parts.push(`<line x1="${left}" y1="${yOf(v).toFixed(1)}" x2="${left + width}" y2="${yOf(v).toFixed(1)}" stroke="#ddd" stroke-width="0.8"/>`);
+      parts.push(text(left - 6, yOf(v), `${v}`, { anchor: "end", size: 11 }));
+    }
+    const ch = run.construction;
+    const path = [[ch.ms / 1000, ch[key]], ...run.points.map((p) => [p.t, p[key]])]
+      .map(([t, v], i) => `${i ? "L" : "M"}${xOf(t).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+    parts.push(`<path d="${path}" fill="none" stroke="${colour}" stroke-width="2"/>`);
+    parts.push(`<circle cx="${xOf(ch.ms / 1000).toFixed(1)}" cy="${yOf(ch[key]).toFixed(1)}" r="4" fill="#ffffff" stroke="${colour}" stroke-width="2"/>`);
+    parts.push(`<rect x="${left}" y="${y0}" width="${width}" height="${ph}" fill="none" stroke="#999" stroke-width="0.8"/>`);
+  };
+  panel(top, "hard", "Твърда част на оценката (0 = всички твърди правила спазени)", 10, "#c0392b");
+  panel(top + ph + gap, "soft", "Мека част на оценката (по-близо до 0 е по-добре)", 500, "#2f5d8a");
+  const axisY = top + 2 * ph + gap;
+  for (let t = 0; t <= tMax; t += 10) parts.push(text(xOf(t), axisY + 12, `${t}`, { size: 11 }));
+  parts.push(text(left + width / 2, axisY + 30, "Време от стартирането, s; кръгът е краят на конструктивната евристика", { size: 11 }));
+  parts.push(text(320, axisY + 48, `${OWN}; примерни данни, 60 s, запис от 27.12.2026 г. (thesis/data/4.3-score-run.txt)`, { size: 11, fill: "#555" }));
+  return svg(640, axisY + 62, parts.join("\n"));
 }
 
 /** A part of an official sheet, magnified, with numbered marks explained in the text. */
@@ -409,6 +460,7 @@ export function figures(root = ROOT) {
   const byHour = classesByHour(sheets);
   const rhythm = weekRhythm(sheets);
   const bench = constraintBenchmark(readFileSync(join(root, "docs/quality/Q001-solver-quality.md"), "utf8"));
+  const run = scoreRun(readFileSync(join(root, "thesis/data/4.3-score-run.txt"), "utf8"));
   const files = {
     "2.1-planning-today": planningSvg(),
     "2.1-classes-by-hour": heatmapSvg(byHour),
@@ -419,9 +471,10 @@ export function figures(root = ROOT) {
     "2.4-aim-and-tasks": aimSvg(),
     "2.5-layers": layersSvg(),
     "2.5-constraint-classes": benchmarkSvg(bench),
+    "4.3-score-run": scoreRunSvg(run),
   };
   for (const [name, sheet] of Object.entries(SHEETS)) files[name] = cropSvg({ ...sheet, png: pngInfo(join(root, sheet.file)) });
-  return { files, numbers: { byHour, rhythm, bench } };
+  return { files, numbers: { byHour, rhythm, bench, run } };
 }
 
 async function loadResvg() {
@@ -438,10 +491,12 @@ async function loadResvg() {
 
 async function main() {
   const { files, numbers } = figures();
-  const { byHour, rhythm, bench } = numbers;
+  const { byHour, rhythm, bench, run } = numbers;
   console.log(`full-time cells ${byHour.total}; per day ${byHour.perDay.join(", ")}; per starting hour ${byHour.perHour.join(", ")}`);
   console.log(`week rhythm of ${rhythm.cells} cells: none ${rhythm.every}, odd ${rhythm.odd}, even ${rhythm.even}, range ${rhythm.range}`);
   console.log(`benchmark: ${bench.budget} calculations, before ${bench.before.join("/")} s, after ${bench.after.join("/")} s, ${bench.score}`);
+  const last = run.points.at(-1);
+  console.log(`score run: construction ${run.construction.hard}hard/${run.construction.soft}soft after ${run.construction.ms} ms in ${run.construction.steps} steps; local search ${run.localSearch.steps} steps; end ${last.hard}hard/${last.soft}soft at ${last.t} s`);
   if (process.argv.includes("--numbers")) return;
   const Resvg = await loadResvg();
   for (const [name, content] of Object.entries(files)) {

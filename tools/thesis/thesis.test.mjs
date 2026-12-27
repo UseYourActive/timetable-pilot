@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, estimatePages, MIN_PAGES, outlinePages, stripComments, templateSentences } from "./check.mjs";
 import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
-import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, withUnwritten } from "./sections.mjs";
+import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -301,4 +301,30 @@ test("table columns are wide enough for their longest word and fill the page", (
   const sum = widths.reduce((a, b) => a + b);
   assert.ok(sum <= 9026 && sum > 9000);
   assert.ok(columnWidths([Array(8).fill("университет")]).reduce((a, b) => a + b) <= 9026);
+});
+
+test("a listing is copied from the code between its two lines, without the common indentation", () => {
+  const section = parseSection('---\nsection: "4.3"\n---\nListing: Rule {#lst:rule}\n```java include=src/A.java from="int a" to="}"\n```\n', "4.3.md");
+  const files = { "src/A.java": "class A {\n    int a() {\n        return 1;\n    }\n}\n" };
+  resolveListings([section], (path) => { if (!(path in files)) throw new Error("missing"); return files[path]; });
+  const listing = section.blocks.find((b) => b.type === "listing");
+  assert.deepEqual(listing.code, ["int a() {", "    return 1;", "}"]);
+  assert.equal(listing.id, "lst:rule");
+});
+
+test("the build fails when a listing refers to code that no longer exists", () => {
+  const read = (path) => { if (path !== "src/A.java") throw new Error("missing"); return "class A {\n}\n"; };
+  const of = (fence) => [parseSection(`---\nsection: "4.3"\n---\n${fence}\n\`\`\`\n`, "4.3.md")];
+  assert.throws(() => resolveListings(of('```java include=src/Gone.java'), read), /4\.3\.md:4: .*src\/Gone\.java, which does not exist/);
+  assert.throws(() => resolveListings(of('```java include=src/A.java from="int a"'), read), /starts at "int a"/);
+  assert.throws(() => resolveListings(of('```java include=src/A.java from="class A" to="return"'), read), /ends at "return"/);
+});
+
+test("every listing of the thesis that is copied from the code finds its file and lines", () => {
+  const sections = readSections(join(thesis, "chapters"), join(thesis, "chapters"));
+  const root = join(thesis, "..");
+  resolveListings(sections, (path) => readFileSync(join(root, path), "utf8"));
+  for (const section of sections) {
+    for (const block of section.blocks.filter((b) => b.type === "listing" && b.include)) assert.ok(block.code.length > 0, `${section.file}:${block.line}`);
+  }
 });
