@@ -1,0 +1,30 @@
+@startuml
+' Диаграма на последователностите: напредък и край на решаването (ФИ-03, НФИ-07).
+' латиница: App TimetablesResource TimetableService TimetableStore SolverManager listTimetables list withLiveProgress put finish OutboxEventRow persist live SOLVED FAILED remove fail resolve stop Generate Page Timetables Resource Timetable Service Store Solver Manager id
+!include style.iuml
+skinparam maxMessageSize 150
+participant ":App" as C
+participant ":Timetables\nResource" as R
+participant ":Timetable\nService" as S
+participant ":Timetable\nStore" as T
+participant ":Solver\nManager" as M
+loop на всеки 2 s, докато има SOLVING
+  M ->> S : 2: по-добро решение
+  S -> S : 2.1: live.put(\nid, решение)
+  C -> R : 3: listTimetables()
+  R -> S : 3.1: list(false)
+  S -> S : 3.1.1: withLive\nProgress(run)
+  R --> C : оценка,\nнепоставени
+end
+alt времето изтече или stop
+  M ->> S : 4: крайно решение
+  S -> S : 4.1: finish(id,\nрешение, resolve)
+  S -> T : 4.1.1: finish(id,\nSOLVED, ...)
+  T -> T : 4.1.1.1: persist(\nOutboxEventRow)
+  S -> S : 4.1.2: live.remove(id)
+else грешка
+  M ->> S : 5: грешка
+  S -> S : 5.1: fail(id, грешка)
+  S -> T : 5.1.1: finish(id,\nFAILED, ...)
+end
+@enduml
