@@ -121,7 +121,6 @@ export function useLessonEditor({
     let current = true;
     setChecking(true);
     setError(undefined);
-    setMessage(undefined);
     const timer = setTimeout(() => {
       api
         .POST('/api/timetables/{timetableId}/moves', {
@@ -151,6 +150,9 @@ export function useLessonEditor({
   const dayOrder = useMemo(() => grid.days?.map((d) => d.day) ?? [], [grid.days]);
   const startsOf = useCallback((entry: SheetEntry) => startHoursFor(grid, entry.hours), [grid]);
   const moveTo = useCallback((entry: SheetEntry, day: string, startHour: number) => {
+    // A new place makes the result of the last action stale. The preview does not clear it, since a
+    // pin changes the version and so starts a preview, which would wipe the pin result (D8.1).
+    setMessage(undefined);
     const hour = entry.startHour === startHour ? startHour : snapStart(startsOf(entry), startHour, entry.hours);
     setTarget((t) => {
       if (entry.day === day && entry.startHour === hour) return undefined;

@@ -273,6 +273,26 @@ describe('LessonEditor', () => {
     expect(screen.queryByText(/е закрепено/)).toBeNull();
   });
 
+  it('shows the result of a pin while a place is held, though the pin starts a new preview (D8.1)', async () => {
+    const calls = mockPost();
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    await screen.findByLabelText('Правила при преместването');
+    fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+    await screen.findByText(/е закрепено/);
+    // The new version asks the preview again; its answer keeps the message.
+    await waitFor(() => expect(moves(calls, true).at(-1)?.version).toBe(4));
+    await screen.findByLabelText('Правила при преместването');
+    expect(screen.getByText(/е закрепено/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Освободи' }));
+    await screen.findByText(/вече не е закрепено/);
+    await waitFor(() => expect(moves(calls, true).at(-1)?.version).toBe(5));
+    await screen.findByLabelText('Правила при преместването');
+    expect(screen.getByText(/вече не е закрепено/)).toBeInTheDocument();
+  });
+
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {
     mockPost();
     const days = DEFAULT_GRID.days.map((d) => d.day);
