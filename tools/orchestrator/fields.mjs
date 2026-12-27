@@ -1,0 +1,193 @@
+// Fills the fields of every ticket that GitHub shows beside its text: the type, the milestone and the pull request
+// ("Development"). It only fills what is empty, never changes the text of a ticket and never opens a closed one, so a
+// second run changes nothing. Which field is filled by whom, and when it may stay empty: docs/agents/README.md.
+// Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/fields.mjs [--dry-run]
+import { appendFileSync } from 'node:fs';
+import { api } from './gh.mjs';
+import { EPIC, EPICS, epicTitleOf } from './epics.mjs';
+
+/** The milestone of a ticket that fits under no milestone of its epic: the agents and their tools. */
+export const DEFAULT_MILESTONE = 'M0 Foundation';
+/** Marks the comment that names the pull request of a finished ticket, or why there is none. */
+export const MARK = '<!-- fields:development -->';
+const IDEA = ['idea', 'idea:proposed'];
+
+/** The type of GitHub for a ticket, from its label `type:`; Task for decisions, updates and epics. */
+export function typeOf(issue) {
+  const has = (l) => issue.labels.includes(l);
+  if (has(EPIC) || has('type:decision') || has('type:dependency') || has('retrospective')) return 'Task';
+  if (has('type:bug') || has('security') || has('sonarqube')) return 'Bug';
+  if (has('type:feature') || has('improvement') || IDEA.some(has)) return 'Feature';
+  if (/^\[deps\]/i.test(issue.title)) return 'Task';
+  return /^fix\b/i.test(issue.title) ? 'Bug' : 'Task';
+}
+
+const majority = (titles) => {
+  const counts = new Map();
+  for (const t of titles.filter(Boolean)) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+};
+
+/**
+ * The milestone a ticket gets: the one of its epic (on GitHub, else by the rules of epics.mjs), else the one most of the
+ * epic's tickets have, else DEFAULT_MILESTONE. Only milestones that exist count; null when none does.
+ */
+export function milestoneOf(issue, { byNumber, children, milestones }) {
+  const epic = issue.labels.includes(EPIC) ? issue : byNumber.get(issue.parent);
+  const rule = (title) => EPICS.find((e) => e.title === title)?.milestone;
+  const own = epic ? (children.get(epic.number) ?? []).map((n) => byNumber.get(n)?.milestone) : [];
+  const options = [epic && epic !== issue ? epic.milestone : null, rule(epic?.title ?? epicTitleOf(issue)), majority(own), DEFAULT_MILESTONE];
+  return options.find((m) => m && milestones.has(m)) ?? null;
+}
+
+/** The pull request that built a finished ticket: by its branch `feature/<n>-…`, by its title `(#n)`, or for an update the one it analysed. */
+export function pullRequestOf(issue) {
+  const merged = issue.refs.filter((r) => r.pr && r.merged);
+  const byBranch = merged.find((r) => new RegExp(`(^|/)${issue.number}-`).test(r.branch ?? ''));
+  const byTitle = merged.find((r) => new RegExp(`#${issue.number}\\b`).test(r.title ?? ''));
+  const update = issue.labels.includes('type:dependency') ? (merged[0] ?? issue.refs.find((r) => r.pr)) : undefined;
+  return (byBranch ?? byTitle ?? update)?.number ?? null;
+}
+
+/** The comment that shows the pull request of a finished ticket, or the reason why there is none; null when nothing is missing. */
+export function developmentOf(issue, epics = new Set()) {
+  if (issue.state !== 'closed' || issue.labels.includes(EPIC) || issue.closedBy.length || issue.comments.some((c) => c.includes(MARK))) return null;
+  const pr = pullRequestOf(issue);
+  if (pr) return `${MARK}\nDevelopment: #${pr}${issue.labels.includes('type:dependency') ? ' (the update this ticket analysed)' : ''}.`;
+  const named = issue.comments.flatMap((c) => [...c.matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])));
+  const became = [...new Set([...issue.refs.filter((r) => !r.pr).map((r) => r.number), ...named])]
+    .filter((n) => n !== issue.number && !epics.has(n)).map((n) => `#${n}`).join(', ');
+  const idea = !issue.labels.length || issue.labels.some((l) => [...IDEA, 'improvement'].includes(l));
+  const why = issue.labels.includes('retrospective') || issue.milestone === 'History'
+    ? 'the work was done before tickets were used; the commits are listed in the text.'
+    : idea && became ? `this idea was closed and handed on to ${became}, where the work and its pull request are.`
+      : idea ? `this idea was closed (${issue.stateReason ?? 'completed'}) without becoming a ticket.`
+        : issue.stateReason === 'not_planned' ? 'the ticket was closed as not planned.'
+          : `no merged pull request names this ticket in its branch (feature/${issue.number}-…) or title.`;
+  return `${MARK}\nNo pull request: ${why}`;
+}
+
+/**
+ * @param {object} state issues ({ number, title, state, stateReason, labels, milestone, type, parent, closedBy, refs,
+ *   comments }), milestones (Set of titles), canType (false when the app may not set the type)
+ * @returns {{ type: object[], milestone: object[], comment: object[], kept: string[] }}
+ */
+export function plan({ issues, milestones, canType = true }) {
+  const byNumber = new Map(issues.map((i) => [i.number, i]));
+  const children = new Map();
+  for (const i of issues) if (i.parent) children.set(i.parent, [...(children.get(i.parent) ?? []), i.number]);
+  const kept = [];
+  const type = canType ? issues.filter((i) => !i.type).map((i) => ({ number: i.number, name: typeOf(i) })) : [];
+  if (!canType && issues.some((i) => !i.type)) kept.push('type: the app may not set the type of a ticket');
+  const milestone = [];
+  for (const i of issues.filter((x) => !x.milestone)) {
+    const title = milestoneOf(i, { byNumber, children, milestones });
+    if (title) milestone.push({ number: i.number, title });
+    else kept.push(`milestone of #${i.number}: no milestone exists`);
+  }
+  const epics = new Set(issues.filter((i) => i.labels.includes(EPIC)).map((i) => i.number));
+  const comment = issues.map((i) => ({ number: i.number, body: developmentOf(i, epics) })).filter((c) => c.body);
+  return { type, milestone, comment, kept };
+}
+
+/** How many tickets have their fields, after the planned changes. */
+export function count({ issues }, planned = { type: [], milestone: [], comment: [] }) {
+  const typed = new Set(planned.type.map((t) => t.number));
+  const placed = new Set(planned.milestone.map((m) => m.number));
+  const shown = new Set(planned.comment.map((c) => c.number));
+  const finished = issues.filter((i) => i.state === 'closed' && !i.labels.includes(EPIC));
+  return {
+    tickets: issues.length,
+    type: issues.filter((i) => i.type || typed.has(i.number)).length,
+    milestone: issues.filter((i) => i.milestone || placed.has(i.number)).length,
+    finished: finished.length,
+    development: finished.filter((i) => i.closedBy.length || i.comments.some((c) => c.includes(MARK)) || shown.has(i.number)).length,
+  };
+}
+
+export const countLine = (c) => `${c.tickets} tickets: ${c.type} with a type, ${c.milestone} with a milestone; `
+  + `${c.finished} finished, ${c.development} of them show their pull request or why there is none`;
+
+/**
+ * Carries out a plan. When GitHub refuses the first type (no right to set it), the other types are left out and the
+ * reason is kept; milestones and comments go on.
+ */
+export async function apply(planned, { call, numbers, pause = () => new Promise((r) => setTimeout(r, 300)) }) {
+  const done = { type: [], milestone: [], comment: [], kept: [...planned.kept] };
+  for (const t of planned.type) {
+    try {
+      await call(`/{repo}/issues/${t.number}`, { method: 'PATCH', body: { type: t.name } });
+      done.type.push(t);
+    } catch (error) {
+      if (!/: (403|404|422) /.test(error.message)) throw error;
+      done.kept.push(`type: GitHub refused it for #${t.number} (${error.message.split(':').slice(1, 2).join('').trim()}); the app may not set the type`);
+      break;
+    }
+    await pause();
+  }
+  for (const m of planned.milestone) {
+    await call(`/{repo}/issues/${m.number}`, { method: 'PATCH', body: { milestone: numbers.get(m.title) } });
+    done.milestone.push(m);
+    await pause();
+  }
+  for (const c of planned.comment) {
+    await call(`/{repo}/issues/${c.number}/comments`, { method: 'POST', body: { body: c.body } });
+    done.comment.push(c);
+    await pause();
+  }
+  return done;
+}
+
+const QUERY = `query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) {
+  issues(first: 40, after: $after) { pageInfo { hasNextPage endCursor } nodes {
+    number title state stateReason issueType { name } milestone { title } parent { number }
+    labels(first: 30) { nodes { name } }
+    closedByPullRequestsReferences(first: 5, includeClosedPrs: true) { nodes { number } }
+    timelineItems(first: 60, itemTypes: [CROSS_REFERENCED_EVENT]) { nodes { ... on CrossReferencedEvent { source {
+      __typename ... on PullRequest { number merged headRefName title } ... on Issue { number } } } } }
+    comments(last: 50) { nodes { body } } } } } }`;
+
+export function issueOf(node) {
+  return {
+    number: node.number, title: node.title, state: node.state.toLowerCase(), stateReason: node.stateReason?.toLowerCase() ?? null,
+    labels: node.labels.nodes.map((l) => l.name), milestone: node.milestone?.title ?? null, type: node.issueType?.name ?? null,
+    parent: node.parent?.number ?? null, closedBy: node.closedByPullRequestsReferences.nodes.map((p) => p.number),
+    refs: node.timelineItems.nodes.map((n) => n.source).filter((s) => s?.number).map((s) => ({
+      number: s.number, pr: s.__typename === 'PullRequest', merged: Boolean(s.merged), branch: s.headRefName, title: s.title,
+    })),
+    comments: node.comments.nodes.map((c) => c.body ?? ''),
+  };
+}
+
+async function readState() {
+  const [owner, name] = process.env.GITHUB_REPOSITORY.split('/');
+  const issues = [];
+  for (let after = null; ;) {
+    const { data, errors } = await api('/graphql', { method: 'POST', body: { query: QUERY, variables: { owner, name, after } } });
+    if (errors?.length) throw new Error(errors.map((e) => e.message).join('; '));
+    issues.push(...data.repository.issues.nodes.map(issueOf));
+    if (!data.repository.issues.pageInfo.hasNextPage) break;
+    after = data.repository.issues.pageInfo.endCursor;
+  }
+  const list = [];
+  for (let page = 1; ; page++) {
+    const chunk = await api(`/{repo}/milestones?state=all&per_page=100&page=${page}`);
+    list.push(...chunk);
+    if (chunk.length < 100) break;
+  }
+  return { issues, numbers: new Map(list.map((m) => [m.title, m.number])) };
+}
+
+if (process.argv[1]?.endsWith('fields.mjs')) {
+  const dryRun = process.argv.includes('--dry-run');
+  const { issues, numbers } = await readState();
+  const planned = plan({ issues, milestones: new Set(numbers.keys()) });
+  const before = countLine(count({ issues }));
+  for (const t of planned.type) console.log(`#${t.number} type ${t.name}`);
+  for (const m of planned.milestone) console.log(`#${m.number} milestone ${m.title}`);
+  for (const c of planned.comment) console.log(`#${c.number} ${c.body.split('\n')[1]}`);
+  const done = dryRun ? planned : await apply(planned, { call: api, numbers });
+  const lines = [`Before: ${before}`, `${dryRun ? 'Planned' : 'After'}: ${countLine(count({ issues }, done))}`, ...done.kept.map((k) => `Left empty: ${k}`)];
+  console.log(lines.join('\n'));
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Fields of the tickets\n${lines.map((l) => `- ${l}`).join('\n')}\n`);
+}
