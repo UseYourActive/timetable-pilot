@@ -93,6 +93,14 @@ erDiagram
     text content
     timestamp created_at
   }
+  exam_calendar_file {
+    uuid id PK
+    uuid exam_schedule_id FK
+    varchar calendar_key
+    varchar name
+    text content
+    timestamp created_at
+  }
   student {
     varchar faculty_number PK
     varchar group_key
@@ -116,4 +124,5 @@ erDiagram
   timetable ||--o{ calendar_file : has
   timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
+  exam_schedule ||--o{ exam_calendar_file : has
 ```
