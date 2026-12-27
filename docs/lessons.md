@@ -62,6 +62,10 @@ The only alarm for the owner waited for two days without a merge.
 The criterion "the SonarQube tools show none of them on the PR" cannot be checked before the PR exists, and `finish.mjs` opens the PR only after `done: true`. Branches are not analysed on their own, only PRs and `main`.
 **Rule:** once the fix and its test are done, return `done: true`. The proof is the query with the PR number, which the code reviewer runs after CI has analysed the PR.
 
+### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
+`npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
+
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
 **Rule:** `gate-guard.yml` uses no actions, only plain Git.
