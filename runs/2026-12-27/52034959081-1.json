@@ -1,0 +1,19 @@
+{
+  "role": "backend-developer",
+  "issue": 170,
+  "pr": 229,
+  "reason": "checks-failed",
+  "mode": "build",
+  "runId": 52034959081,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-27T01:00:57.000Z",
+  "finishedAt": "2026-12-27T01:51:08.760Z",
+  "durationMs": 3011760,
+  "turns": null,
+  "modelMs": null,
+  "tokens": null,
+  "costUsd": null,
+  "model": null,
+  "result": "crashed"
+}
