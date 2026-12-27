@@ -263,6 +263,11 @@ finished in a day (#99).
   still waits for each of them. When runners are scarce, `changes` gets the first free one, and the short jobs
   compete with the long ones only after it, while those run for 4-5 min. A failed `changes` job leaves them
   skipped, which `ci-ok` rejects as before.
+- #196, the Keycloak image: the tests of `timetable-auth` pulled `quay.io/keycloak/keycloak` during `verify`
+  (RolesResourceTest 97 s in 52054616137), while `app` compiled on the same four cores. The `backend` job now
+  starts the pull in the background right after the checkout (the image name is read from `KeycloakResource`, so
+  the two cannot differ), during the setup steps; Testcontainers then finds it locally. A failed pull changes
+  nothing: the test pulls it itself, as before.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
