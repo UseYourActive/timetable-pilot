@@ -139,12 +139,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: plantuml
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/thesis/.cache
           key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
           restore-keys: plantuml-
       - run: node --test tools/*/*.test.mjs
+      - name: Keep the PlantUML jar; pull requests only read it, so their caches do not crowd out those of main (#328)
+        if: github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true' && hashFiles('tools/thesis/.cache/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/thesis/.cache
+          key: ${{ steps.plantuml.outputs.cache-primary-key }}
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
   thesis:
@@ -170,8 +177,9 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
+        id: plantuml
         if: steps.changes.outputs.thesis == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/thesis/.cache
           key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
@@ -179,6 +187,12 @@ jobs:
       - name: Render the diagrams and check size, colour and language (ADR 0016)
         if: steps.changes.outputs.thesis == 'true'
         run: node tools/thesis/diagrams.mjs
+      - name: Keep the PlantUML jar; pull requests only read it (#328)
+        if: steps.changes.outputs.thesis == 'true' && github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/thesis/.cache
+          key: ${{ steps.plantuml.outputs.cache-primary-key }}
       - name: Build the Word file and the PDF, then check the rules
         if: steps.changes.outputs.thesis == 'true'
         run: node tools/thesis/build.mjs --pdf

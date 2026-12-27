@@ -91,3 +91,11 @@ test('a cleaning that fails only warns, so nothing waits for it', () => {
   assert.equal((workflow.match(/pull_request/g) ?? []).length, 1);
   assert.doesNotMatch(readFileSync('tools/ci/gate.mjs', 'utf8'), /cache/i);
 });
+
+test('pull requests only read the PlantUML cache; main saves it', () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.doesNotMatch(ci, /uses: actions\/cache@/, 'actions/cache saves on pull requests too');
+  const saves = ci.split('\n').map((line, i, lines) => (/uses: actions\/cache\/save@/.test(line) ? lines[i - 1] : null)).filter(Boolean);
+  assert.ok(saves.length >= 2);
+  for (const condition of saves) assert.match(condition, /github\.event_name != 'pull_request'/);
+});
