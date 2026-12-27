@@ -1,0 +1,49 @@
+@startuml
+!include style.iuml
+' Физическа схема: изпити и събития. Генерирано от миграциите: node tools/thesis/schema.mjs --write
+' латиница: table PK FK exam_session id name imported_at exam_count input exam_schedule session_id status created_at finished_at time_limit_seconds unassigned score error solution publication published_at published_by cancelled_at cancelled_by outbox_event event_type timetable_id state handled_at exam_schedule_id timetable dataset_id lesson_count version source_timetable_id moved_count
+hide circle
+hide methods
+class exam_session <<table>> {
+  {field} id : UUID {PK}
+  {field} name : VARCHAR(200)
+  {field} imported_at : TIMESTAMPTZ
+  {field} exam_count : INTEGER
+  {field} input : JSONB
+}
+class exam_schedule <<table>> {
+  {field} id : UUID {PK}
+  {field} session_id : UUID {FK}
+  {field} status : VARCHAR(20)
+  {field} created_at : TIMESTAMPTZ
+  {field} finished_at : TIMESTAMPTZ [0..1]
+  {field} time_limit_seconds : INTEGER
+  {field} exam_count : INTEGER
+  {field} unassigned : INTEGER
+  {field} score : VARCHAR(100) [0..1]
+  {field} error : TEXT [0..1]
+  {field} solution : JSONB [0..1]
+  {field} publication : VARCHAR(20) [0..1]
+  {field} published_at : TIMESTAMPTZ [0..1]
+  {field} published_by : VARCHAR(100) [0..1]
+  {field} cancelled_at : TIMESTAMPTZ [0..1]
+  {field} cancelled_by : VARCHAR(100) [0..1]
+}
+class outbox_event <<table>> {
+  {field} id : UUID {PK}
+  {field} event_type : VARCHAR(50)
+  {field} timetable_id : UUID [0..1] {FK}
+  {field} created_at : TIMESTAMPTZ
+  {field} state : VARCHAR(20)
+  {field} handled_at : TIMESTAMPTZ [0..1]
+  {field} exam_schedule_id : UUID [0..1] {FK}
+}
+class timetable <<table>>
+hide timetable members
+exam_session "1" -- "0..*" exam_schedule : по session_id
+timetable "0..1" -- "0..*" outbox_event : по timetable_id
+exam_schedule "0..1" -- "0..*" outbox_event : по exam_schedule_id
+legend bottom
+PK първичен ключ, FK външен ключ, [0..1] допуска NULL
+endlegend
+@enduml
