@@ -43,8 +43,9 @@ class SettingsStoreTest {
     assertThat(configured.start()).isEqualTo(LocalDate.parse("2026-08-31"));
     assertThat(configured.end()).isEqualTo(LocalDate.parse("2026-09-19"));
     // Unification Day and its moved holiday come from the seeded academic calendar.
+    // The holidays are a Set.copyOf, whose order changes from one JVM run to the next.
     assertThat(configured.holidays())
-        .containsExactly(LocalDate.parse("2026-09-06"), LocalDate.parse("2026-09-07"));
+        .containsExactlyInAnyOrder(LocalDate.parse("2026-09-06"), LocalDate.parse("2026-09-07"));
 
     store.savePartTimePeriod(LocalDate.parse("2027-01-11"), LocalDate.parse("2027-01-30"));
     assertThat(store.partTimePeriod())

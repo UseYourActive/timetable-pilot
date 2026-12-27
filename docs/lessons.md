@@ -158,6 +158,10 @@ Part-time classes have other hours and another break, but the sheet kept the wee
 `RuleUnderTest` held no tests, but its name ends in `Test`, so SonarQube (`java:S2187`) reported it as a test class with no tests, at BLOCKER level.
 **Rule:** helpers under `src/test` do not start or end with `Test`, `Tests` or `TestCase`; name them after what they give (`RuleConstraint`, `LessonMother`).
 
+### A test expected the order of a Set (#228, backend check)
+`SettingsStoreTest` asserted the holidays of `PartTimePeriod` with `containsExactly`, but they are a `Set.copyOf`, whose iteration order is salted anew in each JVM run. The test passed on main and failed on an unrelated frontend branch.
+**Rule:** assert sets with `containsExactlyInAnyOrder` (or sort first); `containsExactly` only for lists whose order is part of the behaviour.
+
 ### Two branches added the same migration version (#49)
 Main added `V12__student.sql` while the branch had `V12__teacher_availability.sql`; the merge had no text
 conflict, but Flyway refused to start ("more than one migration with version 12"). A stale copy in
