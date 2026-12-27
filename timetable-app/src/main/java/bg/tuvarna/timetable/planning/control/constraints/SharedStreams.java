@@ -48,7 +48,7 @@ final class SharedStreams {
   }
 
   /** Every part-time class that has a date. */
-  static UniConstraintStream<Lesson> dated(ConstraintFactory factory) {
+  static UniConstraintStream<Lesson> datedLessons(ConstraintFactory factory) {
     return timedLessons(factory).filter(DATED);
   }
 
