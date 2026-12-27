@@ -17,7 +17,7 @@ export function entryLines(entry: SheetEntry): string[] {
 }
 
 /** Progress of a run in percent, from its start time and time limit. */
-export function progress(run: TimetableStatus, now: number = Date.now()): number {
+export function progress(run: Pick<TimetableStatus, 'status' | 'timeLimitSeconds' | 'createdAt'>, now: number = Date.now()): number {
   if (run.status !== 'SOLVING') return 100;
   const limit = (run.timeLimitSeconds ?? 60) * 1000;
   const elapsed = now - new Date(run.createdAt).getTime();
@@ -36,7 +36,7 @@ export function statusLabel(run: TimetableStatus): string {
 }
 
 /** State of a solved timetable as the planner reads it (draft, published, cancelled). */
-export function publicationLabel(run: TimetableStatus): string | undefined {
+export function publicationLabel(run: Pick<TimetableStatus, 'publication'>): string | undefined {
   switch (run.publication) {
     case 'DRAFT':
       return 'Чернова';
