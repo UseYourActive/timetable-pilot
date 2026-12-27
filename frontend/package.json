@@ -13,7 +13,8 @@
     "gen": "openapi-typescript ../timetable-api/src/main/openapi/openapi.yaml -o src/api/schema.d.ts && openapi-typescript ../timetable-auth/src/main/openapi/auth.yaml -o src/api/auth.d.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -25,6 +26,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.5",
