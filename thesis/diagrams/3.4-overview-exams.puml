@@ -1,8 +1,9 @@
 @startuml
-' Обзорна диаграма на взаимодействията: изпитна сесия от данните до публикуван график.
+' Обзорна диаграма на взаимодействията: изпитна сесия от данните до календара на абоната.
 ' PlantUML няма отделен вид; използва се диаграма на дейностите, всеки възел е рамка sd или ref (ADR 0016).
 ' Действията нямат собствена рамка, защото самата рамка sd или ref е възелът; извън рамка няма действие.
-' латиница: ref sd POST GET exam-sessions exam-schedules publish violations importExamSession getExamViolations publishExamSchedule
+' Експортът и прегледът на нарушенията вървят едновременно (fork): услугата за експорт чете outbox сама.
+' латиница: ref sd POST GET exam-sessions exam-schedules publish violations importExamSession getExamViolations publishExamSchedule OutboxClaimer ExamCalendarExporter ExamPlanningFinished exam-planning-finished exam_calendar_file CDI api exam-calendars calendarKey getExamCalendar
 !include style.iuml
 skinparam ActivityBorderColor #FFFFFF
 skinparam ActivityDiamondBorderColor #000000
@@ -25,12 +26,21 @@ if (Графикът е SOLVED?) then ([не])
   stop
 else ([да])
 endif
-partition sd {
-  :Служител → GET .../violations\n(getExamViolations);
-}
+fork
+  partition sd {
+    :1: OutboxClaimer →\nExamCalendarExporter:\nExamPlanningFinished (CDI)\nза събитие exam-planning-finished\n2: ExamCalendarExporter →\nexam_calendar_file: по един\nкалендар на група и на изпитващ;
+  }
+fork again
+  partition sd {
+    :Служител → GET .../violations\n(getExamViolations);
+  }
+end fork
 if (Графикът е приемлив?) then ([да])
   partition sd {
     :Служител → POST .../publish\n(publishExamSchedule);
+  }
+  partition sd {
+    :Календарно приложение →\nGET /api/exam-calendars/{calendarKey}\n(getExamCalendar);
   }
   stop
 else ([не])
