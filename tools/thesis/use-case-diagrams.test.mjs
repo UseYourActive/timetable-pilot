@@ -51,8 +51,9 @@ function pairs(d) {
 }
 
 const expectedPairs = Object.entries(data.useCases).flatMap(([id, uc]) => uc.actors.map((a) => `${a}|${id}`));
-const useCaseFiles = readdirSync(dir).filter((f) => /^3\.1-use-cases.*\.puml$/.test(f));
-const roleFiles = useCaseFiles.filter((f) => f !== '3.1-use-cases.puml');
+// 3.4-usecase-generate (section 3.4.8) repeats use cases of 3.1, so it must use the same names and relations.
+const useCaseFiles = readdirSync(dir).filter((f) => /^3\.(1-use-cases|4-usecase-).*\.puml$/.test(f));
+const roleFiles = useCaseFiles.filter((f) => /^3\.1-use-cases-/.test(f));
 
 /** Problems of one use case diagram against the data; empty when it agrees. */
 export function checkUseCaseDiagram(d) {
@@ -68,7 +69,7 @@ export function checkUseCaseDiagram(d) {
   return problems;
 }
 
-test('every use case diagram of 3.1 has only actors, numbers, titles and associations of the data', () => {
+test('every use case diagram of 3.1 and 3.4.8 has only actors, numbers, titles and associations of the data', () => {
   assert.ok(roleFiles.length >= 3, `one diagram per role, found ${roleFiles}`);
   for (const f of useCaseFiles) assert.deepEqual(checkUseCaseDiagram(parse(read(f))), [], f);
 });
