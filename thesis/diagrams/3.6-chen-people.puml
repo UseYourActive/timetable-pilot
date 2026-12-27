@@ -1,0 +1,22 @@
+@startchen
+!include style.iuml
+' Данни, въведени от служителите извън перфокартата
+entity "Преподавател" as T {
+}
+entity "Времеви интервал" as TS {
+}
+entity "Студент" as ST {
+  факултетен номер <<key>>
+}
+entity "Подгрупа" as G {
+}
+relationship "заетост" as AV {
+  вид
+}
+relationship "е в" as SG {
+}
+T -M- AV
+AV -N- TS
+ST =N= SG
+SG -1- G
+@endchen

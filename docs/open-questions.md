@@ -25,6 +25,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff (format in data-dictionary.md, `PUT /api/datasets/{id}/students`, ticket #42, tested with `data/synthetic/students.csv`); ФИ-20 in thesis section 3.1 | УМО, student office | |
+| D3 | Are the calendar steps on the public page (#45) still the menu names of Google Calendar („Други календари“ → „От URL адрес“), Outlook on the web („Добавяне на календар“ → „Абониране от уеб“) and Teams (shows the Outlook calendar of the same account)? The menus change often, and the steps were written from the vendors' help pages, not tried by hand with a public address | the steps as written on 2026-12-26 | anyone with the three programs and the deployed server | |
 | D2 | F11 filters by department and faculty, but the perfokarta names them only for a teacher (`departmentName`, `facultyName`), not for a specialty or group. Is a specialty's timetable "of a department" when its teachers belong to it, or does the specialty belong to a department? | the teacher's department and faculty: the filter keeps the classes of those teachers (ticket #43) | УМО, faculty office | |
 
 ## Publication
@@ -63,7 +64,13 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | R9a | Part-time rows have no hours field; how many sessions does a row with weeks "1-7" mean? | one 3-hour block per week of the range (7 blocks) | УМО | |
 | R9c | Are part-time students separate groups from the full-time groups with the same label ("1а")? | yes: their specialty carries " (задочно)", so they have their own sheets and no clash with full-time groups | УМО | |
 | R9d | Which period is planned when staff have not chosen one? | 31.08–19.09.2026, as on the official sheets (`timetable.part-time.*`); a saved one from Settings wins | УМО | |
-| R9b | Which dates are holidays in the part-time period? | configured list; 07.09.2026 as on the official sheet; Sundays never | УМО | |
+| R9b | Which dates are holidays in the part-time period? | the non-teaching days of the academic calendar (#47) in the period; 07.09.2026 as on the official sheet; Sundays never | УМО | |
 | R9e | A teacher gives the same part-time lecture (discipline, course, weeks) to several specialties (sample: "Програмиране и използване на компютри", nine specialties). One stream or a session each? | one stream: the lecture is held once for all of them; labs and seminars stay one per row | УМО | |
 | R9f | Does a full-time class clash with a part-time date before the term starts? | no: a date meets a weekly class only in a term week it runs in (`timetable.term.start-date`, week 1 = the week of 14.09.2026) | УМО | |
 | R9g | May a part-time class run across the 13:15–14:00 break? On `example-part-time-im-course-1-week-1.png`, 31.08.2026 has Математика at 13:15–16:00 and ММИ at 16:15–18:00, while every other date keeps the break free | no: the break stays free and 3-hour blocks start at 8:15 or 14:15 (ticket #46) | УМО | |
+
+## Academic calendar (F6)
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| AC1 | Which other days does the university keep free (rector's days, vacations, 8 December)? | none beyond the public holidays; staff add them on the settings page | УМО | |
+| AC2 | A fixed holiday on a weekend whose next working day is already free (1 May 2027 is Holy Saturday, 3 May Easter Monday): which day is free? | the next working day that is not already free (4 May 2027); the government decides it each year | Council of Ministers decision of the year | |

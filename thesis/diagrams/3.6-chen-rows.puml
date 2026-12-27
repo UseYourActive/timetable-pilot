@@ -1,0 +1,31 @@
+@startchen
+!include style.iuml
+' Редовете на перфокартата: какво, на кого и колко седмици се преподава
+entity "Перфокарта" as P {
+}
+entity "Ред" as R <<weak>> {
+  пореден номер <<key>>
+  вид дейност
+  седмици
+}
+entity "Дисциплина" as D {
+  код <<key>>
+  наименование
+}
+entity "Специалност" as S {
+}
+relationship "съдържа" as PR <<identifying>> {
+}
+relationship "по" as RD {
+}
+relationship "за" as RS {
+  курс
+  група
+}
+P -1- PR
+PR =N= R
+R =N= RD
+RD -1- D
+R =N= RS
+RS -1- S
+@endchen
