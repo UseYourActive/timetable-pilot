@@ -238,6 +238,23 @@ finished in a day (#99).
   tests of `auth` pull and start a Keycloak container (04:08:43 to 04:10:13) and those of `export` run at the same
   time on the four cores. The solver tests finished 70 s before the Quarkus tests, so `ReSolveTest` (11 s, without
   Quarkus) runs next to them as well.
+- #196, before and after (time from creating the run to the end of `ci-ok`, from `gh run view <id> --json jobs`):
+
+  | Run | Commit | To `ci-ok` | `backend` | `container` | Last shard ends | First job waited |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 51942415707 (before, #194) | 8f7d7cb | 7.3 min | 6.7 min | 5.3 min | 5.7 min (`planning-constraints`) | 7 s |
+  | 52052929082 | 2846260 | 9.5 min | 5.1 min | 5.1 min | 6.5 min (`planning-constraints-rest`) | 50 s |
+  | 52054616137 | ed4a43b | 7.3 min | 6.7 min | 6.1 min | 3.9 min (`exams-service`) | 8 s |
+  | 52056316996 | 69fd688 | 14.1 min | 5.0 min | 6.3 min | 4.4 min, started 4 min late | 3 min |
+
+  The median after is 9.5 min, so the goal is not reached yet. What is left on the critical path: `container`
+  (6.1-6.3 min on its own, ticket #280, which counts on #196 for the rest), and waiting for runners: a server change
+  starts 22 jobs, the free plan runs 20 at a time for the whole account, so when other pull requests run as well the
+  shards start up to 4 min late and the `mutation` and `ci-ok` jobs wait another 0.5-2 min each. In 52056316996
+  `backend` took 5.0 min: start 0.4, verify 3.8 (`app` tests 2.3, of which the serial Quarkus tests are the rest
+  once the solver tests run beside them), Sonar 0.7. The coverage counts the same: the JaCoCo totals of 52056316996
+  equal those of `main` at the merge base (run 52051137485, commit 858b6da): `app` 4922 lines, 2045 branches, 233
+  classes; `export` 224 lines, 70 branches, 14 classes; `auth` 259, 101, 11; `render` 110, 50, 1.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
