@@ -266,7 +266,7 @@ finished in a day (#99).
   and the slowest shard (`planning-constraints`) 5.7 min. After, in 52180409435 (green, commit cde4633), `backend`
   took 4.5 min, `backend-services` 1.7 min and every one of the 14 mutation shards at most 4.4 min
   (`planning-service`), so each job is below 5 min. The columns "To `ci-ok`" and "First job waited" are left empty
-  for the newest runs: in 52180409435 the shards started 25 to 64 min after the run was created because other
+  for the newest runs: in 52180409435 the shards started 38 to 64 min after the run was created because other
   workflows of the account held the runners, which says nothing about the jobs themselves.
   Over the older fourteen runs the median until `ci-ok` was 8.5 min, 6.9 min over the newest three of them.
   In 52090164035 `container` (5.6 min, #280) was the last job; without it `ci-ok` would have ended about 5.4 min
