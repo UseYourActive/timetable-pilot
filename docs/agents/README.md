@@ -250,8 +250,12 @@ finished in a day (#99).
   | 52067881480 | 686fa1a | 10.7 min | 4.7 min | 5.9 min | 3.9 min, started 4 min late | 1.5 min |
   | 52069234909 | c208523 | 13.5 min (failed) | 5.4 min, started 5 min late | 5.5 min, started 4.4 min late | 12.3 min after the start of the run | 8 s |
   | 52075161446 | 7c96ab3 | 7.1 min | 5.9 min (verify 4.5, Sonar 0.9) | 6.5 min | 5.1 min (`planning-service`) | 6 s |
+  | 52076967120 | d71dcc5 | 10.1 min | 4.9 min (verify 3.6, Sonar 0.8) | 5.3 min | 9.6 min after the start of the run (`exams-constraints`, started 6 min late) | 1.6 min |
 
-  The median after is 9.5 min, so the goal is not reached yet. What is left on the critical path: `container`
+  The median after is 10.4 min over the eight runs, so the goal is not reached yet. In 52076967120 every shard took
+  2.3-4.1 min once it had a runner (`exams-constraints`: setup 0.4, compiling and the Quarkus build 0.5, the coverage
+  pass of PIT over the unit tests 1.1, the mutants 1.3), but the last one got its runner only 4.3 min after `changes`
+  had finished; `backend` (4.9 min) is now below 5 min on its own. What is left on the critical path: `container`
   (6.1-6.3 min on its own, ticket #280, which counts on #196 for the rest), and waiting for runners: a server change
   starts 22 jobs, the free plan runs 20 at a time for the whole account, so when other pull requests run as well the
   shards start up to 4 min late and the `mutation` and `ci-ok` jobs wait another 0.5-2 min each. In 52056316996
