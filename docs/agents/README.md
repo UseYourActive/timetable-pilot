@@ -257,8 +257,11 @@ finished in a day (#99).
   | 52082389629 | b313e59 | 12.0 min | 4.5 min, started 1.7 min late | 5.5 min | 11.4 min after the start of the run (`datasets-rest`, started 6.8 min late) | 7 s |
   | 52086099146 | 122cd00 | 7.4 min | 6.1 min (verify 4.7, Sonar 0.9) | 5.1 min | 4.7 min (`planning-constraints-rest`), 6.8 min after the start of the run | 49 s |
   | 52087967423 | 814bf9a | 6.9 min | 3.9 min (`backend-services` 2.3 min beside it) | 6.2 min | 4.5 min (`planning-rest`, started 1.2 min late), 5.7 min after the start of the run | 6 s |
+  | 52090164035 | 27551ce | 6.5 min | 4.4 min (`backend-services` 2.2 min beside it) | 5.6 min | 3.6 min (`exams-service`, started 1.2 min late), 4.9 min after the start of the run | 7 s |
 
-  The median after is 9.5 min over the thirteen runs and 7.4 min over the newest three, so the goal is not reached yet.
+  The median after is 8.5 min over the fourteen runs and 6.9 min over the newest three, so the goal is not reached yet.
+  In 52090164035 `container` (5.6 min, #280) was the last job; without it `ci-ok` would have ended about 5.4 min
+  after the run was created, because the last shards and `mutation` waited 1 min for a runner.
   In 52080737139 the runners came almost at once; the path was `container` (6.2 min, #280), then `planning-service`:
   PIT took 1.3 min for its coverage pass and 2.5 min for the 180 mutants, 112 of them and all 9 time-outs in
   `TimetableService`. PIT puts all mutants of a class into one unit, and one unit runs on one of the four threads,
