@@ -334,7 +334,7 @@ class TimetableServiceTest {
   /** Only the sample dataset exists. */
   private static final class OneDataset extends DatasetService {
     OneDataset() {
-      super(null, null, null, null, null);
+      super(null, null, null, null, null, null);
     }
 
     @Override
