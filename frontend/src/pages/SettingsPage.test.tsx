@@ -34,7 +34,9 @@ function mockGet() {
         ? settings
         : path === '/api/non-teaching-days'
           ? days
-          : [
+          : path === '/api/constraints'
+            ? []
+            : [
               { name: 'Великден', firstDay: '2027-05-02' },
               { name: 'Ден на Независимостта', firstDay: '2026-09-22' },
             ],
