@@ -8,19 +8,23 @@ import { AvailabilityPage } from './pages/AvailabilityPage';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
 import { LoginPage } from './pages/LoginPage';
+import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 
-type Page = 'timetables' | 'generate' | 'import' | 'teachers' | 'settings';
+type Page = 'search' | 'timetables' | 'generate' | 'import' | 'teachers' | 'settings';
 
 /** Pages for the roles staff and admin; visitors only read the published timetables. */
 const STAFF_PAGES: Page[] = ['generate', 'import', 'teachers', 'settings'];
-const PAGES: Page[] = ['timetables', ...STAFF_PAGES];
+const PAGES: Page[] = ['search', 'timetables', ...STAFF_PAGES];
 
-/** The page is kept in the address (#generate), so a reload or a new login returns to it. */
+/**
+ * The page is kept in the address (#generate), so a reload or a new login returns to it. Without
+ * one, the public search is the start page (#45).
+ */
 function pageFromHash(): Page {
   const name = window.location.hash.slice(1);
-  return (PAGES as string[]).includes(name) ? (name as Page) : 'timetables';
+  return (PAGES as string[]).includes(name) ? (name as Page) : 'search';
 }
 
 export function App() {
@@ -30,6 +34,7 @@ export function App() {
   const [loginWanted, setLoginWanted] = useState(false);
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
+  const [runsLoaded, setRunsLoaded] = useState(false);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
   const [loadError, setLoadError] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string | undefined>(
@@ -56,6 +61,7 @@ export function App() {
   const refresh = useCallback(async () => {
     try {
       setRuns(unwrap(await api.GET('/api/timetables')));
+      setRunsLoaded(true);
       setLoadError(undefined);
     } catch (e) {
       setLoadError(describeError(e));
@@ -131,6 +137,7 @@ export function App() {
             allowScrollButtonsMobile
             aria-label="Раздели"
           >
+            <Tab value="search" label="Моят разпис" />
             <Tab value="timetables" label="Разписи" />
             {staff && <Tab value="generate" label="Генериране" />}
             {staff && <Tab value="import" label="Импорт" />}
@@ -172,6 +179,7 @@ export function App() {
         )}
         {!showLogin && ready && page === 'teachers' && <AvailabilityPage grid={grid} />}
         {!showLogin && ready && page === 'settings' && <SettingsPage />}
+        {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
             runs={runs}
