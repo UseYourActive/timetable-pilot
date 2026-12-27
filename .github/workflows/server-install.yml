@@ -34,6 +34,9 @@ jobs:
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - name: Build the images of release 1.0.0 and a broken 1.0.1
         run: |
+          # Maven itself comes from Central into ~/.m2/wrapper, which no cache holds; Central answers HTTP 429 at
+          # times, and the wrapper gives up after 3 s. Fetch it first, waiting longer between the tries.
+          for wait in 15 45 90 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
           ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
           TIMETABLE_VERSION=1.0.0 docker compose -f compose.yaml build server export auth client
           for s in export auth client; do docker tag "local/$s:1.0.0" "local/$s:1.0.1"; done
