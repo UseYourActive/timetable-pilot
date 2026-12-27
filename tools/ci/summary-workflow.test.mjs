@@ -50,7 +50,8 @@ test('the unreliable tests run from main with their own token, outside the jobs 
   assert.match(flow, /on:\n {2}workflow_run:\n {4}workflows: \[CI\]\n {4}types: \[completed\]/);
   assert.match(flow, /^permissions: \{\}$/m);
   assert.deepEqual([...flow.matchAll(/^ {4}permissions:\n((?: {6}.*\n)+)/gm)].map((m) => m[1].trim()), ['actions: read']);
-  assert.match(flow, /actions\/checkout@\S+ # v[\d.]+\n {8}with: \{ ref: main, persist-credentials: false \}/);
+  assert.doesNotMatch(flow, /actions\/checkout@/, 'plain git fetches main, so no checkout of the run can creep in');
+  assert.match(flow, /git fetch -q --depth 1 "\$GITHUB_SERVER_URL\/\$GITHUB_REPOSITORY" main\n {10}git checkout -q FETCH_HEAD/);
   assert.doesNotMatch(flow, /head_branch|pull_request\.head|\$\{\{ github\.event\.workflow_run\.(?!id|head_sha|run_attempt|conclusion)/, 'nothing of the pull request is checked out or run');
   assert.match(flow, /node tools\/ci\/unreliable\.mjs/);
 });

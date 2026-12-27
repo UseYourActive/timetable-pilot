@@ -86,6 +86,10 @@ The copy used to test an agent still knew the current `main`, with the real solu
 #26 made the REST API check bearer tokens and gave `setup.mjs` token files for curl, but `tools/timetable/server.mjs` still sent none. Every `plan_sample` answered `HTTP 401`, and its unit tests stayed green because the fake server ignored headers.
 **Rule:** when access to the API changes, change the agent tools that call it in the same ticket and run their check against the running server (`node tools/timetable/sample-check.mjs`). Fakes of the API check the `authorization` header where the real server does.
 
+### Two scanners and one PR: a comment filter and a checkout of main (2026-12-27, [#346](https://github.com/UseYourActive/timetable-pilot/pull/346))
+CodeQL flagged `xml.replace(/<!--[\s\S]*?-->/g, '')` as an incomplete sanitization: from `<!<!---->--` it leaves `<!--`. SonarQube failed the gate on `actions/checkout` with `ref: main` in a `workflow_run` workflow (githubactions:S7631), although no code of the fork ran; it cannot see the ref.
+**Rule:** remove markup with a left-to-right scan that leaves a separator, not a regex `replace`. A `workflow_run` workflow fetches `main` with plain git (`git fetch --depth 1 ... main; git checkout FETCH_HEAD`, as in `orchestrator.yml`), never with `actions/checkout`.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
