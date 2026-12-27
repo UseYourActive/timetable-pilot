@@ -1,0 +1,153 @@
+{
+  "GET /api/navigation/organization?": {
+    "status": 200,
+    "body": {
+      "organization": {
+        "isDefault": false,
+        "projectVisibility": "public",
+        "subscription": "FREE",
+        "canUpdateProjectsVisibilityToPrivate": false,
+        "alm": {
+          "key": "github",
+          "url": "https://github.com/UseYourActive",
+          "membersSync": false,
+          "personal": true
+        },
+        "onlyPrivateProjects": {
+          "enabled": false,
+          "available": false
+        }
+      }
+    }
+  },
+  "GET /api/organizations/search?organizations=useyouractive": {
+    "status": 200,
+    "body": {
+      "organizations": [
+        {
+          "key": "useyouractive",
+          "actions": {
+            "admin": false,
+            "delete": false,
+            "provision": false
+          }
+        }
+      ],
+      "paging": {
+        "pageIndex": 1,
+        "pageSize": 100,
+        "total": 1
+      }
+    }
+  },
+  "GET /api/qualitygates/show?name=Timetable+way": {
+    "status": 404,
+    "body": {
+      "errors": [
+        {
+          "msg": "No quality gate has been found for name Timetable way"
+        }
+      ]
+    }
+  },
+  "GET /api/qualitygates/get_by_project?": {
+    "status": 200,
+    "body": {
+      "qualityGate": {
+        "id": 9,
+        "name": "Sonar way",
+        "default": true
+      }
+    }
+  },
+  "GET /api/qualityprofiles/search?": {
+    "status": 200,
+    "body": {
+      "profiles": [
+        {
+          "key": "AaKurPtuDimosCo7h3_9",
+          "name": "Sonar way core",
+          "language": "java",
+          "languageName": "Java",
+          "isInherited": false,
+          "isDefault": true,
+          "activeRuleCount": 321,
+          "activeDeprecatedRuleCount": 0,
+          "rulesUpdatedAt": "2026-12-04T09:35:44+0000",
+          "lastUsed": "2026-12-27T21:55:58+0000",
+          "organization": "useyouractive",
+          "isBuiltIn": true,
+          "actions": {
+            "edit": false,
+            "setAsDefault": false,
+            "copy": false,
+            "associateProjects": false,
+            "delete": false,
+            "grantPermissions": false,
+            "activateOnly": false
+          },
+          "requiredEntitlements": []
+        },
+        {
+          "key": "AaKurPtuDimosCo7h4AC",
+          "name": "Sonar way core",
+          "language": "js",
+          "languageName": "JavaScript",
+          "isInherited": false,
+          "isDefault": true,
+          "activeRuleCount": 257,
+          "activeDeprecatedRuleCount": 0,
+          "rulesUpdatedAt": "2026-12-04T09:36:09+0000",
+          "organization": "useyouractive",
+          "isBuiltIn": true,
+          "actions": {
+            "edit": false,
+            "setAsDefault": false,
+            "copy": false,
+            "associateProjects": false,
+            "delete": false,
+            "grantPermissions": false,
+            "activateOnly": false
+          },
+          "requiredEntitlements": []
+        },
+        {
+          "key": "AaKurPtuDimosCo7h4AM",
+          "name": "Sonar way core",
+          "language": "ts",
+          "languageName": "TypeScript",
+          "isInherited": false,
+          "isDefault": true,
+          "activeRuleCount": 256,
+          "activeDeprecatedRuleCount": 0,
+          "rulesUpdatedAt": "2026-12-04T09:36:52+0000",
+          "lastUsed": "2026-12-27T21:55:58+0000",
+          "organization": "useyouractive",
+          "isBuiltIn": true,
+          "actions": {
+            "edit": false,
+            "setAsDefault": false,
+            "copy": false,
+            "associateProjects": false,
+            "delete": false,
+            "grantPermissions": false,
+            "activateOnly": false
+          },
+          "requiredEntitlements": []
+        }
+      ],
+      "actions": {
+        "create": false
+      }
+    }
+  },
+  "GET /api/qualityprofiles/search?qualityProfile=Timetable+way": {
+    "status": 200,
+    "body": {
+      "profiles": [],
+      "actions": {
+        "create": false
+      }
+    }
+  }
+}
