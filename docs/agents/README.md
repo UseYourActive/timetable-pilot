@@ -220,8 +220,8 @@ finished in a day (#99).
   next to the other tests of `app` instead of after them (`timetable-app/src/test/resources/junit-platform.properties`:
   every other class still runs one after the other, so the Quarkus tests are unchanged). Each solver keeps its full
   time limit and its checks; locally (4 cores) they and two component tests took 1.7 min instead of about 3. The
-  client coverage for the analysis is built in the background while `verify` runs, and a later step waits for it and
-  fails with it. The shards `planning-constraints` and `exams-constraints` are split by the first letter of the
+  client coverage for the analysis was built in the background while `verify` ran (a later step waited for it and
+  failed with it); it has since moved to the `frontend` job, see "#196, the client coverage" below. The shards `planning-constraints` and `exams-constraints` are split by the first letter of the
   rule classes; `*-rest` takes the remaining rules, the provider and the weights, so a new rule needs no new line.
   The coverage gate is unchanged: the same `verify`, the same data files, the same thresholds.
 - #196, first PR run (52052929082, 9.5 min to `ci-ok`, 50 s waiting for runners): `backend` 5.1 min (verify 4.0
@@ -251,8 +251,13 @@ finished in a day (#99).
   | 52069234909 | c208523 | 13.5 min (failed) | 5.4 min, started 5 min late | 5.5 min, started 4.4 min late | 12.3 min after the start of the run | 8 s |
   | 52075161446 | 7c96ab3 | 7.1 min | 5.9 min (verify 4.5, Sonar 0.9) | 6.5 min | 5.1 min (`planning-service`) | 6 s |
   | 52076967120 | d71dcc5 | 10.1 min | 4.9 min (verify 3.6, Sonar 0.8) | 5.3 min | 9.6 min after the start of the run (`exams-constraints`, started 6 min late) | 1.6 min |
+  | 52079100106 | 45f24e4 | 6.9 min | 5.3 min (verify 4.1, Sonar 0.8) | 4.4 min | 6.3 min after the start of the run (`exams-constraints-t`, started 3.5 min late) | 23 s |
 
-  The median after is 10.4 min over the eight runs, so the goal is not reached yet. In 52076967120 every shard took
+  The median after is 10.1 min over the nine runs, so the goal is not reached yet. 52079100106 was the fastest so
+  far, with little waiting for runners: `backend` ended 6.1 min after the start of the run (0.75 min until it had a
+  runner, verify 4.1 of which `app` 3.8: compiling 0.9, the start of the surefire fork and of Quarkus 0.55, the
+  tests 2.2, the serial Quarkus tests from 08:09:36 to 08:11:37 being the longest part), then `mutation` and
+  `ci-ok` 0.75 min more. In 52076967120 every shard took
   2.3-4.1 min once it had a runner (`exams-constraints`: setup 0.4, compiling and the Quarkus build 0.5, the coverage
   pass of PIT over the unit tests 1.1, the mutants 1.3), but the last one got its runner only 4.3 min after `changes`
   had finished; `backend` (4.9 min) is now below 5 min on its own. What is left on the critical path: `container`
@@ -283,7 +288,9 @@ finished in a day (#99).
   downloads it to `frontend/coverage`, the path that `frontend/pom.xml` gives SonarQube. The analysis therefore
   reads the same report of the same tests. The Sonar analysis stays in `backend`: a job of its own would start
   only after `verify`, and then pay a runner, the checkout, Java and the upload and download of the reports before
-  the same 0.7-0.9 min of analysis, so it would make the path to `ci-ok` longer, not shorter.
+  the same 0.7-0.9 min of analysis, so it would make the path to `ci-ok` longer, not shorter. If the `frontend` job
+  ends without the artifact, the wait fails at once (it reads the conclusion of that job through the same API)
+  instead of after its 5 minutes.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
