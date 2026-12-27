@@ -45,7 +45,7 @@ renderer produced before the move.
 
 ### Picking up events
 
-`timetable-export` polls `outbox_event` for `PENDING` `planning-finished` rows with
+`timetable-export` polls `outbox_event` for `PENDING` `planning-finished` and `exam-planning-finished` rows with
 `SELECT … FOR UPDATE SKIP LOCKED`, one row per transaction. A second instance skips the locked row, so
 each event is handled once. In the same transaction the service fires a CDI `PlanningFinished` event;
 every exporter observes it, and the dispatcher calls each one on its own. Each exporter builds and
@@ -70,3 +70,18 @@ subscription address stable across re-publishing.
 
 A new format is one new class in `timetable-export` that observes `PlanningFinished`; no existing class
 changes.
+
+### Exam schedules
+
+A solved exam run writes an `exam-planning-finished` row with `exam_schedule_id` set (migration V10).
+The service claims it in the same query and with the same lock as `planning-finished`, but fires
+`ExamPlanningFinished(eventId, examScheduleId)` instead, so the weekly exporters do not run for it
+(ticket #258). `ExamCalendarExporter` observes it and reads `GET /api/exam-schedules/{id}` (for the
+session), `GET /api/exam-sessions` (kind and study form of that session) and
+`GET /api/exam-schedules/{id}/exams`. It stores one iCalendar file per group string and per examiner
+of the placed exams in `exam_calendar_file` (exam schedule id, calendar key, name, content, created
+at; unique per schedule and key; migration V15), replaced in its own transaction; a failure is logged
+and the event is still marked `HANDLED`. The key is `exam-group-` or `exam-teacher-` and the first 16
+hex digits of the SHA-256 of `<session kind>|<study form>|<group or examiner>`, the same for every run
+of the same kind of session; the UID of an exam is `exam/<sessionId>/<examId>@timetable.tu-varna.bg`.
+The calendars share header and `VTIMEZONE` with the weekly ones (`CalendarBuilder.header`).

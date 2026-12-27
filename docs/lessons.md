@@ -236,7 +236,8 @@ A merge conflict in the ER diagram of `docs/architecture/database.md` was solved
 
 ### A new migration without the regenerated diagram ([#47](https://github.com/UseYourActive/timetable-pilot/issues/47), docs and backend checks)
 Migration V14 added the table `non_teaching_day`, but `docs/architecture/database.md` was not regenerated, so the docs check failed on the diff. The same seed also listed Unification Day (a Sunday) next to its moved day, and two tests expected only the moved day.
-**Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output. A test that reads seeded data takes its expected values from the migration, not from memory.
+#258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
+**Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
 
 ## Working on Windows
 

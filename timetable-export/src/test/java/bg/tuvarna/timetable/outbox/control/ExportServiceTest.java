@@ -3,10 +3,15 @@ package bg.tuvarna.timetable.outbox.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import bg.tuvarna.timetable.api.model.ExamKind;
+import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
+import bg.tuvarna.timetable.api.model.ExamSessionSummary;
+import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import bg.tuvarna.timetable.export.control.CountingExporter;
+import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
 import bg.tuvarna.timetable.export.control.RejectedFormatExporter;
 import bg.tuvarna.timetable.export.control.ServerClient;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
@@ -25,7 +30,11 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -65,6 +74,7 @@ class ExportServiceTest {
     tx.begin();
     em.createNativeQuery("delete from export_file").executeUpdate();
     em.createNativeQuery("delete from calendar_file").executeUpdate();
+    em.createNativeQuery("delete from exam_calendar_file").executeUpdate();
     em.createNativeQuery("delete from outbox_event").executeUpdate();
     tx.commit();
   }
@@ -225,6 +235,289 @@ class ExportServiceTest {
 
     assertThat(poller.poll()).isZero();
     assertThat(state(eventId)).isEqualTo("PENDING");
+  }
+
+  // ---------------------------------------------------------------- exam schedules (#258)
+
+  static final String GROUP_A = "СИТ 2к. 1а";
+  static final String GROUP_B = "СИТ 2к. 1б";
+  static final String IVANOV = "доц. д-р Иван Иванов";
+  static final String PETROVA = "гл. ас. Мария Петрова";
+
+  /** A session of the given kind with three exams: a shared sitting, a single one, an unplaced. */
+  private UUID examServer(UUID scheduleId, UUID sessionId, ExamKind kind) {
+    when(server.examSchedule(scheduleId))
+        .thenReturn(new ExamScheduleStatus().id(scheduleId).sessionId(sessionId));
+    List<ExamSessionSummary> sessions = new ArrayList<>();
+    sessions.add(
+        new ExamSessionSummary()
+            .id(UUID.randomUUID())
+            .kind(ExamKind.REGULAR)
+            .studyForm(ExamSessionSummary.StudyFormEnum.PART_TIME));
+    sessions.add(
+        new ExamSessionSummary()
+            .id(sessionId)
+            .kind(kind)
+            .studyForm(ExamSessionSummary.StudyFormEnum.FULL_TIME));
+    when(server.examSessions()).thenReturn(sessions);
+    when(server.scheduledExams(scheduleId))
+        .thenReturn(
+            List.of(
+                exam("shared", List.of(IVANOV, PETROVA), List.of(GROUP_A, GROUP_B))
+                    .date(LocalDate.of(2027, 1, 20))
+                    .start("09:00")
+                    .room("Е-401"),
+                exam("single", List.of(IVANOV), List.of(GROUP_A))
+                    .date(LocalDate.of(2027, 1, 25))
+                    .start("13:00")
+                    .room("Е-402"),
+                exam("unplaced", List.of("проф. Неразпределен"), List.of("СИТ 3к. 2а"))));
+    return scheduleId;
+  }
+
+  private static ScheduledExam exam(String id, List<String> examiners, List<String> groups) {
+    return new ScheduledExam()
+        .id(id)
+        .discipline("Дисциплина " + id)
+        .kind(ExamKind.REGULAR)
+        .examiners(examiners)
+        .groups(groups)
+        .students(30)
+        .durationHours(3);
+  }
+
+  private static String groupKey(ExamKind kind, String group) {
+    return ExamCalendarExporter.key("exam-group-", kind, "FULL_TIME", group);
+  }
+
+  private static String teacherKey(ExamKind kind, String examiner) {
+    return ExamCalendarExporter.key("exam-teacher-", kind, "FULL_TIME", examiner);
+  }
+
+  @Test
+  void a_solved_exam_schedule_leads_to_a_calendar_per_group_and_per_examiner() throws Exception {
+    UUID sessionId = UUID.randomUUID();
+    UUID scheduleId = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    UUID eventId = pendingExamEvent(scheduleId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertThat(poller.poll()).isZero();
+    Map<String, String> files = examCalendars(scheduleId);
+    assertThat(files.keySet())
+        .containsExactlyInAnyOrder(
+            groupKey(ExamKind.REGULAR, GROUP_A),
+            groupKey(ExamKind.REGULAR, GROUP_B),
+            teacherKey(ExamKind.REGULAR, IVANOV),
+            teacherKey(ExamKind.REGULAR, PETROVA));
+    assertThat(examCalendarNames(scheduleId))
+        .containsExactlyInAnyOrder(
+            GROUP_A + ", изпити", GROUP_B + ", изпити", IVANOV + ", изпити", PETROVA + ", изпити");
+    // the weekly exporters did not run for the exam event
+    assertThat(counting.calls()).isEmpty();
+    assertThat(calendars(scheduleId)).isEmpty();
+    for (String ics : files.values()) {
+      List<List<biweekly.io.ParseWarning>> warnings = new ArrayList<>();
+      biweekly.ICalendar parsed = biweekly.Biweekly.parse(ics).warnings(warnings).first();
+      assertThat(parsed).isNotNull();
+      assertThat(warnings).allSatisfy(list -> assertThat(list).isEmpty());
+      assertThat(parsed.validate(biweekly.ICalVersion.V2_0).isEmpty()).isTrue();
+      assertThat(ics).doesNotContain("unplaced");
+    }
+    String groupA = files.get(groupKey(ExamKind.REGULAR, GROUP_A));
+    assertThat(groupA)
+        .contains("DTSTART;TZID=Europe/Sofia:20270120T090000")
+        .contains("DTEND;TZID=Europe/Sofia:20270120T120000")
+        .contains("UID:exam/" + sessionId + "/shared@timetable.tu-varna.bg")
+        .contains("UID:exam/" + sessionId + "/single@timetable.tu-varna.bg");
+  }
+
+  @Test
+  void a_shared_sitting_is_in_both_groups_and_both_examiners_files_once_each() throws Exception {
+    UUID sessionId = UUID.randomUUID();
+    UUID scheduleId = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    pendingExamEvent(scheduleId);
+    poller.poll();
+
+    Map<String, String> files = examCalendars(scheduleId);
+    String sharedUid = "UID:exam/" + sessionId + "/shared@";
+    for (String key :
+        List.of(
+            groupKey(ExamKind.REGULAR, GROUP_A),
+            groupKey(ExamKind.REGULAR, GROUP_B),
+            teacherKey(ExamKind.REGULAR, IVANOV),
+            teacherKey(ExamKind.REGULAR, PETROVA))) {
+      assertThat(occurrences(files.get(key), sharedUid)).as(key).isEqualTo(1);
+    }
+    assertThat(occurrences(files.get(groupKey(ExamKind.REGULAR, GROUP_B)), "BEGIN:VEVENT"))
+        .isEqualTo(1);
+    assertThat(occurrences(files.get(teacherKey(ExamKind.REGULAR, IVANOV)), "BEGIN:VEVENT"))
+        .isEqualTo(2);
+  }
+
+  @Test
+  void a_second_run_of_the_same_session_keeps_the_keys_and_the_uids() throws Exception {
+    UUID sessionId = UUID.randomUUID();
+    UUID first = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    UUID second = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    pendingExamEvent(first);
+    poller.poll();
+    pendingExamEvent(second);
+    poller.poll();
+
+    Map<String, String> one = examCalendars(first);
+    Map<String, String> two = examCalendars(second);
+    assertThat(two.keySet()).isEqualTo(one.keySet()).hasSize(4);
+    for (String key : one.keySet()) {
+      assertThat(uids(two.get(key))).isEqualTo(uids(one.get(key))).isNotEmpty();
+    }
+  }
+
+  @Test
+  void a_regular_and_a_resit_session_of_the_same_group_have_different_keys() throws Exception {
+    UUID regular = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    pendingExamEvent(regular);
+    poller.poll();
+    UUID resit = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.RESIT);
+    pendingExamEvent(resit);
+    poller.poll();
+
+    assertThat(examCalendars(regular)).containsKey(groupKey(ExamKind.REGULAR, GROUP_A));
+    assertThat(examCalendars(resit)).containsKey(groupKey(ExamKind.RESIT, GROUP_A));
+    assertThat(groupKey(ExamKind.RESIT, GROUP_A)).isNotEqualTo(groupKey(ExamKind.REGULAR, GROUP_A));
+    assertThat(examCalendars(regular).keySet())
+        .doesNotContainAnyElementsOf(examCalendars(resit).keySet());
+    assertThat(examCalendarNames(resit)).contains(GROUP_A + ", изпити (поправителна сесия)");
+  }
+
+  @Test
+  void a_failing_server_call_writes_no_exam_calendar_and_the_event_is_handled() throws Exception {
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    when(server.scheduledExams(scheduleId))
+        .thenThrow(new jakarta.ws.rs.ProcessingException("server down"));
+    UUID eventId = pendingExamEvent(scheduleId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(examCalendars(scheduleId)).isEmpty();
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
+  @Test
+  void a_schedule_whose_session_the_server_does_not_list_writes_no_exam_calendar()
+      throws Exception {
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    when(server.examSessions()).thenReturn(List.of());
+    UUID eventId = pendingExamEvent(scheduleId);
+
+    poller.poll();
+
+    assertThat(examCalendars(scheduleId)).isEmpty();
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
+  @Test
+  void two_workers_and_one_exam_event_write_the_files_once() throws Exception {
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    UUID eventId = pendingExamEvent(scheduleId);
+    CountDownLatch start = new CountDownLatch(1);
+    Callable<Optional<?>> worker =
+        () -> {
+          start.await();
+          return claimer.handleNext();
+        };
+
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    List<Future<Optional<?>>> results = new ArrayList<>();
+    try {
+      results.add(pool.submit(worker));
+      results.add(pool.submit(worker));
+      start.countDown();
+      int handled = 0;
+      for (Future<Optional<?>> result : results) {
+        handled += result.get().isPresent() ? 1 : 0;
+      }
+      assertThat(handled).isEqualTo(1);
+    } finally {
+      pool.shutdownNow();
+    }
+    org.mockito.Mockito.verify(server, org.mockito.Mockito.times(1)).scheduledExams(scheduleId);
+    assertThat(examCalendars(scheduleId)).hasSize(4);
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
+  @Test
+  void a_weekly_and_an_exam_event_are_each_handled_by_their_own_exporters() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    UUID weekly = pendingEvent(timetableId);
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    UUID exam = pendingExamEvent(scheduleId);
+
+    assertThat(poller.poll()).isEqualTo(2);
+
+    assertThat(state(weekly)).isEqualTo("HANDLED");
+    assertThat(state(exam)).isEqualTo("HANDLED");
+    assertThat(counting.calls()).containsExactly(timetableId);
+    assertThat(storedContent(timetableId, "html")).isPresent();
+    assertThat(calendars(timetableId)).isNotEmpty();
+    assertThat(examCalendars(scheduleId)).hasSize(4);
+    assertThat(examCalendars(timetableId)).isEmpty();
+  }
+
+  private UUID pendingExamEvent(UUID examScheduleId) throws Exception {
+    UUID id = UUID.randomUUID();
+    tx.begin();
+    em.createNativeQuery(
+            "insert into outbox_event (id, event_type, exam_schedule_id, created_at, state)"
+                + " values (?1, 'exam-planning-finished', ?2, ?3, 'PENDING')")
+        .setParameter(1, id)
+        .setParameter(2, examScheduleId)
+        .setParameter(3, OffsetDateTime.now(ZoneOffset.UTC))
+        .executeUpdate();
+    tx.commit();
+    return id;
+  }
+
+  @Transactional
+  @SuppressWarnings("unchecked")
+  Map<String, String> examCalendars(UUID examScheduleId) {
+    List<Object[]> rows =
+        em.createNativeQuery(
+                "select calendar_key, content from exam_calendar_file where exam_schedule_id = ?1")
+            .setParameter(1, examScheduleId)
+            .getResultList();
+    Map<String, String> files = new TreeMap<>();
+    for (Object[] row : rows) {
+      assertThat(files.put((String) row[0], (String) row[1])).as("one row per key").isNull();
+    }
+    return files;
+  }
+
+  @Transactional
+  @SuppressWarnings("unchecked")
+  List<String> examCalendarNames(UUID examScheduleId) {
+    return em.createNativeQuery("select name from exam_calendar_file where exam_schedule_id = ?1")
+        .setParameter(1, examScheduleId)
+        .getResultList();
+  }
+
+  private static Set<String> uids(String ics) {
+    Set<String> uids = new TreeSet<>();
+    for (String line : ics.split("\\R")) {
+      if (line.startsWith("UID:")) {
+        uids.add(line);
+      }
+    }
+    return uids;
+  }
+
+  private static int occurrences(String text, String part) {
+    int count = 0;
+    for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1)) {
+      count++;
+    }
+    return count;
   }
 
   private UUID pendingEvent(UUID timetableId) throws Exception {
