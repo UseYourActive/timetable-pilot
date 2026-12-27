@@ -18,12 +18,17 @@ class PlanningMetricsTest {
   private final PlanningMetrics metrics = new PlanningMetrics(registry);
 
   private double runs(String kind, String event) {
-    var counter = registry.find(PlanningMetrics.RUNS).tag("kind", kind).tag("event", event).counter();
+    var counter =
+        registry.find(PlanningMetrics.RUNS).tag("kind", kind).tag("event", event).counter();
     return counter == null ? 0 : counter.count();
   }
 
   private Timer duration(String kind, String outcome) {
-    return registry.find(PlanningMetrics.DURATION).tag("kind", kind).tag("outcome", outcome).timer();
+    return registry
+        .find(PlanningMetrics.DURATION)
+        .tag("kind", kind)
+        .tag("outcome", outcome)
+        .timer();
   }
 
   private Gauge score(String kind, String level) {
