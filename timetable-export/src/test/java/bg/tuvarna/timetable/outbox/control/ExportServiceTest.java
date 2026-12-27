@@ -538,6 +538,15 @@ class ExportServiceTest {
     assertThat(value(after, ical) - value(before, ical)).isEqualTo(1);
     assertThat(value(after, broken) - value(before, broken)).isEqualTo(1);
     assertThat(value(after, brokenTime) - value(before, brokenTime)).isEqualTo(1);
+    java.util.regex.Matcher labels =
+        java.util.regex.Pattern.compile(
+                "^timetable_\\w+\\{([^}]*)}", java.util.regex.Pattern.MULTILINE)
+            .matcher(after);
+    while (labels.find()) {
+      for (String pair : labels.group(1).split(",")) {
+        assertThat(pair.substring(0, pair.indexOf('='))).isIn("format", "outcome");
+      }
+    }
   }
 
   @Test
