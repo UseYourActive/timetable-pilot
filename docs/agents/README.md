@@ -10,6 +10,8 @@ flowchart TD
   Judge -- accepted --> Writer
   Idea[Your issue labelled idea] --> Writer[Ticket writer]
   Writer --> Ready[Ticket: agent:ready]
+  Ready -- new page: design:mockup --> Mockup[Designer: mockup on the ticket]
+  Mockup --> Build
   Ready --> Build[Builder commits to feature branch]
   Build --> PR[Pull request]
   PR --> CI{CI and gate guard}
@@ -36,6 +38,7 @@ flowchart TD
 | `agent:waiting` | Out of tokens or stuck; retried after 30 minutes, without limit |
 | `agent:blocked` | Cannot be finished as written; the ticket writer decides (see Blocked tickets) |
 | `role:*` | Which builder does it |
+| `design:mockup` | A ticket for a new page: the designer puts a mockup on it before the builder starts (see Design) |
 | `type:*` | Kind of ticket: `feature`, `bug`, `decision` or `dependency` |
 | `P0`–`P3` | Priority; lower goes first |
 | `sonarqube` | Older SonarQube finding; starts only after every other ready ticket |
@@ -241,7 +244,7 @@ Turns, tokens and model time come from the last `result` message of each model s
 `node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
 ## Roles
-Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.
+Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`, `designer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.
 
 A role holds only what is particular to it. What every run needs (commits, progress notes, the time limit, the proof per criterion, the setup and the quick check) is in the prompt (`buildPrompt` in `tools/orchestrator/run-result.mjs`); rules for the whole repository are in `AGENTS.md`; knowledge for one kind of work is in a playbook.
 
@@ -251,10 +254,20 @@ The front matter names the role's `tools` and its MCP servers (`mcp`). The step 
 | --- | --- | --- |
 | `build.json` | context7, likec4, sonarqube | the builders, debugger, test writer, improver |
 | `docs.json` | context7, likec4 | architect, docs keeper, thesis writer |
-| `ui.json` | playwright | UI tester |
+| `ui.json` | playwright | UI tester, designer |
 | `none.json` | none | code, security and thesis reviewers, ticket writer, idea judge, innovator, release manager |
 
 `tools/docs/roles.test.mjs` (CI job `tools`) fails when a role misses a section, a reviewer misses its parts, a tool is not allowed in the workflow that runs the role, the `mcp` line differs from the servers the workflow gives, or a role repeats a sentence of eight words or more from `AGENTS.md`, a playbook or the prompt. `node tools/workspace/check.mjs` runs it when a role, an MCP file, `agent.yml`, `AGENTS.md`, a playbook or the prompt changes.
+
+## Design
+The role `designer` watches over the guide `docs/design.md` (rules D1-D10) in two moments:
+
+- **Before:** the ticket writer labels a ticket for a new page `design:mockup`. Such a ticket first goes to the designer (reason `mockup`, mode `mockup`), who opens the nearest existing page, and returns a mockup at 1440 and 390 px as text wireframes with a short description. `finish.mjs` posts it on the ticket (marked `<!-- design-mockup -->`), removes `design:mockup` and makes the ticket `agent:ready` again; then its builder starts and reads the mockup with the other comments. A ticket without the label starts with its builder at once. Section 3.7 of the thesis may use the mockups.
+- **After:** `requiredReviews` asks for a design review when a PR changes something that can be seen: a `.tsx` or `.css` file under `frontend/src` (not a test, not the generated `api/`), `theme.ts`, `index.html` or `frontend/public/`. Plain logic (`*.ts`) and tests get none. The designer opens every changed page at both widths and saves screenshots to `.agent/screenshots`, which the workflow uploads as the artifact `screenshots`.
+
+Only a broken rule rejects (`tools/orchestrator/design.mjs`): a finding counts when it names a rule of `docs/design.md`, the page, the width (1440 or 390 px) and a screenshot; everything else, taste included, becomes a remark in the review and blocks nothing, whatever `approve` the model returned. A later review of the same PR gets the commit of the previous one (`since`): it checks the points named before (`earlier`), and a new finding counts only in a file changed since that commit, so untouched parts get no new demands.
+
+The border to the UI tester: the UI tester judges whether a page works, the designer whether it keeps the guide. The order of the review and the final pass over spacing, states and texts follow the review and polish ideas of [Impeccable](https://github.com/pbakaus/impeccable) (Apache 2.0), retold for a tool of daily work; the skill itself is not installed.
 
 ## Playbooks
 The roles in `agents/roles/` stay short, because they are read in every run. The exact knowledge for one kind of work is in a playbook in `agents/playbooks/`, which an agent opens only when its ticket is of that kind ([ADR 0014](../decisions/0014-playbooks-on-demand.md)). `AGENTS.md` lists them with one line each.
