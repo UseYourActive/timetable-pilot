@@ -1,0 +1,205 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api, type Sheet, type TimetableStatus } from '../api/client';
+import { DEFAULT_GRID } from '../lib/format';
+import { MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
+import { SheetView } from './SheetView';
+
+const run = {
+  id: '11111111-1111-1111-1111-111111111111',
+  datasetId: '22222222-2222-2222-2222-222222222222',
+  status: 'SOLVED',
+  publication: 'DRAFT',
+  score: '0hard/-10soft',
+  lessons: 1,
+  version: 3,
+  createdAt: '2026-12-01T10:00:00Z',
+} as TimetableStatus;
+
+const empty = (from: number) =>
+  Array.from({ length: 14 - from }, (_, i) => ({ startHour: from + i, colSpan: 1, rowSpan: 1, entries: [], shaded: false }));
+
+const sheet = {
+  key: 'k',
+  academicYear: '2026/2027',
+  semester: 'ЗИМЕН',
+  course: 3,
+  stream: '',
+  specialty: 'Софтуерни и интернет технологии',
+  specialtyShort: 'СИТ',
+  group: '1',
+  language: 'BULGARIAN',
+  subgroups: ['а'],
+  entries: [
+    {
+      lessonId: 'lab', day: 'MONDAY', startHour: 3, hours: 2, subgroup: '*', type: 'LAB', typeLabel: 'л.у.',
+      subject: 'Програмни среди', subjectShort: 'ПС', teacher: 'Р. Радков', teacherId: 't', room: '404 ТВ',
+      weeks: '', parity: 'EVERY',
+    },
+  ],
+  days: [
+    { day: 'MONDAY', label: 'понеделник', rows: [{ subgroup: 'а', cells: [...empty(1).slice(0, 2), { startHour: 3, colSpan: 2, rowSpan: 1, entries: [0], shaded: false }, ...empty(5)] }] },
+    { day: 'TUESDAY', label: 'вторник', rows: [{ subgroup: 'а', cells: empty(1) }] },
+  ],
+  electives: [],
+  notes: [],
+} as unknown as Sheet;
+
+const result = (over: Partial<MoveResult> = {}): MoveResult => ({
+  scoreBefore: '0hard/-10soft',
+  score: '0hard/-8soft',
+  hardScore: 0,
+  softScore: -8,
+  feasible: true,
+  saved: false,
+  version: 3,
+  changes: [],
+  violations: [],
+  ...over,
+});
+
+const conflict = result({
+  score: '-1hard/-10soft',
+  hardScore: -1,
+  feasible: false,
+  changes: [
+    {
+      constraint: 'Преподавател в две занятия едновременно', rule: 'R3', hard: true, matchesBefore: 0, matches: 1,
+      scoreBefore: '0hard', score: '-1hard', worse: true, examples: ['Р. Радков: вторник 07:15'],
+    },
+  ],
+});
+
+type Body = Record<string, unknown>;
+
+function mockPost(preview: MoveResult = result()) {
+  const calls: { path: string; body: Body }[] = [];
+  let version = 3;
+  vi.spyOn(api, 'POST').mockImplementation(((path: string, init: { body: Body }) => {
+    calls.push({ path, body: init.body });
+    const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response: new Response() });
+    if (path.endsWith('/moves')) {
+      if (init.body.preview) return ok(preview);
+      version += 1;
+      return ok({ ...preview, saved: true, version });
+    }
+    if (path.endsWith('/pins')) return ok({ ...run, version: ++version });
+    return ok({ ...run, id: '33333333-3333-3333-3333-333333333333', status: 'SOLVING' });
+  }) as never);
+  return calls;
+}
+
+function Harness({ onSaved = () => undefined, onSolving = () => undefined }: { onSaved?: () => void; onSolving?: (r: TimetableStatus) => void }) {
+  const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved, onSolving });
+  return (
+    <>
+      <MovePanel editor={editor} grid={DEFAULT_GRID} />
+      <SheetView sheet={sheet} grid={DEFAULT_GRID} editing={editor.editing} />
+    </>
+  );
+}
+
+const lesson = () => screen.getByRole('button', { name: /Програмни среди/ });
+const moves = (calls: { path: string; body: Body }[], preview: boolean) =>
+  calls.filter((c) => c.path.endsWith('/moves') && Boolean(c.body.preview) === preview).map((c) => c.body);
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('LessonEditor', () => {
+  it('moves a class by keyboard and sends the right change', async () => {
+    const calls = mockPost();
+    const onSaved = vi.fn();
+    render(<Harness onSaved={onSaved} />);
+    lesson().focus();
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    expect(lesson()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+
+    await waitFor(() => expect(screen.getByText(/0hard\/-10soft → 0hard\/-8soft/)).toBeInTheDocument());
+    expect(moves(calls, true).at(-1)).toEqual({ lessonId: 'lab', day: 'TUESDAY', startHour: 4, version: 3, preview: true });
+    // The place it would go to is marked as good.
+    expect(document.querySelector('td.target-good')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(moves(calls, false)).toEqual([{ lessonId: 'lab', day: 'TUESDAY', startHour: 4, version: 3, preview: false }]);
+    expect(screen.getByText(/Преместването на „Програмни среди“ е запазено/)).toBeInTheDocument();
+  });
+
+  it('moves a class by drag and drop', async () => {
+    const calls = mockPost();
+    render(<Harness />);
+    const data = { setData: vi.fn(), getData: () => 'lab' };
+    fireEvent.dragStart(lesson(), { dataTransfer: data });
+    const tuesday = document.querySelector('td[data-day="TUESDAY"][data-hour="7"]') as HTMLElement;
+    fireEvent.dragOver(tuesday, { dataTransfer: data });
+    fireEvent.drop(tuesday, { dataTransfer: data });
+
+    await waitFor(() => expect(moves(calls, true)).toHaveLength(1));
+    expect(moves(calls, true)[0]).toEqual({ lessonId: 'lab', day: 'TUESDAY', startHour: 7, version: 3, preview: true });
+    expect(data.setData).toHaveBeenCalledWith('text/plain', 'lab');
+  });
+
+  it('shows a broken rule before saving and saves only after a confirmation', async () => {
+    const calls = mockPost(conflict);
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+
+    const rules = await screen.findByLabelText('Правила при преместването');
+    expect(within(rules).getByText(/R3 Преподавател в две занятия едновременно \(твърдо\) се нарушава повече: 0 → 1 пъти/)).toBeInTheDocument();
+    expect(document.querySelector('td.target-bad')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Р. Радков: вторник 07:15/)).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Запази въпреки това' });
+    expect(confirm).toBeDisabled();
+    expect(moves(calls, false)).toHaveLength(0);
+
+    fireEvent.click(within(dialog).getByRole('checkbox'));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(moves(calls, false)).toHaveLength(1));
+  });
+
+  it('undoes the last change by the opposite move', async () => {
+    const calls = mockPost();
+    render(<Harness />);
+    expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    await screen.findByLabelText('Правила при преместването');
+    fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+
+    const undo = await screen.findByRole('button', { name: 'Отмени последното (Програмни среди)' });
+    fireEvent.click(undo);
+    await screen.findByText(/Преместването на „Програмни среди“ е отменено/);
+    // Back to Monday 3 with the version the save returned.
+    expect(moves(calls, false).at(-1)).toEqual({ lessonId: 'lab', day: 'MONDAY', startHour: 3, version: 4, preview: false });
+    expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+  });
+
+  it('pins the held class and solves again from this timetable', async () => {
+    const calls = mockPost();
+    const onSolving = vi.fn();
+    render(<Harness onSolving={onSolving} />);
+    fireEvent.click(lesson());
+    fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+    await screen.findByText(/е закрепено и няма да се мести/);
+    expect(calls.find((c) => c.path.endsWith('/pins'))?.body).toEqual({ lessonIds: ['lab'], pinned: true, version: 3 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай отново' }));
+    await waitFor(() => expect(onSolving).toHaveBeenCalled());
+    expect(calls.find((c) => c.path === '/api/timetables')?.body).toEqual({ datasetId: run.datasetId, fromTimetableId: run.id });
+  });
+
+  it('shows the error of the server when a move is refused', async () => {
+    vi.spyOn(api, 'POST').mockImplementation((() =>
+      Promise.resolve({ data: undefined, error: { detail: 'Някой друг промени разписа.' }, response: new Response(null, { status: 409 }) })) as never);
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    expect(await screen.findByText(/Промяната не е възможна\. .*код 409/)).toBeInTheDocument();
+  });
+});
