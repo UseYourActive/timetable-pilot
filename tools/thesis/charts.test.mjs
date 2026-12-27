@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { brokenWords, lettersPerColumn } from "./check.mjs";
 import {
+  scoreRun,
   classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, kindsSvg, planningSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
 } from "./charts.mjs";
 
@@ -87,7 +88,7 @@ test("figures of the repository: numbers equal those quoted in chapter 2", () =>
   assert.deepEqual(numbers.rhythm, { every: 2007, odd: 262, even: 248, range: 74, cells: 2567 });
   assert.deepEqual(numbers.bench.before, [197, 189]);
   assert.deepEqual(numbers.bench.after, [200, 192]);
-  assert.equal(Object.keys(files).length, 11);
+  assert.equal(Object.keys(files).length, 12);
 });
 
 test("broken words: a word longer than its column is reported", () => {
@@ -110,4 +111,15 @@ test("planning today: the hand-over of the perfokarty to УМО is drawn dashed 
   assert.match(svg, /перфокарти\?/);
   assert.match(svg, /пунктирът е предположение/);
   assert.doesNotMatch(svg, /подписани/);
+});
+
+test("score run of 4.3: the recorded points and the phase ends of the server log", () => {
+  const { numbers } = figures();
+  const { run } = numbers;
+  assert.deepEqual(run.construction, { ms: 1796, hard: -40, soft: -697, steps: 728 });
+  assert.equal(run.localSearch.steps, 144083);
+  const last = run.points.at(-1);
+  assert.deepEqual([last.status, last.hard, last.soft], ["SOLVED", -6, -862]);
+  for (let i = 1; i < run.points.length; i++) assert.ok(run.points[i].hard >= run.points[i - 1].hard, "the best hard score never falls");
+  assert.throws(() => scoreRun("nothing"), /not found/);
 });

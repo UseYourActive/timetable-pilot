@@ -1,0 +1,66 @@
+# Sample (ai-sit.json, 364 classes) on the workspace server, POST /api/timetables with timeLimitSeconds 60, GET every second (seconds since POST, status, score, unassigned). Recorded 2026-12-27 by a curl loop.
+POST {"id":"6b015c59-fa9b-45bf-a876-28e5a63f691c","datasetId":"c7539dd6-289b-406c-b614-6241e32eacdb","status":"SOLVING","lessons":364,"createdAt":"2026-12-27T04:36:24.900071962Z","score":null,"hardScore":null,"softScore":null,"feasible":null,"unassigned":364,"finishedAt":null,"timeLimitSeconds":60,"error":null,"version":0,"sourceTimetableId":null,"moved":null,"publication":null,"publishedAt":null,"publishedBy":null,"cancelledAt":null,"cancelledBy":null}
+1.1 SOLVING None 364
+2.1 SOLVING -38hard/-1239soft 0
+3.2 SOLVING -34hard/-2080soft 0
+4.3 SOLVING -32hard/-1992soft 0
+5.4 SOLVING -31hard/-1892soft 0
+6.4 SOLVING -28hard/-2138soft 0
+7.5 SOLVING -28hard/-2091soft 0
+8.5 SOLVING -25hard/-2197soft 0
+9.6 SOLVING -25hard/-2005soft 0
+10.7 SOLVING -24hard/-1932soft 0
+11.7 SOLVING -20hard/-2033soft 0
+12.8 SOLVING -20hard/-2033soft 0
+13.8 SOLVING -20hard/-1907soft 0
+14.9 SOLVING -18hard/-2012soft 0
+16.0 SOLVING -16hard/-2033soft 0
+17.0 SOLVING -15hard/-1883soft 0
+18.1 SOLVING -14hard/-2083soft 0
+19.1 SOLVING -12hard/-2238soft 0
+20.2 SOLVING -11hard/-2043soft 0
+21.3 SOLVING -10hard/-2007soft 0
+22.3 SOLVING -9hard/-2056soft 0
+23.4 SOLVING -8hard/-2061soft 0
+24.5 SOLVING -8hard/-1921soft 0
+25.5 SOLVING -7hard/-2072soft 0
+26.6 SOLVING -7hard/-2012soft 0
+27.6 SOLVING -7hard/-1854soft 0
+28.7 SOLVING -6hard/-1975soft 0
+29.7 SOLVING -6hard/-1975soft 0
+30.8 SOLVING -6hard/-1751soft 0
+31.9 SOLVING -6hard/-1696soft 0
+32.9 SOLVING -6hard/-1626soft 0
+34.0 SOLVING -6hard/-1573soft 0
+35.1 SOLVING -6hard/-1490soft 0
+36.1 SOLVING -6hard/-1429soft 0
+37.2 SOLVING -6hard/-1414soft 0
+38.2 SOLVING -6hard/-1354soft 0
+39.3 SOLVING -6hard/-1313soft 0
+40.4 SOLVING -6hard/-1270soft 0
+41.4 SOLVING -6hard/-1217soft 0
+42.5 SOLVING -6hard/-1202soft 0
+43.5 SOLVING -6hard/-1193soft 0
+44.6 SOLVING -6hard/-1159soft 0
+45.6 SOLVING -6hard/-1142soft 0
+46.7 SOLVING -6hard/-1099soft 0
+47.8 SOLVING -6hard/-1080soft 0
+48.8 SOLVING -6hard/-1049soft 0
+49.9 SOLVING -6hard/-1046soft 0
+50.9 SOLVING -6hard/-1000soft 0
+52.0 SOLVING -6hard/-999soft 0
+53.1 SOLVING -6hard/-985soft 0
+54.1 SOLVING -6hard/-952soft 0
+55.2 SOLVING -6hard/-952soft 0
+56.2 SOLVING -6hard/-930soft 0
+57.3 SOLVING -6hard/-903soft 0
+58.4 SOLVING -6hard/-877soft 0
+59.4 SOLVING -6hard/-862soft 0
+60.5 SOLVED -6hard/-862soft 0
+{"id":"6b015c59-fa9b-45bf-a876-28e5a63f691c","datasetId":"c7539dd6-289b-406c-b614-6241e32eacdb","status":"SOLVED","lessons":364,"createdAt":"2026-12-27T04:36:24.900072Z","score":"-6hard/-862soft","hardScore":-6,"softScore":-862,"feasible":false,"unassigned":0,"finishedAt":"2026-12-27T04:37:24.989357Z","timeLimitSeconds":60,"error":null,"version":0,"sourceTimetableId":null,"moved":null,"publication":"DRAFT","publishedAt":null,"publishedBy":null,"cancelledAt":null,"cancelledBy":null}
+# Server log (.run/backend.log) of the same run:
+# 2026-12-27 04:36:25,010 INFO  [ai.timefold.solver.core.impl.solver.DefaultSolver] (pool-5-thread-1) Solving started: time spent (39), best score (0hard/0soft), environment mode (PHASE_ASSERT), move thread count (NONE), random (JDK with seed 0).
+# 2026-12-27 04:36:25,010 INFO  [ai.timefold.solver.core.impl.solver.DefaultSolver] (pool-5-thread-1) Problem scale: entity count (364), variable count (728), approximate value count (18504), approximate problem scale (6.095774 × 10^761).
+# 2026-12-27 04:36:26,766 INFO  [ai.timefold.solver.core.impl.constructionheuristic.DefaultConstructionHeuristicPhase] (pool-5-thread-1) Construction Heuristic phase (0) ended: time spent (1796), best score (-40hard/-697soft), move evaluation speed (10543/sec), step total (728).
+# 2026-12-27 04:37:24,984 INFO  [ai.timefold.solver.core.impl.localsearch.DefaultLocalSearchPhase] (pool-5-thread-1) Local Search phase (1) ended: time spent (60014), best score (-6hard/-862soft), move evaluation speed (6902/sec), step total (144083).
+# 2026-12-27 04:37:24,985 INFO  [ai.timefold.solver.core.impl.solver.DefaultSolver] (pool-5-thread-1) Solving ended: time spent (60014), best score (-6hard/-862soft), move evaluation speed (7001/sec), phase total (2), environment mode (PHASE_ASSERT), move thread count (NONE).

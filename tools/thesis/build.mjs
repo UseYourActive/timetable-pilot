@@ -7,13 +7,16 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check, format, gitLastChange } from "./check.mjs";
 import { buildDocx, flattenChapterFields, loadTemplate } from "./docx.mjs";
-import { parseSources, readSections, withUnwritten } from "./sections.mjs";
+import { parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 export function buildThesis(dir, outDir, { pdf = false } = {}) {
   const template = loadTemplate(readFileSync(join(dir, "template.docx")));
   const sections = existsSync(join(dir, "chapters")) ? readSections(join(dir, "chapters"), join(dir, "chapters")) : [];
+  // Listings with include= are copied from the code of the repository; a missing file or line fails the build.
+  const root = resolve(dir, "..");
+  resolveListings(sections, (path) => readFileSync(resolve(root, path), "utf8"));
   const sourcesFile = join(dir, "sources.md");
   const sources = existsSync(sourcesFile) ? parseSources(readFileSync(sourcesFile, "utf8"), sourcesFile) : new Map();
   const cover = JSON.parse(readFileSync(join(dir, "cover.json"), "utf8"));

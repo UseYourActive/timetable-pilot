@@ -76,13 +76,14 @@ export function parseBody(text, firstLine = 1) {
       i++;
     } else if (trimmed.startsWith("```")) {
       const start = i;
+      const include = parseInclude(trimmed.slice(3));
       const code = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith("```")) code.push(lines[i++]);
       i++;
       const caption = pendingCaption?.kind === "lst" ? pendingCaption : null;
       if (caption) pendingCaption = null;
-      blocks.push({ type: "listing", code, caption: caption?.caption, id: caption?.id, line: caption?.line ?? lineOf(start) });
+      blocks.push({ type: "listing", code, caption: caption?.caption, id: caption?.id, line: caption?.line ?? lineOf(start), ...(include && { include }) });
     } else if (trimmed.startsWith("|")) {
       const start = i;
       const rows = [];
@@ -115,6 +116,54 @@ export function parseBody(text, firstLine = 1) {
     }
   }
   return blocks;
+}
+
+/**
+ * The source of a listing that is copied from the code, from the info string of its fence:
+ * ```java include=path/File.java from="first line text" to="last line text"
+ * `path` is relative to the repository; the listing runs from the first line that contains `from` to the next
+ * line (from there on) that contains `to`. Without `from` the whole file is copied.
+ */
+export function parseInclude(info) {
+  const path = /(?:^|\s)include=(\S+)/.exec(info);
+  if (!path) return null;
+  const quoted = (name) => new RegExp(String.raw`(?:^|\s)${name}="((?:[^"\\]|\\.)*)"`).exec(info)?.[1].replace(/\\(.)/g, "$1");
+  return { path: path[1], from: quoted("from"), to: quoted("to") };
+}
+
+/** The lines a listing copies from the code; throws with file and line of the section when they are not found. */
+export function includedLines(include, read, where = "") {
+  let text;
+  try {
+    text = read(include.path);
+  } catch {
+    throw new Error(`${where}: the listing refers to ${include.path}, which does not exist`);
+  }
+  const lines = text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+  let first = 0;
+  let last = lines.length - 1;
+  if (include.from !== undefined) {
+    first = lines.findIndex((line) => line.includes(include.from));
+    if (first === -1) throw new Error(`${where}: the listing starts at "${include.from}", which ${include.path} no longer contains`);
+    last = first;
+  }
+  if (include.to !== undefined) {
+    last = lines.findIndex((line, i) => i >= first && line.includes(include.to));
+    if (last === -1) throw new Error(`${where}: the listing ends at "${include.to}", which ${include.path} no longer contains after its start`);
+  }
+  const part = lines.slice(first, last + 1);
+  const indent = Math.min(...part.filter((line) => line.trim()).map((line) => /^\s*/.exec(line)[0].length));
+  return part.map((line) => line.slice(indent).replace(/\s+$/, ""));
+}
+
+/** Fills the listings that are copied from the code; `read(path)` reads a file of the repository. */
+export function resolveListings(sections, read) {
+  for (const section of sections) {
+    for (const block of section.blocks) {
+      if (block.type === "listing" && block.include) block.code = includedLines(block.include, read, `${section.file}:${block.line}`);
+    }
+  }
+  return sections;
 }
 
 /** Parses one section file. */
