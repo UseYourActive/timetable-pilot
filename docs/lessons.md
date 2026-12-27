@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### A harmless `|| true` in ci.yml failed the gate guard (2026-12-27, [#196](https://github.com/UseYourActive/timetable-pilot/issues/196))
+A background pre-pull of the Keycloak image was written `(docker pull ... || true) &`. The gate guard (`tools/guard/guard.mjs`) counts every `|| true`, `continue-on-error: true` and `if: false` in `ci.yml` and fails when there are more than on `main`, whatever the step does.
+**Rule:** never write those three in `ci.yml`. A job started with `&` already cannot fail its step; a step whose failure must not count gets its exit code written down and judged later. Check with the guard function on the diff before you push.
+
 ### The read-only database user could still write (2026-12-26, [#234](https://github.com/UseYourActive/timetable-pilot/pull/234), found in review)
 Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\!`); with `-c` instead, a second statement after `SET transaction_read_only = off` wrote large objects and `ALTER ROLE … SET`. A read-only default and missing table rights do not make a role read-only.
 **Rule:** send untrusted SQL as one statement of the extended protocol inside a `READ ONLY` transaction that is rolled back (`tools/database/wire.mjs`), and probe every way round it in the setup (`WRITE_PROBES`, `server.test.mjs`).

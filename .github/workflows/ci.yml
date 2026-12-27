@@ -44,7 +44,8 @@ jobs:
         # Pulled during the build it took the cores that compile timetable-app; the tests use it as before.
         run: |
           image=$(sed -n 's/.*String IMAGE = "\(.*\)";.*/\1/p' timetable-auth/src/test/java/bg/tuvarna/timetable/session/boundary/KeycloakResource.java)
-          (docker pull -q "$image" || true) > "$RUNNER_TEMP/keycloak-pull.log" 2>&1 < /dev/null &
+          # A background job does not fail the step; if the pull fails, testcontainers pulls the image itself.
+          docker pull -q "$image" > "$RUNNER_TEMP/keycloak-pull.log" 2>&1 < /dev/null &
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
