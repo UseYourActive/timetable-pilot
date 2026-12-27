@@ -105,11 +105,45 @@ test('PRs of scheduled agents are reviewed and merged too', () => {
 test('risky and visual changes need extra reviews', () => {
   assert.deepEqual(requiredReviews(['docs/a.md']), ['code-reviewer']);
   assert.deepEqual(requiredReviews(['.github/workflows/ci.yml']), ['code-reviewer', 'security-reviewer']);
-  assert.deepEqual(requiredReviews(['frontend/src/App.tsx']), ['code-reviewer', 'ui-tester']);
+  assert.deepEqual(requiredReviews(['frontend/src/App.tsx']), ['code-reviewer', 'ui-tester', 'designer']);
   assert.deepEqual(requiredReviews(['frontend/src/App.test.tsx']), ['code-reviewer']);
   assert.deepEqual(requiredReviews(['thesis/chapters/2-1-problem.md', 'thesis/diagrams/class.puml']), ['thesis-reviewer']);
   assert.deepEqual(requiredReviews(['thesis/rules.md', 'tools/thesis/build.mjs']), ['code-reviewer', 'thesis-reviewer', 'security-reviewer']);
   assert.deepEqual(requiredReviews([]), ['code-reviewer']);
+});
+
+test('a PR that changes a visible part of the client gets a design review, one with only logic or tests none', () => {
+  for (const visible of ['frontend/src/pages/ImportPage.tsx', 'frontend/src/components/SheetView.tsx', 'frontend/src/theme.ts',
+    'frontend/src/index.css', 'frontend/index.html', 'frontend/public/logo.svg']) {
+    assert.ok(requiredReviews([visible]).includes('designer'), visible);
+  }
+  for (const hidden of ['frontend/src/lib/format.ts', 'frontend/src/api/schema.d.ts', 'frontend/src/pages/ImportPage.test.tsx',
+    'frontend/src/theme.test.ts', 'frontend/vite.config.ts', 'frontend/package.json', 'timetable-app/src/main/java/A.java']) {
+    assert.ok(!requiredReviews([hidden]).includes('designer'), hidden);
+  }
+  // The verdict of the designer counts like any other review
+  const files = ['frontend/src/pages/ImportPage.tsx'];
+  const all = { 'code-reviewer': 'success', 'ui-tester': 'success' };
+  assert.deepEqual(decide(state({ issues: [issue(7, ['agent:working'])], prs: [pr({ files, reviews: all })] })).role, 'designer');
+  const rejected = { ...all, designer: 'failure' };
+  assert.deepEqual(decide(state({ issues: [issue(7, ['agent:working'])], prs: [pr({ files, reviews: rejected })] })).reason, 'changes-requested');
+  assert.equal(decide(state({ issues: [issue(7, ['agent:working'])], prs: [pr({ files, reviews: { ...all, designer: 'success' } })] })).type, 'merge');
+});
+
+test('a ticket for a new page gets its mockup first, then it is built and reviewed; others do not wait', () => {
+  const page = issue(7, ['agent:ready', 'role:frontend-developer', 'design:mockup']);
+  assert.deepEqual(decide(state({ issues: [page] })), { type: 'run', role: 'designer', issue: 7, pr: null, reason: 'mockup' });
+  // An interrupted mockup is drawn again, not built
+  const resting = { ...page, labels: ['agent:waiting', 'role:frontend-developer', 'design:mockup'] };
+  assert.deepEqual(decide(state({ issues: [resting], now: NOW + 3_600_000 })).reason, 'mockup');
+  // With the mockup on the ticket (the label is gone) the frontend developer builds it
+  const drawn = issue(7, ['agent:ready', 'role:frontend-developer']);
+  assert.deepEqual(decide(state({ issues: [drawn] })), { type: 'run', role: 'frontend-developer', issue: 7, pr: null, reason: 'start' });
+  // and its PR is reviewed by the designer among others
+  const built = pr({ files: ['frontend/src/pages/NewPage.tsx'] });
+  assert.ok(short({ issues: [issue(7, ['agent:working', 'role:frontend-developer'])], prs: [built], slots: 5 }).includes('designer 7'));
+  // A ticket without a new page starts with its builder at once
+  assert.equal(decide(state({ issues: [issue(8, ['agent:ready', 'role:frontend-developer'])] })).role, 'frontend-developer');
 });
 
 test('parses branches and dependencies', () => {

@@ -23,7 +23,14 @@ export interface SheetQuery {
   course?: number;
   group?: string;
   q?: string;
+  studyForm?: string;
+  academicYear?: string;
+  department?: string;
+  faculty?: string;
 }
+
+export type CalendarLink = Schemas['CalendarLink'];
+export type StudentTimetable = Schemas['StudentTimetable'];
 
 /** A call the server answered with an error; `status` is its HTTP status. */
 export class ApiError extends Error {

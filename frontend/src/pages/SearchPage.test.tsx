@@ -1,0 +1,274 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Handler = (request: Request) => Response | Promise<Response>;
+const server = vi.hoisted(() => {
+  const state = { routes: new Map<string, Handler>(), calls: [] as Request[] };
+  const NodeRequest = globalThis.Request;
+  globalThis.Request = class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+    }
+  };
+  globalThis.fetch = (async (input: Request) => {
+    state.calls.push(input.clone());
+    const handler = state.routes.get(`${input.method} ${new URL(input.url).pathname}`);
+    if (!handler) return new Response(JSON.stringify({ title: 'Not Found', status: 404 }), { status: 404 });
+    return handler(input);
+  }) as typeof fetch;
+  return state;
+});
+
+import axe from 'axe-core';
+import type { Sheet, TimetableStatus } from '../api/client';
+import { DEFAULT_GRID } from '../lib/format';
+import { NOT_FOUND_FILTERS, NOT_FOUND_NUMBER, SearchPage } from './SearchPage';
+
+const RUN = '11111111-1111-1111-1111-111111111111';
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const published: TimetableStatus = {
+  id: RUN,
+  datasetId: '22222222-2222-2222-2222-222222222222',
+  status: 'SOLVED',
+  score: '0hard/0soft',
+  feasible: true,
+  lessons: 1,
+  createdAt: '2026-12-01T10:00:00Z',
+  publication: 'PUBLISHED',
+  publishedAt: '2026-12-02T10:00:00Z',
+} as TimetableStatus;
+
+const sheet = {
+  key: 'sit-2-1',
+  academicYear: '2026/2027',
+  semester: 'ЗИМЕН',
+  course: 2,
+  courseRoman: 'II',
+  stream: '1',
+  specialty: 'Софтуерни и интернет технологии',
+  specialtyShort: 'СИТ',
+  group: '1',
+  language: 'BULGARIAN',
+  subgroups: ['а'],
+  entries: [
+    {
+      lessonId: 'l1',
+      day: 'MONDAY',
+      startHour: 1,
+      hours: 2,
+      subgroup: '*',
+      type: 'LECTURE',
+      typeLabel: 'л.',
+      subject: 'Бази от данни',
+      subjectShort: 'БД',
+      teacher: 'доц. Иванов',
+      teacherId: 't1',
+      room: '420 НУК',
+      weeks: '',
+      parity: 'EVERY',
+    },
+  ],
+  days: [
+    { day: 'MONDAY', label: 'понеделник', rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [0], shaded: false }] }] },
+    { day: 'TUESDAY', label: 'вторник', rows: [{ subgroup: 'а', cells: [] }] },
+  ],
+  electives: [],
+  notes: [],
+} as unknown as Sheet;
+
+const options = {
+  teachers: [{ id: 't1', name: 'доц. Иванов' }],
+  specialties: ['Софтуерни и интернет технологии'],
+  courses: [2],
+  groups: ['1'],
+  studyForms: ['FULL_TIME'],
+  academicYears: ['2026/2027'],
+  departments: [],
+  faculties: [],
+};
+// The key is CalendarExporter.groupKey('sit-2-1'): "group-" and 16 hex digits of the SHA-256 of the sheet key.
+const calendar = { key: 'group-703c63fa1abddef7', name: 'СИТ, 2 курс, група 1', kind: 'GROUP', url: '/api/calendars/group-703c63fa1abddef7' };
+
+function serve(sheets: unknown[] = [sheet], calendars: unknown[] = [calendar]) {
+  server.routes.set(`GET /api/timetables/${RUN}/filters`, () => json(options));
+  server.routes.set(`GET /api/timetables/${RUN}/sheets`, () => json(sheets));
+  server.routes.set(`GET /api/timetables/${RUN}/calendars`, () => json(calendars));
+}
+const calls = (path: string) => server.calls.filter((c) => new URL(c.url).pathname === path);
+
+/** Phone width: MUI's useMediaQuery reads window.matchMedia. */
+function phone(matches: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+}
+
+describe('SearchPage', () => {
+  beforeEach(() => {
+    server.routes.clear();
+    server.calls.length = 0;
+    window.history.replaceState(null, '', '/#search');
+    phone(false);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('finds a timetable by faculty number and keeps the number out of the address', async () => {
+    serve();
+    server.routes.set('GET /api/students/21621234/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [sheet] }));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+    fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '21621234' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+
+    expect(await screen.findByRole('region', { name: /Разпис Софтуерни и интернет технологии 2 курс група 1/ })).toBeInTheDocument();
+    expect(screen.getByText(/Намерен е 1 разпис за вашата подгрупа/)).toBeInTheDocument();
+    expect(window.location.href).not.toContain('21621234');
+    expect(await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7')).toBeInTheDocument();
+  });
+
+  it('says clearly when no timetable has the faculty number', async () => {
+    serve();
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    expect(await screen.findByText(NOT_FOUND_NUMBER)).toBeInTheDocument();
+  });
+
+  it('asks for a number instead of calling the server with an empty one', () => {
+    serve();
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    expect(screen.getByText('Въведете факултетния си номер.')).toBeInTheDocument();
+  });
+
+  it('tells a visitor who tries too many numbers to wait', async () => {
+    serve();
+    server.routes.set('GET /api/students/1/timetable', () => json({ title: 'Too Many', status: 429 }, 429));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    expect(await screen.findByText(/Твърде много опити/)).toBeInTheDocument();
+  });
+
+  it('opens a shared link with its filters and asks the server for them', async () => {
+    window.history.replaceState(null, '', '/?specialty=Софтуерни+и+интернет+технологии&course=2&group=1#search');
+    serve();
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+    expect(await screen.findByRole('region', { name: /Разпис Софтуерни и интернет технологии 2 курс група 1$/ })).toBeInTheDocument();
+    const asked = new URL(calls(`/api/timetables/${RUN}/sheets`)[0].url).searchParams;
+    expect(asked.get('specialty')).toBe('Софтуерни и интернет технологии');
+    expect(asked.get('course')).toBe('2');
+    expect(asked.get('group')).toBe('1');
+    expect(screen.getByLabelText('Курс')).toHaveTextContent('2');
+  });
+
+  it('writes a chosen filter into the address, so the link can be shared', async () => {
+    serve();
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    expect(screen.getByText(/Изберете поне един филтър/)).toBeInTheDocument();
+    expect(calls(`/api/timetables/${RUN}/sheets`)).toHaveLength(0);
+
+    fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
+
+    await waitFor(() => expect(window.location.search).toBe('?course=2'));
+    expect(window.location.hash).toBe('#search');
+    expect(await screen.findByRole('region', { name: /2 курс група 1$/ })).toBeInTheDocument();
+  });
+
+  it('says clearly when no timetable matches the filters', async () => {
+    window.history.replaceState(null, '', '/?group=9#search');
+    serve([]);
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    expect(await screen.findByText(NOT_FOUND_FILTERS)).toBeInTheDocument();
+  });
+
+  it('shows the timetable by day at phone width', async () => {
+    phone(true);
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve();
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+    const days = await screen.findByRole('region', { name: /група 1 по дни/ });
+    expect(within(days).getByRole('heading', { name: 'понеделник' })).toBeInTheDocument();
+    expect(within(days).getByText('07:15 – 09:00 · Бази от данни (л.)')).toBeInTheDocument();
+    expect(within(days).getByText('Няма занятия')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows the grid at desktop width', async () => {
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve();
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /по дни/ })).not.toBeInTheDocument();
+  });
+
+  it('only searches published timetables and says when there is none', () => {
+    render(<SearchPage runs={[{ ...published, publication: 'DRAFT' } as TimetableStatus]} grid={DEFAULT_GRID} />);
+    expect(screen.getByText('Все още няма публикуван разпис. Проверете отново по-късно.')).toBeInTheDocument();
+    expect(server.calls).toHaveLength(0);
+  });
+
+  it('waits for the list of timetables before saying that none is published', () => {
+    render(<SearchPage runs={[]} runsLoaded={false} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+    expect(screen.queryByText(/Все още няма публикуван разпис/)).not.toBeInTheDocument();
+  });
+
+  it('gives each sheet its own calendar, also when calendars share a name', async () => {
+    // The English group and the weeks of a part-time cohort get calendars with the same name.
+    const same = (key: string) => ({ key, name: 'СИТ, 2 курс, група 1', kind: 'GROUP', url: `/api/calendars/${key}` });
+    const english = { ...sheet, key: 'sit-2-1-en', language: 'ENGLISH' };
+    const week1 = { ...sheet, key: 'sit-2-1/1' };
+    const week2 = { ...sheet, key: 'sit-2-1/2' };
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve(
+      [sheet, english, week1, week2],
+      [same('group-0428ad8d3ffbaeab'), same('group-d3fd8d7c5d5e760e'), same('group-bf12ae67a39df719'), calendar],
+    );
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+    await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7');
+    const addresses = screen.getAllByDisplayValue(/\/api\/calendars\//).map((input) => (input as HTMLInputElement).value);
+    expect(addresses).toEqual([
+      'http://localhost:3000/api/calendars/group-703c63fa1abddef7',
+      'http://localhost:3000/api/calendars/group-bf12ae67a39df719',
+      'http://localhost:3000/api/calendars/group-d3fd8d7c5d5e760e',
+      'http://localhost:3000/api/calendars/group-0428ad8d3ffbaeab',
+    ]);
+  });
+
+  it('shows the error when the timetables cannot be loaded', () => {
+    render(<SearchPage runs={[]} grid={DEFAULT_GRID} loadError="Няма връзка със сървъра." />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Разписите не могат да бъдат заредени.');
+  });
+
+  // jsdom cannot compute colours, so the contrast rules run only in a browser (axe-core README).
+  it.each([
+    ['phone', true],
+    ['desktop', false],
+  ])('has no serious accessibility problems at %s width', async (_, narrow) => {
+    phone(narrow);
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve();
+    const { container } = render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7');
+
+    const result = await axe.run(container, {
+      rules: { 'color-contrast': { enabled: false }, 'link-in-text-block': { enabled: false } },
+    });
+    const serious = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});
