@@ -19,6 +19,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/setupTests.ts'],
+    // The backend job of ci.yml runs the client tests next to the Maven build; a whole test on a busy runner took
+    // longer than the default 5 s (AvailabilityPage, run 52069234909). Only the wait is longer, every expectation
+    // stays the same (#196).
+    testTimeout: 30000,
     // `npm run coverage` writes coverage/lcov.info, which the SonarQube analysis reads (ci.yml)
     coverage: {
       provider: 'v8',

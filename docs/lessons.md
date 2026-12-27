@@ -134,7 +134,7 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ### Client tests passed alone and failed next to the Maven build (2026-12-27, #196)
 Since the backend job runs `npm run coverage` in the background during `mvn verify`, two client tests failed there while the `frontend` job passed the same code: a `findByText` gave up after the default 1 s, and `getByLabelText` after a chosen option also found the closing menu, which keeps `aria-labelledby` until its transition ends.
-**Rule:** client tests must not depend on the speed of the runner: `src/setupTests.ts` sets `asyncUtilTimeout` to 5 s, and after choosing in a select, query it with `getByRole('combobox', { name })`, not by its label.
+**Rule:** client tests must not depend on the speed of the runner: `src/setupTests.ts` sets `asyncUtilTimeout` to 5 s, `vite.config.ts` sets `testTimeout` to 30 s (a whole test in AvailabilityPage once took longer than the default 5 s there), and after choosing in a select, query it with `getByRole('combobox', { name })`, not by its label.
 
 ### A test asserted the order of a Set (2026-12-27, [#248](https://github.com/UseYourActive/timetable-pilot/pull/248))
 `SettingsStoreTest` checked `PartTimePeriod.holidays()` with `containsExactly`, but the record copies it with `Set.copyOf`, whose iteration order changes from JVM to JVM. Main passed once and failed once with the same code.
