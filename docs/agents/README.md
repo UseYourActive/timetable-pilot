@@ -247,6 +247,9 @@ finished in a day (#99).
   | 52054616137 | ed4a43b | 7.3 min | 6.7 min | 6.1 min | 3.9 min (`exams-service`) | 8 s |
   | 52056316996 | 69fd688 | 14.1 min | 5.0 min | 6.3 min | 4.4 min, started 4 min late | 3 min |
   | 52058432357 | 76107ba | 13.6 min | 5.2 min | 4.8 min | 4.7 min (`others`), started 4 min late | 2.9 min |
+  | 52067881480 | 686fa1a | 10.7 min | 4.7 min | 5.9 min | 3.9 min, started 4 min late | 1.5 min |
+  | 52069234909 | c208523 | 13.5 min (failed) | 5.4 min, started 4.5 min late | 6.0 min | 3.8 min | 14 s |
+  | 52075161446 | 7c96ab3 | 7.1 min | 5.9 min (verify 4.5, Sonar 0.9) | 6.5 min | 5.1 min (`planning-service`) | 6 s |
 
   The median after is 9.5 min, so the goal is not reached yet. What is left on the critical path: `container`
   (6.1-6.3 min on its own, ticket #280, which counts on #196 for the rest), and waiting for runners: a server change
@@ -268,6 +271,15 @@ finished in a day (#99).
   starts the pull in the background right after the checkout (the image name is read from `KeycloakResource`, so
   the two cannot differ), during the setup steps; Testcontainers then finds it locally. A failed pull changes
   nothing: the test pulls it itself, as before.
+- #196, the client coverage: in 52075161446 `verify` took 4.5 min, 0.7 more than in 52056316996, while `npm run
+  coverage` ran beside it on the same four cores (two client tests had already needed longer waits there). The
+  `frontend` job, which takes about half a minute and ran `npm test` anyway, now runs the same tests as `npm run
+  coverage` and uploads `coverage/lcov.info` as the artifact `client-coverage`. Before the analysis the `backend`
+  job waits until that artifact exists (read through the API of the run, `actions: read`, at most 5 min) and
+  downloads it to `frontend/coverage`, the path that `frontend/pom.xml` gives SonarQube. The analysis therefore
+  reads the same report of the same tests. The Sonar analysis stays in `backend`: a job of its own would start
+  only after `verify`, and then pay a runner, the checkout, Java and the upload and download of the reports before
+  the same 0.7-0.9 min of analysis, so it would make the path to `ci-ok` longer, not shorter.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
