@@ -59,8 +59,11 @@ function failure(status: number) {
   return Promise.resolve({ data: undefined, error: { detail: 'boom' }, response: new Response(null, { status }) }) as never;
 }
 
-/** Mocks `api.GET` per path; `filters` decides the answer of `/filters` for a query. */
-function mockGet(filters: (query: Query) => FilterOptions | 'fail' = () => all): Calls {
+/** Mocks `api.GET` per path; `filters` and `sheets` decide the answers for a query. */
+function mockGet(
+  filters: (query: Query) => FilterOptions | 'fail' = () => all,
+  sheets: (query: Query) => 'ok' | 'fail' | 'offline' = () => 'ok',
+): Calls {
   const calls: Calls = { sheets: [], filters: [] };
   vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { query?: Query } }) => {
     const query = { ...(init.params.query ?? {}) };
@@ -70,6 +73,9 @@ function mockGet(filters: (query: Query) => FilterOptions | 'fail' = () => all):
       return options === 'fail' ? failure(500) : answer(options);
     }
     calls.sheets.push(query);
+    const outcome = sheets(query);
+    if (outcome === 'fail') return failure(500);
+    if (outcome === 'offline') return Promise.reject(new TypeError('Failed to fetch')) as never;
     return answer([sheet]);
   }) as never);
   return calls;
@@ -231,6 +237,77 @@ describe('TimetablesPage filters', () => {
     expect(await screen.findByText(/филтрирайте по/)).toHaveTextContent(
       'преподавател, специалност, курс, група, форма на обучение, учебна година, катедра или факултет',
     );
+  });
+});
+
+describe('TimetablesPage teacher, loading and errors', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const teacherField = () => screen.getByLabelText('Преподавател');
+
+  async function chooseTeacher(name: string) {
+    fireEvent.mouseDown(teacherField());
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name }));
+  }
+
+  it('keeps a chosen teacher that the next /filters answer no longer has, and can still clear it', async () => {
+    const calls = mockGet((q) => (q.teacher ? { ...all, teachers: [] } : all));
+    show();
+    await loaded();
+    await chooseTeacher('доц. Иванов');
+    await waitFor(() => expect(last(calls.filters)).toEqual({ teacher: 't1' }));
+    expect(last(calls.sheets)).toEqual({ teacher: 't1' });
+    expect(teacherField()).toHaveValue('доц. Иванов');
+
+    fireEvent.click(screen.getByTitle('Изчисти'));
+    await waitFor(() => expect(last(calls.sheets)).toEqual({}));
+    expect(last(calls.filters)).toEqual({});
+    expect(teacherField()).toHaveValue('');
+  });
+
+  it('still offers a chosen teacher that the next /filters answer no longer has', async () => {
+    mockGet((q) => (q.teacher ? { ...all, teachers: [{ id: 't2', name: 'проф. Петров' }] } : all));
+    show();
+    await loaded();
+    await chooseTeacher('доц. Иванов');
+    fireEvent.mouseDown(teacherField());
+    const list = await screen.findByRole('listbox');
+    await waitFor(() => expect(texts(list)).toEqual(['проф. Петров', 'доц. Иванов']));
+  });
+
+  it('shows a progress bar while the sheets load', async () => {
+    let release: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      path.endsWith('/filters')
+        ? answer(all)
+        : (new Promise((resolve) => {
+            release = resolve;
+          }) as never)) as never);
+    show();
+    expect(await screen.findByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    release({ data: [sheet], error: undefined, response: new Response() });
+    await loaded();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('shows a Bulgarian alert when /sheets fails on the server', async () => {
+    mockGet(undefined, (q) => (q.group ? 'fail' : 'ok'));
+    show();
+    await loaded();
+    await choose('Група', '2');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Разписите не могат да бъдат заредени. Сървърът не успя да изпълни заявката.',
+    );
+    expect(screen.queryByText(/HTTP 500/)).not.toBeInTheDocument();
+  });
+
+  it('shows a Bulgarian alert when /sheets cannot reach the server', async () => {
+    mockGet(undefined, (q) => (q.course ? 'offline' : 'ok'));
+    show();
+    await loaded();
+    await choose('Курс', '1');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Разписите не могат да бъдат заредени. Няма връзка със сървъра.');
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
   });
 });
 
