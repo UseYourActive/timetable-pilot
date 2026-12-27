@@ -219,6 +219,10 @@ Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` be
 A merge conflict in the ER diagram of `docs/architecture/database.md` was solved by keeping both tables, in the wrong order. The file is generated from the migrations, so the docs check failed on the diff.
 **Rule:** after resolving a conflict in a generated doc, run `node tools/docs/generate.mjs` and commit its output instead of the hand-merged text.
 
+### A new migration without the regenerated diagram ([#47](https://github.com/UseYourActive/timetable-pilot/issues/47), docs and backend checks)
+Migration V14 added the table `non_teaching_day`, but `docs/architecture/database.md` was not regenerated, so the docs check failed on the diff. The same seed also listed Unification Day (a Sunday) next to its moved day, and two tests expected only the moved day.
+**Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output. A test that reads seeded data takes its expected values from the migration, not from memory.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
@@ -244,3 +248,7 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 ### A port scan that could not see Docker, and a proxy that hid every visitor (#170 review)
 `nmap -Pn -p-` (a SYN scan) of the host's own address bypasses Docker's port forwarding: it found only 22 although the proxy published 80 and 443, so it would have passed with a database published too. Putting Caddy in front of the client's nginx made `$remote_addr` the proxy's address for everybody, so the failed-login limit per address became one counter that any visitor could fill.
 **Rule:** scan with `nmap -sT` and assert the exact list of open ports, including the ones that must be open. A new proxy in front of another one passes the visitor's address on (`set_real_ip_from` only for the proxy's network), and a test proves one visitor cannot block another.
+
+### The calendar of the wrong group was offered (#45 review)
+The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
+**Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".

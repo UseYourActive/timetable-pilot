@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
+import { addMissing } from '../components/NonTeachingDays';
 import { parseHolidays } from '../lib/format';
 import { SettingsPage } from './SettingsPage';
 
@@ -10,42 +11,64 @@ const settings = {
   partTimeStartDate: '2026-08-31',
   partTimeEndDate: '2026-09-19',
   partTimeHolidays: ['2026-09-07'],
+  nonTeachingDates: ['2026-09-07', '2026-09-22'],
 };
 
+const days = [
+  { name: 'Почивен ден за Ден на Съединението', firstDay: '2026-09-07' },
+  { name: 'Ден на Независимостта', firstDay: '2026-09-22' },
+];
+
 function answer(data: unknown) {
-  return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
+  return Promise.resolve({
+    data,
+    error: undefined,
+    response: new Response(),
+  }) as never;
+}
+
+function mockGet() {
+  return vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+    answer(
+      path === '/api/settings'
+        ? settings
+        : path === '/api/non-teaching-days'
+          ? days
+          : [
+              { name: 'Великден', firstDay: '2027-05-02' },
+              { name: 'Ден на Независимостта', firstDay: '2026-09-22' },
+            ],
+    )) as never);
 }
 
 describe('SettingsPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows the part-time period and saves a new one with its holidays', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer(settings));
+  it('shows the part-time period with the free days of the calendar and saves a new one', async () => {
+    mockGet();
     const put = vi.spyOn(api, 'PUT').mockReturnValue(answer(settings));
     render(<SettingsPage />);
 
     const from = await screen.findByLabelText('Задочно обучение: от');
     await waitFor(() => expect(from).toHaveValue('2026-08-31'));
     expect(screen.getByLabelText('до')).toHaveValue('2026-09-19');
-    const holidays = screen.getByLabelText('Празници в задочния период');
-    expect(holidays).toHaveValue('2026-09-07');
+    expect(screen.getByText(/в задочния период: 2026-09-07/)).toBeInTheDocument();
 
-    fireEvent.change(holidays, { target: { value: '2026-09-07, 2026-09-22' } });
+    fireEvent.change(from, { target: { value: '2026-09-01' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
     expect(await screen.findByText('Записано.')).toBeInTheDocument();
     expect(put).toHaveBeenCalledWith('/api/settings', {
       body: {
         termStartDate: '2026-09-14',
-        partTimeStartDate: '2026-08-31',
+        partTimeStartDate: '2026-09-01',
         partTimeEndDate: '2026-09-19',
-        partTimeHolidays: ['2026-09-07', '2026-09-22'],
       },
     });
   });
 
   it('does not save, and says why, when only one date of the period is given', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer(settings));
+    mockGet();
     const put = vi.spyOn(api, 'PUT').mockReturnValue(answer(settings));
     render(<SettingsPage />);
 
@@ -59,24 +82,82 @@ describe('SettingsPage', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it('accepts a Bulgarian holiday date and rejects a wrong one with a reason', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer(settings));
-    const put = vi.spyOn(api, 'PUT').mockReturnValue(answer(settings));
+  it('lets staff enter a range, add the public holidays of a year and save the list', async () => {
+    const get = mockGet();
+    const put = vi
+      .spyOn(api, 'PUT')
+      .mockImplementation(((path: string, init: { body: unknown }) =>
+        answer(path === '/api/non-teaching-days' ? init.body : settings)) as never);
     render(<SettingsPage />);
 
-    const holidays = await screen.findByLabelText('Празници в задочния период');
-    await waitFor(() => expect(holidays).toHaveValue('2026-09-07'));
-    fireEvent.change(holidays, { target: { value: '07.09.2026, 31.09.2026' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
-    expect(await screen.findByText(/Невалидна дата на празник: 31\.09\.2026/)).toBeInTheDocument();
-    expect(put).not.toHaveBeenCalled();
-
-    fireEvent.change(holidays, { target: { value: '07.09.2026 г.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
-    expect(await screen.findByText('Записано.')).toBeInTheDocument();
-    expect(put).toHaveBeenCalledWith('/api/settings', {
-      body: expect.objectContaining({ partTimeHolidays: ['2026-09-07'] }),
+    expect(await screen.findByLabelText('Име 2')).toHaveValue('Ден на Независимостта');
+    fireEvent.click(screen.getByRole('button', { name: 'Добави ден' }));
+    fireEvent.change(screen.getByLabelText('Име 3'), {
+      target: { value: 'Коледна ваканция' },
     });
+    fireEvent.change(screen.getByLabelText('От 3'), {
+      target: { value: '2026-12-21' },
+    });
+    fireEvent.change(screen.getByLabelText('До 3'), {
+      target: { value: '2027-01-03' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Премахни Почивен ден за Ден на Съединението',
+      }),
+    );
+
+    fireEvent.change(screen.getByLabelText('Година'), {
+      target: { value: '2027' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Добави официалните празници' }));
+    expect(await screen.findByText(/официалните празници за 2027/)).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/api/non-teaching-days/public-holidays', {
+      params: { query: { year: 2027 } },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
+    expect(await screen.findByText('Неучебните дни са записани.')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith('/api/non-teaching-days', {
+      body: [
+        {
+          name: 'Ден на Независимостта',
+          firstDay: '2026-09-22',
+          lastDay: undefined,
+        },
+        {
+          name: 'Коледна ваканция',
+          firstDay: '2026-12-21',
+          lastDay: '2027-01-03',
+        },
+        { name: 'Великден', firstDay: '2027-05-02', lastDay: undefined },
+      ],
+    });
+  });
+
+  it('shows why the server refused the list', async () => {
+    mockGet();
+    vi.spyOn(api, 'PUT').mockReturnValue(
+      Promise.resolve({
+        data: undefined,
+        error: { detail: '„Ваканция“ и „Коледа“ се застъпват: 2026-12-25' },
+        response: new Response(null, { status: 400 }),
+      }) as never,
+    );
+    render(<SettingsPage />);
+    await screen.findByLabelText('Име 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText(/се застъпват/)).toBeInTheDocument();
+  });
+
+  it('adds only the suggested days that are not in the list yet', () => {
+    expect(
+      addMissing(days, [
+        { name: 'Друго', firstDay: '2026-09-22' },
+        { name: 'Коледа', firstDay: '2026-12-25' },
+      ]),
+    ).toEqual([...days, { name: 'Коледа', firstDay: '2026-12-25' }]);
   });
 
   it('parses ISO and Bulgarian holiday dates', () => {
