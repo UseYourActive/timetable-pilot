@@ -43,7 +43,7 @@ export function prose(text) {
         .replace(/\]\([^)]*\)/g, (m) => "]" + blank(m.slice(1))) // targets of links and figures
         .replace(/\{#[^}]*\}/g, blank) // ids of objects
         .replace(/\[@[^\]]*\]/g, blank) // citations
-        .replace(/(?<!\w)@(?:fig|tbl|lst|eq):[\w-]+/g, blank) // cross-references
+        .replace(/(?<![\p{L}\p{N}_])@(?:fig|tbl|lst|eq):[\p{L}\p{N}_-]+/gu, blank) // cross-references
         .replace(/\b(?:https?:\/\/|www\.)\S+/g, blank) // web addresses
         .replace(/\S*[/\\]\S*/g, blank) // paths and file names, also outside code
         .replace(/[\p{L}\p{N}_-]+\.[A-Za-z0-9]{1,5}\b/gu, blank), // file names such as ai-sit.json

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { check, format, gitLastChange } from "./check.mjs";
 import { buildDocx, flattenChapterFields, loadTemplate } from "./docx.mjs";
 import { parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
+import { checkSpelling } from "./spelling.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -53,6 +54,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     coverFile: join(dir, "cover.json"),
     final: args.includes("--final"),
   });
+  // Spelling of the Bulgarian text; without Hunspell it is a warning, in CI (CI=true) an error.
+  const wordsFile = join(dir, "words.txt");
+  findings.push(...checkSpelling({
+    sections: built.sections,
+    wordList: existsSync(wordsFile) ? readFileSync(wordsFile, "utf8") : "",
+    wordsFile,
+    required: process.env.CI === "true",
+  }));
   for (const finding of findings) console.log(format(finding));
   const errors = findings.filter((f) => f.level === "error").length;
   console.log(`${errors} errors, ${findings.length - errors} warnings`);
