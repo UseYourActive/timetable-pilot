@@ -258,9 +258,11 @@ finished in a day (#99).
   In 52080737139 the runners came almost at once; the path was `container` (6.2 min, #280), then `planning-service`:
   PIT took 1.3 min for its coverage pass and 2.5 min for the 180 mutants, 112 of them and all 9 time-outs in
   `TimetableService`. PIT puts all mutants of a class into one unit, and one unit runs on one of the four threads,
-  so three threads were idle while that class ran. `mutationUnitSize` 15 in the `mutation` profile of
-  `timetable-app/pom.xml` splits such a class into units of at most 15 mutants; the mutants, the tests and the
-  threshold stay the same. 52079100106 was the fastest so
+  so three threads were idle while that class ran. Splitting it with `mutationUnitSize` does not help: on the
+  same machine the mutants of this shard took 120 s with one unit per class, 143 s with units of 15 and 251 s with
+  units of 4, because every unit starts a new PIT process that loads the 414 test classes, and the time-outs of
+  `TimetableService.stop` stay in one unit. The results were the same in all three (102 of 180 caught), so the
+  setting was left at its default. 52079100106 was the fastest so
   far, with little waiting for runners: `backend` ended 6.1 min after the start of the run (0.75 min until it had a
   runner, verify 4.1 of which `app` 3.8: compiling 0.9, the start of the surefire fork and of Quarkus 0.55, the
   tests 2.2, the serial Quarkus tests from 08:09:36 to 08:11:37 being the longest part), then `mutation` and
