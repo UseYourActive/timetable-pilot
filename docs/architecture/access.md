@@ -58,6 +58,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | moveLesson | POST | /api/timetables/{timetableId}/moves | staff |
 | pinLessons | POST | /api/timetables/{timetableId}/pins | staff |
 | getViolations | GET | /api/timetables/{timetableId}/violations | staff |
+| getTimetableChanges | GET | /api/timetables/{timetableId}/changes | staff |
 | listSubstitutions | GET | /api/timetables/{timetableId}/substitutions | staff |
 | getFilterOptions | GET | /api/timetables/{timetableId}/filters | published |
 | listSheets | GET | /api/timetables/{timetableId}/sheets | published |
@@ -78,7 +79,8 @@ also sends expired, badly signed and wrong-audience tokens.
 | getStudentTimetable | GET | /api/students/{facultyNumber}/timetable | public |
 
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
-those of a weekly timetable and its substitutions (teacher absences) are for staff.
+those of a weekly timetable, its substitutions (teacher absences) and its changes against another
+timetable (drafts included) are for staff.
 
 A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
 token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`.

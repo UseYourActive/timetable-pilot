@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.session.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.session.entity.InvalidCredentials;
@@ -101,7 +102,7 @@ class KeycloakSessionsTest {
 
   @Test
   void a_logout_of_an_ended_session_is_no_error() {
-    answering(400, "{}").logout("r");
-    answering(204, "").logout("r");
+    assertThatCode(() -> answering(400, "{}").logout("r")).doesNotThrowAnyException();
+    assertThatCode(() -> answering(204, "").logout("r")).doesNotThrowAnyException();
   }
 }

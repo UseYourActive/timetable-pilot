@@ -136,7 +136,8 @@ test('a release publishes the image of every backend service that compose.yaml b
   const pkg = mavenCommands(release).find((c) => /\bpackage\b/.test(c.line));
   for (const [service, module] of [['server', 'timetable-app'], ['export', 'timetable-export'], ['auth', 'timetable-auth']]) {
     assert.ok(pkg.modules.includes(module), `release packages ${module}`);
-    assert.match(release, new RegExp(`compose push [^\\n]*\\b${service}\\b`), `release pushes ${service}`);
+    // Either `docker compose push <services>` or `docker buildx bake -f compose.yaml ... --push <services>` (multi-platform).
+    assert.match(release, new RegExp(`(compose push|bake -f compose\\.yaml[^\\n]*\\\\\\n[^\\n]*--push)[^\\n]*\\b${service}\\b`), `release pushes ${service}`);
   }
 });
 
@@ -161,4 +162,31 @@ test('the Pages artifact has one name per attempt, and deploy-pages deploys that
   assert.ok(pages, 'pages.yml uploads a Pages artifact');
   assert.match(pages.upload, /\$\{\{ github\.run_attempt \}\}/);
   assert.equal(pages.deploy, pages.upload);
+});
+
+/** The jobs of a workflow as `name -> text`, split at the two-space keys under `jobs:`. */
+export function jobs(yaml) {
+  const body = yaml.split(/^jobs:\n/m)[1] ?? '';
+  return new Map([...body.matchAll(/^ {2}([\w-]+):\n([\s\S]*?)(?=^ {2}[\w-]+:\n|(?![\s\S]))/gm)].map((m) => [m[1], m[2]]));
+}
+
+// #170: the install job of server-install.yml ran `package` only and saved ~/.m2 under the key of setup-java;
+// GitHub prefers the PR's entry over main's, so every mutation shard of the PR restored a cache without the spotless
+// and PIT plugins, downloaded them at once and got HTTP 429. A job that saves the Maven cache must run `verify`.
+test('every job of a pull request or main that saves the Maven cache runs verify', () => {
+  const dir = new URL('../../.github/workflows/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
+    const yaml = read(`.github/workflows/${file}`);
+    if (!/^ {2}(pull_request|push):/m.test(yaml)) continue;
+    for (const [name, job] of jobs(yaml)) {
+      if (!/cache: maven/.test(job)) continue;
+      assert.ok(mavenCommands(job).some((c) => /\bverify\b/.test(c.line)), `${file} job ${name} saves the Maven cache without verify`);
+    }
+  }
+});
+
+test('jobs splits a workflow at its jobs', () => {
+  const yaml = 'on: push\njobs:\n  a:\n    steps:\n      - run: x\n  b-c:\n    steps: []\n';
+  assert.deepEqual([...jobs(yaml).keys()], ['a', 'b-c']);
+  assert.match(jobs(yaml).get('a'), /run: x/);
 });

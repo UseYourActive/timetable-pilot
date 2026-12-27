@@ -20,7 +20,7 @@ public final class PartTimeHoliday implements PlanningConstraint {
 
   @Override
   public Constraint define(ConstraintFactory factory) {
-    return SharedStreams.dated(factory)
+    return SharedStreams.datedLessons(factory)
         .join(PartTimePeriod.class)
         .filter((lesson, period) -> {
           LocalDate date = Objects.requireNonNull(lesson.slot().date());

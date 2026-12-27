@@ -16,18 +16,21 @@ import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonChange;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -112,6 +115,37 @@ class ReSolveTest {
     assertThat(Assignments.moved(solved)).isLessThanOrEqualTo(specs.size() / 20);
     assertThat(solved.getScore()).isNotNull();
     assertThat(solved.getScore().isFeasible()).isTrue();
+  }
+
+  @Test
+  void the_moved_lines_of_the_comparison_equal_the_moved_count_of_the_re_solve() {
+    List<LessonSpec> specs = smallSpecs();
+    // Every class placed on a valid place, the first pinned; the fourth has the same teacher at
+    // the same time, so the solver has to move it (R10).
+    List<Assignment> start = new ArrayList<>();
+    for (int i = 0; i < specs.size(); i++) {
+      start.add(
+          new Assignment(
+              specs.get(i).id(),
+              DayOfWeek.FRIDAY,
+              1 + 2 * i,
+              (i % 2 == 0 ? HALL : HALL_2).id(),
+              i == 0));
+    }
+    start.set(3, new Assignment(specs.get(3).id(), DayOfWeek.FRIDAY, 1, HALL_2.id(), false));
+    Timetable problem = build(specs);
+    assertThat(Assignments.startFrom(problem, start)).isEqualTo(specs.size());
+
+    Timetable solved = solve(problem, 2);
+    Timetable source = build(specs);
+    Assignments.apply(source, start);
+    TimetableDiff diff = TimetableChanges.compare(source, solved, UUID.randomUUID());
+
+    assertThat(Assignments.moved(solved)).isPositive();
+    assertThat(diff.lines())
+        .filteredOn(line -> line.kind() == LessonChange.Kind.MOVED)
+        .hasSize(Assignments.moved(solved));
+    assertThat(diff.lines()).hasSize(Assignments.moved(solved));
   }
 
   /** Six two-hour lectures: four of T1 for group A, two of T2 for groups B and OTHER. */
