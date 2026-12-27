@@ -72,8 +72,7 @@ class ExamCalendarBuilderTest {
   @Test
   void summary_location_and_description() {
     ScheduledExam regular = exam("e1", LocalDate.of(2027, 1, 20), "09:00", 3);
-    ScheduledExam resit =
-        exam("e2", LocalDate.of(2027, 1, 21), "09:00", 3).kind(ExamKind.RESIT);
+    ScheduledExam resit = exam("e2", LocalDate.of(2027, 1, 21), "09:00", 3).kind(ExamKind.RESIT);
 
     List<VEvent> events = parse(build(regular, resit)).getEvents();
 

@@ -87,7 +87,8 @@ public final class CalendarBuilder {
 
   /**
    * An empty calendar with the header every file of this service shares: product id, version,
-   * {@code PUBLISH}, its name and the Europe/Sofia {@code VTIMEZONE}. The exam calendars use it too.
+   * {@code PUBLISH}, its name and the Europe/Sofia {@code VTIMEZONE}. The exam calendars use it
+   * too.
    */
   static Calendar header(String name) {
     Calendar ics = new Calendar();

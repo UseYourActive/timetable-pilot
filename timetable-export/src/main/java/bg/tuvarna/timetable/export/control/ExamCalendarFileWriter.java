@@ -9,7 +9,9 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
-/** Stores the calendar files of an exam run in {@code exam_calendar_file}, replacing earlier ones. */
+/**
+ * Stores the calendar files of an exam run in {@code exam_calendar_file}, replacing earlier ones.
+ */
 @ApplicationScoped
 public class ExamCalendarFileWriter {
 

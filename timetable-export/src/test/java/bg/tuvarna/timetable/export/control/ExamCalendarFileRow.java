@@ -9,8 +9,8 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * Test schema only: {@code exam_calendar_file} as migration V15 of the server creates it. The service
- * writes it with native SQL; in prod the server's Flyway migrations own the schema.
+ * Test schema only: {@code exam_calendar_file} as migration V15 of the server creates it. The
+ * service writes it with native SQL; in prod the server's Flyway migrations own the schema.
  */
 @Entity
 @Table(

@@ -61,9 +61,7 @@ public class ExamCalendarExporter {
             .filter(s -> sessionId.equals(s.getId()))
             .findFirst()
             .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "The server lists no exam session " + sessionId));
+                () -> new IllegalStateException("The server lists no exam session " + sessionId));
     List<ScheduledExam> exams = server.scheduledExams(examScheduleId);
     Instant stamp = Instant.now();
 
@@ -93,17 +91,15 @@ public class ExamCalendarExporter {
       UUID examScheduleId,
       ExamSessionSummary session,
       Instant stamp) {
-    calendars.forEach(
-        (owner, cal) -> {
-          String name = name(owner, session.getKind());
-          files.add(
-              new ExamCalendarFile(
-                  examScheduleId,
-                  key(prefix, session, owner),
-                  name,
-                  ExamCalendarBuilder.build(
-                      name, session.getId(), cal.exams(), stamp)));
-        });
+    calendars.forEach((owner, cal) -> {
+      String name = name(owner, session.getKind());
+      files.add(
+          new ExamCalendarFile(
+              examScheduleId,
+              key(prefix, session, owner),
+              name,
+              ExamCalendarBuilder.build(name, session.getId(), cal.exams(), stamp)));
+    });
   }
 
   /** The key of the calendar of a group or an examiner in a session of this kind and study form. */
@@ -112,7 +108,8 @@ public class ExamCalendarExporter {
   }
 
   /**
-   * {@code prefix} and the first 16 hex digits of the SHA-256 of {@code <kind>|<study form>|<owner>}.
+   * {@code prefix} and the first 16 hex digits of the SHA-256 of {@code <kind>|<study
+   * form>|<owner>}.
    */
   public static String key(String prefix, ExamKind kind, String studyForm, String owner) {
     String text = kind + "|" + studyForm + "|" + owner;
