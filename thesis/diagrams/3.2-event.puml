@@ -18,5 +18,9 @@ H -> D : export_file
 P -> Cal : PlanningFinished
 Cal -> S : GET sheets
 Cal -> D : calendar_file
+note over P, Cal
+  Редът на двамата наблюдатели
+  не е определен; този е пример.
+end note
 P -> D : HANDLED
 @enduml
