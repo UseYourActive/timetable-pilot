@@ -259,8 +259,16 @@ finished in a day (#99).
   | 52087967423 | 814bf9a | 6.9 min | 3.9 min (`backend-services` 2.3 min beside it) | 6.2 min | 4.5 min (`planning-rest`, started 1.2 min late), 5.7 min after the start of the run | 6 s |
   | 52090164035 | 27551ce | 6.5 min | 4.4 min (`backend-services` 2.2 min beside it) | 5.6 min | 3.6 min (`exams-service`, started 1.2 min late), 4.9 min after the start of the run | 7 s |
   | 52175166254 | 8eb2b3b | - | 3.7 min (`backend-services` 1.8 min) | - | 5.2 min (`planning-service`, PIT 4.8: coverage pass 81 s, mutants 155 s) | - |
+  | 52180409435 (after) | cde4633 | - | 4.5 min (`backend-services` 1.7 min) | 5.2 min | 4.4 min (`planning-service`; next `exams-service` 3.9 min, all 14 shards 2.6-4.4 min) | - |
 
-  The median after is 8.5 min over the fourteen runs and 6.9 min over the newest three, so the goal is not reached yet.
+  The goal of #196 is the time of each job of its own, not the total until `ci-ok` (the ticket was corrected: the
+  total, the waiting for free runners and `container` belong to #280). Before, in 51942415707, `backend` took 6.7 min
+  and the slowest shard (`planning-constraints`) 5.7 min. After, in 52180409435 (green, commit cde4633), `backend`
+  took 4.5 min, `backend-services` 1.7 min and every one of the 14 mutation shards at most 4.4 min
+  (`planning-service`), so each job is below 5 min. The columns "To `ci-ok`" and "First job waited" are left empty
+  for the newest runs: in 52180409435 the shards started 25 to 64 min after the run was created because other
+  workflows of the account held the runners, which says nothing about the jobs themselves.
+  Over the older fourteen runs the median until `ci-ok` was 8.5 min, 6.9 min over the newest three of them.
   In 52090164035 `container` (5.6 min, #280) was the last job; without it `ci-ok` would have ended about 5.4 min
   after the run was created, because the last shards and `mutation` waited 1 min for a runner.
   In 52080737139 the runners came almost at once; the path was `container` (6.2 min, #280), then `planning-service`:
