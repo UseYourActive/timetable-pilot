@@ -24,8 +24,13 @@ class RequestNumberFilterTest {
 
   @Test
   void a_request_without_a_number_gets_a_new_one_back() {
-    String first = given().get("/q/health/ready").then().statusCode(200).extract().header(
-        RequestNumber.HEADER);
+    String first =
+        given()
+            .get("/q/health/ready")
+            .then()
+            .statusCode(200)
+            .extract()
+            .header(RequestNumber.HEADER);
     String second = given().get("/q/health/ready").then().extract().header(RequestNumber.HEADER);
 
     assertThat(first).matches(UUID_FORMAT);
@@ -83,8 +88,11 @@ class RequestNumberFilterTest {
 
   @Test
   void an_answer_404_of_an_unknown_address_carries_a_number() {
-    given().get("/api/no-such-thing").then().statusCode(404).header(
-        RequestNumber.HEADER, matchesPattern(UUID_FORMAT));
+    given()
+        .get("/api/no-such-thing")
+        .then()
+        .statusCode(404)
+        .header(RequestNumber.HEADER, matchesPattern(UUID_FORMAT));
   }
 
   @Test

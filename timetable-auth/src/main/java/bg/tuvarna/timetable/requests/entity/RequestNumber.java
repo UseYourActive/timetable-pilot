@@ -8,9 +8,10 @@ import org.jboss.logging.MDC;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The number of one request or planning run (ticket #314; the same rules as in the server): accepted from the header {@link
- * #HEADER} or created at the entrance, kept in the log context under {@link #MDC_KEY}, passed on to
- * the other services and through the outbox event, and returned to the client.
+ * The number of one request or planning run (ticket #314; the same rules as in the server):
+ * accepted from the header {@link #HEADER} or created at the entrance, kept in the log context
+ * under {@link #MDC_KEY}, passed on to the other services and through the outbox event, and
+ * returned to the client.
  */
 public final class RequestNumber {
 
@@ -23,7 +24,9 @@ public final class RequestNumber {
   /** The longest number accepted from outside; a UUID has 36 characters. */
   public static final int MAX_LENGTH = 64;
 
-  /** Letters, digits, dot, dash and underscore, 8 to 64 of them: nothing a log line could break on. */
+  /**
+   * Letters, digits, dot, dash and underscore, 8 to 64 of them: nothing a log line could break on.
+   */
   private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9._-]{8," + MAX_LENGTH + "}");
 
   private RequestNumber() {}
@@ -51,10 +54,12 @@ public final class RequestNumber {
 
   /** Runs a step of another thread (a solver run) under the number it was started with. */
   public static void within(@Nullable String number, Runnable step) {
-    within(number, () -> {
-      step.run();
-      return null;
-    });
+    within(
+        number,
+        () -> {
+          step.run();
+          return null;
+        });
   }
 
   /** Computes a value under a number and restores the context afterwards. */

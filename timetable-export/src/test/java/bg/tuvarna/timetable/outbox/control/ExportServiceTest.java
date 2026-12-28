@@ -1,11 +1,5 @@
 package bg.tuvarna.timetable.outbox.control;
 
-import bg.tuvarna.timetable.requests.entity.RequestNumber;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.logging.Handler;
-import java.util.logging.LogRecord;
-import java.util.logging.Logger;
-import org.jboss.logmanager.ExtLogRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +15,7 @@ import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
 import bg.tuvarna.timetable.export.control.RejectedFormatExporter;
 import bg.tuvarna.timetable.export.control.ServerClient;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.InjectMock;
@@ -43,11 +38,16 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.logmanager.ExtLogRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -135,9 +135,10 @@ class ExportServiceTest {
         .anyMatch(line -> line.startsWith("Export of timetable " + timetableId + " finished"))
         .anyMatch(line -> line.startsWith("Exporter " + ThrowingExporter.class.getName()));
     assertThat(lines)
-        .allSatisfy(line -> assertThat(line.getMdc(RequestNumber.MDC_KEY))
-            .as(line.getFormattedMessage())
-            .isEqualTo("planning-run-0042"));
+        .allSatisfy(line ->
+            assertThat(line.getMdc(RequestNumber.MDC_KEY))
+                .as(line.getFormattedMessage())
+                .isEqualTo("planning-run-0042"));
     assertThat(counting.numbers()).containsExactly("planning-run-0042");
     assertThat(RequestNumber.current()).as("the poller's thread forgets the number").isNull();
   }

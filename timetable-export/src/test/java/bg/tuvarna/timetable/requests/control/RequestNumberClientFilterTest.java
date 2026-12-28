@@ -18,7 +18,8 @@ class RequestNumberClientFilterTest {
     ClientRequestContext request = mock(ClientRequestContext.class);
     when(request.getHeaders()).thenReturn(headers);
 
-    RequestNumber.within("planning-run-0042", () -> new RequestNumberClientFilter().filter(request));
+    RequestNumber.within(
+        "planning-run-0042", () -> new RequestNumberClientFilter().filter(request));
 
     assertThat(headers.getFirst(RequestNumber.HEADER)).isEqualTo("planning-run-0042");
   }

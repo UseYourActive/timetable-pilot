@@ -9,9 +9,9 @@ import org.jboss.logging.MDC;
 
 /**
  * Gives every request a number at the entrance (ticket #314): a safe {@link RequestNumber#HEADER}
- * of the caller is kept, any other value is replaced. The number goes into the log context and
- * back to the caller in the same header, also on every error answer (401, 403, 404, 500), because
- * this route runs before authentication and JAX-RS.
+ * of the caller is kept, any other value is replaced. The number goes into the log context and back
+ * to the caller in the same header, also on every error answer (401, 403, 404, 500), because this
+ * route runs before authentication and JAX-RS.
  */
 @ApplicationScoped
 public class RequestNumberFilter {
