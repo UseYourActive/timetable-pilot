@@ -1,17 +1,20 @@
 package bg.tuvarna.timetable.settings.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
+import bg.tuvarna.timetable.SimultaneousSaves;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Map;
@@ -126,5 +129,49 @@ class AcademicCalendarResourceTest {
   @TestSecurity
   void without_login_the_list_cannot_be_changed() {
     given().contentType(ContentType.JSON).body(List.of()).put(PATH).then().statusCode(401);
+  }
+
+  @Test
+  void two_saves_at_once_leave_one_of_the_two_lists() throws Exception {
+    // „Нова година“ is in both lists: stored twice, it would overlap and break every later read.
+    List<Map<String, String>> one =
+        List.of(
+            Map.of("name", "Нова година", "firstDay", "2026-01-01"),
+            Map.of("name", "Студентски празник", "firstDay", "2026-12-08"));
+    List<Map<String, String>> other =
+        List.of(
+            Map.of("name", "Нова година", "firstDay", "2026-01-01"),
+            Map.of("name", "Ректорски ден", "firstDay", "2026-11-20"),
+            Map.of("name", "Коледа", "firstDay", "2026-12-25"));
+
+    for (int i = 0; i < SimultaneousSaves.PAIRS; i++) {
+      SimultaneousSaves.bothAnswer200(() -> save(one), () -> save(other));
+
+      assertThat(storedDays())
+          .isIn(
+              List.of("2026-01-01", "2026-12-08"),
+              List.of("2026-01-01", "2026-11-20", "2026-12-25"));
+    }
+    given().get("/api/settings").then().statusCode(200);
+  }
+
+  @Test
+  void a_refused_list_keeps_the_stored_one_and_the_next_save_works() {
+    List<String> before = storedDays();
+    Map<String, String> holiday = Map.of("name", "Коледа", "firstDay", "2026-12-25");
+
+    save(List.of(holiday, holiday)).then().statusCode(400);
+    assertThat(storedDays()).isEqualTo(before);
+
+    save(List.of(holiday)).then().statusCode(200);
+    assertThat(storedDays()).containsExactly("2026-12-25");
+  }
+
+  private static Response save(List<Map<String, String>> days) {
+    return given().contentType(ContentType.JSON).body(days).put(PATH);
+  }
+
+  private static List<String> storedDays() {
+    return given().get(PATH).then().statusCode(200).extract().path("firstDay");
   }
 }

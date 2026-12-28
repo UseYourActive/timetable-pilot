@@ -4,6 +4,7 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.A;
 import static bg.tuvarna.timetable.planning.control.LessonMother.B;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.students.entity.Student;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,15 +17,31 @@ import org.junit.jupiter.api.Test;
 class StudentStoreTest {
 
   private final MemoryRepository repository = new MemoryRepository();
-  private final StudentStore store = new StudentStore(repository);
+  private final StudentStore store =
+      new StudentStore(
+          repository,
+          new SaveLock(null) {
+            @Override
+            public void take(Saved saved) {
+              repository.calls.add("lock " + saved);
+            }
+          });
 
   @Test
-  void replacing_the_list_deletes_the_old_rows_first() {
+  void replacing_the_list_takes_the_lock_and_deletes_the_old_rows_first() {
     store.replace(List.of(new Student("61362001", A)));
     store.replace(List.of(new Student("61362002", B)));
 
     assertThat(repository.calls)
-        .containsExactly("delete", "flush", "persist", "delete", "flush", "persist");
+        .containsExactly(
+            "lock STUDENTS",
+            "delete",
+            "flush",
+            "persist",
+            "lock STUDENTS",
+            "delete",
+            "flush",
+            "persist");
     assertThat(store.group("61362001")).isEmpty();
     assertThat(store.group("61362002")).contains(B);
   }
