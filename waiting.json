@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:39:56.809Z",
+  "at": "2026-12-28T23:43:23.833Z",
   "tickets": [
     {
       "issue": 105,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #686: `frontend/src/App.tsx`",
+      "reason": "same file as PR #696: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 365,
@@ -211,13 +211,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #665",
-      "also": [
-        "PR #665 is being changed"
-      ],
-      "state": "[\"running\",null,null,665,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:54:05.805Z"
+      "kind": "pr",
+      "reason": "PR #665 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 435,
@@ -304,28 +302,28 @@
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
       "kind": "same-file",
-      "reason": "same file as ticket #577: `frontend/src/pages/SearchPage.test.tsx`",
+      "reason": "same file as PR #696: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",null,577,null,null,null,null]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "same-file",
-      "reason": "same file as ticket #577: `frontend/src/pages/SearchPage.test.tsx`",
+      "reason": "same file as PR #696: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",null,577,null,null,null,null]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #696: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
-      "since": "2026-12-28T23:26:56.782Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 499,
@@ -558,10 +556,10 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #696: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 556,
@@ -612,10 +610,10 @@
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "same-file",
-      "reason": "same file as ticket #577: `frontend/src/pages/ImportPage.tsx`",
+      "reason": "same file as ticket #569: `frontend/src/pages/ImportPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,577,null,null,null,null]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,569,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 563,
@@ -638,11 +636,13 @@
     {
       "issue": 565,
       "title": "Преподаватели: painted hours are lost without a question when another teacher or tab is chosen",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,686,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "kind": "running",
+      "reason": "running: designer on PR #686",
+      "also": [
+        "PR #686 is being changed"
+      ],
+      "state": "[\"running\",null,null,686,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 566,
@@ -657,10 +657,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as PR #688: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as PR #696: `frontend/src/pages/GeneratePage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",688,null,null,null,null,null]",
-      "since": "2026-12-28T23:26:56.782Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.test.tsx\",696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 568,
@@ -710,22 +710,20 @@
     {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #688",
-      "also": [
-        "PR #688 is being changed"
-      ],
-      "state": "[\"running\",null,null,688,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "kind": "pr",
+      "reason": "PR #688 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,688,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #696 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "state": "[\"pr\",\"checks\",null,696,null,null,null,null,null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 578,
@@ -766,20 +764,24 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,648,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #648",
+      "also": [
+        "PR #648 is being changed"
+      ],
+      "state": "[\"running\",null,null,648,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T23:43:23.833Z"
     },
     {
       "issue": 592,
@@ -987,6 +989,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
       "since": "2026-12-28T23:28:29.404Z"
+    },
+    {
+      "issue": 697,
+      "title": "Моят разпис: \"back\" after choosing a filter does not return to the former filter",
+      "kind": "running",
+      "reason": "running: ticket-writer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T23:43:23.833Z"
     }
   ]
 }
