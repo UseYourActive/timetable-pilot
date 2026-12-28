@@ -170,6 +170,8 @@ services:
       - --storage.tsdb.retention.size=1GB
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # The alert rules (#317); Prometheus reads them at start.
+      - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     ports:
       # Only this computer can reach it; Grafana reads it as http://prometheus:9090.

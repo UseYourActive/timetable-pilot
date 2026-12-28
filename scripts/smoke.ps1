@@ -97,6 +97,13 @@ if ($Monitoring) {
   }
   if ($up.Count -ne 1 -or $up[0] -ne '1') { throw "Prometheus reports up{job=`"server`"} = '$($up -join ',')', expected 1" }
   Write-Step 'Prometheus: up{job="server"} == 1'
+  # The alert rules of #317 are loaded, and the status of the firing alerts holds names only.
+  $rules = Invoke-RestMethod "$prometheus/api/v1/rules?type=alert"
+  $alertRules = @($rules.data.groups | ForEach-Object { $_.rules })
+  if ($alertRules.Count -lt 11) { throw "Prometheus loaded $($alertRules.Count) alert rules, expected the 11 of monitoring/prometheus/rules" }
+  $alertStatus = node (Join-Path $script:Root 'tools/monitoring/alert-status.mjs') --prometheus $prometheus
+  if ($LASTEXITCODE -ne 0) { throw 'The alert status could not be read from Prometheus' }
+  Write-Step "Prometheus: $($alertRules.Count) alert rules loaded; status $alertStatus"
   $user = if ($env:GRAFANA_ADMIN_USER) { $env:GRAFANA_ADMIN_USER } else { 'admin' }
   $password = if ($env:GRAFANA_ADMIN_PASSWORD) { $env:GRAFANA_ADMIN_PASSWORD } else { 'admin' }
   $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:$password"))

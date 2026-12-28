@@ -310,6 +310,14 @@ Migration V14 added the table `non_teaching_day`, but `docs/architecture/databas
 #258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
 **Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
 
+### A section written by hand into a generated index (2026-12-28, [#317](https://github.com/UseYourActive/timetable-pilot/issues/317), docs check)
+The ticket asked to update `docs/quality/README.md`, so a section was added at its end. The file is the index that `tools/docs/generate.mjs` writes for `docs/quality` and `docs/decisions`, so the docs check removed it and failed on the diff.
+**Rule:** both `README.md` indexes are generated; text for them goes into the intro of `index()` in `tools/docs/generate.mjs`, then run the script and commit its output.
+
+### A new CI job not listed in `CI_JOBS` (2026-12-28, [#317](https://github.com/UseYourActive/timetable-pilot/issues/317), tools check)
+The job `alerts` was added to the `needs` of `ci-ok`, but not to `CI_JOBS` in `tools/orchestrator/decide.mjs`, and `checks-watch.test.mjs` failed.
+**Rule:** a job added to `ci-ok` also goes into `CI_JOBS`.
+
 ### One pass of a tag pattern and a check before a read ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), CodeQL)
 The link checker removed `<…>` from headings with one `replace`, which leaves `<script>` out of `<<b>script>`, and asked `existsSync`/`statSync` before `readFileSync`. CodeQL failed the PR with two high alerts, though the tool only reads the repository.
 **Rule:** strip a pattern until the text no longer changes, and read a file in `try`/`catch` instead of checking it first.

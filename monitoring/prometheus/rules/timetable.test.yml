@@ -1,0 +1,374 @@
+# Tests of timetable.rules.yml with invented numbers (#317): for every rule one test in which it fires and one in
+# which it stays quiet, and the export service stopped and started again. Run with
+#   docker run --rm -v "$PWD/monitoring/prometheus/rules:/rules:ro" -w /rules --entrypoint promtool \
+#     prom/prometheus:v3.17.0 test rules timetable.test.yml
+# Values: 'a+bxn' is a, a+b, ... n more samples; '_' is a missing sample; one sample per `interval`.
+rule_files: [timetable.rules.yml]
+evaluation_interval: 1m
+
+tests:
+  # ---- The export service is stopped at minute 10 and started again at minute 15 -------------------------
+  - name: stopping the export service raises exactly ExportServiceDown, and it ends after the restart
+    interval: 1m
+    input_series:
+      - series: 'up{job="server", instance="server:8080"}'
+        values: '1x30'
+      - series: 'up{job="auth", instance="auth:8080"}'
+        values: '1x30'
+      - series: 'up{job="export", instance="export:8080"}'
+        values: '1x9 0x4 1x15'
+      # While it is stopped, Prometheus scrapes none of its own numbers.
+      - series: 'timetable_export_oldest_waiting_seconds{job="export", instance="export:8080"}'
+        values: '0x9 _x4 0x15'
+      - series: 'http_server_requests_seconds_count{job="server", instance="server:8080", uri="/api/timetables", outcome="SUCCESS"}'
+        values: '0+30x30'
+      - series: 'http_server_requests_seconds_sum{job="server", instance="server:8080", uri="/api/timetables", outcome="SUCCESS"}'
+        values: '0+3x30'
+      - series: 'jvm_memory_used_bytes{job="server", instance="server:8080", area="heap", id="G1 Old Gen"}'
+        values: '400x30'
+      - series: 'jvm_memory_max_bytes{job="server", instance="server:8080", area="heap", id="G1 Old Gen"}'
+        values: '1000x30'
+      - series: 'disk_free_bytes{job="server", instance="server:8080", path="/"}'
+        values: '50x30'
+      - series: 'disk_total_bytes{job="server", instance="server:8080", path="/"}'
+        values: '100x30'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: ExportServiceDown
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: ExportServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: export, instance: "export:8080" }
+            exp_annotations: &exportdown
+              summary: The export service does not answer; finished timetables get no HTML and iCal files.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#exportservicedown
+      # Exactly this alert: every other rule is quiet at the same moment.
+      - { eval_time: 13m, alertname: ServerDown, exp_alerts: [] }
+      - { eval_time: 13m, alertname: AuthServiceDown, exp_alerts: [] }
+      - { eval_time: 13m, alertname: ManyServerErrors, exp_alerts: [] }
+      - { eval_time: 13m, alertname: SlowAnswers, exp_alerts: [] }
+      - { eval_time: 13m, alertname: PlanningFails, exp_alerts: [] }
+      - { eval_time: 13m, alertname: PlanningTooLong, exp_alerts: [] }
+      - { eval_time: 13m, alertname: ExportEventsWaiting, exp_alerts: [] }
+      - { eval_time: 13m, alertname: ManyFailedLogins, exp_alerts: [] }
+      - { eval_time: 13m, alertname: LittleDiskSpace, exp_alerts: [] }
+      - { eval_time: 13m, alertname: LittleMemory, exp_alerts: [] }
+      # Started again at minute 14: the alert has ended.
+      - eval_time: 16m
+        alertname: ExportServiceDown
+        exp_alerts: []
+
+  # ---- Services down ------------------------------------------------------------------------------------
+  - name: ServerDown fires when the server has not answered for a minute
+    interval: 1m
+    input_series:
+      - series: 'up{job="server", instance="server:8080"}'
+        values: '1 1 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ServerDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: server, instance: "server:8080" }
+            exp_annotations:
+              summary: The planning server does not answer Prometheus; the web client cannot load or plan timetables.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#serverdown
+  - name: ServerDown stays quiet for one missed scrape
+    interval: 1m
+    input_series:
+      - series: 'up{job="server", instance="server:8080"}'
+        values: '1 1 0 1 1 1'
+    alert_rule_test:
+      - { eval_time: 2m, alertname: ServerDown, exp_alerts: [] }
+      - { eval_time: 5m, alertname: ServerDown, exp_alerts: [] }
+
+  - name: ExportServiceDown fires when the export service has not answered for a minute
+    interval: 1m
+    input_series:
+      - series: 'up{job="export", instance="export:8080"}'
+        values: '1 0 0 0'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ExportServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: export, instance: "export:8080" }
+            exp_annotations: *exportdown
+  - name: ExportServiceDown stays quiet while the export service answers
+    interval: 1m
+    input_series:
+      - series: 'up{job="export", instance="export:8080"}'
+        values: '1x5'
+    alert_rule_test:
+      - { eval_time: 5m, alertname: ExportServiceDown, exp_alerts: [] }
+
+  - name: AuthServiceDown fires when the authentication service has not answered for a minute
+    interval: 1m
+    input_series:
+      - series: 'up{job="auth", instance="auth:8080"}'
+        values: '1 0 0 0'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: AuthServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: auth, instance: "auth:8080" }
+            exp_annotations:
+              summary: The authentication service does not answer; nobody can log in.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#authservicedown
+  - name: AuthServiceDown stays quiet while the authentication service answers
+    interval: 1m
+    input_series:
+      - series: 'up{job="auth", instance="auth:8080"}'
+        values: '1x5'
+    alert_rule_test:
+      - { eval_time: 5m, alertname: AuthServiceDown, exp_alerts: [] }
+
+  # ---- Answers ------------------------------------------------------------------------------------------
+  - name: ManyServerErrors fires when 6 of 66 answers per minute are server errors
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="server", uri="/api/timetables", status="200", outcome="SUCCESS"}'
+        values: '0+60x20'
+      - series: 'http_server_requests_seconds_count{job="server", uri="/api/timetables", status="500", outcome="SERVER_ERROR"}'
+        values: '0+6x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ManyServerErrors
+        exp_alerts:
+          - exp_labels: { severity: warning, job: server }
+            exp_annotations:
+              summary: More than 5 % of the answers of a service are server errors.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#manyservererrors
+  - name: ManyServerErrors stays quiet with 1 server error in 61 answers per minute
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="server", uri="/api/timetables", status="200", outcome="SUCCESS"}'
+        values: '0+60x20'
+      - series: 'http_server_requests_seconds_count{job="server", uri="/api/timetables", status="500", outcome="SERVER_ERROR"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - { eval_time: 12m, alertname: ManyServerErrors, exp_alerts: [] }
+
+  - name: SlowAnswers fires when the answers take 3 s on average
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="server", uri="/api/timetables/{id}"}'
+        values: '0+60x30'
+      - series: 'http_server_requests_seconds_sum{job="server", uri="/api/timetables/{id}"}'
+        values: '0+180x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SlowAnswers
+        exp_alerts:
+          - exp_labels: { severity: warning, job: server }
+            exp_annotations:
+              summary: The answers of a service take more than 2 s on average.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#slowanswers
+  - name: SlowAnswers stays quiet at 0.5 s, and a slow /q/metrics does not count
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="server", uri="/api/timetables/{id}"}'
+        values: '0+60x30'
+      - series: 'http_server_requests_seconds_sum{job="server", uri="/api/timetables/{id}"}'
+        values: '0+30x30'
+      - series: 'http_server_requests_seconds_count{job="server", uri="/q/metrics"}'
+        values: '0+4x30'
+      - series: 'http_server_requests_seconds_sum{job="server", uri="/q/metrics"}'
+        values: '0+400x30'
+    alert_rule_test:
+      - { eval_time: 20m, alertname: SlowAnswers, exp_alerts: [] }
+
+  # ---- Planning -----------------------------------------------------------------------------------------
+  - name: PlanningFails fires when the counter of failures appears with the first failure
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_runs_total{job="server", kind="timetable", event="started"}'
+        values: '0 1 1 1 1 1'
+      - series: 'timetable_planning_runs_total{job="server", kind="timetable", event="failed"}'
+        values: '_ _ 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PlanningFails
+        exp_alerts:
+          - exp_labels: { severity: warning, kind: timetable }
+            exp_annotations: &planningfails
+              summary: A planning run ended with an error in the last 15 minutes.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#planningfails
+  - name: PlanningFails fires on a later failure and ends 15 minutes after it
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_runs_total{job="server", kind="exams", event="failed"}'
+        values: '1x20 2x40'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: PlanningFails
+        exp_alerts:
+          - exp_labels: { severity: warning, kind: exams }
+            exp_annotations: *planningfails
+      - { eval_time: 50m, alertname: PlanningFails, exp_alerts: [] }
+  - name: PlanningFails stays quiet while runs finish
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_runs_total{job="server", kind="timetable", event="started"}'
+        values: '0+1x30'
+      - series: 'timetable_planning_runs_total{job="server", kind="timetable", event="finished"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - { eval_time: 30m, alertname: PlanningFails, exp_alerts: [] }
+
+  - name: PlanningTooLong fires when the runs take 900 s
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_duration_seconds_count{job="server", kind="timetable", outcome="finished"}'
+        values: '0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+      - series: 'timetable_planning_duration_seconds_sum{job="server", kind="timetable", outcome="finished"}'
+        values: '0 0 900 900 900 900 900 900 900 900 900 900 900 900 900 900'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PlanningTooLong
+        exp_alerts:
+          - exp_labels: { severity: warning, kind: timetable }
+            exp_annotations: &planningtoolong
+              summary: Planning runs take far longer than their time limit, or a run does not end.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#planningtoolong
+  - name: PlanningTooLong fires when a run started 30 minutes ago has not ended
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_runs_total{job="server", kind="exams", event="started"}'
+        values: '_ 1x30'
+    alert_rule_test:
+      - { eval_time: 20m, alertname: PlanningTooLong, exp_alerts: [] }
+      - eval_time: 27m
+        alertname: PlanningTooLong
+        exp_alerts:
+          - exp_labels: { severity: warning, kind: exams }
+            exp_annotations: *planningtoolong
+  - name: PlanningTooLong stays quiet while runs of 30 s start and end every minute
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_runs_total{job="server", kind="timetable", event="started"}'
+        values: '0+1x40'
+      - series: 'timetable_planning_runs_total{job="server", kind="timetable", event="finished"}'
+        values: '0+1x40'
+      - series: 'timetable_planning_duration_seconds_count{job="server", kind="timetable", outcome="finished"}'
+        values: '0+1x40'
+      - series: 'timetable_planning_duration_seconds_sum{job="server", kind="timetable", outcome="finished"}'
+        values: '0+30x40'
+    alert_rule_test:
+      - { eval_time: 40m, alertname: PlanningTooLong, exp_alerts: [] }
+
+  # ---- Export -------------------------------------------------------------------------------------------
+  - name: ExportEventsWaiting fires when an event has waited more than 5 minutes for 5 minutes
+    interval: 1m
+    input_series:
+      - series: 'timetable_export_oldest_waiting_seconds{job="export"}'
+        values: '0 0 0+60x15'
+    alert_rule_test:
+      - { eval_time: 10m, alertname: ExportEventsWaiting, exp_alerts: [] }
+      - eval_time: 14m
+        alertname: ExportEventsWaiting
+        exp_alerts:
+          - exp_labels: { severity: warning, job: export }
+            exp_annotations:
+              summary: A finished run has waited more than 5 minutes for its export.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#exporteventswaiting
+  - name: ExportEventsWaiting stays quiet while events are exported within seconds
+    interval: 1m
+    input_series:
+      - series: 'timetable_export_oldest_waiting_seconds{job="export"}'
+        values: '0 2 4 0 2 0 0 3 0 0 0 0 0'
+    alert_rule_test:
+      - { eval_time: 12m, alertname: ExportEventsWaiting, exp_alerts: [] }
+
+  # ---- Login --------------------------------------------------------------------------------------------
+  - name: ManyFailedLogins fires at 5 failed logins a minute
+    interval: 1m
+    input_series:
+      - series: 'timetable_login_total{job="auth", outcome="failed"}'
+        values: '0+5x20'
+      - series: 'timetable_login_total{job="auth", outcome="succeeded"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ManyFailedLogins
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: &manyfailedlogins
+              summary: More than 20 logins failed or were blocked within 10 minutes.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#manyfailedlogins
+  - name: ManyFailedLogins fires when the counter appears with 30 blocked attempts
+    interval: 1m
+    input_series:
+      - series: 'timetable_login_total{job="auth", outcome="blocked"}'
+        values: '_ _ 30x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ManyFailedLogins
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: *manyfailedlogins
+  - name: ManyFailedLogins stays quiet at one mistyped password every two minutes
+    interval: 1m
+    input_series:
+      - series: 'timetable_login_total{job="auth", outcome="failed"}'
+        values: '0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10'
+      - series: 'timetable_login_total{job="auth", outcome="succeeded"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - { eval_time: 20m, alertname: ManyFailedLogins, exp_alerts: [] }
+
+  # ---- Resources ----------------------------------------------------------------------------------------
+  - name: LittleDiskSpace fires with 5 % of the disk free
+    interval: 1m
+    input_series:
+      - series: 'disk_free_bytes{job="server", path="/"}'
+        values: '5000000000x20'
+      - series: 'disk_total_bytes{job="server", path="/"}'
+        values: '100000000000x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: LittleDiskSpace
+        exp_alerts:
+          - exp_labels: { severity: warning, job: server, path: / }
+            exp_annotations:
+              summary: Less than 10 % of the disk is free; the databases and Prometheus stop writing when it is full.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#littlediskspace
+  - name: LittleDiskSpace stays quiet with 40 % of the disk free
+    interval: 1m
+    input_series:
+      - series: 'disk_free_bytes{job="server", path="/"}'
+        values: '40000000000x20'
+      - series: 'disk_total_bytes{job="server", path="/"}'
+        values: '100000000000x20'
+    alert_rule_test:
+      - { eval_time: 15m, alertname: LittleDiskSpace, exp_alerts: [] }
+
+  - name: LittleMemory fires when 96 % of the heap is used for 15 minutes
+    interval: 1m
+    input_series:
+      - series: 'jvm_memory_used_bytes{job="export", area="heap", id="G1 Old Gen"}'
+        values: '950x20'
+      - series: 'jvm_memory_used_bytes{job="export", area="heap", id="G1 Eden Space"}'
+        values: '10x20'
+      - series: 'jvm_memory_max_bytes{job="export", area="heap", id="G1 Old Gen"}'
+        values: '1000x20'
+      - series: 'jvm_memory_max_bytes{job="export", area="heap", id="G1 Eden Space"}'
+        values: '-1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: LittleMemory
+        exp_alerts:
+          - exp_labels: { severity: warning, job: export }
+            exp_annotations:
+              summary: A service has used more than 90 % of its memory for 10 minutes.
+              runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#littlememory
+  - name: LittleMemory stays quiet at half of the heap, and a short peak does not count
+    interval: 1m
+    input_series:
+      - series: 'jvm_memory_used_bytes{job="export", area="heap", id="G1 Old Gen"}'
+        values: '500 500 980 980 500x16'
+      - series: 'jvm_memory_max_bytes{job="export", area="heap", id="G1 Old Gen"}'
+        values: '1000x20'
+      - series: 'jvm_memory_max_bytes{job="export", area="heap", id="G1 Eden Space"}'
+        values: '-1x20'
+    alert_rule_test:
+      - { eval_time: 15m, alertname: LittleMemory, exp_alerts: [] }
