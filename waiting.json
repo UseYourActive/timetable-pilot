@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:35:20.001Z",
+  "at": "2026-12-28T16:38:56.412Z",
   "tickets": [
     {
       "issue": 105,
@@ -11,31 +11,13 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 117,
-      "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "pr",
-      "reason": "PR #500 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,500,null,null,null,null,null]",
-      "since": "2026-12-28T12:30:42.875Z"
-    },
-    {
-      "issue": 118,
-      "title": "Thesis: appendices А, Б and В",
-      "kind": "pr",
-      "reason": "PR #486 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,486,null,null,null,null,null]",
-      "since": "2026-12-28T14:55:36.635Z"
-    },
-    {
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "waits-for",
-      "reason": "waits for ticket #117, #118, #587, #588, #589, #590, #591",
+      "reason": "waits for ticket #587, #588, #589, #590, #591",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[117,118,587,588,589,590,591],null,null,null]",
-      "since": "2026-12-28T14:02:36.589Z"
+      "state": "[\"waits-for\",null,null,null,null,[587,588,589,590,591],null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 120,
@@ -68,10 +50,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #525: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "reason": "same file as PR #491: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
-      "since": "2026-12-28T12:20:30.785Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 252,
@@ -104,55 +86,39 @@
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
       "kind": "same-file",
-      "reason": "same file as PR #495: `deploy/compose.server.yaml`",
+      "reason": "same file as ticket #605: `compose.yaml`",
       "also": [],
-      "state": "[\"same-file\",null,\"deploy/compose.server.yaml\",495,null,null,null,null,null]",
-      "since": "2026-12-28T11:21:30.875Z"
-    },
-    {
-      "issue": 318,
-      "title": "Monitoring as part of the server installation",
-      "kind": "pr",
-      "reason": "PR #495 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,495,null,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"same-file\",null,\"compose.yaml\",null,605,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 319,
       "title": "An alert of the online version becomes a ticket",
       "kind": "waits-for",
-      "reason": "waits for ticket #318, #172",
+      "reason": "waits for ticket #172",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[318,172],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 322,
-      "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "pr",
-      "reason": "PR #488 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,488,null,null,null,null,null]",
-      "since": "2026-12-28T12:50:43.305Z"
+      "state": "[\"waits-for\",null,null,null,null,[172],null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "same-file",
-      "reason": "same file as PR #488: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",488,null,null,null,null,null]",
-      "since": "2026-12-28T15:08:19.233Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,491,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T15:35:20.001Z"
+      "kind": "running",
+      "reason": "running: designer on PR #491",
+      "also": [
+        "PR #491 is being changed"
+      ],
+      "state": "[\"running\",null,null,491,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 359,
@@ -194,10 +160,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #513: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
+      "reason": "same file as PR #491: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",513,null,null,null,null,null]",
-      "since": "2026-12-28T11:37:26.679Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",491,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 388,
@@ -335,96 +301,58 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 465,
-      "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "pr",
-      "reason": "PR #473 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,473,null,null,null,null,null]",
-      "since": "2026-12-28T12:42:18.046Z"
-    },
-    {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "same-file",
-      "reason": "same file as PR #473: `.github/workflows/agent-eval.yml`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/agent-eval.yml\",473,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 470,
       "title": "Owner: give GITHUB_TOKEN no write right in gate-guard.yml (Scorecard TokenPermissionsID alert #27)",
-      "kind": "waits-for",
-      "reason": "waits for ticket #465",
-      "also": [
-        "needs the owner"
-      ],
-      "state": "[\"waits-for\",null,null,null,null,[465],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
       "kind": "same-file",
-      "reason": "same file as PR #495: `deploy/install.sh`",
+      "reason": "same file as ticket #605: `deploy/lib.sh`",
       "also": [],
-      "state": "[\"same-file\",null,\"deploy/install.sh\",495,null,null,null,null,null]",
-      "since": "2026-12-28T11:21:30.875Z"
-    },
-    {
-      "issue": 480,
-      "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
-      "kind": "pr",
-      "reason": "PR #496 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,496,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:55.461Z"
+      "state": "[\"same-file\",null,\"deploy/lib.sh\",null,605,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "waits-for",
-      "reason": "waits for ticket #480",
+      "kind": "same-file",
+      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[480],null,null,null]",
-      "since": "2026-12-28T11:07:09.752Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
       "kind": "waits-for",
-      "reason": "waits for ticket #480, #481",
+      "reason": "waits for ticket #481",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[480,481],null,null,null]",
-      "since": "2026-12-28T11:07:09.752Z"
-    },
-    {
-      "issue": 493,
-      "title": "Exams of a student by faculty number: GET /api/students/{facultyNumber}/exams",
-      "kind": "pr",
-      "reason": "PR #513 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,513,null,null,null,null,null]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"waits-for\",null,null,null,null,[481],null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "waits-for",
-      "reason": "waits for ticket #493",
+      "kind": "same-file",
+      "reason": "same file as PR #491: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[493],null,null,null]",
-      "since": "2026-12-28T11:17:10.937Z"
-    },
-    {
-      "issue": 497,
-      "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "pr",
-      "reason": "PR #525 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,525,null,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 498,
@@ -582,11 +510,11 @@
     {
       "issue": 536,
       "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "same-file",
-      "reason": "same file as PR #525: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java\",525,null,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 537,
@@ -691,10 +619,10 @@
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
       "kind": "same-file",
-      "reason": "same file as PR #525: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 554,
@@ -726,11 +654,13 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "pr",
-      "reason": "PR #628 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,628,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "kind": "running",
+      "reason": "running: designer on PR #628",
+      "also": [
+        "PR #628 is being changed"
+      ],
+      "state": "[\"running\",null,null,628,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 558,
@@ -879,11 +809,13 @@
     {
       "issue": 575,
       "title": "Calendar test that tells the weekly hours from the part-time hours",
-      "kind": "pr",
-      "reason": "PR #619 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,619,null,null,null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #619",
+      "also": [
+        "PR #619 is being changed"
+      ],
+      "state": "[\"running\",null,null,619,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 576,
@@ -934,30 +866,30 @@
       "issue": 581,
       "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #629",
+      "reason": "running: backend-developer on PR #629",
       "also": [
         "PR #629 is being changed"
       ],
-      "state": "[\"running\",null,null,629,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T15:33:30.490Z"
+      "state": "[\"running\",null,null,629,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 582,
       "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
-      "kind": "same-file",
-      "reason": "same file as PR #488: `tools/orchestrator/run-result.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/run-result.mjs\",488,null,null,null,null,null]",
-      "since": "2026-12-28T13:53:03.615Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
       "kind": "same-file",
-      "reason": "same file as PR #488: `tools/orchestrator/run-result.mjs`",
+      "reason": "same file as ticket #582: `tools/orchestrator/prepare.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/run-result.mjs\",488,null,null,null,null,null]",
-      "since": "2026-12-28T13:53:03.615Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/prepare.mjs\",null,582,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 584,
@@ -998,38 +930,40 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "waits-for",
-      "reason": "waits for ticket #117",
+      "kind": "same-file",
+      "reason": "same file as ticket #590: `thesis/sources.md`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[117],null,null,null]",
-      "since": "2026-12-28T14:01:37.300Z"
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,590,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
       "kind": "running",
-      "reason": "running: thesis-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T15:21:31.024Z"
+      "reason": "running: thesis-reviewer on PR #636",
+      "also": [
+        "PR #636 is being changed"
+      ],
+      "state": "[\"running\",null,null,636,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "same-file",
-      "reason": "same file as ticket #589: `thesis/sources.md`",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,589,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "waits-for",
-      "reason": "waits for ticket #117",
+      "kind": "same-file",
+      "reason": "same file as ticket #590: `thesis/sources.md`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[117],null,null,null]",
-      "since": "2026-12-28T14:01:37.300Z"
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,590,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 592,
@@ -1124,11 +1058,11 @@
     {
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "waits-for",
-      "reason": "waits for ticket #118",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[118],null,null,null]",
-      "since": "2026-12-28T14:28:38.704Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 606,
@@ -1140,44 +1074,35 @@
       "since": "2026-12-28T14:31:12.750Z"
     },
     {
-      "issue": 613,
-      "title": "tools/ci/maven-plugins.sh does not wait when the Maven wrapper download gets HTTP 429",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T15:34:30.012Z"
-    },
-    {
       "issue": 617,
       "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
       "kind": "running",
-      "reason": "running: backend-developer on PR #634",
+      "reason": "running: security-reviewer on PR #634",
       "also": [
         "PR #634 is being changed"
       ],
-      "state": "[\"running\",null,null,634,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T15:34:30.012Z"
+      "state": "[\"running\",null,null,634,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 618,
       "title": "Approved PRs that hold the most waiting tickets land first and are repaired first",
       "kind": "same-file",
-      "reason": "same file as PR #488: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",488,null,null,null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
       "kind": "running",
-      "reason": "running: backend-developer on PR #633",
+      "reason": "running: security-reviewer on PR #633",
       "also": [
         "PR #633 is being changed"
       ],
-      "state": "[\"running\",null,null,633,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T15:27:44.381Z"
+      "state": "[\"running\",null,null,633,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 621,
@@ -1191,29 +1116,29 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "waits-for",
-      "reason": "waits for ticket #465",
+      "kind": "same-file",
+      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[465],null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "same-file",
-      "reason": "same file as PR #495: `.github/workflows/server-install.yml`",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",495,null,null,null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "waits-for",
-      "reason": "waits for ticket #465",
+      "kind": "same-file",
+      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[465],null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     },
     {
       "issue": 625,
@@ -1236,11 +1161,20 @@
     {
       "issue": 631,
       "title": "CI: a PR that changes only .github/ is merged without the SonarQube gate that then judges it on main",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T16:38:56.412Z"
+    },
+    {
+      "issue": 635,
+      "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T16:38:56.412Z"
     }
   ]
 }
