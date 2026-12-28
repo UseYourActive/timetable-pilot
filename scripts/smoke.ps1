@@ -9,15 +9,46 @@
   `up`, and checks that the dataset is still there.
 .PARAMETER Env
   local (default), stack, or a base URL.
+.PARAMETER Monitoring
+  Checks the Compose profile monitoring instead (#311): Prometheus reports up == 1 for the server, and
+  Grafana answers with its provisioned Prometheus data source working. Start it first with
+  `docker compose --profile monitoring up -d --wait`.
 .EXAMPLE
   ./scripts/smoke.ps1 -Env local
 .EXAMPLE
   ./scripts/smoke.ps1 -Env stack -Persist
+.EXAMPLE
+  ./scripts/smoke.ps1 -Monitoring
 #>
 [CmdletBinding()]
-param([string] $Env = 'local', [switch] $Persist)
+param([string] $Env = 'local', [switch] $Persist, [switch] $Monitoring)
 . "$PSScriptRoot/_lib.ps1"
 Import-DotEnv
+
+if ($Monitoring) {
+  $prometheus = "http://localhost:$(if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' })"
+  $grafana = "http://localhost:$(if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' })"
+  # The first scrape comes up to one scrape interval (15 s) after the start.
+  $up = $null
+  foreach ($try in 1..30) {
+    $answer = Invoke-RestMethod "$prometheus/api/v1/query?query=$([uri]::EscapeDataString('up{job="server"}'))"
+    $up = @($answer.data.result | ForEach-Object { $_.value[1] })
+    if ($up.Count -eq 1 -and $up[0] -eq '1') { break }
+    Start-Sleep -Seconds 2
+  }
+  if ($up.Count -ne 1 -or $up[0] -ne '1') { throw "Prometheus reports up{job=`"server`"} = '$($up -join ',')', expected 1" }
+  Write-Step 'Prometheus: up{job="server"} == 1'
+  $user = if ($env:GRAFANA_ADMIN_USER) { $env:GRAFANA_ADMIN_USER } else { 'admin' }
+  $password = if ($env:GRAFANA_ADMIN_PASSWORD) { $env:GRAFANA_ADMIN_PASSWORD } else { 'admin' }
+  $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:$password"))
+  $headers = @{ Authorization = "Basic $basic" }
+  $source = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/prometheus"
+  if ($source.type -ne 'prometheus' -or $source.url -ne 'http://prometheus:9090') { throw "Unexpected data source: $($source | ConvertTo-Json -Compress)" }
+  $health = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/prometheus/health"
+  if ($health.status -ne 'OK') { throw "The Grafana data source is $($health.status): $($health.message)" }
+  Write-Step "Grafana: data source $($source.name) provisioned and $($health.status)"
+  return
+}
 
 $port = if ($env:QUARKUS_HTTP_PORT) { $env:QUARKUS_HTTP_PORT } else { '8095' }
 $clientPort = if ($env:CLIENT_PORT) { $env:CLIENT_PORT } else { '8088' }

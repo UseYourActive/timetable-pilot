@@ -5,6 +5,7 @@ import { HISTORY, MILESTONES, TICKETS } from './backlog.mjs';
 import { DETAILS, HISTORY_DETAILS } from './details.mjs';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { all, api } from '../orchestrator/gh.mjs';
+import { createIssue } from '../orchestrator/fields.mjs';
 
 const dryRun = process.argv.includes('--dry-run');
 const updateText = process.argv.includes('--update-text');
@@ -134,7 +135,7 @@ async function main() {
   const existing = new Map((await all('/{repo}/issues?state=all')).filter((i) => !i.pull_request).map((i) => [i.title, i.number]));
   const create = async (body) => {
     if (existing.has(body.title)) return existing.get(body.title);
-    const issue = await api('/{repo}/issues', { method: 'POST', body });
+    const issue = await createIssue(body);
     await new Promise((resolve) => setTimeout(resolve, 1100)); // GitHub limits rapid creation
     console.log(`#${issue.number} ${issue.title}`);
     return issue.number;

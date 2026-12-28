@@ -48,9 +48,9 @@ flowchart TD
 ## Working in parallel
 Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. The API contract, the settings file, the list of checks (`ci.yml`) and documents are shared, because tickets change different places in them. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
 
-The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile.
+The repair of a PR starts with its first failed check (`first-failure.yml`, one run for all PRs). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile. Approved PRs that wait for their turn to be merged take no place either, until as many of them wait as agents may work.
 
-Merging is one after the other: the next approved PR gets the newest `main`, is tested again, and is merged. Its reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
+Approved PRs land together (`train.mjs`). The orchestrator merges up to eight of them into a branch `landing/*` and opens a draft PR for it, so all checks test them together on the newest `main`, once. When they are green, each PR is merged on its own, in the same order, and the draft is closed. Only the tested commits are merged: when `main` or one of the PRs gets another commit, the train is given up and a new one starts. A PR that conflicts with an earlier one stays out. When the train fails, the oldest PR gets the newest `main` and is tested alone, so it is merged or goes back to its builder, and the others start again together. A single approved PR needs no train: it gets the newest `main`, is tested again, and is merged. Reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
 
@@ -63,8 +63,21 @@ A thesis writer drafts one section per ticket in `thesis/`, and an examiner chec
 ## Epics
 Every ticket belongs to an epic, the bigger goal it helps to reach. The orchestrator starts no ticket without one; it asks the upkeep to link it first, and what fits nowhere belongs to "Epic: small improvements". Finished tickets and ideas have an epic too; an open idea gets it from the ticket writer. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. An epic also stores for which tickets its text was written. When tickets were added or finished since then, the ticket writer brings the text up to date, at most every six hours. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. Only the ticket writer creates tickets directly. Other agents hand in work for another ticket with their result, and it becomes an idea for the ticket writer. A ticket without any label would never start, so every finished run and the regular upkeep look for one and make it an idea. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
 
+## Fields of a ticket
+GitHub shows fields beside the text of a ticket, and its filters and lists are only as good as they are. `tools/orchestrator/fields.mjs` fills the empty ones in every run of the upkeep (every two hours, after `epics.mjs`), for open and finished tickets alike. It only fills what is empty: it never changes the text of a ticket, a type or milestone already set, or the state, so no closed ticket is opened and a second run changes nothing. The summary of the run counts how many tickets have each field; a field that stays empty is listed there with its reason.
+
+| Field | Who fills it | When it may stay empty |
+| --- | --- | --- |
+| Type (Bug, Feature, Task) | Every script that creates tickets (`createIssue` in `fields.mjs`), the ticket writer, else the upkeep. From the label `type:`: `type:bug`, `security` and `sonarqube` are Bug; `type:feature`, `improvement` and ideas are Feature; decisions, updates (`type:dependency`), epics and history are Task, and so is a ticket without any of these labels unless its title starts with "Fix". The labels `type:` stay, since the scripts read them. | Only when GitHub refuses the type; the run then says so and tries again next time. |
+| Milestone | The ticket writer, else the upkeep: the milestone of the ticket's epic, else the one of the epic's rule in `epics.mjs`, else the one most tickets of the epic have, else `M0 Foundation`. Finished tickets and ideas get one too. | Only when no milestone exists at all. |
+| Labels | The ticket writer and the scripts: one `type:`, one `role:`, one priority, as in [Labels](#labels). | Ideas, epics, history and finished updates have no role or priority: nobody works on them any more. |
+| Development (the pull request) | The PR of a builder says `Closes #n`, which GitHub shows under Development. For a finished ticket without such a link the upkeep adds one comment: the merged PR found by its branch `feature/<n>-…` or its title `(#n)`, the update a `[deps]` ticket analysed, or the reason there is none: the idea was handed on to the tickets its closing comment names after a hand-over word ("Turned into #89", "a duplicate of #270", or the list after "Split into two tickets:"; tickets mentioned in passing do not count), its comments name none, it became no ticket, it was closed as not planned, or the work was done before tickets existed. GitHub has no interface to add a PR to Development afterwards, so the comment shows it. References from other repositories are left out. | Epics: their tickets have the PRs. |
+| Assignee | Nobody. | Always: roles, not accounts, do the work, and the label `role:` names it. Only a ticket for the owner (`needs-owner`) is assigned. |
+| Projects | Nobody. | Always: a board of a personal account needs a personal key; the [status page](#the-status-page) shows the same. |
+| Priority field | Nobody. | Always: the labels P0 to P3 say it. |
+
 ## Security alerts
-CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. One of them always gets the next free place among tickets of its priority, even when its kind of agent is already at work. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
+CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0, high ones with P1, medium ones with P2 and low ones (from the `security-extended` rules of `.github/codeql/codeql-config.yml`) with P3, of which at most three are open at once. One of them always gets the next free place among tickets of its priority, even when its kind of agent is already at work. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
 
 ## Releases
 Every day the release manager decides whether the application gets a new release. It says yes when users would notice something, the change is complete, and `main` is green. Then it opens a PR that adds a version to `CHANGELOG.md`. After the merge `release.yml` builds the images and creates the tag and the release with that text. Version 1.0.0 is the one in which every feature of the annotation works.
@@ -89,6 +102,8 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 | Failed workflow on `main` | Run again once; then an urgent ticket |
 | PR of a scheduled agent that fails for a day | Closed; the next run starts again |
 | Nothing merged for two days | A ticket for the owner with the likely causes |
+
+`caches.yml` keeps the caches of GitHub Actions below 8 GB (GitHub removes the oldest above 10 GB, and losing the Maven cache of `main` means HTTP 429 from Maven Central). It runs when a PR closes and at least every hour from the pulse: it removes the caches of closed PRs and, on `main`, older generations that nothing reads any more; the newest cache of each purpose always stays. The total is in the summary of each run, and a failure only warns.
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
@@ -152,7 +167,7 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 - Only text from people with write access, and from the agents, counts as instructions.
 
 ## Length of CI
-PRs merge one after the other, each tested on the newest `main`, so the slowest check sets how many tickets can be
+PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be
 finished in a day (#99).
 - The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `container` and
   `mutation` run. Each of them lists only the paths that cannot affect it (documents, the thesis, the site, agent
@@ -164,7 +179,7 @@ finished in a day (#99).
   runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
-- Mutation tests run in parallel: nine `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
+- Mutation tests run in parallel: thirteen `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
   `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
   component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
   so a new component is mutated without a new line. They have no surefire run of their own, because `backend` runs every test of the same
@@ -215,6 +230,130 @@ finished in a day (#99).
   client change leaves out `backend`, `container` and the shards, and its longest job (`frontend`, `docs`) takes under
   1 minute; runs of such PRs exist only once this change is on `main`, because the diff of PR #194 itself contains
   `ci.yml` and therefore runs everything.
+- #196, first steps (the measurements before and after belong to its PR): the two exam solver tests (tag `solve`,
+  `ExamServiceTest` 30 s and `OfficialExamSessionSolveTest` 60 + 20 s) are marked `@Execution(CONCURRENT)` and run
+  next to the other tests of `app` instead of after them (`timetable-app/src/test/resources/junit-platform.properties`:
+  every other class still runs one after the other, so the Quarkus tests are unchanged). Each solver keeps its full
+  time limit and its checks; locally (4 cores) they and two component tests took 1.7 min instead of about 3. The
+  client coverage for the analysis was built in the background while `verify` ran (a later step waited for it and
+  failed with it); it has since moved to the `frontend` job, see "#196, the client coverage" below. The shards `planning-constraints` and `exams-constraints` are split by the first letter of the
+  rule classes; `*-rest` takes the remaining rules, the provider and the weights, so a new rule needs no new line.
+  The coverage gate is unchanged: the same `verify`, the same data files, the same thresholds.
+- #196, first PR run (52052929082, 9.5 min to `ci-ok`, 50 s waiting for runners): `backend` 5.1 min (verify 4.0
+  instead of 5.3, Sonar 0.7), `container` 5.1 min, but `planning-constraints-rest` 6.5 min: it held the provider,
+  the weights and 15 of the 23 rules (116 of 153 mutations; PIT: 43 s build, 83 s coverage of all tests, 230 s
+  mutants on 4 threads). The planning rules are therefore split in three: C/K/L/M/P (37 mutations), R/S (57), and
+  the rest (T* rules, provider, weights: 59). Every shard pays about 2.5 min before its first mutant (start,
+  build, coverage), so a shard below 4 min needs at most about 60 mutations of the rules.
+  `exams-constraints-rest` (75 mutations) took 4.2 min, so the teacher rules of the exams (T*, 38) have a shard
+  of their own as well (`exams-constraints-t`); the rest keeps ExamStreams, the provider and the weights (37).
+- #196, second PR run (52054616137, 7.3 min to `ci-ok`): every mutation shard below 4 min, so `backend` is the
+  critical path at 6.7 min (start 0.6, verify 5.1, Sonar 0.9). In verify, `app` waits 0.5 min for `api` and
+  `render`, compiles for 0.8 and its tests for 0.8 min, and tests for 2.8 min. The compilations are slow because the
+  tests of `auth` pull and start a Keycloak container (04:08:43 to 04:10:13) and those of `export` run at the same
+  time on the four cores. The solver tests finished 70 s before the Quarkus tests, so `ReSolveTest` (11 s, without
+  Quarkus) ran next to them as well, until run 52083901760: under that load its first 3 s solve stopped short of
+  its best, the second solve moved 3 of 30 classes (at most 1 allowed), so it runs serially again.
+- #196, before and after (time from creating the run to the end of `ci-ok`, from `gh run view <id> --json jobs`):
+
+  | Run | Commit | To `ci-ok` | `backend` | `container` | Last shard ends | First job waited |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 51942415707 (before, #194) | 8f7d7cb | 7.3 min | 6.7 min | 5.3 min | 5.7 min (`planning-constraints`) | 7 s |
+  | 52052929082 | 2846260 | 9.5 min | 5.1 min | 5.1 min | 6.5 min (`planning-constraints-rest`) | 50 s |
+  | 52054616137 | ed4a43b | 7.3 min | 6.7 min | 6.1 min | 3.9 min (`exams-service`) | 8 s |
+  | 52056316996 | 69fd688 | 14.1 min | 5.0 min | 6.3 min | 4.4 min, started 4 min late | 3 min |
+  | 52058432357 | 76107ba | 13.6 min | 5.2 min | 4.8 min | 4.7 min (`others`), started 4 min late | 2.9 min |
+  | 52067881480 | 686fa1a | 10.7 min | 4.7 min | 5.9 min | 3.9 min, started 4 min late | 1.5 min |
+  | 52069234909 | c208523 | 13.5 min (failed) | 5.4 min, started 5 min late | 5.5 min, started 4.4 min late | 12.3 min after the start of the run | 8 s |
+  | 52075161446 | 7c96ab3 | 7.1 min | 5.9 min (verify 4.5, Sonar 0.9) | 6.5 min | 5.1 min (`planning-service`) | 6 s |
+  | 52076967120 | d71dcc5 | 10.1 min | 4.9 min (verify 3.6, Sonar 0.8) | 5.3 min | 9.6 min after the start of the run (`exams-constraints`, started 6 min late) | 1.6 min |
+  | 52079100106 | 45f24e4 | 6.9 min | 5.3 min (verify 4.1, Sonar 0.8) | 4.4 min | 6.3 min after the start of the run (`exams-constraints-t`, started 3.5 min late) | 23 s |
+  | 52080737139 | 66b1572 | 6.8 min | 5.2 min (verify 3.8, Sonar 0.9) | 6.2 min | 5.1 min (`planning-service`), 6.1 min after the start of the run | 6 s |
+  | 52082389629 | b313e59 | 12.0 min | 4.5 min, started 1.7 min late | 5.5 min | 11.4 min after the start of the run (`datasets-rest`, started 6.8 min late) | 7 s |
+  | 52086099146 | 122cd00 | 7.4 min | 6.1 min (verify 4.7, Sonar 0.9) | 5.1 min | 4.7 min (`planning-constraints-rest`), 6.8 min after the start of the run | 49 s |
+  | 52087967423 | 814bf9a | 6.9 min | 3.9 min (`backend-services` 2.3 min beside it) | 6.2 min | 4.5 min (`planning-rest`, started 1.2 min late), 5.7 min after the start of the run | 6 s |
+  | 52090164035 | 27551ce | 6.5 min | 4.4 min (`backend-services` 2.2 min beside it) | 5.6 min | 3.6 min (`exams-service`, started 1.2 min late), 4.9 min after the start of the run | 7 s |
+  | 52175166254 | 8eb2b3b | - | 3.7 min (`backend-services` 1.8 min) | - | 5.2 min (`planning-service`, PIT 4.8: coverage pass 81 s, mutants 155 s) | - |
+  | 52180409435 (after) | cde4633 | - | 4.5 min (`backend-services` 1.7 min) | 5.2 min | 4.4 min (`planning-service`; next `exams-service` 3.9 min, all 14 shards 2.6-4.4 min) | - |
+
+  The goal of #196 is the time of each job of its own, not the total until `ci-ok` (the ticket was corrected: the
+  total, the waiting for free runners and `container` belong to #280). Before, in 51942415707, `backend` took 6.7 min
+  and the slowest shard (`planning-constraints`) 5.7 min. After, in 52180409435 (green, commit cde4633), `backend`
+  took 4.5 min, `backend-services` 1.7 min and every one of the 14 mutation shards at most 4.4 min
+  (`planning-service`), so each job is below 5 min. The columns "To `ci-ok`" and "First job waited" are left empty
+  for the newest runs: in 52180409435 the shards started 38 to 64 min after the run was created because other
+  workflows of the account held the runners, which says nothing about the jobs themselves.
+  Over the older fourteen runs the median until `ci-ok` was 8.5 min, 6.9 min over the newest three of them.
+  In 52090164035 `container` (5.6 min, #280) was the last job; without it `ci-ok` would have ended about 5.4 min
+  after the run was created, because the last shards and `mutation` waited 1 min for a runner.
+  In 52080737139 the runners came almost at once; the path was `container` (6.2 min, #280), then `planning-service`:
+  PIT took 1.3 min for its coverage pass and 2.5 min for the 180 mutants, 112 of them and all 9 time-outs in
+  `TimetableService`. PIT puts all mutants of a class into one unit, and one unit runs on one of the four threads,
+  so three threads were idle while that class ran. Splitting it with `mutationUnitSize` does not help: on the
+  same machine the mutants of this shard took 120 s with one unit per class, 143 s with units of 15 and 251 s with
+  units of 4, because every unit starts a new PIT process that loads the 414 test classes, and the time-outs of
+  `TimetableService.stop` stay in one unit. The results were the same in all three (102 of 180 caught), so the
+  setting was left at its default. 52079100106 was the fastest so
+  far, with little waiting for runners: `backend` ended 6.1 min after the start of the run (0.75 min until it had a
+  runner, verify 4.1 of which `app` 3.8: compiling 0.9, the start of the surefire fork and of Quarkus 0.55, the
+  tests 2.2, the serial Quarkus tests from 08:09:36 to 08:11:37 being the longest part), then `mutation` and
+  `ci-ok` 0.75 min more. In 52076967120 every shard took
+  2.3-4.1 min once it had a runner (`exams-constraints`: setup 0.4, compiling and the Quarkus build 0.5, the coverage
+  pass of PIT over the unit tests 1.1, the mutants 1.3), but the last one got its runner only 4.3 min after `changes`
+  had finished; `backend` (4.9 min) is now below 5 min on its own. What is left on the critical path: `container`
+  (6.1-6.3 min on its own, ticket #280, which counts on #196 for the rest), and waiting for runners: a server change
+  starts 22 jobs, the free plan runs 20 at a time for the whole account, so when other pull requests run as well the
+  shards start up to 4 min late and the `mutation` and `ci-ok` jobs wait another 0.5-2 min each. In 52056316996
+  `backend` took 5.0 min: start 0.4, verify 3.8 (`app` tests 2.3, of which the serial Quarkus tests are the rest
+  once the solver tests run beside them), Sonar 0.7. The coverage counts the same: the JaCoCo totals of 52056316996
+  equal those of `main` at the merge base (run 52051137485, commit 858b6da): `app` 4922 lines, 2045 branches, 233
+  classes; `export` 224 lines, 70 branches, 14 classes; `auth` 259, 101, 11; `render` 110, 50, 1.
+- #196, the order of the first jobs: in 52058432357 the run waited 2.9 min before `changes` started, although the
+  five short jobs without `needs` (`frontend`, `security`, `docs`, `thesis`, `tools`) got runners from 11 s on, one
+  after the other as runners came free; `changes`, which starts `backend`, `container` and the shards, got the sixth.
+  The short jobs therefore wait for `changes` now (`needs: changes`); they still run for every change and `ci-ok`
+  still waits for each of them. When runners are scarce, `changes` gets the first free one, and the short jobs
+  compete with the long ones only after it, while those run for 4-5 min. A failed `changes` job leaves them
+  skipped, which `ci-ok` rejects as before.
+- #196, the Keycloak image: the tests of `timetable-auth` pulled `quay.io/keycloak/keycloak` during `verify`
+  (RolesResourceTest 97 s in 52054616137), while `app` compiled on the same four cores. The `backend` job now
+  (since then `backend-services`, see below) starts the pull in the background right after the checkout (the image name is read from `KeycloakResource`, so
+  the two cannot differ), during the setup steps; Testcontainers then finds it locally. A failed pull changes
+  nothing: the test pulls it itself, as before.
+- #196, the client coverage: in 52075161446 `verify` took 4.5 min, 0.7 more than in 52056316996, while `npm run
+  coverage` ran beside it on the same four cores (two client tests had already needed longer waits there). The
+  `frontend` job, which takes about half a minute and ran `npm test` anyway, now runs the same tests as `npm run
+  coverage` and uploads `coverage/lcov.info` as the artifact `client-coverage`. Before the analysis the `backend`
+  job waits until that artifact exists (read through the API of the run, `actions: read`, at most 5 min) and
+  downloads it to `frontend/coverage`, the path that `frontend/pom.xml` gives SonarQube. The analysis therefore
+  reads the same report of the same tests. The Sonar analysis stays in `backend`: a job of its own would start
+  only after `verify`, and then pay a runner, the checkout, Java and the upload and download of the reports before
+  the same 0.7-0.9 min of analysis, so it would make the path to `ci-ok` longer, not shorter. If the `frontend` job
+  ends without the artifact, the wait fails at once (it reads the conclusion of that job through the same API)
+  instead of after its 5 minutes.
+- #196, the services in a job of their own: in 52086099146 the runners came at once and `backend` was the last job
+  (6.1 min; verify 4.7, Sonar 0.9). In that verify `timetable-export` (ExportServiceTest 62 s) and `timetable-auth`
+  (RolesResourceTest 85 s, with the Keycloak container) ran beside `timetable-app` on the same four cores:
+  compiling `app` took 32 s and compiling its tests 34 s, and its tests 3.0 min. The job `backend-services` now
+  verifies `timetable-api`, `timetable-render`, `timetable-export` and `timetable-auth` (with the same coverage gate
+  per module, and the Keycloak pull moved with them) and uploads their classes, test classes, surefire and JaCoCo
+  reports as `backend-services-build`. `backend` verifies `timetable-api`, `timetable-render` and `timetable-app`,
+  then waits for that artifact and the client coverage (`tools/ci/wait-artifact.sh`, which fails at once when the
+  other job ended without it) and runs the same Sonar analysis over all modules. Every module is still verified, by
+  exactly one of the two jobs (api and render, which the others need, by both); `ci-ok` waits for both, and the
+  `changes` job runs `backend-services` exactly when it runs `backend`. It costs one more runner per server change.
+- #196, the time-outs of `planning-service`: in 52175166254 the shard took 5.2 min; 8 of its 180 mutants, in
+  `TimetableService.stop`, `start` and `finish`, ended in a PIT time-out (4 s more than the test normally takes).
+  PIT runs the mutants of one class one after the other, and each time-out restarts the test process, about 15 s
+  each. `TimetableServiceTest` waited up to 30 s for the end of a run; it now waits the time limit plus 2 s, or 2 s
+  after a stop (a run normally ends some 20 ms after either), so these mutants fail its assertion before the
+  time-out. Locally the mutants of the shard took 107 s instead of 155 s in CI, with the same 103 of 180 caught
+  (the 8 are now killed instead of timed out); only one time-out is left, in `DayLoad`. Splitting the shard would not
+  have helped: the other classes already run on the other threads beside `TimetableService`.
+- #196, the planning classes in two shards: in 52087967423 `container` (6.2 min, #280) was the last job, and after it
+  `planning-rest` (247 mutants: PIT 82 s coverage pass, 113 s mutants), which ended 5.7 min after the run was
+  created. `planning-capacity` now mutates `PartTimeCapacity`, `Feasibility`, `Substitutions` and `Moves` (123 of
+  them) and `planning-rest` the other 124, with the same tests and the same 80 % over the sum of all shards.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
@@ -241,7 +380,24 @@ At the end of every run `finish.mjs` writes one record to the data branch `agent
 
 Turns, tokens and model time come from the last `result` message of each model step's `execution_file`; plan and backup key are added up. A missing or broken log leaves them `null`. The duration is the time from checking out the branch to the end of the run.
 
-`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
+### Timeline of a run
+`tools/orchestrator/timeline.mjs` turns the same logs into a timeline, and `finish.mjs` writes it into the summary of the job, for every run that reaches the step Finish (finished, unfinished, out of tokens, crashed or timed out). It shows why the run stopped (its result and the kind of the last `result` message, such as `success` or `error_max_turns`), the time per phase, the phases in order with their steps and failed steps, the commands that failed and the files read and changed most often.
+
+| Phase | What counts |
+| --- | --- |
+| preparation | From checking out the branch to the step `Model starts` (tools, workspace in the background) |
+| reading | Reading files, searching, every command that neither checks nor changes |
+| changing | Editing and writing files; commands such as `git commit`, `mv`, `rm`, `sed -i` |
+| checking | Tests, builds and the quick check (`check.mjs`, `mvn`, `node --test`, `npm test`, ...); the timetable, browser and SonarQube tools |
+| handing in | The final answer, and the time from the end of the model to the end of the run (push, PR, record) |
+
+A step takes the time from the end of the step before it to its own result. The logs have no time stamps today, so the model time is shared evenly over the steps and the summary says so; time stamps in a later log are used as they are.
+
+Only fields from an allowed list are read: the type of each message, the kind of each step, the path of a file read or changed, the shape of a command from an allowed list (the program, if it is a known one or a script of the repository, and only for programs such as `git`, `npm`, `node` or `mvn` the plain lower-case subcommands and the script that follow it; everything from the first flag, value, URL or number on becomes `…`, so `curl -u admin:pw …` shows as `curl …`), whether a step failed, and the totals and kind of the last `result` message. Contents of messages, results of commands and the name of the model are never shown; names of tools and models are removed from the text. A missing or broken log, or a summary that cannot be written, gives a warning and never fails the run.
+
+The record keeps the numbers: `phasesMs` (milliseconds per phase), `failedCommands`, `repeatedCommands` (runs of a command identical to an earlier one) and `timelineEstimated`.
+
+`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens, the results, the phase that takes most time with its share, failed and repeated commands. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
 ## Roles
 Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`, `designer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.

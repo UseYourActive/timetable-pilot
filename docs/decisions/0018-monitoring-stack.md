@@ -1,0 +1,124 @@
+---
+status: accepted
+date: 2026-12-27
+decision-makers: Alex Orozov
+---
+
+# Monitoring: Prometheus, Loki, Tempo, an OpenTelemetry collector and Grafana in our own containers
+
+## Context and Problem Statement
+
+The server offers its numbers at `/q/metrics` (Micrometer with the Prometheus registry), and every container
+answers a health check. Nothing collects the numbers, so nobody can say how the application behaved an hour ago,
+and chapter 5 of the thesis needs measured values (epic #309). The epic adds metrics, logs, traces and alerts in
+several tickets; this record fixes the whole stack once, so that each ticket follows it. Ticket #311 builds the
+first part: Prometheus and Grafana.
+
+## Decision Drivers
+
+* Free without end, no account and no card (epic #309, ADR 0017).
+* Runs on a laptop and on the small server of ADR 0017; every container has a memory limit and the whole
+  monitoring can be left out.
+* Open source with a licence that allows running it for a university without asking.
+* Configured by files in Git, so a new installation needs no clicks.
+* What Quarkus supports directly: Micrometer with Prometheus, OpenTelemetry for traces and logs.
+
+## Considered Options
+
+* **Own containers: Prometheus, Loki, Tempo, an OpenTelemetry collector and Grafana** (each its own image)
+* `grafana/otel-lgtm`, one image with all of them (what Quarkus Dev Services start in development)
+* Grafana Cloud free plan (hosted)
+* Elastic stack (Elasticsearch, Logstash or Beats, Kibana)
+* Jaeger for traces with Prometheus and Grafana
+* Netdata or Zabbix
+
+## Decision Outcome
+
+Chosen option: **own containers**, in the Compose profile `monitoring`, off by default. One image per tool keeps
+each memory limit, version and update separate, and the server (#318) can take only the parts it can afford.
+
+| Part | Image (pinned) | Task | Licence | Ticket |
+| --- | --- | --- | --- | --- |
+| Prometheus | `prom/prometheus:v3.17.0` | collects the numbers of the services every 15 s, keeps them 15 days (at most 1 GB) | Apache 2.0 | #311 |
+| Grafana | `grafana/grafana:13.4.1` | dashboards over all sources; data sources provisioned from `monitoring/grafana/provisioning` | AGPL 3.0 | #311, #313 |
+| Loki | `grafana/loki` | logs of all containers with one request number | AGPL 3.0 | #314 |
+| Tempo | `grafana/tempo` | traces of a request through server, export, auth and database | AGPL 3.0 | #315 |
+| OpenTelemetry collector | `otel/opentelemetry-collector-contrib` | receives traces and logs over OTLP from the services and forwards them to Tempo and Loki | Apache 2.0 | #314, #315 |
+
+The versions of Loki, Tempo and the collector are pinned by their tickets. AGPL applies to changes of Grafana,
+Loki and Tempo themselves; running the unchanged images, as here, asks nothing of the application.
+
+### Measured memory
+
+Measured on 2026-12-27 on the whole stack started with `docker compose --profile monitoring up -d --wait`
+(Linux, Docker 29.4, scraping the server every 15 s), read with
+`docker stats --no-stream` and the cgroup's `memory.peak`, one and three minutes after the start:
+
+| Container | In use | Peak since start | Limit (`mem_limit`) |
+| --- | --- | --- | --- |
+| prometheus | 38 MiB to 40 MiB | 44 MiB | 256 MiB |
+| grafana | 182 MiB to 246 MiB | 275 MiB | 512 MiB |
+
+For comparison, the rest of the stack at the same time: Keycloak 606 MiB, server 299 MiB, export 229 MiB,
+auth 157 MiB, the two PostgreSQL 53 MiB and 39 MiB, client 5 MiB. The monitoring of #311 thus adds about
+220 MiB to 290 MiB. Prometheus grows with the number of series; #312 and #316 add series and measure again.
+The limit of Grafana was first 256 MiB; its peak at start reached it, so it is 512 MiB.
+
+### How it is set up
+
+* `compose.yaml` has the services `prometheus` and `grafana` with `profiles: [monitoring]`, pinned images,
+  named volumes (`prometheus-data`, `grafana-data`), health checks and memory limits. Without the profile
+  Compose starts exactly the containers it started before.
+* Prometheus scrapes `server:8080/q/metrics`, and since #312 also `export:8080` and `auth:8080`, over the internal Docker network (`monitoring/prometheus/prometheus.yml`).
+  It needs no port of the server on this computer.
+* Grafana's data source Prometheus (uid `prometheus`) comes from
+  `monitoring/grafana/provisioning/datasources/prometheus.yaml` and cannot be edited in the UI.
+* Prometheus (9090) and Grafana (3000) publish their ports on `127.0.0.1` only. Sign-up and anonymous access
+  are off, and Grafana sends no usage reports and checks for no updates.
+* The Grafana administrator's password is not in `compose.yaml`. `compose.override.yaml` (local development
+  only) sets it to `${GRAFANA_ADMIN_PASSWORD:-admin}`, marked there as a local default. The server (#318)
+  sets it as `${GRAFANA_ADMIN_PASSWORD:?}` from its generated environment file, like every other password (ADR 0017).
+* The `container` job of CI starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
+  every container healthy, `up{job="server"} == 1`, and the data source answering.
+
+### Consequences
+
+* Good: one command, `docker compose --profile monitoring up -d --wait`, starts the application with its monitoring.
+* Good: free, no account, every part replaceable on its own; the same files serve the laptop and the server.
+* Good: `/q/metrics` stays inside the Docker network for Prometheus; closing it for visitors is #312.
+* Bad: five more containers when the whole stack is complete, each with a pinned version to update.
+* Bad: Grafana is the largest part of the monitoring (about 250 MiB); on the smallest server it may be left out.
+
+## Pros and Cons of the Options
+
+### `grafana/otel-lgtm`, one image
+
+* Good: one container, already used by Quarkus Dev Services in development.
+* Bad: meant for development and tests by its makers; one memory limit and one version for five tools, no
+  separate retention, and it is not built for keeping data.
+
+### Grafana Cloud free plan
+
+* Good: nothing to run, generous free limits.
+* Bad: needs an account, data leaves our servers, the free limits can change; excluded by the epic.
+
+### Elastic stack
+
+* Good: strong full-text search in logs.
+* Bad: Elasticsearch alone wants 1 GB to 2 GB of memory; too large for the server of ADR 0017. Its licence changed
+  twice (SSPL and Elastic Licence, later AGPL as a third choice).
+
+### Jaeger with Prometheus and Grafana
+
+* Good: mature trace viewer.
+* Bad: one more UI next to Grafana; Tempo shows traces in the same Grafana and links them to logs and metrics.
+
+### Netdata or Zabbix
+
+* Good: host and container numbers without configuration.
+* Bad: no traces, no request logs, and their own UI; the application's Micrometer numbers fit Prometheus.
+
+## More Information
+
+Ticket #311, epic #309. [Quarkus: observability](https://quarkus.io/guides/observability),
+[Quarkus: Grafana, Loki, Tempo and Prometheus in development](https://quarkus.io/guides/observability-devservices-lgtm).

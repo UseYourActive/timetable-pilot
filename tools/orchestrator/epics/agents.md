@@ -9,7 +9,7 @@ The agents work without help: nothing gets stuck, faults are noticed within an h
 - Every other epic, because its tickets are finished sooner and with fewer repairs.
 
 ## What it contains
-- **Speed:** #99 shortens the checks. Merging happens one after the other, so the slowest check limits everything.
+- **Speed:** #99 shortens the checks. Approved PRs are tested together before they are merged (#368); the machines of GitHub that run the checks are the limit now.
 - **Better tools:** #78 lets agents look into a filled database, and #79 lets them plan the sample and read the result, instead of guessing.
 - **Better instructions:** #98 reworks the role descriptions.
 - **An open view:** #81 shows finished, current and waiting work on the site; #100 adds the files visitors expect.

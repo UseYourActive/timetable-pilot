@@ -9,12 +9,15 @@ import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 
 /**
  * The official winter session 2026/2027 solved with the real solver configuration and the default
  * gaps (Q006). Slow: each test runs the solver for its full time limit.
  */
 @Tag("solve")
+@Execution(ExecutionMode.CONCURRENT) // next to the other tests, one core each (#196)
 class OfficialExamSessionSolveTest {
 
   @Test

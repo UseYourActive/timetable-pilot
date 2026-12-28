@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### A harmless `|| true` in ci.yml failed the gate guard (2026-12-27, [#196](https://github.com/UseYourActive/timetable-pilot/issues/196))
+A background pre-pull of the Keycloak image was written `(docker pull ... || true) &`. The gate guard (`tools/guard/guard.mjs`) counts every `|| true`, `continue-on-error: true` and `if: false` in `ci.yml` and fails when there are more than on `main`, whatever the step does.
+**Rule:** never write those three in `ci.yml`. A job started with `&` already cannot fail its step; a step whose failure must not count gets its exit code written down and judged later. Check with the guard function on the diff before you push.
+
 ### The read-only database user could still write (2026-12-26, [#234](https://github.com/UseYourActive/timetable-pilot/pull/234), found in review)
 Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\!`); with `-c` instead, a second statement after `SET transaction_read_only = off` wrote large objects and `ALTER ROLE … SET`. A read-only default and missing table rights do not make a role read-only.
 **Rule:** send untrusted SQL as one statement of the extended protocol inside a `READ ONLY` transaction that is rolled back (`tools/database/wire.mjs`), and probe every way round it in the setup (`WRITE_PROBES`, `server.test.mjs`).
@@ -20,7 +24,12 @@ The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. No
 The half entry cannot be deleted by the agents (HTTP 403) and stays until the PR merges; on 2026-12-27 the backend job of the same PR failed after all 8 retries (about three minutes of 429). Jobs with the Maven cache in `ci.yml` now run `tools/ci/maven-plugins.sh` first: it fetches the plugins and waits 1, 2 and 4 minutes between tries, but only when the failure is a download (tested in `tools/ci/ci.test.mjs`). Its first version called the bare prefix `dependency:`: Maven then read the plugin metadata of every group from Central, met 429 there, and after twenty minutes said "No plugin found for prefix", which the script took for no download failure. A pre-fetch names plugins with full coordinates (`group:artifact:version:goal`), and that message counts as a download failure.
 Even the four tries can fail: on PR 267 (2026-12-27) the cache lacked `maven-dependency-plugin:3.8.1`, Central answered 429 for 25 minutes and the job hit its 30-minute limit, while `main` passed in the same minute. Agents cannot re-run a job (`gh run rerun` answers "Resource not accessible by integration"); a new commit starts CI again. The branch of #114 met it twice in a row on the same day: first the `datasets-rest` mutation shard, after a new commit the `container` job, each cancelled at 30 minutes in `maven-plugins.sh` with every other job green. A red job whose log ends in this step is no fault of the change; read the log before touching code.
 On #259 (2026-12-27) one shard (`datasets-rest`) still met 429 for `maven-dependency-plugin:3.8.1`: each try spent about seven minutes in Maven's own retries before the script's wait, so three tries reached the 30-minute job timeout and the shard was cancelled while the other eight passed. A new commit is the only way to run it again, because agents may not re-run jobs (HTTP 403).
+On PR 279 (#196, run 52070793006) the same happened to one of thirteen shards, and the cache was not the cause: all thirteen restored the same key (`setup-java-Linux-x64-maven-8e216b40…`), twelve resolved the plugins on try 1 within 15 s, and one met 429 on every try for 30 minutes. Central rate-limits a runner, not a cache. Look at the other jobs of the same run before changing the cache or the script.
 The same happened on #31 (2026-12-27, commit 4d26542) to the `exams-service` shard: three tries at 08:06, 08:14 and 08:22 each ended with `maven-dependency-plugin:3.8.1 ... could not be resolved`, and the job was cancelled at 30 minutes; the change was frontend only. This is the fourth branch in one day, so the pre-fetch with three tries does not fit into a 30-minute job when Central limits for long; a follow-up should cache the plugins on `main` or let the shard jobs share one pre-fetched `~/.m2`.
+
+### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
+GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
+**Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write` of the workflow token; the token of the agents gets HTTP 403.
 
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
 "Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
@@ -61,6 +70,10 @@ The only alarm for the owner waited for two days without a merge.
 ### A SonarQube criterion needs a PR that only `done: true` opens ([#134](https://github.com/UseYourActive/timetable-pilot/issues/134))
 The criterion "the SonarQube tools show none of them on the PR" cannot be checked before the PR exists, and `finish.mjs` opens the PR only after `done: true`. Branches are not analysed on their own, only PRs and `main`.
 **Rule:** once the fix and its test are done, return `done: true`. The proof is the query with the PR number, which the code reviewer runs after CI has analysed the PR.
+
+### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
+`npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
 
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
@@ -130,6 +143,14 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A solver test with a quality bound failed when it ran concurrently (2026-12-27, #196)
+`ReSolveTest.without_changes_solving_again_moves_almost_nothing` ran with `@Execution(CONCURRENT)` next to the Quarkus tests. Its first solve has only 3 s, and under that CPU load it stopped short of its best, so the second solve improved it and moved 3 of 30 classes where at most 1 is allowed (run 52083901760).
+**Rule:** run a solver test concurrently only when its asserts hold for any feasible result (feasibility, pinned places). A test that bounds how good a time-limited solve gets stays serial; never loosen the bound instead.
+
+### Client tests passed alone and failed next to the Maven build (2026-12-27, #196)
+While the backend job ran `npm run coverage` in the background during `mvn verify` (it has since moved to the `frontend` job), two client tests failed there while the `frontend` job passed the same code: a `findByText` gave up after the default 1 s, and `getByLabelText` after a chosen option also found the closing menu, which keeps `aria-labelledby` until its transition ends.
+**Rule:** client tests must not depend on the speed of the runner: `src/setupTests.ts` sets `asyncUtilTimeout` to 5 s, `vite.config.ts` sets `testTimeout` to 30 s (a whole test in AvailabilityPage once took longer than the default 5 s there), and after choosing in a select, query it with `getByRole('combobox', { name })`, not by its label.
+
 ### A test asserted the order of a Set (2026-12-27, [#248](https://github.com/UseYourActive/timetable-pilot/pull/248))
 `SettingsStoreTest` checked `PartTimePeriod.holidays()` with `containsExactly`, but the record copies it with `Set.copyOf`, whose iteration order changes from JVM to JVM. Main passed once and failed once with the same code.
 **Rule:** assert a `Set` with `containsExactlyInAnyOrder`; when order matters, return a `List` or `SortedSet` instead.
@@ -193,6 +214,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 ### Metrics tested only through /q/metrics dropped the mutation score (#312)
 `PlanningMetrics` and `ImportMetrics` were checked by `@QuarkusTest` tests that scrape `/q/metrics`. PIT does not run those, and the services use `unregistered()` numbers, so 21 of 24 mutants of the two classes survived and the sum fell to 79%.
 **Rule:** a new `control` class gets a plain unit test (for metrics: a `SimpleMeterRegistry`, asserting counts, durations and gauge values), even when a component test already covers it end to end.
+
+### Ten speed runs measured one page load (#50)
+The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
+**Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
 
 ## Thesis
 
@@ -287,3 +312,11 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 ### The calendar of the wrong group was offered (#45 review)
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
+
+### Finished work kept new work from starting (2026-12-28)
+Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.
+**Rule:** a limit for agents counts only what needs an agent. When a queue has its own limit, count it separately.
+
+### The agents waited for machines, not for tokens (2026-12-28)
+Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
+**Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.

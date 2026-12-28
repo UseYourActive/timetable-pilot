@@ -24,7 +24,7 @@ What is already known comes from the official schedules: see the [exam findings]
 
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
-| D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff (format in data-dictionary.md, `PUT /api/datasets/{id}/students`, ticket #42, tested with `data/synthetic/students.csv`); ФИ-20 in thesis section 3.1 | УМО, student office | |
+| D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff (format in data-dictionary.md, `PUT /api/datasets/{id}/students`, ticket #42, tested with `data/synthetic/students.csv`); ФИ-20 in thesis section 3.1 | УМО, student office | Owner, 2026-12-28: made-up students for now; there is no reason yet to use real ones. |
 | D3 | Are the calendar steps on the public page (#45) still the menu names of Google Calendar („Други календари“ → „От URL адрес“), Outlook on the web („Добавяне на календар“ → „Абониране от уеб“) and Teams (shows the Outlook calendar of the same account)? The menus change often, and the steps were written from the vendors' help pages, not tried by hand with a public address | the steps as written on 2026-12-26 | anyone with the three programs and the deployed server | |
 | D2 | F11 filters by department and faculty, but the perfokarta names them only for a teacher (`departmentName`, `facultyName`), not for a specialty or group. Is a specialty's timetable "of a department" when its teachers belong to it, or does the specialty belong to a department? | the teacher's department and faculty: the filter keeps the classes of those teachers (ticket #43) | УМО, faculty office | |
 
@@ -34,14 +34,14 @@ What is already known comes from the official schedules: see the [exam findings]
 | --- | --- | --- | --- | --- |
 | P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
-| P3 | May the sample of `data/` (perfokarta export of the faculty) be imported and a timetable of it be published on the public server (#170), so that visitors see a published timetable at once? | no: the server starts empty; staff import data after logging in | owner, УМО | |
+| P3 | May the sample of `data/` (perfokarta export of the faculty) be imported and a timetable of it be published on the public server (#170), so that visitors see a published timetable at once? | no: the server starts empty; staff import data after logging in | owner, УМО | Owner, 2026-12-28: yes, the sample may be published on the public server, with made-up students. |
 
 ## Security
 
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | S1 | Every login token carries the Keycloak admin-API audience (`kc-admin-api`, ADR 0010), so a leaked administrator token reaches the whole admin API. Should role calls get a narrow admin-API token by token exchange instead? | the default scope stays; tokens live in memory for 5 minutes and are never logged | maintainer | |
-| S2 | Five wrong guesses block an account for 15 minutes, the administrator's too, and anyone who knows the name can repeat it. Is that acceptable? | yes, accepted risk in ADR 0010 | maintainer, УМО | |
+| S2 | Five wrong guesses block an account for 15 minutes, the administrator's too, and anyone who knows the name can repeat it. Is that acceptable? | yes for staff; administrators are not locked by guesses from other addresses (#352, ADR 0010) | maintainer, УМО | Owner, 2026-12-28: yes for staff, no for administrators. Wrong guesses of somebody else must not lock an administrator out. Done in #352. |
 | S3 | The web client has no login screen yet (out of scope of #26), so it now sees only published timetables and gets `401` for drafts, input data and settings. | staff use the API with a token until the login screens are built | maintainer | Answered by #27: the client has a login, pages by role and publishing. |
 | S4 | The HTML export is a plain link, so the browser sends no token: staff get `401` when they export a draft; published ones work for everybody. Should the client download drafts through the typed client instead? | staff publish first or call the export with a token | maintainer | |
 
@@ -50,10 +50,14 @@ What is already known comes from the official schedules: see the [exam findings]
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | T1 | Must help from software tools with writing the text be declared, and how? | the way of working is described truthfully; the author decides on the declaration before handing in | supervisor | |
-| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | |
+| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | Assignment of 2026-10-12, to be handed in by **2027-01-08**. Title: „Проектиране и реализация на система за автоматично съставяне на учебни разписания във висше училище“. Chapters: Увод; Анализ на проблема и избор на технологии; Проектиране на системата; Реализация на системата; Тестове и резултати; Заключение. They equal those of the template. |
 | T3 | Are appendices Б (manual) and В (additional material) wanted? | both are prepared | supervisor | |
 | T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | |
 | T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | |
+| T6 | How does УМО make the timetable today: with which tool, how many people, how long does one semester take, how do changes from the departments arrive, and do the departments send УМО the perfokarta? | section 2.1 describes only what the published sources show and marks the place with `[АВТОР: …]` | author, УМО | |
+| T7 | Which article and paragraphs of the rules of the university say how exam schedules are made, and at which address is the document published? | the place in chapter 2 is marked with `[АВТОР: …]`; see the [exam findings](reference/exam-findings.md) | author | |
+| T8 | How many staff members will use the system at the same time? | a small number (НФИ-03 in section 3.1), marked with `[АВТОР: …]` | author, УМО | |
+| T9 | Which design decision was the hardest and why, and what would the author do differently today? | the place in section 3.3 is marked with `[АВТОР: …]` | author | |
 
 ## Contact
 

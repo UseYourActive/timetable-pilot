@@ -124,11 +124,14 @@ test('every control class is mutated by exactly one shard, other classes by none
   assert.deepEqual(summed.sort(), shards.map((s) => s.name).sort());
 });
 
-test('the backend job verifies every backend module of the reactor', () => {
+test('the backend and backend-services jobs together verify every backend module of the reactor', () => {
   const backend = [...reactor(read).keys()].filter((m) => m.startsWith('timetable-') && m !== 'timetable-it');
-  const verify = mavenCommands(read('.github/workflows/ci.yml')).find((c) => /\bverify$/.test(c.line) && !/-P/.test(c.line));
-  assert.ok(verify, 'the backend verify command was found');
-  assert.deepEqual(backend.filter((m) => !verify.modules.includes(m)), []);
+  const verify = mavenCommands(read('.github/workflows/ci.yml')).filter((c) => /\bverify$/.test(c.line) && !/-P/.test(c.line));
+  assert.equal(verify.length, 2, 'the verify commands of backend and backend-services were found (#196)');
+  const verified = verify.flatMap((c) => c.modules);
+  assert.deepEqual(backend.filter((m) => !verified.includes(m)), []);
+  // Only api and render, which the others need, are verified twice; every other module once, by one job.
+  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render']);
 });
 
 test('a release publishes the image of every backend service that compose.yaml builds', () => {
@@ -189,4 +192,21 @@ test('jobs splits a workflow at its jobs', () => {
   const yaml = 'on: push\njobs:\n  a:\n    steps:\n      - run: x\n  b-c:\n    steps: []\n';
   assert.deepEqual([...jobs(yaml).keys()], ['a', 'b-c']);
   assert.match(jobs(yaml).get('a'), /run: x/);
+});
+
+// #329: CodeQL reads its rules and excluded paths from a file of our own; every exclusion says why.
+test('CodeQL scans every language with security-extended from its config, and every exclusion has a reason', () => {
+  const workflow = read('.github/workflows/codeql.yml');
+  const path = workflow.match(/config-file: \.\/(\S+)/)?.[1];
+  assert.ok(path && existsSync(new URL(`../../${path}`, import.meta.url)), 'codeql.yml names an existing config-file');
+  assert.match(workflow, /language: \[java-kotlin, javascript-typescript, actions\]/);
+  const config = read(path);
+  assert.match(config, /^queries:\n {2}- uses: security-extended$/m);
+  assert.doesNotMatch(config, /security-and-quality\n/, 'SonarQube covers maintainability');
+  const lines = config.split('\n');
+  lines.forEach((line, i) => {
+    if (!/^ {2}- '/.test(line) && !/^ {6}id:/.test(line)) return;
+    const above = lines.slice(0, i).reverse().find((l) => !/^ {2}- ('|exclude:$)/.test(l));
+    assert.match(above ?? '', /^\s*#/, `exclusion without a reason: ${line.trim()}`);
+  });
 });

@@ -24,3 +24,5 @@ site/.vitepress/cache/
 docs/status.md
 scan.txt
 tools/thesis/.cache/
+test-results/
+playwright-report/
