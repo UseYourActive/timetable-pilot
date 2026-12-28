@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:26:02.914Z",
+  "at": "2026-12-28T12:27:12.291Z",
   "tickets": [
     {
       "issue": 105,
@@ -633,6 +633,69 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T12:16:05.798Z"
+    },
+    {
+      "issue": 526,
+      "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
+    },
+    {
+      "issue": 527,
+      "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
+    },
+    {
+      "issue": 528,
+      "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
+      "kind": "same-file",
+      "reason": "same file as PR #486: `thesis/chapters/4.3-algorithms.md`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",486,null,null,null,null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
+    },
+    {
+      "issue": 529,
+      "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
+      "kind": "same-file",
+      "reason": "same file as PR #525: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
+    },
+    {
+      "issue": 530,
+      "title": "Замествания: match part-time classes by their date, not by the weekday",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
+    },
+    {
+      "issue": 531,
+      "title": "R11: no part-time class during a dated absence of its teacher",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
+    },
+    {
+      "issue": 532,
+      "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:27:12.291Z"
     }
   ]
 }
