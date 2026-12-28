@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:16:49.117Z",
+  "at": "2026-12-28T14:17:38.316Z",
   "tickets": [
     {
       "issue": 105,
@@ -23,12 +23,12 @@
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #486",
+      "reason": "running: thesis-reviewer on PR #486",
       "also": [
         "PR #486 is being changed"
       ],
-      "state": "[\"running\",null,null,486,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T14:16:49.117Z"
+      "state": "[\"running\",null,null,486,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-28T14:17:38.316Z"
     },
     {
       "issue": 119,
@@ -1070,15 +1070,6 @@
       "since": "2026-12-28T14:01:37.300Z"
     },
     {
-      "issue": 593,
-      "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T14:13:58.456Z"
-    },
-    {
       "issue": 594,
       "title": "Server: restart the client after a restore or a forced update, and let the health check notice a wrong service",
       "kind": "idea",
@@ -1144,11 +1135,20 @@
     {
       "issue": 601,
       "title": "Fix the workflow \"CI\" on main",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "no-free-place",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T14:16:49.117Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T14:17:38.316Z"
+    },
+    {
+      "issue": 602,
+      "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
+      "kind": "waits-for",
+      "reason": "waits for ticket #418",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[418],null,null,null]",
+      "since": "2026-12-28T14:17:38.316Z"
     }
   ]
 }
