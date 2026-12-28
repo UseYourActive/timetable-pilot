@@ -1,8 +1,8 @@
 // Tickets that wait for each other, and PRs that are rejected again for the same reason: both go to the ticket writer,
 // because no builder or reviewer can get out of them (docs/agents/README.md, "Tickets that wait for each other").
 // Pure functions, tested in circles.test.mjs; run.mjs reads the reviews and hands the findings over.
-import { issueOfBranch } from './decide.mjs';
-import { BLOCKED_MARK } from './run-result.mjs';
+import { issueOfBranch, LABEL } from './decide.mjs';
+import { BLOCKED_MARK, DECISION_START } from './run-result.mjs';
 import { normalize } from './criteria.mjs';
 
 /** The mark of a hand-over; its key says what was handed over, so the same finding is handed over once. */
@@ -58,9 +58,24 @@ export function likeness(a, b) {
   return both / (x.size + y.size - both);
 }
 
-/** The open tickets a rejection names, other than the ticket of its own PR. */
-const namedTickets = (rejection, own, open) => [...new Set([...rejection.body.matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])))]
-  .filter((n) => n !== own && open.has(n));
+/** In a review without a table of criteria only these words before the number make a ticket the reason. */
+const WAITS_FOR = /\b(?:needs|depends on|waits for|blocked by) #(\d+)\b/gi;
+
+/**
+ * The open tickets a rejection names as its reason, other than the ticket of its own PR: those in what the reviewer
+ * wrote about the rejected criteria. Reviews mention other tickets in passing too, for example in a confirmed row.
+ */
+function namedTickets(rejection, own, open) {
+  const hasTable = /^\| --- \| --- \| --- \|$/m.test(rejection.body);
+  const found = hasTable ? rejection.criteria.flatMap((c) => [...c.how.matchAll(/#(\d+)\b/g)]) : [...rejection.body.matchAll(WAITS_FOR)];
+  return [...new Set(found.map((m) => Number(m[1])))].filter((n) => n !== own && open.has(n));
+}
+
+/**
+ * The open tickets that can be handed over. Everybody can open an issue in a public repository, and a hand-over sets a
+ * label that starts an agent, so an issue of an untrusted author is never part of it.
+ */
+const ticketsOf = (state) => new Set(state.issues.filter((i) => i.trusted && !i.labels.includes('epic')).map((i) => i.number));
 
 /**
  * The rejections that still hold: per PR and reviewer the newest review, when it is a rejection and the PR is still
@@ -84,7 +99,7 @@ export function standingRejections(prs, reviewsByPr) {
  * @returns {{ from: number, to: number, kind: string, why: string }[]}
  */
 export function waitGraph(reasons, state, reviewsByPr = new Map()) {
-  const open = new Set(state.issues.filter((i) => !i.labels.includes('epic')).map((i) => i.number));
+  const open = ticketsOf(state);
   const ticketOfPr = new Map(state.prs.map((p) => [p.number, issueOfBranch(p.branch)]));
   const edges = [];
   const add = (from, to, kind, why) => {
@@ -152,11 +167,13 @@ export function circlesOf(edges) {
 /**
  * Rejections that repeat themselves: the newest rejection of a reviewer rejects a criterion that its rejection before
  * rejected too, on an earlier commit, for the same reason. A criterion rejected for a new reason is progress.
+ * @param {{ prs: object[], issues: object[] }} state as decide.mjs reads it
  * @param {Map<number, object[]>} reviewsByPr the agent reviews of each PR (reviewOf), oldest first
  */
-export function repetitionsOf(prs, reviewsByPr) {
+export function repetitionsOf(state, reviewsByPr) {
   const found = [];
-  for (const pr of prs) {
+  const open = ticketsOf(state);
+  for (const pr of state.prs.filter((p) => open.has(issueOfBranch(p.branch)))) {
     const reviews = reviewsByPr.get(pr.number) ?? [];
     for (const newest of standingRejections([pr], reviewsByPr)) {
       const earlier = reviews.filter((r) => r?.rejected && r.reviewer === newest.reviewer && r.id !== newest.id && r.sha !== newest.sha
@@ -181,6 +198,26 @@ export function repetitionsOf(prs, reviewsByPr) {
  */
 export const handedKeys = (comments, bot) => new Set(comments.filter((c) => c.user?.login === bot)
   .map((c) => HANDED_MARK.exec(c.body ?? '')?.[1]).filter(Boolean));
+
+/** When a ticket last went to the ticket writer or came back from it, from the bot's own comments; 0 when never. */
+export const decidedAt = (comments, bot) => Math.max(0, ...comments
+  .filter((c) => c.user?.login === bot && [BLOCKED_MARK, DECISION_START].some((start) => c.body?.startsWith(start)))
+  .map((c) => Date.parse(c.created_at)));
+
+/**
+ * The reviews written after the ticket of their PR last went to the ticket writer. An older one judged the ticket as it
+ * was before the decision, so it says nothing about the corrected ticket.
+ * @param {(issue: number) => number} decided when each ticket was last decided on (decidedAt)
+ */
+export const sinceDecision = (prs, reviewsByPr, decided) => new Map(prs.filter((p) => reviewsByPr.has(p.number))
+  .map((p) => [p.number, reviewsByPr.get(p.number).filter((r) => Date.parse(r.at) > decided(issueOfBranch(p.branch)))]));
+
+/** The state after these tickets were handed over, so that the same run decides with it and starts no builder on them. */
+export const withBlocked = (state, tickets) => ({
+  ...state,
+  issues: state.issues.map((i) => (tickets.includes(i.number)
+    ? { ...i, labels: [...i.labels.filter((l) => l !== LABEL.working && l !== LABEL.waiting), LABEL.blocked] } : i)),
+});
 
 /** The ticket of a circle that gets the hand-over: one whose PR is rejected for another ticket, else the oldest. */
 export function ticketOfCircle(circle) {
@@ -223,7 +260,7 @@ export function handOvers({ circles, repetitions }, handed) {
     if (!circle.tickets.some((n) => handed(n).has(circle.key))) result.push({ issue, key: circle.key, comment: circleComment(circle) });
   }
   for (const found of repetitions) {
-    if (found.issue && !handed(found.issue).has(found.key) && !result.some((r) => r.issue === found.issue)) {
+    if (!handed(found.issue).has(found.key) && !result.some((r) => r.issue === found.issue)) {
       result.push({ issue: found.issue, key: found.key, comment: repetitionComment(found) });
     }
   }

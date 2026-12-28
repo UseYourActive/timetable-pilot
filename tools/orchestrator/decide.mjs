@@ -306,7 +306,8 @@ export function decideWithReasons(state) {
   // writer sees the tickets of the idea before.
   // A blocked ticket goes to the ticket writer first, once: its run removes the label when it has decided.
   let thinking = [...running, ...started].some((r) => r.role === 'idea-judge' || r.role === 'ticket-writer');
-  const stuck = open.find((i) => blocked(i) && !busy(i) && !resting(i));
+  // Only a trusted one: prepare.mjs refuses the others, and their failing runs would hold up the rest.
+  const stuck = open.find((i) => blocked(i) && i.trusted && !busy(i) && !resting(i));
   if (stuck && !thinking) {
     const action = { type: 'run', role: 'ticket-writer', issue: stuck.number, pr: null, reason: 'blocked' };
     noteMissed(action, add(action));

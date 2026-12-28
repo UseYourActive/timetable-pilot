@@ -317,6 +317,12 @@ test('a ticket without an epic does not start', () => {
   assert.deepEqual(short({ issues: [issue(1, ['agent:ready'], { epic: false }), issue(2, ['agent:ready'], { epic: true })] }), ['backend-developer 2']);
 });
 
+test('a blocked ticket of an untrusted author does not hold up the ticket writer', () => {
+  const stranger = issue(900, ['agent:blocked'], { trusted: false, milestone: null });
+  assert.deepEqual(decideAll(state({ issues: [stranger], slots: 3 })), []);
+  assert.deepEqual(decideAll(state({ issues: [stranger, issue(7, ['agent:blocked'])], slots: 3 })).map((a) => a.issue), [7]);
+});
+
 test('a blocked ticket goes to the ticket writer once, and no builder or reviewer starts before the decision', () => {
   const blocked = issue(7, ['agent:blocked'], { updatedAt: NOW - 3_600_000 });
   const failing = pr({ checks: 'failure', files: ['src/a.java'] });
