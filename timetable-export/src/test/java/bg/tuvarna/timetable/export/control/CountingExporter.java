@@ -1,6 +1,8 @@
 package bg.tuvarna.timetable.export.control;
 
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.UUID;
@@ -15,10 +17,16 @@ public class CountingExporter implements Exporter {
 
   private final List<UUID> calls = new CopyOnWriteArrayList<>();
   private final List<String> numbers = new CopyOnWriteArrayList<>();
+  private final List<SpanContext> spans = new CopyOnWriteArrayList<>();
 
   /** The request numbers it ran under, in order (ticket #314). */
   public List<String> numbers() {
     return List.copyOf(numbers);
+  }
+
+  /** The spans it ran in, in order (ticket #315). */
+  public List<SpanContext> spans() {
+    return List.copyOf(spans);
   }
 
   /** The timetables it was called for, in order. */
@@ -30,6 +38,7 @@ public class CountingExporter implements Exporter {
   public void reset() {
     calls.clear();
     numbers.clear();
+    spans.clear();
   }
 
   @Override
@@ -45,6 +54,7 @@ public class CountingExporter implements Exporter {
   @Override
   public String export(UUID timetableId) {
     calls.add(timetableId);
+    spans.add(Span.current().getSpanContext());
     String number = RequestNumber.current();
     if (number != null) {
       numbers.add(number);

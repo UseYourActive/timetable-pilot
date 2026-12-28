@@ -66,7 +66,7 @@ test('compose.yaml has the services of the annotation', () => {
 
 test('the monitoring services start only with the profile monitoring (ADR 0018)', () => {
   const optional = services.filter((service) => !byDefault.includes(service));
-  assert.deepEqual([...optional].sort(), ['collector', 'grafana', 'loki', 'prometheus']);
+  assert.deepEqual([...optional].sort(), ['collector', 'grafana', 'loki', 'prometheus', 'tempo']);
   for (const service of optional) assert.deepEqual(profiles.get(service), ['monitoring'], `${service} has other profiles`);
 });
 

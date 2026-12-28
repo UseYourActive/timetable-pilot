@@ -84,6 +84,9 @@ services:
       QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
       # Bearer tokens are checked against the realm (#26, docs/architecture/access.md).
       QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/timetable
+      # Traces (#315): off unless TRACING_OFF=false is set next to `--profile monitoring`; then the spans
+      # go over OTLP to the collector. Off, nothing is sent and no connection is tried.
+      QUARKUS_OTEL_SDK_DISABLED: ${TRACING_OFF:-true}
     depends_on:
       db: { condition: service_healthy }
       keycloak: { condition: service_healthy }
@@ -109,6 +112,9 @@ services:
       QUARKUS_OIDC_CLIENT_AUTH_SERVER_URL: http://keycloak:8080/realms/timetable
       # Keycloak console > Clients > timetable-export > Credentials.
       QUARKUS_OIDC_CLIENT_CREDENTIALS_SECRET: ${EXPORT_CLIENT_SECRET:-not-set}
+      # Traces (#315): off unless TRACING_OFF=false is set next to `--profile monitoring`; then the spans
+      # go over OTLP to the collector. Off, nothing is sent and no connection is tried.
+      QUARKUS_OTEL_SDK_DISABLED: ${TRACING_OFF:-true}
     depends_on:
       # The server's migrations create the tables the export service reads.
       server: { condition: service_healthy }
@@ -133,6 +139,9 @@ services:
       TIMETABLE_AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-not-set}
       # Plain http on localhost; behind HTTPS set AUTH_COOKIE_SECURE=true.
       TIMETABLE_AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      # Traces (#315): off unless TRACING_OFF=false is set next to `--profile monitoring`; then the spans
+      # go over OTLP to the collector. Off, nothing is sent and no connection is tried.
+      QUARKUS_OTEL_SDK_DISABLED: ${TRACING_OFF:-true}
     depends_on:
       keycloak: { condition: service_healthy }
     healthcheck:
@@ -153,9 +162,11 @@ services:
       AUTH_URL: http://auth:8080
     ports:
       - "${CLIENT_PORT:-8088}:8080"
+    # restart: nginx looks the addresses up once at start; when Compose recreates server or auth (another setting,
+    # such as TRACING_OFF), it restarts the client too, else every request gets 502 from the old address.
     depends_on:
-      server: { condition: service_healthy }
-      auth: { condition: service_healthy }
+      server: { condition: service_healthy, restart: true }
+      auth: { condition: service_healthy, restart: true }
     restart: unless-stopped
 
   # ---- Monitoring (#311, ADR 0018): only with `docker compose --profile monitoring up -d --wait`.
@@ -210,6 +221,7 @@ services:
     depends_on:
       prometheus: { condition: service_healthy }
       loki: { condition: service_healthy }
+      tempo: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 5s
@@ -249,6 +261,27 @@ services:
     mem_limit: 128m
     depends_on:
       loki: { condition: service_healthy }
+      tempo: { condition: service_healthy }
+    restart: unless-stopped
+
+  tempo:
+    # Traces of the services (#315): which service and which SQL statement took the time of a request.
+    # Kept 3 days (monitoring/tempo/tempo.yaml); the collector writes to it, only Grafana reads it.
+    profiles: [monitoring]
+    image: grafana/tempo:2.8.1
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    # The named volume belongs to root when Docker creates it.
+    user: "0:0"
+    volumes:
+      - ./monitoring/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3200/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
     restart: unless-stopped
 
 volumes:
@@ -257,3 +290,4 @@ volumes:
   prometheus-data:
   grafana-data:
   loki-data:
+  tempo-data:
