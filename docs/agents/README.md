@@ -206,7 +206,7 @@ PRs are merged after a common test on the newest `main`, so the slowest check se
 
 **What limits the time.** For a server change these are the slowest mutation shard, then `backend`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
 - `backend-services` verifies the export and authentication modules beside `backend`, which then waits for their build and for the client coverage of the `frontend` job before the SonarQube analysis.
-- `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run.
+- `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run. Here and in `monitoring`, `compose.ci.yaml` asks for the health of a starting container every second instead of every five.
 - `monitoring` checks the Compose profile `monitoring` beside `container`, on a machine of its own with a second Maven build.
 - The short jobs wait for `changes`, so that it gets the first free runner.
 

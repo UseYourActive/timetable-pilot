@@ -43,9 +43,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * service run next to it (ADR 0009) and store the HTML file once, without any call from the server.
  * Keycloak runs the production realm (#26); only the secret of the client timetable-export is fixed
  * here. The export service and this test both log in as that client, whose tokens carry the role
- * staff.
+ * staff. Containers that do not depend on each other start at the same time.
  */
-@Testcontainers
+@Testcontainers(parallel = true)
 class TimetableServiceIT {
 
   private static final Network NETWORK = Network.newNetwork();

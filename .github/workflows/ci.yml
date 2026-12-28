@@ -178,6 +178,9 @@ jobs:
     runs-on: ubuntu-latest
     # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
+    env:
+      # Health is asked every second while a container starts (compose.ci.yaml, #432); the checks stay the same.
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:compose.ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -245,6 +248,9 @@ jobs:
     runs-on: ubuntu-latest
     # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
+    env:
+      # Health is asked every second while a container starts (compose.ci.yaml, #432); the checks stay the same.
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:compose.ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

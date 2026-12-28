@@ -104,6 +104,19 @@ test('the monitoring job runs every check container had of the profile and waits
   assert.match(job, /cache: maven\n[\s\S]*cache-read-only: true\n/, 'it runs no tests, so it must not save the Maven cache');
 });
 
+test('CI asks for the health of a starting container every second, with the checks of compose.yaml unchanged (#432)', () => {
+  const override = readFileSync(new URL('../../compose.ci.yaml', import.meta.url), 'utf8').replace(/^#.*$/gm, '');
+  // Only how often is asked: no other test, no longer limit, no other image or setting.
+  assert.deepEqual([...new Set([...override.matchAll(/^ {2}(\w+): \S+$/gm)].map((m) => m[1]))].sort(), ['start_interval', 'start_period']);
+  const services = [...override.matchAll(/^ {2}([\w-]+): \{ healthcheck: \*ask-every-second \}$/gm)].map((m) => m[1]);
+  assert.deepEqual(services.sort(), ['auth', 'client', 'db', 'export', 'keycloak', 'keycloak-db', 'server']);
+  assert.equal(override.trim().split('\n').filter(Boolean).length, 4 + services.length, 'nothing else in the file');
+  for (const job of ['container', 'monitoring']) {
+    const text = workflow.slice(workflow.indexOf(`\n  ${job}:`)).split(/\n    steps:/)[0];
+    assert.match(text, /COMPOSE_FILE: compose\.yaml:compose\.override\.yaml:compose\.ci\.yaml\n?/, job);
+  }
+});
+
 test('until returns once the log holds every text while the command still runs, and keeps its exit status for wait', () => {
   const dir = mkdtempSync(join(tmpdir(), 'background-'));
   run(dir, ['start', 'build', 'bash', '-c', 'echo "(merge) @ app"; sleep 1; echo "(merge) @ auth"; sleep 4; echo tests failed; exit 3']);
