@@ -22,6 +22,7 @@ if [ -z "${1:-}" ] && [ "$target" = "$(cat "$OPT_DIR/failed" 2>/dev/null || true
 fi
 
 image_version() { echo "${1#v}"; }
+ensure_settings
 new_dir="$(fetch_release "$target")"
 write_realm "$new_dir"
 
@@ -35,6 +36,13 @@ if [ -n "$current" ]; then
 fi
 
 log "starting $target (running: ${current:-none})"
+# The monitoring (#318) runs only when it is switched on and the memory is enough; otherwise its containers go first.
+if monitoring_on; then
+  log "with monitoring"
+else
+  log "without monitoring: $MONITORING_WHY"
+  remove_monitoring "$new_dir" "$(image_version "$target")" || log "the monitoring could not be removed; see the lines above"
+fi
 if compose_in "$new_dir" "$(image_version "$target")" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans \
    && healthy; then
   ln -sfn "$new_dir" "$OPT_DIR/current"
