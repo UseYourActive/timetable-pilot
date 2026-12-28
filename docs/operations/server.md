@@ -13,6 +13,25 @@ The installation log is `/var/log/timetable-install.log`; the passwords and the 
   (`journalctl -u timetable-update`). A failed tag is written to `/opt/timetable/failed` and not tried again.
 - `timetable-backup.timer`, daily 03:30 UTC: dumps in `/var/backups/timetable`; restoring is in [restore.md](restore.md).
 
+## Origin and contents of a release (#333)
+`release.yml` signs every image it publishes (`server`, `export`, `auth`, `client`) with a proof of origin
+(`actions/attest-build-provenance`, bound to the digest of the image, not to its tag) and attaches a list of its
+contents in SPDX (`sbom-<image>.spdx.json`, made by Syft from the amd64 variant) to the GitHub release. The tag
+`latest` moves only after all four proofs and lists exist; if one fails, the release stops and the servers keep
+the previous version. Only the publishing job has the rights `id-token: write` and `attestations: write`.
+
+To check an image (needs the GitHub CLI and read access to the packages):
+
+```sh
+gh attestation verify oci://ghcr.io/useyouractive/timetable-pilot/server:<version> -R UseYourActive/timetable-pilot
+```
+
+It prints `Verification succeeded!` for an image of a release and exits with 1 for any other image, for example
+`gh attestation verify oci://docker.io/library/alpine:3.20 -R UseYourActive/timetable-pilot` (`HTTP 404`: no
+proof of this repository for that digest). Whether a new hole concerns us: download the lists with
+`gh release download <version> -p 'sbom-*.spdx.json'` and search them for the package, or run
+`grype sbom:sbom-server.spdx.json`.
+
 ## Server size
 Measured on the agent workspace (4 cores, x86) on the stack of `compose.server.yaml` installed by `deploy/install.sh`,
 2026-12-26: the sample `data/ai-sit.json` (251 weekly classes, 364 lessons) imported through `https://localhost/api/datasets`
