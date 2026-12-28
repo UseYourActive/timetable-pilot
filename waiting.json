@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:28:00.927Z",
+  "at": "2026-12-28T13:28:51.187Z",
   "tickets": [
     {
       "issue": 105,
@@ -593,11 +593,13 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,571,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T13:28:00.927Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #571",
+      "also": [
+        "PR #571 is being changed"
+      ],
+      "state": "[\"running\",null,null,571,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T13:28:51.187Z"
     },
     {
       "issue": 528,
