@@ -89,4 +89,10 @@ describe('holidayOn', () => {
   ])('on %s finds %s', (date, name) => {
     expect(holidayOn(days, date)).toBe(name);
   });
+
+  it('takes a last day of null, as the server sends it, for a single day', () => {
+    const [single] = JSON.parse('[{"name":"Нова година","firstDay":"2026-01-01","lastDay":null}]') as typeof days;
+    expect(holidayOn([single], '2026-01-01')).toBe('Нова година');
+    expect(holidayOn([single], '2026-01-02')).toBeUndefined();
+  });
 });
