@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:07:11.656Z",
+  "at": "2026-12-28T15:08:19.233Z",
   "tickets": [
     {
       "issue": 105,
@@ -140,10 +140,10 @@
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "same-file",
-      "reason": "same file as PR #609: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #488: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",609,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",488,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 331,
@@ -241,10 +241,10 @@
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
       "kind": "same-file",
-      "reason": "same file as PR #607: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",607,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 429,
@@ -268,10 +268,10 @@
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
       "kind": "same-file",
-      "reason": "same file as PR #607: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",607,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 435,
@@ -322,10 +322,10 @@
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #607: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",607,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 457,
@@ -450,19 +450,19 @@
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
       "kind": "same-file",
-      "reason": "same file as PR #607: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",607,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 516,
       "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
       "kind": "same-file",
-      "reason": "same file as PR #607: `tools/github`",
+      "reason": "same file as PR #473: `.github/workflows/release.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github\",607,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\".github/workflows/release.yml\",473,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 518,
@@ -918,10 +918,10 @@
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
       "kind": "same-file",
-      "reason": "same file as PR #607: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",607,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 580,
@@ -1097,11 +1097,11 @@
     {
       "issue": 601,
       "title": "Fix the workflow \"CI\" on main",
-      "kind": "no-free-place",
-      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
-      "since": "2026-12-28T14:17:38.316Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-28T15:08:19.233Z"
     },
     {
       "issue": 602,
