@@ -1,0 +1,39 @@
+[
+  {
+    "id": "a50e5d30-8b0e-4a76-a9de-d0f09abd5271",
+    "lessons": 251,
+    "name": "staff"
+  },
+  {
+    "id": "d34bbc70-852e-4b65-a250-9112044bf69a",
+    "lessons": 251,
+    "name": "Пример: ai-sit.json"
+  }
+]
+[
+  {
+    "datasetId": "d34bbc70-852e-4b65-a250-9112044bf69a",
+    "id": "7218b77e-fb6f-435c-8eb8-bebe9da0effb",
+    "publication": "PUBLISHED",
+    "version": 0
+  }
+]
+[
+  {
+    "exams": 11,
+    "id": "a83a541b-1346-46b6-95cf-15b208ddeab5",
+    "name": "Пример: изпитна сесия"
+  }
+]
+[
+  {
+    "id": "45b974e3-9016-4f7f-8005-049e05f4d64f",
+    "publication": "PUBLISHED",
+    "sessionId": "a83a541b-1346-46b6-95cf-15b208ddeab5"
+  },
+  {
+    "id": "20ce870a-107b-43fd-a377-b731312eb8b7",
+    "publication": "CANCELLED",
+    "sessionId": "a83a541b-1346-46b6-95cf-15b208ddeab5"
+  }
+]

@@ -120,45 +120,30 @@ On Oracle Cloud Always Free this is an Ampere A1 machine with 1 OCPU and 6 GB, w
 (4 OCPU, 24 GB). The memory limits in `compose.server.yaml` (server 2 GB, Keycloak 768 MB) leave room for larger data.
 
 ### With and without monitoring (#318)
-The monitoring measured on the agent workspace, 2026-12-28, two minutes after the start with the settings of
-`compose.server.yaml` (`docker stats --no-stream`, three readings 10 s apart, the same each time within 3 MiB):
-
-| Container | Memory | Limit |
-| --- | --- | --- |
-| grafana | 216 MiB | 384 MB |
-| collector | 72 MiB | 128 MB |
-| loki | 44 MiB | 192 MB |
-| prometheus | 41 MiB | 256 MB |
-| node-exporter | 8 MiB | 48 MB |
-| **sum** | **381 MiB** | **1 GB** |
-
-| Stack | Idle after start | Peak while planning |
-| --- | --- | --- |
-| without monitoring (table above) | 1.19 GB | 1.30 GB |
-| with monitoring (sum of the two measurements) | 1.57 GB | 1.68 GB |
-
 The steps of `server-install.yml` run on the agent workspace (4 cores, 16 GB, x86), 2026-12-28, both stacks installed
 by `deploy/install.sh` and measured right after the example (weekly timetable and exam schedule) was planned:
 
-| Container | With monitoring | Without monitoring |
-| --- | --- | --- |
-| server | 614 MiB | 532 MiB |
-| keycloak | 522 MiB | 487 MiB |
-| export | 216 MiB | 213 MiB |
-| auth | 135 MiB | 129 MiB |
-| keycloak-db | 53 MiB | 53 MiB |
-| db | 43 MiB | 45 MiB |
-| proxy | 14 MiB | 14 MiB |
-| client | 5 MiB | 5 MiB |
-| grafana | 231 MiB | - |
-| collector | 80 MiB | - |
-| loki | 54 MiB | - |
-| prometheus | 45 MiB | - |
-| node-exporter | 8 MiB | - |
-| **sum** | **2019 MiB** | **1478 MiB** |
+| Container | With monitoring | Without monitoring | Limit of the monitoring |
+| --- | --- | --- | --- |
+| server | 503 MiB | 510 MiB | |
+| keycloak | 518 MiB | 488 MiB | |
+| export | 217 MiB | 217 MiB | |
+| auth | 144 MiB | 140 MiB | |
+| keycloak-db | 53 MiB | 52 MiB | |
+| db | 43 MiB | 43 MiB | |
+| proxy | 15 MiB | 14 MiB | |
+| client | 5 MiB | 5 MiB | |
+| grafana | 223 MiB | - | 384 MB |
+| collector | 85 MiB | - | 128 MB |
+| loki | 48 MiB | - | 192 MB |
+| prometheus | 46 MiB | - | 256 MB |
+| tempo | 26 MiB | - | 256 MB |
+| node-exporter | 8 MiB | - | 48 MB |
+| **sum** | **1935 MiB** | **1470 MiB** | **1264 MB** |
 
-The server holds more after planning than the measurement of 2026-12-26 (the JVM keeps its heap after solving);
-the monitoring itself is 418 MiB of it. So the monitoring takes about 0.4 GB, which a 4 GB machine has to spare and a 2 GB machine does not: below
+The server holds more after planning than the measurement of 2026-12-26 (the JVM keeps its heap after solving), and
+its share changes from run to run; the monitoring itself is 436 MiB. So the monitoring takes about 0.4 GB, and Tempo
+more once tracing is on, which a 4 GB machine has to spare and a 2 GB machine does not: below
 3500 MB it is left out. `server-install.yml` measures both on every run (steps "Memory with monitoring" and "Memory
 without monitoring", in the job summary, with `.github/scripts/memory-in-use.sh`).
 
