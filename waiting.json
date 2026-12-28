@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:21:14.225Z",
+  "at": "2026-12-28T23:24:17.222Z",
   "tickets": [
     {
       "issue": 105,
@@ -1041,11 +1041,11 @@
     {
       "issue": 684,
       "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T23:24:17.222Z"
     }
   ]
 }
