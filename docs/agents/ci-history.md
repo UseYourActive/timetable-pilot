@@ -231,3 +231,28 @@ finished in a day (#99).
   Median of the job: 7.98 min before, 5.52 min after over the first three PR runs and 5.53 over all four (target at most 6.5). The fixed part after
   `verify` (stack, `-Persist`, monitoring, about 3 min) keeps the job above 4 minutes; #432 moves the monitoring
   checks into a job of their own to reach 4 minutes and 5 minutes to `ci-ok`.
+- #432, the monitoring checks in the job `monitoring`. Before (green runs on `main`, 28 Dec 2026; minutes):
+
+  | Run | Setup | Plugins | `verify` | Stack up | `-Persist` | Monitoring up | Monitoring smoke | Stop | `container` | `backend` |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52340515650 | 0.12 | 0.52 | 3.47 | 0.38 | 0.87 | 0.48 | 0.8 | 0.18 | 6.92 | 4.92 |
+  | 52338570509 | 0.1 | 0.55 | 3.87 | 0.4 | 0.88 | 0.48 | 0.8 | 0.18 | 7.32 | 6.08 |
+  | 52338465675 | 0.14 | 0.37 | 3.13 | 0.38 | 0.77 | 0.5 | 0.78 | 0.2 | 6.38 | 4.88 |
+
+  `verify` had grown since #280, so without the monitoring steps the job would still take 5.0 to 6.0 minutes. Inside
+  it (run 52338465675) the modules took 1.6 min one after the other and `TimetableServiceIT` 1.5 min, of which 0.5
+  were the old Docker builder making images that Compose builds in 3 s. Therefore three more changes, with every check
+  kept: Maven builds the modules in parallel (`-T 1C`); the stack checks start when the three services are packaged,
+  next to the black-box tests, which have a network and ports of their own (`tools/ci/background.sh until`, then
+  `wait` for the result); and the test builds its images with `docker build`.
+  After, the steps of both jobs run one after the other on a runner of an agent (4 cores, no images and no build
+  cache; checkout and setup-java, about 0.2 min, come on top):
+
+  | Job | Plugins | Build | Stack up | Checks | Rest of the black-box tests | Stop | Sum |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | `container` | 0.35 | 1.48 | 0.47 | 1.03 (`-Persist`) | 0.08 | 0.03 | 3.45 |
+  | `monitoring` | 0.42 | 1.45 | 0.43 + 0.45 (profile) | 0.80 | – | 0.20 | 3.75 |
+
+  `backend` is now the longest job of a server change: 4.9 min in the median of these runs, about 3.0 to 4.0 of it
+  `verify` and 1.1 to 1.5 the SonarQube analysis, which needs its result. With `changes` (0.1) before it and `ci-ok`
+  (0.15) after it a server change takes about 5.2 min without the waiting for runners.

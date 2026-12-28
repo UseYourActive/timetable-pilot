@@ -194,11 +194,21 @@ PRs are merged after a common test on the newest `main`, so the slowest check se
 
 **The shards.** The mutation tests run in 14 parallel `mutation-shard` jobs, each with a list of classes in `ci.yml`: 6 for planning, 5 for exams, 2 for datasets, and `others` for every other component. The `*-rest` shards and `others` take what the lists leave, so a new class needs no new line. `tools/github/workflows.test.mjs` checks that every class belongs to exactly one shard. The `mutation` job sums the reports and applies the 80 % of `timetable-app/pom.xml` to the sum (`tools/ci/mutation-score.mjs`). Every shard first builds and measures the coverage of all tests, about 2.5 minutes, so more shards save less and less.
 
-**What limits the time.** For a server change these are the longest jobs, `backend` and `container`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
+**What limits the time.** For a server change these are the longest job, `backend`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
 - `backend-services` verifies the export and authentication modules beside `backend`, which then waits for their build and for the client coverage of the `frontend` job before the SonarQube analysis.
 - `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run.
 - `monitoring` checks the Compose profile `monitoring` beside `container`, on a machine of its own with a second Maven build.
 - The short jobs wait for `changes`, so that it gets the first free runner.
+
+Times on 28 December 2026, in minutes, without the wait for a runner:
+
+| Job | Before #432 | Since #432 |
+| --- | --- | --- |
+| `container` | 6.9 (6.4 to 7.3, runs 52340515650, 52338570509, 52338465675) | about 3.7 |
+| `monitoring` | the last part of `container` | about 4.0 |
+| `backend` | 4.9 (4.9 to 6.1, same runs) | unchanged |
+
+`backend` keeps a server change slightly above 5 minutes: `changes` 0.1, `backend` 4.9 and `ci-ok` 0.15 make about 5.2. Its SonarQube analysis (1.1 to 1.5) needs the finished tests (3.0 to 4.0), so the two cannot overlap. The times since #432 were taken with the steps of the jobs on the runner of an agent; the PR of #432 measures them in CI.
 
 The [times of the pipelines](../pipelines.md) show the current times of each job, measured daily (see [below](#times-of-the-pipelines)). How the jobs got their present form, with the measurements of single runs, is in the [history of the CI measurements](ci-history.md).
 
