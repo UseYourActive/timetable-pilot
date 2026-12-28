@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:51:37.919Z",
+  "at": "2026-12-28T11:56:05.757Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,13 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,500,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T11:51:37.919Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #500",
+      "also": [
+        "PR #500 is being changed"
+      ],
+      "state": "[\"running\",null,null,500,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T11:56:05.757Z"
     },
     {
       "issue": 118,
@@ -121,13 +123,11 @@
     {
       "issue": 318,
       "title": "Monitoring as part of the server installation",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #495",
-      "also": [
-        "PR #495 is being changed"
-      ],
-      "state": "[\"running\",null,null,495,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T11:50:34.797Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,495,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:56:05.757Z"
     },
     {
       "issue": 319,
@@ -159,13 +159,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #491",
-      "also": [
-        "PR #491 is being changed"
-      ],
-      "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T11:50:34.797Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,491,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T11:56:05.757Z"
     },
     {
       "issue": 359,
@@ -233,13 +231,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #484",
-      "also": [
-        "PR #484 is being changed"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T11:50:34.797Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,484,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:56:05.757Z"
     },
     {
       "issue": 411,
@@ -334,11 +330,13 @@
     {
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,515,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T11:51:37.919Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #515",
+      "also": [
+        "PR #515 is being changed"
+      ],
+      "state": "[\"running\",null,null,515,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T11:56:05.757Z"
     },
     {
       "issue": 456,
@@ -433,22 +431,13 @@
       "since": "2026-12-28T11:07:09.752Z"
     },
     {
-      "issue": 489,
-      "title": "Bound the size of the Docker container logs on the server",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T11:50:34.797Z"
-    },
-    {
       "issue": 492,
       "title": "Client: move the state resets out of effects and switch on react-hooks/set-state-in-effect",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:14:29.404Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T11:56:05.757Z"
     },
     {
       "issue": 493,
