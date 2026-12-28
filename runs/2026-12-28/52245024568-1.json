@@ -1,0 +1,35 @@
+{
+  "role": "backend-developer",
+  "issue": 333,
+  "pr": 413,
+  "reason": "merge-conflict",
+  "mode": "build",
+  "runId": 52245024568,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T07:07:45.000Z",
+  "finishedAt": "2026-12-28T07:09:38.557Z",
+  "durationMs": 113557,
+  "turns": 10,
+  "modelMs": 79314,
+  "tokens": {
+    "input": 18,
+    "output": 2842,
+    "cacheRead": 268228,
+    "cacheWrite": 17538,
+    "total": 288626
+  },
+  "costUsd": 0.25107850000000004,
+  "model": "claude-opus-5-5",
+  "phasesMs": {
+    "preparation": 10000,
+    "reading": 4751,
+    "changing": 0,
+    "checking": 55987,
+    "handingIn": 10637
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
