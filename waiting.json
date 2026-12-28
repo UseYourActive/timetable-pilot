@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:53:55.660Z",
+  "at": "2026-12-28T13:54:40.984Z",
   "tickets": [
     {
       "issue": 105,
@@ -460,11 +460,11 @@
     {
       "issue": 509,
       "title": "Second look at everything built: the text of the thesis",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T13:54:40.984Z"
     },
     {
       "issue": 510,
