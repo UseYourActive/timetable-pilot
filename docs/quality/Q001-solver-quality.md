@@ -51,6 +51,30 @@ Part-time planning between dates (#46, 2026-12-26), sample, server from `tools/w
 
 Verdict: **not worse**. The rule: the median soft with the list (-17439) must be at least the median soft with the old limit minus its spread (-18216 - 1169 = -19385), and the median hard with the list (-28) not lower than with the old limit (-44). Both hold; the list is in fact better on both sides, by 16 hard (13 of them R6) and 777 soft. The 3 % soft loss of the single 180 s run of #21 was noise. The R6 examples printed for the list runs are listed programmes still above their 7 hours on one day, for example "Корабоводене 4к. 1а – четвъртък: 9 ч., граница 7 ч." and "ЕОК 1к. 1а – четвъртък: 8 ч., граница 7 ч."; the 7-hour limits do not cost quality, so no change of R6 follows from this measurement.
 
+### R6 limits for whole classes, whole university, 300 s, seeds 0-2
+
+#527, 2026-12-28. The 7-hour limits of #220 could not be kept: a class of 2 or 3 hours cannot be split, so 12 subgroups had 17 hours above the limit in every timetable. The limits are now 8 hours for ЕОК 1, ИКТ 1, Изкуствен интелект 1 and Топлотехника и инвестиционно проектиране 1, and 9 for Корабоводене 4. `Feasibility.check` on `data/umo/zimen-export.json` returns 12 R6 findings with 7 hours for the five programmes and none with the new limits.
+
+Same runner and data as in #220, 4 runs one after the other on one machine (4 CPUs, Linux). Repeat with `cd timetable-app; java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" bg.tuvarna.timetable.planning.control.SampleSolveRun 300 ../data/umo/zimen-export.json`; the 7-hour side adds `-Ddaily-hours.limits=` with the five programmes at 7.
+
+| Seed | 7 hours, #220 (other machine): hard / soft / R6 | 7 hours, this machine | 8 and 9 hours, this machine |
+| --- | --- | --- | --- |
+| 0 | -28 / -17439 / -17 | -34 / -18282 / -17 (13 matches) | -22 / -17729 / 0 |
+| 1 | -28 / -17455 / -17 | not run | -23 / -17507 / 0 |
+| 2 | -29 / -17138 / -18 | not run | -21 / -18934 / 0 |
+| Median | -28 / -17439 / -17 | | -22 / -17729 / 0 |
+
+Reading: R6 (`max-daily-hours`) went from 17 hard points to 0 with every seed. On the same machine and seed the total is better by 12 hard and 553 soft. This machine got less far in 300 s than the one of #220 (-34 against -28 with the same seed and limits), so the two machines are not compared with each other. The hard points that are left are clashes that a longer run may still remove:
+
+| Run on this machine | room-conflict | teacher-conflict | student-group-conflict | Sum without R6 |
+| --- | --- | --- | --- | --- |
+| 7 hours, seed 0 | -6 | -8 | -3 | -17 |
+| 8 and 9 hours, seed 0 | -13 | -7 | -2 | -22 |
+| 8 and 9 hours, seed 1 | -7 | -11 | -5 | -23 |
+| 8 and 9 hours, seed 2 | -8 | -9 | -4 | -21 |
+
+The new limits left 4 to 6 more clashes than the one control run. One control run cannot show whether that is the spread between runs or an effect of the limits; the total is better in each case.
+
 ### vs official: the planning office's timetable scored with our rules
 
 #89, 2026-12-28. `OfficialScoreRun 300` with `-Dseed=0` on `data/umo/zimen-export.json` (winter 2026/2027, 2437 weekly classes, no part-time lessons, the weights and R6 limits of `SampleSolveRun`), 4 CPUs, Linux. The official timetable is the `_official` of every row, put onto the classes of the import (`OfficialTimetable`, test sources) and scored with `SolutionManager.analyze`, without solving. The generated one is a 300 s solve of the same problem; it repeats seed 0 of #220 exactly (-28hard/-17439soft). Repeat with `cd timetable-app; java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300` (`0` scores the official timetable only, in about 2 s).
