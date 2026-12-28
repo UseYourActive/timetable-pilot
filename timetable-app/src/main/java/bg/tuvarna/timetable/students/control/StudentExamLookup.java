@@ -194,7 +194,7 @@ public class StudentExamLookup {
    * export service: {@code exam-group-} and the first 16 hex digits of the SHA-256 of {@code
    * <session kind>|<study form>|<group>}.
    */
-  static String groupCalendarKey(ExamKind kind, StudyForm studyForm, String owner) {
+  public static String groupCalendarKey(ExamKind kind, StudyForm studyForm, String owner) {
     String text = kind.name() + "|" + studyForm.name() + "|" + owner;
     try {
       byte[] hash =
