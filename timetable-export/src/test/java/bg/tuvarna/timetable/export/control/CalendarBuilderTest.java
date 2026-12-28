@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.export.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import bg.tuvarna.timetable.api.model.AcademicHour;
 import bg.tuvarna.timetable.api.model.Settings;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +37,10 @@ class CalendarBuilderTest {
   static final ZoneId SOFIA = ZoneId.of("Europe/Sofia");
   static final Instant STAMP = Instant.parse("2026-09-01T10:00:00Z");
   static final TeachingCalendar NO_HOLIDAYS = new TeachingCalendar(TERM_START, Set.of());
+
+  /** Start and end of {@link #partTimeBeforeLunch()}. */
+  static final Tuple PART_TIME_BEFORE_LUNCH =
+      tuple(LocalDateTime.of(2026, 9, 1, 11, 15), LocalDateTime.of(2026, 9, 1, 13, 0));
 
   @Test
   void every_odd_and_even_week_and_a_range_fall_on_the_right_dates() {
@@ -131,6 +137,39 @@ class CalendarBuilderTest {
   }
 
   @Test
+  void a_part_time_class_at_hours_5_and_6_ends_at_13_00_on_its_date() {
+    List<VEvent> events = officialEvents(List.of(partTimeBeforeLunch()));
+
+    assertThat(events)
+        .extracting(CalendarBuilderTest::local, CalendarBuilderTest::localEnd)
+        .containsExactly(PART_TIME_BEFORE_LUNCH);
+  }
+
+  @Test
+  void a_weekly_class_at_hours_5_and_6_ends_at_12_45_in_every_week() {
+    List<VEvent> events = officialEvents(List.of(weeklyBeforeLunch()));
+
+    assertThat(events)
+        .extracting(CalendarBuilderTest::local, CalendarBuilderTest::localEnd)
+        .containsExactlyElementsOf(weeklyTimesBeforeLunch());
+  }
+
+  @Test
+  void weekly_and_part_time_classes_in_one_calendar_keep_their_own_hours() {
+    List<VEvent> events = officialEvents(List.of(weeklyBeforeLunch(), partTimeBeforeLunch()));
+
+    assertThat(events)
+        .filteredOn(event -> event.getUid().getValue().startsWith("part-time/"))
+        .extracting(CalendarBuilderTest::local, CalendarBuilderTest::localEnd)
+        .containsExactly(PART_TIME_BEFORE_LUNCH);
+    assertThat(events)
+        .filteredOn(event -> event.getUid().getValue().startsWith("weekly/"))
+        .extracting(CalendarBuilderTest::local, CalendarBuilderTest::localEnd)
+        .containsExactlyElementsOf(weeklyTimesBeforeLunch());
+    assertThat(events).hasSize(16);
+  }
+
+  @Test
   void publishing_again_changes_the_event_with_the_same_id() {
     ICalendar first = parse(build(List.of(entry("lesson-1", "MONDAY", 2, List.of(3)))));
     ICalendar again = parse(build(List.of(entry("lesson-1", "WEDNESDAY", 5, List.of(3)))));
@@ -167,6 +206,29 @@ class CalendarBuilderTest {
     assertThatThrownBy(() -> build(entries)).isInstanceOf(IllegalArgumentException.class);
   }
 
+  /** A part-time class on Tuesday 1 September 2026, hours 5 and 6. */
+  static SheetEntry partTimeBeforeLunch() {
+    return entry("part-time", "TUESDAY", 5, List.of()).date(LocalDate.of(2026, 9, 1));
+  }
+
+  /** A weekly class on Mondays of weeks 1 to 15, hours 5 and 6. */
+  static SheetEntry weeklyBeforeLunch() {
+    return entry("weekly", "MONDAY", 5, weeks(1, 15, 1));
+  }
+
+  /** Start and end of {@link #weeklyBeforeLunch()} in each of its 15 weeks. */
+  static List<Tuple> weeklyTimesBeforeLunch() {
+    return IntStream.range(0, 15)
+        .mapToObj(TERM_START::plusWeeks)
+        .map(date -> tuple(date.atTime(11, 15), date.atTime(12, 45)))
+        .toList();
+  }
+
+  static List<VEvent> officialEvents(List<SheetEntry> entries) {
+    return parse(CalendarBuilder.build("x", entries, officialGrid(), NO_HOLIDAYS, STAMP))
+        .getEvents();
+  }
+
   static String build(List<SheetEntry> entries) {
     return CalendarBuilder.build("Група 1", entries, grid(), NO_HOLIDAYS, STAMP);
   }
@@ -190,6 +252,10 @@ class CalendarBuilderTest {
 
   static LocalDateTime local(VEvent event) {
     return event.getDateStart().getValue().toInstant().atZone(SOFIA).toLocalDateTime();
+  }
+
+  static LocalDateTime localEnd(VEvent event) {
+    return event.getDateEnd().getValue().toInstant().atZone(SOFIA).toLocalDateTime();
   }
 
   static int utcHour(VEvent event) {
@@ -223,6 +289,20 @@ class CalendarBuilderTest {
       hours.add(hour(index, start.toString(), start.plusMinutes(45).toString()));
     }
     return new TimeGrid().hours(hours);
+  }
+
+  /**
+   * Both grids with the times of {@code TimeGrid} in timetable-app: they differ in hour 6 (weekly
+   * 12:00 to 12:45, part-time 12:15 to 13:00) and hour 7.
+   */
+  static TimeGrid officialGrid() {
+    List<AcademicHour> weekly = grid().getHours();
+    weekly.set(5, hour(6, "12:00", "12:45"));
+    weekly.set(6, hour(7, "13:30", "14:15"));
+    List<AcademicHour> partTime = grid().getHours();
+    partTime.set(5, hour(6, "12:15", "13:00"));
+    partTime.set(6, hour(7, "13:15", "14:00"));
+    return new TimeGrid().hours(weekly).partTimeHours(partTime);
   }
 
   static AcademicHour hour(int index, String start, String end) {
