@@ -107,6 +107,10 @@ CodeQL flagged `xml.replace(/<!--[\s\S]*?-->/g, '')` as an incomplete sanitizati
 CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same path in `tools/ci/unreliable.mjs` as a file system race (js/file-system-race): the file may change between the check and the read.
 **Rule:** do not check a path before reading it; list folders with `readdirSync(path, { withFileTypes: true })`, read, and treat a failed read as "not there". For a check alone, one `statSync(path, { throwIfNoEntry: false })`.
 
+### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
+The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
+**Rule:** name test files or a glob, never a directory, as the argument of `node --test`, in docs and in ticket criteria: `node --test "tools/thesis/*.test.mjs"`. `tools/docs/node-test.mjs` reports the directory form in the Markdown files of `docs/`, `agents/`, `thesis/` and in `AGENTS.md`.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
