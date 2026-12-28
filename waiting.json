@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:31:12.750Z",
+  "at": "2026-12-28T14:37:51.719Z",
   "tickets": [
     {
       "issue": 105,
@@ -78,13 +78,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #512",
-      "also": [
-        "PR #512 is being changed"
-      ],
-      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T14:31:12.750Z"
+      "kind": "pr",
+      "reason": "PR #512 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
+      "since": "2026-12-28T14:37:51.719Z"
     },
     {
       "issue": 252,
