@@ -2333,7 +2333,7 @@ components:
           type: string
     Sheet:
       type: object
-      description: One official timetable sheet (year, semester, course, stream, specialty, group)
+      description: One official timetable sheet (year, semester, course, stream, specialty, group). It always has at least one class.
       required: [key, academicYear, semester, course, stream, specialty, specialtyShort, group, language, subgroups, entries, days, electives, notes]
       properties:
         key:
@@ -2436,7 +2436,7 @@ components:
         date:
           type: string
           format: date
-          description: Date of a day of a part-time sheet (R9), one sheet per week; absent on a weekly sheet
+          description: Date of a day of a part-time sheet (R9), one sheet per week that has classes; absent on a weekly sheet
         holiday:
           type: boolean
           description: A free day of a part-time sheet, shaded grey
