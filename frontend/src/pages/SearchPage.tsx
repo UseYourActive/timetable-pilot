@@ -241,13 +241,13 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
         <Alert severity="info">Все още няма публикуван разпис. Проверете отново по-късно.</Alert>
       )}
       {run && examples.length > 0 && (
-        <Alert severity="warning" role="note" aria-label="Примерен разпис">
+        <Alert severity="info" role="note" aria-label="Примерен разпис">
           Това е пример: разписът е съставен от примерни данни на катедрата, а студентите и факултетните им номера
-          са измислени. Опитайте с номер{' '}
+          са измислени. Опитайте с някой от номерата{' '}
           {examples.map((n, i) => (
             <span key={n}>
               {i > 0 && ', '}
-              <Button size="small" sx={{ minWidth: 0, p: 0, verticalAlign: 'baseline' }} onClick={() => setNumber(n)}>
+              <Button size="small" sx={{ minWidth: 0, px: 0, py: 0.25, verticalAlign: 'baseline' }} onClick={() => setNumber(n)}>
                 {n}
               </Button>
             </span>

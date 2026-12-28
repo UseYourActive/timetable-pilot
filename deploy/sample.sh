@@ -14,9 +14,14 @@ release_dir="$(dirname "$(dirname "$(readlink -f "$0")")")"
 SAMPLE_STATE="$OPT_DIR/sample"
 SAMPLE_NAME="Пример: ai-sit.json"
 
-state() { sed -n "s/^$1=//p" "$SAMPLE_STATE" 2>/dev/null | tail -n 1; }
+# Never fails: on a new installation the state file does not exist yet (an error here under pipefail ended the
+# script silently before it imported anything).
+state() { [ -f "$SAMPLE_STATE" ] || return 0; sed -n "s/^$1=//p" "$SAMPLE_STATE" | tail -n 1; }
 remember() { echo "$1=$2" >> "$SAMPLE_STATE"; }
 missing() { log "the example is not complete: $*"; log "run again: sudo $OPT_DIR/current/deploy/sample.sh"; exit 1; }
+
+# Any other unexpected stop still says where it happened and what to run again.
+trap 'log "the example is not complete: deploy/sample.sh stopped at line $LINENO"; log "run again: sudo $OPT_DIR/current/deploy/sample.sh"' ERR
 
 if [ "$(setting TIMETABLE_SAMPLE)" = 0 ]; then log "TIMETABLE_SAMPLE=0: the server stays without the example"; exit 0; fi
 if [ "$(state "done")" = yes ]; then log "the example was imported before; nothing to do"; exit 0; fi
