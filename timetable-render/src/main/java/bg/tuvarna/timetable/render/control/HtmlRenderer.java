@@ -57,7 +57,7 @@ public final class HtmlRenderer {
   public static String render(List<Sheet> sheets, TimeGrid grid) {
     StringBuilder html = new StringBuilder(64 * 1024);
     html.append("<!DOCTYPE html>\n<html lang=\"bg\">\n<head>\n<meta charset=\"UTF-8\">\n")
-        .append("<title>Разпис на учебните занятия</title>\n<style>")
+        .append("<title>Разпис (счупен нарочно)</title>\n<style>")
         .append(STYLE)
         .append("</style>\n</head>\n<body>\n");
     if (sheets.isEmpty()) {
