@@ -21,7 +21,7 @@ flowchart LR
 | Errors | Exceptions mapped to RFC 9457 problem responses (`ProblemMappers`, `Problems`) | Component tests | — |
 | Explanation | Timefold score analysis turned into texts per rule and class | [Q002](../quality/Q002-explainability.md) | [ADR 0001](../decisions/0001-timefold-1x-for-open-score-analysis.md) |
 | Time grid | Academic hours and the official sheet layout, shared through `timetable-render` | [spec](../spec.md), [example](../reference/example-timetable.png) | [ADR 0015](../decisions/0015-part-time-dated-timeslots.md) |
-| Health and metrics | SmallRye Health (`/q/health/ready`, used by every Compose health check), Micrometer with Prometheus on `/q/metrics` in server, export and authentication service; the Compose profile `monitoring` adds Prometheus, which scrapes `/q/metrics` over the Docker network, and Grafana with its data source provisioned from `monitoring/`; the client's proxy lets only `/q/health/ready` through, every other `/q/` path answers 404 | Compose `--wait`, `smoke.ps1 -Env stack`, `scripts/smoke.ps1 -Monitoring` in the `container` job, server installation, [metrics](#metrics) | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| Health and metrics | SmallRye Health (`/q/health/ready`, used by every Compose health check), Micrometer with Prometheus on `/q/metrics` in server, export and authentication service; the Compose profile `monitoring` adds Prometheus, which scrapes `/q/metrics` over the Docker network, and Grafana with its data source and the [dashboards](#dashboards) provisioned from `monitoring/`; the client's proxy lets only `/q/health/ready` through, every other `/q/` path answers 404 | Compose `--wait`, `smoke.ps1 -Env stack`, `scripts/smoke.ps1 -Monitoring` in the `container` job, server installation, [metrics](#metrics) | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | Logs and request number | Every request gets a number at the entrance (`RequestNumberFilter` of the library `timetable-requests`, the same in every service; header `X-Request-Id`, kept from the caller only when it is 8 to 64 letters, digits, `.`, `-` or `_`, else created); it is in the log context (`requestId`), on every answer including errors, in the solver threads of a run, in the column `outbox_event.request_id`, in the export of that event and in its calls to the server. Containers log JSON (`quarkus-logging-json`, field `service`), dev and test text; the profile `monitoring` adds Loki (7 days, limited ingestion) and an OpenTelemetry collector that reads the Docker log files. Grafana: `{service_name=~"timetable-.+"} \| requestId = "<number>"`. Never bodies, passwords or tokens | `RequestNumberFilterTest`, `ExportServiceTest`, `SessionResourceTest` (text and JSON) | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | Testing | Unit tests for `control` and `entity`, component tests for endpoints, ConstraintVerifier for rules, integration tests in `timetable-it`, mutation tests | CI | [blueprint](../blueprint.md) |
 
@@ -48,3 +48,25 @@ so every metric has at most the listed number of series. Names are as Prometheus
 The `format` values are the exporters of the code; a new exporter adds its own value. The component tests
 `PlanningMetricsResourceTest`, `ExportServiceTest` and `LoginMetricsResourceTest` read `/q/metrics` after an action
 and check that only these labels appear.
+
+### Dashboards
+
+Grafana loads three dashboards at start (#313), folder *Timetable*, without a click: provisioning
+`monitoring/grafana/provisioning/dashboards/timetable.yaml` reads the files of `monitoring/grafana/dashboards`,
+which `tools/monitoring/build-dashboards.mjs` writes (change that file, then run it; a test fails when the
+files differ). Every panel has a title, a unit and its question as description.
+
+| Dashboard | uid | Panels |
+| --- | --- | --- |
+| Timetable: overview | `timetable-overview` | services up, requests and 5xx answers per second, five slowest addresses, heap |
+| Timetable: planning | `timetable-planning` | runs by kind and event, average duration, score per kind and level over time, imports |
+| Timetable: export and login | `timetable-export-login` | oldest waiting event, export duration and count per format, failed exports, logins by outcome, blocked logins |
+
+Counters are shown as totals since the service started: they appear at their first event, so `increase()`
+would miss it. Counts of events that may not have happened end in `or on() vector(0)`, so a quiet system
+shows 0, not an empty panel. `node tools/monitoring/dashboards.mjs` checks the files: title, unit,
+description and data source of every panel, and every metric name against the names of `/q/metrics`
+(`--metrics <file or URL>`, or `--prometheus <URL>` for all names Prometheus scraped) together with the
+meters of the table above, which appear only at their first event; `--data` also requires a series for every
+query. Its tests are in `tools/monitoring/dashboards.test.mjs`; `scripts/smoke.ps1 -Monitoring` in the
+`container` job plans the sample, waits for its export, logs in once and runs it with `--data`.

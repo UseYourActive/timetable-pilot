@@ -84,7 +84,16 @@ jobs:
           echo "file=$file" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'designer' || inputs.role == 'code-reviewer'
-        with: { distribution: temurin, java-version: '21', cache: maven }
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only (#254): this job builds with -Pfast and one test, never `verify`, so the plugins of spotless, PIT
+      # and surefire never land in ~/.m2. A dispatch runs on main; saving that under main's key made every mutation
+      # shard of the next PRs download them at once (HTTP 429). The jobs of ci.yml that run verify save the cache.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.prepare.outputs.mode == 'build' || inputs.role == 'ui-tester' || inputs.role == 'designer' || inputs.role == 'code-reviewer'
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       # Builds and starts the server with the sample while the model reads the ticket. The model
