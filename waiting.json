@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:00:37.162Z",
+  "at": "2026-12-28T13:02:03.058Z",
   "tickets": [
     {
       "issue": 105,
@@ -458,11 +458,11 @@
     {
       "issue": 504,
       "title": "Second look at everything built: the web client",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T13:02:03.058Z"
     },
     {
       "issue": 505,
@@ -768,15 +768,6 @@
       "reason": "same file as PR #549: `timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java`",
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java\",549,null,null,null,null,null]",
-      "since": "2026-12-28T12:55:01.686Z"
-    },
-    {
-      "issue": 546,
-      "title": "Show the ignored wishes of an exam schedule to staff",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-28T12:55:01.686Z"
     },
     {
