@@ -154,8 +154,8 @@ class StudentsResourceTest {
         .log()
         .ifValidationFails()
         .statusCode(200)
-        .body("students", equalTo(4))
-        .body("groups", equalTo(3));
+        .body("students", equalTo(208))
+        .body("groups", equalTo(104));
   }
 
   @Test
