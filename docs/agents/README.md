@@ -50,6 +50,8 @@ Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its o
 
 The repair of a PR starts with its first failed check (`first-failure.yml`, one run for all PRs). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile. Approved PRs that wait for their turn to be merged take no place either, until as many of them wait as agents may work.
 
+Every test job writes a summary at the top of its run: the number of tests, each failure with name, message and file, and the slowest tests (`tools/ci/test-report.mjs`, which reads the JUnit reports of Surefire, Vitest and `node --test`). After each CI run, `unreliable-tests.yml` keeps the failures on the data branch `agent-runs` (`tests/<commit>/`) and opens one ticket with the label `unreliable-test` for a test that failed in one run and passed in another of the same commit (`tools/ci/unreliable.mjs`). It runs from `main` with its own token, so CI keeps its read-only rights. It skips runs of pull requests from forks, and the ticket carries no text of the artifacts (which the pull request writes): only the file of the test if it exists on `main`, a fingerprint of the test id, the known job and the links to both runs. Our own script was chosen over `dorny/test-reporter` and `EnricoMi/publish-unit-test-result-action`, which both need `checks: write` (the second also `pull-requests: write`); the step summary needs no right.
+
 Approved PRs land together (`train.mjs`). The orchestrator merges up to eight of them into a branch `landing/*` and opens a draft PR for it, so all checks test them together on the newest `main`, once. When they are green, each PR is merged on its own, in the same order, and the draft is closed. Only the tested commits are merged: when `main` or one of the PRs gets another commit, the train is given up and a new one starts. A PR that conflicts with an earlier one stays out. When the train fails, the oldest PR gets the newest `main` and is tested alone, so it is merged or goes back to its builder, and the others start again together. A single approved PR needs no train: it gets the newest `main`, is tested again, and is merged. Reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
@@ -180,6 +182,11 @@ finished in a day (#99).
   runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
+- Mutation tests are not repeated for the same files (`tools/ci/reuse.mjs`). The `changes` job makes a fingerprint of
+  every file they read, of their jobs in `ci.yml` and of their scripts. When the `mutation` job has passed with this
+  fingerprint in the last seven days, in this repository and not in a fork, it is left out. Before, a changed
+  `.gitignore` or a new step for the documents ran all 14 shards, and so did `main` after each merge: 337 of about
+  500 machine minutes of 14 green runs (2026-12-28). Any doubt runs them, and the nightly always runs them all.
 - Mutation tests run in parallel: thirteen `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
   `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
   component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
