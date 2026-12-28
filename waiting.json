@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:33:25.849Z",
+  "at": "2026-12-28T23:34:29.982Z",
   "tickets": [
     {
       "issue": 105,
@@ -157,13 +157,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #682",
-      "also": [
-        "PR #682 is being changed"
-      ],
-      "state": "[\"running\",null,null,682,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T23:33:25.849Z"
+      "kind": "pr",
+      "reason": "PR #682 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,682,null,null,null,null,null]",
+      "since": "2026-12-28T23:34:29.982Z"
     },
     {
       "issue": 396,
@@ -177,11 +175,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "pr",
-      "reason": "PR #685 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,685,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"next\",null,null,685,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:34:29.982Z"
     },
     {
       "issue": 418,
@@ -611,13 +609,11 @@
     {
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #683",
-      "also": [
-        "PR #683 is being changed"
-      ],
-      "state": "[\"running\",null,null,683,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T23:28:29.404Z"
+      "kind": "pr",
+      "reason": "PR #683 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,683,null,null,null,null,null]",
+      "since": "2026-12-28T23:34:29.982Z"
     },
     {
       "issue": 560,
@@ -649,13 +645,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "running",
-      "reason": "running: designer on PR #649",
-      "also": [
-        "PR #649 is being changed"
-      ],
-      "state": "[\"running\",null,null,649,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T23:30:28.022Z"
+      "kind": "pr",
+      "reason": "PR #649 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,649,null,null,null,null,null]",
+      "since": "2026-12-28T23:34:29.982Z"
     },
     {
       "issue": 564,
