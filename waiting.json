@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:16:05.798Z",
+  "at": "2026-12-28T12:17:19.345Z",
   "tickets": [
     {
       "issue": 105,
@@ -143,11 +143,13 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,488,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #488",
+      "also": [
+        "PR #488 is being changed"
+      ],
+      "state": "[\"running\",null,null,488,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T12:17:19.345Z"
     },
     {
       "issue": 323,
