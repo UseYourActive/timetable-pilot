@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:48:26.558Z",
+  "at": "2026-12-28T23:50:59.213Z",
   "tickets": [
     {
       "issue": 105,
@@ -409,11 +409,11 @@
     {
       "issue": 529,
       "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T23:50:59.213Z"
     },
     {
       "issue": 530,
@@ -445,11 +445,13 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,689,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #689",
+      "also": [
+        "PR #689 is being changed"
+      ],
+      "state": "[\"running\",null,null,689,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-28T23:50:59.213Z"
     },
     {
       "issue": 537,
@@ -581,12 +583,12 @@
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
       "kind": "running",
-      "reason": "running: designer on PR #683",
+      "reason": "running: ui-tester on PR #683",
       "also": [
         "PR #683 is being changed"
       ],
-      "state": "[\"running\",null,null,683,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"running\",null,null,683,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T23:50:59.213Z"
     },
     {
       "issue": 560,
