@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:28:21.636Z",
+  "at": "2026-12-28T22:29:36.150Z",
   "tickets": [
     {
       "issue": 105,
@@ -809,20 +809,22 @@
     {
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #662 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:24:50.454Z"
+      "state": "[\"pr\",\"checks\",null,662,null,null,null,null,null]",
+      "since": "2026-12-28T22:29:36.150Z"
     },
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-28T22:29:36.150Z"
     },
     {
       "issue": 588,
@@ -854,13 +856,11 @@
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #648",
-      "also": [
-        "PR #648 is being changed"
-      ],
-      "state": "[\"running\",null,null,648,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "kind": "pr",
+      "reason": "PR #648 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,648,null,null,null,null,null]",
+      "since": "2026-12-28T22:29:36.150Z"
     },
     {
       "issue": 592,
@@ -1054,11 +1054,11 @@
     {
       "issue": 660,
       "title": "Thesis 4.4 and appendix Б: explanation of the score from before #531",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T22:29:36.150Z"
     },
     {
       "issue": 661,
