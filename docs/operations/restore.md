@@ -40,3 +40,5 @@ database volumes already have the new passwords, and Keycloak stops with `passwo
 Tried: the CI job `Server installation` (`.github/workflows/server-install.yml`, step "A backup is saved and
 restored") drops a table after a backup and finds its row again after the restore.
 Both orders on a new server were tried by hand on empty Docker hosts (#118, `thesis/data/Б-manual-run.txt`).
+Steps 3 to 6 were repeated six times on two such hosts: the addresses were swapped after step 5 in three of them, and step 6
+repaired each one.

@@ -339,3 +339,74 @@ datasets:
 == 2026-12-28T13:26:18Z end
 $ docker logs --tail 400 timetable-keycloak-1 2>&1 | grep -o 'password authentication failed for user "keycloak"' | wc -l
 17
+-- restore on the server, steps 2-5 of the manual, three times on each of two new empty hosts (Docker 27.5.1, deploy/install.sh, images built on site)
+-- host 1
+before: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:02:47Z round 1
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:02:50Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:02:55Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:02:56Z timetable: saved /var/backups/timetable/20261228T140255Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140255Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:02:56Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:03:45Z timetable: v1.0.0 runs
+step 4: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 404, /api/timetables 404
+$ docker restart timetable-client-1
+step 5: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:03:47Z round 2
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:03:49Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:03:53Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:03:53Z timetable: saved /var/backups/timetable/20261228T140353Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140353Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:03:53Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:04:27Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 404, /api/timetables 404
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:04:30Z round 3
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:04:33Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:04:37Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:04:37Z timetable: saved /var/backups/timetable/20261228T140437Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140437Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:04:37Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:05:11Z timetable: v1.0.0 runs
+step 4: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 404, /api/timetables 404
+$ docker restart timetable-client-1
+step 5: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+-- host 2
+before: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:02:47Z round 1
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:02:49Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:02:55Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:02:56Z timetable: saved /var/backups/timetable/20261228T140255Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140255Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:02:56Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:03:44Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:03:47Z round 2
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:03:49Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:03:52Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:03:53Z timetable: saved /var/backups/timetable/20261228T140352Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140352Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:03:53Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:04:26Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:04:29Z round 3
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:04:31Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:04:36Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:04:37Z timetable: saved /var/backups/timetable/20261228T140436Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140436Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:04:37Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:05:10Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
