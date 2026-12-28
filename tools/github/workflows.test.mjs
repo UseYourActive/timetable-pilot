@@ -309,3 +309,21 @@ test('a release attests each image by digest and attaches its contents before la
   assert.doesNotMatch(image, /continue-on-error/, 'a failed attestation stops the release');
   assert.match(image, /id: digests/);
 });
+
+// #334, ADR 0019: Harden-Runner only records the connections of each release job. It gets no input that would hand
+// StepSecurity a secret or an OIDC token (api-key, policy, use-policy-store, secure-registry, a token other than the
+// job's own, which it uses only to download its agent from github.com), and it never blocks, so the release works as before.
+test('every release job starts with Harden-Runner in audit mode, pinned, without secrets for its maker', () => {
+  const release = read('.github/workflows/release.yml');
+  const all = jobs(release);
+  assert.deepEqual([...all.keys()], ['version', 'image']);
+  for (const [name, job] of all) {
+    const steps = job.split(/^ {4}steps:\n/m)[1] ?? '';
+    const first = steps.match(/^ {6}- [\s\S]*?(?=^ {6}- |(?![\s\S]))/m)?.[0] ?? '';
+    assert.match(first, /uses: step-security\/harden-runner@[0-9a-f]{40} # v2\.\d+\.\d+\n/, `${name} starts with Harden-Runner`);
+    assert.match(first, /with: \{ egress-policy: audit \}/, `${name} only records`);
+    assert.doesNotMatch(first, /api-key|[\s{,]policy:|use-policy-store|secure-registry|token:|secrets\.|allowed-endpoints|disable-telemetry/, name);
+    assert.equal(job.split('step-security/harden-runner@').length, 2, `${name} starts Harden-Runner once`);
+  }
+  assert.doesNotMatch(release, /harden-runner[\s\S]*egress-policy: block/, 'nothing is blocked during the trial');
+});

@@ -10,6 +10,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 Some GitHub runners start an `outbound-proxy` on `127.0.0.2:443`. On Linux a wildcard bind (`0.0.0.0:443`, as Docker does for `"443:443"`) fails with `address already in use` while any socket listens on that port, even on another loopback address; `server-install.yml` went red at random.
 **Rule:** never assume a port is free on a runner because nothing of ours uses it; in CI publish on the addresses the steps need (`TIMETABLE_LISTEN`, `TIMETABLE_LISTEN_2`) and leave the runner's own processes alone. `.github/scripts/caddy-ports-free.sh` fails only for real conflicts and names every holder; `caddy-ports-free.test.sh` tests it.
 
+### A workflow trial that the agents could not start (2026-12-28, [#334](https://github.com/UseYourActive/timetable-pilot/issues/334))
+The ticket asked to start `release.yml` by hand to record its connections; `gh workflow run release.yml --ref <branch>` answered HTTP 403 "Resource not accessible by integration". The agents' token cannot dispatch workflows, and no release had run its image job yet, so there was nothing to record.
+**Rule:** a ticket that needs a workflow run gets its evidence from the logs of earlier runs (`gh run view <id> --log`) and from the sources of the steps, and names the first real run that confirms it. Do not plan on `workflow_dispatch` or `gh run rerun` from an agent.
+
 ### A harmless `|| true` in ci.yml failed the gate guard (2026-12-27, [#196](https://github.com/UseYourActive/timetable-pilot/issues/196))
 A background pre-pull of the Keycloak image was written `(docker pull ... || true) &`. The gate guard (`tools/guard/guard.mjs`) counts every `|| true`, `continue-on-error: true` and `if: false` in `ci.yml` and fails when there are more than on `main`, whatever the step does.
 **Rule:** never write those three in `ci.yml`. A job started with `&` already cannot fail its step; a step whose failure must not count gets its exit code written down and judged later. Check with the guard function on the diff before you push.

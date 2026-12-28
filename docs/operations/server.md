@@ -37,6 +37,10 @@ proof of this repository for that digest). Whether a new hole concerns us: downl
 `gh release download <version> -p 'sbom-*.spdx.json'` and search them for the package, or run
 `grype sbom:sbom-server.spdx.json`.
 
+Both jobs of `release.yml` start with Harden-Runner in audit mode (#334, [ADR 0019](../decisions/0019-harden-runner.md)).
+Its job summary links to the public record of every host the job talked to; after a release, compare it with the
+table of addresses in ADR 0019 and report any other host as a security finding.
+
 ## Alerts
 With the Compose profile `monitoring`, Prometheus evaluates the alert rules of `monitoring/prometheus/rules`
 (#317): a service down, many errors, slow answers, planning that fails or takes too long, export events that wait,
