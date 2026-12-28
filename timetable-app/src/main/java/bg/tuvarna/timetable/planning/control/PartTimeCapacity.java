@@ -18,10 +18,10 @@ import java.util.Set;
 
 /**
  * Explains part-time clashes that the data makes unavoidable (R9): a teacher with more part-time
- * sessions than free 3-hour blocks in the period. A block is free when the teacher has no weekly
- * commitment then (from the term start) and no weekly class of the same term week overlaps it. The
- * solver then has to put two sessions of that teacher in one block, which the teacher-conflict rule
- * reports; this says why.
+ * sessions than free 3-hour blocks in the period. A block is free when no dated absence of the
+ * teacher overlaps it, the teacher has no weekly commitment then (from the term start) and no
+ * weekly class of the same term week overlaps it. The solver then has to put two sessions of that
+ * teacher in one block, which the teacher-conflict rule reports; this says why.
  */
 public final class PartTimeCapacity {
 
@@ -119,7 +119,13 @@ public final class PartTimeCapacity {
   private static boolean isFree(
       Teacher teacher, Timeslot block, PartTimePeriod period, List<Lesson> weekly) {
     LocalDate date = block.date();
-    if (date == null || period.termStart() == null) {
+    if (date == null) {
+      return true;
+    }
+    if (teacher.isAbsent(date, block.startHour(), SESSION_HOURS)) {
+      return false;
+    }
+    if (period.termStart() == null) {
       return true;
     }
     int week = TermCalendar.week(period.termStart(), date);

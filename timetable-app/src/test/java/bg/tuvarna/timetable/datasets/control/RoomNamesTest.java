@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.entity.RoomRequest;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -31,6 +34,7 @@ class RoomNamesTest {
         "307ТТВ, 308ТВ|307 ТВ,308 ТВ",
         "307ТВ. 308ТВ|307 ТВ,308 ТВ",
         "201ТВ, 203,ТВ|201 ТВ,203 ТВ",
+        "608Е, 408,ТВ|608 Е,408 ТВ",
         "201TB, 202TB, 203TB|201 ТВ,202 ТВ,203 ТВ",
         "308 ТВ/ 307ТВ|308 ТВ,307 ТВ",
         "202ТВ, 301ТВ, 201ТВ|202 ТВ,301 ТВ,201 ТВ"
@@ -39,6 +43,16 @@ class RoomNamesTest {
     RoomRequest request = names.parse(text);
     assertThat(request.roomIds()).containsExactlyInAnyOrder(expected.split(","));
     assertThat(request.unknown()).isEmpty();
+  }
+
+  @Test
+  void a_room_without_a_building_does_not_add_a_building_code() {
+    RoomNames catalog =
+        new RoomNames(
+            List.of(
+                new Room("114 М", RoomType.SEMINAR_ROOM, 30, false, false, null),
+                new Room("МФ", RoomType.SEMINAR_ROOM, 30, false, false, null)));
+    assertThat(catalog.parse("114 МФ").roomIds()).containsExactly("114 М");
   }
 
   @Test

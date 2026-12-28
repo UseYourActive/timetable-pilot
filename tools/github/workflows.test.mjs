@@ -408,6 +408,73 @@ test('every finding accepted in the zizmor config has its reason above it', () =
   for (const [rule, i] of rules) assert.match(lines[i - 1], /^ {2}# \S/, `${rule.trim()} has a reason`);
 });
 
+// #465, OpenSSF Scorecard TokenPermissionsID (checks/raw/permissions.go of ossf/scorecard): a write right of GITHUB_TOKEN
+// on statuses, checks, security-events, deployments, contents, packages or actions is a finding, at the top of a
+// workflow or on a job, as is write-all. On a job only, Scorecard accepts security-events in a workflow that uploads
+// SARIF, packages in one that publishes packages and contents in one of its known release tools. A job that must write
+// takes a narrow token of the agent App instead (permission-<name> inputs), whose rights Scorecard does not count.
+const OF_INTEREST = ['statuses', 'checks', 'security-events', 'deployments', 'contents', 'packages', 'actions'];
+const SARIF = /uses: (?:github\/codeql-action\/(?:analyze|upload-sarif)|ossf\/scorecard-action|haskell-actions\/hlint-scan|zizmorcore\/zizmor-action)@/;
+const PACKAGES = /uses: docker\/(?:login-action|build-push-action)@|docker (?:buildx bake[^\n]*--push|push)\b|npm publish|mvn[^\n]*deploy/;
+const RELEASES = /uses: (?:relekang\/python-semantic-release|goreleaser\/goreleaser-action|peaceiris\/actions-gh-pages|slsa-framework\/slsa-github-generator\/)|(?:npx|pnpm|yarn)[^\n]*semantic-release|mvn[^\n]*release:prepare/;
+
+/** The write rights of GITHUB_TOKEN in a workflow that Scorecard reports, as `<line> <top|job> <name>`. */
+export function tokenWrites(yaml) {
+  const ignored = new Set([
+    ...(SARIF.test(yaml) ? ['security-events'] : []),
+    ...(PACKAGES.test(yaml) ? ['packages'] : []),
+    ...(RELEASES.test(yaml) ? ['contents'] : []),
+  ]);
+  const lines = yaml.split('\n');
+  const found = [];
+  lines.forEach((line, i) => {
+    const block = line.match(/^( *)permissions:\s*(\S.*?)?\s*(?:#.*)?$/);
+    if (!block || line.trimStart().startsWith('#')) return;
+    const level = block[1].length === 0 ? 'top' : 'job';
+    const report = (name, at) => {
+      if (name === 'write-all' || (OF_INTEREST.includes(name) && !(level === 'job' && ignored.has(name)))) found.push(`${at} ${level} ${name}`);
+    };
+    if (block[2] === 'write-all') return report('write-all', i + 1);
+    if (block[2]) {
+      for (const m of block[2].matchAll(/([\w-]+):\s*write\b/g)) report(m[1], i + 1);
+      return;
+    }
+    for (let j = i + 1; j < lines.length; j++) {
+      const entry = lines[j].match(/^( *)([\w-]+):\s*(\w[\w-]*)/);
+      if (!entry || entry[1].length <= block[1].length) break;
+      if (entry[3] === 'write') report(entry[2], j + 1);
+    }
+  });
+  return found;
+}
+
+/** Workflows that only the owner may change (tools/guard/guard.mjs), each with the ticket that repairs it there. */
+const TOKEN_WRITES_OF_THE_OWNER = { 'gate-guard.yml': ['12 top statuses'] };
+
+test('tokenWrites reports the write rights of GITHUB_TOKEN that Scorecard reports, and only those', () => {
+  // The jobs of first-failure.yml and caches.yml and the top of gate-guard.yml and codeql.yml before #465
+  assert.deepEqual(tokenWrites('permissions: {}\njobs:\n  watch:\n    permissions:\n      actions: write\n    steps: []\n'), ['5 job actions']);
+  assert.deepEqual(tokenWrites('permissions:\n  contents: read\n  pull-requests: read\n  statuses: write\njobs:\n'), ['4 top statuses']);
+  assert.deepEqual(tokenWrites('permissions:\n  security-events: write\njobs:\n  a:\n    steps:\n      - uses: github/codeql-action/analyze@x\n'), ['2 top security-events']);
+  assert.deepEqual(tokenWrites('permissions:\n  contents: write # notes\n  issues: write\n  pull-requests: write\n'), ['2 top contents']);
+  assert.deepEqual(tokenWrites('permissions: write-all\n'), ['1 top write-all']);
+  assert.deepEqual(tokenWrites('permissions: { actions: write, contents: read }\n'), ['1 top actions']);
+  // On a job, Scorecard accepts what the kind of workflow needs
+  const sarif = 'permissions: {}\njobs:\n  a:\n    permissions:\n      security-events: write\n    steps:\n      - uses: github/codeql-action/analyze@x\n';
+  assert.deepEqual(tokenWrites(sarif), []);
+  const image = 'jobs:\n  a:\n    permissions:\n      packages: write\n      contents: write\n    steps:\n      - uses: docker/login-action@x\n';
+  assert.deepEqual(tokenWrites(image), ['5 job contents']);
+  // Rights of an App token and comments are no rights of GITHUB_TOKEN
+  assert.deepEqual(tokenWrites('jobs:\n  a:\n    permissions:\n      contents: read\n    steps:\n      - with:\n          permission-actions: write\n'), []);
+  assert.deepEqual(tokenWrites('    # permissions:\n    #   actions: write\n'), []);
+});
+
+test('no workflow gives GITHUB_TOKEN a write right that Scorecard reports (TokenPermissionsID)', () => {
+  const files = allWorkflows();
+  assert.ok(files.length > 20, 'the workflows were read');
+  for (const f of files) assert.deepEqual(tokenWrites(read(`.github/workflows/${f}`)), TOKEN_WRITES_OF_THE_OWNER[f] ?? [], f);
+});
+
 test('the agents use the newest model without naming a version, and a failed download does not stop them', () => {
   const action = read('.github/actions/agent/action.yml');
   assert.match(action, /--model \$\{\{ inputs\.model \|\| '[a-z]+' \}\}/, 'a name without a number');
@@ -417,10 +484,34 @@ test('the agents use the newest model without naming a version, and a failed dow
   assert.doesNotMatch(step, /exit 1/);
 });
 
-// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody.
+/** The curl commands of a file that follow redirects, but may leave HTTPS on the way. */
+export function insecureDownloads(text) {
+  return text.replace(/\\\r?\n\s*/g, ' ').split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .flatMap((line) => line.split(/&&|\|\||[;|]/))
+    .filter((command) => /\bcurl\s/.test(command) && /\s(?:-[a-zA-Z]*L[a-zA-Z]*|--location(?:-trusted)?)(?=\s|$)/.test(command))
+    .filter((command) => !/\s--proto[ =](['"]?)=https\1(?=\s|$)/.test(command))
+    .map((command) => command.trim());
+}
+
+// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody (#601):
+// a PR that changes nothing but .github/ leaves out the backend job (tools/ci/paths.mjs), which holds the quality gate.
 test('a download that follows redirects never leaves HTTPS', () => {
-  const action = read('.github/actions/agent/action.yml');
-  const downloads = action.split('\n').filter((line) => /curl .*-\w*L/.test(line));
-  assert.ok(downloads.length > 0);
-  for (const line of downloads) assert.match(line, /--proto '=https'/, line);
+  const files = readdirSync(new URL('../../.github/', import.meta.url), { recursive: true })
+    .map((f) => `.github/${f.replaceAll('\\', '/')}`).filter((f) => /\.(?:ya?ml|sh)$/.test(f));
+  for (const known of ['.github/actions/agent/action.yml', '.github/workflows/ci.yml', '.github/scripts/caddy-ports-free.sh']) {
+    assert.ok(files.includes(known), known);
+  }
+  assert.match(read('.github/actions/agent/action.yml'), /curl -fsSL --proto '=https' /);
+  for (const file of files) assert.deepEqual(insecureDownloads(read(file)), [], file);
+});
+
+test('the check of the downloads finds the line that made main red, in every spelling', () => {
+  const found = (text) => insecureDownloads(text).length;
+  assert.equal(found('if curl -fsSL --max-time 30 https://example.org/install.sh -o "$installer" \\\n  && timeout 120 bash "$installer"'), 1);
+  assert.equal(found('curl -fsS \\\n  --location https://example.org/a'), 1);
+  assert.equal(found("curl -L https://example.org/a && curl -L --proto '=https' https://example.org/b"), 1);
+  assert.equal(found("curl -fsSL \\\n  --proto '=https' https://example.org/a"), 0);
+  assert.equal(found('curl -fsSk https://localhost/q/health/ready'), 0, 'follows no redirect');
+  assert.equal(found('# curl -L https://example.org/a'), 0, 'a comment');
 });

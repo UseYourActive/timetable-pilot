@@ -46,7 +46,7 @@ describe('SettingsPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('shows a progress bar while the settings load and keeps the fields in place', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     render(<SettingsPage />);
 
     expect(screen.getByRole('progressbar', { name: 'Зареждане на настройките' })).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('SettingsPage', () => {
     const put = vi
       .spyOn(api, 'PUT')
       .mockImplementation(((path: string, init: { body: unknown }) =>
-        answer(path === '/api/non-teaching-days' ? init.body : settings)) as never);
+        answer(path === '/api/non-teaching-days' ? init.body : settings)));
     render(<SettingsPage />);
 
     expect(await screen.findByLabelText('Име 2')).toHaveValue('Ден на Независимостта');

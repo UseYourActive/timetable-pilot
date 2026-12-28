@@ -12,6 +12,8 @@ write_files:
       TIMETABLE_REPO=UseYourActive/timetable-pilot
       # 0 leaves out the example (the sample with made-up students, deploy/sample.sh): the server starts empty.
       TIMETABLE_SAMPLE=1
+      # 0 leaves out the monitoring (#318); it is left out by itself on a machine with less than 3500 MB of memory.
+      TIMETABLE_MONITORING=1
 runcmd:
   - |
     set -eu

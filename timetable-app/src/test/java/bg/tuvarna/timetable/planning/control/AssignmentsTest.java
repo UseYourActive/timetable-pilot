@@ -52,6 +52,7 @@ class AssignmentsTest {
             List.of(partTime),
             period,
             List.of(),
+            List.of(),
             List.of(HALL, LAB),
             ConstraintWeights.defaults().overrides());
     Lesson dated = solved.getLessons().get(1);
@@ -69,6 +70,7 @@ class AssignmentsTest {
             List.of(weekly),
             List.of(partTime),
             period,
+            List.of(),
             List.of(),
             List.of(HALL, LAB),
             ConstraintWeights.defaults().overrides());

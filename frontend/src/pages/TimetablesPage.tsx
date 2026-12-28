@@ -74,7 +74,17 @@ interface Props {
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
-export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectRun, grid, canPublish = false, loadError, onChanged = () => undefined, onReload = () => Promise.resolve() }: Props) {
+export function TimetablesPage({
+  runs,
+  runsLoaded = true,
+  selectedRun,
+  onSelectRun,
+  grid,
+  canPublish = false,
+  loadError,
+  onChanged = () => undefined,
+  onReload = () => Promise.resolve(),
+}: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
@@ -88,6 +98,8 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
   const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
+  // A run without a score is still being solved; the sheets are read again once it has one.
+  const unscored = run?.score === undefined || run?.score === null;
   // Read the sheets again after a change by hand.
   const [reload, setReload] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -176,7 +188,7 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
     return () => {
       current = false;
     };
-  }, [runId, query, run?.status, run?.score === undefined || run?.score === null, reload]);
+  }, [runId, query, run?.status, unscored, reload]);
 
   const teacher = useMemo(
     () =>

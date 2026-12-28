@@ -10,12 +10,17 @@ import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
+import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.control.LookupLimiter;
 import bg.tuvarna.timetable.students.entity.StudentList;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -25,6 +30,7 @@ import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -46,6 +52,8 @@ class StudentsResourceTest {
   @Inject TimetableStore store;
   @Inject DatasetService datasets;
   @Inject LookupLimiter limiter;
+  @Inject TimetableService service;
+  @Inject ObjectMapper mapper;
 
   private String specialty;
   private UUID datasetId;
@@ -252,6 +260,28 @@ class StudentsResourceTest {
     org.assertj.core.api.Assertions.assertThat(known).isEqualTo(unknown);
   }
 
+  /** Every class at its first start time and room: a timetable without classes has no sheets. */
+  private String placed(UUID id) {
+    List<Assignment> assignments =
+        service.solution(id).orElseThrow().getLessons().stream()
+            .map(lesson -> {
+              Timeslot slot = lesson.getCandidateTimeslots().getFirst();
+              return new Assignment(
+                  lesson.getId(),
+                  slot.day(),
+                  slot.startHour(),
+                  lesson.getCandidateRooms().getFirst().id(),
+                  false,
+                  slot.date());
+            })
+            .toList();
+    try {
+      return mapper.writeValueAsString(assignments);
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   private UUID solved() {
     UUID id = UUID.randomUUID();
     TimetableRun run =
@@ -267,7 +297,8 @@ class StudentsResourceTest {
             null,
             null);
     store.create(run);
-    store.finish(id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "[]", null);
+    store.finish(
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", placed(id), null);
     return id;
   }
 }
