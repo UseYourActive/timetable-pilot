@@ -3,15 +3,15 @@ name: Pulse
 # which uses no machine. Each pulse starts the next one; the orchestrator starts one when none is waiting.
 on:
   workflow_dispatch:
-  schedule: # one more way to come back to life
-    - cron: '7 * * * *'
+  schedule: # one more way to come back to life; GitHub leaves out most of these times, so there are more than needed
+    - cron: '7,22,37,52 * * * *'
 permissions: {}
 concurrency:
   group: pulse
 jobs:
   beat:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90 # normally a minute; the last step may wait for the next hour's requests
     environment: pulse
     # The job token only reads; the right to start workflows comes from a narrow token of the agent App (#465),
     # so Scorecard finds no write right of GITHUB_TOKEN (TokenPermissionsID).
@@ -32,6 +32,14 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
       - name: Next pulse
         if: always()
-        run: gh workflow run pulse.yml -R "$GITHUB_REPOSITORY" --ref main
+        # The limit of requests is renewed every hour. Giving up here would stop everything: GitHub's own schedule above
+        # comes only every few hours.
+        run: |
+          for try in $(seq 14); do
+            if gh workflow run pulse.yml -R "$GITHUB_REPOSITORY" --ref main; then exit 0; fi
+            echo "Attempt $try failed; trying again in four minutes"
+            sleep 240
+          done
+          exit 1
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

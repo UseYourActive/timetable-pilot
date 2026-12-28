@@ -1,10 +1,12 @@
 // Checks the playbooks in agents/playbooks: every file they name exists, each is short and has the
-// same sections, and AGENTS.md lists each one. Pure functions here; playbooks.test.mjs runs them.
+// same sections, AGENTS.md lists each one, and each curl to a protected endpoint sends the token. Pure functions here; playbooks.test.mjs runs them.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 
 export const DIR = 'agents/playbooks';
+/** The access rules of the API; AccessRulesTest keeps the table equal to the contract and the code. */
+export const ACCESS = 'docs/architecture/access.md';
 export const MAX_LINES = 150;
 /** The sections every playbook has, in this order; the check comes last. */
 export const SECTIONS = ['Steps', 'Commands', 'Example', 'Known mistakes', 'Check'];
@@ -48,8 +50,54 @@ export function sections(text) {
   return [...text.replace(/^```[\s\S]*?^```/gm, '').matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
 }
 
+/** The rows of the access table: method, path with its {ids}, and rule (public, published or staff). */
+export function accessRules(text) {
+  return [...text.matchAll(/^\| *\w+ *\| *([A-Z]+) *\| *(\/api\/\S*) *\| *(\w+) *\|/gm)]
+    .map(([, method, path, rule]) => ({ method, path, rule }));
+}
+
+/**
+ * The curl calls in code blocks and code spans, each up to the next curl or the end of its command.
+ * A command that continues on the next line with a backslash is one; comments are left out.
+ */
+export function curls(text) {
+  const blocks = /^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```/gm;
+  const code = [
+    ...[...text.matchAll(blocks)].map((m) => m[1]),
+    ...[...text.replace(blocks, '').matchAll(/`([^`\n]+)`/g)].map((m) => m[1]),
+  ];
+  return code.flatMap((c) => c.replace(/\\\n\s*/g, ' ').split('\n'))
+    .map((line) => line.replace(/(^|\s)#.*$/, ''))
+    .flatMap((line) => line.split(/(?=\bcurl\s)/).filter((part) => /^curl\s/.test(part)));
+}
+
+// In double quotes: in single quotes the shell would send the text $(cat ...) itself.
+const TOKEN = /(?:-H|--header)\s+"Authorization: Bearer \$\(cat \.run\/staff-token\)"/;
+
+function methodOf(curl) {
+  const named = curl.match(/\s(?:-[a-zA-Z]*X|--request)[\s=]*["']?([A-Za-z]+)/);
+  if (named) return named[1].toUpperCase();
+  return /\s(?:-[a-zA-Z]*[dF]|--data[\w-]*|--json|--form)[\s=]/.test(curl) ? 'POST' : 'GET';
+}
+
+/** The curl calls of a playbook that the server refuses or answers only in part, as they send no token. */
+export function tokenProblems(file, text, rules) {
+  const found = [];
+  for (const curl of curls(text)) {
+    const path = curl.match(/\/api\/[^\s?#|;&)]+/)?.[0].replace(/["']/g, '').replace(/\/$/, '');
+    if (!path || TOKEN.test(curl)) continue;
+    const method = methodOf(curl);
+    const rule = rules.find((r) => r.method === method
+      && new RegExp(`^${r.path.replace(/\{\w+\}/g, '[^/]+')}$`).test(path));
+    if (rule && rule.rule !== 'public') {
+      found.push(`${file}: curl to ${method} ${path} (${rule.rule}) without -H "Authorization: Bearer $(cat .run/staff-token)"`);
+    }
+  }
+  return found;
+}
+
 /** Problems of one playbook; empty when it is fine. */
-export function problems(file, text, exists = existsSync) {
+export function problems(file, text, exists = existsSync, rules = []) {
   const found = [];
   const lines = text.replace(/\n$/, '').split('\n').length;
   if (lines >= MAX_LINES) found.push(`${file}: ${lines} lines, fewer than ${MAX_LINES} allowed`);
@@ -65,7 +113,7 @@ export function problems(file, text, exists = existsSync) {
   for (const path of namedPaths(text, file)) {
     if (!exists(path)) found.push(`${file}: names ${path}, which does not exist`);
   }
-  return found;
+  return [...found, ...tokenProblems(file, text, rules)];
 }
 
 /** Problems of the index in AGENTS.md: each playbook listed once, nothing listed that is missing. */
@@ -97,10 +145,12 @@ export function checkAll(root = '.') {
   const dir = join(root, DIR);
   const files = readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort();
   const exists = repoExists(root);
+  const rules = accessRules(readFileSync(join(root, ACCESS), 'utf8'));
   return {
     files,
     problems: [
-      ...files.flatMap((f) => problems(`${DIR}/${f}`, readFileSync(join(dir, f), 'utf8'), exists)),
+      ...(rules.length ? [] : [`${ACCESS}: no table of access rules found`]),
+      ...files.flatMap((f) => problems(`${DIR}/${f}`, readFileSync(join(dir, f), 'utf8'), exists, rules)),
       ...indexProblems(readFileSync(join(root, 'AGENTS.md'), 'utf8'), files),
     ],
   };
