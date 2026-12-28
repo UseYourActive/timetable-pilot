@@ -172,8 +172,7 @@ class DailyHoursTest {
     DailyHoursLimits limits = DailyHoursLimits.parse(6, entries, KNOWN);
 
     // The programmes above 30 hours a week in data/umo/zimen-export.json, each with the lowest
-    // limit
-    // that its whole classes allow; FeasibilityTest checks them on that export
+    // limit its whole classes allow; FeasibilityTest checks them on that export
     assertThat(limits.limits())
         .extracting(
             DailyHoursLimits.Limit::specialty,
