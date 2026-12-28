@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:58:06.582Z",
+  "at": "2026-12-28T14:58:55.461Z",
   "tickets": [
     {
       "issue": 105,
@@ -72,15 +72,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
       "since": "2026-12-28T12:20:30.785Z"
-    },
-    {
-      "issue": 218,
-      "title": "Design pass over the existing pages",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
     },
     {
       "issue": 252,
@@ -157,11 +148,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "pr",
-      "reason": "PR #491 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,491,null,null,null,null,null]",
-      "since": "2026-12-28T12:42:18.046Z"
+      "state": "[\"next\",null,null,491,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T14:58:55.461Z"
     },
     {
       "issue": 359,
@@ -212,7 +203,7 @@
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -239,7 +230,7 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -302,7 +293,7 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -380,6 +371,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"deploy/install.sh\",495,null,null,null,null,null]",
       "since": "2026-12-28T11:21:30.875Z"
+    },
+    {
+      "issue": 480,
+      "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
+      "kind": "pr",
+      "reason": "PR #496 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,496,null,null,null,null,null]",
+      "since": "2026-12-28T14:58:55.461Z"
     },
     {
       "issue": 481,
@@ -529,7 +529,7 @@
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:58:06.582Z"
@@ -628,7 +628,7 @@
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -727,7 +727,7 @@
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:58:06.582Z"
@@ -772,7 +772,7 @@
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:58:06.582Z"
@@ -880,7 +880,7 @@
       "issue": 575,
       "title": "Calendar test that tells the weekly hours from the part-time hours",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:43:30.701Z"
@@ -907,7 +907,7 @@
       "issue": 578,
       "title": "CI: run the browser tests (e2e) only when something they test has changed",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:43:30.701Z"
@@ -934,7 +934,7 @@
       "issue": 581,
       "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:53:03.615Z"
@@ -961,7 +961,7 @@
       "issue": 584,
       "title": "AGENTS.md and five roles contradict the prompt on pushing, blocked tickets and problems found outside",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:53:03.615Z"
@@ -970,7 +970,7 @@
       "issue": 585,
       "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:53:03.615Z"
@@ -979,7 +979,7 @@
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:53:03.615Z"
@@ -988,7 +988,7 @@
       "issue": 587,
       "title": "Thesis: wrong counts and outdated statements in the design sections (2.5, 3.2, 3.3, 3.4.1, 3.4.5, 3.4.6, 3.6)",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:01:37.300Z"
@@ -1006,7 +1006,7 @@
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:01:37.300Z"
@@ -1015,7 +1015,7 @@
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:01:37.300Z"
@@ -1096,7 +1096,7 @@
       "issue": 601,
       "title": "Fix the workflow \"CI\" on main",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:17:38.316Z"
@@ -1114,7 +1114,7 @@
       "issue": 604,
       "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
       "kind": "no-free-place",
-      "reason": "no free place: 13 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:25:13.502Z"
