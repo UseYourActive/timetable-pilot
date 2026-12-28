@@ -1,0 +1,35 @@
+{
+  "role": "ui-tester",
+  "issue": 218,
+  "pr": 512,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 52290211552,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T12:06:10.000Z",
+  "finishedAt": "2026-12-28T12:12:30.217Z",
+  "durationMs": 380217,
+  "turns": 31,
+  "modelMs": 360323,
+  "tokens": {
+    "input": 24,
+    "output": 13454,
+    "cacheRead": 660588,
+    "cacheWrite": 93210,
+    "total": 767276
+  },
+  "costUsd": 1.1473227000000001,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 4000,
+    "reading": 477289,
+    "changing": 0,
+    "checking": 102131,
+    "handingIn": 20588
+  },
+  "failedCommands": 1,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "changes-requested"
+}
