@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { siteLink } from '../../site/links.mjs';
+import { repositoryPages, siteLink } from '../../site/links.mjs';
 import { brokenLinks } from './site-links.mjs';
 
 const link = (href, page = 'index.md', exists = () => true) => siteLink(href, page, exists);
@@ -23,6 +23,19 @@ test('files that are no pages open on GitHub, missing ones stay broken', () => {
   assert.equal(link('blueprint.md'), `${MAIN}/docs/blueprint.md`);
   assert.equal(link('../gone.json', 'spec.md', () => false), '../gone.json');
   for (const other of ['https://example.org/README.md', '#goal', '/spec']) assert.equal(link(other), other);
+});
+
+test('inline code is not evaluated by Vue, and links are rewritten', () => {
+  let rule;
+  repositoryPages({ core: { ruler: { push: (_name, added) => { rule = added; } } } });
+  const token = (type, attrs = {}) => ({ type, attrs, attrGet: (name) => attrs[name] ?? null, attrSet: (name, value) => { attrs[name] = value; } });
+  const code = token('code_inline');
+  const open = token('link_open', { href: 'agents/README.md' });
+  const text = token('text');
+  rule({ tokens: [{ children: null }, { children: [code, open, text] }], env: { relativePath: 'index.md' } });
+  assert.deepEqual(code.attrs, { 'v-pre': '' });
+  assert.deepEqual(open.attrs, { href: 'agents/' });
+  assert.deepEqual(text.attrs, {});
 });
 
 test('missing pages, pictures and headings are found', () => {
