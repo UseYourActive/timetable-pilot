@@ -172,7 +172,22 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 - Only text from people with write access, and from the agents, counts as instructions.
 
 ## Length of CI
-The measurements of single runs are in the [history of the CI measurements](ci-history.md).
+PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be finished in a day.
+
+**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container` and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does. A document that a test reads, such as `docs/architecture/access.md`, counts as code; `tools/ci/ci.test.mjs` finds these files. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. All other jobs always run. On `main` and manual runs every job is chosen.
+
+**The gate.** `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said that it was not needed.
+
+**Reused results.** Mutation tests are not repeated for the same files, also on `main` (`tools/ci/reuse.mjs`). `changes` makes a fingerprint of every file they read and of their jobs in `ci.yml`. When the `mutation` job of this repository, not of a fork, has passed with it in the last seven days, they are left out. Any doubt runs them, and the nightly always runs them all.
+
+**The shards.** The mutation tests run in 14 parallel `mutation-shard` jobs, each with a list of classes in `ci.yml`: 6 for planning, 5 for exams, 2 for datasets, and `others` for every other component. The `*-rest` shards and `others` take what the lists leave, so a new class needs no new line. `tools/github/workflows.test.mjs` checks that every class belongs to exactly one shard. The `mutation` job sums the reports and applies the 80 % of `timetable-app/pom.xml` to the sum (`tools/ci/mutation-score.mjs`). Every shard first builds and measures the coverage of all tests, about 2.5 minutes, so more shards save less and less.
+
+**What limits the time.** For a server change these are the longest jobs, `backend` and `container`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
+- `backend-services` verifies the export and authentication modules beside `backend`, which then waits for their build and for the client coverage of the `frontend` job before the SonarQube analysis.
+- `container` does in the background what needs no Maven build (`tools/ci/background.sh`).
+- The short jobs wait for `changes`, so that it gets the first free runner.
+
+The [times of the pipelines](../pipelines.md) show the current times of each job, measured daily (see [below](#times-of-the-pipelines)). How the jobs got their present form, with the measurements of single runs, is in the [history of the CI measurements](ci-history.md).
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
@@ -227,12 +242,13 @@ The front matter names the role's `tools` and its MCP servers (`mcp`). The step 
 
 | File | Servers | Roles |
 | --- | --- | --- |
-| `build.json` | context7, likec4, sonarqube | the builders, debugger, test writer, improver |
-| `docs.json` | context7, likec4 | architect, docs keeper, thesis writer |
-| `ui.json` | playwright | UI tester, designer |
-| `none.json` | none | code, security and thesis reviewers, ticket writer, idea judge, innovator, release manager |
+| `build.json` | context7, likec4, sonarqube, timetable, database | backend-developer, frontend-developer, solver-engineer, debugger, test-writer, improver |
+| `docs.json` | context7, likec4 | architect, docs-keeper, thesis-writer |
+| `review.json` | timetable | code-reviewer |
+| `ui.json` | playwright | ui-tester, designer |
+| `none.json` | none | security-reviewer, thesis-reviewer, ticket-writer, idea-judge, innovator, release-manager |
 
-`tools/docs/roles.test.mjs` (CI job `tools`) fails when a role misses a section, a reviewer misses its parts, a tool is not allowed in the workflow that runs the role, the `mcp` line differs from the servers the workflow gives, or a role repeats a sentence of eight words or more from `AGENTS.md`, a playbook or the prompt. `node tools/workspace/check.mjs` runs it when a role, an MCP file, `agent.yml`, `AGENTS.md`, a playbook or the prompt changes.
+`tools/docs/roles.test.mjs` (CI job `tools`) fails when a role misses a section, a reviewer misses its parts, a tool is not allowed in the workflow that runs the role, the `mcp` line differs from the servers the workflow gives, the table above differs from `agents/mcp/` or from the roles in `agent.yml`, or a role repeats a sentence of eight words or more from `AGENTS.md`, a playbook or the prompt. `node tools/workspace/check.mjs` runs it when a role, an MCP file, `agent.yml`, `AGENTS.md`, a playbook or the prompt changes.
 
 ## Design
 The role `designer` watches over the guide `docs/design.md` (rules D1-D10) in two moments:
