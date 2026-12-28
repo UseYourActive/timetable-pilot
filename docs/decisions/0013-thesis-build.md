@@ -36,6 +36,10 @@ Chosen option 2, because:
 
 The writer supports the Markdown that `thesis/rules.md` describes, nothing more.
 
+Table columns get `240 + 140 × longest word` twips and share the rest of the page (`columnWidths`); the check warns
+about a word only when it is longer than the column the build gives it, with the same letter width, margin and words
+(#454), so its warnings point at words Word really breaks.
+
 ### PDF
 
 LibreOffice (headless, `tools/thesis/pdf.py` through UNO) updates the contents and lists and exports the PDF.
