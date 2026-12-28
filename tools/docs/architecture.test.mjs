@@ -66,7 +66,7 @@ test('compose.yaml has the services of the annotation', () => {
 
 test('the monitoring services start only with the profile monitoring (ADR 0018)', () => {
   const optional = services.filter((service) => !byDefault.includes(service));
-  assert.deepEqual([...optional].sort(), ['grafana', 'prometheus']);
+  assert.deepEqual([...optional].sort(), ['collector', 'grafana', 'loki', 'prometheus']);
   for (const service of optional) assert.deepEqual(profiles.get(service), ['monitoring'], `${service} has other profiles`);
 });
 
@@ -129,7 +129,7 @@ test('the class names of the building-block tables exist in the code', () => {
   const text = read(`${ARCH}/05-building-blocks.md`).split('## Level 2')[1];
   const names = new Set([...text.matchAll(/`([A-Z][A-Za-z]+)`/g)].map((m) => m[1]));
   names.delete('ArchitectureTest');
-  const sources = ['timetable-app', 'timetable-export', 'timetable-auth', 'timetable-render']
+  const sources = ['timetable-app', 'timetable-export', 'timetable-auth', 'timetable-render', 'timetable-requests']
     .flatMap((module) => readdirRecursive(join(ROOT, module, 'src/main/java')));
   for (const name of names) assert.ok(sources.some((f) => f.endsWith(`/${name}.java`)), `${name} is in no module`);
 });

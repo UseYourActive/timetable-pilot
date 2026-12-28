@@ -38,15 +38,24 @@ class ExamEventRow {
   @Column(name = "handled_at")
   @Nullable OffsetDateTime handledAt;
 
+  @Column(name = "request_id", length = 64)
+  @Nullable String requestId;
+
   /** For Hibernate. */
   protected ExamEventRow() {}
 
   /** A new, pending event. */
-  ExamEventRow(UUID id, String type, UUID examScheduleId, OffsetDateTime createdAt) {
+  ExamEventRow(
+      UUID id,
+      String type,
+      UUID examScheduleId,
+      OffsetDateTime createdAt,
+      @Nullable String requestId) {
     this.id = id;
     this.type = type;
     this.examScheduleId = examScheduleId;
     this.createdAt = createdAt;
     this.state = "PENDING";
+    this.requestId = requestId;
   }
 }

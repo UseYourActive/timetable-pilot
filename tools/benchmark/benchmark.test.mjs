@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MARKER, median, report, spread, verdict, weightChanges } from './benchmark.mjs';
+import { MARKER, buildArgs, median, report, spread, verdict, weightChanges } from './benchmark.mjs';
 
 const run = (seed, hard, soft, millis = 1000) => ({
   seed, hard, soft, score: `${hard}hard/${soft}soft`, millis, scoreCalculations: 1, scoreCalculationsPerSecond: 9000, timedOut: false,
@@ -64,4 +64,12 @@ test('the workflow runs on planning changes, compares with main and stays within
   assert.match(yaml, /benchmark\.mjs run --no-build --repo/);
   assert.match(yaml, /benchmark\.mjs compare/);
   assert.match(yaml, /solver-benchmark/, 'finds its own comment by the marker');
+});
+
+test('the build compiles timetable-app with every module it depends on, whatever modules the checkout has', () => {
+  const args = buildArgs('/repo');
+  assert.equal(args[args.indexOf('-pl') + 1], 'timetable-app');
+  assert.ok(args.includes('-am'), 'without -am a module the server depends on (such as timetable-requests) is missing');
+  const pom = readFileSync(new URL('../../timetable-app/pom.xml', import.meta.url), 'utf8');
+  assert.match(pom, /<artifactId>timetable-requests<\/artifactId>/);
 });

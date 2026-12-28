@@ -130,8 +130,8 @@ test('the backend and backend-services jobs together verify every backend module
   assert.equal(verify.length, 2, 'the verify commands of backend and backend-services were found (#196)');
   const verified = verify.flatMap((c) => c.modules);
   assert.deepEqual(backend.filter((m) => !verified.includes(m)), []);
-  // Only api and render, which the others need, are verified twice; every other module once, by one job.
-  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render']);
+  // Only api, render and requests, which the others need, are verified twice; every other module once, by one job.
+  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render', 'timetable-requests']);
 });
 
 test('a release publishes the image of every backend service that compose.yaml builds', () => {
@@ -184,6 +184,21 @@ test('every job of a pull request or main that saves the Maven cache runs verify
     for (const [name, job] of jobs(yaml)) {
       if (!/cache: maven/.test(job)) continue;
       assert.ok(mavenCommands(job).some((c) => /\bverify\b/.test(c.line)), `${file} job ${name} saves the Maven cache without verify`);
+    }
+  }
+});
+
+// #314: backend-services builds export and auth only and finishes first, so its ~/.m2 took the key of the pom hash;
+// every mutation shard of the PR then fetched the dependencies of timetable-app from Central and one met HTTP 429.
+test('every job of a pull request or main that saves the Maven cache builds timetable-app', () => {
+  const dir = new URL('../../.github/workflows/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
+    const yaml = read(`.github/workflows/${file}`);
+    if (!/^ {2}(pull_request|push):/m.test(yaml)) continue;
+    for (const [name, job] of jobs(yaml)) {
+      if (!/cache: maven/.test(job)) continue;
+      const builds = mavenCommands(job).some((c) => /\bverify\b/.test(c.line) && (c.modules.length === 0 || c.modules.includes('timetable-app')));
+      assert.ok(builds, `${file} job ${name} saves the Maven cache without building timetable-app`);
     }
   }
 });

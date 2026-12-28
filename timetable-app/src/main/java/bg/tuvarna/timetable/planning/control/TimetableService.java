@@ -20,6 +20,7 @@ import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.settings.control.SettingsStore;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -164,13 +165,21 @@ public class TimetableService {
     live.put(id, problem.get());
     metrics.started(PlanningMetrics.Kind.TIMETABLE, id);
     boolean resolve = source != null;
+    // The solver calls back on its own threads: they log and write the outbox event under the
+    // number of the request that started the run (ticket #314).
+    String number = RequestNumber.current();
+    LOG.infof(
+        "Timetable %s started for dataset %s: %d classes, limit %d s%s",
+        id, datasetId, lessons, limit, resolve ? ", re-solve of " + source : "");
     solverManager
         .solveBuilder()
         .withProblemId(id)
         .withProblem(problem.get())
         .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
-        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution(), resolve))
-        .withExceptionHandler((problemId, error) -> fail(id, error))
+        .withFinalBestSolutionEventConsumer(
+            event -> RequestNumber.within(number, () -> finish(id, event.solution(), resolve)))
+        .withExceptionHandler(
+            (problemId, error) -> RequestNumber.within(number, () -> fail(id, error)))
         .withConfigOverride(
             new SolverConfigOverride().withTerminationSpentLimit(Duration.ofSeconds(limit)))
         .run();

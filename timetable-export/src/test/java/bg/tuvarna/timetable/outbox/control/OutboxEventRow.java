@@ -38,6 +38,9 @@ class OutboxEventRow {
   @Column(name = "handled_at")
   @Nullable OffsetDateTime handledAt;
 
+  @Column(name = "request_id", length = 64)
+  @Nullable String requestId;
+
   /** For Hibernate. */
   protected OutboxEventRow() {}
 }

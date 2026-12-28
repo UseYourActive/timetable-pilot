@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.export.control;
 
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +14,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class CountingExporter implements Exporter {
 
   private final List<UUID> calls = new CopyOnWriteArrayList<>();
+  private final List<String> numbers = new CopyOnWriteArrayList<>();
+
+  /** The request numbers it ran under, in order (ticket #314). */
+  public List<String> numbers() {
+    return List.copyOf(numbers);
+  }
 
   /** The timetables it was called for, in order. */
   public List<UUID> calls() {
@@ -22,6 +29,7 @@ public class CountingExporter implements Exporter {
   /** Forgets earlier calls. */
   public void reset() {
     calls.clear();
+    numbers.clear();
   }
 
   @Override
@@ -37,6 +45,10 @@ public class CountingExporter implements Exporter {
   @Override
   public String export(UUID timetableId) {
     calls.add(timetableId);
+    String number = RequestNumber.current();
+    if (number != null) {
+      numbers.add(number);
+    }
     try {
       Thread.sleep(300);
     } catch (InterruptedException e) {

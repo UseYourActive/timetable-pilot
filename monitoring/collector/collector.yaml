@@ -1,0 +1,54 @@
+# OpenTelemetry collector (#314, ADR 0018): reads the JSON lines the services write to the console
+# (the Docker log files, read-only) and forwards those of timetable-app, timetable-export and
+# timetable-auth to Loki. Lines of other containers and text lines are dropped.
+receivers:
+  filelog:
+    include: [/var/lib/docker/containers/*/*-json.log]
+    start_at: end
+    operators:
+      # Docker wraps every line: {"log":"...","stream":"stdout","time":"..."}.
+      - type: json_parser
+        parse_to: body
+        timestamp: { parse_from: body.time, layout_type: gotime, layout: "2006-01-02T15:04:05.999999999Z07:00" }
+      - type: move
+        from: body.log
+        to: body
+      # Only the JSON lines of the services (quarkus.log.console.json, field "service").
+      - type: filter
+        expr: 'not (body matches "^\\{.*\"service\":\"timetable-")'
+      - type: json_parser
+        parse_from: body
+        parse_to: attributes
+        severity: { parse_from: attributes.level }
+      - type: move
+        from: attributes.service
+        to: resource["service.name"]
+      - type: move
+        if: 'attributes.mdc != nil and attributes.mdc.requestId != nil'
+        from: attributes.mdc.requestId
+        to: attributes.requestId
+      - type: move
+        from: attributes.message
+        to: body
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 100
+  batch: {}
+
+exporters:
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    logs:
+      receivers: [filelog]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]

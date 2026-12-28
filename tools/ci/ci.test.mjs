@@ -58,6 +58,7 @@ test('the Keycloak realm and users run the backend, whose authentication tests i
 const TESTED_BY = {
   'timetable-api': ['backend', 'mutation'],
   'timetable-render': ['backend', 'mutation'],
+  'timetable-requests': ['backend', 'mutation'],
   'timetable-app': ['backend', 'mutation'],
   'timetable-export': ['backend', 'mutation'],
   'timetable-auth': ['backend'],
