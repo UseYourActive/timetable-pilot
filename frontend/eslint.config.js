@@ -17,7 +17,11 @@ export default tseslint.config(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
+    // The buttons of Material UI render a <button>, so the accessibility rules check them as such.
+    settings: { 'jsx-a11y': { components: { Button: 'button', IconButton: 'button', ToggleButton: 'button' } } },
     rules: {
+      // Not in the recommended set: a button without text or aria-label has no name for a screen reader.
+      'jsx-a11y/control-has-associated-label': 'error',
       // Switched off: 15 effects reset their state before they load the next item (the pattern the playbook
       // client-page.md describes). Moving each reset out of its effect changes every page with data; that
       // repair is a ticket of its own, after which the rule is switched on again.
