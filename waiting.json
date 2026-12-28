@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:45:40.951Z",
+  "at": "2026-12-28T22:46:49.902Z",
   "tickets": [
     {
       "issue": 105,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #658: `tools/workspace/check.mjs`",
+      "reason": "same file as PR #670: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",658,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 365,
@@ -185,10 +185,10 @@
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/ci/ci.test.mjs`",
+      "reason": "same file as PR #670: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 429,
@@ -266,10 +266,10 @@
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #640: `.github/dependabot.yml`",
+      "reason": "same file as PR #670: `.github/zizmor.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/dependabot.yml\",640,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\".github/zizmor.yml\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 457,
@@ -356,37 +356,28 @@
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
       "kind": "same-file",
-      "reason": "same file as ticket #624: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #670: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,624,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 516,
       "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
       "kind": "same-file",
-      "reason": "same file as PR #640: `tools/github`",
+      "reason": "same file as PR #670: `tools/github`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github\",640,null,null,null,null,null]",
-      "since": "2026-12-28T16:43:38.725Z"
-    },
-    {
-      "issue": 518,
-      "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
-      "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"tools/github\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "waits-for",
-      "reason": "waits for ticket #518",
+      "kind": "same-file",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[518],null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 522,
@@ -790,10 +781,10 @@
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/orchestrator/ci-budgets.json`",
+      "reason": "same file as PR #670: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 580,
@@ -981,10 +972,10 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #670: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 623,
@@ -998,11 +989,11 @@
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #670 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"pr\",\"checks\",null,670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 625,
@@ -1035,10 +1026,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #670: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",670,null,null,null,null,null]",
+      "since": "2026-12-28T22:46:49.902Z"
     },
     {
       "issue": 655,
