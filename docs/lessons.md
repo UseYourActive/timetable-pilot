@@ -99,6 +99,14 @@ The copy used to test an agent still knew the current `main`, with the real solu
 #26 made the REST API check bearer tokens and gave `setup.mjs` token files for curl, but `tools/timetable/server.mjs` still sent none. Every `plan_sample` answered `HTTP 401`, and its unit tests stayed green because the fake server ignored headers.
 **Rule:** when access to the API changes, change the agent tools that call it in the same ticket and run their check against the running server (`node tools/timetable/sample-check.mjs`). Fakes of the API check the `authorization` header where the real server does.
 
+### Two scanners and one PR: a comment filter and a checkout of main (2026-12-27, [#346](https://github.com/UseYourActive/timetable-pilot/pull/346))
+CodeQL flagged `xml.replace(/<!--[\s\S]*?-->/g, '')` as an incomplete sanitization: from `<!<!---->--` it leaves `<!--`. SonarQube failed the gate on `actions/checkout` with `ref: main` in a `workflow_run` workflow (githubactions:S7631), although no code of the fork ran; it cannot see the ref.
+**Rule:** remove markup with a left-to-right scan that leaves a separator, not a regex `replace`. A `workflow_run` workflow fetches `main` with plain git (`git fetch --depth 1 ... main; git checkout FETCH_HEAD`, as in `orchestrator.yml`), never with `actions/checkout`.
+
+### A check before a read (2026-12-28, [#346](https://github.com/UseYourActive/timetable-pilot/pull/346))
+CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same path in `tools/ci/unreliable.mjs` as a file system race (js/file-system-race): the file may change between the check and the read.
+**Rule:** do not check a path before reading it; list folders with `readdirSync(path, { withFileTypes: true })`, read, and treat a failed read as "not there". For a check alone, one `statSync(path, { throwIfNoEntry: false })`.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
@@ -309,9 +317,17 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
 
+### Text from a pull request almost became a trusted ticket (#327 review)
+`unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.
+**Rule:** a workflow that writes tickets, comments or files with a write token puts no free text of a run of a pull request into them: only values from the event, fixed lists, paths checked against `main`, and hashes. Leave out runs of forks as well.
+
 ### Finished work kept new work from starting (2026-12-28)
 Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.
 **Rule:** a limit for agents counts only what needs an agent. When a queue has its own limit, count it separately.
+
+### A step timeout cut the wait for a queued job (#327, run 52197712206)
+The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
+**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
 
 ### The agents waited for machines, not for tokens (2026-12-28)
 Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
