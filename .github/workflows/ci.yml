@@ -14,12 +14,16 @@ jobs:
     # Which slow jobs this pull request needs (#99); everything runs on main and manual runs.
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the markers of passed mutation tests (tools/ci/reuse.mjs)
     outputs:
       backend: ${{ steps.choose.outputs.backend }}
       # The second half of the backend checks (#196): runs exactly when the backend job runs.
       backend-services: ${{ steps.choose.outputs.backend }}
       container: ${{ steps.choose.outputs.container }}
       mutation: ${{ steps.choose.outputs.mutation }}
+      mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
@@ -30,6 +34,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node tools/ci/changes.mjs
   backend-services:
     # Verifies the export and authentication services in a job of their own (#196): next to timetable-app their
@@ -441,6 +446,11 @@ jobs:
         with: { pattern: 'mutation-report-*', path: pit-reports }
       - name: Mutation tests (80% of planted bugs must be caught)
         run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-constraints-rs,planning-constraints-rest,planning-capacity,planning-rest,exams-service,exams-constraints,exams-constraints-t,exams-constraints-rest,exams-rest,datasets-lessons,datasets-rest,others
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > mutation-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'mutation-passed-${{ needs.changes.outputs.mutation-inputs }}', path: mutation-passed.txt, retention-days: 7, overwrite: true }
   ci-ok:
     if: always()
     needs: [changes, backend, backend-services, container, frontend, ui-speed, tools, thesis, docs, security, mutation]

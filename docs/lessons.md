@@ -332,3 +332,7 @@ The Sonar step of the backend job waits for the `backend-services-build` artifac
 ### The agents waited for machines, not for tokens (2026-12-28)
 Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
 **Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
+
+### Two thirds of the machine time repeated known results (2026-12-28)
+The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
+**Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
