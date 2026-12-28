@@ -364,6 +364,42 @@ finished in a day (#99).
   `planning-rest` (247 mutants: PIT 82 s coverage pass, 113 s mutants), which ended 5.7 min after the run was
   created. `planning-capacity` now mutates `PartTimeCapacity`, `Feasibility`, `Substitutions` and `Moves` (123 of
   them) and `planning-rest` the other 124, with the same tests and the same 80 % over the sum of all shards.
+- #280, the `container` job. Before (green runs on `main`, 28 Dec 2026: 52246533590, 52244780286, 52241690016):
+  7.75, 8.0 and 8.0 min in all; setup 0.15, plugin pre-fetch 0.25, `verify` 2.75-2.95 (module build 0.85,
+  `TimetableServiceIT` 1.85, of which 0.25 pulling Postgres, Keycloak and ryuk and 0.5 building the app image), the two
+  trivy scans 0.75-0.85 one after the other, the stack up 1.25-1.45, `smoke.ps1 -Persist` 0.8-0.9, the monitoring
+  profile up 0.7-0.75 and its smoke checks 0.8 (35 s of them a fixed wait for two scrapes). The monitoring steps
+  (#311) came after #280 was written and add 1.5 min that #280's 4 minutes did not count.
+  Now the first step starts in the background, with `tools/ci/background.sh`, what needs no Maven build: the client
+  image (`docker compose build client`), `db`, `keycloak-db` and `keycloak` (`up -d --wait`), the monitoring images,
+  the base image `eclipse-temurin:21-jre` and the trivy databases. The black-box tests then find Postgres, Keycloak
+  and the base image already pulled. After `verify` both trivy scans (`tools/ci/trivy-libs.sh`, the same version
+  0.77.0 as trivy-action and the same options: rootfs, vulnerabilities, HIGH and CRITICAL with a fix, exit code 1)
+  run in the background while the stack starts; the stack only builds `server`, `export` and `auth` and starts them.
+  Each background step writes its output and exit status under `$RUNNER_TEMP/background`; a later step waits for it
+  and fails with its log when it failed or did not end within 900 s (`tools/ci/background.test.mjs`). Reusing the
+  images of `TimetableServiceIT` for `server` and `export` was left out: they come from the same Dockerfile and
+  files, so Docker's layer cache already makes their build in Compose a matter of seconds.
+  New times, expected from the parts above: setup and plugin pre-fetch 0.4, `verify` about 2.5 (Postgres, Keycloak,
+  ryuk and the base image already pulled), the stack up about 0.5-0.6 (only `server`, `export` and `auth` are built;
+  the trivy scans, 0.75-0.85 before, run beside it), `-Persist` 0.8-0.9 and the monitoring steps about 1.3 (their
+  images pulled), so about 5.5-5.8 min in all instead of 7.9; the target of #280 is a median of at most 6.5 min.
+  Measured on #280's PR (minutes per step; the background start, the waits and the trivy result step take under
+  a second each, since their work runs beside `verify` and the stack start):
+
+  | Run | Setup | Plugins | `verify` | Stack up | `-Persist` | Monitoring up | Monitoring smoke | Stop | Job |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52246533590 (before, `main`) | 0.15 | 0.23 | 2.75 | 1.27 (+0.8 trivy before it) | 0.82 | 0.77 | 0.78 | 0.05 | 7.75 |
+  | 52244780286 (before, `main`) | 0.15 | 0.27 | 2.97 | 1.37 (+0.67 trivy before it) | 0.9 | 0.68 | 0.83 | 0.05 | 7.98 |
+  | 52241690016 (before, `main`) | 0.17 | 0.22 | 2.85 | 1.45 (+0.78 trivy before it) | 0.87 | 0.77 | 0.78 | 0.05 | 8.02 |
+  | 52251120648 (after, PR) | 0.17 | 0.38 | 2.68 | 0.27 | 0.65 | 0.43 | 0.78 | 0.03 | 5.52 |
+  | 52252433782 (after, PR) | 0.1 | 0.33 | 2.68 | 0.3 | 0.68 | 0.43 | 0.78 | 0.05 | 5.42 |
+  | 52259391450 (after, PR) | 0.07 | 0.33 | 2.83 | 0.28 | 0.7 | 0.45 | 0.78 | 0.05 | 5.55 |
+  | 52264785551 (after, PR; checkout 0.67 of the setup) | 0.72 | 0.28 | 2.67 | 0.28 | 0.65 | 0.43 | 0.78 | 0.05 | 5.93 |
+
+  Median of the job: 7.98 min before, 5.52 min after over the first three PR runs and 5.53 over all four (target at most 6.5). The fixed part after
+  `verify` (stack, `-Persist`, monitoring, about 3 min) keeps the job above 4 minutes; #432 moves the monitoring
+  checks into a job of their own to reach 4 minutes and 5 minutes to `ci-ok`.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.

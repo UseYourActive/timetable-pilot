@@ -224,6 +224,18 @@ test('a try that outlasts the budget is ended, and the script fails with the bud
   assert.match(run.err, /Maven plugins could not be resolved within 2 s \(1 tries\)/);
 });
 
+// PR #280 run 52251120648: the first try started in the same millisecond as the script, so the time left equalled
+// the whole budget and the try that the budget ended was taken for an ordinary one. A stopped clock makes it repeatable.
+test('a try that starts with the whole budget left and is ended by it still ends the script', () => {
+  const bin = mkdtempSync(join(tmpdir(), 'clock-'));
+  writeFileSync(join(bin, 'date'), '#!/bin/sh\necho 1000000\n');
+  chmodSync(join(bin, 'date'), 0o755);
+  const run = plugins(9, 'HTTP Status: 429', { sleep: 10, env: { MAVEN_BUDGET: '1', PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.match(run.err, /within 1 s \(1 tries\)/);
+});
+
 test('a wait that would end after the budget is not started', () => {
   const run = plugins(9, 'HTTP Status: 429', { env: { MAVEN_BUDGET: '3', MAVEN_WAITS: '5 5 5' } });
   assert.equal(run.status, 1);
