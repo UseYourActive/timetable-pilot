@@ -98,6 +98,10 @@ async function login(page, base, token) {
     await page.route('**/auth/refresh', (route) => route.fulfill({ json: session }));
   }
   await page.goto(`${base}/#generate`);
+  const logout = page.getByRole('button', { name: 'Изход' });
+  // With a token the refresh on page load already signs in; otherwise the login form asks.
+  await logout.or(page.getByLabel('Потребителско име')).first().waitFor({ timeout: 30_000 });
+  if (await logout.isVisible()) return;
   await page.getByLabel('Потребителско име').fill(process.env.E2E_USERNAME ?? 'staff.dev');
   await page.getByLabel('Парола').fill(process.env.E2E_PASSWORD ?? 'dev-staff-password');
   await page.getByRole('button', { name: 'Вход', exact: true }).click();
