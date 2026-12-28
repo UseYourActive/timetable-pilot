@@ -5,7 +5,7 @@ import java.util.UUID;
 
 /**
  * A test format whose file the database rejects: its name is longer than the 20 characters of
- * {@code export_file.format}, so the insert fails in the database, not in Java code.
+ * {@code export_file.format}, so the insert fails in the database, not in Java code. Only while a test turns it on.
  */
 @ApplicationScoped
 public class RejectedFormatExporter implements Exporter {
@@ -13,9 +13,16 @@ public class RejectedFormatExporter implements Exporter {
   /** Longer than the column allows. */
   public static final String FORMAT = "format-longer-than-twenty";
 
+  private volatile boolean failing;
+
+  /** Turns the rejected name on or off. */
+  public void failing(boolean on) {
+    failing = on;
+  }
+
   @Override
   public String format() {
-    return FORMAT;
+    return failing ? FORMAT : "accepted";
   }
 
   @Override
@@ -25,6 +32,6 @@ public class RejectedFormatExporter implements Exporter {
 
   @Override
   public String export(UUID timetableId) {
-    return "never stored";
+    return "stored under an accepted name only";
   }
 }

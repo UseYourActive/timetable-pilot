@@ -8,8 +8,9 @@ import java.util.UUID;
  *
  * @param eventId id of the outbox event
  * @param timetableId the run that finished
+ * @param failures where an exporter reports that it failed, so the event is tried again (#541)
  */
-public record PlanningFinished(UUID eventId, UUID timetableId) {
+public record PlanningFinished(UUID eventId, UUID timetableId, ExportFailures failures) {
 
   /** The {@code event_type} of the outbox rows this service handles. */
   public static final String TYPE = "planning-finished";
