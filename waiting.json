@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:28:29.404Z",
+  "at": "2026-12-28T23:30:28.022Z",
   "tickets": [
     {
       "issue": 105,
@@ -157,11 +157,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "pr",
-      "reason": "PR #682 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,682,null,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"next\",null,null,682,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:30:28.022Z"
     },
     {
       "issue": 396,
@@ -360,7 +360,7 @@
       "kind": "running",
       "reason": "running: security-reviewer on PR #681",
       "also": [
-        "PR #681 is being changed"
+        "PR #681 is approved and waits to be merged"
       ],
       "state": "[\"running\",null,null,681,null,null,null,\"security-reviewer\",null]",
       "since": "2026-12-28T23:28:29.404Z"
@@ -649,11 +649,13 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,649,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:28:29.404Z"
+      "kind": "running",
+      "reason": "running: designer on PR #649",
+      "also": [
+        "PR #649 is being changed"
+      ],
+      "state": "[\"running\",null,null,649,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T23:30:28.022Z"
     },
     {
       "issue": 564,
@@ -802,13 +804,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T23:28:29.404Z"
+      "kind": "pr",
+      "reason": "PR #658 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
+      "since": "2026-12-28T23:30:28.022Z"
     },
     {
       "issue": 588,
