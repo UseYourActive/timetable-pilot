@@ -219,6 +219,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
+### Metrics tested only through /q/metrics dropped the mutation score (#312)
+`PlanningMetrics` and `ImportMetrics` were checked by `@QuarkusTest` tests that scrape `/q/metrics`. PIT does not run those, and the services use `unregistered()` numbers, so 21 of 24 mutants of the two classes survived and the sum fell to 79%.
+**Rule:** a new `control` class gets a plain unit test (for metrics: a `SimpleMeterRegistry`, asserting counts, durations and gauge values), even when a component test already covers it end to end.
+
 ### Ten speed runs measured one page load (#50)
 The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
 **Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.

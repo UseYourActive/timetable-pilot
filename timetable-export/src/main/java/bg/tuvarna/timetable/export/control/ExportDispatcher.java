@@ -21,17 +21,22 @@ public class ExportDispatcher {
 
   private final Instance<Exporter> exporters;
   private final ExportFileWriter writer;
+  private final ExportMetrics metrics;
 
-  public ExportDispatcher(Instance<Exporter> exporters, ExportFileWriter writer) {
+  public ExportDispatcher(
+      Instance<Exporter> exporters, ExportFileWriter writer, ExportMetrics metrics) {
     this.exporters = exporters;
     this.writer = writer;
+    this.metrics = metrics;
   }
 
   /** Runs every exporter for the finished run. */
   public void onPlanningFinished(@Observes PlanningFinished event) {
     for (Exporter exporter : exporters) {
       try {
-        QuarkusTransaction.requiringNew().run(() -> export(exporter, event));
+        metrics.record(
+            exporter.format(),
+            () -> QuarkusTransaction.requiringNew().run(() -> export(exporter, event)));
       } catch (RuntimeException e) {
         LOG.errorf(
             e,

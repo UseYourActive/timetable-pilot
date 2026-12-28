@@ -69,7 +69,7 @@ The limit of Grafana was first 256 MiB; its peak at start reached it, so it is 5
 * `compose.yaml` has the services `prometheus` and `grafana` with `profiles: [monitoring]`, pinned images,
   named volumes (`prometheus-data`, `grafana-data`), health checks and memory limits. Without the profile
   Compose starts exactly the containers it started before.
-* Prometheus scrapes `server:8080/q/metrics` over the internal Docker network (`monitoring/prometheus/prometheus.yml`).
+* Prometheus scrapes `server:8080/q/metrics`, and since #312 also `export:8080` and `auth:8080`, over the internal Docker network (`monitoring/prometheus/prometheus.yml`).
   It needs no port of the server on this computer.
 * Grafana's data source Prometheus (uid `prometheus`) comes from
   `monitoring/grafana/provisioning/datasources/prometheus.yaml` and cannot be edited in the UI.

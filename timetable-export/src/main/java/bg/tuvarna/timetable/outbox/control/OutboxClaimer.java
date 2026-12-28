@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -30,6 +31,10 @@ public class OutboxClaimer {
   static final String MARK_HANDLED =
       "update outbox_event set state = 'HANDLED', handled_at = ?1 where id = ?2";
 
+  static final String OLDEST =
+      "select extract(epoch from now() - min(created_at)) from outbox_event"
+          + " where state = 'PENDING' and event_type in (?1, ?2)";
+
   private final EntityManager em;
   private final Event<PlanningFinished> finished;
   private final Event<ExamPlanningFinished> examFinished;
@@ -41,6 +46,19 @@ public class OutboxClaimer {
     this.em = em;
     this.finished = finished;
     this.examFinished = examFinished;
+  }
+
+  /** How long the oldest event that still waits for an export has waited; empty when none waits. */
+  @Transactional
+  public Optional<Duration> oldestWaiting() {
+    Object seconds =
+        em.createNativeQuery(OLDEST)
+            .setParameter(1, PlanningFinished.TYPE)
+            .setParameter(2, ExamPlanningFinished.TYPE)
+            .getSingleResult();
+    return seconds instanceof Number age
+        ? Optional.of(Duration.ofSeconds(age.longValue()))
+        : Optional.empty();
   }
 
   /**
