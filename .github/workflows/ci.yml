@@ -197,6 +197,36 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: client-coverage, path: frontend/coverage/lcov.info, if-no-files-found: error }
       - run: npm run build
+  ui-speed:
+    # Q005 (#50): the first 10 of 182 sheets within 2 s after the data arrives, in a real browser
+    # with a fixed answer instead of the server; the median of 10 runs goes into the job summary.
+    # Waits for `changes` like the other short jobs (#196), so `changes` gets a runner first.
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run gen
+      - name: Chromium of the pinned Playwright version
+        # The locally installed @playwright/test, not npx, so nothing is fetched outside the lock file.
+        run: npm run e2e:browser
+      - name: First 10 of 182 sheets within the Q005 limit
+        env: { CI: 'true' }
+        run: npm run e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ui-speed-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
   tools:
     needs: changes
     runs-on: ubuntu-latest
@@ -360,7 +390,7 @@ jobs:
         run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-constraints-rs,planning-constraints-rest,planning-capacity,planning-rest,exams-service,exams-constraints,exams-constraints-t,exams-constraints-rest,exams-rest,datasets-lessons,datasets-rest,others
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, frontend, tools, thesis, docs, security, mutation]
+    needs: [changes, backend, backend-services, container, frontend, ui-speed, tools, thesis, docs, security, mutation]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

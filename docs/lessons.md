@@ -67,6 +67,10 @@ The only alarm for the owner waited for two days without a merge.
 The criterion "the SonarQube tools show none of them on the PR" cannot be checked before the PR exists, and `finish.mjs` opens the PR only after `done: true`. Branches are not analysed on their own, only PRs and `main`.
 **Rule:** once the fix and its test are done, return `done: true`. The proof is the query with the PR number, which the code reviewer runs after CI has analysed the PR.
 
+### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
+`npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
+
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
 **Rule:** `gate-guard.yml` uses no actions, only plain Git.
@@ -202,6 +206,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 ### A set compared in order failed now and then (#183, from #47)
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
+
+### Ten speed runs measured one page load (#50)
+The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
+**Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
 
 ## Thesis
 
