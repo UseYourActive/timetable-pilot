@@ -50,7 +50,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | T1 | Must help from software tools with writing the text be declared, and how? | the way of working is described truthfully; the author decides on the declaration before handing in | supervisor | |
-| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | |
+| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | Assignment of 2026-10-12, to be handed in by **2027-01-08**. Title: „Проектиране и реализация на система за автоматично съставяне на учебни разписания във висше училище“. Chapters: Увод; Анализ на проблема и избор на технологии; Проектиране на системата; Реализация на системата; Тестове и резултати; Заключение. They equal those of the template. |
 | T3 | Are appendices Б (manual) and В (additional material) wanted? | both are prepared | supervisor | |
 | T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | |
 | T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | |
