@@ -8,6 +8,11 @@ whose DNS record points at it. Only ports 22, 80 and 443 have to be open in the 
 The installation log is `/var/log/timetable-install.log`; the passwords and the first administrator are in
 `/etc/timetable/timetable.env` (root only).
 
+Caddy publishes 80 and 443 on every address, IPv4 and IPv6. `TIMETABLE_LISTEN` (and a second address in
+`TIMETABLE_LISTEN_2`, only together with the first) limit it to those addresses; both are empty by default and are
+written into `timetable.env` at the installation. Only the CI test sets them (`127.0.0.1` and the host address),
+because a GitHub runner may hold `127.0.0.2:443`, which stops a publish on every address (#416).
+
 ## Updates and backups
 - `timetable-update.timer`, at most 56 minutes apart (50 min + 5 min random delay + 1 min accuracy): newest release, dump, start, HTTPS health check, return to the old release on failure
   (`journalctl -u timetable-update`). A failed tag is written to `/opt/timetable/failed` and not tried again.
