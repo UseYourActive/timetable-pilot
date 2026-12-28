@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### A shard went red before its first step, because an action could not be downloaded (2026-12-28, [#532](https://github.com/UseYourActive/timetable-pilot/issues/532), run 52297822935)
+One of the thirteen mutation shards failed after five minutes in "Prepare all required actions": `codeload.github.com` timed out three times (100 s each) for `actions/setup-java`, so not one mutation ran, and `mutation` and `ci-ok` were red after it. The other shards downloaded the same action in the same minutes.
+**Rule:** for a red `mutation`, open the red `mutation-shard` job first. `Failed to download archive ... after 3 attempts` with no step after it is GitHub's network, no finding about the tests; a new commit runs it again, since agents cannot re-run jobs.
+
 ### A listener of the runner on 127.0.0.2:443 stopped Caddy's wildcard publish (2026-12-28, [#416](https://github.com/UseYourActive/timetable-pilot/issues/416))
 Some GitHub runners start an `outbound-proxy` on `127.0.0.2:443`. On Linux a wildcard bind (`0.0.0.0:443`, as Docker does for `"443:443"`) fails with `address already in use` while any socket listens on that port, even on another loopback address; `server-install.yml` went red at random.
 **Rule:** never assume a port is free on a runner because nothing of ours uses it; in CI publish on the addresses the steps need (`TIMETABLE_LISTEN`, `TIMETABLE_LISTEN_2`) and leave the runner's own processes alone. `.github/scripts/caddy-ports-free.sh` fails only for real conflicts and names every holder; `caddy-ports-free.test.sh` tests it. A condition that only some runners have is reproduced in the job (a stand-in listener on `127.0.0.2:443`), so every run covers it.
