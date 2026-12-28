@@ -183,3 +183,9 @@ test('the ticket writer is told never to weaken the annotation, a test or a thre
   const readme = readFileSync(here('../../docs/agents/README.md'), 'utf8');
   assert.match(readme, /## Blocked tickets[\s\S]*agent:blocked[\s\S]*ticket writer[\s\S]*own branch and PR/);
 });
+
+test('builders and reviewers know that waiting for another open ticket is blocked', () => {
+  for (const run of [{ role: 'backend-developer', reason: 'start' }, { role: 'code-reviewer', reason: 'review-needed', pr: 1 }]) {
+    assert.match(buildPrompt(run), /only after another open ticket is done is `blocked`/);
+  }
+});

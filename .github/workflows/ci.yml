@@ -212,6 +212,8 @@ jobs:
           path: tools/thesis/.cache
           key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
           restore-keys: plantuml-
+      - name: Hunspell with the Bulgarian dictionary for the spell check of the thesis
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends hunspell hunspell-bg
       - run: node --test tools/*/*.test.mjs
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
@@ -233,11 +235,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.changes.outputs.thesis == 'true'
         with: { node-version: '24' }
-      - name: LibreOffice and fonts with the widths of Times New Roman and Cambria
+      - name: LibreOffice, fonts with the widths of Times New Roman and Cambria, and Hunspell with the Bulgarian dictionary
         if: steps.changes.outputs.thesis == 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils
+          sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils hunspell hunspell-bg
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
         if: steps.changes.outputs.thesis == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

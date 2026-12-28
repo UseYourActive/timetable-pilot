@@ -56,6 +56,16 @@ Charts and own drawings are SVG written by `tools/thesis/charts.mjs` from the da
 PNG with resvg (no browser, no LibreOffice), so that their numbers can be made again and tested against the text.
 Official sheets are cut and marked in the same script; the original PNG stays in `docs/reference/`.
 
+### Spelling
+
+The Bulgarian text is checked with Hunspell and the dictionary `bg_BG` of LibreOffice (Debian package
+`hunspell-bg`, GPL-2), offline, in `tools/thesis/spelling.mjs` (ticket #211). LanguageTool would check grammar as
+well, but needs Java and a large download, and grammar and style are judged by the reviewer. Only prose is checked:
+code, formulas, comments, marks of the author, citations, references, addresses, file names, words with digits or
+Latin letters and abbreviations in capitals are left out. Right words that the dictionary lacks are in
+`thesis/words.txt`. Without Hunspell the build warns; with `CI=true` it fails, so CI always checks. On the text of
+chapters 2-4 (28 files) the dictionary found 2 real mistakes and 63 right terms or names, which went into the list.
+
 ### Consequences
 
 - Good: Word updates every number, reference, the contents and the lists (`updateFields` is set, Word asks on opening).
