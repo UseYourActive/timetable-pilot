@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:29:18.479Z",
+  "at": "2026-12-28T15:30:16.096Z",
   "tickets": [
     {
       "issue": 105,
@@ -220,13 +220,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #484",
-      "also": [
-        "PR #484 is being changed"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T15:21:31.024Z"
+      "kind": "pr",
+      "reason": "PR #484 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T15:30:16.096Z"
     },
     {
       "issue": 411,
@@ -1097,11 +1095,11 @@
     {
       "issue": 601,
       "title": "Fix the workflow \"CI\" on main",
-      "kind": "pr",
-      "reason": "PR #630 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"next\",null,null,630,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:30:16.096Z"
     },
     {
       "issue": 602,
@@ -1160,11 +1158,13 @@
     {
       "issue": 617,
       "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,634,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T15:29:18.479Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #634",
+      "also": [
+        "PR #634 is being changed"
+      ],
+      "state": "[\"running\",null,null,634,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T15:30:16.096Z"
     },
     {
       "issue": 618,
