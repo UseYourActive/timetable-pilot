@@ -47,6 +47,12 @@ jobs:
         run: |
           sudo apt-get install -yq cloud-init nmap >/dev/null
           sudo cloud-init schema --config-file deploy/cloud-init.yaml
+      # Run 52234996007 failed in the install with "0.0.0.0:443 ... address already in use" on a fresh runner, which
+      # an earlier run of the same steps had not. Name the holder of 80 or 443 here, so such a failure shows its cause.
+      - name: Ports 80 and 443 are free before the installation
+        run: |
+          busy="$(sudo ss -Hltnp '( sport = :80 or sport = :443 )')"
+          test -z "$busy" || { echo "::error::80 or 443 is taken before the installation:"; echo "$busy"; docker ps -a; exit 1; }
       - name: Install from the cloud-init steps, with this checkout instead of a release download
         run: |
           sudo env TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR="$PWD" \
