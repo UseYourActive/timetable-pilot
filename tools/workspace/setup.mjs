@@ -8,7 +8,7 @@
 //   node tools/workspace/setup.mjs --wait      wait for a setup started in the background, print its result
 //   node tools/workspace/setup.mjs --stop      stop the server, the client and the database
 import { spawn, spawnSync } from 'node:child_process';
-import { createSign, generateKeyPairSync } from 'node:crypto';
+import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
@@ -140,13 +140,31 @@ function need(cmd, args, what) {
   if (r.status !== 0) throw new SetupError(`${what} is missing or not working (${cmd} ${args.join(' ')})`);
 }
 
+/**
+ * Installs the client packages unless `node_modules` was installed from the present lockfile (#655).
+ * The mark in `node_modules` holds the hash of that lockfile and is written only after a success, so an
+ * interrupted or failed installation is repeated. Returns whether it installed.
+ */
+export function installClientPackages({
+  dir = 'frontend',
+  install = () => step('npm ci', 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir }),
+} = {}) {
+  const mark = join(dir, 'node_modules', '.setup-lock');
+  const hash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).digest('hex');
+  if (existsSync(mark) && readFileSync(mark, 'utf8') === hash) return false;
+  rmSync(mark, { force: true });
+  install();
+  writeFileSync(mark, hash);
+  return true;
+}
+
 async function setup({ frontend }) {
   need('java', ['-version'], 'Java 21');
   need('node', ['--version'], 'Node');
   need('docker', ['info'], 'Docker (needed for Postgres)');
   stop();
 
-  if (!existsSync('frontend/node_modules')) step('npm ci', 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: 'frontend' });
+  installClientPackages();
   step('client from the contract', 'npm', ['run', '-s', 'gen'], { cwd: 'frontend' });
   // One quick test resolves the test runner too, so the quick check can work offline.
   step('server build', './mvnw', [
