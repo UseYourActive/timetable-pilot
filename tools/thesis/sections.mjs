@@ -104,11 +104,11 @@ export function parseBody(text, firstLine = 1) {
     } else if ((match = /^(-|\d+\.)\s+(.*)$/.exec(trimmed))) {
       blocks.push({ type: "item", numbered: match[1] !== "-", marker: match[1], text: match[2], line: lineOf(i) });
       i++;
-      while (i < lines.length && /^\s{2,}\S/.test(lines[i])) blocks.at(-1).text += " " + lines[i++].trim();
+      while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !lines[i].trim().startsWith("<!--")) blocks.at(-1).text += " " + lines[i++].trim();
     } else {
       const start = i;
       const parts = [];
-      while (i < lines.length && lines[i].trim() !== "" && !/^(#{1,4}\s|```|\||!\[|\$\$|-\s|\d+\.\s|(Table|Listing):)/.test(lines[i].trim())) {
+      while (i < lines.length && lines[i].trim() !== "" && !/^(#{1,4}\s|```|\||!\[|\$\$|-\s|\d+\.\s|(Table|Listing):|<!--)/.test(lines[i].trim())) {
         parts.push(lines[i++].trim());
       }
       if (parts.length === 0) parts.push(lines[i++].trim());

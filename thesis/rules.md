@@ -65,6 +65,7 @@ The build (`node tools/thesis/build.mjs [--pdf] [--final]`, ADR 0013) understand
 | `$$ P = N / M $$ {#eq:name}` | Example Equation with `(5.1)` on the right |
 | `@fig:name`, `@tbl:name`, `@lst:name`, `@eq:name` | a cross-reference field (`Фиг. 3.1`; for formulas only `5.1`) |
 | `[@key]`, `[@a; @b]` | `[3]`, `[1; 2]` from `sources.md` (`- [key] entry`), numbered by first citation |
+| `<!-- note -->` on lines of its own | nothing; it ends the paragraph, list or table before it, also when it follows that text without an empty line. Inside a fenced code block it is code and is printed. A comment with text on the same line is printed, so the check reports it as an error with file and line |
 
 The output goes to `thesis/out/` (not committed). The check prints `file:line: level: message`; errors fail
 the build. `--final` turns the marks `[АВТОР: …]`, the placeholders of `cover.json` and overlong sections into errors.
