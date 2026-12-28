@@ -45,6 +45,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | listNonTeachingDays | GET | /api/non-teaching-days | staff |
 | replaceNonTeachingDays | PUT | /api/non-teaching-days | staff |
 | suggestPublicHolidays | GET | /api/non-teaching-days/public-holidays | staff |
+| getTerm | GET | /api/term | public |
 | listTeacherAvailability | GET | /api/teacher-availability | staff |
 | updateTeacherAvailability | PUT | /api/teacher-availability | staff |
 | listConstraints | GET | /api/constraints | public |
@@ -87,6 +88,10 @@ timetable (drafts included) are for staff.
 A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
 token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`. The same holds for an exam calendar (`getExamCalendar`,
 ticket #259): it serves only the file of the newest published exam schedule with the key.
+
+The term (`getTerm`, ticket #480) is public: students need the term start and the named
+non-teaching days to know which teaching week it is, and they contain nothing personal. The
+part-time period stays in the staff-only settings.
 
 A student's own timetable (`getStudentTimetable`, ticket #42) is public: students have no login. It
 shows only published timetables, gives the same `404` for an unknown number and one without a

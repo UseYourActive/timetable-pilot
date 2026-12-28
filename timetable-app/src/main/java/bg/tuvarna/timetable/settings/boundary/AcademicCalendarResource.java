@@ -22,7 +22,7 @@ public class AcademicCalendarResource implements AcademicCalendarApi {
 
   @Override
   public List<NonTeachingDay> listNonTeachingDays() {
-    return dtos(store.calendar().days());
+    return NonTeachingDays.dtos(store.calendar().days());
   }
 
   @Override
@@ -30,7 +30,7 @@ public class AcademicCalendarResource implements AcademicCalendarApi {
     if (days == null) {
       throw new IllegalArgumentException("Липсва списък с неучебни дни.");
     }
-    return dtos(
+    return NonTeachingDays.dtos(
         store
             .replace(
                 days.stream()
@@ -50,17 +50,6 @@ public class AcademicCalendarResource implements AcademicCalendarApi {
     if (year == null) {
       throw new IllegalArgumentException("Липсва година.");
     }
-    return dtos(PublicHolidays.of(year));
-  }
-
-  private static List<NonTeachingDay> dtos(
-      List<bg.tuvarna.timetable.settings.entity.NonTeachingDay> days) {
-    return days.stream()
-        .map(day ->
-            new NonTeachingDay()
-                .name(day.name())
-                .firstDay(day.first())
-                .lastDay(day.last().equals(day.first()) ? null : day.last()))
-        .toList();
+    return NonTeachingDays.dtos(PublicHolidays.of(year));
   }
 }
