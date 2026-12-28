@@ -512,6 +512,17 @@ class PlanningRulesTest {
     }
 
     @Test
+    void part_time_class_before_the_term_is_not_judged() {
+      LocalDate termStart = LocalDate.of(2026, 9, 14);
+      Lesson before = lesson().teacher(unwanted).on(LocalDate.of(2026, 9, 8), 5).build();
+      before.setTermStart(termStart);
+      Lesson inTerm = lesson().teacher(unwanted).on(LocalDate.of(2026, 9, 15), 5).build();
+      inTerm.setTermStart(termStart);
+      verifier.verifyThat(rule(Rule.TEACHER_PREFERENCE)).given(before).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.TEACHER_PREFERENCE)).given(inTerm).penalizesBy(2);
+    }
+
+    @Test
     void teacher_without_entries_is_planned_as_before() {
       Lesson a = lesson().teacher(T1.withAvailability(List.of())).at(TUESDAY, 5).build();
       verifier.verifyThat(rule(Rule.TEACHER_PREFERENCE)).given(a).penalizesBy(0);
