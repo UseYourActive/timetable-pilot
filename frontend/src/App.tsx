@@ -34,7 +34,9 @@ export function App() {
   const [page, setPageState] = useState<Page>(pageFromHash);
   const [loginWanted, setLoginWanted] = useState(false);
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
-  const [datasetsLoaded, setDatasetsLoaded] = useState(false);
+  // For which role the datasets were last loaded: a visitor's empty list does not count once a planner logs in.
+  const [datasetsLoadedFor, setDatasetsLoadedFor] = useState<boolean>();
+  const datasetsLoaded = datasetsLoadedFor === staff;
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
   const [runsLoaded, setRunsLoaded] = useState(false);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
@@ -66,7 +68,7 @@ export function App() {
       setRunsLoaded(true);
       if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
       else setDatasets([]);
-      setDatasetsLoaded(true);
+      setDatasetsLoadedFor(staff);
       setLoadError(undefined);
     } catch (e) {
       setLoadError(describeError(e));

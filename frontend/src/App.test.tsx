@@ -193,6 +193,33 @@ describe('App by role', () => {
     expect(window.location.hash).toBe('#settings');
   });
 
+  it('shows the loading bar on Generate after login until the datasets of the planner have come', async () => {
+    window.history.replaceState(null, '', '/#generate');
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', unauthorized);
+    route('POST /auth/login', () => json(staffSession));
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    route('GET /api/datasets', async () => {
+      await held;
+      return json([]);
+    });
+    render(<App />);
+
+    // As a visitor the app has already loaded the runs (and no datasets); that must not count for the planner.
+    expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
+    await waitFor(() => expect(calls('GET /api/timetables').length).toBeGreaterThan(0));
+    fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+    fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+
+    expect(await screen.findByRole('progressbar', { name: 'Зареждане на данните' })).toBeInTheDocument();
+    release();
+    await waitFor(() =>
+      expect(screen.queryByRole('progressbar', { name: 'Зареждане на данните' })).not.toBeInTheDocument(),
+    );
+  });
+
   it('sends a user whose session expired to login and back to the same page', async () => {
     window.history.replaceState(null, '', '/#generate');
     serve([run('DRAFT')]);
