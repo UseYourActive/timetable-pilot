@@ -639,6 +639,15 @@ describe('TimetablesPage shows only the sheets of the chosen timetable (#559)', 
     expect(screen.queryByText(new RegExp(FORMER))).not.toBeInTheDocument();
   });
 
+  it('reads the sheets once when the page opens and nobody types in the search', async () => {
+    const { count } = holdAfterFirst();
+    render(page(RUN));
+    await loaded();
+    // Longer than the 300 ms that the search waits after the last key
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(count()).toBe(1);
+  });
+
   it('keeps the sheets when a running timetable gets a new score or ends', async () => {
     const { held, count } = holdAfterFirst();
     const solving = { ...draft, status: 'SOLVING', score: '0hard/-9soft' } as TimetableStatus;

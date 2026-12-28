@@ -150,7 +150,9 @@ export function TimetablesPage({
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => setQuery((q) => ({ ...q, q: text || undefined })), 300);
+    const typed = text || undefined;
+    // The same query object when the text is the same: a new one would read everything again and drop the answer on its way.
+    const timer = setTimeout(() => setQuery((q) => (q.q === typed ? q : { ...q, q: typed })), 300);
     return () => clearTimeout(timer);
   }, [text]);
 
