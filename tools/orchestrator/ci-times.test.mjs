@@ -112,6 +112,15 @@ test(`collecting a busy day stays below ${MAX_REQUESTS} requests`, async () => {
   assert.ok(day.runs.read > 150, 'most of the requests read jobs');
 });
 
+test('a matrix job is named by its first value, as GitHub cuts long names', () => {
+  const day = dayRecord({ day: 'x', runs: [], jobsByRun: new Map([[1, [
+    job('mutation-shard (planning-rest, bg.tuvarna.timetable.planning.control.*, bg.tuvarna.timetable.plan...', 0, 1, 4),
+    job('mutation-shard (others, a, b)', 0, 1, 3),
+    job('mutation-shard', 0, 0, 0, 'skipped'),
+  ]]]) });
+  assert.deepEqual(Object.keys(day.jobs).sort(), ['mutation-shard', 'mutation-shard (others)', 'mutation-shard (planning-rest)']);
+});
+
 test('chooseRuns takes an even sample when there are more runs than requests', () => {
   const runs = Array.from({ length: 10 }, (_, i) => ({ id: i, status: 'completed', conclusion: 'success' }));
   assert.deepEqual(chooseRuns(runs, 5).map((r) => r.id), [0, 2, 4, 6, 8]);

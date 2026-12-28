@@ -30,6 +30,9 @@ const seconds = (from, to) => {
   return Number.isFinite(s) && s >= 0 ? Math.round(s) : null;
 };
 
+/** The name of a job; of a matrix job only its first value, `mutation-shard (planning-rest)`, so a budget can name it. */
+export const jobName = (name) => String(name ?? 'unknown').replace(/ \(([^,)]*),[^)]*\)?$/, ' ($1)').replace(/\.\.\.$/, '');
+
 /** The value below which `share` of the values lie, nearest rank; null without values. */
 export function percentile(values, share) {
   const list = values.filter(Number.isFinite).sort((a, b) => a - b);
@@ -68,7 +71,7 @@ export function dayRecord({ day, runs, jobsByRun, cache = null, requests = 0 }) 
     for (const own of byAttempt.values()) {
       const start = Math.min(...own.map((j) => time(j.created_at)).filter(Number.isFinite));
       for (const j of own) {
-        const row = jobs[j.name] ??= { run: [], wait: [], results: {} };
+        const row = jobs[jobName(j.name)] ??= { run: [], wait: [], results: {} };
         const result = j.conclusion ?? j.status ?? 'unknown';
         row.results[result] = (row.results[result] ?? 0) + 1;
         if (!['success', 'failure'].includes(result)) continue;
@@ -76,7 +79,7 @@ export function dayRecord({ day, runs, jobsByRun, cache = null, requests = 0 }) 
         const wait = seconds(j.created_at, j.started_at);
         if (run !== null) row.run.push(run);
         if (wait !== null) row.wait.push(wait);
-        if (j.name === GATE && Number.isFinite(start)) {
+        if (jobName(j.name) === GATE && Number.isFinite(start)) {
           const total = seconds(new Date(start).toISOString(), j.completed_at);
           if (total !== null) gate.push(total);
         }
@@ -244,6 +247,7 @@ async function main(argv) {
   const { all, api } = await import('./gh.mjs');
   const dryRun = argv.includes('--dry-run');
   const day = value('--day') ?? new Date(Date.now() - DAY).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error(`--day wants YYYY-MM-DD, not ${day}`);
   const record = await collect({ day, call: (path) => api(path) });
   console.log(`${day}: ${record.runs.total} runs, ${record.runs.read} read, ${record.requests} requests`);
   let requests = record.requests;
