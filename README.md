@@ -70,6 +70,8 @@ To add a user, log in to the console (<http://localhost:8180/admin>), choose the
 
 Off by default. `docker compose --profile monitoring up -d --wait` starts the same stack plus Prometheus (<http://localhost:9090>), which collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) with Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it, and `docker compose --profile monitoring down` stops it all. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
 
+Traces (Tempo): `TRACING_OFF=false docker compose --profile monitoring up -d --wait` lets server, export and auth send theirs; in Grafana > Explore > Loki the link *Trace* next to a log line opens its trace, which shows which service and which SQL statement took the time. Without `TRACING_OFF=false` nothing is traced or sent.
+
 ## How it is built
 
 | Part | Technology |
