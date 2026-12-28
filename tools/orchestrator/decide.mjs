@@ -359,7 +359,8 @@ export function decideWithReasons(state) {
     inWork.push(next);
     candidates.splice(candidates.indexOf(next), 1);
     inProgress++;
-    add(firstRun(next, 'start'));
+    const action = firstRun(next, 'start');
+    noteMissed(action, add(action));
   }
 
   // Why the free candidates that are left did not start: the first limit of the loop above that holds.

@@ -35,9 +35,9 @@ export function describe(r) {
     case 'same-kind': return `no files named, and a ${r.role} is already at work`;
     case 'no-free-place': return r.limit ? `no free place: ${LIMITS[r.limit](r)}` : `no free place for its next run ${WORK[r.work] ?? r.work}`;
     case 'resting': return r.cause === 'crash' ? `pauses after a crashed run until about ${clock(r.until)}` : `plan limit or a stop: rests until about ${clock(r.until)}`;
-    case 'pr': return {
+    case 'pr': return r.state === 'pauses' ? `PR ${ref(r.pr)} is older than a day and pauses until about ${clock(r.until)}` : {
       checks: `PR ${ref(r.pr)} waits for its checks`, approved: `PR ${ref(r.pr)} is approved and waits to be merged`,
-      working: `PR ${ref(r.pr)} is being changed`, pauses: `PR ${ref(r.pr)} is older than a day and pauses until about ${clock(r.until)}`,
+      working: `PR ${ref(r.pr)} is being changed`,
     }[r.state];
     case 'no-epic': return 'no epic yet: ticket upkeep gives it one';
     case 'idea': return 'idea: waits for its turn, one idea at a time';
