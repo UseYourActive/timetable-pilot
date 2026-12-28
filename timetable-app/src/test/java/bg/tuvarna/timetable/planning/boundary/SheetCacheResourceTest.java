@@ -106,7 +106,8 @@ class SheetCacheResourceTest {
     given().get(url(id) + "/sheets").then().statusCode(200);
 
     assertThat(built()).isEqualTo(before + 1);
-    JsonPath options = given().get(url(id) + "/filters").then().statusCode(200).extract().jsonPath();
+    JsonPath options =
+        given().get(url(id) + "/filters").then().statusCode(200).extract().jsonPath();
     for (Map<String, Object> filter : filters(options)) {
       given().queryParams(filter).get(url(id) + "/filters").then().statusCode(200);
       given().queryParams(filter).get(url(id) + "/sheets").then().statusCode(200);
@@ -126,7 +127,8 @@ class SheetCacheResourceTest {
     try {
       List<Future<Integer>> reads = new ArrayList<>();
       for (int i = 0; i < 10; i++) {
-        reads.add(pool.submit(() -> given().get(url(id) + "/sheets").then().extract().statusCode()));
+        reads.add(
+            pool.submit(() -> given().get(url(id) + "/sheets").then().extract().statusCode()));
       }
       for (Future<Integer> read : reads) {
         assertThat(read.get(60, TimeUnit.SECONDS)).isEqualTo(200);
@@ -143,7 +145,8 @@ class SheetCacheResourceTest {
   @TestSecurity(user = "maria", roles = "staff")
   void answers_are_those_built_from_the_scored_solution_for_every_filter() throws Exception {
     UUID id = solved(placed);
-    JsonPath options = given().get(url(id) + "/filters").then().statusCode(200).extract().jsonPath();
+    JsonPath options =
+        given().get(url(id) + "/filters").then().statusCode(200).extract().jsonPath();
     List<Map<String, Object>> filters = new ArrayList<>();
     filters.add(Map.of());
     filters.addAll(filters(options));
@@ -152,18 +155,36 @@ class SheetCacheResourceTest {
     for (Map<String, Object> filter : filters) {
       SheetFilter sheetFilter = sheetFilter(filter);
       String sheets =
-          given().queryParams(filter).get(url(id) + "/sheets").then().statusCode(200).extract().asString();
+          given()
+              .queryParams(filter)
+              .get(url(id) + "/sheets")
+              .then()
+              .statusCode(200)
+              .extract()
+              .asString();
       assertThat(mapper.readTree(sheets))
           .as("sheets %s", filter)
           .isEqualTo(mapper.readTree(mapper.writeValueAsString(expectedSheets(id, sheetFilter))));
       String values =
-          given().queryParams(filter).get(url(id) + "/filters").then().statusCode(200).extract().asString();
+          given()
+              .queryParams(filter)
+              .get(url(id) + "/filters")
+              .then()
+              .statusCode(200)
+              .extract()
+              .asString();
       assertThat(mapper.readTree(values))
           .as("filters %s", filter)
           .isEqualTo(mapper.readTree(mapper.writeValueAsString(expectedOptions(id, sheetFilter))));
       if (!filter.isEmpty()) {
         String html =
-            given().queryParams(filter).get(url(id) + "/export").then().statusCode(200).extract().asString();
+            given()
+                .queryParams(filter)
+                .get(url(id) + "/export")
+                .then()
+                .statusCode(200)
+                .extract()
+                .asString();
         assertThat(html)
             .as("export %s", filter)
             .isEqualTo(
@@ -362,7 +383,9 @@ class SheetCacheResourceTest {
     LocalDate partStart = LocalDate.parse(settings.getString("partTimeStartDate"));
     LocalDate partEnd = LocalDate.parse(settings.getString("partTimeEndDate"));
     List<LocalDate> old = partTimeDates(id);
-    assertThat(old).isNotEmpty().allMatch(date -> !date.isBefore(partStart) && !date.isAfter(partEnd));
+    assertThat(old)
+        .isNotEmpty()
+        .allMatch(date -> !date.isBefore(partStart) && !date.isAfter(partEnd));
     try {
       double before = built();
       put(Map.of("termStartDate", termStart.plusWeeks(1).toString()));
@@ -392,7 +415,12 @@ class SheetCacheResourceTest {
   }
 
   private static void put(Map<String, Object> settings) {
-    given().contentType(ContentType.JSON).body(settings).put("/api/settings").then().statusCode(200);
+    given()
+        .contentType(ContentType.JSON)
+        .body(settings)
+        .put("/api/settings")
+        .then()
+        .statusCode(200);
   }
 
   /** The dates of the days of every part-time sheet, sorted, without repeats. */
@@ -422,10 +450,7 @@ class SheetCacheResourceTest {
   @Test
   void an_unknown_timetable_is_401_for_an_anonymous_visitor() {
     UUID unknown = UUID.randomUUID();
-    given()
-        .get(url(unknown) + "/sheets")
-        .then()
-        .statusCode(401);
+    given().get(url(unknown) + "/sheets").then().statusCode(401);
     given().get(url(unknown) + "/filters").then().statusCode(401);
     given().queryParam("group", "1").get(url(unknown) + "/export").then().statusCode(401);
   }

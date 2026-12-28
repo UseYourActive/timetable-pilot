@@ -146,9 +146,7 @@ public class TimetablesResource implements TimetablesApi {
   public TimetableStatus publishTimetable(UUID timetableId) {
     var published = timetables.publish(timetableId, user());
     sheets.drop(timetableId);
-    return published
-        .map(TimetablesResource::status)
-        .orElseThrow(() -> notFound(timetableId));
+    return published.map(TimetablesResource::status).orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
@@ -156,9 +154,7 @@ public class TimetablesResource implements TimetablesApi {
   public TimetableStatus cancelTimetable(UUID timetableId) {
     var cancelled = timetables.cancel(timetableId, user());
     sheets.drop(timetableId);
-    return cancelled
-        .map(TimetablesResource::status)
-        .orElseThrow(() -> notFound(timetableId));
+    return cancelled.map(TimetablesResource::status).orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
