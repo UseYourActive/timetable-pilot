@@ -13,7 +13,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import {
   api,
-  exportUrl,
+  exportHtml,
   unwrap,
   type FilterOptions,
   type Sheet,
@@ -30,6 +30,9 @@ import { formatDateTime, publicationLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
+
+/** Milliseconds the `blob:` URL of an export lives; the tab has loaded it by then. */
+const EXPORT_URL_LIFETIME = 60_000;
 
 /** How the codes of the study form are shown; they are sent as they are. */
 const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
@@ -65,6 +68,30 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
   const runId = run?.id;
   // Read the sheets again after a change by hand.
   const [reload, setReload] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string>();
+
+  /**
+   * Opens the HTML export in a new tab. The tab is opened during the click, so popup blockers let
+   * it through, and gets the export as a `blob:` URL once it has loaded with the login token.
+   */
+  async function exportToTab(timetableId: string) {
+    const tab = window.open('', '_blank');
+    setExporting(true);
+    setExportError(undefined);
+    try {
+      const blob = await exportHtml(timetableId, query);
+      const url = URL.createObjectURL(blob);
+      if (tab) tab.location.href = url;
+      else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_LIFETIME);
+    } catch (e) {
+      tab?.close();
+      setExportError(describeError(e));
+    } finally {
+      setExporting(false);
+    }
+  }
   // Only a solved draft can be changed, and only by staff (#163).
   const editable = canPublish && run?.status === 'SOLVED' && run.publication === 'DRAFT';
   const editor = useLessonEditor({
@@ -235,9 +262,8 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
             <Button
               variant="outlined"
               startIcon={<DownloadIcon />}
-              href={exportUrl(runId, query)}
-              target="_blank"
-              rel="noopener"
+              onClick={() => void exportToTab(runId)}
+              disabled={exporting}
             >
               HTML експорт
             </Button>
@@ -252,6 +278,11 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
       )}
       {run?.status === 'SOLVING' && run.score && (
         <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
+      )}
+      {exportError && (
+        <Alert severity="error" onClose={() => setExportError(undefined)}>
+          Експортът не може да бъде зареден. {exportError}
+        </Alert>
       )}
       {error && <Alert severity="error">Разписите не могат да бъдат заредени. {error}</Alert>}
       {filtersError && <Alert severity="error">Филтрите не могат да бъдат обновени. {filtersError}</Alert>}

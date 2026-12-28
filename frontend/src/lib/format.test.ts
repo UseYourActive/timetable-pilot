@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SheetEntry, TimetableStatus } from '../api/client';
-import { exportUrl } from '../api/client';
+import { exportQuery } from '../api/client';
 import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel } from './format';
 
 const entry = (over: Partial<SheetEntry>): SheetEntry => ({
@@ -67,11 +67,9 @@ describe('grid and status helpers', () => {
     expect(statusLabel(run({ status: 'FAILED' }))).toBe('Грешка');
   });
 
-  it('builds the export URL with the view filters', () => {
-    expect(exportUrl('abc', {})).toBe('/api/timetables/abc/export');
-    expect(exportUrl('abc', { specialty: 'СИТ', course: 3, q: '' })).toBe(
-      '/api/timetables/abc/export?specialty=%D0%A1%D0%98%D0%A2&course=3',
-    );
+  it('keeps only the view filters that are set for the export', () => {
+    expect(exportQuery({})).toEqual({});
+    expect(exportQuery({ specialty: 'СИТ', course: 3, q: '' })).toEqual({ specialty: 'СИТ', course: 3 });
   });
 });
 
