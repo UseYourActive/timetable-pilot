@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:50:43.305Z",
+  "at": "2026-12-28T12:53:42.595Z",
   "tickets": [
     {
       "issue": 105,
@@ -454,15 +454,6 @@
       "since": "2026-12-28T11:26:50.896Z"
     },
     {
-      "issue": 503,
-      "title": "Second look at everything built: server, database and security",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T12:47:09.356Z"
-    },
-    {
       "issue": 504,
       "title": "Second look at everything built: the web client",
       "kind": "idea",
@@ -618,11 +609,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to continue",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-28T12:48:16.157Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-28T12:53:42.595Z"
     },
     {
       "issue": 528,
@@ -654,13 +645,11 @@
     {
       "issue": 531,
       "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "running",
-      "reason": "running: solver-engineer",
-      "also": [
-        "PR #548 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "kind": "pr",
+      "reason": "PR #548 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,548,null,null,null,null,null]",
+      "since": "2026-12-28T12:53:42.595Z"
     },
     {
       "issue": 532,
@@ -782,11 +771,11 @@
     {
       "issue": 546,
       "title": "Show the ignored wishes of an exam schedule to staff",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T12:53:42.595Z"
     }
   ]
 }
