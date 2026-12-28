@@ -47,12 +47,29 @@ renderer produced before the move.
 
 `timetable-export` polls `outbox_event` for `PENDING` `planning-finished` and `exam-planning-finished` rows with
 `SELECT … FOR UPDATE SKIP LOCKED`, one row per transaction. A second instance skips the locked row, so
-each event is handled once. In the same transaction the service fires a CDI `PlanningFinished` event;
+each try of an event happens once. In the same transaction the service fires a CDI `PlanningFinished` event;
 every exporter observes it, and the dispatcher calls each one on its own. Each exporter builds and
 stores its file in its own transaction (`QuarkusTransaction.requiringNew()`), apart from the claim
 transaction that holds the row lock. So an exporter that throws, whose insert the database rejects,
 or that marks its transaction rollback-only is rolled back and logged, and the others still store
-their files. The event is marked `HANDLED` once all exporters have run, also when one failed.
+their files.
+
+An exporter reports its failure to the event (`ExportFailures`) instead of throwing. When all have run:
+
+* none failed: the event is marked `HANDLED`;
+* one failed: the event stays `PENDING`, `tries` counts the try and `next_try_at` says when it is due
+  again (ticket #541, migration V18). Only due events are claimed, so a newer event is exported
+  meanwhile. At the next try every exporter runs again; the writers replace the files already stored;
+* the highest number of tries has failed: the event is marked `GIVEN_UP` and never claimed again.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `timetable.export.retry.max-tries` | 10 | highest number of tries, the first one included |
+| `timetable.export.retry.first-wait` | 10s | wait after the first failure; doubles with every further one |
+| `timetable.export.retry.max-wait` | 1h | longest wait between two tries |
+
+With the defaults the last try is about 85 minutes after the first. A try may take 10 minutes
+(transaction timeout), so a server that accepts calls but does not answer counts as a failed try too.
 
 ### Storage
 
@@ -63,8 +80,8 @@ stored HTML file when there is one, and renders it live otherwise or when a filt
 The calendar exporter (ticket #40) writes several files per run, so it observes `PlanningFinished`
 itself instead of implementing `Exporter`: one iCalendar file per group and per teacher in
 `calendar_file` (timetable id, calendar key, name, content, created at; unique per timetable and key;
-migration V11), all replaced in its own transaction, so a failure leaves the HTML file and the event
-alone. It reads the first teaching day from `GET /api/settings`. The server serves
+migration V11), all replaced in its own transaction, so a failure leaves the HTML file alone; the
+event is tried again. It reads the first teaching day from `GET /api/settings`. The server serves
 `GET /api/calendars/{key}` from the newest published timetable that has the key, which keeps the
 subscription address stable across re-publishing.
 
@@ -81,7 +98,7 @@ session), `GET /api/exam-sessions` (kind and study form of that session) and
 `GET /api/exam-schedules/{id}/exams`. It stores one iCalendar file per group string and per examiner
 of the placed exams in `exam_calendar_file` (exam schedule id, calendar key, name, content, created
 at; unique per schedule and key; migration V15), replaced in its own transaction; a failure is logged
-and the event is still marked `HANDLED`. The key is `exam-group-` or `exam-teacher-` and the first 16
+and the event is tried again as described under "Picking up events". The key is `exam-group-` or `exam-teacher-` and the first 16
 hex digits of the SHA-256 of `<session kind>|<study form>|<group or examiner>`, the same for every run
 of the same kind of session; the UID of an exam is `exam/<sessionId>/<examId>@timetable.tu-varna.bg`.
 The calendars share header and `VTIMEZONE` with the weekly ones (`CalendarBuilder.header`).
