@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:08:09.931Z",
+  "at": "2026-12-28T13:09:33.609Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,13 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,486,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T13:08:09.931Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T13:09:33.609Z"
     },
     {
       "issue": 119,
@@ -76,11 +78,13 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,512,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T13:08:09.931Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #512",
+      "also": [
+        "PR #512 is being changed"
+      ],
+      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T13:09:33.609Z"
     },
     {
       "issue": 252,
