@@ -32,6 +32,9 @@ public final class Fixtures {
   /** The sample perfokarta export (data/ai-sit.json). */
   public static final Path SAMPLE = locate("data/ai-sit.json");
 
+  /** The winter term of all specialties (data/umo/zimen-export.json). */
+  public static final Path WHOLE_UNIVERSITY = locate("data/umo/zimen-export.json");
+
   private static final Path MIGRATIONS = locate("timetable-app/src/main/resources/db/migration");
   private static final Pattern ROOM_ROW =
       Pattern.compile(

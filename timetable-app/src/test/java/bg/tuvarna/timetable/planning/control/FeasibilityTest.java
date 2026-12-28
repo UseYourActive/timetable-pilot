@@ -8,14 +8,22 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.LAB;
 import static bg.tuvarna.timetable.planning.control.LessonMother.SEMINAR;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -47,8 +55,7 @@ class FeasibilityTest {
     List<FeasibilityFinding> findings = r6(lessons);
 
     assertThat(findings).hasSize(1);
-    assertThat(findings.getFirst().message())
-        .isEqualTo("R6: " + A + " – 32 ч. в седмица 3, а най-много 30 (5 дни × 6 ч.)");
+    assertThat(findings.getFirst().message()).isEqualTo(overload(A, 32, 3, "16 × 2 ч.", 6, 2, 8));
   }
 
   @Test
@@ -57,21 +64,121 @@ class FeasibilityTest {
 
     assertThat(r6(lessons))
         .extracting(FeasibilityFinding::message)
-        .containsExactly("R6: " + A + " – 32 ч. в седмица 1, а най-много 30 (5 дни × 6 ч.)");
+        .containsExactly(overload(A, 32, 1, "16 × 2 ч.", 6, 2, 8));
+  }
+
+  /** The R6 message, word for word. */
+  private static String overload(
+      StudentGroup group, int hours, int week, String classes, int limit, int excess, int lowest) {
+    return ("R6: %s – %d ч. в седмица %d (занятия: %s) не се побират в 5 дни × %d ч.: поне %d ч. над"
+            + " границата; най-ниската възможна граница е %d ч. на ден")
+        .formatted(group, hours, week, classes, limit, excess, lowest);
+  }
+
+  /** {@code count} full-term classes of {@code hours} for subgroup A. */
+  private static List<LessonSpec> classes(int count, int hours) {
+    return Collections.nCopies(
+        count, lesson().groups(A).hours(hours).weeks(WeekSet.fullTerm()).spec());
+  }
+
+  /** The R6 messages when subgroup A has its own daily limit. */
+  private static List<String> r6WithLimit(int limit, List<LessonSpec> lessons) {
+    DailyHoursLimits limits =
+        new DailyHoursLimits(6, List.of(new DailyHoursLimits.Limit(A.specialty(), 1, limit)));
+    return Feasibility.check(lessons, ROOMS, limits).stream()
+        .filter(f -> f.rule().equals("R6"))
+        .map(FeasibilityFinding::message)
+        .toList();
   }
 
   @Test
-  void a_programme_with_its_own_daily_limit_may_have_five_times_that_limit() {
-    DailyHoursLimits limits =
-        new DailyHoursLimits(
-            6, List.of(new DailyHoursLimits.Limit("Софтуерни и интернет технологии", 1, 7)));
-    List<LessonSpec> lessons = fullTerm(34, lesson().groups(A));
-    assertThat(Feasibility.check(lessons, ROOMS, limits)).isEmpty();
+  void sixteen_classes_of_two_hours_need_a_limit_of_eight() {
+    assertThat(r6WithLimit(7, classes(16, 2)))
+        .containsExactly(overload(A, 32, 1, "16 × 2 ч.", 7, 1, 8));
+    assertThat(r6WithLimit(8, classes(16, 2))).isEmpty();
+  }
 
-    List<LessonSpec> more = fullTerm(36, lesson().groups(A));
-    assertThat(Feasibility.check(more, ROOMS, limits))
+  @Test
+  void eleven_classes_of_three_hours_need_a_limit_of_nine() {
+    assertThat(r6WithLimit(7, classes(11, 3)))
+        .containsExactly(overload(A, 33, 1, "11 × 3 ч.", 7, 2, 9));
+    assertThat(r6WithLimit(8, classes(11, 3)))
+        .containsExactly(overload(A, 33, 1, "11 × 3 ч.", 8, 1, 9));
+    assertThat(r6WithLimit(9, classes(11, 3))).isEmpty();
+  }
+
+  @Test
+  void classes_of_two_and_three_hours_are_mixed_in_the_best_way() {
+    // 5 days of 2 + 2 + 3 hours fill a limit of 7 exactly
+    List<LessonSpec> lessons = new ArrayList<>(classes(10, 2));
+    lessons.addAll(classes(5, 3));
+    assertThat(r6WithLimit(7, lessons)).isEmpty();
+
+    // 34 hours are below 5 x 7, but a day of 7 hours needs two classes of 2 hours
+    List<LessonSpec> impossible = new ArrayList<>(classes(5, 2));
+    impossible.addAll(classes(8, 3));
+    assertThat(r6WithLimit(7, impossible))
+        .containsExactly(overload(A, 34, 1, "5 × 2 ч. + 8 × 3 ч.", 7, 1, 8));
+  }
+
+  @Test
+  void a_subgroup_above_five_times_its_limit_gets_one_finding() {
+    assertThat(r6WithLimit(7, classes(18, 2)))
+        .containsExactly(overload(A, 36, 1, "18 × 2 ч.", 7, 3, 8));
+  }
+
+  @Test
+  void the_lowest_limit_works_in_every_week_and_not_only_in_the_named_one() {
+    // Odd weeks: 18 classes of 2 hours, 6 hours above. Even weeks: one of 9 hours, 3 above.
+    List<LessonSpec> lessons = new ArrayList<>();
+    for (int i = 0; i < 18; i++) {
+      lessons.add(lesson().groups(A).hours(2).weeks(WeekSet.fullTerm().oddWeeks()).spec());
+    }
+    lessons.add(lesson().groups(A).hours(9).weeks(WeekSet.fullTerm().evenWeeks()).spec());
+
+    assertThat(r6(lessons))
         .extracting(FeasibilityFinding::message)
-        .containsExactly("R6: " + A + " – 36 ч. в седмица 1, а най-много 35 (5 дни × 7 ч.)");
+        .containsExactly(overload(A, 36, 1, "18 × 2 ч.", 6, 6, 9));
+  }
+
+  @Test
+  void an_overload_far_beyond_the_grid_is_still_found_quickly() {
+    List<LessonSpec> lessons = new ArrayList<>(classes(40, 2));
+    lessons.addAll(classes(20, 3));
+
+    assertTimeoutPreemptively(
+        Duration.ofSeconds(20),
+        () ->
+            assertThat(r6(lessons))
+                .extracting(FeasibilityFinding::message)
+                .containsExactly(overload(A, 140, 1, "40 × 2 ч. + 20 × 3 ч.", 6, 110, 28)));
+  }
+
+  @Test
+  void the_whole_university_keeps_the_delivered_limits_but_not_seven_hours() throws IOException {
+    PerfokartaExport export =
+        Fixtures.mapper().readValue(Fixtures.WHOLE_UNIVERSITY.toFile(), PerfokartaExport.class);
+    List<LessonSpec> lessons =
+        new LessonAssembler(Fixtures.settings(), Fixtures.rooms()).assemble(export).lessons();
+
+    assertThat(wholeUniversity(lessons, null)).isEmpty();
+    assertThat(
+            wholeUniversity(
+                lessons,
+                "ЕОК;1;7,ИКТ;1;7,Изкуствен интелект;1;7,Корабоводене;4;7,"
+                    + "Топлотехника и инвестиционно проектиране;1;7"))
+        .hasSize(12)
+        .filteredOn(m -> m.contains("най-ниската възможна граница е 9 ч."))
+        .hasSize(4)
+        .allMatch(m -> m.startsWith("R6: Корабоводене 4к."));
+  }
+
+  private static List<String> wholeUniversity(List<LessonSpec> lessons, String limits) {
+    return Feasibility.check(lessons, Fixtures.rooms(), SampleSolveRun.dailyHoursLimits(limits))
+        .stream()
+        .filter(f -> f.rule().equals("R6"))
+        .map(FeasibilityFinding::message)
+        .toList();
   }
 
   @Test
@@ -87,8 +194,7 @@ class FeasibilityTest {
     assertThat(r6(lessons))
         .extracting(FeasibilityFinding::message)
         .containsExactly(
-            "R6: " + A + " – 32 ч. в седмица 1, а най-много 30 (5 дни × 6 ч.)",
-            "R6: " + B + " – 32 ч. в седмица 1, а най-много 30 (5 дни × 6 ч.)");
+            overload(A, 32, 1, "16 × 2 ч.", 6, 2, 8), overload(B, 32, 1, "16 × 2 ч.", 6, 2, 8));
   }
 
   @Test
@@ -102,7 +208,7 @@ class FeasibilityTest {
     lessons.add(lesson().groups(A).hours(2).weeks(WeekSet.fullTerm().evenWeeks()).spec());
     assertThat(r6(lessons))
         .extracting(FeasibilityFinding::message)
-        .containsExactly("R6: " + A + " – 32 ч. в седмица 2, а най-много 30 (5 дни × 6 ч.)");
+        .containsExactly(overload(A, 32, 2, "14 × 2 ч. + 1 × 4 ч.", 6, 2, 8));
   }
 
   @Test

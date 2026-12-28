@@ -171,16 +171,20 @@ class DailyHoursTest {
 
     DailyHoursLimits limits = DailyHoursLimits.parse(6, entries, KNOWN);
 
-    // The programmes above 30 hours a week in data/umo/zimen-export.json (WeeklyLoadCheck)
+    // The programmes above 30 hours a week in data/umo/zimen-export.json, each with the lowest
+    // limit
+    // that its whole classes allow; FeasibilityTest checks them on that export
     assertThat(limits.limits())
-        .extracting(DailyHoursLimits.Limit::specialty, DailyHoursLimits.Limit::course)
+        .extracting(
+            DailyHoursLimits.Limit::specialty,
+            DailyHoursLimits.Limit::course,
+            DailyHoursLimits.Limit::hours)
         .containsExactlyInAnyOrder(
-            org.assertj.core.groups.Tuple.tuple("ЕОК", 1),
-            org.assertj.core.groups.Tuple.tuple("ИКТ", 1),
-            org.assertj.core.groups.Tuple.tuple("Изкуствен интелект", 1),
-            org.assertj.core.groups.Tuple.tuple("Корабоводене", 4),
-            org.assertj.core.groups.Tuple.tuple("Топлотехника и инвестиционно проектиране", 1));
-    assertThat(limits.limits()).allSatisfy(limit -> assertThat(limit.hours()).isEqualTo(7));
+            org.assertj.core.groups.Tuple.tuple("ЕОК", 1, 8),
+            org.assertj.core.groups.Tuple.tuple("ИКТ", 1, 8),
+            org.assertj.core.groups.Tuple.tuple("Изкуствен интелект", 1, 8),
+            org.assertj.core.groups.Tuple.tuple("Корабоводене", 4, 9),
+            org.assertj.core.groups.Tuple.tuple("Топлотехника и инвестиционно проектиране", 1, 8));
   }
 
   @Test

@@ -95,7 +95,9 @@ class DatasetServiceTest {
     DatasetInfo info = service.importExport(Fixtures.overloadedExport(), "претоварена");
 
     assertThat(info.warnings())
-        .anyMatch(w -> w.startsWith("R6: СИТ 1к. 1а – 32 ч. в седмица 1, а най-много 30"));
+        .anyMatch(w ->
+            w.startsWith(
+                "R6: СИТ 1к. 1а – 32 ч. в седмица 1 (занятия: 16 × 2 ч.) не се побират в 5 дни × 6 ч."));
     UUID id = UUID.randomUUID();
     store.sources.put(id, Fixtures.overloadedJson());
     assertThat(service.load(id).orElseThrow().warnings()).isEqualTo(info.warnings());
