@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:45:21.045Z",
+  "at": "2026-12-28T11:47:57.188Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,13 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "next",
-      "reason": "next: thesis-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,500,null,null,null,\"thesis-reviewer\",\"run\"]",
-      "since": "2026-12-28T11:45:21.045Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #500",
+      "also": [
+        "PR #500 is being changed"
+      ],
+      "state": "[\"running\",null,null,500,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-28T11:47:57.188Z"
     },
     {
       "issue": 118,
@@ -607,6 +609,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
       "since": "2026-12-28T11:37:26.679Z"
+    },
+    {
+      "issue": 516,
+      "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `.github/workflows/release.yml`",
+      "also": [],
+      "state": "[\"same-file\",null,\".github/workflows/release.yml\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:47:57.188Z"
     }
   ]
 }
