@@ -5,6 +5,7 @@ thesis/diagrams/4.4-explanation.png
 thesis/diagrams/4.4-publish.png
 thesis/diagrams/4.4-timetables-staff.png
 thesis/diagrams/4.4-html-export.png
+thesis/diagrams/4.4-calendar.png
 thesis/diagrams/4.4-teachers.png
 thesis/diagrams/4.4-settings.png
 thesis/diagrams/4.4-rules.png

@@ -106,6 +106,75 @@ async function shot(page, name, options = {}) {
   console.log(`thesis/diagrams/4.4-${name}.png`);
 }
 
+/**
+ * The published timetable of the example group in a calendar. The workspace runs no export service, so the .ics is
+ * written by its CalendarBuilder through tools/thesis/GroupCalendar.java (classpath of timetable-export, built with
+ * ./mvnw -pl timetable-export -am compile) and shown in FullCalendar with its iCalendar plugin, in the week view of
+ * the second teaching week. FullCalendar 6 and ical.js 1 come from --calendar-libs (default ~/.cache/thesis-calendar,
+ * filled once by: npm i --prefix ~/.cache/thesis-calendar fullcalendar@6 @fullcalendar/icalendar@6 ical.js@1).
+ */
+async function calendarShot(browser) {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir, homedir } = await import('node:os');
+  const libs = join(arg('calendar-libs', join(homedir(), '.cache', 'thesis-calendar')), 'node_modules');
+  const work = mkdtempSync(join(tmpdir(), 'thesis-calendar-'));
+  const timetables = await api('GET', '/api/timetables');
+  const published = timetables.find((t) => t.status === 'PUBLISHED') ?? timetables[0];
+  const sheets = await api('GET', `/api/timetables/${published.id}/sheets`);
+  // The group with the most classes of the timetable, so the week shows a full picture.
+  const sheet = sheets.reduce((best, s) => (s.entries.length > best.entries.length ? s : best));
+  const settings = await api('GET', '/api/settings');
+  writeFileSync(join(work, 'sheets.json'), JSON.stringify(sheets));
+  writeFileSync(join(work, 'grid.json'), JSON.stringify(await api('GET', '/api/time-grid')));
+  writeFileSync(join(work, 'settings.json'), JSON.stringify(settings));
+  const cpFile = join(work, 'cp.txt');
+  execFileSync(join(root, 'mvnw'), ['-q', '-B', '-pl', 'timetable-export', 'dependency:build-classpath', `-Dmdep.outputFile=${cpFile}`], { cwd: root, stdio: 'inherit' });
+  const classpath = `${join(root, 'timetable-export', 'target', 'classes')}:${readFileSync(cpFile, 'utf8').trim()}`;
+  const ics = join(work, 'group.ics');
+  execFileSync('java', ['-cp', classpath, join(root, 'tools', 'thesis', 'GroupCalendar.java'),
+    join(work, 'sheets.json'), join(work, 'grid.json'), join(work, 'settings.json'), sheet.key, ics], { stdio: 'inherit' });
+  // The Monday of the second teaching week: week 1 may start in the middle of a week.
+  const start = new Date(`${settings.termStartDate}T12:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7) + 7);
+  const week = start.toISOString().slice(0, 10);
+  const html = `<!doctype html><html lang="bg"><head><meta charset="utf-8">
+<script src="ical.js"></script><script src="fullcalendar.js"></script><script src="icalendar.js"></script><script src="bg.js"></script>
+<style>body{font-family:Roboto,Arial,sans-serif;margin:16px} .fc-event-title{white-space:normal}</style></head>
+<body><div id="cal"></div><script>
+const cal = new FullCalendar.Calendar(document.getElementById('cal'), {
+  initialView: 'timeGridWeek', initialDate: '${week}', locale: 'bg', firstDay: 1, height: 760,
+  slotMinTime: '07:00', slotMaxTime: '21:00', allDaySlot: false, nowIndicator: false,
+  headerToolbar: { left: '', center: 'title', right: '' }, hiddenDays: [0],
+  eventContent: (arg) => ({ html: '<b>' + arg.timeText + '</b><br>' + arg.event.title
+    + (arg.event.extendedProps.location ? '<br>' + arg.event.extendedProps.location : '') }),
+  events: { url: 'group.ics', format: 'ics' },
+  eventsSet: () => { document.body.dataset.events = String(cal.getEvents().length); }
+});
+cal.render();
+</script></body></html>`;
+  const files = {
+    '/index.html': ['text/html', html],
+    '/group.ics': ['text/calendar', readFileSync(ics)],
+    '/ical.js': ['text/javascript', readFileSync(join(libs, 'ical.js', 'build', 'ical.js'))],
+    '/fullcalendar.js': ['text/javascript', readFileSync(join(libs, 'fullcalendar', 'index.global.min.js'))],
+    '/bg.js': ['text/javascript', readFileSync(join(libs, '@fullcalendar', 'core', 'locales', 'bg.global.min.js'))],
+    '/icalendar.js': ['text/javascript', readFileSync(join(libs, '@fullcalendar', 'icalendar', 'index.global.min.js'))],
+  };
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE, locale: 'bg-BG', timezoneId: 'Europe/Sofia' });
+  await context.route('http://calendar.local/**', (route) => {
+    const [type, body] = files[new URL(route.request().url()).pathname] ?? ['text/plain', ''];
+    return route.fulfill({ contentType: type, body });
+  });
+  const page = await context.newPage();
+  await page.goto('http://calendar.local/index.html');
+  await page.waitForFunction(() => Number(document.body.dataset.events) > 0);
+  await page.locator('.fc-timegrid-event').first().waitFor();
+  await shot(page, 'calendar');
+  console.log(`calendar: ${await page.evaluate(() => document.body.dataset.events)} events of ${sheet.key}, week of ${week}`);
+  await context.close();
+}
+
 async function main() {
   const dataset = await prepare();
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
@@ -151,6 +220,7 @@ async function main() {
     await exported.locator('section.sheet table').first().waitFor();
     await shot(exported, 'html-export');
     await exported.close();
+    await calendarShot(browser);
 
     await page.goto(`${BASE}/#teachers`);
     await page.waitForLoadState('networkidle');
