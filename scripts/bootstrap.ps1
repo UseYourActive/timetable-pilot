@@ -36,7 +36,7 @@ Report 'k3d' (Test-Command 'k3d') 'only for deploy-local (slice 4)' -Optional
 
 if ($nodeOk) {
   Write-Step 'Frontend packages'
-  Invoke-Npm install
+  Invoke-Npm ci
 }
 if ($problems -gt 0) { throw "$problems required tool(s) missing" }
 Write-Step 'Bootstrap done. Next: ./scripts/run.ps1'
