@@ -27,11 +27,18 @@ import org.jspecify.annotations.Nullable;
  * is kept in memory there; the refresh token only travels in an HttpOnly, SameSite=Strict cookie
  * limited to /auth, so page scripts can never read it. Log lines carry neither tokens nor
  * passwords; the user name is logged only on success.
+ *
+ * <p>A name locked by too many failures ({@link LoginAttemptLimiter}) answers {@code 429} to a wrong
+ * password and to the right password of anybody but an administrator; an administrator's right
+ * password gets in from any address that is not limited itself (ticket 352).
  */
 public class SessionResource implements SessionApi {
 
   public static final String COOKIE = "timetable_refresh";
   static final String COOKIE_PATH = "/auth";
+  /** The role whose right password passes a name locked by failures from other addresses. */
+  static final String ADMIN = "admin";
+
   private static final Logger LOG = Logger.getLogger(SessionResource.class);
 
   private final KeycloakSessions sessions;
@@ -64,10 +71,19 @@ public class SessionResource implements SessionApi {
     }
     try {
       Tokens tokens = sessions.login(username, login.getPassword());
+      if (attempt.nameLocked() && !tokens.roles().contains(ADMIN)) {
+        end(tokens);
+        LOG.info("Login refused: too many failed attempts");
+        return tooMany(attempt.lockedFor().orElseThrow());
+      }
       limiter.succeeded(attempt);
       LOG.infof("Login of %s", username);
       return session(tokens);
     } catch (InvalidCredentials e) {
+      if (attempt.nameLocked()) {
+        LOG.info("Login refused: too many failed attempts");
+        return tooMany(attempt.lockedFor().orElseThrow());
+      }
       LOG.info("Login failed: invalid credentials");
       return invalid();
     } catch (KeycloakUnavailable e) {
@@ -100,6 +116,18 @@ public class SessionResource implements SessionApi {
       }
     }
     return Response.noContent().cookie(clearedCookie()).build();
+  }
+
+  /**
+   * Ends the Keycloak session of a login that the name's lock refuses (ticket 352). The answer stays
+   * {@code 429} even when Keycloak cannot be reached, so the right password is never told apart.
+   */
+  private void end(Tokens tokens) {
+    try {
+      sessions.logout(tokens.refreshToken());
+    } catch (KeycloakUnavailable e) {
+      LOG.warn(e.getMessage());
+    }
   }
 
   private Response session(Tokens tokens) {
