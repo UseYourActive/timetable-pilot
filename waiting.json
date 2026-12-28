@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:21:30.875Z",
+  "at": "2026-12-28T11:26:50.896Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,11 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to continue",
+      "kind": "pr",
+      "reason": "PR #500 waits for its checks",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T11:21:30.875Z"
+      "state": "[\"pr\",\"checks\",null,500,null,null,null,null,null]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 118,
@@ -78,11 +78,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T11:21:30.875Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 252,
@@ -141,11 +141,11 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "pr",
-      "reason": "PR #488 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,488,null,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"next\",null,null,488,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 323,
@@ -231,13 +231,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #484",
-      "also": [
-        "PR #484 is being changed"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T11:17:10.937Z"
+      "kind": "pr",
+      "reason": "PR #484 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 411,
@@ -332,11 +330,11 @@
     {
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
-      "kind": "same-file",
-      "reason": "same file as ticket #117: `thesis/sources.md`",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,117,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 456,
@@ -404,22 +402,13 @@
       "since": "2026-12-28T11:21:30.875Z"
     },
     {
-      "issue": 477,
-      "title": "Empty and nearly empty timetable sheets look like missing data",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T11:19:28.837Z"
-    },
-    {
       "issue": 478,
       "title": "README: the commands for the whole system miss two modules and the login secrets",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 480,
@@ -492,6 +481,33 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[493],null,null,null]",
       "since": "2026-12-28T11:17:10.937Z"
+    },
+    {
+      "issue": 497,
+      "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
+      "kind": "same-file",
+      "reason": "same file as ticket #493: `timetable-app/src/main/java/bg/tuvarna/timetable/students/control/StudentTimetables.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/students/control/StudentTimetables.java\",null,493,null,null,null,null]",
+      "since": "2026-12-28T11:26:50.896Z"
+    },
+    {
+      "issue": 498,
+      "title": "Say on Разписи and Моят разпис which departments the imported data covers",
+      "kind": "same-file",
+      "reason": "same file as PR #491: `frontend/src/pages/TimetablesPage.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T11:26:50.896Z"
+    },
+    {
+      "issue": 499,
+      "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
+      "kind": "waits-for",
+      "reason": "waits for ticket #498",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[498],null,null,null]",
+      "since": "2026-12-28T11:26:50.896Z"
     }
   ]
 }
