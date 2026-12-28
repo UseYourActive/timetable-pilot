@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:21:11.368Z",
+  "at": "2026-12-28T14:22:05.393Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,13 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T14:19:51.914Z"
+      "kind": "pr",
+      "reason": "PR #486 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
+      "since": "2026-12-28T14:22:05.393Z"
     },
     {
       "issue": 119,
@@ -78,11 +76,13 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,512,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T14:21:11.368Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #512",
+      "also": [
+        "PR #512 is being changed"
+      ],
+      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T14:22:05.393Z"
     },
     {
       "issue": 252,
@@ -1147,6 +1147,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[418],null,null,null]",
       "since": "2026-12-28T14:17:38.316Z"
+    },
+    {
+      "issue": 603,
+      "title": "fix(deploy): restore.sh and update.sh restart the client, so login works after a restore",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T14:22:05.393Z"
     }
   ]
 }
