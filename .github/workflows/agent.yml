@@ -240,7 +240,7 @@ jobs:
           RESULT: ${{ steps.backup.outputs.structured_output || steps.plan.outputs.structured_output }}
           # The acceptance criteria of the ticket when the run began (criteria.mjs)
           CRITERIA: ${{ steps.prepare.outputs.criteria }}
-          # The commit of the last design review of the PR, for the designer's next one (design.mjs)
+          # The commit of this role's last review of the PR; finish.mjs uses it for the designer's findings (design.mjs)
           SINCE: ${{ steps.prepare.outputs.since }}
           # For the run record on the data branch agent-runs (run-record.mjs)
           STARTED: ${{ steps.branch.outputs.started }}
