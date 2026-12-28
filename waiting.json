@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:38:12.815Z",
+  "at": "2026-12-28T22:40:05.985Z",
   "tickets": [
     {
       "issue": 105,
@@ -1056,15 +1056,6 @@
       "since": "2026-12-28T22:35:09.764Z"
     },
     {
-      "issue": 661,
-      "title": "docs/lessons.md: the rule of #191 says double braces in inline code fail the site build, which is no longer so",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T22:35:09.764Z"
-    },
-    {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
       "kind": "waits-for",
@@ -1072,6 +1063,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[589,590],null,null,null]",
       "since": "2026-12-28T22:35:09.764Z"
+    },
+    {
+      "issue": 669,
+      "title": "docs/lessons.md: the lesson of #191 still forbids double braces in inline code, which are safe since #604",
+      "kind": "waits-for",
+      "reason": "waits for ticket #586",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[586],null,null,null]",
+      "since": "2026-12-28T22:40:05.985Z"
     }
   ]
 }
