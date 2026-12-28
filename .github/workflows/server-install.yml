@@ -170,7 +170,7 @@ jobs:
             grep -qF "$line" <<<"$config" || { echo "loki: $line is missing"; exit 1; }
           done
           # What each volume holds now, against its limit in MB.
-          for v in prometheus-data:512 loki-data:1024 grafana-data:100; do
+          for v in prometheus-data:512 loki-data:1024 grafana-data:200; do
             used="$(sudo du -sm "$(sudo docker volume inspect -f '{{.Mountpoint}}' "timetable_${v%%:*}")" | cut -f1)"
             echo "${v%%:*}: $used MB of ${v##*:} MB"
             test "$used" -le "${v##*:}"

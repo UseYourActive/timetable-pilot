@@ -34,7 +34,7 @@ ensure_settings() {
 }
 
 # The written limit (#318, docs/operations/server.md): the application needs 1.3 GB at peak, the monitoring at most
-# its limits of 0.9 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
+# its limits of 1 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
 MONITORING_MIN_MB=3500
 
 # Whether the monitoring runs (#318): TIMETABLE_MONITORING=1 and at least TIMETABLE_MONITORING_MIN_MB of memory.

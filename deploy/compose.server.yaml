@@ -134,7 +134,8 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
     ports: !override
       - "127.0.0.1:3000:3000"
-    mem_limit: 256m
+    # Measured 216 MiB idle (docs/operations/server.md); 256 MB left no room for a dashboard being looked at.
+    mem_limit: 384m
 
   collector:
     mem_limit: 128m
