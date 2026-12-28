@@ -12,11 +12,8 @@ machine takes its disk with it.
    `/opt/timetable/current/deploy/restore.sh /var/backups/timetable/<stamp>-daily-keycloak.dump keycloak`
 5. Start everything again and check it:
    `TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`
-   It ends with `<tag> runs` after the HTTPS health check.
-6. Restart the client, then open the site and log in: `docker restart timetable-client-1`
-   Do this even when step 5 ended with `runs`. Steps 3 and 4 stop `server` and `auth`, and on the next start the two can
-   swap addresses. The client's nginx looks them up only when it starts, so it sends requests to the wrong service: login
-   and `/api` answer 404. The health check does not notice, because the auth service answers `/q/health/ready` with 200 too.
+   It restarts the client as well and ends with `<tag> runs` only when the server and the authentication service answer
+   over HTTPS (#605). Then open the site and log in.
 
 ## On a new server
 
@@ -34,11 +31,13 @@ git clone https://github.com/UseYourActive/timetable-pilot.git
 TIMETABLE_DOMAIN=<the same domain> bash timetable-pilot/deploy/install.sh
 ```
 
-Then steps 3 to 6 with the copied dumps. Copying the file over the new one after the installation does not work: the
+Then steps 3 to 5 with the copied dumps. Copying the file over the new one after the installation does not work: the
 database volumes already have the new passwords, and Keycloak stops with `password authentication failed` (#118).
 
 Tried: the CI job `Server installation` (`.github/workflows/server-install.yml`, step "A backup is saved and
-restored") drops a table after a backup and finds its row again after the restore.
+restored") drops a table after a backup, restores both databases and finds the row again; the administrator's login and
+`/api/timetables` answer 200 afterwards. The next step forces the swapped addresses described below.
 Both orders on a new server were tried by hand on empty Docker hosts (#118, `thesis/data/Б-manual-run.txt`).
-Steps 3 to 6 were repeated six times on two such hosts: the addresses were swapped after step 5 in three of them, and step 6
-repaired each one.
+Before #605, steps 3 to 5 were repeated six times on two such hosts: in three of them `server` and `auth` came back with
+each other's address, the client's nginx kept the old ones, and login and `/api` answered 404 until the client was
+restarted. `update.sh` now does that itself.

@@ -22,6 +22,13 @@ if [ -z "${1:-}" ] && [ "$target" = "$(cat "$OPT_DIR/failed" 2>/dev/null || true
 fi
 
 image_version() { echo "${1#v}"; }
+# Starts a release and checks it. The client is restarted in between: its nginx looks up the addresses of server and
+# auth once, at its own start, and after a restore stopped them the two can come back with each other's address (#605).
+start_and_check() {
+  compose_in "$1" "$2" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans \
+    && compose_in "$1" "$2" restart client \
+    && healthy
+}
 ensure_settings
 new_dir="$(fetch_release "$target")"
 write_realm "$new_dir"
@@ -43,8 +50,7 @@ else
   log "without monitoring: $MONITORING_WHY"
   remove_monitoring "$new_dir" "$(image_version "$target")" || log "the monitoring could not be removed; see the lines above"
 fi
-if compose_in "$new_dir" "$(image_version "$target")" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans \
-   && healthy; then
+if start_and_check "$new_dir" "$(image_version "$target")"; then
   ln -sfn "$new_dir" "$OPT_DIR/current"
   echo "$target" > "$STATE_FILE"
   log "$target runs"
@@ -63,8 +69,7 @@ if [ -n "$dump" ]; then
   "$old_dir/deploy/restore.sh" "$dump" timetable
   "$old_dir/deploy/restore.sh" "${dump%-timetable.dump}-keycloak.dump" keycloak
 fi
-compose_in "$old_dir" "$(image_version "$current")" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans
-healthy || die "$current does not answer after the return either"
+start_and_check "$old_dir" "$(image_version "$current")" || die "$current does not answer after the return either"
 echo "$current" > "$STATE_FILE"
 echo "$target" > "$OPT_DIR/failed"
 log "$current runs again; $target was skipped"
