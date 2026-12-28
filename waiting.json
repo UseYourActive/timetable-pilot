@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:01:07.982Z",
+  "at": "2026-12-28T23:01:50.964Z",
   "tickets": [
     {
       "issue": 105,
@@ -1000,13 +1000,11 @@
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #670",
-      "also": [
-        "PR #670 is being changed"
-      ],
-      "state": "[\"running\",null,null,670,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T22:57:48.784Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,670,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T23:01:50.964Z"
     },
     {
       "issue": 625,
