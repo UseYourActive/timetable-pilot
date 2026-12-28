@@ -8,6 +8,8 @@ const DAY = 24 * 60;
 /** Regular work: `every` in minutes. Roles run through scheduled-agents.yml. */
 export const REGULAR = [
   { file: 'unstick.yml', every: 30 },
+  // Also when a pull request closes; with a pulse every 15 minutes the next run comes within an hour and removes what that one could not (#328)
+  { file: 'caches.yml', every: 45 },
   { file: 'scheduled-agents.yml', role: 'improver', every: DAY },
   { file: 'scheduled-agents.yml', role: 'innovator', every: DAY },
   { file: 'scheduled-agents.yml', role: 'release-manager', every: DAY },
