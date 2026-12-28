@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:10:20.456Z",
+  "at": "2026-12-28T11:12:31.652Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,20 +13,22 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T11:12:31.652Z"
     },
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "pr",
-      "reason": "PR #486 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T11:12:31.652Z"
     },
     {
       "issue": 119,
@@ -461,6 +463,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:10:20.456Z"
+    },
+    {
+      "issue": 489,
+      "title": "Bound the size of the Docker container logs on the server",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:12:31.652Z"
     }
   ]
 }
