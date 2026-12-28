@@ -19,7 +19,7 @@ updates:
       - dependency-name: 'net.jqwik:jqwik'
         versions: ['>=1.10']
   - package-ecosystem: npm
-    directories: [/frontend, /site]
+    directories: [/frontend, /site, /tools/agent-eval/cli]
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 } # a new release waits a week, so a hijacked one is usually pulled first (zizmor dependabot-cooldown)
     groups:
