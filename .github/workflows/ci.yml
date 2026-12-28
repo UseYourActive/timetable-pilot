@@ -50,7 +50,15 @@ jobs:
           # A background job does not fail the step; if the pull fails, testcontainers pulls the image itself.
           docker pull -q "$image" > "$RUNNER_TEMP/keycloak-pull.log" 2>&1 < /dev/null &
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: '21', cache: maven }
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only (#314): this job builds no timetable-app and finishes first, so its ~/.m2 took the key of the
+      # pom hash before the backend job; the mutation shards of the PR then fetched the app's dependencies from
+      # Central at once and one met HTTP 429. The jobs that build timetable-app save the cache.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate of the export and authentication services

@@ -188,6 +188,21 @@ test('every job of a pull request or main that saves the Maven cache runs verify
   }
 });
 
+// #314: backend-services builds export and auth only and finishes first, so its ~/.m2 took the key of the pom hash;
+// every mutation shard of the PR then fetched the dependencies of timetable-app from Central and one met HTTP 429.
+test('every job of a pull request or main that saves the Maven cache builds timetable-app', () => {
+  const dir = new URL('../../.github/workflows/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
+    const yaml = read(`.github/workflows/${file}`);
+    if (!/^ {2}(pull_request|push):/m.test(yaml)) continue;
+    for (const [name, job] of jobs(yaml)) {
+      if (!/cache: maven/.test(job)) continue;
+      const builds = mavenCommands(job).some((c) => /\bverify\b/.test(c.line) && (c.modules.length === 0 || c.modules.includes('timetable-app')));
+      assert.ok(builds, `${file} job ${name} saves the Maven cache without building timetable-app`);
+    }
+  }
+});
+
 test('jobs splits a workflow at its jobs', () => {
   const yaml = 'on: push\njobs:\n  a:\n    steps:\n      - run: x\n  b-c:\n    steps: []\n';
   assert.deepEqual([...jobs(yaml).keys()], ['a', 'b-c']);
