@@ -2,7 +2,7 @@
 section: 'В'
 title: Допълнителни материали към записката
 pages: 4
-sources: [docs/annotation.md, README.md, docs/open-questions.md, data/ai-sit.json, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, tools/thesis/docx.mjs]
+sources: [docs/annotation.md, thesis/chapters/4.1-physical-model.md, data/umo/zimen-export.json, docs/operations/server.md, README.md, docs/open-questions.md, data/ai-sit.json, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, tools/thesis/docx.mjs]
 ---
 
 # Допълнителни материали към записката
@@ -31,20 +31,28 @@ Table: Използвани съкращения {#tbl:abbreviations}
 | CDI | Contexts and Dependency Injection | внедряване на зависимости в Jakarta EE |
 | CI | Continuous Integration | непрекъсната интеграция |
 | CORS | Cross-Origin Resource Sharing | достъп между различни произходи в браузъра |
+| CPU | Central Processing Unit | процесор |
+| DNS | Domain Name System | система за имена на домейни |
 | EE | Enterprise Edition | издание на Java за сървърни приложения |
 | FET | Free Timetabling Software | свободна програма за разписи |
 | FK | Foreign Key | външен ключ |
+| GB | gigabyte | гигабайт |
 | GNU | GNU's Not Unix | проект за свободен софтуер |
 | HTML | HyperText Markup Language | език за уеб страници |
 | HTTP | HyperText Transfer Protocol | протокол на уеб |
+| HTTPS | HyperText Transfer Protocol Secure | протокол на уеб със защитена връзка |
 | ITC | International Timetabling Competition | международно състезание по съставяне на разписи |
 | JAX-RS | Jakarta RESTful Web Services | програмен интерфейс на Java за REST |
 | JDBC | Java Database Connectivity | достъп до база данни от Java |
+| JDK | Java Development Kit | комплект за разработка на Java |
 | JPA | Jakarta Persistence API | съхраняване на обекти в релационна база |
 | JSON | JavaScript Object Notation | текстов формат за данни |
 | JSONB | JSON Binary | двоичен тип JSON в PostgreSQL |
 | JVM | Java Virtual Machine | виртуална машина на Java |
 | JWT | JSON Web Token | подписан токен с данни за потребителя |
+| MB | megabyte | мегабайт |
+| MiB | mebibyte | 2²⁰ байта, единицата на `docker stats` |
+| OCPU | Oracle CPU | процесорно ядро в облака на Oracle |
 | OIDC | OpenID Connect | протокол за удостоверяване над OAuth 2.0 |
 | ORM | Object-Relational Mapping | съответствие между обекти и таблици |
 | PIT | PIT Mutation Testing | инструмент за мутационно тестване |
@@ -52,19 +60,31 @@ Table: Използвани съкращения {#tbl:abbreviations}
 | QDR | Quality Decision Record | запис на решение за качество |
 | REST | Representational State Transfer | стил на уеб интерфейси |
 | RFC | Request for Comments | документ със стандарт на интернет |
+| SBOM | Software Bill of Materials | списък на съдържанието на софтуерен пакет |
 | SQL | Structured Query Language | език за заявки към релационна база |
 | UI | User Interface | потребителски интерфейс |
 | UML | Unified Modeling Language | унифициран език за моделиране |
+| UTC | Coordinated Universal Time | координирано универсално време |
 | UUID | Universally Unique Identifier | уникален идентификатор |
+| W3C | World Wide Web Consortium | организация за стандарти на уеб |
 | XML | Extensible Markup Language | разширяем език за маркиране |
+| Е | – | означение на учебен корпус на ТУ-Варна в номера на залата, например 608 Е |
+| ИМ | Индустриален мениджмънт | специалност в ТУ-Варна |
+| КМИ | Компютърни мрежи и Интернет | учебна дисциплина в специалност СИТ |
+| КС | Киберсигурност | специалност в ТУ-Варна |
+| МФ | – | означение на учебен корпус на ТУ-Варна в номера на залата, например 114 МФ |
+| НУК | – | означение на учебен корпус на ТУ-Варна в номера на залата, например НУК229 |
 | НФИ | нефункционално изискване | номер на изискване от раздел 3.1 |
+| ПОС | Принципи на операционните системи | учебна дисциплина в специалност СИТ |
+| СИС | Софтуерни изисквания и спецификации | учебна дисциплина в специалност СИТ |
 | СИТ | Софтуерни и интернет технологии | специалност в ТУ-Варна |
 | СУ | случай на употреба | номер на случай на употреба от раздел 3.1 |
+| ТВ | – | означение на учебен корпус на ТУ-Варна в номера на залата, например 302ТВ |
 | ТС | тестов случай | номер на тестов случай от Глава 5 |
 | ТУ | Технически университет | ТУ-Варна |
 | УМО | Учебно-методически отдел | отдел на ТУ-Варна, който публикува разписите |
 | ФИ | функционално изискване | номер на изискване от раздел 3.1 |
 
-Съкращенията на дисциплини, сгради и специалности в примерите от официалните разписи (например СИС, КМИ, ПОС, НУК, ТВ, МФ, КС и ИМ) се цитират така, както са изписани в публикуваните документи [@umo]. [АВТОР: пълните наименования на тези съкращения]
+Съкращенията на дисциплини, специалности и сгради в примерите от официалните разписи се цитират така, както са изписани в публикуваните документи [@umo]. Пълните наименования на дисциплините са взети от перфокартите на специалност СИТ (`data/ai-sit.json`), а на специалностите – от изнесения официален разпис (`data/umo/zimen-export.json`). Сградите са дадени само с означението си, защото документите не изписват пълните им имена.
 
 Списъците на фигурите и таблиците следват по-долу. Изграждането на записката ги създава като полета на Word от надписите на фигурите и таблиците, затова се обновяват при всяко обновяване на полетата.
