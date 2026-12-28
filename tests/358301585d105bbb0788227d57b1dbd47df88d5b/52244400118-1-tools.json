@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "358301585d105bbb0788227d57b1dbd47df88d5b",
+  "runId": "52244400118",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/ci/ci.test.mjs:a try that outlasts the budget is ended, and the script fails with the budget in its message",
+      "name": "a try that outlasts the budget is ended, and the script fails with the budget in its message",
+      "file": "tools/ci/ci.test.mjs",
+      "line": 209,
+      "message": "The input did not match the regular expression /Maven plugins could not be resolved within 2 s \\(1 tries\\)/. Input: '[ERROR] Try 1 ended after 1.923 s by timeout: Could not resolve the plugins in time\\n' + 'Try 1 failed; waiting 0.1 s before the next\\n' +"
+    }
+  ]
+}
