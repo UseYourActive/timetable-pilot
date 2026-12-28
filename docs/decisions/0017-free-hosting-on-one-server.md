@@ -107,7 +107,8 @@ Visitors see published timetables without an account (ADR 0010). Whether the sam
 a public server was a question for the owner (P3 in `docs/open-questions.md`). The owner allowed it on 2026-12-28 with
 made-up students (D1), so since #353 the installation runs `deploy/sample.sh` once: through the public API as the first
 administrator it imports, plans and publishes the sample and imports the students of `data/synthetic/students.csv`
-(numbers starting with 9921, no names), and the start page says that both are examples. It never runs again and leaves
+(numbers starting with 9921, no names), and the start page says that both are examples. Since #407 it also plans
+and publishes the exam schedule of the synthetic session `data/synthetic/exam-session-regular.json`. It never runs again and leaves
 a server with data of its own alone; `TIMETABLE_SAMPLE=0` leaves it out, so the server starts empty
 (`docs/operations/server.md`).
 
