@@ -88,6 +88,12 @@ export const theme = createTheme({
   components: {
     MuiAppBar: { defaultProps: { elevation: 0 } },
     MuiPaper: { defaultProps: { variant: 'outlined' } },
+    // An accordion sits inside a card: it is a row with a divider, not a second frame (design D4.1,
+    // detector rule nested-cards, #218).
+    MuiAccordion: {
+      defaultProps: { variant: 'elevation', elevation: 0, square: true },
+      styleOverrides: { root: { backgroundColor: 'transparent' } },
+    },
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
     MuiTextField: { defaultProps: { size: 'small' } },

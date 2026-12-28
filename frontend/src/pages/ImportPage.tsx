@@ -4,7 +4,6 @@ import {
   AccordionDetails,
   AccordionSummary,
   Alert,
-  Box,
   Button,
   Paper,
   Stack,
@@ -64,7 +63,7 @@ export function ImportPage({ datasets, onImported }: Props) {
           Импорт на перфокарти
         </Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'center' }}>
-          <TextField size="small" label="Име (по избор)" value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField label="Име (по избор)" value={name} onChange={(e) => setName(e.target.value)} />
           <Button variant="contained" component="label" startIcon={<UploadFileIcon />} disabled={busy}>
             {busy ? 'Зарежда се…' : 'Избери JSON файл'}
             <input
@@ -92,7 +91,7 @@ export function ImportPage({ datasets, onImported }: Props) {
           <Typography variant="subtitle1">
             <b>{d.name}</b> — {formatDateTime(d.importedAt)}
           </Typography>
-          <Table size="small" sx={{ my: 1, maxWidth: 900 }}>
+          <Table sx={{ my: 1, maxWidth: 900 }}>
             <TableHead>
               <TableRow>
                 {['Преподаватели', 'Перфокарти', 'Редове', 'Редовно', 'Задочно', 'Седмични занятия', 'Курсови проекти', 'Заетости'].map(
@@ -118,11 +117,11 @@ export function ImportPage({ datasets, onImported }: Props) {
                 Бележки по данните ({d.warnings.length})
               </AccordionSummary>
               <AccordionDetails>
-                <Box component="ul" sx={{ m: 0, fontSize: 13 }}>
+                <Typography component="ul" variant="body2" sx={{ m: 0 }}>
                   {d.warnings.map((w) => (
                     <li key={w}>{w}</li>
                   ))}
-                </Box>
+                </Typography>
               </AccordionDetails>
             </Accordion>
           )}
@@ -131,7 +130,7 @@ export function ImportPage({ datasets, onImported }: Props) {
               Курсови проекти ({d.courseProjects}) — не се разпределят в седмичния разпис
             </AccordionSummary>
             <AccordionDetails>
-              <Table size="small">
+              <Table>
                 <TableHead>
                   <TableRow>
                     {['Дисциплина', 'Преподавател', 'Специалност', 'Курс', 'Група', 'Език', 'Зала'].map((h) => (

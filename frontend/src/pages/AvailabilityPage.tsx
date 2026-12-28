@@ -1,4 +1,4 @@
-import { Alert, Autocomplete, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Button, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { api, unwrap, type AvailabilitySlot, type TeacherAvailability, type TimeGrid } from '../api/client';
 import { AvailabilityGrid } from '../components/AvailabilityGrid';
@@ -67,10 +67,7 @@ export function AvailabilityPage({ grid }: { grid: TimeGrid }) {
       </Typography>
       <Stack spacing={2}>
         {state === 'loading' && (
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <CircularProgress size={24} aria-label="Зареждане на преподавателите" />
-            <Typography>Зареждане на преподавателите…</Typography>
-          </Stack>
+          <LinearProgress aria-label="Зареждане на преподавателите" />
         )}
         {state === 'failed' && (
           <Alert

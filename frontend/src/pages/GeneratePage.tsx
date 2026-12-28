@@ -135,7 +135,6 @@ export function GeneratePage({
           >
             <TextField
               select
-              size="small"
               label="Данни"
               value={chosenDataset}
               disabled={loading}
@@ -152,7 +151,6 @@ export function GeneratePage({
               ))}
             </TextField>
             <TextField
-              size="small"
               type="number"
               label="Време (секунди)"
               value={seconds}
@@ -183,7 +181,7 @@ export function GeneratePage({
             Генерирани разписи
           </Typography>
           <TableContainer>
-            <Table size="small">
+            <Table>
               <TableHead>
                 <TableRow>
                   <TableCell padding="checkbox" />
