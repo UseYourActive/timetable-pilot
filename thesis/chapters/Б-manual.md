@@ -2,12 +2,12 @@
 section: 'Б'
 title: Инструкции за работа с програмната система
 pages: 6
-sources: [thesis/data/Б-manual-run.log, README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, docs/decisions/0017-free-hosting-on-one-server.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
+sources: [thesis/data/Б-manual-run.txt, README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, docs/decisions/0017-free-hosting-on-one-server.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
 ---
 
 # Инструкции за работа с програмната система
 
-Приложението описва как се използва, инсталира и поддържа системата. Стъпките за инсталиране на отделен компютър и за архивиране и възстановяване са изпълнени веднъж на празен хост с Docker, без образи и без копие на хранилището; протоколът на това изпълнение е във файла `thesis/data/Б-manual-run.log` на хранилището.
+Приложението описва как се използва, инсталира и поддържа системата. Стъпките за инсталиране на отделен компютър и за архивиране и възстановяване са изпълнени веднъж на празен хост с Docker, без образи и без копие на хранилището; протоколът на това изпълнение е във файла `thesis/data/Б-manual-run.txt` на хранилището.
 
 ## Ръководство за потребителя
 
