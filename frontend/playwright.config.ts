@@ -1,32 +1,41 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** Port of `vite preview` for the browser tests; differs from dev (5173) and preview (4173) defaults. */
+const PORT = 4179;
+
 /**
- * Browser tests of the main path (#82) against the running containers of compose.yaml
- * (`node tools/e2e/stack.mjs`). E2E_BASE_URL points them at another client, for example the dev server.
- * The accessibility check runs after the main path, so every page shows real data.
+ * Browser tests of the built client (`npm run e2e`). The server is never needed: every test answers
+ * the /api and /auth calls itself, so the measured time belongs to the page alone (Q005).
+ * Locally a browser of the system can be used with PLAYWRIGHT_CHROMIUM=/usr/bin/chromium when
+ * `npm run e2e:browser` (playwright install) does not support the operating system.
+ * The main path against the whole Compose stack (#82) has its own playwright.stack.config.ts (`npm run e2e:stack`).
  */
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: '**/*.e2e.ts',
-  outputDir: 'test-results',
-  fullyParallel: false,
+  // Speed measurements must not share the processor with each other.
   workers: 1,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  // No retries: a test that passes only on the second try is a flaky test, not a green one.
   retries: 0,
-  timeout: 120_000,
-  expect: { timeout: 15_000 },
+  timeout: 180_000,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8088',
-    locale: 'bg-BG',
-    // A failure leaves a trace and a screenshot in test-results, which the CI job uploads.
+    baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    ...devices['Desktop Chrome'],
   },
   projects: [
-    { name: 'main-path', testMatch: 'main-path.e2e.ts' },
-    { name: 'accessibility', testMatch: 'accessibility.e2e.ts', dependencies: ['main-path'] },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {},
+      },
+    },
   ],
+  webServer: {
+    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    url: `http://127.0.0.1:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
 });

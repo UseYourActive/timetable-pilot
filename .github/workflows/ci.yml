@@ -170,12 +170,17 @@ jobs:
       - name: Smoke checks through the client, and data kept after down and up
         shell: pwsh
         run: ./scripts/smoke.ps1 -Env stack -Persist
+      - name: Monitoring profile healthy, Prometheus scrapes the server, Grafana has its data source (#311)
+        run: docker compose --profile monitoring up -d --wait --wait-timeout 180
+      - name: Smoke checks of the monitoring profile
+        shell: pwsh
+        run: ./scripts/smoke.ps1 -Monitoring
       - name: Logs of the stack
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose --profile monitoring logs --no-color
       - name: Stop the stack
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile monitoring down -v
   e2e:
     # Browser tests of the main path and accessibility (WCAG 2.2 AA) against the Compose stack (#82).
     # Runs on every pull request: client, server, auth service, Keycloak and database together.
@@ -194,12 +199,12 @@ jobs:
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
       - name: Client packages and the browser
         working-directory: frontend
-        run: npm ci --ignore-scripts && node_modules/.bin/playwright install --with-deps chromium
+        run: npm ci --ignore-scripts && npm run e2e:browser
       - name: Start the stack with the development users and the secrets of its Keycloak clients
         run: node tools/e2e/stack.mjs
       - name: Main path from import to export, then accessibility of every page
         working-directory: frontend
-        run: npm run e2e
+        run: npm run e2e:stack
       - name: Traces and screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -236,6 +241,36 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: client-coverage, path: frontend/coverage/lcov.info, if-no-files-found: error }
       - run: npm run build
+  ui-speed:
+    # Q005 (#50): the first 10 of 182 sheets within 2 s after the data arrives, in a real browser
+    # with a fixed answer instead of the server; the median of 10 runs goes into the job summary.
+    # Waits for `changes` like the other short jobs (#196), so `changes` gets a runner first.
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run gen
+      - name: Chromium of the pinned Playwright version
+        # The locally installed @playwright/test, not npx, so nothing is fetched outside the lock file.
+        run: npm run e2e:browser
+      - name: First 10 of 182 sheets within the Q005 limit
+        env: { CI: 'true' }
+        run: npm run e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ui-speed-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
   tools:
     needs: changes
     runs-on: ubuntu-latest
@@ -246,7 +281,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: plantuml
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/thesis/.cache
           key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
@@ -254,6 +290,12 @@ jobs:
       - name: Hunspell with the Bulgarian dictionary for the spell check of the thesis
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends hunspell hunspell-bg
       - run: node --test tools/*/*.test.mjs
+      - name: Keep the PlantUML jar; pull requests only read it, so their caches do not crowd out those of main (#328)
+        if: github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true' && hashFiles('tools/thesis/.cache/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/thesis/.cache
+          key: ${{ steps.plantuml.outputs.cache-primary-key }}
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
   thesis:
@@ -280,8 +322,9 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils hunspell hunspell-bg
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
+        id: plantuml
         if: steps.changes.outputs.thesis == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/thesis/.cache
           key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
@@ -289,6 +332,12 @@ jobs:
       - name: Render the diagrams and check size, colour and language (ADR 0016)
         if: steps.changes.outputs.thesis == 'true'
         run: node tools/thesis/diagrams.mjs
+      - name: Keep the PlantUML jar; pull requests only read it (#328)
+        if: steps.changes.outputs.thesis == 'true' && github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/thesis/.cache
+          key: ${{ steps.plantuml.outputs.cache-primary-key }}
       - name: Build the Word file and the PDF, then check the rules
         if: steps.changes.outputs.thesis == 'true'
         run: node tools/thesis/build.mjs --pdf
@@ -399,7 +448,7 @@ jobs:
         run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-constraints-rs,planning-constraints-rest,planning-capacity,planning-rest,exams-service,exams-constraints,exams-constraints-t,exams-constraints-rest,exams-rest,datasets-lessons,datasets-rest,others
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, e2e, frontend, tools, thesis, docs, security, mutation]
+    needs: [changes, backend, backend-services, container, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

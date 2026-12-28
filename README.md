@@ -39,7 +39,7 @@ docker compose up --build --wait   # start client, server, export and PostgreSQL
 docker compose down                # stop; the data stays in the volume db-data
 ```
 
-Then open <http://localhost:8088>. Without the Maven step, `docker compose up` pulls the released images instead. The settings (port, database account, image version) are in [`.env.example`](.env.example); copy it to `.env` to change them. `docker compose down -v` also deletes the data, and `./scripts/smoke.ps1 -Env stack` checks a running stack. The browser tests walk the main path (import, generate, broken rules, sheets, publish, HTML export) and check every page against WCAG 2.2 AA with axe: `node tools/e2e/stack.mjs` starts the stack with the development users and the secrets of the Keycloak clients, then `npm run e2e` in `frontend` (once `npx playwright install chromium`); `node tools/e2e/stack.mjs --down` stops it. A failed test leaves a trace and a screenshot in `frontend/test-results`.
+Then open <http://localhost:8088>. Without the Maven step, `docker compose up` pulls the released images instead. The settings (port, database account, image version) are in [`.env.example`](.env.example); copy it to `.env` to change them. `docker compose down -v` also deletes the data, and `./scripts/smoke.ps1 -Env stack` checks a running stack. The browser tests walk the main path (import, generate, broken rules, sheets, publish, HTML export) and check every page against WCAG 2.2 AA with axe: `node tools/e2e/stack.mjs` starts the stack with the development users and the secrets of the Keycloak clients, then `npm run e2e:stack` in `frontend` (once `npm run e2e:browser`); `node tools/e2e/stack.mjs --down` stops it. A failed test leaves a trace and a screenshot in `frontend/test-results`.
 
 ### Users and roles (Keycloak)
 
@@ -62,6 +62,10 @@ KC_ADMIN_PASSWORD=... docker compose -f compose.yaml run --rm -e KC_ADMIN_PASSWO
 The authentication service `auth` (ADR 0010, contract [`timetable-auth/src/main/openapi/auth.yaml`](timetable-auth/src/main/openapi/auth.yaml)) is reached through the client at `/auth/`: `POST /auth/login`, `/auth/refresh`, `/auth/logout`, and for administrators `PUT`/`DELETE /auth/users/{username}/roles/{admin|staff}`. After the first start copy the secret of the client `timetable-auth` from the console (*Clients* → `timetable-auth` → *Credentials*) into `.env` as `AUTH_CLIENT_SECRET`, the one of `timetable-export` as `EXPORT_CLIENT_SECRET` (the export service reads drafts with it, #26), and run `docker compose up -d` again.
 
 To add a user, log in to the console (<http://localhost:8180/admin>), choose the realm `timetable`, then *Users* → *Add user*; set a password under *Credentials* and give the role `admin` or `staff` under *Role mapping* → *Assign role* → *Filter by realm roles*. To add a development user for everyone, add it to `keycloak/dev/timetable-users-0.json` (never to `keycloak/realm`, which a test keeps free of users) and run `docker compose down -v` and `up` again.
+
+### Monitoring (Prometheus and Grafana)
+
+Off by default. `docker compose --profile monitoring up -d --wait` starts the same stack plus Prometheus (<http://localhost:9090>), which collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) with Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it, and `docker compose --profile monitoring down` stops it all. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
 
 ## How it is built
 

@@ -1,0 +1,49 @@
+{
+  "$comment": "Our SonarQube Cloud settings (QDR Q007). Only what differs from the built-in ones is listed, each with its reason. Applied by tools/quality/sonar-settings.mjs. findings: open findings on main if the rule were on, counted on 27 December 2026 with the command in Q007.",
+  "builtin": {
+    "gate": "Sonar way",
+    "conditions": [
+      { "metric": "new_security_rating", "op": "GT", "error": "1" },
+      { "metric": "new_reliability_rating", "op": "GT", "error": "1" },
+      { "metric": "new_maintainability_rating", "op": "GT", "error": "1" },
+      { "metric": "new_coverage", "op": "LT", "error": "80" },
+      { "metric": "new_duplicated_lines_density", "op": "GT", "error": "3" },
+      { "metric": "new_security_hotspots_reviewed", "op": "LT", "error": "100" }
+    ]
+  },
+  "gate": {
+    "name": "Timetable way",
+    "conditions": [
+      { "metric": "new_security_rating", "op": "GT", "error": "1", "reason": "As built in: grade A for security on new code" },
+      { "metric": "new_reliability_rating", "op": "GT", "error": "1", "reason": "As built in: grade A for reliability on new code" },
+      { "metric": "new_maintainability_rating", "op": "GT", "error": "1", "reason": "As built in: grade A for maintainability on new code" },
+      { "metric": "new_coverage", "op": "LT", "error": "85", "reason": "Stricter than 80: the whole code has 94.4 %, every planning rule has a ConstraintVerifier test (AGENTS.md), so new code can keep 85 %" },
+      { "metric": "new_duplicated_lines_density", "op": "GT", "error": "2", "reason": "Stricter than 3: the whole code has 0.6 %; copied constraint code should become a shared helper" },
+      { "metric": "new_security_hotspots_reviewed", "op": "LT", "error": "100", "reason": "As built in: every hotspot reviewed" }
+    ]
+  },
+  "profiles": [
+    {
+      "language": "java",
+      "name": "Timetable way",
+      "parent": "Sonar way core",
+      "rules": [
+        { "rule": "java:S2925", "on": true, "findings": 11, "reason": "Tests wait for a solver with Thread.sleep and become slow and flaky; a termination or Awaitility says what they wait for" },
+        { "rule": "java:S1133", "on": true, "findings": 0, "reason": "No dead code: deprecated code is removed, not kept" },
+        { "rule": "java:S1135", "on": true, "findings": 0, "reason": "Unfinished work goes into a ticket or docs/open-questions.md, not into a TODO nobody reads" },
+        { "rule": "java:S104", "on": true, "params": { "Max": "750" }, "findings": 1, "reason": "Small classes: one constraint or component per class, the longest file today is a test with 896 lines" }
+      ]
+    },
+    {
+      "language": "ts",
+      "name": "Timetable way",
+      "parent": "Sonar way core",
+      "rules": [
+        { "rule": "typescript:S4204", "on": true, "findings": 0, "reason": "The client is typed from the contract (api/schema.d.ts); any would hide a change of the contract" },
+        { "rule": "typescript:S1135", "on": true, "findings": 0, "reason": "Unfinished work goes into a ticket, not into a TODO" },
+        { "rule": "typescript:S104", "on": true, "params": { "maximum": "1000" }, "findings": 0, "reason": "Small components: a page that grows splits into components" },
+        { "rule": "typescript:S7764", "on": false, "findings": 37, "reason": "globalThis instead of window; 37 findings today, so it stays off until a ticket repairs them" }
+      ]
+    }
+  ]
+}
