@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:50:59.213Z",
+  "at": "2026-12-28T23:52:14.183Z",
   "tickets": [
     {
       "issue": 105,
@@ -582,13 +582,11 @@
     {
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #683",
-      "also": [
-        "PR #683 is being changed"
-      ],
-      "state": "[\"running\",null,null,683,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T23:50:59.213Z"
+      "kind": "pr",
+      "reason": "PR #683 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,683,null,null,null,null,null]",
+      "since": "2026-12-28T23:52:14.183Z"
     },
     {
       "issue": 560,
