@@ -4,6 +4,7 @@
 // into the summary of the run. A failure only warns: the cleaning must never block anything.
 // Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/caches.mjs [--dry-run]
 import { appendFileSync } from 'node:fs';
+import { mayRecord, record } from './cache-record.mjs';
 import { all, api } from './gh.mjs';
 
 const HOUR = 3_600_000;
@@ -121,5 +122,7 @@ export function report({ text, total }, log = console.log, file = process.env.GI
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   // Never fails the job: a cleaning that did not work is reported, and the next one tries again.
-  main().catch((error) => console.log(`::warning::Cleaning the caches failed: ${error.message}`));
+  // The daily record on #328 (#348) follows, whether the cleaning worked or not; it warns on its own failure.
+  main().catch((error) => console.log(`::warning::Cleaning the caches failed: ${error.message}`))
+    .then(() => (mayRecord() ? record() : console.log('The record of #348 is written only from main, not with --dry-run')));
 }

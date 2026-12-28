@@ -151,6 +151,50 @@ test("a comment opener hidden around another comment stays in the document", () 
   assert.deepEqual(parsed.blocks.map((block) => block.text), ["<!<!-- a -->-- b -->"]);
 });
 
+test("a comment right after a paragraph ends it and is not printed (the lines of section 3.1)", () => {
+  const parsed = parseSection("---\nsection: '3.1'\n---\n#### Оттеглени изисквания\n\n<!-- requirements:withdrawn -->\nНяма оттеглени\nизисквания.\n<!-- /requirements:withdrawn -->\nСледващ абзац.\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.text, block.line]), [
+    ["heading", "Оттеглени изисквания", 4], ["paragraph", "Няма оттеглени изисквания.", 7], ["paragraph", "Следващ абзац.", 10]]);
+});
+
+test("a comment over several lines right after a paragraph is not printed", () => {
+  const parsed = parseSection("Текст.\n<!-- a note\nover two lines --!>\nОще.\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.text, block.line]), [["paragraph", "Текст.", 1], ["paragraph", "Още.", 4]]);
+});
+
+test("a comment right after a list ends it and is not printed, even when indented", () => {
+  const parsed = parseSection("- първо\n  продължение\n  <!-- note -->\n- второ\n<!-- end -->\n1. трето\n<!-- /end -->\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.text]), [["item", "първо продължение"], ["item", "второ"], ["item", "трето"]]);
+});
+
+test("a comment right after a table ends it and is not printed", () => {
+  const parsed = parseSection("| А | Б |\n| --- | --- |\n| 1 | 2 |\n<!-- /requirements:actors -->\n| В |\n", "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.rows]), [["table", [["А", "Б"], ["1", "2"]]], ["table", [["В"]]]]);
+});
+
+test("a comment in the code of a listing stays unchanged", () => {
+  const code = ["<!-- a comment of the code -->", "<p>текст</p> <!-- inline -->", "<!-- over", "two lines -->"];
+  const parsed = parseSection(`Listing: Пример {#lst:html}\n\`\`\`html\n${code.join("\n")}\n\`\`\`\n`, "chapters/3.1.md");
+  assert.deepEqual(parsed.blocks.map((block) => [block.type, block.code]), [["listing", code]]);
+});
+
+test("the built document of the whole thesis contains no comment outside of listings", () => {
+  const template = loadTemplate(templateBuffer);
+  const sections = resolveListings(readSections(join(thesis, "chapters"), join(thesis, "chapters")), (path) => readFileSync(join(thesis, "..", path), "utf8"));
+  const all = withUnwritten(sections, readFileSync(join(thesis, "outline.md"), "utf8"));
+  const tiny = readFileSync(join(sample, "images", "wide.png"));
+  const { buffer } = buildDocx({ template, sections: all, sources: parseSources(readFileSync(join(thesis, "sources.md"), "utf8")), cover: {}, readImage: () => tiny });
+  const document = readZip(buffer).get("word/document.xml").toString("utf8");
+  const printed = (document.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? []).filter((p) => !p.includes('w:val="CodeExample"') && p.includes("&lt;!--"));
+  // The printed text of a paragraph is the text of its runs.
+  const text = (p) => [...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+  assert.deepEqual(printed.map(text), []);
+  const withdrawn = sections.find((s) => s.section === "3.1").blocks.find((b) => b.text?.startsWith("Няма оттеглени"));
+  assert.deepEqual([withdrawn.type, withdrawn.text], ["paragraph", "Няма оттеглени изисквания."]);
+  // A body paragraph in the Normal style has no properties of its own.
+  assert.ok(document.includes('<w:p><w:r><w:t xml:space="preserve">Няма оттеглени изисквания.</w:t></w:r></w:p>'));
+});
+
 // The check: one good and one bad example per rule.
 const OUTLINE = "| Part | Pages |\n| --- | ---: |\n| **1 Увод** | **1.5** |\n| 2.1 Анализ на проблема | 4 |\n";
 /** The plan of the sample alone, for tests of the final check. */
@@ -234,6 +278,15 @@ test("check: no comment opener is left when comments are removed", () => {
     assert.ok(!stripComments(text).includes("<!--"), `${JSON.stringify(text)} -> ${JSON.stringify(stripComments(text))}`);
   }
   assert.equal(stripComments("a <!-- b\nc --!> d <!-- e --> f"), "a \n d \n f");
+});
+
+test("check: a comment left in the text of a paragraph fails with file and line", () => {
+  const planted = section(`${GOOD}\nПърви ред на абзаца\nи текст <!-- бележка --> по средата.\n`);
+  assert.ok(messages(run([planted])).includes("chapters/2.1-analiz.md:13: error: an HTML comment is left in the text; put it on a line of its own"));
+  const inTable = section(`${GOOD}\n| А <!-- x --> |\n`);
+  assert.ok(messages(run([inTable])).some((m) => m.startsWith("chapters/2.1-analiz.md:12: error: an HTML comment is left")));
+  const ownLine = section(`${GOOD}\nАбзац.\n<!-- бележка -->\n\n\`\`\`html\n<!-- код -->\n\`\`\`\n`);
+  assert.ok(!messages(run([ownLine])).some((m) => m.includes("HTML comment")), "a comment on its own line or in a listing is no finding");
 });
 
 test("check: marks of the author", () => {

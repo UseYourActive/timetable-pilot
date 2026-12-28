@@ -1,6 +1,7 @@
 name: Caches
 # Keeps the caches below their limit (#328, tools/orchestrator/caches.mjs): removes those of closed pull requests
-# and the old generations on main, and writes the total into the summary of the run. Starts when a pull request
+# and the old generations on main, and writes the total into the summary of the run
+# and, once a day, into a marked comment on #328 (#348). Starts when a pull request
 # closes and at least every hour from the pulse. It is no check of any open pull request, and a failure only warns.
 on:
   pull_request:
@@ -14,10 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
-    # Only the right for caches (actions: write) and to see which pull requests are open.
+    # Only the right for caches (actions: write), to see which pull requests are open and to keep the daily
+    # total of the caches in a marked comment on #328 (issues: write, #348).
     permissions:
       actions: write
       contents: read
+      issues: write
       pull-requests: read
     steps:
       # The script of main, never the one of the closed branch.

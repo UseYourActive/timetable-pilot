@@ -90,6 +90,16 @@ function lineOf(section, index) {
   return section.text.slice(0, index).split("\n").length;
 }
 
+/** All text of a block that is printed, without the code of a listing. */
+const blockText = (block) => [block.text, block.caption, ...(block.rows ?? []).flat()].filter(Boolean).join("\n");
+
+/** The line of the first comment opener at or after the start of a block, or the start of the block. */
+function commentLine(section, block) {
+  const lines = section.text.split("\n");
+  const at = lines.findIndex((line, index) => index >= block.line - 1 && line.includes("<!--"));
+  return at === -1 ? block.line : at + 1;
+}
+
 /** Last change of a path in seconds: now when it has uncommitted changes, otherwise its last commit. */
 export function gitLastChange(path) {
   try {
@@ -168,6 +178,11 @@ export function check({ sections, sources, outline, template, exists, lastChange
     // Marks of the author.
     for (const match of section.text.matchAll(MARK)) {
       add(file, lineOf(section, match.index), final ? "error" : "warning", "mark [АВТОР: …] is left");
+    }
+    // HTML comments that would be printed: everything but the code of a listing reaches the document.
+    for (const block of section.blocks) {
+      if (block.type === "listing" || !blockText(block).includes("<!--")) continue;
+      add(file, commentLine(section, block), "error", "an HTML comment is left in the text; put it on a line of its own");
     }
     // Sources of the repository that changed after the section.
     const written = lastChange(file);
