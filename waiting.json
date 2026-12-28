@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:15:14.801Z",
+  "at": "2026-12-28T23:16:51.641Z",
   "tickets": [
     {
       "issue": 105,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #675: `frontend/package.json`",
+      "reason": "same file as PR #676: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",676,null,null,null,null,null]",
+      "since": "2026-12-28T23:16:51.641Z"
     },
     {
       "issue": 270,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #675: `frontend/package.json`",
+      "reason": "same file as PR #676: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",676,null,null,null,null,null]",
+      "since": "2026-12-28T23:16:51.641Z"
     },
     {
       "issue": 365,
@@ -556,12 +556,12 @@
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
       "kind": "running",
-      "reason": "running: designer on PR #652",
+      "reason": "running: ui-tester on PR #652",
       "also": [
         "PR #652 is being changed"
       ],
-      "state": "[\"running\",null,null,652,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T23:13:20.526Z"
+      "state": "[\"running\",null,null,652,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T23:16:51.641Z"
     },
     {
       "issue": 553,
@@ -647,11 +647,13 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,649,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #649",
+      "also": [
+        "PR #649 is being changed"
+      ],
+      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T23:16:51.641Z"
     },
     {
       "issue": 564,
@@ -800,11 +802,13 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-28T23:16:51.641Z"
     },
     {
       "issue": 588,
@@ -1030,6 +1034,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[586],null,null,null]",
       "since": "2026-12-28T22:40:05.985Z"
+    },
+    {
+      "issue": 679,
+      "title": "[deps] Hold @eslint/js 10 until eslint-plugin-jsx-a11y supports ESLint 10",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T23:16:51.641Z"
     }
   ]
 }
