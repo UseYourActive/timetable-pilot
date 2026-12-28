@@ -6,6 +6,7 @@ import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -14,7 +15,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import org.jspecify.annotations.Nullable;
@@ -58,14 +62,25 @@ public class ExamService {
    * non-teaching days of the academic calendar are closed days of every session (F6).
    */
   public ExamSchedule problem(ExamSessionInput input, List<Room> rooms) {
-    ExamSessionInput closed =
-        calendar == null
-            ? input
-            : input.closedAlsoOn(
-                calendar
-                    .calendar()
-                    .datesBetween(input.session().firstDay(), input.session().lastDay()));
-    return ExamProblemBuilder.build(closed, rooms, gaps, weights);
+    ExamSessionInput.Session session = input.session();
+    return ExamProblemBuilder.build(
+        input.closedAlsoOn(nonTeachingDays(session.firstDay(), session.lastDay())),
+        rooms,
+        gaps,
+        weights);
+  }
+
+  /**
+   * The problem to put stored placements back into. It leaves the academic calendar out: a day that
+   * became non-teaching after the run must not take its exams away (#534). The session document
+   * never changes, so every slot of a stored placement is among the candidates.
+   */
+  public ExamSchedule problemToRead(ExamSessionInput input, List<Room> rooms) {
+    return ExamProblemBuilder.build(input, rooms, gaps, weights);
+  }
+
+  private Collection<LocalDate> nonTeachingDays(LocalDate first, LocalDate last) {
+    return calendar == null ? List.of() : calendar.calendar().datesBetween(first, last);
   }
 
   /**
@@ -93,10 +108,16 @@ public class ExamService {
     }
   }
 
-  /** The teachers' wishes the schedule does not meet, each with the reason (F9). */
+  /**
+   * The teachers' wishes the schedule does not meet, each with the reason (F9). A non-teaching day
+   * of today's calendar is never named as the better slot.
+   */
   public List<IgnoredPreference> ignoredPreferences(ExamSchedule schedule) {
+    ExamSession session = schedule.getSession();
     return PreferenceExplainer.explain(
-        schedule, s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
+        schedule,
+        Set.copyOf(nonTeachingDays(session.firstDay(), session.lastDay())),
+        s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
   }
 
   /** Every broken rule with its level, count and example exams, hard ones first (F15). */

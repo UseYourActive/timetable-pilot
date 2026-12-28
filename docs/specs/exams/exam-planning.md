@@ -60,6 +60,11 @@ session does not stop the import; it is listed with the ignored wishes of the sc
 
 * Slots exist only on exam days, so weekends (unless allowed), non-teaching days and dates outside
   the session can never be chosen (rule E1 is structural).
+* Which calendar counts (#534): the import and a new run use the non-teaching days of the academic calendar at that
+  moment. A solved schedule keeps the dates, starts and rooms it was solved with: reading it (exams, violations,
+  status, a student's exams) uses its stored placements and the session document only, so a non-teaching day added later
+  changes nothing in it. To move its exams off such a day, staff start a new run and publish it. The reasons for ignored
+  wishes never name a day that is non-teaching today as the better one.
 * An exam occupies `[start, start + durationHours × 45 min + (durationHours − 1) × 15 min)`. Two exams
   overlap when they share a date and their ranges intersect.
 * Default minimum gap between two exams of the same group:
@@ -159,6 +164,7 @@ Notes:
 | 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintWeightsTest.level_off_switches_the_rule_off` (#34) |
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 10a | Given an unknown `fixed.room` or `resitOf`, when the session is submitted, then 400 names the exam and the value and nothing is stored | `ExamProblemBuilderTest`, `ExamSchedulesResourceTest` (#532) |
+| 10b | Given a published schedule, when some or all of its days become non-teaching, then its exams, violations and status stay the same, also with fixed slots, and a new run avoids the new days | `ExamSchedulesResourceTest`, `ExamPlacementsTest`, `ExamCalendarTest` (#534) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |
 | 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard, every exam placed and no two exams of a group under 4 days apart | `OfficialExamSessionSolveTest` (#34) |

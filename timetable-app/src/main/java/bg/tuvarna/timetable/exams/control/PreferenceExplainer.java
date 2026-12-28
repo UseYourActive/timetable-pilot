@@ -9,6 +9,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -47,10 +48,13 @@ public final class PreferenceExplainer {
 
   /**
    * @param schedule a schedule; it is left as it was
+   * @param closed dates that are never named as a better day
    * @param analyze scores a schedule (shallow analysis is enough)
    */
   public static List<IgnoredPreference> explain(
-      ExamSchedule schedule, Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze) {
+      ExamSchedule schedule,
+      Set<LocalDate> closed,
+      Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze) {
     if (schedule.getPreferences().isEmpty()) {
       return List.of();
     }
@@ -78,7 +82,7 @@ public final class PreferenceExplainer {
                     wish.kind(),
                     wish.toString(),
                     sitting,
-                    slot -> !wish.overlaps(slot, hours)));
+                    slot -> !closed.contains(slot.date()) && !wish.overlaps(slot, hours)));
           }
         }
         List<TeacherPreference> preferred =
@@ -90,7 +94,9 @@ public final class PreferenceExplainer {
                   PreferenceKind.PREFERRED,
                   TeacherPreference.describe(preferred),
                   sitting,
-                  slot -> preferred.stream().anyMatch(wish -> wish.contains(slot, hours))));
+                  slot ->
+                      !closed.contains(slot.date())
+                          && preferred.stream().anyMatch(wish -> wish.contains(slot, hours))));
         }
       }
     }
