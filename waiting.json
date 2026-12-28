@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:11:51.504Z",
+  "at": "2026-12-28T15:13:33.460Z",
   "tickets": [
     {
       "issue": 105,
@@ -148,13 +148,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #491",
-      "also": [
-        "PR #491 is being changed"
-      ],
-      "state": "[\"running\",null,null,491,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T15:07:11.656Z"
+      "kind": "pr",
+      "reason": "PR #491 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
+      "since": "2026-12-28T15:13:33.460Z"
     },
     {
       "issue": 359,
@@ -222,13 +220,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #484",
-      "also": [
-        "PR #484 is being changed"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "kind": "pr",
+      "reason": "PR #484 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T15:13:33.460Z"
     },
     {
       "issue": 411,
@@ -964,11 +960,11 @@
     {
       "issue": 584,
       "title": "AGENTS.md and five roles contradict the prompt on pushing, blocked tickets and problems found outside",
-      "kind": "running",
-      "reason": "running: docs-keeper",
+      "kind": "pr",
+      "reason": "PR #614 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T15:11:51.504Z"
+      "state": "[\"pr\",\"checks\",null,614,null,null,null,null,null]",
+      "since": "2026-12-28T15:13:33.460Z"
     },
     {
       "issue": 585,
@@ -1149,6 +1145,24 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-28T15:10:12.327Z"
+    },
+    {
+      "issue": 612,
+      "title": "The Lessons page of the site stops at a GitHub expression in backticks",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T15:13:33.460Z"
+    },
+    {
+      "issue": 613,
+      "title": "tools/ci/maven-plugins.sh does not wait when the Maven wrapper download gets HTTP 429",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T15:13:33.460Z"
     }
   ]
 }
