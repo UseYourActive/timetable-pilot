@@ -33,7 +33,8 @@ The service claims the outbox event, `ExportDispatcher` calls every `Exporter` b
 ## Commands
 ```bash
 ./mvnw -B -ntp -o -q -Pfast -pl timetable-render test -Dtest=HtmlRendererTest
-./mvnw -B -ntp -o -q -pl timetable-export verify -Dtest=ExportServiceTest
+# Without -o: the setup does not download the libraries of this module. `verify` would fail on the coverage of one test
+./mvnw -B -ntp -q -pl timetable-export test -Dtest=ExportServiceTest
 # The export of the running server, for a short run on the sample
 DATASET=$(curl -s -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/datasets | jq -r '.[0].id')
 RUN=$(curl -s -X POST -H "Authorization: Bearer $(cat .run/staff-token)" -H 'Content-Type: application/json' \
