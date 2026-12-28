@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:42:02.398Z",
+  "at": "2026-12-28T13:43:30.701Z",
   "tickets": [
     {
       "issue": 105,
@@ -77,12 +77,12 @@
       "issue": 218,
       "title": "Design pass over the existing pages",
       "kind": "running",
-      "reason": "running: designer on PR #512",
+      "reason": "running: ui-tester on PR #512",
       "also": [
         "PR #512 is being changed"
       ],
-      "state": "[\"running\",null,null,512,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T13:36:59.896Z"
+      "state": "[\"running\",null,null,512,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T13:43:30.701Z"
     },
     {
       "issue": 252,
@@ -456,24 +456,6 @@
       "since": "2026-12-28T11:26:50.896Z"
     },
     {
-      "issue": 505,
-      "title": "Second look at everything built: tests and pipelines",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T13:18:38.033Z"
-    },
-    {
-      "issue": 506,
-      "title": "Second look at everything built: tests and pipelines",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
-      "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
-    },
-    {
       "issue": 507,
       "title": "Second look at everything built: the agents and their rules",
       "kind": "idea",
@@ -638,11 +620,13 @@
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,545,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T13:42:02.398Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #545",
+      "also": [
+        "PR #545 is being changed"
+      ],
+      "state": "[\"running\",null,null,545,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T13:43:30.701Z"
     },
     {
       "issue": 533,
@@ -940,6 +924,87 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
       "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 572,
+      "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
+      "kind": "same-file",
+      "reason": "same file as PR #548: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java\",548,null,null,null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 573,
+      "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
+      "kind": "waits-for",
+      "reason": "waits for ticket #572",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[572],null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 574,
+      "title": "Tests for the projector, PC and size of part-time classes in the import",
+      "kind": "same-file",
+      "reason": "same file as PR #549: `timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java\",549,null,null,null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 575,
+      "title": "Calendar test that tells the weekly hours from the part-time hours",
+      "kind": "no-free-place",
+      "reason": "no free place: 11 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 576,
+      "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/pages/ExamsPage.test.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 577,
+      "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/pages/ImportPage.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 578,
+      "title": "CI: run the browser tests (e2e) only when something they test has changed",
+      "kind": "no-free-place",
+      "reason": "no free place: 11 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 579,
+      "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 580,
+      "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
+      "kind": "waits-for",
+      "reason": "waits for ticket #579",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[579],null,null,null]",
+      "since": "2026-12-28T13:43:30.701Z"
     }
   ]
 }
