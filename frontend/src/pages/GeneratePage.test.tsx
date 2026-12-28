@@ -29,6 +29,56 @@ describe('GeneratePage', () => {
     expect(screen.queryByText('Първо импортирайте перфокарти.')).not.toBeInTheDocument();
   });
 
+  it('keeps the row of fields in place, disabled, while the datasets load, so the page does not jump', () => {
+    show({ datasets: [], loaded: false });
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: 'Време (секунди)' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Данни' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('enables the fields once the datasets have come', () => {
+    show();
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на данните' })).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian why a run could not be started when the server fails', async () => {
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: { detail: 'Internal Server Error' },
+      response: new Response(null, { status: 500 }),
+    } as never);
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Разписът не беше стартиран. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.',
+    );
+    expect(screen.queryByText(/HTTP 500|Internal Server Error/)).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian that there is no connection when starting a run cannot reach the server', async () => {
+    vi.spyOn(api, 'POST').mockRejectedValue(new TypeError('Failed to fetch'));
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Разписът не беше стартиран. Няма връзка със сървъра. Проверете мрежата и опитайте отново.',
+    );
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian why a run could not be stopped', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: { detail: 'Not Found' },
+      response: new Response(null, { status: 404 }),
+    } as never);
+    const onChanged = vi.fn();
+    const solving = { ...NEW, status: 'SOLVING', score: undefined } as TimetableStatus;
+    show({ runs: [solving], selectedRun: solving.id, onChanged });
+    fireEvent.click(screen.getByRole('button', { name: 'Спри' }));
+    expect(await screen.findByText('Разписът не беше спрян. Не е намерено. Обновете страницата.')).toBeInTheDocument();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
   it('says in Bulgarian that the data could not be loaded, not that it is missing', () => {
     show({ datasets: [], loaded: false, loadError: 'Сървърът не успя да изпълни заявката.' });
     expect(screen.getByRole('alert')).toHaveTextContent(

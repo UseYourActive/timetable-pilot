@@ -28,6 +28,7 @@ import {
 } from '../api/client';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
+import { describeError } from '../lib/errors';
 import { formatDateTime, progress, statusLabel } from '../lib/format';
 
 interface Props {
@@ -89,18 +90,32 @@ export function GeneratePage({
       onSelectRun(started.id);
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(`Разписът не беше стартиран. ${describeError(e)}`);
     }
   }
 
   async function stop(id: string) {
-    await api.POST('/api/timetables/{timetableId}/stop', { params: { path: { timetableId: id } } });
-    onChanged();
+    setError(undefined);
+    try {
+      unwrap(await api.POST('/api/timetables/{timetableId}/stop', { params: { path: { timetableId: id } } }));
+      onChanged();
+    } catch (e) {
+      setError(`Разписът не беше спрян. ${describeError(e)}`);
+    }
   }
+
+  // While the datasets load, the row of fields is already there, disabled, so nothing moves when they come (D9.2).
+  const loading = datasets.length === 0 && !loaded && !loadError;
 
   return (
     <Stack spacing={3}>
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative', overflow: 'hidden' }}>
+        {loading && (
+          <LinearProgress
+            aria-label="Зареждане на данните"
+            sx={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+          />
+        )}
         <Typography variant="h6" gutterBottom>
           Генериране на разпис (редовно и задочно обучение)
         </Typography>
@@ -110,9 +125,7 @@ export function GeneratePage({
         </Typography>
         {datasets.length === 0 && loadError ? (
           <Alert severity="error">Данните не могат да бъдат заредени. {loadError}</Alert>
-        ) : datasets.length === 0 && !loaded ? (
-          <LinearProgress aria-label="Зареждане на данните" />
-        ) : datasets.length === 0 ? (
+        ) : datasets.length === 0 && !loading ? (
           <Alert severity="info">Първо импортирайте перфокарти.</Alert>
         ) : (
           <Stack
@@ -125,6 +138,7 @@ export function GeneratePage({
               size="small"
               label="Данни"
               value={chosenDataset}
+              disabled={loading}
               onChange={(e) => setDatasetId(e.target.value)}
               sx={{ minWidth: { sm: 280 }, maxWidth: '100%' }}
             >
@@ -140,10 +154,16 @@ export function GeneratePage({
               type="number"
               label="Време (секунди)"
               value={seconds}
+              disabled={loading}
               onChange={(e) => setSeconds(Math.max(1, Math.min(3600, Number(e.target.value))))}
               sx={{ width: 160 }}
             />
-            <Button variant="contained" startIcon={<PlayArrowIcon />} onClick={() => void start()}>
+            <Button
+              variant="contained"
+              startIcon={<PlayArrowIcon />}
+              disabled={loading}
+              onClick={() => void start()}
+            >
               Генерирай
             </Button>
           </Stack>

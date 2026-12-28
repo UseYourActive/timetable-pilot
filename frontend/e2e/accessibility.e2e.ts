@@ -75,3 +75,24 @@ test('a planner chooses a run on Generate by keyboard, and the page fits a phone
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width, 'width of the Generate page at 390 px').toBeLessThanOrEqual(390);
 });
+
+test('the Generate page does not jump when the datasets arrive after the runs', async ({ page }) => {
+  // Hold the datasets back until the runs are on the screen (D9.2: fields keep their place).
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/datasets', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await loginAt(page, 'generate');
+  const heading = page.getByRole('heading', { name: 'Генерирани разписи' });
+  await expect(heading).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Зареждане на данните' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+  const before = (await heading.boundingBox())?.y;
+
+  release();
+  await expect(page.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+  await expect(page.getByRole('progressbar', { name: 'Зареждане на данните' })).toHaveCount(0);
+  expect((await heading.boundingBox())?.y, 'top of „Генерирани разписи“ after the datasets came').toBe(before);
+});
