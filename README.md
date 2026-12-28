@@ -42,7 +42,7 @@ docker compose up --build --wait   # start client, server, export and PostgreSQL
 docker compose down                # stop; the data stays in the volume db-data
 ```
 
-Then open <http://localhost:8088>. Without the Maven step, `docker compose up` pulls the released images instead. The settings (port, database account, image version) are in [`.env.example`](.env.example); copy it to `.env` to change them. `docker compose down -v` also deletes the data, and `./scripts/smoke.ps1 -Env stack` checks a running stack.
+Then open <http://localhost:8088>. Without the Maven step, `docker compose up` pulls the released images instead. The settings (port, database account, image version) are in [`.env.example`](.env.example); copy it to `.env` to change them. `docker compose down -v` also deletes the data, and `./scripts/smoke.ps1 -Env stack` checks a running stack. The browser tests walk the main path (import, generate, broken rules, sheets, publish, HTML export) and check every page against WCAG 2.2 AA with axe: `node tools/e2e/stack.mjs` starts the stack with the development users and the secrets of the Keycloak clients, then `npm run e2e:stack` in `frontend` (once `npm run e2e:browser`); `node tools/e2e/stack.mjs --down` stops it. A failed test leaves a trace and a screenshot in `frontend/test-results`.
 
 ### Users and roles (Keycloak)
 

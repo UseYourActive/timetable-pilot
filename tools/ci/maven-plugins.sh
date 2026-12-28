@@ -6,6 +6,9 @@
 # The dependency plugin is named with its full coordinates: a bare `dependency:` prefix makes Maven read the
 # metadata of every plugin group from Central, and when those reads answer 429 it reports "No plugin found for prefix"
 # after twenty minutes instead of a download failure (mutation shard on fd6e5b1).
+# `resolve-plugins` leaves out the dependencies that a plugin declares in the pom, so the JUnit 5 provider of PIT
+# (pitest-junit5-plugin) was fetched by the real build, outside these waits, and one shard of #423 failed on 429 for
+# its pom; `get` fetches it here, with the version read from the root pom.
 # All tries and waits together stay within MAVEN_BUDGET seconds (default 1200, #292): each try is ended by `timeout`
 # when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
 # script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
@@ -14,12 +17,17 @@
 # /proc/uptime, which never steps back. The wall clock of a fresh runner can step back while it syncs its time; on run
 # 52235275783 and 52250229034 it lost about 0.7-0.9 s during a try, so the script started a try the budget did not
 # allow (#411, #439). Where /proc/uptime cannot be read (not Linux), `date +%s%3N` is the fallback.
+# This script is part of the Maven cache key (`cache-dependency-path` of setup-java in ci.yml, #304): changing it,
+# say to fetch another plugin or version, gives a new key, so the first job on main saves a new cache that went
+# through it. Without that, main kept an entry saved before the script existed and every PR fetched its plugins.
 # MVNW, MAVEN_WAITS (seconds between the tries), MAVEN_TRY (most seconds of one try, default the whole budget) and
 # MAVEN_UPTIME (the file read instead of /proc/uptime) exist for tools/ci/ci.test.mjs.
 set -u
 mvnw="${MVNW:-./mvnw}"
 waits="${MAVEN_WAITS:-60 120 240}"
 budget="${MAVEN_BUDGET:-1200}"
+pom="$(dirname "$0")/../../pom.xml"
+junit5=$(sed -n 's:.*<pitest-junit5.version>\(.*\)</pitest-junit5.version>.*:\1:p' "$pom")
 modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth'
 ms() { awk -v s="$1" 'BEGIN { printf "%d", s * 1000 }'; }
 uptime="${MAVEN_UPTIME:-/proc/uptime}"
@@ -44,7 +52,9 @@ for wait in $waits 0; do
   by_budget=1
   [ "$left" -lt "$try_ms" ] || { left=$try_ms; by_budget=0; }
   limit=$(awk -v m="$left" 'BEGIN { printf "%.3f", m / 1000 }')
-  log=$(timeout -k 5 "$limit" "$mvnw" -B -ntp -U -Pmutation -pl "$modules" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins spotless:check -q 2>&1)
+  log=$(timeout -k 5 "$limit" "$mvnw" -B -ntp -U -Pmutation -pl "$modules" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins \
+    org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get -Dartifact="org.pitest:pitest-junit5-plugin:$junit5" \
+    spotless:check -q 2>&1)
   status=$?
   if [ "$status" = 0 ]; then
     echo "Maven plugins resolved on try $try"

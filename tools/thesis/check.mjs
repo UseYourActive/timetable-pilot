@@ -1,7 +1,7 @@
 // The rules of thesis/rules.md that a script can check. Every finding names file and line.
 import { execFileSync } from "node:child_process";
 import { citations, isWritten, outlineParts, references } from "./sections.mjs";
-import { number } from "./docx.mjs";
+import { columnRoom, columnWidths, letters, number, tableWords } from "./docx.mjs";
 
 /** Words per page of Normal text: 13 pt on exactly 17 pt, 159 mm wide, about 40 lines of 10 words. */
 export const WORDS_PER_PAGE = 400;
@@ -19,23 +19,25 @@ export function outlinePages(outline) {
   return new Map(outlineParts(outline).map((part) => [part.section, part.pages]));
 }
 
-/** Table Text is 13 pt Times New Roman; a letter is about 0.55 em, a cell loses about 0.19 cm to its margins. */
-const CELL_MARGIN_TWIPS = 216;
-export const lettersPerColumn = (columns) => Math.floor((9026 / columns - CELL_MARGIN_TWIPS) / 20 / (13 * 0.55));
-
-/** Words of a table that are longer than their column holds, so that Word breaks them in the middle. */
+/**
+ * Words of a table that are longer than the column the Word build gives them (`columnWidths`), so that Word
+ * breaks them in the middle. `column` and `room` are those of the first broken word; `rooms` holds every column.
+ */
 export function brokenWords(block) {
-  const columns = block.rows[0]?.length ?? 1;
-  const room = lettersPerColumn(columns);
+  const rooms = columnWidths(block.rows).map(columnRoom);
   const words = [];
+  let column;
   for (const row of block.rows) {
-    for (const cell of row) {
-      for (const word of cell.replace(/\[@[^\]]*\]/g, "[1]").split(/\s+|(?<=[–-])/)) {
-        if ([...word.replace(/\*/g, "")].length > room) words.push(word);
+    row.forEach((cell, c) => {
+      for (const word of tableWords(cell)) {
+        if (letters(word) > rooms[c]) {
+          words.push(word);
+          column ??= c;
+        }
       }
-    }
+    });
   }
-  return { room, words };
+  return { column, room: rooms[column], rooms, words };
 }
 
 /** Estimated printed pages of a section. */
@@ -142,8 +144,8 @@ export function check({ sections, sources, outline, template, exists, lastChange
     }
     // Words wider than their table column (figures against the outline are checked per part below).
     for (const block of section.blocks.filter((b) => b.type === "table" && b.rows.length)) {
-      const { room, words } = brokenWords(block);
-      if (words.length) add(file, block.line, "warning", `table has ${block.rows[0].length} columns of ${room} letters; Word breaks ${words.slice(0, 3).join(", ")}`);
+      const { column, room, words } = brokenWords(block);
+      if (words.length) add(file, block.line, "warning", `table column ${column + 1} has room for ${room} letters; Word breaks ${words.slice(0, 3).join(", ")}`);
     }
     // Objects that are not mentioned, and mentions of objects that do not exist.
     for (const block of section.blocks) {

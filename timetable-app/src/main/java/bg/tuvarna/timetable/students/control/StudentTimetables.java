@@ -4,6 +4,7 @@ import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.Sheet;
+import bg.tuvarna.timetable.planning.control.SheetCache;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Publication;
@@ -36,7 +37,10 @@ public class StudentTimetables {
 
   @Inject
   public StudentTimetables(
-      StudentStore students, DatasetService datasets, TimetableService timetables) {
+      StudentStore students,
+      DatasetService datasets,
+      TimetableService timetables,
+      SheetCache sheets) {
     this(
         students,
         datasets,
@@ -55,6 +59,11 @@ public class StudentTimetables {
           public Optional<ImportResult> dataset(UUID id) {
             return timetables.dataset(id);
           }
+
+          @Override
+          public Optional<List<Sheet>> sheets(TimetableRun run) {
+            return sheets.sheets(run).map(SheetCache.Sheets::sheets);
+          }
         });
   }
 
@@ -72,6 +81,12 @@ public class StudentTimetables {
     Optional<Timetable> solution(UUID id);
 
     Optional<ImportResult> dataset(UUID id);
+
+    /** Every sheet of a run, unfiltered; the server reads them from memory (ticket #423). */
+    default Optional<List<Sheet>> sheets(TimetableRun run) {
+      return solution(run.id())
+          .map(timetable -> SheetCache.of(timetable, dataset(run.id()).orElse(null)).sheets());
+    }
   }
 
   /**
@@ -115,7 +130,7 @@ public class StudentTimetables {
       return Optional.empty();
     }
     for (TimetableRun run : published()) {
-      Optional<List<Sheet>> sheets = sheets(run.id(), group.get());
+      Optional<List<Sheet>> sheets = sheets(run, group.get());
       if (sheets.isPresent()) {
         return Optional.of(new StudentSheets(run.id(), group.get().subgroup(), sheets.get()));
       }
@@ -142,18 +157,13 @@ public class StudentTimetables {
     return publication == null ? null : publication.publishedAt();
   }
 
-  private Optional<List<Sheet>> sheets(UUID timetableId, StudentGroup group) {
-    Optional<Timetable> timetable = timetables.solution(timetableId);
-    if (timetable.isEmpty()) {
+  private Optional<List<Sheet>> sheets(TimetableRun run, StudentGroup group) {
+    Optional<List<Sheet>> all = timetables.sheets(run);
+    if (all.isEmpty()) {
       return Optional.empty();
     }
-    Optional<ImportResult> dataset = timetables.dataset(timetableId);
     List<Sheet> sheets =
-        SheetBuilder.build(
-                timetable.get(),
-                dataset.map(ImportResult::courseProjects).orElse(List.of()),
-                dataset.map(ImportResult::specialties).orElse(List.of()))
-            .stream()
+        all.get().stream()
             .filter(sheet -> matches(sheet, group))
             .map(sheet -> SheetBuilder.forSubgroup(sheet, group.subgroup()))
             .toList();

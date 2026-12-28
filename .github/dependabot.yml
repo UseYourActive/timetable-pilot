@@ -3,6 +3,7 @@ updates:
   - package-ecosystem: maven
     directory: /
     schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # a new release waits a week, so a hijacked one is usually pulled first (zizmor dependabot-cooldown)
     groups:
       maven-small: { update-types: [minor, patch] }
     ignore: # keep in step with agents/held-updates.json, which reopens these when the reason is gone
@@ -20,16 +21,19 @@ updates:
   - package-ecosystem: npm
     directories: [/frontend, /site]
     schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # a new release waits a week, so a hijacked one is usually pulled first (zizmor dependabot-cooldown)
     groups:
       npm-small: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # a new release waits a week, so a hijacked one is usually pulled first (zizmor dependabot-cooldown)
     groups:
       actions: { patterns: ['*'] }
   - package-ecosystem: docker
     directory: /timetable-app/src/main/docker
     schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 } # a new release waits a week, so a hijacked one is usually pulled first (zizmor dependabot-cooldown)
     ignore: # Java 21 is fixed by the thesis annotation (ADR 0006)
       - dependency-name: eclipse-temurin
         update-types: [version-update:semver-major]

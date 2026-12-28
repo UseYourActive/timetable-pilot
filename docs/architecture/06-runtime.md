@@ -35,6 +35,21 @@ The server writes the result and a `planning-finished` event in one transaction;
 calls every exporter on its own. Diagram and event table: [flows, "From generation to export"](flows.md#from-generation-to-export).
 Decision: [ADR 0009](../decisions/0009-export-service-and-event.md).
 
+## Search and reading a timetable (F10, F11)
+
+`GET /api/timetables/{id}/sheets`, `/filters`, the filtered `/export` and `GET /api/students/{facultyNumber}/timetable`
+first read the run and check the access rules (a draft, a cancelled or a missing timetable stays 401 for anonymous
+visitors). They then ask `SheetCache` for the unfiltered sheets of the run and only filter them:
+
+1. A run that is **solving** is built from its live best solution on every request and never kept.
+2. Otherwise the cache answers from memory when its entry was built for the same version, status and publication state.
+3. A missing or outdated entry is built once: the problem of the dataset with the stored assignments applied,
+   without a score calculation (`TimetableService.assignments`), then `SheetBuilder`. Parallel requests for it wait for
+   that one build. Each build raises `timetable_sheets_built_total`.
+4. Publishing and cancelling drop the entry; saving the first teaching day, the part-time period or the academic calendar
+   fires `SettingsChanged` and drops all entries after the commit. At most `timetable.sheets.cache-size` runs (default 8)
+   are kept; the least recently read goes first.
+
 ## Editing, pinning and re-solving (F2, F15)
 
 [Moving a class by hand](flows.md#moving-a-class-by-hand-f2-f15) and
