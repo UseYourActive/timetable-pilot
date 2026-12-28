@@ -352,6 +352,10 @@ The client's nginx passed `Host $host` (no port) and `X-Forwarded-Proto`, so the
 On Настройки the button „Запази“ turns enabled once the date has loaded, and MUI fades its background and text colours for 250 ms. The accessibility test waited only for the loading bars to go, so axe sometimes read #cbcfd6 on #536788 (3.66:1) and reported a contrast problem that the finished page does not have.
 **Rule:** before an axe scan, wait for the data and also until every finite animation has ended (`document.getAnimations()`, leaving out endless ones). Never wait a fixed time.
 
+### Ten copies of a job at once met HTTP 429, not a test failure (#82, runs 52240522655 and 52242186870)
+To show "ten green in a row", the e2e job ran as a matrix of ten attempts on one commit. With all ten at once (and again with `max-parallel: 4`) one attempt failed in "Build the modules" on HTTP 429 from Maven Central for a Quarkus deployment pom; its tests never ran. With `max-parallel: 2` (run 52244400118) all ten passed, 3 min 2 s to 4 min 24 s each.
+**Rule:** a temporary repeat matrix of a job that builds with Maven runs with `fail-fast: false` and `max-parallel: 2`, and is reverted only after every attempt has finished (a new push cancels the run).
+
 ### Text from a pull request almost became a trusted ticket (#327 review)
 `unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.
 **Rule:** a workflow that writes tickets, comments or files with a write token puts no free text of a run of a pull request into them: only values from the event, fixed lists, paths checked against `main`, and hashes. Leave out runs of forks as well.
