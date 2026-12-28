@@ -13,11 +13,15 @@
 # when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
 # script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
 # fails this step with a reason instead of getting the job cancelled.
+# The budget is measured on a monotonic clock, like `timeout` and `sleep` measure theirs: the first field of
+# /proc/uptime, which never steps back. The wall clock of a fresh runner can step back while it syncs its time; on run
+# 52235275783 and 52250229034 it lost about 0.7-0.9 s during a try, so the script started a try the budget did not
+# allow (#411, #439). Where /proc/uptime cannot be read (not Linux), `date +%s%3N` is the fallback.
 # This script is part of the Maven cache key (`cache-dependency-path` of setup-java in ci.yml, #304): changing it,
 # say to fetch another plugin or version, gives a new key, so the first job on main saves a new cache that went
 # through it. Without that, main kept an entry saved before the script existed and every PR fetched its plugins.
-# MVNW, MAVEN_WAITS (seconds between the tries) and MAVEN_TRY (most seconds of one try, default the whole budget)
-# exist for tools/ci/ci.test.mjs.
+# MVNW, MAVEN_WAITS (seconds between the tries), MAVEN_TRY (most seconds of one try, default the whole budget) and
+# MAVEN_UPTIME (the file read instead of /proc/uptime) exist for tools/ci/ci.test.mjs.
 set -u
 mvnw="${MVNW:-./mvnw}"
 waits="${MAVEN_WAITS:-60 120 240}"
@@ -26,7 +30,12 @@ pom="$(dirname "$0")/../../pom.xml"
 junit5=$(sed -n 's:.*<pitest-junit5.version>\(.*\)</pitest-junit5.version>.*:\1:p' "$pom")
 modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth'
 ms() { awk -v s="$1" 'BEGIN { printf "%d", s * 1000 }'; }
-now() { date +%s%3N; }
+uptime="${MAVEN_UPTIME:-/proc/uptime}"
+if [ -r "$uptime" ]; then
+  now() { awk '{ printf "%.0f", $1 * 1000 }' "$uptime"; }
+else
+  now() { date +%s%3N; }
+fi
 start=$(now)
 budget_ms=$(ms "$budget")
 try_ms=$(ms "${MAVEN_TRY:-$budget}")
