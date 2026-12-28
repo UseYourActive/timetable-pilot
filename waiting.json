@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:34:30.012Z",
+  "at": "2026-12-28T15:35:20.001Z",
   "tickets": [
     {
       "issue": 105,
@@ -148,11 +148,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "pr",
-      "reason": "PR #491 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
-      "since": "2026-12-28T15:13:33.460Z"
+      "state": "[\"next\",null,null,491,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:35:20.001Z"
     },
     {
       "issue": 359,
@@ -754,10 +754,10 @@
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/ExamsPage.tsx`",
+      "reason": "same file as PR #633: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",633,null,null,null,null,null]",
+      "since": "2026-12-28T15:35:20.001Z"
     },
     {
       "issue": 561,
@@ -817,10 +817,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as PR #633: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",633,null,null,null,null,null]",
+      "since": "2026-12-28T15:35:20.001Z"
     },
     {
       "issue": 568,
@@ -889,10 +889,10 @@
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as PR #633: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",633,null,null,null,null,null]",
+      "since": "2026-12-28T15:35:20.001Z"
     },
     {
       "issue": 577,
@@ -989,13 +989,11 @@
     {
       "issue": 587,
       "title": "Thesis: wrong counts and outdated statements in the design sections (2.5, 3.2, 3.3, 3.4.1, 3.4.5, 3.4.6, 3.6)",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #627",
-      "also": [
-        "PR #627 is being changed"
-      ],
-      "state": "[\"running\",null,null,627,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T15:34:30.012Z"
+      "kind": "pr",
+      "reason": "PR #627 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,627,null,null,null,null,null]",
+      "since": "2026-12-28T15:35:20.001Z"
     },
     {
       "issue": 588,
