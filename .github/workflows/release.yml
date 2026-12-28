@@ -41,8 +41,10 @@ jobs:
     runs-on: ubuntu-latest
     # Only this job, which publishes, gets the rights to sign (#333): id-token for the Sigstore certificate and
     # attestations to store the proof of origin; the version job keeps contents: read.
+    # contents: read only (#465): the release itself is created with a narrow token of the agent App, so Scorecard finds
+    # no contents: write of GITHUB_TOKEN (TokenPermissionsID).
     permissions:
-      contents: write
+      contents: read
       packages: write
       pull-requests: read # the merged pull requests for the notes
       id-token: write
@@ -157,8 +159,15 @@ jobs:
           for service in server export auth client; do
             docker buildx imagetools create -t "$registry/$service:latest" "$registry/$service:$version"
           done
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
       - env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           VERSION: ${{ needs.version.outputs.new }}
         run: |
           node tools/release/version.mjs notes.md
