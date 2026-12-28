@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:32:34.818Z",
+  "at": "2026-12-28T11:35:02.882Z",
   "tickets": [
     {
       "issue": 105,
@@ -159,11 +159,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "pr",
-      "reason": "PR #491 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
-      "since": "2026-12-28T11:14:29.404Z"
+      "state": "[\"next\",null,null,491,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 359,
@@ -213,11 +213,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 396,
@@ -240,11 +240,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 418,
@@ -294,20 +294,20 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "same-file",
-      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
+      "kind": "no-free-place",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 447,
@@ -357,11 +357,13 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,473,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #473",
+      "also": [
+        "PR #473 is being changed"
+      ],
+      "state": "[\"running\",null,null,473,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 466,
@@ -376,10 +378,10 @@
       "issue": 467,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
       "kind": "pr",
-      "reason": "PR #469 is approved and waits to be merged",
+      "reason": "PR #469 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,469,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"pr\",\"checks\",null,469,null,null,null,null,null]",
+      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 470,
