@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:44:29.481Z",
+  "at": "2026-12-28T12:45:40.913Z",
   "tickets": [
     {
       "issue": 105,
@@ -141,11 +141,11 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "pr",
-      "reason": "PR #488 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,488,null,null,null,null,null]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"next\",null,null,488,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 323,
@@ -213,11 +213,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:42:18.046Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 396,
@@ -240,11 +240,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:42:18.046Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 418,
@@ -303,11 +303,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:42:18.046Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 447,
@@ -460,11 +460,11 @@
     {
       "issue": 503,
       "title": "Second look at everything built: server, database and security",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 504,
@@ -669,7 +669,9 @@
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #545 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-28T12:39:50.831Z"
     },
@@ -686,10 +688,10 @@
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
       "kind": "same-file",
-      "reason": "same file as ticket #532: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,532,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",545,null,null,null,null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 535,
@@ -713,10 +715,10 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as ticket #532: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #545: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",null,532,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",545,null,null,null,null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 538,
@@ -731,37 +733,37 @@
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
       "kind": "same-file",
-      "reason": "same file as ticket #532: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java`",
+      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java\",null,532,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java\",545,null,null,null,null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
       "kind": "same-file",
-      "reason": "same file as ticket #532: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,532,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",545,null,null,null,null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "same-file",
-      "reason": "same file as ticket #535: `tools/docs/generate.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/docs/generate.mjs\",null,535,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 542,
       "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T12:45:40.913Z"
     },
     {
       "issue": 543,
