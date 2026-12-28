@@ -490,6 +490,64 @@ class LessonAssemblerTest {
     }
 
     @Test
+    void multimedia_flags_set_the_room_needs_of_every_part_time_session() {
+      ImportResult pc = assemble(partTimeLecture("1а").multimediaPC("да"));
+      ImportResult laptop = assemble(partTimeLecture("1а").multimediaLaptop("да"));
+      ImportResult neither = assemble(partTimeLecture("1а"));
+      assertThat(pc.partTimeLessons())
+          .hasSize(3)
+          .allMatch(LessonSpec::needsProjector)
+          .allMatch(LessonSpec::needsPc);
+      assertThat(laptop.partTimeLessons())
+          .hasSize(3)
+          .allMatch(LessonSpec::needsProjector)
+          .noneMatch(LessonSpec::needsPc);
+      assertThat(neither.partTimeLessons())
+          .hasSize(3)
+          .noneMatch(LessonSpec::needsProjector)
+          .noneMatch(LessonSpec::needsPc);
+    }
+
+    @Test
+    void one_row_with_the_flag_is_enough_for_a_joined_part_time_class() {
+      ImportResult first =
+          assemble(partTimeLecture("1а").multimediaPC("да"), partTimeLecture("1б"));
+      ImportResult last = assemble(partTimeLecture("1а"), partTimeLecture("1б").multimediaPC("да"));
+      ImportResult laptop =
+          assemble(partTimeLecture("1а").multimediaLaptop("да"), partTimeLecture("1б"));
+      for (ImportResult result : List.of(first, last)) {
+        assertThat(result.partTimeLessons())
+            .hasSize(3)
+            .allMatch(LessonSpec::needsProjector)
+            .allMatch(LessonSpec::needsPc);
+      }
+      assertThat(laptop.partTimeLessons())
+          .hasSize(3)
+          .allMatch(LessonSpec::needsProjector)
+          .noneMatch(LessonSpec::needsPc);
+    }
+
+    @Test
+    void a_part_time_class_has_seats_for_all_its_subgroups() {
+      int subgroupSize = Fixtures.settings().subgroupSize();
+      // The label "2" is a whole group: two subgroups.
+      ImportResult several = assemble(partTimeLecture("1а"), partTimeLecture("2"));
+      assertThat(several.partTimeLessons())
+          .hasSize(3)
+          .allSatisfy(spec -> {
+            assertThat(spec.groups()).hasSize(3);
+            assertThat(spec.studentCount()).isEqualTo(3 * subgroupSize);
+          });
+      ImportResult unreadable = assemble(partTimeLecture("x"));
+      assertThat(unreadable.partTimeLessons())
+          .hasSize(3)
+          .allSatisfy(spec -> {
+            assertThat(spec.groups()).isEmpty();
+            assertThat(spec.studentCount()).isEqualTo(subgroupSize);
+          });
+    }
+
+    @Test
     void part_time_groups_are_not_the_full_time_groups() {
       PkRow fullTime = row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "");
       PkRow partTime =
@@ -619,6 +677,15 @@ class LessonAssemblerTest {
         .language(language)
         .studyForm(new PkCodeText().code(1).text("Редовно"))
         .rows(new ArrayList<>(List.of(rows)));
+  }
+
+  /**
+   * A part-time lecture of weeks 1-3; such rows of one perfokarta are one class of three sessions.
+   */
+  private static PkRow partTimeLecture(String group) {
+    return row("LECII", "СИТ", 1, group, "")
+        .weeks("1-3")
+        .studyForm(new PkCodeText().code(3).text("Задочно"));
   }
 
   private static PkRow row(
