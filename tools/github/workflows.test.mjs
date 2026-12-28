@@ -211,3 +211,20 @@ test('the site builds the thesis with the steps of ci.yml, after every change of
   assert.match(step, /continue-on-error: true/);
   assert.ok(pages.indexOf('./.github/actions/thesis') < pages.indexOf('npm run generate'), 'the page is generated after the thesis is built');
 });
+
+// #329: CodeQL reads its rules and excluded paths from a file of our own; every exclusion says why.
+test('CodeQL scans every language with security-extended from its config, and every exclusion has a reason', () => {
+  const workflow = read('.github/workflows/codeql.yml');
+  const path = workflow.match(/config-file: \.\/(\S+)/)?.[1];
+  assert.ok(path && existsSync(new URL(`../../${path}`, import.meta.url)), 'codeql.yml names an existing config-file');
+  assert.match(workflow, /language: \[java-kotlin, javascript-typescript, actions\]/);
+  const config = read(path);
+  assert.match(config, /^queries:\n {2}- uses: security-extended$/m);
+  assert.doesNotMatch(config, /security-and-quality\n/, 'SonarQube covers maintainability');
+  const lines = config.split('\n');
+  lines.forEach((line, i) => {
+    if (!/^ {2}- '/.test(line) && !/^ {6}id:/.test(line)) return;
+    const above = lines.slice(0, i).reverse().find((l) => !/^ {2}- ('|exclude:$)/.test(l));
+    assert.match(above ?? '', /^\s*#/, `exclusion without a reason: ${line.trim()}`);
+  });
+});

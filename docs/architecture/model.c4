@@ -46,6 +46,14 @@ model {
       exporters = component 'Exporters' { description 'HTML: one class per format, each called on its own; iCalendar: one file per group and teacher' }
     }
     db = database 'Database' { technology 'PostgreSQL' }
+    prometheus = container 'Prometheus' {
+      technology 'Prometheus 3'
+      description 'Compose profile monitoring (ADR 0018): collects the numbers of the server every 15 s'
+    }
+    grafana = container 'Grafana' {
+      technology 'Grafana 13'
+      description 'Compose profile monitoring (ADR 0018): dashboards; data source provisioned from monitoring/'
+    }
   }
 
   staff -> timetable.client 'Plans'
@@ -73,6 +81,8 @@ model {
   timetable.export.exporters -> timetable.server 'Reads sheets and time grid'
   timetable.export.exporters -> timetable.db 'Stores finished files'
   timetable.server.sheets -> timetable.db 'Reads stored export files'
+  timetable.prometheus -> timetable.server 'Scrapes /q/metrics over the Docker network'
+  timetable.grafana -> timetable.prometheus 'Queries numbers (PromQL)'
   calendar -> timetable.server.sheets 'Subscribes to iCalendar files (GET /api/calendars/{key})'
 }
 
@@ -106,6 +116,15 @@ deployment {
     node keycloakDbC 'keycloak-db' {
       technology 'PostgreSQL 17, named volume keycloak-data'
       instanceOf timetable.keycloakDb
+    }
+    // Only with --profile monitoring (ADR 0018); ports bound to 127.0.0.1.
+    node prometheusC 'prometheus' {
+      technology 'prom/prometheus, named volume prometheus-data, 256 MiB limit'
+      instanceOf timetable.prometheus
+    }
+    node grafanaC 'grafana' {
+      technology 'grafana/grafana, named volume grafana-data, 512 MiB limit'
+      instanceOf timetable.grafana
     }
   }
 }

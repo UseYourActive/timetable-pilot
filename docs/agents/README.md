@@ -48,9 +48,9 @@ flowchart TD
 ## Working in parallel
 Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. The API contract, the settings file, the list of checks (`ci.yml`) and documents are shared, because tickets change different places in them. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
 
-The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile.
+The repair of a PR starts with its first failed check (`first-failure.yml`, one run for all PRs). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile. Approved PRs that wait for their turn to be merged take no place either, until as many of them wait as agents may work.
 
-Merging is one after the other: the next approved PR gets the newest `main`, is tested again, and is merged. Its reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
+Approved PRs land together (`train.mjs`). The orchestrator merges up to eight of them into a branch `landing/*` and opens a draft PR for it, so all checks test them together on the newest `main`, once. When they are green, each PR is merged on its own, in the same order, and the draft is closed. Only the tested commits are merged: when `main` or one of the PRs gets another commit, the train is given up and a new one starts. A PR that conflicts with an earlier one stays out. When the train fails, the oldest PR gets the newest `main` and is tested alone, so it is merged or goes back to its builder, and the others start again together. A single approved PR needs no train: it gets the newest `main`, is tested again, and is merged. Reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
 
@@ -63,8 +63,21 @@ A thesis writer drafts one section per ticket in `thesis/`, and an examiner chec
 ## Epics
 Every ticket belongs to an epic, the bigger goal it helps to reach. The orchestrator starts no ticket without one; it asks the upkeep to link it first, and what fits nowhere belongs to "Epic: small improvements". Finished tickets and ideas have an epic too; an open idea gets it from the ticket writer. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. An epic also stores for which tickets its text was written. When tickets were added or finished since then, the ticket writer brings the text up to date, at most every six hours. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. Only the ticket writer creates tickets directly. Other agents hand in work for another ticket with their result, and it becomes an idea for the ticket writer. A ticket without any label would never start, so every finished run and the regular upkeep look for one and make it an idea. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
 
+## Fields of a ticket
+GitHub shows fields beside the text of a ticket, and its filters and lists are only as good as they are. `tools/orchestrator/fields.mjs` fills the empty ones in every run of the upkeep (every two hours, after `epics.mjs`), for open and finished tickets alike. It only fills what is empty: it never changes the text of a ticket, a type or milestone already set, or the state, so no closed ticket is opened and a second run changes nothing. The summary of the run counts how many tickets have each field; a field that stays empty is listed there with its reason.
+
+| Field | Who fills it | When it may stay empty |
+| --- | --- | --- |
+| Type (Bug, Feature, Task) | Every script that creates tickets (`createIssue` in `fields.mjs`), the ticket writer, else the upkeep. From the label `type:`: `type:bug`, `security` and `sonarqube` are Bug; `type:feature`, `improvement` and ideas are Feature; decisions, updates (`type:dependency`), epics and history are Task, and so is a ticket without any of these labels unless its title starts with "Fix". The labels `type:` stay, since the scripts read them. | Only when GitHub refuses the type; the run then says so and tries again next time. |
+| Milestone | The ticket writer, else the upkeep: the milestone of the ticket's epic, else the one of the epic's rule in `epics.mjs`, else the one most tickets of the epic have, else `M0 Foundation`. Finished tickets and ideas get one too. | Only when no milestone exists at all. |
+| Labels | The ticket writer and the scripts: one `type:`, one `role:`, one priority, as in [Labels](#labels). | Ideas, epics, history and finished updates have no role or priority: nobody works on them any more. |
+| Development (the pull request) | The PR of a builder says `Closes #n`, which GitHub shows under Development. For a finished ticket without such a link the upkeep adds one comment: the merged PR found by its branch `feature/<n>-…` or its title `(#n)`, the update a `[deps]` ticket analysed, or the reason there is none: the idea was handed on to the tickets its closing comment names after a hand-over word ("Turned into #89", "a duplicate of #270", or the list after "Split into two tickets:"; tickets mentioned in passing do not count), its comments name none, it became no ticket, it was closed as not planned, or the work was done before tickets existed. GitHub has no interface to add a PR to Development afterwards, so the comment shows it. References from other repositories are left out. | Epics: their tickets have the PRs. |
+| Assignee | Nobody. | Always: roles, not accounts, do the work, and the label `role:` names it. Only a ticket for the owner (`needs-owner`) is assigned. |
+| Projects | Nobody. | Always: a board of a personal account needs a personal key; the [status page](#the-status-page) shows the same. |
+| Priority field | Nobody. | Always: the labels P0 to P3 say it. |
+
 ## Security alerts
-CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0 and high ones with P1. One of them always gets the next free place among tickets of its priority, even when its kind of agent is already at work. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
+CodeQL checks every PR and `main`. A PR with a new serious alert is not merged; its builder has to repair the cause. Alerts that are already on `main` become tickets within two hours (`security-tickets.mjs`), critical ones with P0, high ones with P1, medium ones with P2 and low ones (from the `security-extended` rules of `.github/codeql/codeql-config.yml`) with P3, of which at most three are open at once. One of them always gets the next free place among tickets of its priority, even when its kind of agent is already at work. An alert that is still open a day after its ticket was closed gets a new one. SonarQube findings go the same way (`sonar-tickets.mjs`), and Dependabot opens PRs for libraries with known holes.
 
 ## Releases
 Every day the release manager decides whether the application gets a new release. It says yes when users would notice something, the change is complete, and `main` is green. Then it opens a PR that adds a version to `CHANGELOG.md`. After the merge `release.yml` builds the images and creates the tag and the release with that text. Version 1.0.0 is the one in which every feature of the annotation works.
@@ -89,6 +102,8 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 | Failed workflow on `main` | Run again once; then an urgent ticket |
 | PR of a scheduled agent that fails for a day | Closed; the next run starts again |
 | Nothing merged for two days | A ticket for the owner with the likely causes |
+
+`caches.yml` keeps the caches of GitHub Actions below 8 GB (GitHub removes the oldest above 10 GB, and losing the Maven cache of `main` means HTTP 429 from Maven Central). It runs when a PR closes and at least every hour from the pulse: it removes the caches of closed PRs and, on `main`, older generations that nothing reads any more; the newest cache of each purpose always stays. The total is in the summary of each run, and a failure only warns.
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
@@ -152,7 +167,7 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 - Only text from people with write access, and from the agents, counts as instructions.
 
 ## Length of CI
-PRs merge one after the other, each tested on the newest `main`, so the slowest check sets how many tickets can be
+PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be
 finished in a day (#99).
 - The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `container` and
   `mutation` run. Each of them lists only the paths that cannot affect it (documents, the thesis, the site, agent
@@ -365,7 +380,24 @@ At the end of every run `finish.mjs` writes one record to the data branch `agent
 
 Turns, tokens and model time come from the last `result` message of each model step's `execution_file`; plan and backup key are added up. A missing or broken log leaves them `null`. The duration is the time from checking out the branch to the end of the run.
 
-`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
+### Timeline of a run
+`tools/orchestrator/timeline.mjs` turns the same logs into a timeline, and `finish.mjs` writes it into the summary of the job, for every run that reaches the step Finish (finished, unfinished, out of tokens, crashed or timed out). It shows why the run stopped (its result and the kind of the last `result` message, such as `success` or `error_max_turns`), the time per phase, the phases in order with their steps and failed steps, the commands that failed and the files read and changed most often.
+
+| Phase | What counts |
+| --- | --- |
+| preparation | From checking out the branch to the step `Model starts` (tools, workspace in the background) |
+| reading | Reading files, searching, every command that neither checks nor changes |
+| changing | Editing and writing files; commands such as `git commit`, `mv`, `rm`, `sed -i` |
+| checking | Tests, builds and the quick check (`check.mjs`, `mvn`, `node --test`, `npm test`, ...); the timetable, browser and SonarQube tools |
+| handing in | The final answer, and the time from the end of the model to the end of the run (push, PR, record) |
+
+A step takes the time from the end of the step before it to its own result. The logs have no time stamps today, so the model time is shared evenly over the steps and the summary says so; time stamps in a later log are used as they are.
+
+Only fields from an allowed list are read: the type of each message, the kind of each step, the path of a file read or changed, the shape of a command from an allowed list (the program, if it is a known one or a script of the repository, and only for programs such as `git`, `npm`, `node` or `mvn` the plain lower-case subcommands and the script that follow it; everything from the first flag, value, URL or number on becomes `…`, so `curl -u admin:pw …` shows as `curl …`), whether a step failed, and the totals and kind of the last `result` message. Contents of messages, results of commands and the name of the model are never shown; names of tools and models are removed from the text. A missing or broken log, or a summary that cannot be written, gives a warning and never fails the run.
+
+The record keeps the numbers: `phasesMs` (milliseconds per phase), `failedCommands`, `repeatedCommands` (runs of a command identical to an earlier one) and `timelineEstimated`.
+
+`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens, the results, the phase that takes most time with its share, failed and repeated commands. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
 ## Roles
 Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`, `designer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.

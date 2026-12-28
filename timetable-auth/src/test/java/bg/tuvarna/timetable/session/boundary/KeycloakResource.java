@@ -30,8 +30,9 @@ public class KeycloakResource implements QuarkusTestResourceLifecycleManager {
   static final String PLAIN_PASSWORD = "plain-test-password";
 
   /**
-   * Target of the wrong-password tests. Keycloak's own brute-force detection locks a user briefly
-   * after quick failures, so these never touch the users that other tests log in with.
+   * Target of the wrong-password tests, so their failures never touch the users that other tests
+   * log in with. Keycloak's own brute-force detection is off in the realm (ticket 352); the limit
+   * of timetable-auth is the only one.
    */
   static final String GUESSED_USER = "guessed.test";
 

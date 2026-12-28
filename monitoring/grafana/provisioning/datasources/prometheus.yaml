@@ -1,0 +1,14 @@
+# Data source of Grafana, set up from this file on every start (#311, ADR 0018); nobody adds it by hand.
+# The uid is fixed so that the dashboards of #313 can refer to it.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s

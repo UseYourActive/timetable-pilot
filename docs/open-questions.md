@@ -41,7 +41,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | S1 | Every login token carries the Keycloak admin-API audience (`kc-admin-api`, ADR 0010), so a leaked administrator token reaches the whole admin API. Should role calls get a narrow admin-API token by token exchange instead? | the default scope stays; tokens live in memory for 5 minutes and are never logged | maintainer | |
-| S2 | Five wrong guesses block an account for 15 minutes, the administrator's too, and anyone who knows the name can repeat it. Is that acceptable? | yes, accepted risk in ADR 0010 | maintainer, УМО | Owner, 2026-12-28: yes for staff, no for administrators. Wrong guesses of somebody else must not lock an administrator out. |
+| S2 | Five wrong guesses block an account for 15 minutes, the administrator's too, and anyone who knows the name can repeat it. Is that acceptable? | yes for staff; administrators are not locked by guesses from other addresses (#352, ADR 0010) | maintainer, УМО | Owner, 2026-12-28: yes for staff, no for administrators. Wrong guesses of somebody else must not lock an administrator out. Done in #352. |
 | S3 | The web client has no login screen yet (out of scope of #26), so it now sees only published timetables and gets `401` for drafts, input data and settings. | staff use the API with a token until the login screens are built | maintainer | Answered by #27: the client has a login, pages by role and publishing. |
 | S4 | The HTML export is a plain link, so the browser sends no token: staff get `401` when they export a draft; published ones work for everybody. Should the client download drafts through the typed client instead? | staff publish first or call the export with a token | maintainer | |
 
@@ -50,7 +50,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
 | T1 | Must help from software tools with writing the text be declared, and how? | the way of working is described truthfully; the author decides on the declaration before handing in | supervisor | |
-| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | |
+| T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | Assignment of 2026-10-12, to be handed in by **2027-01-08**. Title: „Проектиране и реализация на система за автоматично съставяне на учебни разписания във висше училище“. Chapters: Увод; Анализ на проблема и избор на технологии; Проектиране на системата; Реализация на системата; Тестове и резултати; Заключение. They equal those of the template. |
 | T3 | Are appendices Б (manual) and В (additional material) wanted? | both are prepared | supervisor | |
 | T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | |
 | T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | |

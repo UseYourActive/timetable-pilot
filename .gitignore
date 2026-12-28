@@ -27,3 +27,5 @@ docs/thesis.md
 docs/public/thesis/
 scan.txt
 tools/thesis/.cache/
+test-results/
+playwright-report/

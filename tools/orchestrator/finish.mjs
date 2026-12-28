@@ -1,9 +1,11 @@
 // After an agent run: open the PR, record the review or save the progress. Always runs.
 import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
+import { createIssue } from './fields.mjs';
 import { LABEL } from './decide.mjs';
 import { afterBuild, blockedOf, decisionComment, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
+import { writeTimeline } from './timeline.mjs';
 import { saveRecord } from './run-store.mjs';
 import { headTree, quickCheckDecision, readRecord } from './quick-check.mjs';
 import { judgeDesign, mockupComment, rulesOf } from './design.mjs';
@@ -62,13 +64,22 @@ const readLog = (file) => {
 
 /** One record per run on the data branch (docs/agents/README.md, "Measuring the runs"); never stops the rest. */
 async function saveRun() {
+  const logs = [readLog(env.PLAN_LOG), readLog(env.BACKUP_LOG)];
+  const finishedAt = new Date().toISOString();
+  let record;
   try {
-    const record = recordOf({
+    record = recordOf({
       role, issue, pr, reason: env.REASON, mode, runId: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT,
-      startedAt: env.STARTED, finishedAt: new Date().toISOString(), result, changed: env.CHANGED === 'true',
-      planOutcome: env.PLAN_OUTCOME, backupOutcome: env.BACKUP_OUTCOME, rehearsal: env.REHEARSAL === 'true',
-      logs: [readLog(env.PLAN_LOG), readLog(env.BACKUP_LOG)],
+      startedAt: env.STARTED, modelStartedAt: env.MODEL_STARTED, finishedAt, result, changed: env.CHANGED === 'true',
+      planOutcome: env.PLAN_OUTCOME, backupOutcome: env.BACKUP_OUTCOME, rehearsal: env.REHEARSAL === 'true', logs,
     });
+  } catch (error) {
+    console.log(`::warning::Run record not made: ${error.message}`);
+  }
+  // The timeline of the run in the summary of the job, also when the record could not be made.
+  writeTimeline({ logs, startedAt: env.STARTED, modelStartedAt: env.MODEL_STARTED, finishedAt, result: record?.result, file: env.GITHUB_STEP_SUMMARY });
+  if (!record) return;
+  try {
     // Shown as failed, so that crashesOf() and the alarms see it; a reached limit is no crash.
     if (record.result === 'crashed') process.exitCode = 1;
     console.log(`Run record: ${await saveRecord(record)} (${record.result})`);
@@ -145,7 +156,7 @@ if (isBlocked) {
   } else await rest();
 } else if (mode === 'ideas') {
   const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
-  for (const body of proposals(result?.ideas ?? [], titles)) await api('/{repo}/issues', { method: 'POST', body });
+  for (const body of proposals(result?.ideas ?? [], titles)) await createIssue(body);
 } else if (mode === 'judge') {
   if (result) {
     await api(`/{repo}/issues/${issue}/comments`, { method: 'POST', body: { body: `**${result.accept ? 'Accepted' : 'Rejected'}**\n\n${result.reason}` } });
@@ -180,7 +191,7 @@ if (isBlocked) {
   if (next.rest) await rest();
   if (result?.followUps?.length) {
     const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
-    for (const body of followUpIssues(result.followUps, titles, issue)) await api('/{repo}/issues', { method: 'POST', body });
+    for (const body of followUpIssues(result.followUps, titles, issue)) await createIssue(body);
   }
 }
 // Should an agent have created a ticket itself, it has no labels; as an idea it reaches the ticket writer.

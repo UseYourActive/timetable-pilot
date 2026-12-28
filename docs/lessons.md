@@ -27,6 +27,10 @@ On #259 (2026-12-27) one shard (`datasets-rest`) still met 429 for `maven-depend
 On PR 279 (#196, run 52070793006) the same happened to one of thirteen shards, and the cache was not the cause: all thirteen restored the same key (`setup-java-Linux-x64-maven-8e216b40…`), twelve resolved the plugins on try 1 within 15 s, and one met 429 on every try for 30 minutes. Central rate-limits a runner, not a cache. Look at the other jobs of the same run before changing the cache or the script.
 The same happened on #31 (2026-12-27, commit 4d26542) to the `exams-service` shard: three tries at 08:06, 08:14 and 08:22 each ended with `maven-dependency-plugin:3.8.1 ... could not be resolved`, and the job was cancelled at 30 minutes; the change was frontend only. This is the fourth branch in one day, so the pre-fetch with three tries does not fit into a 30-minute job when Central limits for long; a follow-up should cache the plugins on `main` or let the shard jobs share one pre-fetched `~/.m2`.
 
+### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
+GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
+**Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write` of the workflow token; the token of the agents gets HTTP 403.
+
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
 "Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
 **Rule:** a job that may be re-run must not depend on being the first attempt: name artifacts per attempt (`${{ github.run_attempt }}`). Prevented by `tools/github/workflows.test.mjs`, which the quick check runs for every changed workflow.
@@ -66,6 +70,10 @@ The only alarm for the owner waited for two days without a merge.
 ### A SonarQube criterion needs a PR that only `done: true` opens ([#134](https://github.com/UseYourActive/timetable-pilot/issues/134))
 The criterion "the SonarQube tools show none of them on the PR" cannot be checked before the PR exists, and `finish.mjs` opens the PR only after `done: true`. Branches are not analysed on their own, only PRs and `main`.
 **Rule:** once the fix and its test are done, return `done: true`. The proof is the query with the PR number, which the code reviewer runs after CI has analysed the PR.
+
+### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
+`npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
 
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
@@ -203,6 +211,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
+### Ten speed runs measured one page load (#50)
+The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
+**Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -296,3 +308,11 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 ### The calendar of the wrong group was offered (#45 review)
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
+
+### Finished work kept new work from starting (2026-12-28)
+Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.
+**Rule:** a limit for agents counts only what needs an agent. When a queue has its own limit, count it separately.
+
+### The agents waited for machines, not for tokens (2026-12-28)
+Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
+**Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
