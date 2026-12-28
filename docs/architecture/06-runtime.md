@@ -66,7 +66,7 @@ sequenceDiagram
   Client->>Auth: POST /auth/refresh (cookie), when the token expires
 ```
 
-Failed logins are limited per user name and per address (`LoginAttemptLimiter`, `429`). The rules per endpoint are in
+Failed logins are limited per user name and per address (`LoginAttemptLimiter`, `429`); a name locked from other addresses still lets an administrator in (ADR 0010). The rules per endpoint are in
 [access](access.md); decision [ADR 0010](../decisions/0010-auth-service.md), target [Q004](../quality/Q004-access-control.md).
 
 ## Calendar subscription (F12)
