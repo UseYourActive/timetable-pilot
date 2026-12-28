@@ -1,0 +1,22 @@
+{
+  "job": "tools",
+  "sha": "7ab1a00b92196c877beed7ae5a1c6df18724901b",
+  "runId": "52237268256",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/ci/ci.test.mjs:a try that outlasts the budget is ended, and the script fails with the budget in its message",
+      "name": "a try that outlasts the budget is ended, and the script fails with the budget in its message",
+      "file": "tools/ci/ci.test.mjs",
+      "line": 216,
+      "message": "The input did not match the regular expression /Maven plugins could not be resolved within 2 s \\(1 tries\\)/. Input: '[ERROR] Try 1 ended after 1.919 s by timeout: Could not resolve the plugins in time\\n' + 'Try 1 failed; waiting 0.1 s before the next\\n' +"
+    },
+    {
+      "id": "tool:tools/orchestrator/checks-watch.test.mjs:CI_JOBS are the jobs that ci-ok waits for",
+      "name": "CI_JOBS are the jobs that ci-ok waits for",
+      "file": "tools/orchestrator/checks-watch.test.mjs",
+      "line": 21,
+      "message": "Expected values to be strictly deep-equal: + actual - expected ["
+    }
+  ]
+}
