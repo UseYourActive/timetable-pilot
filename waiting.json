@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:35:02.882Z",
+  "at": "2026-12-28T11:37:26.679Z",
   "tickets": [
     {
       "issue": 105,
@@ -159,11 +159,13 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,491,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T11:35:02.882Z"
+      "kind": "running",
+      "reason": "running: designer on PR #491",
+      "also": [
+        "PR #491 is being changed"
+      ],
+      "state": "[\"running\",null,null,491,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T11:37:26.679Z"
     },
     {
       "issue": 359,
@@ -205,16 +207,16 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #512: `frontend/src/pages/ImportPage.tsx`",
+      "reason": "same file as PR #513: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",512,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",513,null,null,null,null,null]",
+      "since": "2026-12-28T11:37:26.679Z"
     },
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -241,7 +243,7 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -295,7 +297,7 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -304,7 +306,7 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -332,7 +334,9 @@
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
       "kind": "running",
       "reason": "running: thesis-writer",
-      "also": [],
+      "also": [
+        "PR #515 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
       "since": "2026-12-28T11:32:34.818Z"
     },
@@ -404,15 +408,6 @@
       "since": "2026-12-28T11:21:30.875Z"
     },
     {
-      "issue": 478,
-      "title": "README: the commands for the whole system miss two modules and the login secrets",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T11:32:34.818Z"
-    },
-    {
       "issue": 480,
       "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
       "kind": "pr",
@@ -442,11 +437,11 @@
     {
       "issue": 487,
       "title": "README: Docker Compose build misses timetable-auth, and released images cannot be pulled",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T11:37:26.679Z"
     },
     {
       "issue": 489,
@@ -469,11 +464,11 @@
     {
       "issue": 493,
       "title": "Exams of a student by faculty number: GET /api/students/{facultyNumber}/exams",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #513 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T11:19:28.837Z"
+      "state": "[\"pr\",\"checks\",null,513,null,null,null,null,null]",
+      "since": "2026-12-28T11:37:26.679Z"
     },
     {
       "issue": 494,
@@ -487,11 +482,11 @@
     {
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "same-file",
-      "reason": "same file as ticket #493: `timetable-app/src/main/java/bg/tuvarna/timetable/students/control/StudentTimetables.java`",
+      "kind": "no-free-place",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/students/control/StudentTimetables.java\",null,493,null,null,null,null]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T11:37:26.679Z"
     },
     {
       "issue": 498,
@@ -609,6 +604,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 514,
+      "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:37:26.679Z"
     }
   ]
 }
