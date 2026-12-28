@@ -74,11 +74,12 @@ if [ -z "$timetable" ]; then
     || missing "dataset $dataset is imported, but planning did not start, so no timetable is published"
   log "planning timetable $timetable"
   for _ in $(seq 1 "${TIMETABLE_SAMPLE_WAIT:-120}"); do
-    status="$(api GET "/api/timetables/$timetable" | jq -r '.status')" || status=""
+    # The access token lasts minutes and planning may take longer: a refused read logs in again.
+    status="$(api GET "/api/timetables/$timetable" | jq -r '.status')" || { login || true; status=""; }
     [ "$status" = SOLVING ] || [ -z "$status" ] || break
     sleep 5
-    login || true   # the access token lasts minutes; planning may take longer
   done
+  login || missing "the administrator cannot log in again after planning timetable $timetable"
   run="$(api GET "/api/timetables/$timetable")" || missing "timetable $timetable cannot be read"
   if [ "$(jq -r '.status' <<<"$run")" != SOLVED ]; then
     missing "timetable $timetable of dataset $dataset is $(jq -r '.status' <<<"$run"): $(jq -r '.error // "no reason given"' <<<"$run"); nothing is published"
