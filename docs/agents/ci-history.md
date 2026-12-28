@@ -253,6 +253,18 @@ finished in a day (#99).
   | `container` | 0.35 | 1.48 | 0.47 | 1.03 (`-Persist`) | 0.08 | 0.03 | 3.45 |
   | `monitoring` | 0.42 | 1.45 | 0.43 + 0.45 (profile) | 0.80 | – | 0.20 | 3.75 |
 
-  `backend` is now the longest job of a server change: 4.9 min in the median of these runs, about 3.0 to 4.0 of it
-  `verify` and 1.1 to 1.5 the SonarQube analysis, which needs its result. With `changes` (0.1) before it and `ci-ok`
-  (0.15) after it a server change takes about 5.2 min without the waiting for runners.
+  In CI (PR #665; minutes):
+
+  | Run | Job | Plugins | Build | Stack up | Checks | Rest of the black-box tests | Stop | Whole job |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52399748541 | `container` | 0.30 | 1.47 | 0.53 | 1.10 (`-Persist`) | 0 | 0.03 | 3.65 |
+  | 52399748541 | `monitoring` | 0.32 | 1.18 | 0.28 + 0.45 (profile) | 0.88 | – | 0.18 | 3.52 |
+
+  The mutation shards are now the longest part of a server change, not `backend`. The three runs on `main` above do not
+  show it, because `main` leaves the shards out when the same files have passed (`tools/ci/reuse.mjs`). In the 17 green
+  PR runs with shards among the last 60 green PR runs (28 Dec 2026, started 15:14 to 22:35 UTC), the slowest shard took longer
+  than `backend` in 12. Medians: slowest shard 5.4, `backend` 5.0, `changes` 0.17, `mutation` 0.17, `ci-ok` 0.13. The
+  chain through the shards has a median of 6.1 min, the one through `backend` 5.3, without the waiting for runners.
+  In run 52399748541 it was 7.15 min, of which 3.2 were the plugin pre-fetch of one shard (0.2 in the median).
+  Inside the slow shards of three runs, setup, plugins and build took about 1 min, the coverage of all tests 1.2 to 1.7
+  and the planted faults 1.4 to 2.4.
