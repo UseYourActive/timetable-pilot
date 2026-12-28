@@ -3,6 +3,8 @@
 # deploy/install.sh and deploy/update.sh run exactly this; the files come from the release tag.
 # Differences to the local stack:
 #   - Caddy is the only container with ports (80 and 443) and gets the certificate of TIMETABLE_DOMAIN itself.
+#     It listens on every address; TIMETABLE_LISTEN and TIMETABLE_LISTEN_2 (empty by default) limit that to one
+#     or two addresses, which only the CI test of the installation uses (#416).
 #   - No database, Keycloak or service port is published: the Keycloak console stays inside the network.
 #   - Every password is required (${VAR:?}): a missing one stops `docker compose` before anything starts.
 #   - The realm is the one install.sh wrote with the generated client secrets and the first administrator;
@@ -77,10 +79,16 @@ services:
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
+    # Every address, IPv4 and IPv6, unless TIMETABLE_LISTEN (and TIMETABLE_LISTEN_2) name the addresses to publish
+    # on (#416). Unset, each pair of lines below is the same "80:80", which Compose keeps once, exactly as before.
+    # CI sets 127.0.0.1 and the host address: a listener of the runner on 127.0.0.2:443 stops a wildcard publish.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${TIMETABLE_LISTEN:+${TIMETABLE_LISTEN}:}80:80"
+      - "${TIMETABLE_LISTEN:+${TIMETABLE_LISTEN}:}443:443"
+      - "${TIMETABLE_LISTEN:+${TIMETABLE_LISTEN}:}443:443/udp"
+      - "${TIMETABLE_LISTEN_2:-${TIMETABLE_LISTEN:-}}${TIMETABLE_LISTEN:+:}80:80"
+      - "${TIMETABLE_LISTEN_2:-${TIMETABLE_LISTEN:-}}${TIMETABLE_LISTEN:+:}443:443"
+      - "${TIMETABLE_LISTEN_2:-${TIMETABLE_LISTEN:-}}${TIMETABLE_LISTEN:+:}443:443/udp"
     volumes:
       - caddy-data:/data
       - caddy-config:/config
