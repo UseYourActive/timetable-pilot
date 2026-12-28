@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:21:31.024Z",
+  "at": "2026-12-28T15:25:18.048Z",
   "tickets": [
     {
       "issue": 105,
@@ -962,20 +962,20 @@
     {
       "issue": 584,
       "title": "AGENTS.md and five roles contradict the prompt on pushing, blocked tickets and problems found outside",
-      "kind": "pr",
-      "reason": "PR #614 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,614,null,null,null,null,null]",
-      "since": "2026-12-28T15:13:33.460Z"
+      "state": "[\"next\",null,null,614,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:25:18.048Z"
     },
     {
       "issue": 585,
       "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
-      "kind": "pr",
-      "reason": "PR #616 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,616,null,null,null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"next\",null,null,616,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:25:18.048Z"
     },
     {
       "issue": 586,
@@ -1115,11 +1115,11 @@
     {
       "issue": 604,
       "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
-      "kind": "pr",
-      "reason": "PR #615 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,615,null,null,null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"next\",null,null,615,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:25:18.048Z"
     },
     {
       "issue": 605,
