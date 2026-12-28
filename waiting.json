@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:52:14.183Z",
+  "at": "2026-12-28T23:55:11.538Z",
   "tickets": [
     {
       "issue": 105,
@@ -717,11 +717,11 @@
     {
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
-      "kind": "pr",
-      "reason": "PR #696 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,696,null,null,null,null,null]",
-      "since": "2026-12-28T23:43:23.833Z"
+      "state": "[\"next\",null,null,696,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:55:11.538Z"
     },
     {
       "issue": 578,
@@ -771,11 +771,11 @@
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "pr",
-      "reason": "PR #648 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,648,null,null,null,null,null]",
-      "since": "2026-12-28T23:44:55.797Z"
+      "state": "[\"next\",null,null,648,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:55:11.538Z"
     },
     {
       "issue": 592,
@@ -951,11 +951,11 @@
     {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "running",
-      "reason": "running: thesis-writer",
+      "kind": "pr",
+      "reason": "PR #701 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "state": "[\"pr\",\"checks\",null,701,null,null,null,null,null]",
+      "since": "2026-12-28T23:55:11.538Z"
     },
     {
       "issue": 669,
