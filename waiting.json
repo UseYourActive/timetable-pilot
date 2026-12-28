@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:24:35.749Z",
+  "at": "2026-12-28T12:26:02.914Z",
   "tickets": [
     {
       "issue": 105,
@@ -166,13 +166,12 @@
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #491",
+      "reason": "running: ui-tester on PR #491",
       "also": [
-        "next: ui-tester starts for a review",
         "no free place for its next run for a review"
       ],
-      "state": "[\"running\",null,null,491,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T12:24:35.749Z"
+      "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T12:26:02.914Z"
     },
     {
       "issue": 359,
