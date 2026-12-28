@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:56:05.757Z",
+  "at": "2026-12-28T11:58:44.855Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,13 +13,11 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #500",
-      "also": [
-        "PR #500 is being changed"
-      ],
-      "state": "[\"running\",null,null,500,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T11:56:05.757Z"
+      "kind": "pr",
+      "reason": "PR #500 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,500,null,null,null,null,null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 118,
@@ -78,11 +76,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "pr",
-      "reason": "PR #512 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,512,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 252,
@@ -123,11 +121,13 @@
     {
       "issue": 318,
       "title": "Monitoring as part of the server installation",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,495,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:56:05.757Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #495",
+      "also": [
+        "PR #495 is being changed"
+      ],
+      "state": "[\"running\",null,null,495,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 319,
@@ -159,11 +159,13 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,491,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T11:56:05.757Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #491",
+      "also": [
+        "PR #491 is being changed"
+      ],
+      "state": "[\"running\",null,null,491,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 359,
@@ -213,11 +215,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
-      "since": "2026-12-28T11:35:02.882Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 396,
@@ -231,20 +233,22 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,484,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:56:05.757Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #484",
+      "also": [
+        "PR #484 is being changed"
+      ],
+      "state": "[\"running\",null,null,484,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
-      "since": "2026-12-28T11:35:02.882Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 418,
@@ -294,20 +298,20 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "kind": "same-file",
+      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
-      "since": "2026-12-28T11:35:02.882Z"
+      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
-      "since": "2026-12-28T11:35:02.882Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 447,
@@ -330,13 +334,11 @@
     {
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #515",
-      "also": [
-        "PR #515 is being changed"
-      ],
-      "state": "[\"running\",null,null,515,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T11:56:05.757Z"
+      "kind": "pr",
+      "reason": "PR #515 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,515,null,null,null,null,null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 456,
@@ -433,11 +435,11 @@
     {
       "issue": 492,
       "title": "Client: move the state resets out of effects and switch on react-hooks/set-state-in-effect",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T11:56:05.757Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 493,
@@ -460,11 +462,11 @@
     {
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "no-free-place",
-      "reason": "no free place: 7 PRs wait for their checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
-      "since": "2026-12-28T11:37:26.679Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 498,
