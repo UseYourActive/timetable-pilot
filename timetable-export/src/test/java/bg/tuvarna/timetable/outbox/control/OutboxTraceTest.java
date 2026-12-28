@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bg.tuvarna.timetable.export.control.CountingExporter;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
 import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.data.SpanData;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -28,11 +31,15 @@ import org.junit.jupiter.api.Test;
 @Tag("component")
 class OutboxTraceTest {
 
-  /** Tracing as the monitoring profile turns it on; the spans are not sent anywhere. */
+  /**
+   * Tracing as the monitoring profile turns it on; the spans go only to {@link FinishedSpans}, not
+   * over OTLP.
+   */
   public static class TracingOn implements QuarkusTestProfile {
     @Override
     public Map<String, String> getConfigOverrides() {
-      return Map.of("quarkus.otel.sdk.disabled", "false", "quarkus.otel.traces.exporter", "none");
+      return Map.of(
+          "quarkus.otel.sdk.disabled", "false", "quarkus.otel.exporter.otlp.enabled", "false");
     }
   }
 
@@ -43,10 +50,12 @@ class OutboxTraceTest {
   @Inject CountingExporter counting;
   @Inject EntityManager em;
   @Inject UserTransaction tx;
+  @Inject InMemorySpanExporter finished;
 
   @BeforeEach
   void empty() throws Exception {
     counting.reset();
+    finished.reset();
     tx.begin();
     em.createNativeQuery("delete from outbox_event").executeUpdate();
     tx.commit();
@@ -63,6 +72,24 @@ class OutboxTraceTest {
     assertThat(export.getTraceId()).isEqualTo(TRACE_ID);
     assertThat(export.getSpanId()).as("a span of its own").isNotEqualTo(PLANNING_SPAN);
     assertThat(export.isSampled()).isTrue();
+    SpanData sent = sentSpan("export planning-finished");
+    assertThat(sent.getTraceId()).isEqualTo(TRACE_ID);
+    assertThat(sent.getParentSpanId()).as("child of the planning span").isEqualTo(PLANNING_SPAN);
+    assertThat(sent.getKind()).isEqualTo(SpanKind.CONSUMER);
+  }
+
+  /** The finished span of that name; spans may reach the exporter in a batch, a little later. */
+  private SpanData sentSpan(String name) throws InterruptedException {
+    long until = System.nanoTime() + 10_000_000_000L;
+    while (System.nanoTime() < until) {
+      for (SpanData span : finished.getFinishedSpanItems()) {
+        if (span.getName().equals(name)) {
+          return span;
+        }
+      }
+      Thread.sleep(50);
+    }
+    throw new AssertionError("no span " + name + " in " + finished.getFinishedSpanItems());
   }
 
   @Test
