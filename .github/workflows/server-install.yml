@@ -6,7 +6,8 @@ name: Server installation
 # example exam schedule of data/synthetic/exam-session-regular.json in the same steps. #416: Caddy publishes on
 # 127.0.0.1 and the host address, because the runner may hold 127.0.0.2:443. #318: the monitoring runs beside it with
 # nothing public, the machine and the age of the last backup are measured, the storage is bounded, the memory with and
-# without it goes into the job summary, and the switch and too little memory leave it out.
+# without it goes into the job summary, and the switch and too little memory leave it out. #605: after a restore of both
+# databases, after server and auth swapped their addresses, and after a return to the old version, login and API answer.
 on:
   pull_request:
     paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
@@ -301,9 +302,67 @@ jobs:
           dump="$(sudo /opt/timetable/current/deploy/backup.sh test)"
           q "DROP TABLE restore_probe"
           sudo /opt/timetable/current/deploy/restore.sh "$dump" timetable
+          sudo /opt/timetable/current/deploy/restore.sh "${dump%-timetable.dump}-keycloak.dump" keycloak
           sudo TIMETABLE_FORCE=1 TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 \
             /opt/timetable/current/deploy/update.sh v1.0.0
           test "$(q 'SELECT x FROM restore_probe')" = 42
+          # #605: nobody restarts the client by hand.
+          env_file=/etc/timetable/timetable.env
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          login() { jq -nc --arg username "$admin" --arg password "$admin_secret" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
+          test "$(login)" = 200
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/timetables)" = 200
+      - name: After server and auth swapped their addresses an update repairs login and API (#605)
+        run: |
+          env_file=/etc/timetable/timetable.env
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          login() { jq -nc --arg username "$admin" --arg password "$admin_secret" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
+          code() { curl -sk -o /dev/null -w '%{http_code}' "$@"; }
+          address() { sudo docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "timetable-$1-1"; }
+          healthy() { sudo TIMETABLE_INSECURE_TLS=1 TIMETABLE_HEALTH_TRIES="${1:-1}" bash -c '. /opt/timetable/current/deploy/lib.sh; healthy'; }
+          wait_for() {
+            for _ in $(seq 1 60); do
+              test "$(sudo docker inspect -f '{{.State.Health.Status}}' "timetable-$1-1")" = healthy && return 0; sleep 2
+            done
+            echo "$1 did not become healthy"; return 1
+          }
+          server="$(address server)"; auth="$(address auth)"
+          echo "before: server $server, auth $auth"
+          # Docker gives out the lowest free address, so the one that had the higher address starts first.
+          if [ "$(printf '%s\n' "$server" "$auth" | sort -V | tail -n 1)" = "$server" ]; then order=(server auth); else order=(auth server); fi
+          sudo docker stop timetable-server-1 timetable-auth-1 >/dev/null
+          for s in "${order[@]}"; do sudo docker start "timetable-$s-1" >/dev/null; done
+          echo "after: server $(address server), auth $(address auth)"
+          if [ "$(address server)" != "$auth" ] || [ "$(address auth)" != "$server" ]; then
+            echo "the addresses did not swap, so this step would test nothing"; exit 1
+          fi
+          wait_for server; wait_for auth
+          # The fault: the readiness address looks fine, while login and API reach the wrong service.
+          test "$(code https://localhost/q/health/ready)" = 200
+          test "$(code https://localhost/api/timetables)" = 404
+          test "$(login)" = 404
+          if healthy; then echo "healthy accepts swapped addresses"; exit 1; fi
+          sudo TIMETABLE_FORCE=1 TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 \
+            /opt/timetable/current/deploy/update.sh v1.0.0
+          test "$(login)" = 200
+          test "$(code https://localhost/api/timetables)" = 200
+          # More checks than the 20 failed logins allowed per address: none of them counts as one.
+          for _ in $(seq 1 25); do healthy; done
+          test "$(login)" = 200
+      - name: The health check fails while the server or the auth service is stopped (#605)
+        run: |
+          healthy() { sudo TIMETABLE_INSECURE_TLS=1 TIMETABLE_HEALTH_TRIES="$1" bash -c '. /opt/timetable/current/deploy/lib.sh; healthy'; }
+          for s in auth server; do
+            sudo docker stop "timetable-$s-1" >/dev/null
+            if healthy 2; then echo "healthy although $s is stopped"; exit 1; fi
+            sudo docker start "timetable-$s-1" >/dev/null
+            # Started alone it gets its own address back, the only free one, so the client finds it again.
+            healthy 30
+          done
       - name: The monitoring knows the age of the last backup (#318)
         run: |
           age='time() - timetable_backup_last_success_timestamp_seconds'
@@ -314,13 +373,21 @@ jobs:
         run: |
           set +e
           sudo TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 TIMETABLE_WAIT_TIMEOUT=180 \
-            TIMETABLE_HEALTH_TRIES=6 /opt/timetable/current/deploy/update.sh v1.0.1
-          status=$?
+            TIMETABLE_HEALTH_TRIES=6 /opt/timetable/current/deploy/update.sh v1.0.1 2>&1 | tee broken.log
+          status=${PIPESTATUS[0]}
           set -e
           test "$status" = 2
           test "$(cat /opt/timetable/version)" = v1.0.0
           test "$(sudo docker inspect -f '{{.Config.Image}}' timetable-server-1)" = local/server:1.0.0
           curl -fsSk https://localhost/q/health/ready
+          # #605: the return restarted the client (the broken start never got that far), and a login works.
+          sed -n '/returning to v1.0.0/,$p' broken.log | grep -qE 'timetable-client-1 +Restarting'
+          env_file=/etc/timetable/timetable.env
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          login() { jq -nc --arg username "$admin" --arg password "$admin_secret" '{$username, $password}' |
+            curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
+          test "$(login)" = 200
           # #312: the internal numbers of the server are not public.
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/q/metrics)" = 404
           # #318: the monitoring went through the update and the return, and watches the old version again.
