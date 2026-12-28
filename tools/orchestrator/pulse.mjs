@@ -20,6 +20,8 @@ export const REGULAR = [
   // The status page of the site is generated from GitHub at every build
   { file: 'pages.yml', every: DAY },
   { file: 'sonar-tickets.yml', every: DAY },
+  // Times of the CI jobs of the day before, and one ticket for a job over its budget (#326)
+  { file: 'ci-times.yml', every: DAY },
   { file: 'held-updates.yml', every: 7 * DAY },
   { file: 'agent-eval.yml', every: 7 * DAY },
 ];
