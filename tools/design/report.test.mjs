@@ -35,7 +35,7 @@ test('the comment starts with the marker, lists switched-on rules and only count
   assert.match(md, /\| `low-contrast` Low contrast text \| useful \| 2 \| Настройки \(planner, desktop\), Разписи \(visitor, phone\) \| 1\.6:1 — text #cccccc on #ffffff \(p\) \|/);
   assert.match(md, /\| `odd-rule` Odd \\\| rule \| new \|/, 'a pipe in a name does not break the table');
   assert.doesNotMatch(md, /\| `straggler`/);
-  assert.match(md, /Switched off \(docs\/quality\/Q008-design-detector\.md\): `straggler` 1\./);
+  assert.match(md, /Switched off \(docs\/quality\/Q009-design-detector\.md\): `straggler` 1\./);
   assert.match(md, /nothing here blocks the pull request/);
 });
 
@@ -60,12 +60,12 @@ test('annotations: one warning per switched-on rule, with escaped title and data
   assert.ok(lines[1].startsWith('::warning title=Design%3A low-contrast (useful)::Low contrast text: 2× on Настройки (planner, desktop); Разписи'), lines[1]);
 });
 
-test('every verdict has a reason and appears in the table of Q008', () => {
-  const q008 = readFileSync(new URL('../../docs/quality/Q008-design-detector.md', import.meta.url), 'utf8');
+test('every verdict has a reason and appears in the table of Q009', () => {
+  const q009 = readFileSync(new URL('../../docs/quality/Q009-design-detector.md', import.meta.url), 'utf8');
   for (const [id, { verdict, reason }] of Object.entries(VERDICTS)) {
     assert.ok(['useful', 'off'].includes(verdict), id);
     assert.ok(reason.length > 20, `${id} has a reason`);
-    assert.match(q008, new RegExp(`\\| \`${id}\` \\|[^\\n]*\\| ${verdict} \\|`), `${id} is in the table of Q008 as ${verdict}`);
+    assert.match(q009, new RegExp(`\\| \`${id}\` \\|[^\\n]*\\| ${verdict} \\|`), `${id} is in the table of Q009 as ${verdict}`);
   }
 });
 

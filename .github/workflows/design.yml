@@ -1,5 +1,5 @@
 name: Design
-# Design check of the rendered pages (#217, docs/quality/Q008-design-detector.md): the detector of Impeccable
+# Design check of the rendered pages (#217, docs/quality/Q009-design-detector.md): the detector of Impeccable
 # scans every page of the client, filled with the sample by the main path of the browser tests, at 1280 px and
 # 390 px, and keeps one comment on the pull request up to date. A hint only: no step of the scan can turn the
 # check red, and the job is not a need of ci-ok. Pull requests that do not change the client are not scanned.

@@ -1,4 +1,4 @@
-# Q008: Design check of the rendered pages with the Impeccable detector
+# Q009: Design check of the rendered pages with the Impeccable detector
 
 - Status: accepted (hint only, nothing blocks yet)
 - Ticket: #217, epic #219; the guide is [`docs/design.md`](../design.md)

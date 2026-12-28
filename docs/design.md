@@ -191,7 +191,7 @@ Found while taking the pictures; the pass over the pages (#218) brings them in l
 ## What a script measures
 
 The workflow `design.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
-client and comments its findings, as a hint ([Q008](quality/Q008-design-detector.md)). Its rules with the verdict
+client and comments its findings, as a hint ([Q009](quality/Q009-design-detector.md)). Its rules with the verdict
 *useful* (contrast, tiny text, nested cards, line length) back D2, D3.2 and D4; taste stays with the reviewer.
 
 ## How the guide changes

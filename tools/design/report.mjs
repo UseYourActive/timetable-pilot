@@ -68,7 +68,7 @@ export function comment({ results, crash = null, verdicts = VERDICTS }) {
     lines.push('No rule that is switched on found anything.', '');
   }
   if (off.length) {
-    lines.push(`Switched off (docs/quality/Q008-design-detector.md): ${off.map((r) => `\`${r.id}\` ${r.count}`).join(', ')}.`, '');
+    lines.push(`Switched off (docs/quality/Q009-design-detector.md): ${off.map((r) => `\`${r.id}\` ${r.count}`).join(', ')}.`, '');
   }
   return `${lines.join('\n')}\n`;
 }

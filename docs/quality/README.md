@@ -6,6 +6,9 @@ Checked on the running system by the alert rules (`monitoring/prometheus/rules/t
 `SlowAnswers` fires above the 2 s of Q005, `PlanningTooLong` above twice the 300 s whole-university run of Q001.
 The other limits and the instruction of every alert are in [`docs/operations/alerts.md`](../operations/alerts.md).
 
+Measured under load by `node tools/load/load.mjs` (#320, [Q008](Q008-load.md)): k6 scenarios against the local
+containers, with requests per second, answer times, errors and the first bottleneck from Prometheus in each report.
+
 | No. | Title | Status |
 | --- | --- | --- |
 | Q001 | [Solver quality](Q001-solver-quality.md) | accepted |
@@ -15,4 +18,5 @@ The other limits and the instruction of every alert are in [`docs/operations/ale
 | Q005 | [Timetable view speed](Q005-ui-speed.md) | accepted |
 | Q006 | [Exam solver quality](Q006-exam-solver-quality.md) | accepted |
 | Q007 | [Own SonarQube quality gate and rules](Q007-sonarqube-rules.md) | accepted |
-| Q008 | [Design check of the rendered pages](Q008-design-detector.md) | accepted (hint only) |
+| Q008 | [Many visitors at the same time](Q008-load.md) | accepted |
+| Q009 | [Q009: Design check of the rendered pages with the Impeccable detector](Q009-design-detector.md) |  |

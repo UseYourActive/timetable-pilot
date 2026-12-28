@@ -1,8 +1,8 @@
 // Verdicts on the rules of the Impeccable detector (#217). Kept in step with the table of
-// docs/quality/Q008-design-detector.md, which gives the evidence of each.
+// docs/quality/Q009-design-detector.md, which gives the evidence of each.
 //   useful: a real fault of our pages, or one the design guide (docs/design.md) forbids
 //   off:    a false alarm, or a rule that does not fit a dense tool full of tables; only counted in the report
-// A rule that is not listed shows up as "new" until somebody judges it here and in Q008.
+// A rule that is not listed shows up as "new" until somebody judges it here and in Q009.
 
 /** @type {Record<string, { verdict: 'useful' | 'off', reason: string }>} */
 export const VERDICTS = {

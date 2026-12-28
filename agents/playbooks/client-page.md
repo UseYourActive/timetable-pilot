@@ -68,4 +68,4 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
 Compare the page with the checks of [`docs/design.md`](../../docs/design.md); an exception names
 its rule in a comment. `node tools/workspace/check.mjs` runs the type check and `vitest related` for the changed files.
 For a visible change, open the page with `node tools/workspace/setup.mjs --frontend` and look at
-each state once. On the PR the comment of the design scan (Q008) lists what the detector measured.
+each state once. On the PR the comment of the design scan (Q009) lists what the detector measured.

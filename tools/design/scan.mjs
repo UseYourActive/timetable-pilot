@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Design check of the rendered pages (#217, Q008). Opens every page of the client in Chromium at desktop and
+// Design check of the rendered pages (#217, Q009). Opens every page of the client in Chromium at desktop and
 // phone width, as a visitor and as a planner, and hands each page as it is shown to the detector of Impeccable
 // (`impeccable detect --cdp`): the detector reads the open page through the local DevTools port and never loads
 // it itself. The findings go to design-scan/findings.json, the Markdown for the pull request to
@@ -41,7 +41,7 @@ export const PAGES = [
 
 /**
  * The detector talks to nobody but the browser on localhost: no telemetry, no update check, no sign-in offer
- * (docs/quality/Q008-design-detector.md, "Network"). --no-config: the verdicts live in tools/design/rules.mjs.
+ * (docs/quality/Q009-design-detector.md, "Network"). --no-config: the verdicts live in tools/design/rules.mjs.
  */
 export const DETECTOR_ENV = {
   IMPECCABLE_OFFLINE: '1',
