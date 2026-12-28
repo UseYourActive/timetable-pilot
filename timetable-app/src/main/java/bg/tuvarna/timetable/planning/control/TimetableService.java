@@ -221,7 +221,7 @@ public class TimetableService {
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
       boolean resolve = run.get().sourceTimetableId() != null;
       boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
-      metrics.stopped(PlanningMetrics.Kind.TIMETABLE);
+      metrics.stopped(PlanningMetrics.Kind.TIMETABLE, id);
       solverManager.terminateEarly(id);
       if (waiting) {
         Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best, resolve));

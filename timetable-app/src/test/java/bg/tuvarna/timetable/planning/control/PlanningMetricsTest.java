@@ -40,7 +40,7 @@ class PlanningMetricsTest {
     UUID run = UUID.randomUUID();
 
     metrics.started(Kind.TIMETABLE, run);
-    metrics.stopped(Kind.TIMETABLE);
+    metrics.stopped(Kind.TIMETABLE, run);
     metrics.finished(Kind.TIMETABLE, run, null);
     metrics.started(Kind.EXAMS, UUID.randomUUID());
 
@@ -50,6 +50,24 @@ class PlanningMetricsTest {
     assertThat(runs("exams", "started")).isEqualTo(1);
     assertThat(runs("exams", "finished")).isZero();
     assertThat(score("timetable", "hard")).isNull();
+  }
+
+  @Test
+  void aRunAskedTwiceToStopCountsOnceAndANewStopOfItAfterItsEndCountsAgain() {
+    UUID run = UUID.randomUUID();
+    metrics.started(Kind.EXAMS, run);
+
+    metrics.stopped(Kind.EXAMS, run);
+    metrics.stopped(Kind.EXAMS, run);
+    assertThat(runs("exams", "stopped")).isEqualTo(1);
+
+    metrics.failed(Kind.EXAMS, run);
+    metrics.stopped(Kind.EXAMS, run);
+    assertThat(runs("exams", "stopped")).isEqualTo(2);
+
+    metrics.finished(Kind.EXAMS, run, null);
+    metrics.stopped(Kind.EXAMS, run);
+    assertThat(runs("exams", "stopped")).isEqualTo(3);
   }
 
   @Test

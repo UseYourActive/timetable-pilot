@@ -168,7 +168,7 @@ public class ExamScheduleService {
     Optional<ExamRun> run = store.find(id);
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
       boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
-      metrics.stopped(PlanningMetrics.Kind.EXAMS);
+      metrics.stopped(PlanningMetrics.Kind.EXAMS, id);
       solverManager.terminateEarly(id);
       if (waiting) {
         Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best));

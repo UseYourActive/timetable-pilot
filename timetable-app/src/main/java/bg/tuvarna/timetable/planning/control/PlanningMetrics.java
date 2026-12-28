@@ -10,6 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -43,6 +44,7 @@ public class PlanningMetrics {
   private final MeterRegistry registry;
   private final Map<UUID, Long> startedAt = new ConcurrentHashMap<>();
   private final Map<String, AtomicLong> scores = new ConcurrentHashMap<>();
+  private final Set<UUID> stopping = ConcurrentHashMap.newKeySet();
 
   public PlanningMetrics(MeterRegistry registry) {
     this.registry = registry;
@@ -59,15 +61,21 @@ public class PlanningMetrics {
     count(kind, "started");
   }
 
-  /** A run was asked to stop early; it still finishes with its best result. */
-  public void stopped(Kind kind) {
-    count(kind, "stopped");
+  /**
+   * A run was asked to stop early; it still finishes with its best result. A run asked again before
+   * it has ended counts once.
+   */
+  public void stopped(Kind kind, UUID run) {
+    if (stopping.add(run)) {
+      count(kind, "stopped");
+    }
   }
 
   /** A run ended with a result. */
   public void finished(Kind kind, UUID run, @Nullable Score<?> score) {
     count(kind, "finished");
     time(kind, run, "finished");
+    stopping.remove(run);
     if (score != null) {
       Number[] numbers = score.toLevelNumbers();
       String[] levels = numbers.length == 3 ? LEVELS3 : LEVELS2;
@@ -81,6 +89,7 @@ public class PlanningMetrics {
   public void failed(Kind kind, UUID run) {
     count(kind, "failed");
     time(kind, run, "failed");
+    stopping.remove(run);
   }
 
   private void count(Kind kind, String event) {
