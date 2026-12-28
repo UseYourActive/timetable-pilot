@@ -234,6 +234,41 @@ test('a try that timeout ends counts as a download failure and is tried again wh
   assert.ok(run.seconds < 5, `took ${run.seconds} s`);
 });
 
+// #439 and #411: on runs 52235275783 and 52250229034 the wall clock of the runner went back during try 1, so the
+// script believed it had budget left and started a second try. A fake `date` first on PATH steps the wall clock back
+// (`step` -1000) or forward (+1000) by one second on every call, and records each call.
+const clock = (step) => {
+  const dir = mkdtempSync(join(tmpdir(), 'date-'));
+  const now = join(dir, 'now');
+  writeFileSync(now, '1000000000000');
+  writeFileSync(join(dir, 'calls'), '');
+  writeFileSync(join(dir, 'date'), `#!/usr/bin/env bash\necho "$*" >> ${dir}/calls\nt=$(cat ${now}); echo $(( t + (${step}) )) > ${now}; echo $t\n`);
+  chmodSync(join(dir, 'date'), 0o755);
+  return { path: `${dir}:${process.env.PATH}`, calls: () => readFileSync(join(dir, 'calls'), 'utf8') };
+};
+
+test('a wall clock that steps back does not give the budget another try, since it is measured on /proc/uptime', () => {
+  const back = clock(-1000);
+  const run = plugins(9, 'HTTP Status: 429', { sleep: 10, env: { MAVEN_BUDGET: '2', PATH: back.path } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.ok(run.seconds < 4, `took ${run.seconds} s`);
+  assert.match(run.err, /within 2 s \(1 tries\)/);
+  assert.equal(back.calls(), '', 'the budget is not read from the wall clock while /proc/uptime can be read');
+});
+
+test('without /proc/uptime the budget is measured with date +%s%3N', () => {
+  // Each read of the clock is a second later, so the first try gets 1 s of the 2 s budget and uses it up.
+  const ahead = clock(1000);
+  const run = plugins(9, 'HTTP Status: 429', { sleep: 10, env: { MAVEN_BUDGET: '2', PATH: ahead.path, MAVEN_UPTIME: '/no/such/uptime' } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.ok(run.seconds < 4, `took ${run.seconds} s`);
+  assert.match(run.err, /Try 1 ended after 1\.000 s by timeout/);
+  assert.match(run.err, /within 2 s \(1 tries\)/);
+  assert.match(ahead.calls(), /^(\+%s%3N\n)+$/);
+});
+
 test('the default budget is 1200 s', () => {
   assert.match(readFileSync(script, 'utf8'), /^budget="\$\{MAVEN_BUDGET:-1200\}"$/m);
 });
