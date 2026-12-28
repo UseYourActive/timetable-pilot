@@ -1,0 +1,439 @@
+{
+  "at": "2026-12-28T11:03:52.475Z",
+  "tickets": [
+    {
+      "issue": 105,
+      "title": "Thesis: details and questions for the supervisor",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 117,
+      "title": "Thesis: introduction and conclusion (chapters 1, 6)",
+      "kind": "same-file",
+      "reason": "same file as ticket #118: `thesis/sources.md`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,118,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 118,
+      "title": "Thesis: appendices А, Б and В",
+      "kind": "running",
+      "reason": "running: thesis-writer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 119,
+      "title": "Thesis: complete check",
+      "kind": "waits-for",
+      "reason": "waits for ticket #117, #118",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[117,118],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 120,
+      "title": "Thesis: presentation for the defence",
+      "kind": "waits-for",
+      "reason": "waits for ticket #119",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[119],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 171,
+      "title": "Create the server for the online version",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 172,
+      "title": "Check the online version after every update",
+      "kind": "waits-for",
+      "reason": "waits for ticket #171",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[171],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 185,
+      "title": "Room sheets with occupancy per room",
+      "kind": "same-file",
+      "reason": "same file as ticket #218: `frontend/src/pages/TimetablesPage.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,218,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 218,
+      "title": "Design pass over the existing pages",
+      "kind": "running",
+      "reason": "running: frontend-developer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 252,
+      "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
+      "kind": "same-file",
+      "reason": "same file as ticket #331: `frontend/package.json`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/package.json\",null,331,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 270,
+      "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
+      "kind": "waits-for",
+      "reason": "waits for ticket #252",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 295,
+      "title": "Browser test: move, undo and pin a class in the timetable grid",
+      "kind": "waits-for",
+      "reason": "waits for ticket #252",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 316,
+      "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
+      "kind": "same-file",
+      "reason": "same file as ticket #318: `deploy/compose.server.yaml`",
+      "also": [],
+      "state": "[\"same-file\",null,\"deploy/compose.server.yaml\",null,318,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 318,
+      "title": "Monitoring as part of the server installation",
+      "kind": "running",
+      "reason": "running: backend-developer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 319,
+      "title": "An alert of the online version becomes a ticket",
+      "kind": "waits-for",
+      "reason": "waits for ticket #318, #172",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[318,172],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 322,
+      "title": "Find tickets that wait for each other and hand them to the ticket writer",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 323,
+      "title": "One probe instead of many while the plan limit lasts, and a visible notice",
+      "kind": "same-file",
+      "reason": "same file as ticket #401: `tools/orchestrator/decide.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",null,401,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 331,
+      "title": "ESLint for the client: React hooks, accessibility and types",
+      "kind": "running",
+      "reason": "running: frontend-developer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 359,
+      "title": "Owner: move SonarQube Cloud to the open-source plan and apply the gate and profiles 'Timetable way'",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 360,
+      "title": "Record that the SonarQube gate 'Timetable way' is applied, and check daily that it still matches",
+      "kind": "waits-for",
+      "reason": "waits for ticket #359",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[359],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 364,
+      "title": "Client: use globalThis instead of window and switch on typescript:S7764",
+      "kind": "same-file",
+      "reason": "same file as ticket #331: `frontend/package.json`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/package.json\",null,331,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 365,
+      "title": "Owner: group the alternatives of TEST_FILE in tools/guard/guard.mjs (CodeQL js/regex/missing-regexp-anchor)",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 383,
+      "title": "Show the request number in the error messages of the web client",
+      "kind": "same-file",
+      "reason": "same file as ticket #218: `frontend/src/pages/ImportPage.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,218,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 388,
+      "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 396,
+      "title": "Read three days of cache totals on main and post them on #328",
+      "kind": "waits-for",
+      "reason": "waits for ticket #401",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[401],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 401,
+      "title": "Hold a ticket until a date with a line 'Not before:'",
+      "kind": "running",
+      "reason": "running: backend-developer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 411,
+      "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 418,
+      "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 429,
+      "title": "Compare the Harden-Runner record of the first release with the image job against the host table of ADR 0019",
+      "kind": "waits-for",
+      "reason": "waits for ticket #435",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[435],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 430,
+      "title": "Decide on Harden-Runner block mode for the release workflow after two recorded releases",
+      "kind": "waits-for",
+      "reason": "waits for ticket #429",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[429],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 432,
+      "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 435,
+      "title": "Owner: publish the first release (0.1.0), so release.yml runs the image job with Harden-Runner",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 438,
+      "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
+      "kind": "same-file",
+      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 446,
+      "title": "Let low-contrast and tiny-text of the design scan block a merge",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 447,
+      "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
+      "kind": "waits-for",
+      "reason": "waits for ticket #446, #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[446,218],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 450,
+      "title": "Owner: trial PR with a vulnerable library to show that ci-ok stops it (dependency review of #332)",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 455,
+      "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
+      "kind": "same-file",
+      "reason": "same file as ticket #118: `thesis/sources.md`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,118,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 456,
+      "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 457,
+      "title": "Narrow the App tokens of the orchestrator and the agent job",
+      "kind": "waits-for",
+      "reason": "waits for ticket #456",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[456],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 465,
+      "title": "Security: Token-Permissions (TokenPermissionsID)",
+      "kind": "pr",
+      "reason": "PR #473 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,473,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 466,
+      "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
+      "kind": "same-file",
+      "reason": "same file as PR #473: `.github/workflows/agent-eval.yml`",
+      "also": [],
+      "state": "[\"same-file\",null,\".github/workflows/agent-eval.yml\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 467,
+      "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
+      "kind": "pr",
+      "reason": "PR #469 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,469,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 470,
+      "title": "Owner: give GITHUB_TOKEN no write right in gate-guard.yml (Scorecard TokenPermissionsID alert #27)",
+      "kind": "waits-for",
+      "reason": "waits for ticket #465",
+      "also": [
+        "needs the owner"
+      ],
+      "state": "[\"waits-for\",null,null,null,null,[465],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 474,
+      "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
+      "kind": "same-file",
+      "reason": "same file as ticket #318: `deploy/install.sh`",
+      "also": [],
+      "state": "[\"same-file\",null,\"deploy/install.sh\",null,318,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 475,
+      "title": "\"This week\" on the public timetable: week number, parity and only the classes that run",
+      "kind": "running",
+      "reason": "running: ticket-writer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 476,
+      "title": "My exams by faculty number",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 477,
+      "title": "Empty and nearly empty timetable sheets look like missing data",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 478,
+      "title": "README: the commands for the whole system miss two modules and the login secrets",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
+    }
+  ]
+}
