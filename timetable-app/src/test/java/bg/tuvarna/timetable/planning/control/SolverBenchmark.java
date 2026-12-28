@@ -48,6 +48,8 @@ final class SolverBenchmark {
    */
   static final long DEFAULT_STEPS = 60_000;
 
+  static final long WARM_UP_STEPS = 1000;
+
   static final Duration SAFETY_LIMIT = Duration.ofSeconds(60);
 
   private static final String PREFIX = "timetable.constraints.";
@@ -169,6 +171,8 @@ final class SolverBenchmark {
             .assemble(Fixtures.sampleExport());
     Map<String, String> weights = weights(applicationProperties(), options.weights());
     DailyHoursLimits limits = SampleSolveRun.dailyHoursLimits(null);
+    // Warms up the JIT, so that the first seed is not slower than the others; not recorded.
+    var unused = solve(problem(imported, weights, limits), 0, WARM_UP_STEPS);
     List<Run> runs = new ArrayList<>();
     for (long seed : options.seeds()) {
       runs.add(solve(problem(imported, weights, limits), seed, options.steps()));
