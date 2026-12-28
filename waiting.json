@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:10:40.234Z",
+  "at": "2026-12-28T23:12:15.775Z",
   "tickets": [
     {
       "issue": 105,
@@ -564,11 +564,11 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "pr",
-      "reason": "PR #652 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,652,null,null,null,null,null]",
-      "since": "2026-12-28T23:03:33.621Z"
+      "state": "[\"next\",null,null,652,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:12:15.775Z"
     },
     {
       "issue": 553,
@@ -996,11 +996,13 @@
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,670,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:10:40.234Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #670",
+      "also": [
+        "PR #670 is being changed"
+      ],
+      "state": "[\"running\",null,null,670,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T23:12:15.775Z"
     },
     {
       "issue": 625,
