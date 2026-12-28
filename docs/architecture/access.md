@@ -80,6 +80,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | getExamCalendar | GET | /api/exam-calendars/{calendarKey} | public |
 | importStudents | PUT | /api/datasets/{datasetId}/students | staff |
 | getStudentTimetable | GET | /api/students/{facultyNumber}/timetable | public |
+| getStudentExams | GET | /api/students/{facultyNumber}/exams | public |
 
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable, its substitutions (teacher absences) and its changes against another
@@ -96,6 +97,8 @@ part-time period stays in the staff-only settings.
 A student's own timetable (`getStudentTimetable`, ticket #42) is public: students have no login. It
 shows only published timetables, gives the same `404` for an unknown number and one without a
 published timetable, and is limited per client address (`429`). The list of faculty numbers is
-imported by staff.
+imported by staff. A student's own exams (`getStudentExams`, ticket #493) are public in the same
+way: only published exam schedules are read, an unknown number and one without a matching exam get
+the same `404`, and both lookups count against the same limit per client address.
 
 Health (`/q/health`), metrics and the OpenAPI document are not part of the contract and stay open.

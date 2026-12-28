@@ -781,6 +781,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/students/{facultyNumber}/exams:
+    get:
+      tags: [students]
+      operationId: getStudentExams
+      summary: The exams of one student from every published exam schedule, found by faculty number
+      description: >-
+        The exams of every published exam schedule that the student's subgroup sits: for a
+        full-time session the whole group or the same subgroup; for a part-time session (E9) the
+        specialty and course; a resit without groups through its regular exam. With the group
+        calendars of those schedules. An unknown number, a malformed one and a number without a
+        matching exam get the same 404, and the lookup counts against the same limit per client
+        address as the timetable lookup.
+      parameters:
+        - name: facultyNumber
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: The student's exams, by date and start, unplaced ones last
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentExams'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Too many lookups from this address; try again after Retry-After seconds
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/exam-sessions:
     get:
       tags: [exams]
@@ -1218,6 +1256,36 @@ components:
           description: The group's sheets with only the subgroup's own row (several for part-time study)
           items:
             $ref: '#/components/schemas/Sheet'
+    StudentExams:
+      type: object
+      required: [group, exams, calendars]
+      properties:
+        group:
+          type: string
+          description: The student's subgroup, such as "СИТ 2к. 1а"
+        exams:
+          type: array
+          description: By date and start over all published schedules; unplaced exams last
+          items:
+            $ref: '#/components/schemas/StudentExam'
+        calendars:
+          type: array
+          description: The group calendars stored for the matched schedules; empty when none is stored
+          items:
+            $ref: '#/components/schemas/CalendarLink'
+    StudentExam:
+      type: object
+      required: [examScheduleId, studyForm, exam]
+      properties:
+        examScheduleId:
+          type: string
+          format: uuid
+          description: The published exam schedule the exam comes from
+        studyForm:
+          type: string
+          enum: [FULL_TIME, PART_TIME]
+        exam:
+          $ref: '#/components/schemas/ScheduledExam'
     Problem:
       type: object
       description: Error response (RFC 9457 shape)
