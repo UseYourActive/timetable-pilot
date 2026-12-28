@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:14:14.257Z",
+  "at": "2026-12-28T17:17:23.289Z",
   "tickets": [
     {
       "issue": 105,
@@ -50,19 +50,19 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #651: `frontend/src/components/SheetView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",651,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 270,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/App.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 365,
@@ -321,11 +321,11 @@
     {
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #651 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"pr\",\"checks\",null,651,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 483,
@@ -340,19 +340,19 @@
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "same-file",
-      "reason": "same file as ticket #552: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,552,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 499,
@@ -448,10 +448,10 @@
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
       "kind": "same-file",
-      "reason": "same file as ticket #481: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/TermCalendar.java`",
+      "reason": "same file as ticket #535: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/TermCalendar.java\",null,481,null,null,null,null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,535,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 532,
@@ -582,38 +582,38 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #652 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"pr\",\"checks\",null,652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
       "kind": "same-file",
-      "reason": "same file as ticket #552: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,552,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
       "kind": "same-file",
-      "reason": "same file as ticket #481: `frontend/src/components/DayView.tsx`",
+      "reason": "same file as PR #651: `frontend/src/components/DayView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,481,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",651,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 556,
@@ -627,22 +627,20 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #628",
-      "also": [
-        "PR #628 is being changed"
-      ],
-      "state": "[\"running\",null,null,628,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,628,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/components/LessonEditor.tsx`",
+      "reason": "same file as PR #651: `frontend/src/components/SheetView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",651,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 559,
@@ -711,10 +709,10 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 567,
@@ -729,10 +727,10 @@
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
       "kind": "same-file",
-      "reason": "same file as PR #628: `frontend/src/App.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",628,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 569,
@@ -773,11 +771,13 @@
     {
       "issue": 574,
       "title": "Tests for the projector, PC and size of part-time classes in the import",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,646,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #646",
+      "also": [
+        "PR #646 is being changed"
+      ],
+      "state": "[\"running\",null,null,646,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 576,
@@ -792,10 +792,10 @@
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
       "kind": "same-file",
-      "reason": "same file as ticket #552: `frontend/src/pages/SearchPage.test.tsx`",
+      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",null,552,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",652,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 578,
@@ -881,20 +881,22 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,641,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #641",
+      "also": [
+        "PR #641 is being changed"
+      ],
+      "state": "[\"running\",null,null,641,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "pr",
-      "reason": "PR #648 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,648,null,null,null,null,null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"next\",null,null,648,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 592,
@@ -972,12 +974,12 @@
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #645",
+      "reason": "running: code-reviewer on PR #645",
       "also": [
         "PR #645 is being changed"
       ],
-      "state": "[\"running\",null,null,645,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "state": "[\"running\",null,null,645,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 606,
@@ -1000,13 +1002,11 @@
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #633",
-      "also": [
-        "PR #633 is being changed"
-      ],
-      "state": "[\"running\",null,null,633,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T17:11:54.179Z"
+      "kind": "pr",
+      "reason": "PR #633 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,633,null,null,null,null,null]",
+      "since": "2026-12-28T17:17:23.289Z"
     },
     {
       "issue": 621,
@@ -1079,6 +1079,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
       "since": "2026-12-28T17:08:22.641Z"
+    },
+    {
+      "issue": 650,
+      "title": "Setup of the workspace installs the client packages again when the lockfile changed",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T17:17:23.289Z"
     }
   ]
 }
