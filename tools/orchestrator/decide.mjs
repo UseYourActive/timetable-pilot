@@ -110,11 +110,19 @@ export function dependencies(body) {
 
 const NOT_BEFORE = /^not before:(.*)$/gim;
 const ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/i;
+/** Anybody can open an issue: a longer text is no date and is not searched, and a warning quotes no more than this. */
+const LONGEST_LINE = 100;
+/** Unreadable lines reported per ticket; the next ones show when these are corrected. */
+const REPORTED_LINES = 3;
 
 /** The time in ms of one date or date-time of a `Not before:` line, or null. A date alone is 00:00 UTC, a time without zone UTC. */
 function instant(text) {
-  const value = text.trim().replace(/^[`*_]+|[`*_]+$/g, '').trim();
+  const trimmed = text.trim();
+  if (trimmed.length > LONGEST_LINE) return null; // before the replace, whose time grows with the square of the length
+  const value = trimmed.replace(/^[`*_]+|[`*_]+$/g, '').trim();
   if (!ISO.test(value)) return null;
+  const day = Date.parse(value.slice(0, 10)); // Date.parse makes 3 March of 31 February
+  if (Number.isNaN(day) || new Date(day).toISOString().slice(0, 10) !== value.slice(0, 10)) return null;
   const zoned = value.length > 10 && !/(Z|[+-]\d{2}:\d{2})$/i.test(value) ? `${value}Z` : value;
   const ms = Date.parse(zoned);
   return Number.isNaN(ms) ? null : ms;
@@ -129,9 +137,13 @@ export function notBefore(body) {
   return times.length ? Math.max(...times) : null;
 }
 
-/** The `Not before:` lines that cannot be read; they hold nothing and are reported in the summary of the run. */
+/** The first `Not before:` lines that cannot be read, shortened; they hold nothing and are reported in the summary of the run. */
 export function unreadableNotBefore(body) {
-  return [...(body ?? '').matchAll(NOT_BEFORE)].filter((line) => instant(line[1]) === null).map((line) => line[0].trim());
+  return [...(body ?? '').matchAll(NOT_BEFORE)]
+    .filter((line) => instant(line[1]) === null)
+    .slice(0, REPORTED_LINES)
+    .map((line) => line[0].trim())
+    .map((line) => (line.length > LONGEST_LINE ? `${line.slice(0, LONGEST_LINE)}…` : line));
 }
 
 function priority(issue) {

@@ -424,3 +424,22 @@ test('an unreadable "Not before:" line holds nothing and is named in the summary
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /^#7: "Not before: soon" /);
 });
+
+test('a "Not before:" line of any length is read at once and quoted short, as anybody can open an issue', () => {
+  const body = `Not before: x${'*'.repeat(65_000)}x`;
+  const start = performance.now();
+  const { warnings } = decideWithReasons(state({ issues: [1, 2, 3].map((n) => issue(n, [], { body, trusted: false })), slots: 3 }));
+  assert.ok(performance.now() - start < 1_000, 'three issues with a long line take less than a second');
+  assert.equal(warnings.length, 3);
+  assert.match(warnings[0], /^#1: "Not before: x\*+…" /);
+  assert.ok(warnings[0].length < 250);
+  // many lines of one issue do not fill the summary
+  const many = decideWithReasons(state({ issues: [issue(1, [], { body: 'Not before: x\n'.repeat(5_000) })] }));
+  assert.equal(many.warnings.length, 3);
+});
+
+test('a day that does not exist is no date', () => {
+  assert.equal(notBefore('Not before: 2027-02-31'), null);
+  assert.equal(notBefore('Not before: 2027-02-31T10:00Z'), null);
+  assert.equal(notBefore('Not before: 2028-02-29'), Date.UTC(2028, 1, 29));
+});
