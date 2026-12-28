@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### A shard went red before its first step, because an action could not be downloaded (2026-12-28, [#532](https://github.com/UseYourActive/timetable-pilot/issues/532), run 52297822935)
+One of the fourteen mutation shards failed after five minutes in "Prepare all required actions": `codeload.github.com` timed out three times (100 s each) for `actions/setup-java`, so not one mutation ran, and `mutation` and `ci-ok` were red after it. The other thirteen got the same actions within three seconds in the same quarter of an hour.
+**Rule:** for a red `mutation`, open the red `mutation-shard` job first. `Failed to download archive ... after 3 attempts` with no step after it is GitHub's network, no finding about the tests; a new commit runs it again, since agents cannot re-run jobs.
+
 ### The mutation score changed without a change of the code (2026-12-28, [#118](https://github.com/UseYourActive/timetable-pilot/issues/118), run 52314070642)
 A branch with only thesis texts had 1312 to 1316 of 1651 planted faults detected from run to run; 1313 are 80 %, so `mutation` went red at random. PIT counts a fault as detected when the run of its tests exceeds the time limit, and on a slow runner that happened to seven faults that no test asserted.
 **Rule:** when the score moves and the Java code did not, compare the `mutations.xml` of two runs (artifacts `mutation-report-*`) and look for faults that are `TIMED_OUT` in one and `SURVIVED` in the other; give each an assertion. Never just start CI again. The seven have one now.
@@ -108,6 +112,10 @@ The criterion "the SonarQube tools show none of them on the PR" cannot be checke
 ### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
 `npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
 **Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
+
+### A green PR turned `main` red, because the quality gate had not run on it (2026-12-28, [#601](https://github.com/UseYourActive/timetable-pilot/issues/601))
+PR #485 added `curl -fsSL` to `.github/actions/agent/action.yml`. A PR that changes only `.github/` (without `ci.yml`), docs or tools leaves out the `backend` job (`tools/ci/paths.mjs`), and with it the SonarQube gate, which does read `.github/`. On `main` everything runs: githubactions:S6506 (a redirect may leave HTTPS) lowered the security rating of the new code to C, and every run on `main` failed until the line was fixed, whatever the newer commits changed.
+**Rule:** a `curl` that follows redirects gets `--proto '=https'`; `tools/github/workflows.test.mjs` checks all of `.github/` in the `tools` job, which runs on every PR. When the gate fails on `main`, ask it for its failed condition and the open findings first: the newest commit is often not the one that caused it.
 
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
@@ -280,6 +288,10 @@ the old copy from `target/classes` before running tests locally.
 A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
 **Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
 
+### An effect on mount took back the first click (#331, run 52321560554)
+`useShowMore` set the number of rows back in an effect on its key. The effect also ran after the first drawing, so on a busy runner a click on „Покажи още“ came before it and was lost: `ImportPage.test.tsx` failed once, and a quick user would have lost the click too.
+**Rule:** state that starts again with a new key is compared and set while rendering (`ShowMore.tsx`), not in an effect. When a test fails only now and then, look for the race in the component before you change the test; a click in a `useLayoutEffect` repeats it every time (`ShowMore.test.tsx`).
+
 ### A set compared in order failed now and then (#183, from #47)
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
@@ -344,6 +356,10 @@ Four tries within 7 s were still not enough on #170: the same job failed with `4
 The Maven wrapper has the same weakness: it fetches Maven itself into `~/.m2/wrapper` (in no cache) and stops after 3 tries in 3 s, which failed the `install` job of #170. That job now runs `./mvnw -v` first with waits of 15, 45 and 90 s.
 
 ## Documentation
+
+### The Lessons page was cut off and the build stayed green (2026-12-28, [#604](https://github.com/UseYourActive/timetable-pilot/issues/604))
+VitePress makes a Vue template of every page, and Vue evaluates `{{ … }}` in inline code too. An expression of GitHub Actions in this file threw an error there; Vue only logs that in production, so the page ended at that line and the build exited with 0.
+**Rule:** a build that logs an error must fail. `{{ … }}` is safe in inline code and code blocks, never in normal text. Prevented by `v-pre` on inline code (`site/links.mjs`, tested by `tools/docs/site-links.test.mjs`) and by `throwUnhandledErrorInProduction` in `site/.vitepress/theme/index.ts`, which ends the build in the `docs` job.
 
 ### The site was full of dead links and nobody looked
 All five main links of the home page led to a 404: `README.md` files become folder pages on the site, but the links kept the old name. The build was green, because its own check does not see this. The owner found it.
@@ -461,6 +477,10 @@ The commit after that failed `tools` for a real reason: CI tests the merge with 
 ### The agents waited for machines, not for tokens (2026-12-28)
 Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
 **Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
+
+### Text of any issue could stall the orchestrator (#401 review)
+A regex that strips markup at the end of a line (``/[`*_]+$/``) tries again from every position, so its time grows with the square of the length: one line of 65,000 `*` took 4 s, three such issues over 30 s, and anybody can open an issue.
+**Rule:** the orchestrator reads the text of every open issue, trusted or not. Limit the length before a `replace` or a regex with a repeated part before `$`, shorten what goes into the log and the summary, and test with a line of 65,000 characters.
 
 ### Two thirds of the machine time repeated known results (2026-12-28)
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.

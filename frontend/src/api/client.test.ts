@@ -11,7 +11,7 @@ const network = vi.hoisted(() => {
     constructor(input: RequestInfo | URL, init?: RequestInit) {
       super(typeof input === 'string' && input.startsWith('/') ? new URL(input, 'http://localhost') : input, init);
     }
-  } as typeof Request;
+  };
   const mock = { respond: (_: Request): Response => new Response(null, { status: 599 }) };
   globalThis.fetch = (input: RequestInfo | URL) => Promise.resolve(mock.respond(input as Request));
   return mock;
@@ -43,7 +43,7 @@ describe('exportHtml (#356)', () => {
       data: { accessToken: 'a.b.c', expiresIn: 300, roles: ['staff'] },
       error: undefined,
       response: new Response(),
-    } as never);
+    });
     await login('planner', 'secret');
     const requests = mockFetch(html);
 

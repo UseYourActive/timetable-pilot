@@ -149,7 +149,7 @@ export function PublicationActions({ run, canPublish, onChanged, exam = false }:
               <Button
                 variant="contained"
                 color={asking === 'cancel' ? 'error' : 'primary'}
-                onClick={() => void act(asking!)}
+                onClick={() => void act(asking)}
                 disabled={busy}
                 startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : undefined}
               >

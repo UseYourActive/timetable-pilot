@@ -6,12 +6,12 @@ Each run starts on an empty Linux runner. Two commands save the agent from worki
 | --- | --- | --- |
 | `node tools/workspace/setup.mjs` | Installs the client packages, generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
 | `node tools/workspace/setup.mjs --wait` | Waits for a setup started in the background and prints its line | |
-| `node tools/workspace/setup.mjs --frontend` | Also starts the client dev server on port 5173 (the UI tester) | |
+| `node tools/workspace/setup.mjs --frontend` | Also starts the client dev server on port 5173 (the UI tester and the designer) | |
 | `node tools/workspace/setup.mjs --stop` | Stops the server, the client and the database | |
 | `node tools/workspace/check.mjs` | Runs only the checks of the files changed against `main` (commits, uncommitted and new files) and writes `.run/check.json`; exit 0 passed, 1 failed, 2 could not run | 2–50 s |
 | `node tools/workspace/check.mjs --list` | Shows which checks it would run | |
 
-`agent.yml` starts the setup in the background before the model, for every builder and the UI tester, so the build runs while the model reads the ticket. The prompt tells the agent to read its result with `--wait` (`buildPrompt` in `tools/orchestrator/run-result.mjs`). The quick check waits for a setup still running, because both build in `target/`. Maven and npm use the caches that CI fills (`setup-java` and `setup-node` with `cache`).
+`agent.yml` starts the setup in the background before the model, for every role that commits to a branch (`backend-developer`, `frontend-developer`, `solver-engineer`, `test-writer`, `debugger`, `improver`, `architect`, `docs-keeper`, `thesis-writer`, `release-manager`) and for three reviewers (`code-reviewer`, `ui-tester`, `designer`), so the build runs while the model reads the ticket. The prompt tells the agent to read its result with `--wait` (`buildPrompt` in `tools/orchestrator/run-result.mjs`). The quick check waits for a setup still running, because both build in `target/`. Maven and npm use the caches that CI fills (`setup-java` and `setup-node` with `cache`).
 
 **Tokens.** The server checks bearer tokens (`docs/architecture/access.md`). The workspace has no Keycloak: the setup makes a key pair, starts the server trusting its public half (`QUARKUS_OIDC_PUBLIC_KEY`) and writes week-long tokens to `.run/staff-token` and `.run/admin-token`. Staff endpoints need one, for example `curl -H "Authorization: Bearer $(cat .run/staff-token)" http://localhost:8095/api/datasets`; published timetables and the time grid answer without it. The timetable tool (`docs/agents/timetable-tool.md`) reads `.run/staff-token` by itself.
 
@@ -25,7 +25,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | Other files of a server module (migrations, resources) | Spotless and compile of that module and its users |
 | `timetable-api/` | api, render, app and export installed, `AccessRulesTest`, then the client from the contract, the type check and all client tests |
 | A `pom.xml` | The modules of that pom (all for the root pom), online |
-| `frontend/` code | Type check and `vitest related` for the changed files |
+| `frontend/` code | Type check, ESLint and `vitest related` for the changed files; ESLint checks the whole client when `eslint.config.js` or `package.json` changed |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `*.sh` | `bash -n` |

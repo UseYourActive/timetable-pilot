@@ -64,15 +64,15 @@ describe('ImportPage', () => {
         data: undefined,
         error: { detail: 'bad' },
         response: new Response(null, { status: 400 }),
-      }) as never,
+      }),
     );
     render(<ImportPage datasets={[]} onImported={() => undefined} />);
     upload('{}');
     expect(await screen.findByText(/Данните не са импортирани\. Сървърът не прие файла/)).toBeInTheDocument();
   });
 
-  it('shows a spinner in the upload button while the file is sent', async () => {
-    vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined) as never);
+  it('shows a spinner in the upload button while the file is sent', () => {
+    vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
     render(<ImportPage datasets={[]} onImported={() => undefined} />);
     upload('{}');
     const button = screen.getByText('Зарежда се…');
@@ -85,7 +85,7 @@ describe('ImportPage', () => {
       discipline: `Проект ${i + 1}`, teacherName: 'Иванов', specialty: 'СИТ', course: 2, group: '1', language: 'BULGARIAN',
     }));
     vi.spyOn(api, 'GET').mockReturnValue(
-      Promise.resolve({ data: projects, error: undefined, response: new Response() }) as never,
+      Promise.resolve({ data: projects, error: undefined, response: new Response() }),
     );
     render(<ImportPage datasets={[dataset]} onImported={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: /Курсови проекти/ }));

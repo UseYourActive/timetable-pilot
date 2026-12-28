@@ -50,7 +50,11 @@ Example: [`data/synthetic/exam-session-regular.json`](../../../data/synthetic/ex
 
 Validation (rejected with a problem detail, #37): unknown enum values, `firstDay > lastDay`, no exam
 day in the session, duplicate exam ids, an exam with no examiner, or with no group outside a full-time resit session, a start time with no room
-for `durationHours` before 20:00, a fixed slot outside the session.
+for `durationHours` before 20:00, a fixed slot outside the session. The import also refuses names that lead nowhere (#532):
+a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, and a
+`resitOf` that names no exam of the document, or the exam itself. The answer names every such exam and value.
+Sessions stored before this check still open and can be planned. A wish of a teacher who examines nothing in the
+session does not stop the import; it is listed with the ignored wishes of the schedule.
 
 ## Time grid
 
@@ -113,8 +117,8 @@ Notes:
   same order of schedules.
 * The explanation (`ExamService.ignoredPreferences`, `PreferenceExplainer`) lists every wish the
   schedule does not meet and why: the slot was agreed in advance (E10), no slot of the session meets
-  it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), or the
-  solver missed a better slot within its time limit. Met preferred times are not listed as
+  it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), the
+  solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Met preferred times are not listed as
   violations.
 * Planned, not built in #36: E8 also uses dated `additionalMemberships` from the perfokarta when a dataset is linked to the
   session (assumption, #36).
@@ -151,8 +155,10 @@ Notes:
 | 7 | Given an `UNAVAILABLE` date, then an exam of that teacher on it breaks E8 | `ExamRulesTest.E8_TeacherUnavailable` (#36) |
 | 8 | Given `PREFERRED` mornings, then a morning exam earns weight 5 and an afternoon exam nothing | `ExamRulesTest.E12_TeacherPreferred`, `PreferenceExplainerTest` (#36) |
 | 8a | Given a wish that conflicts with a hard rule, then it is ignored and the explanation names it and the rule | `PreferenceExplainerTest.a_wish_that_conflicts_with_a_hard_rule_is_ignored_and_explained` (#36) |
+| 8b | Given a wish of a teacher without an exam, then the session is imported and the ignored wishes name the teacher and the reason | `PreferenceExplainerTest`, `ExamSchedulesResourceTest` (#532) |
 | 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintWeightsTest.level_off_switches_the_rule_off` (#34) |
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
+| 10a | Given an unknown `fixed.room` or `resitOf`, when the session is submitted, then 400 names the exam and the value and nothing is stored | `ExamProblemBuilderTest`, `ExamSchedulesResourceTest` (#532) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |
 | 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard, every exam placed and no two exams of a group under 4 days apart | `OfficialExamSessionSolveTest` (#34) |

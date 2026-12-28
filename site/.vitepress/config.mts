@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { withMermaid } from 'vitepress-plugin-mermaid';
-import { NOT_PAGES, repositoryLinks } from '../links.mjs';
+import { NOT_PAGES, repositoryPages } from '../links.mjs';
 
 // The pages live outside this folder, so tell the bundler where their packages are.
 const require = createRequire(import.meta.url);
@@ -14,7 +14,7 @@ export default withMermaid({
   srcDir: '../docs',
   // Working files that are not pages: templates and the generic blueprint.
   srcExclude: NOT_PAGES,
-  markdown: { config: repositoryLinks },
+  markdown: { config: repositoryPages },
   rewrites: { ':dir/README.md': ':dir/index.md' },
   ignoreDeadLinks: [/^\/timetable-pilot\/c4\//],
   vite: {

@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
+import bg.tuvarna.timetable.exams.control.ExamService;
 import bg.tuvarna.timetable.exams.control.ExamStore;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import io.quarkus.test.junit.QuarkusTest;
@@ -19,6 +20,7 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.MethodOrderer;
@@ -41,6 +43,7 @@ class ExamSchedulesResourceTest {
 
   @Inject ExamStore store;
   @Inject ExamScheduleService service;
+  @Inject ExamService exams;
 
   /** A published and a draft schedule, made through the service as staff would. */
   private UUID[] publishedAndDraft() throws Exception {
@@ -324,5 +327,93 @@ class ExamSchedulesResourceTest {
         .post(SCHEDULES)
         .then()
         .statusCode(404);
+  }
+
+  private static final String FIXED_ROOM = "\"start\": \"08:00\", \"room\": \"517 Е\"";
+  private static final String FIRST_ID = "\"id\": \"sit2-math\",";
+
+  /** The synthetic session with one text replaced; fails when the text is not there. */
+  private static String changed(String from, String to) {
+    assertThat(synthetic()).contains(from);
+    return synthetic().replace(from, to);
+  }
+
+  private static void refused(String document, String... named) {
+    int before = given().get(SESSIONS).then().statusCode(200).extract().path("size()");
+    String detail =
+        given()
+            .contentType(ContentType.JSON)
+            .body(document)
+            .post(SESSIONS)
+            .then()
+            .statusCode(400)
+            .extract()
+            .path("detail");
+    assertThat(detail).contains(named);
+    given().get(SESSIONS).then().statusCode(200).body("size()", equalTo(before));
+  }
+
+  @Test
+  @Order(7)
+  @TestSecurity(user = "maria", roles = "staff")
+  void an_unknown_fixed_room_or_regular_exam_is_400_and_nothing_is_stored() {
+    String unknownRoom = changed(FIXED_ROOM, FIXED_ROOM.replace("517 Е", "999 ЯЯ"));
+    refused(unknownRoom, "sit2-networks", "fixed.room", "999 ЯЯ");
+    refused(
+        changed(FIRST_ID, FIRST_ID + "\"resitOf\": \"no-such-exam\","),
+        "sit2-math",
+        "resitOf",
+        "no-such-exam");
+    refused(
+        changed(FIRST_ID, FIRST_ID + "\"resitOf\": \"sit2-math\","),
+        "Изпит sit2-math",
+        "resitOf „sit2-math“");
+  }
+
+  @Test
+  @Order(8)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_stored_session_with_an_unknown_fixed_room_still_opens_and_is_planned()
+      throws InterruptedException {
+    String document = changed(FIXED_ROOM, FIXED_ROOM.replace("517 Е", "999 ЯЯ"));
+    UUID sessionId = UUID.randomUUID();
+    store.saveSession(
+        new ExamStore.StoredSession(sessionId, "Стара", OffsetDateTime.now(), 11, document));
+
+    given().get(SESSIONS).then().statusCode(200).body("id", hasItem(sessionId.toString()));
+    UUID id = solvedSchedule(sessionId);
+    given()
+        .get(SCHEDULES + "/" + id + "/exams")
+        .then()
+        .statusCode(200)
+        .body("size()", equalTo(11))
+        .body("room", everyItem(notNullValue()));
+  }
+
+  @Test
+  @Order(9)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_wish_of_an_unknown_teacher_is_imported_and_named_with_the_ignored_wishes()
+      throws InterruptedException {
+    String wishes = "\"teacherPreferences\": [";
+    String document =
+        changed(wishes, wishes + "{\"teacher\": \"Ивановв\", \"kind\": \"UNAVAILABLE\"},");
+    String sessionId =
+        given()
+            .contentType(ContentType.JSON)
+            .body(document)
+            .post(SESSIONS)
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("id");
+
+    UUID id = solvedSchedule(UUID.fromString(sessionId));
+
+    assertThat(exams.ignoredPreferences(service.schedule(id).orElseThrow()))
+        .filteredOn(one -> one.teacher().equals("Ивановв"))
+        .singleElement()
+        .satisfies(
+            one -> assertThat(one.reason()).isEqualTo("Преподавателят няма изпит в тази сесия"));
   }
 }

@@ -22,7 +22,7 @@ export const RUN: TimetableStatus = {
   createdAt: '2026-12-13T10:00:00Z',
   finishedAt: '2026-12-13T10:05:00Z',
   publishedAt: '2026-12-13T11:00:00Z',
-} as TimetableStatus;
+};
 
 const DAYS = [
   ['MONDAY', 'понеделник'],
@@ -74,7 +74,7 @@ function sheet(n: number): Sheet {
           room: `${100 + ((n + d * 5 + h) % 400)} ТВ`,
           weeks: '',
           parity: 'EVERY',
-        } as Sheet['entries'][number]);
+        });
         return { startHour, colSpan: 2, rowSpan: 1, entries: [entries.length - 1], shaded: false };
       }).concat([{ startHour: 13, colSpan: 1, rowSpan: 1, entries: [], shaded: false }]),
     })),
@@ -94,7 +94,7 @@ function sheet(n: number): Sheet {
     days,
     electives: [],
     notes: [],
-  } as Sheet;
+  };
 }
 
 export const SHEETS: Sheet[] = Array.from({ length: SHEET_COUNT }, (_, n) => sheet(n));

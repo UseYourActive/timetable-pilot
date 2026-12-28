@@ -9,6 +9,7 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -16,6 +17,7 @@ import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -83,12 +85,35 @@ class ProblemBuilderTest {
             List.of(),
             List.of(partTime),
             period,
+            List.of(),
             List.of(T1),
             ROOMS,
             ConstraintWeights.defaults().overrides());
     assertThat(problem.getLessons())
         .singleElement()
         .satisfies(lesson -> assertThat(lesson.getTermStart()).isEqualTo(termStart));
+  }
+
+  @Test
+  void dated_absences_reach_the_classes_and_the_teachers_they_belong_to() {
+    LocalDate date = LocalDate.of(2026, 9, 9);
+    DatedAbsence absence =
+        new DatedAbsence(T1.id(), date, LocalTime.of(9, 0), LocalTime.of(17, 0), "ДИ");
+    Timetable problem =
+        ProblemBuilder.build(
+            List.of(lesson().teacher(T1).spec()),
+            List.of(lesson().teacher(T1).hours(3).spec(), lesson().teacher(T2).hours(3).spec()),
+            new PartTimePeriod(date, date.plusDays(3), Set.of()),
+            List.of(absence),
+            List.of(T1),
+            ROOMS,
+            ConstraintWeights.defaults().overrides());
+    assertThat(problem.getLessons())
+        .extracting(lesson -> lesson.getTeacher().absences())
+        .containsExactly(List.of(absence), List.of(absence), List.of());
+    assertThat(problem.getTeachers())
+        .extracting(teacher -> teacher.absences())
+        .containsExactly(List.of(absence), List.of());
   }
 
   @Test
@@ -109,6 +134,7 @@ class ProblemBuilderTest {
             List.of(weekly),
             List.of(partTime),
             period,
+            List.of(),
             List.of(T1),
             ROOMS,
             ConstraintWeights.defaults().overrides());

@@ -482,6 +482,7 @@ public class TimetableService {
                   AvailabilityStore.applyToSpecs(result.lessons(), entries),
                   AvailabilityStore.applyToSpecs(result.partTimeLessons(), entries),
                   settings.partTimePeriod().withTermStart(settings.termStart()),
+                  result.absences(),
                   AvailabilityStore.apply(result.teachers(), entries),
                   rooms.rooms(),
                   weights.overrides());

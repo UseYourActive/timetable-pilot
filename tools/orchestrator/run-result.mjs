@@ -62,7 +62,25 @@ const BLOCKED_RULE = 'Return `blocked` only when you know that a criterion canno
   + 'Difficult, slow or not yet working is no reason: then go on trying. Never decide from the number of earlier runs. A `blocked` without proof counts as unfinished work.';
 
 /**
- * @param {object} run role, reason and PR of the run; `since` is the commit of the last design review of the PR
+ * The last review of a PR by one role of the agents, from GitHub's list of reviews (oldest first): its commit and text.
+ * finish.mjs starts each review with `**<role>:`; a review by any other account does not count.
+ */
+export function lastReview(reviews, bot, role) {
+  const last = reviews.findLast((r) => r.user?.login === bot && (r.body ?? '').startsWith(`**${role}:`));
+  return last ? { commit: last.commit_id, body: last.body } : null;
+}
+
+/** How a reviewer other than the designer reviews a PR again: its own points first, then what changed, then the rest. */
+const laterReview = (role, since) => [
+  `You reviewed this PR before, at commit ${since}; your review is the newest one in \`.agent/context.md\` that starts with \`**${role}:\`.`,
+  `If \`git merge-base --is-ancestor ${since} HEAD\` fails, that commit is no longer in the history: review the whole pull request as if for the first time.`,
+  `Otherwise check each point of your earlier review first, then read what changed since (\`git diff ${since}..HEAD\`), then judge whether the change affects the rest. `
+    + 'Merges from `main` are in that range too: only files that are also in `git diff --name-only origin/main...HEAD` belong to the pull request.',
+  'An earlier approval is no proof. Any problem you confirm still rejects, also in a file that did not change since.',
+];
+
+/**
+ * @param {object} run role, reason and PR of the run; `since` is the commit of the last review of the PR by this role
  */
 export function buildPrompt({ role, reason, pr, since }) {
   const lines = [
@@ -79,6 +97,7 @@ export function buildPrompt({ role, reason, pr, since }) {
         + `and judge new things only in the files of \`git diff --name-only ${since}..HEAD\`; set \`earlier\` on a finding you named before.`
       : 'This is the first design review of the PR.');
   }
+  if (mode === 'review' && role !== 'designer' && since) lines.push(...laterReview(role, since));
   if (mode === 'review') {
     lines.push(`Review PR #${pr}: \`git diff origin/main...HEAD\`. Return the verdict in the required JSON. Change no files.`, BLOCKED_RULE);
     if (role === 'code-reviewer') {

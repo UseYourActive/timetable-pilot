@@ -43,12 +43,12 @@ describe('DayView', () => {
   });
 
   it('starts the name of a weekday with a capital letter', () => {
-    render(<DayView sheet={{ ...partTime, days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }] } as unknown as Sheet} grid={DEFAULT_GRID} />);
+    render(<DayView sheet={{ ...partTime, days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }] }} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(/^Понеделник$/);
   });
 
   it('names the language of a group that is not taught in Bulgarian, as the grid does', () => {
-    render(<DayView sheet={{ ...partTime, language: 'ENGLISH' } as Sheet} grid={DEFAULT_GRID} />);
+    render(<DayView sheet={{ ...partTime, language: 'ENGLISH' }} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('СИТ (ENGLISH), 1 курс, група 1');
     expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\) по дни/ })).toBeInTheDocument();
   });

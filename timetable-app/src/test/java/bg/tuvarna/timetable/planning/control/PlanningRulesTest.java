@@ -17,12 +17,15 @@ import static java.time.DayOfWeek.TUESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
+import bg.tuvarna.timetable.api.model.PkMembership;
+import bg.tuvarna.timetable.datasets.control.Memberships;
 import bg.tuvarna.timetable.planning.entity.Availability;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.CalendarDay;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.DailyHoursMatch;
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
@@ -408,6 +411,92 @@ class PlanningRulesTest {
     void same_hours_on_another_day_are_fine() {
       Lesson a = lesson().teacher(council).at(MONDAY, 7).build();
       verifier.verifyThat(rule(Rule.TEACHER_UNAVAILABLE)).given(a).penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class R11_DatedAbsences {
+    /** A Wednesday before the first teaching day. */
+    private static final LocalDate AWAY = LocalDate.of(2026, 9, 9);
+
+    private static final LocalDate TERM_START = LocalDate.of(2026, 9, 14);
+
+    private final Teacher absent = away(T1, AWAY, LocalTime.of(9, 0), LocalTime.of(13, 0));
+
+    private static Teacher away(Teacher teacher, LocalDate date, LocalTime from, LocalTime to) {
+      return teacher.withAbsences(List.of(new DatedAbsence(teacher.id(), date, from, to, "ДИ")));
+    }
+
+    private static Lesson partTime(Teacher teacher, LocalDate date, int startHour, int hours) {
+      Lesson lesson =
+          lesson().teacher(teacher).groups(OTHER).hours(hours).on(date, startHour).build();
+      lesson.setTermStart(TERM_START);
+      return lesson;
+    }
+
+    private void penalizes(Lesson lesson, int times) {
+      verifier.verifyThat(rule(Rule.TEACHER_UNAVAILABLE)).given(lesson).penalizesBy(times);
+    }
+
+    @Test
+    void part_time_class_during_an_absence_penalizes_before_and_in_the_term() {
+      penalizes(partTime(absent, AWAY, 2, 3), 1);
+      LocalDate inTerm = LocalDate.of(2026, 9, 16);
+      penalizes(
+          partTime(away(T1, inTerm, LocalTime.of(9, 0), LocalTime.of(13, 0)), inTerm, 2, 3), 1);
+    }
+
+    @Test
+    void another_date_other_hours_or_another_teacher_are_fine() {
+      penalizes(partTime(absent, AWAY.plusDays(1), 2, 3), 0);
+      penalizes(partTime(absent, AWAY.plusWeeks(1), 2, 3), 0);
+      penalizes(partTime(absent, AWAY, 8, 3), 0);
+      Teacher other = T2.withAbsences(absent.absences());
+      penalizes(partTime(other, AWAY, 2, 3), 0);
+    }
+
+    @Test
+    void the_edges_follow_the_part_time_hours() {
+      // The noon block ends at 13:00 on the part-time sheets, not at 12:45.
+      penalizes(partTime(away(T1, AWAY, LocalTime.of(12, 50), LocalTime.of(14, 0)), AWAY, 5, 2), 1);
+      penalizes(partTime(away(T1, AWAY, LocalTime.of(13, 0), LocalTime.of(14, 15)), AWAY, 5, 2), 0);
+      penalizes(partTime(away(T1, AWAY, LocalTime.of(13, 0), LocalTime.of(14, 15)), AWAY, 8, 3), 0);
+    }
+
+    @Test
+    void weekly_class_on_the_weekday_of_an_absence_is_fine() {
+      penalizes(lesson().teacher(absent).at(AWAY.getDayOfWeek(), 3).build(), 0);
+    }
+
+    @Test
+    void absence_without_hours_blocks_the_whole_date() {
+      PkMembership noHours = new PkMembership().syvet("ДИ").dates(List.of(AWAY.toString()));
+      Teacher allDay = T1.withAbsences(Memberships.datedAbsences(T1.id(), noHours));
+      for (int start : List.of(2, 8)) {
+        penalizes(partTime(allDay, AWAY, start, 3), 1);
+      }
+      for (int start : List.of(5, 11)) {
+        penalizes(partTime(allDay, AWAY, start, 2), 1);
+      }
+      penalizes(partTime(allDay, AWAY.plusDays(1), 2, 3), 0);
+    }
+
+    @Test
+    void class_overlapping_a_weekly_commitment_and_an_absence_counts_once() {
+      LocalDate inTerm = LocalDate.of(2026, 9, 15);
+      Teacher council =
+          LessonMother.blockedTeacher(
+              new BlockedTime(TUESDAY, LocalTime.of(8, 0), LocalTime.of(11, 0), "съвет"));
+      Teacher both = away(council, inTerm, LocalTime.of(8, 0), LocalTime.of(11, 0));
+      penalizes(partTime(both, inTerm, 2, 3), 1);
+    }
+
+    @Test
+    void entered_availability_keeps_the_absences() {
+      Teacher entered =
+          absent.withAvailability(
+              List.of(new AvailabilitySlot(MONDAY, 1, Availability.UNAVAILABLE)));
+      penalizes(partTime(entered, AWAY, 2, 3), 1);
     }
   }
 

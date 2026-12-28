@@ -174,6 +174,13 @@ export function plan(files, exists = existsSync, sources = javaSources) {
     if (contract) checks.push({ name: 'client from the contract', cmd: 'npm', args: ['run', '-s', 'gen'], cwd: 'frontend' });
     checks.push({ name: 'frontend types', cmd: 'npx', args: ['tsc', '--noEmit', '-p', 'tsconfig.json'], cwd: 'frontend' });
     const related = frontendCode.filter((f) => /\.(tsx?|jsx?)$/.test(f)).map((f) => f.slice('frontend/'.length));
+    // The linter (#331): its configuration or a dependency changed lints the whole client, else only the changed files.
+    if (frontend.some((f) => f === 'frontend/eslint.config.js' || f.endsWith('package.json'))) {
+      checks.push({ name: 'frontend lint', cmd: 'npm', args: ['run', '-s', 'lint'], cwd: 'frontend' });
+    } else {
+      const linted = related.filter((f) => exists(`frontend/${f}`));
+      if (linted.length) checks.push({ name: 'frontend lint (changed)', cmd: 'npx', args: ['eslint', '--max-warnings', '0', ...linted], cwd: 'frontend' });
+    }
     if (contract || frontend.some((f) => f.endsWith('package.json'))) {
       checks.push({ name: 'frontend tests', cmd: 'npx', args: ['vitest', 'run'], cwd: 'frontend' });
     } else if (related.length) {

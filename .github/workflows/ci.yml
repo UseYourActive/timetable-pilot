@@ -302,6 +302,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
+      # Typed TypeScript, React hooks and accessibility rules (#331); a warning fails it as well.
+      - run: npm run lint
       # The JUnit report feeds the test summary; the exit code stays the one of the tests
       - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
         run: npm run coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkAll, problems, sentences, workflowOf } from './roles.mjs';
+import { checkAll, problems, sentences, tableProblems, workflowOf } from './roles.mjs';
 
 const WORKFLOW = `
       - id: mcp
@@ -115,4 +115,43 @@ test('the workflow gives tools allowed by every agent step, and the MCP file of 
   assert.equal(wf.mcpFile('idea-judge'), 'none');
   assert.equal(wf.mcpFile('ui-tester'), 'ui');
   assert.equal(wf.mcpFile('architect'), 'build');
+});
+
+const TABLE = `## Roles
+| File | Servers | Roles |
+| --- | --- | --- |
+| \`build.json\` | context7, sonarqube | architect |
+| \`ui.json\` | playwright | ui-tester |
+| \`none.json\` | none | code-reviewer, idea-judge |
+
+## Design
+`;
+const table = (text) => tableProblems(text, ctx().mcp, ['architect', 'code-reviewer', 'idea-judge', 'ui-tester'], workflowOf(WORKFLOW).mcpFile);
+
+test('the table of MCP files passes when it has every file with its servers and roles', () => {
+  assert.deepEqual(table(TABLE), []);
+});
+
+test('a server missing in the table, or there without existing, is reported', () => {
+  assert.deepEqual(table(TABLE.replace('context7, sonarqube', 'context7')),
+    ['table of MCP files: build.json has the servers context7 instead of context7, sonarqube']);
+  assert.deepEqual(table(TABLE.replace('| none |', '| timetable |')),
+    ['table of MCP files: none.json has the servers timetable instead of none']);
+});
+
+test('a file missing in the table, there twice, or there without existing, is reported', () => {
+  const row = '| `ui.json` | playwright | ui-tester |\n';
+  assert.deepEqual(table(TABLE.replace(row, '')), ['table of MCP files: ui.json is missing']);
+  assert.deepEqual(table(TABLE.replace(row, row + row)), ['table of MCP files: ui.json is there 2 times']);
+  assert.deepEqual(table(TABLE.replace(row, `${row}| \`review.json\` | timetable | none |\n`)),
+    ['table of MCP files: agents/mcp/review.json does not exist']);
+  // Without the section or the table every file is missing
+  assert.equal(table('## Design\n').length, 3);
+});
+
+test('a role in the row of another file than agent.yml gives it is reported', () => {
+  const moved = TABLE.replace('| architect |', '| architect, idea-judge |').replace('code-reviewer, idea-judge', 'code-reviewer');
+  assert.deepEqual(table(moved), [
+    'table of MCP files: build.json has the roles architect, idea-judge instead of architect',
+    'table of MCP files: none.json has the roles code-reviewer instead of code-reviewer, idea-judge']);
 });

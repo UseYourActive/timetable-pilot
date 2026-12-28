@@ -93,13 +93,21 @@ class PreferenceExplainerTest {
   }
 
   @Test
-  void a_teacher_without_wishes_changes_nothing() {
+  void a_wish_of_a_teacher_without_an_exam_changes_no_score_but_is_named() {
     Exam a = exam("A").build();
     HardSoftScore before = score(schedule(List.of(), a));
     ExamSchedule withOthers =
         schedule(List.of(wish("T9", PreferenceKind.UNWANTED, MONDAY, null, null)), a);
     assertThat(score(withOthers)).isEqualTo(before);
-    assertThat(ignored(withOthers)).isEmpty();
+    assertThat(ignored(withOthers))
+        .singleElement()
+        .satisfies(one -> {
+          assertThat(one.teacher()).isEqualTo("T9");
+          assertThat(one.kind()).isEqualTo(PreferenceKind.UNWANTED);
+          assertThat(one.wish()).contains("T9", "MONDAY");
+          assertThat(one.exam()).isNull();
+          assertThat(one.reason()).isEqualTo(PreferenceExplainer.NO_EXAM);
+        });
   }
 
   @Test
@@ -206,5 +214,29 @@ class PreferenceExplainerTest {
         .startsWith(PreferenceExplainer.SOFT)
         .contains("E14")
         .doesNotContain("E11");
+  }
+
+  @Test
+  void a_wish_without_an_exam_comes_after_the_wishes_that_exams_miss() {
+    ExamSchedule schedule =
+        schedule(
+            List.of(
+                wish("T9", PreferenceKind.UNAVAILABLE, MONDAY, null, null),
+                wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null)),
+            exam("A").pinned().build());
+    assertThat(ignored(schedule))
+        .extracting(IgnoredPreference::reason)
+        .containsExactly(PreferenceExplainer.FIXED, PreferenceExplainer.NO_EXAM);
+  }
+
+  @Test
+  void a_teacher_whose_exam_has_no_slot_yet_still_has_an_exam() {
+    Exam unplaced = exam("A").build();
+    unplaced.setSlot(null);
+    assertThat(
+            ignored(
+                schedule(
+                    List.of(wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null)), unplaced)))
+        .isEmpty();
   }
 }
