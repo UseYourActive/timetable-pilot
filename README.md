@@ -85,6 +85,8 @@ COMPOSE_PROFILES=monitoring TRACING_OFF=false node tools/e2e/stack.mjs    # with
 docker compose --profile monitoring down                                  # stop it all; the data stays
 ```
 
+With monitoring running, `docker compose --profile monitoring down -v` stops it all and deletes the data; `node tools/e2e/stack.mjs --down` alone leaves the monitoring containers running.
+
 In PowerShell, or to keep it on, write `COMPOSE_PROFILES=monitoring` (and `TRACING_OFF=false`) into `.env` instead and run `node tools/e2e/stack.mjs`. A plain `docker compose --profile monitoring up` breaks the login like every plain `up`.
 
 Prometheus (<http://localhost:9090>) collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) has Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
