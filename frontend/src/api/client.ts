@@ -57,14 +57,25 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   return result.data;
 }
 
-/** URL of the HTML export with the same filters as the view. */
-export function exportUrl(timetableId: string, query: SheetQuery): string {
-  const params = new URLSearchParams();
-  Object.entries(query).forEach(([key, value]) => {
-    if (value !== undefined && value !== '') params.set(key, String(value));
-  });
-  const suffix = params.toString();
-  return `/api/timetables/${timetableId}/export${suffix ? `?${suffix}` : ''}`;
+/** The filters of the view that are set; empty ones are left out of the export request. */
+export function exportQuery(query: SheetQuery): SheetQuery {
+  return Object.fromEntries(
+    Object.entries(query).filter(([, value]) => value !== undefined && value !== ''),
+  ) as SheetQuery;
+}
+
+/**
+ * Loads the HTML export (F12) through `api`, so the login token travels with it and staff can
+ * check a draft before publishing; visitors still get published timetables without a token.
+ */
+export async function exportHtml(timetableId: string, query: SheetQuery): Promise<Blob> {
+  const html = unwrap(
+    await api.GET('/api/timetables/{timetableId}/export', {
+      params: { path: { timetableId }, query: exportQuery(query) },
+      parseAs: 'text',
+    }),
+  );
+  return new Blob([html], { type: 'text/html;charset=utf-8' });
 }
 
 export type TeacherAvailability = Schemas['TeacherAvailability'];
