@@ -88,7 +88,8 @@ export function TimetablesPage({
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
-  const [sheets, setSheets] = useState<Sheet[]>();
+  // The sheets with the timetable they belong to, so they are never shown under the name of another one.
+  const [answer, setAnswer] = useState<{ runId: string; sheets: Sheet[] }>();
   const [error, setError] = useState<string>();
   const [filtersError, setFiltersError] = useState<string>();
   const [sheetsLoading, setSheetsLoading] = useState(false);
@@ -98,6 +99,7 @@ export function TimetablesPage({
   const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
+  const sheets = answer?.runId === runId ? answer?.sheets : undefined;
   // A run without a score is still being solved; the sheets are read again once it has one.
   const unscored = run?.score === undefined || run?.score === null;
   // Read the sheets again after a change by hand.
@@ -182,7 +184,7 @@ export function TimetablesPage({
       .GET('/api/timetables/{timetableId}/sheets', {
         params: { path: { timetableId: runId }, query },
       })
-      .then((r) => current && setSheets(unwrap(r)))
+      .then((r) => current && setAnswer({ runId, sheets: unwrap(r) }))
       .catch((e: unknown) => current && setError(describeError(e)))
       .finally(() => current && setSheetsLoading(false));
     return () => {
@@ -350,7 +352,7 @@ export function TimetablesPage({
             Филтрите не могат да бъдат обновени. {filtersError}
           </Alert>
         )}
-        {!error && sheets?.length === 0 && (
+        {!error && !sheetsLoading && sheets?.length === 0 && (
           <Alert severity="info" sx={{ mt: 2 }}>
             Няма разписи, отговарящи на търсенето. Махнете някой филтър или потърсете друго.
           </Alert>
