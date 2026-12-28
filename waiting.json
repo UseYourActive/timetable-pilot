@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:17:10.937Z",
+  "at": "2026-12-28T11:19:28.837Z",
   "tickets": [
     {
       "issue": 105,
@@ -406,11 +406,11 @@
     {
       "issue": 477,
       "title": "Empty and nearly empty timetable sheets look like missing data",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T11:17:10.937Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T11:19:28.837Z"
     },
     {
       "issue": 478,
@@ -478,11 +478,11 @@
     {
       "issue": 493,
       "title": "Exams of a student by faculty number: GET /api/students/{facultyNumber}/exams",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:17:10.937Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:19:28.837Z"
     },
     {
       "issue": 494,
