@@ -197,6 +197,12 @@ test('a changed role, MCP file, agent workflow, playbook or prompt runs the role
   assert.equal(plan(['docs/agents/README.md'], exists).length, 0);
 });
 
+test('changed lessons run the test of their form (#586)', () => {
+  const checks = plan(['docs/lessons.md'], only('tools/docs/lessons.test.mjs'));
+  assert.deepEqual(names(checks), ['tool tests']);
+  assert.deepEqual(checks[0].args, ['--test', 'tools/docs/lessons.test.mjs']);
+});
+
 test('docs or tickets alone need no server build', () => {
   assert.deepEqual(plan(['docs/agents/README.md', 'AGENTS.md', 'thesis/text/01.md', '.github/ISSUE_TEMPLATE/task.md'], only()), []);
   assert.deepEqual(plan(['docs/agents/README.md'], only(), () => { throw new Error('no sources needed'); }), []);
