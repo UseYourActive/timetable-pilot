@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:02:03.058Z",
+  "at": "2026-12-28T13:03:27.974Z",
   "tickets": [
     {
       "issue": 105,
@@ -458,11 +458,11 @@
     {
       "issue": 504,
       "title": "Second look at everything built: the web client",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T13:02:03.058Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T13:03:27.974Z"
     },
     {
       "issue": 505,
