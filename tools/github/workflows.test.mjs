@@ -144,6 +144,14 @@ test('a release publishes the image of every backend service that compose.yaml b
   }
 });
 
+test('the notes of a release add the merged pull requests to the section of CHANGELOG.md (#100)', () => {
+  const release = read('.github/workflows/release.yml');
+  const notes = release.indexOf('node tools/release/notes.mjs');
+  assert.ok(release.indexOf('node tools/release/version.mjs notes.md') < notes && notes < release.indexOf('gh release create'));
+  assert.match(release, /node tools\/release\/notes\.mjs; \} >> notes\.md/);
+  assert.match(release, /pull-requests: read/);
+});
+
 /** The artifact names a workflow uploads for Pages and deploys, or null when it does not publish Pages. */
 export function pagesArtifacts(yaml) {
   if (!/actions\/upload-pages-artifact@/.test(yaml)) return null;
