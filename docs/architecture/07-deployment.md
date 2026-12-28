@@ -22,6 +22,8 @@ flowchart TB
     grafana[grafana<br/>profile monitoring<br/>volume grafana-data] --> prometheus
     grafana --> loki[loki<br/>profile monitoring<br/>volume loki-data]
     collector[collector<br/>profile monitoring<br/>Docker log files read-only] --> loki
+    collector --> tempo[tempo<br/>profile monitoring<br/>volume tempo-data]
+    grafana --> tempo
   end
   user -->|127.0.0.1:3000| grafana
 ```
@@ -36,9 +38,10 @@ flowchart TB
 | `keycloak-db` | `postgres:17-alpine` | — | — | named volume `keycloak-data` |
 | `db` | `postgres:17-alpine` | — | — | named volume `db-data` |
 | `prometheus` | `prom/prometheus` (profile `monitoring`) | `PROMETHEUS_PORT`, 9090 on 127.0.0.1 | — | `monitoring/prometheus/prometheus.yml`, `PROMETHEUS_RETENTION`, named volume `prometheus-data` |
-| `grafana` | `grafana/grafana` (profile `monitoring`) | `GRAFANA_PORT`, 3000 on 127.0.0.1 | `prometheus`, `loki` healthy | `monitoring/grafana/provisioning`, `GRAFANA_ADMIN_PASSWORD` (local default in `compose.override.yaml`), named volume `grafana-data` |
+| `grafana` | `grafana/grafana` (profile `monitoring`) | `GRAFANA_PORT`, 3000 on 127.0.0.1 | `prometheus`, `loki`, `tempo` healthy | `monitoring/grafana/provisioning`, `GRAFANA_ADMIN_PASSWORD` (local default in `compose.override.yaml`), named volume `grafana-data` |
 | `loki` | `grafana/loki` (profile `monitoring`) | — | — | `monitoring/loki/loki.yaml` (7 days, ingestion limits), named volume `loki-data` |
-| `collector` | `otel/opentelemetry-collector-contrib` (profile `monitoring`) | — | `loki` healthy | `monitoring/collector/collector.yaml`, `/var/lib/docker/containers` read-only |
+| `collector` | `otel/opentelemetry-collector-contrib` (profile `monitoring`) | — | `loki`, `tempo` healthy | `monitoring/collector/collector.yaml`, `/var/lib/docker/containers` read-only; receives the traces of `server`, `export`, `auth` on 4317 |
+| `tempo` | `grafana/tempo` (profile `monitoring`) | — | — | `monitoring/tempo/tempo.yaml` (3 days), named volume `tempo-data` |
 
 The images of `server`, `export`, `auth` and `client` are published to the GitHub container registry
 (`IMAGE_REGISTRY`, `TIMETABLE_VERSION`); without a local build Compose pulls them. Every service has a health check,
