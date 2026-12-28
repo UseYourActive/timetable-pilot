@@ -63,7 +63,11 @@ jobs:
       - name: 127.0.0.2:443 is held, as on runners with the outbound-proxy
         run: |
           held() { sudo ss -Hltn '( sport = :443 )' | grep -q '127\.0\.0\.2:443 '; }
-          if held; then echo "the runner itself holds 127.0.0.2:443"; exit 0; fi
+          if held; then
+            echo "the runner itself holds 127.0.0.2:443:"
+            sudo ss -Hltnp '( sport = :443 )' | grep '127\.0\.0\.2:443 '
+            exit 0
+          fi
           sudo setsid nohup python3 -m http.server 443 --bind 127.0.0.2 --directory "$(mktemp -d)" >/dev/null 2>&1 &
           for _ in $(seq 20); do held && break; sleep 0.5; done
           held
