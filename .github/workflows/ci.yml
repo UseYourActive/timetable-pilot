@@ -249,14 +249,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: '21' }
-      # Restore only, with the key of setup-java in the other jobs: this job runs no verify, so its ~/.m2 lacks what
-      # the others need (#170, #314). The jobs that verify timetable-app save the cache.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml', 'tools/ci/maven-plugins.sh') }}
-          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          # Read only: this job runs no tests, so its ~/.m2 lacks what the jobs that run them need (#170, #314).
+          cache-read-only: true
+          # Same key as the other Maven jobs (#304): the pom files and the plugin pre-fetch.
+          cache-dependency-path: |
+            **/pom.xml
+            tools/ci/maven-plugins.sh
       - name: Start in the background what needs no Maven build (client image, databases, Keycloak, images)
         run: |
           tools/ci/background.sh start client docker compose build client
@@ -266,7 +268,7 @@ jobs:
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Build the modules of the images (their tests run in backend, backend-services and container)
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests -Djacoco.skip=true
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
       - name: Client image, Postgres, Keycloak and the pulled images are ready
         run: tools/ci/background.sh wait client keycloak images base-image
       - name: Start the whole stack with Docker Compose and wait until it is healthy

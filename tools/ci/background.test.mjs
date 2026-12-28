@@ -101,7 +101,7 @@ test('the monitoring job runs every check container had of the profile and waits
   assert.match(job, /TRACING_OFF: 'false'\n\s+run: \.\/scripts\/smoke\.ps1 -Monitoring\n/);
   assert.match(job, /if: failure\(\)\n\s+run: docker compose --profile monitoring logs/);
   assert.match(job, /if: always\(\)\n\s+run: docker compose --profile monitoring down -v/);
-  assert.doesNotMatch(job, /cache: maven/, 'it runs no verify, so it must not save the Maven cache');
+  assert.match(job, /cache: maven\n[\s\S]*cache-read-only: true\n/, 'it runs no tests, so it must not save the Maven cache');
 });
 
 test('until returns once the log holds every text while the command still runs, and keeps its exit status for wait', () => {
