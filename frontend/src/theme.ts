@@ -88,6 +88,12 @@ export const theme = createTheme({
   components: {
     MuiAppBar: { defaultProps: { elevation: 0 } },
     MuiPaper: { defaultProps: { variant: 'outlined' } },
+    // An accordion sits inside a card: it is a row with a divider, not a second frame (design D4.1,
+    // detector rule nested-cards, #218).
+    MuiAccordion: {
+      defaultProps: { variant: 'elevation', elevation: 0, square: true },
+      styleOverrides: { root: { backgroundColor: 'transparent' } },
+    },
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
     MuiTextField: { defaultProps: { size: 'small' } },
@@ -97,7 +103,13 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: { head: { fontWeight: 600, backgroundColor: colors.tableHead } },
     },
-    MuiAlert: { defaultProps: { variant: 'standard' } },
+    // An Alert is a Paper and would take its outline: a message inside a card is a coloured box, not a
+    // second card (design D8.1, detector rule nested-cards, #218).
+    MuiAlert: { defaultProps: { variant: 'standard', closeText: 'Затвори' }, styleOverrides: { root: { border: 'none' } } },
+    // The built-in texts of these components are English (buttons, tooltips and the empty list).
+    MuiAutocomplete: {
+      defaultProps: { noOptionsText: 'Няма съвпадения', clearText: 'Изчисти', openText: 'Отвори', closeText: 'Затвори' },
+    },
     MuiLink: { defaultProps: { underline: 'always' } },
   },
 });

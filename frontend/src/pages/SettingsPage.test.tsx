@@ -45,17 +45,54 @@ function mockGet() {
 describe('SettingsPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('shows a progress bar while the settings load and keeps the fields in place', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    render(<SettingsPage />);
+
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на настройките' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Първи учебен ден на семестъра')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Запази' })).toBeDisabled();
+  });
+
+  it('says in Bulgarian when the settings cannot be loaded and loads them again on request', async () => {
+    const get = vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      path === '/api/settings' ? Promise.reject(new TypeError('Failed to fetch')) : answer([])) as never);
+    render(<SettingsPage />);
+
+    const alert = await screen.findByText(/Настройките не могат да бъдат заредени\. Няма връзка със сървъра/);
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Запази' })).toBeDisabled();
+
+    get.mockImplementation(((path: string) => answer(path === '/api/settings' ? settings : [])) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    await waitFor(() => expect(screen.getByLabelText('Първи учебен ден на семестъра')).toHaveValue('14.09.2026'));
+    expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
+  });
+
+  it('shows the dates as ДД.ММ.ГГГГ and keeps Запази off while a date is wrong', async () => {
+    mockGet();
+    render(<SettingsPage />);
+
+    const term = await screen.findByLabelText('Първи учебен ден на семестъра');
+    await waitFor(() => expect(term).toHaveValue('14.09.2026'));
+    expect(screen.getByText(/по подразбиране 14\.09\.2026 г\./)).toBeInTheDocument();
+
+    fireEvent.change(term, { target: { value: '31.02' } });
+    expect(screen.getByText(/Датата не е разпозната/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Запази' })).toBeDisabled();
+  });
+
   it('shows the part-time period with the free days of the calendar and saves a new one', async () => {
     mockGet();
     const put = vi.spyOn(api, 'PUT').mockReturnValue(answer(settings));
     render(<SettingsPage />);
 
     const from = await screen.findByLabelText('Задочно обучение: от');
-    await waitFor(() => expect(from).toHaveValue('2026-08-31'));
-    expect(screen.getByLabelText('до')).toHaveValue('2026-09-19');
-    expect(screen.getByText(/в задочния период: 2026-09-07/)).toBeInTheDocument();
+    await waitFor(() => expect(from).toHaveValue('31.08.2026'));
+    expect(screen.getByLabelText('до')).toHaveValue('19.09.2026');
+    expect(screen.getByText(/в задочния период: 07\.09\.2026 г\./)).toBeInTheDocument();
 
-    fireEvent.change(from, { target: { value: '2026-09-01' } });
+    fireEvent.change(from, { target: { value: '01.09.2026' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
     expect(await screen.findByText('Записано.')).toBeInTheDocument();
@@ -74,11 +111,13 @@ describe('SettingsPage', () => {
     render(<SettingsPage />);
 
     const to = await screen.findByLabelText('до');
-    await waitFor(() => expect(to).toHaveValue('2026-09-19'));
+    await waitFor(() => expect(to).toHaveValue('19.09.2026'));
     fireEvent.change(to, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
     expect(await screen.findByText(/Въведете и двете дати/)).toBeInTheDocument();
+    expect(to).toBeInvalid();
+    expect(screen.getByRole('button', { name: 'Запази' })).toBeDisabled();
     expect(screen.queryByText('Записано.')).not.toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
   });
@@ -97,10 +136,10 @@ describe('SettingsPage', () => {
       target: { value: 'Коледна ваканция' },
     });
     fireEvent.change(screen.getByLabelText('От 3'), {
-      target: { value: '2026-12-21' },
+      target: { value: '21.12.2026' },
     });
     fireEvent.change(screen.getByLabelText('До 3'), {
-      target: { value: '2027-01-03' },
+      target: { value: '03.01.2027' },
     });
     fireEvent.click(
       screen.getByRole('button', {

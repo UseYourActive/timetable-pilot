@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type DatasetSummary, type TimetableStatus } from '../api/client';
 import { GeneratePage } from './GeneratePage';
@@ -65,6 +65,15 @@ describe('GeneratePage', () => {
     expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['Cannot invoke "Object.toString()" because "x" is null', /^Генерирането не успя заради грешка в сървъра\. Стартирайте го отново/],
+    ['Прекъснато от рестарт', /^Генерирането беше прекъснато от рестарт на сървъра\. Стартирайте го отново\.$/],
+  ])('says what to do after a failed run, without the text of the exception: %s', (error, sentence) => {
+    show({ runs: [{ ...NEW, status: 'FAILED', error }], selectedRun: NEW.id });
+    expect(screen.getByRole('alert')).toHaveTextContent(sentence);
+    expect(screen.queryByText(/Cannot invoke/)).not.toBeInTheDocument();
+  });
+
   it('says in Bulgarian why a run could not be stopped', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     vi.spyOn(api, 'POST').mockResolvedValue({
@@ -75,7 +84,11 @@ describe('GeneratePage', () => {
     const solving = { ...NEW, status: 'SOLVING', score: undefined } as TimetableStatus;
     show({ runs: [solving], selectedRun: solving.id, onChanged });
     fireEvent.click(screen.getByRole('button', { name: 'Спри' }));
-    expect(await screen.findByText('Разписът не беше спрян. Не е намерено. Обновете страницата.')).toBeInTheDocument();
+    const message = await screen.findByText('Разписът не беше спрян. Не е намерено. Обновете страницата.');
+    const button = screen.getByRole('button', { name: 'Спри' });
+    // In the card of the runs, under the button that caused it (design D8.1).
+    expect(screen.getByText('Генерирани разписи').closest('.MuiPaper-root')).toContainElement(message);
+    expect(button.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(onChanged).not.toHaveBeenCalled();
   });
 
@@ -120,5 +133,65 @@ describe('GeneratePage', () => {
     const onSelectRun = show({ runs: [NEW, OLD], selectedRun: NEW.id });
     fireEvent.click(screen.getAllByRole('row')[2]);
     expect(onSelectRun).toHaveBeenCalledWith(OLD.id);
+  });
+
+  it('shows a loading bar in the explanation while it comes', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    show({ runs: [NEW], selectedRun: NEW.id });
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на обяснението' })).toBeInTheDocument();
+  });
+
+  it('says in Bulgarian when the explanation could not be loaded', async () => {
+    vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));
+    show({ runs: [NEW], selectedRun: NEW.id });
+    expect(await screen.findByText(/^Обяснението не може да бъде заредено\./)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на обяснението' })).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian when only the substitutions could not be loaded, in their own card', async () => {
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.endsWith('/substitutions')
+          ? { data: undefined, error: {}, response: new Response(null, { status: 500 }) }
+          : { data: [], error: undefined, response: new Response() },
+      )) as never);
+    show({ runs: [NEW], selectedRun: NEW.id });
+    const message = await screen.findByText(/^Заместванията не могат да бъдат заредени\. Сървърът не успя/);
+    const card = screen.getByText('Замествания (отсъствия с дати)').closest('.MuiPaper-root');
+    expect(card).toContainElement(message);
+    expect(screen.queryByText('Няма отсъствия с дати.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на заместванията' })).not.toBeInTheDocument();
+  });
+
+  it('shows the card of the substitutions with a loading bar, then that there are none', async () => {
+    let release: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      new Promise((resolve) => path.endsWith('/substitutions') && (release = resolve))) as never);
+    show({ runs: [NEW], selectedRun: NEW.id });
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на заместванията' })).toBeInTheDocument();
+    release({ data: [], error: undefined, response: new Response() });
+    expect(await screen.findByText('Няма отсъствия с дати.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на заместванията' })).not.toBeInTheDocument();
+  });
+
+  it('shows a spinner in Генерирай and starts one run while the answer is on its way', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show();
+    const button = screen.getByRole('button', { name: 'Генерирай' });
+    fireEvent.click(button);
+    expect(within(button).getByRole('progressbar', { name: 'Стартиране' })).toBeInTheDocument();
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest('form')!);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a spinner in Спри while the run is stopped', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show({ runs: [{ ...NEW, status: 'SOLVING' }] });
+    const button = screen.getByRole('button', { name: 'Спри' });
+    fireEvent.click(button);
+    expect(within(button).getByRole('progressbar', { name: 'Спиране' })).toBeInTheDocument();
+    expect(button).toBeDisabled();
   });
 });

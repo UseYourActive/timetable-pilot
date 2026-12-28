@@ -60,6 +60,23 @@ describe('ExamsPage', () => {
     );
   });
 
+  it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
+    // A promise, as newer browsers return it: an effect that passes it on breaks the page.
+    const scroll = vi.fn<() => unknown>(() => Promise.resolve());
+    Element.prototype.scrollIntoView = scroll;
+    mockGet([{ ...draft, status: 'SOLVING' }]);
+    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) });
+    render(<ExamsPage staff />);
+    const button = await screen.findByRole('button', { name: 'Спри' });
+    fireEvent.click(button);
+    const message = await screen.findByText(/^Изпитният график не беше спрян\. Сървърът не успя/);
+    expect(screen.getByText('Изпитни графици').closest('.MuiPaper-root')).toContainElement(message);
+    expect(button.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
   it('publishes a solved draft after a confirmation', async () => {
     mockGet([draft]);
     const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, publication: 'PUBLISHED' }));
@@ -87,11 +104,41 @@ describe('ExamsPage', () => {
   it('says when nothing is published yet and when the server cannot be reached', async () => {
     mockGet([]);
     const { unmount } = render(<ExamsPage staff={false} />);
-    expect(await screen.findByText('Още няма публикувани изпитни графици.')).toBeInTheDocument();
+    expect(await screen.findByText('Още няма публикувани изпитни графици. Проверете отново по-късно.')).toBeInTheDocument();
     unmount();
     vi.restoreAllMocks();
     vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));
     render(<ExamsPage staff={false} />);
-    expect(await screen.findByText('Няма връзка със сървъра. Проверете мрежата и опитайте отново.')).toBeInTheDocument();
+    expect(await screen.findByText('Изпитните графици не могат да бъдат заредени. Няма връзка със сървъра. Проверете мрежата и опитайте отново.')).toBeInTheDocument();
+  });
+
+  it('shows staff a loading bar, not the hint to import, while the sessions load', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    render(<ExamsPage staff />);
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на изпитните сесии' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+  });
+
+  it('tells staff that the sessions could not be loaded, not to import again, and loads them on request', async () => {
+    const get = mockGet([]);
+    const working = get.getMockImplementation()!;
+    get.mockImplementation(((path: string) =>
+      path === '/api/exam-sessions'
+        ? Promise.resolve({ data: undefined, error: {}, response: new Response(null, { status: 500 }) })
+        : (working as (p: string) => unknown)(path)) as never);
+    render(<ExamsPage staff />);
+    expect(await screen.findByText(/Изпитните сесии не могат да бъдат заредени\. Сървърът не успя/)).toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+
+    get.mockImplementation(working);
+    fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled());
+  });
+
+  it('asks staff to import once the server answered without sessions', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([]));
+    render(<ExamsPage staff />);
+    expect(await screen.findByText('Първо импортирайте изпитна сесия.')).toBeInTheDocument();
   });
 });

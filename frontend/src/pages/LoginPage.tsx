@@ -1,4 +1,4 @@
-import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useState, type FormEvent } from 'react';
 import { LoginError, login } from '../auth/session';
 
@@ -34,14 +34,13 @@ export function LoginPage({ expired, onLoggedIn, onCancel }: Props) {
   };
 
   return (
-    <Paper sx={{ p: 3, maxWidth: 420, mx: 'auto' }}>
+    <Paper sx={{ p: 2, maxWidth: 420, mx: 'auto' }}>
       <form onSubmit={(e) => void submit(e)} noValidate>
         <Stack spacing={2}>
           <Typography variant="h5" component="h1">
             Вход за служители
           </Typography>
           {expired && <Alert severity="warning">Сесията изтече. Влезте отново, за да продължите.</Alert>}
-          {error && <Alert severity="error">{error}</Alert>}
           <TextField
             label="Потребителско име"
             value={username}
@@ -57,9 +56,15 @@ export function LoginPage({ expired, onLoggedIn, onCancel }: Props) {
             autoComplete="current-password"
             required
           />
-          <Button type="submit" variant="contained" disabled={busy || !username.trim() || !password}>
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={busy || !username.trim() || !password}
+            startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : undefined}
+          >
             {busy ? 'Влизане…' : 'Вход'}
           </Button>
+          {error && <Alert severity="error">{error}</Alert>}
           <Button onClick={onCancel}>Към публикуваните разписи</Button>
         </Stack>
       </form>

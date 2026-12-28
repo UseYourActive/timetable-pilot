@@ -37,7 +37,9 @@ describe('LoginPage', () => {
     render(<LoginPage onLoggedIn={onLoggedIn} onCancel={vi.fn()} />);
     fill('planner', 'wrong');
 
-    expect(await screen.findByText('Грешно потребителско име или парола.')).toBeInTheDocument();
+    const error = await screen.findByText('Грешно потребителско име или парола.');
+    // Under the button that caused it (design D8.1).
+    expect(screen.getByRole('button', { name: 'Вход' }).compareDocumentPosition(error)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByLabelText(/Парола/)).toHaveValue('');
     expect(onLoggedIn).not.toHaveBeenCalled();
     expect(getSession().status).toBe('visitor');

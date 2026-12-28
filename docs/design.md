@@ -24,7 +24,8 @@ and `SheetView.test.tsx` proves that it renders the same under the theme as befo
 
 - **D1.1** A page has one purpose that its title says. *Example:* "Генериране на разпис (редовно и
   задочно обучение)". *Check:* does the first card start with a title that names the task?
-- **D1.2** Staff pages are shown only to the roles staff and admin; a visitor sees only "Разписи".
+- **D1.2** Staff pages are shown only to the roles staff and admin; a visitor sees only "Моят разпис",
+  "Разписи" and "Изпити".
   *Check:* is the tab inside `staff && ...` in `App.tsx`?
 
 ## D2. Colours
@@ -108,7 +109,7 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
 | `variant="contained"` (primary) | the one main action of a card | "Генерирай", "Запази", "Публикувай" |
 | `variant="outlined"` | a second action that is still frequent | "HTML експорт", "Покажи още" |
 | `variant="text"` (default) | small actions inside a table row or a message | "Спри", "Опитай отново" |
-| `color="error"` | an action that removes or withdraws; always with a confirmation dialog | "Откажи публикуването" |
+| `color="error"` | an action that removes or withdraws; always with a confirmation dialog | "Отмени публикуването" |
 
 - **D6.1** At most one contained button per card. *Check:* count them.
 - **D6.2** Order: the main action comes last in a row of fields, right after the fields it uses; in
@@ -178,15 +179,72 @@ Taken with the sample data (`data/ai-sit.json`) at 1366 × 900 px and the theme 
 
 ## What differs today without a reason
 
-Found while taking the pictures; the pass over the pages (#218) brings them in line.
+Found while taking the pictures; the pass over the pages (#218) brings them in line. Pictures of every page
+before and after, at 1280 and 390 px, are in [`design/pass-218/`](design/pass-218/)
+(`DESIGN_SCREENSHOTS=<dir> npm run design:scan` takes them); `states/` there shows the messages of failed and empty
+answers in their cards.
 
-- `ImportPage.tsx` sets `fontSize: 13` on a list, `AvailabilityGrid.tsx` `fontSize: 12` in its cells (D3.1).
-- `GeneratePage.tsx` and `ImportPage.tsx` repeat `size="small"`, which the theme already sets (harmless).
-- `SettingsPage.tsx` has no loading or error state for the first load (D9.2, D8.1), and its date fields
-  show the format of the browser's language, not `ДД.ММ.ГГГГ` (D7.4).
-- `AvailabilityPage.tsx` uses a `CircularProgress` of 24 px for the list while other pages use `LinearProgress` (D9.2).
+Repaired by #218:
+- `ImportPage.tsx` `fontSize: 13` and `AvailabilityGrid.tsx` `fontSize: 12` are now `body2` and `caption` (D3.1).
+- `SettingsPage.tsx` has a loading bar, an error with "Опитай отново", dates as `ДД.ММ.ГГГГ`, a form of at most
+  640 px and one card per task (D4, D6.1, D7.4, D8.1, D9.2).
+- `ImportPage.tsx` has loading, empty and error states in Bulgarian, and its tables scroll inside their card at
+  390 px (D5.4, D8.2, D9.1).
+- The loading bar of every card lies over its top edge (`CardProgress.tsx`), so nothing moves (D9.2).
+- "Разписи" and "Изпити" say that there is nothing only after the server has answered (D9.1, D9.2).
+- The messages of "Разписи", "Изпити" and "Моят разпис" are in the card they belong to, none lies on the page
+  between the cards: a run that still generates, a failed load, a search without a match, no published timetable,
+  the note about the example (D8.1).
+- An error lies under the button that caused it: a failed "Спри" in the card of the runs ("Генериране", "Изпити"),
+  scrolled into view when the list is long (`ActionError.tsx`), a failed "Закрепи" under the buttons of the class,
+  a refused login under "Вход" (D8.1).
+- A failed load of the substitutions on "Генериране" and of the calendar addresses on "Моят разпис" is an error
+  message, not a missing card or link, and every load error names what could not be loaded (D8.1, D8.2).
+- Every button that calls the server is disabled and shows a spinner of 16 px while it runs (D6.4).
+- A wrong date, a missing name or an end before the start is marked at its field in Settings, and the save stays
+  off until it is right (D7.3). "Генерирай" and the non-teaching days also answer Enter (D7.2).
+- Tables of more than 50 rows come in pages with "Покажи още" (`ShowMore.tsx`), also the exams of a schedule (D5.3).
+- Text columns and their heads align left, "Неразпределени" and "Седм." right (D5.2).
+- Cards are 3 steps apart and fields 2 steps on every page, the login card has `p: 2` (D4.1), and rows of fields
+  become one column below `md` (D10.1).
+- "Разписи" has a title, and the cards of "Моят разпис" use `h6` (D1.1, D3). Substitutions show Bulgarian dates (D7.4).
+- Accordions and alerts no longer take the outline of a card (`theme.ts`), and the exam days are sections, not
+  cards (detector rule `nested-cards`, D4.1); long hints are at most 640 px wide (`line-length`).
+
+- The non-teaching days are typed as `ДД.ММ.ГГГГ`, not in the date field of the browser, and an empty list is an
+  info message (D7.4, D9.1).
+- The explanation of a run on Generate shows a loading bar and, when it fails, an error in Bulgarian (D8, D9.2).
+
+- An edit conflict on "Разписи" says that another user changed the timetable, a failed run says what to do instead of
+  the text of the exception, and no error shows an HTTP code (D8.2).
+- Every empty message names a next step, also "Изпити" for a visitor and a search or filter without a match (D9.1).
+- ISO dates inside the texts of the server (examples of a broken rule, refusals) are written as `ДД.ММ.ГГГГ г.`
+  (`withReadableDates`, D7.4).
+- The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
+  lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
+
+Kept on purpose:
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
-  is the order of D3, kept.
+  is the order of D3, kept. The public search ("Моят разпис") has an `h5` above its cards, as a start page.
+- The non-teaching days (`NonTeachingDays.tsx`): the head of the column is the visible label of its fields and one
+  sentence above the table gives the date format (D7.1), because a label and a hint in each of about thirty rows
+  would double the height of the table. All rows are shown (D5.3), because the list is checked and saved as a whole.
+- The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
+- "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
+  reads at the field what is missing.
+- Four failed calls show no message (D8.1), because the user misses nothing: without `/api/time-grid` (`App.tsx`) the
+  client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
+  online version with sample data, so anywhere else its absence is normal. The publish dialog
+  leaves out the time of the timetable it compares with (`ChangeSummary.tsx`), and a logout without a connection
+  (`session.ts`) ends the session in the browser anyway.
+- An error shows the sentence of the client for its HTTP status (`describeError`), not every `detail` of the server
+  (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
+  server writes it for the user: a refused place of a class, the non-teaching days and the wishes of a teacher.
+- "В тези данни няма курсови проекти.", "Няма отсъствия с дати." and "Няма нарушени правила." name no next step (D9.1):
+  they are results, and there is nothing to do.
+- The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
+- "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.
+  "Към публикуваните разписи" on the login page names the page it leads to.
 
 ## What a script measures
 

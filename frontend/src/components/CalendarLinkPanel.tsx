@@ -30,7 +30,7 @@ export function CalendarLinkPanel({ link }: { link: CalendarLink }) {
 
   return (
     <Box component="section" aria-label={`Календар ${link.name}`} sx={{ mt: 1 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
         <TextField
           size="small"
           label={`Адрес на календара: ${link.name}`}

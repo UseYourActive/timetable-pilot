@@ -3,6 +3,7 @@ import StopIcon from '@mui/icons-material/Stop';
 import {
   Alert,
   Button,
+  CircularProgress,
   LinearProgress,
   MenuItem,
   Paper,
@@ -26,6 +27,9 @@ import {
   type Schemas,
   type TimetableStatus,
 } from '../api/client';
+import { ActionError } from '../components/ActionError';
+import { CardProgress } from '../components/CardProgress';
+import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
 import { describeError } from '../lib/errors';
@@ -43,6 +47,16 @@ interface Props {
   onChanged: () => void;
 }
 
+/**
+ * Why a run failed, for the planner. The server keeps the text of the exception, often English, so it is
+ * not shown (design D8.2); only the restart, which the server names in Bulgarian, has its own sentence.
+ */
+function failedRun(reason: string | null | undefined): string {
+  return reason === 'Прекъснато от рестарт'
+    ? 'Генерирането беше прекъснато от рестарт на сървъра. Стартирайте го отново.'
+    : 'Генерирането не успя заради грешка в сървъра. Стартирайте го отново; ако се повтори, проверете импортираните данни.';
+}
+
 /** Generate: start solving, follow progress and the score, see the broken rules explained. */
 export function GeneratePage({
   datasets,
@@ -56,8 +70,14 @@ export function GeneratePage({
   const [datasetId, setDatasetId] = useState<string>('');
   const [seconds, setSeconds] = useState(60);
   const [error, setError] = useState<string>();
+  const [stopError, setStopError] = useState<string>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
   const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
+  const [substitutionsError, setSubstitutionsError] = useState<string>();
+  const [violationsError, setViolationsError] = useState<string>();
+  const [starting, setStarting] = useState(false);
+  const [stopping, setStopping] = useState<string>();
+  const { visible, more } = useShowMore(runs.length);
   const [, setTick] = useState(0);
   const run = runs.find((r) => r.id === selectedRun);
   // The run object is new on every poll; the details are read again only when one of these changes.
@@ -74,19 +94,32 @@ export function GeneratePage({
   useEffect(() => {
     setViolations(undefined);
     setSubstitutions(undefined);
+    setSubstitutionsError(undefined);
+    setViolationsError(undefined);
     if (!runId || runStatus === 'FAILED') return;
+    let current = true;
     void api
       .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: runId } } })
-      .then((r) => setSubstitutions(unwrap(r)))
-      .catch(() => setSubstitutions(undefined));
+      .then((r) => current && setSubstitutions(unwrap(r)))
+      .catch(
+        (e: unknown) =>
+          current && setSubstitutionsError(`Заместванията не могат да бъдат заредени. ${describeError(e)}`),
+      );
     void api
       .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: runId } } })
-      .then((r) => setViolations(unwrap(r)))
-      .catch(() => setViolations(undefined));
+      .then((r) => current && setViolations(unwrap(r)))
+      .catch(
+        (e: unknown) => current && setViolationsError(`Обяснението не може да бъде заредено. ${describeError(e)}`),
+      );
+    return () => {
+      current = false;
+    };
   }, [runId, runStatus, runScore]);
 
   async function start() {
+    if (starting) return;
     setError(undefined);
+    setStarting(true);
     try {
       const started = unwrap(
         await api.POST('/api/timetables', { body: { datasetId: chosenDataset, timeLimitSeconds: seconds } }),
@@ -95,16 +128,21 @@ export function GeneratePage({
       onChanged();
     } catch (e) {
       setError(`Разписът не беше стартиран. ${describeError(e)}`);
+    } finally {
+      setStarting(false);
     }
   }
 
   async function stop(id: string) {
-    setError(undefined);
+    setStopError(undefined);
+    setStopping(id);
     try {
       unwrap(await api.POST('/api/timetables/{timetableId}/stop', { params: { path: { timetableId: id } } }));
       onChanged();
     } catch (e) {
-      setError(`Разписът не беше спрян. ${describeError(e)}`);
+      setStopError(`Разписът не беше спрян. ${describeError(e)}`);
+    } finally {
+      setStopping(undefined);
     }
   }
 
@@ -113,13 +151,8 @@ export function GeneratePage({
 
   return (
     <Stack spacing={3}>
-      <Paper sx={{ p: 2, position: 'relative', overflow: 'hidden' }}>
-        {loading && (
-          <LinearProgress
-            aria-label="Зареждане на данните"
-            sx={{ position: 'absolute', top: 0, left: 0, right: 0 }}
-          />
-        )}
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {loading && <CardProgress label="Зареждане на данните" />}
         <Typography variant="h6" gutterBottom>
           Генериране на разпис (редовно и задочно обучение)
         </Typography>
@@ -133,20 +166,25 @@ export function GeneratePage({
           <Alert severity="info">Първо импортирайте перфокарти.</Alert>
         ) : (
           <Stack
-            direction={{ xs: 'column', sm: 'row' }}
+            component="form"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void start();
+            }}
+            direction={{ xs: 'column', md: 'row' }}
             spacing={2}
-            sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+            sx={{ alignItems: { xs: 'stretch', md: 'center' } }}
           >
             <TextField
               select
-              size="small"
               label="Данни"
               value={chosenDataset}
               disabled={loading}
               onChange={(e) => setDatasetId(e.target.value)}
               // A fixed width beside the other fields: the chosen name must not widen the select
               // and push them aside when the data arrives (D9.2); a longer name is cut off.
-              sx={{ width: { sm: 280, md: 440 }, maxWidth: '100%' }}
+              sx={{ width: { md: 440 }, maxWidth: '100%' }}
             >
               {datasets.map((d) => (
                 <MenuItem key={d.id} value={d.id}>
@@ -156,19 +194,18 @@ export function GeneratePage({
               ))}
             </TextField>
             <TextField
-              size="small"
               type="number"
               label="Време (секунди)"
               value={seconds}
               disabled={loading}
               onChange={(e) => setSeconds(Math.max(1, Math.min(3600, Number(e.target.value))))}
-              sx={{ width: 160 }}
+              sx={{ width: { md: 160 } }}
             />
             <Button
+              type="submit"
               variant="contained"
-              startIcon={<PlayArrowIcon />}
-              disabled={loading}
-              onClick={() => void start()}
+              startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
+              disabled={loading || starting}
             >
               Генерирай
             </Button>
@@ -187,7 +224,7 @@ export function GeneratePage({
             Генерирани разписи
           </Typography>
           <TableContainer>
-            <Table size="small">
+            <Table>
               <TableHead>
                 <TableRow>
                   <TableCell padding="checkbox" />
@@ -195,12 +232,12 @@ export function GeneratePage({
                   <TableCell>Състояние</TableCell>
                   <TableCell sx={{ width: 200 }}>Напредък</TableCell>
                   <TableCell>Оценка (твърди/меки)</TableCell>
-                  <TableCell>Неразпределени</TableCell>
+                  <TableCell align="right">Неразпределени</TableCell>
                   <TableCell />
                 </TableRow>
               </TableHead>
               <TableBody>
-                {runs.map((r) => (
+                {runs.slice(0, visible).map((r) => (
                   <TableRow
                     key={r.id}
                     hover
@@ -225,10 +262,18 @@ export function GeneratePage({
                       <LinearProgress variant="determinate" value={progress(r)} aria-label="Напредък" />
                     </TableCell>
                     <TableCell>{r.score ?? '—'}</TableCell>
-                    <TableCell>{r.unassigned ?? '—'}</TableCell>
+                    <TableCell align="right">{r.unassigned ?? '—'}</TableCell>
                     <TableCell>
                       {r.status === 'SOLVING' && (
-                        <Button size="small" startIcon={<StopIcon />} onClick={() => void stop(r.id)}>
+                        <Button
+                          size="small"
+                          disabled={stopping === r.id}
+                          startIcon={stopping === r.id ? <CircularProgress size={16} color="inherit" aria-label="Спиране" /> : <StopIcon />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void stop(r.id);
+                          }}
+                        >
                           Спри
                         </Button>
                       )}
@@ -238,25 +283,33 @@ export function GeneratePage({
               </TableBody>
             </Table>
           </TableContainer>
+          {more}
+          {stopError && <ActionError>{stopError}</ActionError>}
         </Paper>
       )}
 
       {run && (
-        <Paper sx={{ p: 2 }}>
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {run.status !== 'FAILED' && !violations && !violationsError && (
+            <CardProgress label="Зареждане на обяснението" />
+          )}
           <Typography variant="h6" gutterBottom>
             Обяснение на оценката
           </Typography>
-          {run.status === 'FAILED' && <Alert severity="error">{run.error}</Alert>}
+          {run.status === 'FAILED' && <Alert severity="error">{failedRun(run.error)}</Alert>}
+          {violationsError && <Alert severity="error">{violationsError}</Alert>}
           {violations && <ViolationsList violations={violations} />}
         </Paper>
       )}
 
-      {run && substitutions && (
-        <Paper sx={{ p: 2 }}>
+      {run && run.status !== 'FAILED' && (
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {!substitutions && !substitutionsError && <CardProgress label="Зареждане на заместванията" />}
           <Typography variant="h6" gutterBottom>
             Замествания (отсъствия с дати)
           </Typography>
-          <SubstitutionsTable needs={substitutions} />
+          {substitutionsError && <Alert severity="error">{substitutionsError}</Alert>}
+          {substitutions && <SubstitutionsTable needs={substitutions} />}
         </Paper>
       )}
     </Stack>

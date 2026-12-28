@@ -497,7 +497,7 @@ Fixed example tasks from real tickets, judged by tests and scripts, can show whe
 | `AGENT_EVAL_ENABLED` | Only `true` allows the tests of the agents, which use the plan. Missing: no test runs, also not by hand. Only the owner sets it |
 | `AGENTS_ENABLED` | `true` runs the agents; anything else stops them after the current run |
 | `AGENTS_PARALLEL` | How many agents work at the same time; 3 when not set |
-| `AGENT_MODEL` | Model of all agents |
+| `AGENT_MODEL` | Model of all agents. Leave it unset: the default is a name that always stands for the newest version, and each run installs the newest program that knows it (`.github/actions/agent`) |
 
 Setup steps: [setup](setup.md).
 

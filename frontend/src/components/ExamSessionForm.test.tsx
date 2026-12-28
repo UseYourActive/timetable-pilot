@@ -76,14 +76,15 @@ describe('ExamSessionForm', () => {
     render(<ExamSessionForm onImported={() => undefined} />);
     await chooseFile(JSON.stringify(doc));
     fireEvent.change(screen.getByLabelText('Дни без изпити'), { target: { value: '01.02.2027, утре' } });
-    expect(screen.getByText('Неразпозната дата: утре')).toBeInTheDocument();
+    expect(screen.getByText('Неразпозната дата: утре. Въведете я като ДД.ММ.ГГГГ, например 01.02.2027.')).toBeInTheDocument();
   });
 
   it('says when the file is not a session', async () => {
     render(<ExamSessionForm onImported={() => undefined} />);
+    expect(screen.getByText('Избери файл на сесия')).toBeInTheDocument();
     const file = new File(['{ not json'], 'x.json', { type: 'application/json' });
     fireEvent.change(screen.getByLabelText('Файл на сесия'), { target: { files: [file] } });
-    expect(await screen.findByText('Файлът не е във формат JSON.')).toBeInTheDocument();
+    expect(await screen.findByText('Файлът не е във формат JSON. Изберете файла на сесията (.json) и опитайте отново.')).toBeInTheDocument();
   });
 
   it('imports the session with the changed dates, gap and non-exam days', async () => {

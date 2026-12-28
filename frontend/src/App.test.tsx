@@ -128,11 +128,11 @@ describe('App by role', () => {
     });
     render(<App />);
 
-    expect(await screen.findByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+    expect(await screen.findByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
     expect(screen.queryByText(empty)).not.toBeInTheDocument();
     release();
     expect(await screen.findByText(empty)).toBeInTheDocument();
-    expect(screen.queryByRole('progressbar', { name: 'Зареждане на разписите' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Разписите се зареждат' })).not.toBeInTheDocument();
   });
 
   it('shows the loading bar again after login: the empty list of the visitor does not count for the planner', async () => {
@@ -153,7 +153,7 @@ describe('App by role', () => {
     fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
 
-    expect(await screen.findByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+    expect(await screen.findByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
     expect(screen.queryByText(/Няма генерирани разписи/)).not.toBeInTheDocument();
     release();
     expect(await screen.findByRole('button', { name: 'Публикувай' })).toBeInTheDocument();
