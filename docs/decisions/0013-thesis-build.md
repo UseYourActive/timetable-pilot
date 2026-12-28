@@ -66,6 +66,17 @@ Latin letters and abbreviations in capitals are left out. Right words that the d
 `thesis/words.txt`. Without Hunspell the build warns; with `CI=true` it fails, so CI always checks. On the text of
 chapters 2-4 (28 files) the dictionary found 2 real mistakes and 63 right terms or names, which went into the list.
 
+### Publishing (#212)
+
+The steps that build and check the thesis are written once, in the composite action `.github/actions/thesis`, and
+used by the `thesis` job of `ci.yml` and by `pages.yml`. The site is published after every change of `thesis/` or
+`tools/thesis/` on `main`; its step builds the thesis with `continue-on-error`, then `tools/docs/thesis.mjs` copies
+`thesis.pdf` and `thesis.docx` to `docs/public/thesis/` and writes the page `thesis.md`. The PDF is therefore always at
+`/timetable-pilot/thesis/thesis.pdf` on the public site. A file that was not built is not linked, and the page says
+that it is missing; the rest of the site is published all the same. The numbers of the page come from `thesisState`
+of `tools/thesis/check.mjs`, the same function the check uses, and the link check of the site covers both files.
+Branches are not published. The author agreed to publish the draft on the public site.
+
 ### Consequences
 
 - Good: Word updates every number, reference, the contents and the lists (`updateFields` is set, Word asks on opening).
