@@ -141,7 +141,7 @@ public class TimetableService {
       }
       if (from.get().status() != RunStatus.SOLVED) {
         throw new EditConflictException(
-            "Повторно планиране е възможно само от завършен разпис: " + source);
+            "Повторно планиране е възможно само от успешно завършен разпис");
       }
       placed = Assignments.startFrom(problem.get(), read(store.solutionJson(source).orElse("[]")));
     }

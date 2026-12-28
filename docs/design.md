@@ -215,8 +215,8 @@ Repaired by #218:
   info message (D7.4, D9.1).
 - The explanation of a run on Generate shows a loading bar and, when it fails, an error in Bulgarian (D8, D9.2).
 
-- An edit conflict on "Разписи" says that another user changed the timetable, a failed run says what to do instead of
-  the text of the exception, and no error shows an HTTP code (D8.2).
+- An edit conflict on "Разписи" shows the server's reason and the button "Зареди отново" (#557), a failed
+  run says what to do instead of the text of the exception, and no error shows an HTTP code (D8.2).
 - Every empty message names a next step, also "Изпити" for a visitor and a search or filter without a match (D9.1).
 - ISO dates inside the texts of the server (examples of a broken rule, refusals) are written as `ДД.ММ.ГГГГ г.`
   (`withReadableDates`, D7.4).
@@ -239,7 +239,8 @@ Kept on purpose:
   (`session.ts`) ends the session in the browser anyway.
 - An error shows the sentence of the client for its HTTP status (`describeError`), not every `detail` of the server
   (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
-  server writes it for the user: a refused place of a class, the non-teaching days and the wishes of a teacher.
+  server writes it for the user: a refused place of a class, an edit conflict (its version numbers
+  are accepted, #557), the non-teaching days and the wishes of a teacher.
 - "В тези данни няма курсови проекти.", "Няма отсъствия с дати." and "Няма нарушени правила." name no next step (D9.1):
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
