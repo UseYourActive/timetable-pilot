@@ -1,11 +1,15 @@
 package bg.tuvarna.timetable.settings.control;
 
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
+import bg.tuvarna.timetable.settings.entity.SettingsChanged;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jspecify.annotations.Nullable;
 
 /** Settings edited in the UI, stored in Postgres, with defaults from configuration. */
 @ApplicationScoped
@@ -21,10 +25,22 @@ public class SettingsStore {
   private final LocalDate termStartDefault;
   private final LocalDate partTimeStartDefault;
   private final LocalDate partTimeEndDefault;
+  private final @Nullable Event<SettingsChanged> changed;
 
   SettingsStore(
       AppSettingRepository settings,
       CalendarStore calendar,
+      LocalDate termStartDefault,
+      LocalDate partTimeStart,
+      LocalDate partTimeEnd) {
+    this(settings, calendar, null, termStartDefault, partTimeStart, partTimeEnd);
+  }
+
+  @Inject
+  SettingsStore(
+      AppSettingRepository settings,
+      CalendarStore calendar,
+      @Nullable Event<SettingsChanged> changed,
       @ConfigProperty(name = "timetable.term.start-date", defaultValue = "2026-09-14")
           LocalDate termStartDefault,
       @ConfigProperty(name = "timetable.part-time.start-date", defaultValue = "2026-08-31")
@@ -36,6 +52,7 @@ public class SettingsStore {
     this.termStartDefault = termStartDefault;
     this.partTimeStartDefault = partTimeStart;
     this.partTimeEndDefault = partTimeEnd;
+    this.changed = changed;
   }
 
   /**
@@ -61,6 +78,14 @@ public class SettingsStore {
     }
     save(PART_TIME_START, start.toString());
     save(PART_TIME_END, end.toString());
+    changed();
+  }
+
+  /** Tells the observers that the dates changed; transactional ones hear it after the commit. */
+  private void changed() {
+    if (changed != null) {
+      changed.fire(new SettingsChanged());
+    }
   }
 
   private void save(String key, String value) {
@@ -84,6 +109,7 @@ public class SettingsStore {
   @Transactional
   public void saveTermStart(LocalDate date) {
     save(TERM_START, date.toString());
+    changed();
   }
 
   private Optional<String> saved(String key) {
