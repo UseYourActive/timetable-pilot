@@ -4,6 +4,10 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+# The alert rules of #317 with their tests (timetable.test.yml); docs/operations/alerts.md says what to do.
+rule_files:
+  - /etc/prometheus/rules/timetable.rules.yml
+
 scrape_configs:
   # The planning server: Micrometer registry of quarkus-micrometer-registry-prometheus.
   - job_name: server
