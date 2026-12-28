@@ -40,6 +40,15 @@ server {
     return 404;
   }
 
+  # The example on the online version (#353): the made-up faculty numbers deploy/sample.sh wrote after publishing
+  # the sample (EXAMPLE_NUMBERS, comma separated digits). The start page shows them in a note that students and
+  # timetable are examples; an empty value means no note.
+  location = /example.json {
+    default_type application/json;
+    add_header Cache-Control no-store;
+    return 200 '{"facultyNumbers":"${EXAMPLE_NUMBERS}"}';
+  }
+
   # The client is a single page: unknown paths load index.html.
   location / {
     try_files $uri $uri/ /index.html;
