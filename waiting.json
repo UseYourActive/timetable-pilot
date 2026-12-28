@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:48:16.157Z",
+  "at": "2026-12-28T12:50:43.305Z",
   "tickets": [
     {
       "issue": 105,
@@ -139,13 +139,11 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #488",
-      "also": [
-        "PR #488 is being changed"
-      ],
-      "state": "[\"running\",null,null,488,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T12:48:16.157Z"
+      "kind": "pr",
+      "reason": "PR #488 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,488,null,null,null,null,null]",
+      "since": "2026-12-28T12:50:43.305Z"
     },
     {
       "issue": 323,
@@ -295,10 +293,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #531: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #548: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,531,null,null,null,null]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",548,null,null,null,null,null]",
+      "since": "2026-12-28T12:50:43.305Z"
     },
     {
       "issue": 446,
@@ -611,11 +609,11 @@
     {
       "issue": 526,
       "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #547 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"pr\",\"checks\",null,547,null,null,null,null,null]",
+      "since": "2026-12-28T12:50:43.305Z"
     },
     {
       "issue": 527,
@@ -630,10 +628,10 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "same-file",
-      "reason": "same file as PR #486: `thesis/chapters/4.3-algorithms.md`",
+      "reason": "same file as PR #548: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",486,null,null,null,null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java\",548,null,null,null,null,null]",
+      "since": "2026-12-28T12:50:43.305Z"
     },
     {
       "issue": 529,
@@ -658,7 +656,9 @@
       "title": "R11: no part-time class during a dated absence of its teacher",
       "kind": "running",
       "reason": "running: solver-engineer",
-      "also": [],
+      "also": [
+        "PR #548 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
       "since": "2026-12-28T12:39:50.831Z"
     },
@@ -675,10 +675,10 @@
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
       "kind": "same-file",
-      "reason": "same file as ticket #531: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #548: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,531,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",548,null,null,null,null,null]",
+      "since": "2026-12-28T12:50:43.305Z"
     },
     {
       "issue": 534,
@@ -693,10 +693,10 @@
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
       "kind": "same-file",
-      "reason": "same file as ticket #531: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #548: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,531,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",548,null,null,null,null,null]",
+      "since": "2026-12-28T12:50:43.305Z"
     },
     {
       "issue": 536,
