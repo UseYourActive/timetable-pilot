@@ -653,15 +653,15 @@
       "component": "frontend"
     },
     "ФИ-01": {
-      "decision": "Импорт като JSON документ (ADR 0005)",
+      "decision": "Импорт на JSON документа; съхранени назначения (ADR 0003)",
       "component": "datasets"
     },
     "ФИ-02": {
-      "decision": "Асинхронно генериране със SolverManager",
+      "decision": "Timefold 1.x (ADR 0001), SolverManager",
       "component": "planning"
     },
     "ФИ-03": {
-      "decision": "Асинхронно генериране със SolverManager",
+      "decision": "Timefold 1.x (ADR 0001), SolverManager",
       "component": "planning"
     },
     "ФИ-04": {
@@ -689,7 +689,7 @@
       "component": "planning"
     },
     "ФИ-10": {
-      "decision": "Кандидат зали",
+      "decision": "Каталог на залите (ADR 0002)",
       "component": "planning"
     },
     "ФИ-11": {
@@ -701,7 +701,7 @@
       "component": "planning"
     },
     "ФИ-13": {
-      "decision": "Академичен календар",
+      "decision": "Задочни занятия с дати (ADR 0015)",
       "component": "settings, export"
     },
     "ФИ-14": {
@@ -741,11 +741,11 @@
       "component": "export"
     },
     "ФИ-23": {
-      "decision": "Отделен модул за изобразяване",
+      "decision": "Отделна услуга за изобразяване (ADR 0009)",
       "component": "render"
     },
     "ФИ-24": {
-      "decision": "Отделен модул за календари",
+      "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
       "component": "timetable-export"
     },
     "ФИ-25": {
@@ -753,7 +753,7 @@
       "component": "timetable-api"
     },
     "ФИ-26": {
-      "decision": "Keycloak и роли",
+      "decision": "Услуга за удостоверяване с Keycloak (ADR 0010)",
       "component": "timetable-auth"
     },
     "ФИ-27": {
@@ -777,15 +777,15 @@
       "component": "commons"
     },
     "НФИ-06": {
-      "decision": "Keycloak и роли",
+      "decision": "Услуга за удостоверяване с Keycloak (ADR 0010)",
       "component": "commons, timetable-auth"
     },
     "НФИ-07": {
-      "decision": "Асинхронно генериране със SolverManager",
+      "decision": "Timefold 1.x (ADR 0001), SolverManager",
       "component": "planning"
     },
     "НФИ-08": {
-      "decision": "Миграции с Flyway",
+      "decision": "Hibernate Panache и Flyway (ADR 0007)",
       "component": "timetable-app"
     },
     "НФИ-09": {
@@ -801,11 +801,11 @@
       "component": "frontend"
     },
     "НФИ-12": {
-      "decision": "Отделен модул за календари",
+      "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
       "component": "timetable-export"
     },
     "НФИ-13": {
-      "decision": "Контейнери с Docker Compose",
+      "decision": "Локални портове и Dev Services (ADR 0005)",
       "component": "всички"
     },
     "НФИ-14": {
