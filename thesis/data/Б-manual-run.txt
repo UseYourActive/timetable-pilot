@@ -1,82 +1,204 @@
-== 2026-12-28T11:18:51Z empty host: Docker 27.5.1, images=0, containers=0
-$ git clone -q https://github.com/UseYourActive/timetable-pilot.git && git -C timetable-pilot log --oneline -1
-93a3eb5 docs: ask for the teaching load of all departments
-$ cp .env.example .env && sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=manual-db-1/; s/^KEYCLOAK_DB_PASSWORD=.*/KEYCLOAK_DB_PASSWORD=manual-kc-1/' .env && grep -E '^(POSTGRES_PASSWORD|KEYCLOAK_DB_PASSWORD|CLIENT_PORT|KEYCLOAK_PORT)=' .env
-CLIENT_PORT=8088
-POSTGRES_PASSWORD=manual-db-1
-KEYCLOAK_PORT=8180
-KEYCLOAK_DB_PASSWORD=manual-kc-1
-$ docker compose pull -q 2>&1 | tail -n 5
-	* Error response from daemon: Head "https://ghcr.io/v2/useyouractive/timetable-pilot/client/manifests/latest": denied
-	* Error response from daemon: Head "https://ghcr.io/v2/useyouractive/timetable-pilot/auth/manifests/latest": denied
-	* Error response from daemon: Head "https://ghcr.io/v2/useyouractive/timetable-pilot/export/manifests/latest": denied
-
-
-$ docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests; echo exit=$?
-Downloading from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.pom
-Downloaded from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.pom (2.6 kB at 36 kB/s)
-Downloading from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.jar
-Downloaded from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.jar (15 kB at 561 kB/s)
-############################################################################################
-# Thanks for using OpenAPI Generator.                                                      #
-# We appreciate your support! Please consider donating to help us maintain this project.   #
-# https://opencollective.com/openapi_generator/donate                                      #
-############################################################################################
+== 2026-12-28T12:35:09Z empty host: Docker 27.5.1, images=0, containers=0
+$ git clone -q https://github.com/UseYourActive/timetable-pilot.git
 exit=0
-$ docker compose up -d --build --wait 2>&1 | grep -vE '^ *#|^#' | tail -n 12; echo exit=$?
- Container timetable-auth-1  Waiting
- Container timetable-server-1  Waiting
- Container timetable-db-1  Waiting
- Container timetable-client-1  Waiting
+$ git log --oneline -1
+05200f3 docs(thesis): tables of 4.5 and 3.4.6 fit the page without broken words (#455) (#515)
+exit=0
+$ cp .env.example .env
+exit=0
+$ sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=manual-db-1/; s/^KEYCLOAK_DB_PASSWORD=.*/KEYCLOAK_DB_PASSWORD=manual-kc-1/' .env
+exit=0
+$ docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests 2>&1 | grep -E "ERROR|BUILD" ; test ${PIPESTATUS[0]} = 0
+exit=0
+$ docker compose up -d --build --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
  Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-client-1  Healthy
+ Container timetable-export-1  Healthy
+exit=0
+$ docker compose ps --format '{{.Service}} {{.Status}}'
+auth Up 11 seconds (healthy)
+client Up 5 seconds (healthy)
+db Up 42 seconds (healthy)
+export Up 5 seconds (healthy)
+keycloak Up 36 seconds (healthy)
+keycloak-db Up 42 seconds (healthy)
+server Up 11 seconds (healthy)
+exit=0
+$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin
+Logging into http://localhost:8080 as user admin of realm master
+exit=0
+$ kcadm.sh get clients -r timetable -q clientId=timetable-auth; get clients/<id>/client-secret -r timetable -> AUTH_CLIENT_SECRET set in .env (86 characters)
+$ kcadm.sh get clients -r timetable -q clientId=timetable-export; get clients/<id>/client-secret -r timetable -> EXPORT_CLIENT_SECRET set in .env (86 characters)
+$ docker compose up -d --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-export-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-client-1  Healthy
+exit=0
+== 2026-12-28T12:37:39Z part 1 done
+-- step 7 in the browser (Chrome, driven by a script)
+browser: opened http://localhost:8088
+browser: logged in as admin.dev
+browser: view „Импорт“: data/ai-sit.json imported, the client went on to „Генериране“
+browser: dataset: manual (251 седмични занятия, 41 задочни реда)
+browser: planned for 30 s:  | 28.12.2026 г., 12:37:54 ч. | Готов, с нарушения |  | -6hard/-930soft | 0 |
+-- backup and restore
+$ docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump
+exit=0
+$ docker compose exec -T keycloak-db pg_dump -U keycloak -d keycloak -Fc > keycloak.dump
+exit=0
+$ wc -c timetable.dump keycloak.dump
+   197365 timetable.dump
+   261580 keycloak.dump
+   458945 total
+exit=0
+$ docker compose stop server export 2>&1 | grep Stopped
+ Container timetable-export-1  Stopped
+ Container timetable-server-1  Stopped
+exit=0
+$ docker compose exec -T db dropdb -U timetable timetable
+exit=0
+$ docker compose exec -T db createdb -U timetable timetable
+exit=0
+$ docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump
+exit=0
+$ docker compose start server export 2>&1 | grep Started
+ Container timetable-server-1  Started
+ Container timetable-export-1  Started
+exit=0
+$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select name from dataset'
+manual
+exit=0
+-- update
+$ git pull
+From https://github.com/UseYourActive/timetable-pilot
+   43c4e36..d927b58  agent-runs -> origin/agent-runs
+   754bba3..c140c9d  feature/218-design-pass-over-the-existing-pages -> origin/feature/218-design-pass-over-the-existing-pages
+Already up to date.
+exit=0
+$ docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests 2>&1 | grep -E "ERROR|BUILD" ; test ${PIPESTATUS[0]} = 0
+exit=0
+$ docker compose up -d --build --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-export-1  Healthy
+ Container timetable-client-1  Healthy
+exit=0
+$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select name from dataset'
+manual
+exit=0
+-- a computer that others can reach: empty volumes, without compose.override.yaml
+before: admin.dev -> 200, console admin/admin -> 200
+$ docker compose down -v 2>&1 | grep Volume
+ Volume timetable_keycloak-data  Removing
+ Volume timetable_db-data  Removing
+ Volume timetable_keycloak-data  Removed
+ Volume timetable_db-data  Removed
+exit=0
+$ docker compose -f compose.yaml up -d --build --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-1  Healthy
  Container timetable-auth-1  Healthy
  Container timetable-db-1  Healthy
  Container timetable-keycloak-db-1  Healthy
- Container timetable-keycloak-1  Healthy
- Container timetable-export-1  Healthy
  Container timetable-client-1  Healthy
-exit=0
-$ docker compose ps --format '{{.Service}} {{.Status}}'
-auth Up 16 seconds (healthy)
-client Up 5 seconds (healthy)
-db Up 58 seconds (healthy)
-export Up 5 seconds (healthy)
-keycloak Up 52 seconds (healthy)
-keycloak-db Up 58 seconds (healthy)
-server Up 16 seconds (healthy)
-$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin
-Logging into http://localhost:8080 as user admin of realm master
-$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh get clients/<id of timetable-auth>/client-secret -r timetable  -> AUTH_CLIENT_SECRET set in .env (86 characters)
-$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh get clients/<id of timetable-export>/client-secret -r timetable  -> EXPORT_CLIENT_SECRET set in .env (86 characters)
-$ docker compose up -d --wait 2>&1 | tail -n 3; echo exit=$?
- Container timetable-server-1  Healthy
- Container timetable-db-1  Healthy
- Container timetable-client-1  Healthy
-exit=0
-$ curl -s -o /dev/null -w 'client %{http_code}\n' http://localhost:8088/
-client 200
-$ login admin.dev (password grant, realm timetable) -> token of 1401 characters
-$ POST /api/datasets?name=manual (data/ai-sit.json) -> {"id":"35bd4a3b-f1c7-4da3-a85a-bce2b2e7dc5f","name":"manual","importedAt":"2026-12-28T11:22:00.055920871Z","teachers":27,"perfokartas":49,"rows":646,"fullTimeRows":605,"partTimeRows":41,"lessons":251,"courseProjects":232,"memberships":148,"warnings":["Морска специалност – седмици 1-15 са съкратени до 1-10: Информатика и компютърна техника (Мая Петрова Тодорова)","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – РЕКТОРСКИ СЪВЕТ  09:00 - 11:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – ДЕКАНСКИ СЪВЕТ  13:00 - 14:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – ФАКУЛТЕТЕН (КОЛЕЖ.) СЪВЕТ  13:00 - 15:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – КАТЕДРЕН (ДЕПАРТ.) СЪВЕТ  13:00 - 15:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – АКАДЕМИЧЕН СЪВЕТ  15:00 - 18:00","Последен курс (4) – седмиците на 60 занятия са съкратени до 1-10"]}
-$ POST /api/timetables {timeLimitSeconds:30} -> status SOLVING
-$ GET /api/timetables/653f42ce-aabe-4389-86ca-b0773a2ea3c0 -> {"status":"SOLVED","score":"-6hard/-1696soft","unassigned":0}
-$ docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump && docker compose exec -T keycloak-db pg_dump -U keycloak -d keycloak -Fc > keycloak.dump && wc -c timetable.dump keycloak.dump
-    54402 timetable.dump
-   261567 keycloak.dump
-   315969 total
-$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select count(*) from dataset'
-1
-$ docker compose stop server export
- Container timetable-export-1  Stopping
- Container timetable-export-1  Stopped
- Container timetable-server-1  Stopping
- Container timetable-server-1  Stopped
-$ docker compose exec -T db dropdb -U timetable timetable && docker compose exec -T db createdb -U timetable timetable && docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump; echo exit=$?
-exit=0
-$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select count(*) from dataset'
-1
-$ docker compose start server export && docker compose up -d --wait 2>&1 | tail -n 2; echo exit=$?
- Container timetable-server-1  Healthy
  Container timetable-export-1  Healthy
 exit=0
-$ GET /api/datasets -> ["manual"]
-== 2026-12-28T11:22:44Z end
+$ docker compose -f compose.yaml run --rm -T -e KC_ADMIN_PASSWORD keycloak bootstrap-admin user --username admin --password:env KC_ADMIN_PASSWORD 2>&1 | tail -n 3; test ${PIPESTATUS[0]} = 0
+2026-12-28 12:40:51,036 INFO  [org.keycloak.services] (main) KC-SERVICES0077: Created temporary admin user with username admin
+2026-12-28 12:40:52,053 INFO  [com.arjuna.ats.jbossatx] (main) ARJUNA032014: Stopping transaction recovery manager
+2026-12-28 12:40:52,064 INFO  [io.quarkus] (main) Keycloak stopped in 1.024s
+exit=0
+after: admin.dev -> 400, console admin/admin -> 400, console with the own password -> 200
+== 2026-12-28T12:40:52Z end
+== 2026-12-28T12:38:25Z second empty host, server installation with local images
+$ TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR=$PWD TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local TIMETABLE_SAMPLE=0 bash deploy/install.sh
+2026-12-28T12:38:25Z timetable: passwords created in /etc/timetable/timetable.env
+2026-12-28T12:38:25Z timetable: starting v1.0.0 (running: none)
+2026-12-28T12:39:27Z timetable: v1.0.0 runs
+2026-12-28T12:39:27Z timetable: TIMETABLE_SAMPLE=0: the server stays without the example
+2026-12-28T12:39:27Z timetable: installed v1.0.0 at https://localhost (administrator: see /etc/timetable/timetable.env)
+auth Up 17 seconds (healthy) 8080/tcp
+client Up 6 seconds (healthy) 80/tcp, 8080/tcp
+db Up 59 seconds (healthy) 5432/tcp
+export Up 6 seconds (healthy) 8080/tcp
+keycloak Up 53 seconds (healthy) 8080/tcp, 8443/tcp, 9000/tcp
+keycloak-db Up 59 seconds (healthy) 5432/tcp
+proxy Up 5 seconds (healthy) 0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 0.0.0.0:443->443/udp, :::443->443/udp, 2019/tcp
+server Up 17 seconds (healthy) 8080/tcp
+-- a staff user on the server: the listing of the manual, typed into a terminal
+$ curl() { command curl -k "$@"; }  # test certificate of localhost
+$ . /etc/timetable/timetable.env
+$ kc() {
+>   docker exec -it timetable-keycloak-1 \
+>     /opt/keycloak/bin/kcadm.sh "$@"
+> }
+$ kc config credentials --server http://localhost:8080 \
+>   --realm timetable --user "$TIMETABLE_ADMIN_USER" \
+>   --client timetable-auth --secret "$AUTH_CLIENT_SECRET"
+Logging into http://localhost:8080 as user administrator of realm timetable
+Enter password:
+$ kc create users -r timetable -s enabled=true \
+>   -s username=ivanova -s email=ivanova@example.org \
+>   -s firstName=Мария -s lastName=Иванова
+Created new user with id 'd2d3da33-f555-4732-977d-f88583e499d3'
+$ kc set-password -r timetable --username ivanova
+Enter password:
+$ login=$(jq -n --arg username "$TIMETABLE_ADMIN_USER" \
+>   --arg password "$TIMETABLE_ADMIN_PASSWORD" '$ARGS.named')
+$ token=$(curl -fsS -H 'Content-Type: application/json' \
+>   -d "$login" "https://$TIMETABLE_DOMAIN/auth/login" \
+>   | jq -r .accessToken)
+$ curl -fsS -X PUT -H "Authorization: Bearer $token" \
+>   -w '%{http_code}\n' \
+>   "https://$TIMETABLE_DOMAIN/auth/users/ivanova/roles/staff"
+204
+login ivanova over https://localhost/auth/login -> 200
+GET /api/datasets (staff only) -> 200
+port 8180 on the server -> 000 (000: closed)
+-- are released images available? (first host, afterwards)
+$ docker compose pull -q
+ client Warning Head "https://ghcr.io/v2/useyouractive/timetable-pilot/client/manifests/latest": denied
+ export Warning Head "https://ghcr.io/v2/useyouractive/timetable-pilot/export/manifests/latest": denied
+ server Warning Head "https://ghcr.io/v2/useyouractive/timetable-pilot/server/manifests/latest": denied
+4 errors occurred:
+$ curl https://api.github.com/repos/UseYourActive/timetable-pilot/releases/latest
+404
