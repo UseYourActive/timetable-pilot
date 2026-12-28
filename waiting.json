@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:31:17.461Z",
+  "at": "2026-12-28T15:32:05.741Z",
   "tickets": [
     {
       "issue": 105,
@@ -933,11 +933,11 @@
     {
       "issue": 581,
       "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
-      "kind": "pr",
-      "reason": "PR #629 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,629,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"next\",null,null,629,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:32:05.741Z"
     },
     {
       "issue": 582,
@@ -987,11 +987,11 @@
     {
       "issue": 587,
       "title": "Thesis: wrong counts and outdated statements in the design sections (2.5, 3.2, 3.3, 3.4.1, 3.4.5, 3.4.6, 3.6)",
-      "kind": "pr",
-      "reason": "PR #627 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,627,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"next\",null,null,627,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:32:05.741Z"
     },
     {
       "issue": 588,
@@ -1095,13 +1095,11 @@
     {
       "issue": 601,
       "title": "Fix the workflow \"CI\" on main",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #630",
-      "also": [
-        "PR #630 is being changed"
-      ],
-      "state": "[\"running\",null,null,630,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T15:31:17.461Z"
+      "kind": "pr",
+      "reason": "PR #630 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,630,null,null,null,null,null]",
+      "since": "2026-12-28T15:32:05.741Z"
     },
     {
       "issue": 602,
@@ -1161,12 +1159,12 @@
       "issue": 617,
       "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #634",
+      "reason": "running: code-reviewer on PR #634",
       "also": [
         "PR #634 is being changed"
       ],
-      "state": "[\"running\",null,null,634,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T15:30:16.096Z"
+      "state": "[\"running\",null,null,634,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T15:32:05.741Z"
     },
     {
       "issue": 618,
