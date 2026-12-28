@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.datasets.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -9,9 +10,14 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.startsWith;
 
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.PkTeacher;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -80,6 +86,54 @@ class DatasetsResourceTest {
         .then()
         .statusCode(200)
         .body("warnings", hasItem(startsWith("R6: СИТ 1к. 1а – 32 ч. в седмица 1")));
+  }
+
+  @Test
+  void a_teacher_who_is_there_twice_is_counted_once_named_and_can_be_planned()
+      throws InterruptedException {
+    PkTeacher first = Fixtures.sampleExport().getTeachers().getFirst();
+    String card = first.getYears().getFirst().getPerfokartas().getFirst().getId();
+    ExtractableResponse<Response> sample = importJson(Fixtures.sampleJson());
+    ExtractableResponse<Response> twice = importJson(Fixtures.sampleWithFirstTeacherTwiceJson());
+
+    for (String count :
+        List.of("teachers", "perfokartas", "rows", "lessons", "courseProjects", "memberships")) {
+      assertThat(twice.<Integer>path(count)).as(count).isEqualTo(sample.path(count));
+    }
+    assertThat(twice.<List<String>>path("warnings"))
+        .filteredOn(w -> w.contains(card))
+        .singleElement()
+        .asString()
+        .contains(first.getTeacherName());
+
+    String run =
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("datasetId", twice.path("id"), "timeLimitSeconds", 2))
+            .post("/api/timetables")
+            .then()
+            .statusCode(202)
+            .extract()
+            .path("id");
+    ExtractableResponse<Response> state = null;
+    for (int i = 0; i < 120; i++) {
+      state = given().get("/api/timetables/" + run).then().extract();
+      if (!"SOLVING".equals(state.path("status"))) {
+        break;
+      }
+      Thread.sleep(500);
+    }
+    assertThat(state.<String>path("status")).as(state.asString()).isEqualTo("SOLVED");
+  }
+
+  private static ExtractableResponse<Response> importJson(String json) {
+    return given()
+        .contentType(ContentType.JSON)
+        .body(json)
+        .post("/api/datasets")
+        .then()
+        .statusCode(201)
+        .extract();
   }
 
   @Test
