@@ -41,6 +41,9 @@ class OutboxEventRow {
   @Column(name = "request_id", length = 64)
   @Nullable String requestId;
 
+  @Column(name = "trace_parent", length = 55)
+  @Nullable String traceParent;
+
   /** For Hibernate. */
   protected OutboxEventRow() {}
 }
