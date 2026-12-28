@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:34:29.982Z",
+  "at": "2026-12-28T23:35:38.853Z",
   "tickets": [
     {
       "issue": 105,
@@ -175,11 +175,13 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,685,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:34:29.982Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #685",
+      "also": [
+        "PR #685 is being changed"
+      ],
+      "state": "[\"running\",null,null,685,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T23:35:38.853Z"
     },
     {
       "issue": 418,
