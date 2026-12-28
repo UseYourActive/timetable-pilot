@@ -1,4 +1,10 @@
 # Serves the built client, forwards the API to the server and /auth to the authentication service (same origin, so no CORS is needed).
+# The port the browser used, taken from its Host header; empty (header not sent) for the default port.
+map $http_host $forwarded_port {
+  ~:(?<port>[0-9]+)$ $port;
+  default '';
+}
+
 server {
   listen 8080;
   server_name _;
@@ -11,11 +17,15 @@ server {
   set_real_ip_from ${REAL_IP_FROM};
   real_ip_header X-Forwarded-For;
 
+  # Host with its port ($http_host, not $host) and X-Forwarded-Port: the server rebuilds the origin from
+  # X-Forwarded-Proto, Host and X-Forwarded-Port and refuses a POST whose Origin differs. Without the port a
+  # browser POST from http://localhost:8088 was refused with "403 CORS Rejected - Invalid origin" (#82).
   location /api/ {
     proxy_pass ${SERVER_URL};
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Port $forwarded_port;
     proxy_read_timeout 300s;
   }
 
@@ -24,16 +34,17 @@ server {
   # a value the browser sent must not reach the service.
   location /auth/ {
     proxy_pass ${AUTH_URL};
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Port $forwarded_port;
   }
 
   # Only the readiness check is public (#312). Metrics, OpenAPI and the other /q/ paths are internal:
   # Prometheus reads them inside the Docker network, never through this proxy.
   location = /q/health/ready {
     proxy_pass ${SERVER_URL};
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
   }
 
   location /q/ {

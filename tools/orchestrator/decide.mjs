@@ -24,7 +24,7 @@ const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
-export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed'];
+export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e'];
 /** Besides the agents at work, so many PRs may wait for their checks before no new ticket is started. */
 const WAITING_PRS = 2;
 
