@@ -1,0 +1,7 @@
+# The machine of the server installation (#318): disk, memory and processor from node-exporter, and the age of the
+# last backup from the file deploy/backup.sh writes into its textfile directory
+# (timetable_backup_last_success_timestamp_seconds). Only deploy/compose.server.yaml mounts this file.
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]

@@ -18,6 +18,11 @@ dump_one() { # service database user
 keycloak_dump="$(dump_one keycloak-db keycloak "$(setting KEYCLOAK_DB_USER)")"
 timetable_dump="$(dump_one db timetable "$(setting POSTGRES_USER)")"
 log "saved $timetable_dump and $keycloak_dump"
+# The age of the last backup for the monitoring (#318): node-exporter reads this file; written whole or not at all.
+mkdir -p "$METRICS_DIR"
+printf '# HELP timetable_backup_last_success_timestamp_seconds When both databases were last dumped.\n# TYPE timetable_backup_last_success_timestamp_seconds gauge\ntimetable_backup_last_success_timestamp_seconds %s\n' \
+  "$(date +%s)" > "$METRICS_DIR/backup.prom.tmp"
+chmod 644 "$METRICS_DIR/backup.prom.tmp"; mv "$METRICS_DIR/backup.prom.tmp" "$METRICS_DIR/backup.prom"
 
 find "$BACKUP_DIR" -name '*.dump' -mtime +"${TIMETABLE_BACKUP_DAYS:-14}" -delete
 echo "$timetable_dump"

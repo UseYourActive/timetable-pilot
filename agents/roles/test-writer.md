@@ -21,7 +21,7 @@ The ticket and its progress notes. On a scheduled run: the last mutation report 
 Every new test was seen failing against broken code, and the quick check is green.
 
 ## Never
-- Change production behaviour; a bug you find becomes a note in the summary.
+- Change production behaviour; a bug you find goes into `followUps`.
 - Add a sleep, a retry or a wider timeout to hide flakiness.
 - Assert only that something is not null or that no exception was thrown.
 

@@ -71,7 +71,11 @@ class SheetCacheResourceTest {
   private UUID datasetId;
   private String placed;
 
-  /** Imports the sample once and places every class at its first start time and room. */
+  /**
+   * Imports the sample once and places every class at its first start time and room, but every
+   * second part-time class at its last one: a week without classes has no sheet (ticket #497), and
+   * these stay inside a period that moves by a week.
+   */
   @BeforeEach
   void sample() throws Exception {
     if (datasetId != null) {
@@ -80,8 +84,12 @@ class SheetCacheResourceTest {
     datasetId = datasets.importExport(Fixtures.sampleExport(), "sheet cache").id();
     Timetable empty = service.solution(solved("[]")).orElseThrow();
     List<Assignment> assignments = new ArrayList<>();
+    int dated = 0;
     for (Lesson lesson : empty.getLessons()) {
       Timeslot slot = lesson.getCandidateTimeslots().getFirst();
+      if (slot.isDated() && dated++ % 2 == 1) {
+        slot = lesson.getCandidateTimeslots().getLast();
+      }
       assignments.add(
           new Assignment(
               lesson.getId(),

@@ -46,7 +46,56 @@ With the Compose profile `monitoring`, Prometheus evaluates the alert rules of `
 (#317): a service down, many errors, slow answers, planning that fails or takes too long, export events that wait,
 many failed logins, little disk or memory. What each means and what to do is in [alerts.md](alerts.md);
 `node tools/monitoring/alert-status.mjs` prints the names of the firing alerts as JSON. The alerts are not sent
-anywhere yet; turning them into tickets is #319, monitoring on the server #318.
+anywhere yet; turning them into tickets is #319.
+
+## Monitoring on the server (#318)
+The installation starts Prometheus, Loki, Tempo, the collector, Grafana and node-exporter beside the application (the
+profile `monitoring` of `compose.yaml`, with the settings of `deploy/compose.server.yaml`). `deploy/lib.sh` adds the
+profile to every `docker compose` call unless
+
+- `TIMETABLE_MONITORING=0` is in `/etc/timetable/timetable.env` (the switch; set it in the cloud-init file to start
+  without monitoring), or
+- the machine has less memory than `TIMETABLE_MONITORING_MIN_MB` (written limit **3500 MB**, so a 4 GB machine keeps
+  it and a 2 GB one leaves it out: the application needs up to 1.5 GB, the monitoring at most its limits of 1.3 GB,
+  the system and Docker about 0.5 GB).
+
+The update log says which: `with monitoring` or `without monitoring: <reason>`. Switching it off takes effect with the
+next update, `sudo TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`, which
+removes all containers of the profile first (`remove_monitoring` in `deploy/lib.sh` reads the services from the Compose
+files, so a service added to the profile later is included) and keeps their volumes. Updates and returns to the old version keep it running. Settings added after a server
+was installed (`GRAFANA_ADMIN_PASSWORD`, `TIMETABLE_MONITORING`, `TIMETABLE_MONITORING_MIN_MB`) are written into
+`timetable.env` by the next update.
+
+**Nothing of it is public.** Caddy forwards only to the client, Grafana listens on `127.0.0.1:3000` of the server, and
+Prometheus, Loki, Tempo, the collector and node-exporter on no port of the machine. To open Grafana from the author's computer:
+
+```sh
+ssh -L 3000:127.0.0.1:3000 ubuntu@<server>     # then http://localhost:3000, user admin
+sudo grep GRAFANA_ADMIN_PASSWORD /etc/timetable/timetable.env   # on the server: the generated password
+```
+
+**The machine** is measured by node-exporter: disk (`node_filesystem_avail_bytes`), memory
+(`node_memory_MemAvailable_bytes`), processor (`node_cpu_seconds_total`), and the age of the last backup:
+`deploy/backup.sh` writes `timetable_backup_last_success_timestamp_seconds` into
+`/var/lib/timetable/metrics/backup.prom` after every dump, so `time() - timetable_backup_last_success_timestamp_seconds`
+in Grafana's Explore gives the age in seconds. Prometheus scrapes it through `monitoring/prometheus/server/node.yml`,
+which only the server mounts.
+
+**Written storage limits**, checked by `server-install.yml`:
+
+| Volume | Limit | How it is kept |
+| --- | --- | --- |
+| `prometheus-data` | 512 MiB | `--storage.tsdb.retention.size=512MB`, which Prometheus reads as 512 MiB (WAL included) and 15 days: the oldest blocks are deleted |
+| `loki-data` | 1 GB | 7 days of retention, and at most 1.5 KB/s of log lines on average (burst 2 MB): 7 × 86 400 s × 1.5 KB ≈ 0.9 GB; lines above the rate are refused |
+| `tempo-data` | 1 GB | 3 days of retention, and at most 3 KB/s of spans on average (burst 2 MB): 3 × 86 400 s × 3 KB ≈ 0.8 GB, the rest is room for blocks being compacted; spans above the rate are refused. It stays almost empty unless `TRACING_OFF=false` is in `timetable.env` |
+| `grafana-data` | 200 MB | no content of its own: dashboards and data sources come from the files; 56 MB after the first start |
+
+The limit of Tempo was tried on 2026-12-28 with `telemetrygen` (40 s of spans, far above the rate): it took 2.06 MB, which
+is the burst and the rate, refused 128 996 spans as `rate_limited`, and its volume held 1.9 MB. The workflow fails for a
+volume of the monitoring that has no limit in this table.
+
+**Memory limits:** Grafana 384 MB, Prometheus 256 MB, Tempo 256 MB, Loki 192 MB, collector 128 MB, node-exporter 48 MB
+(1264 MB, 1.3 GB in all).
 
 ## Server size
 Measured on the agent workspace (4 cores, x86) on the stack of `compose.server.yaml` installed by `deploy/install.sh`,
@@ -69,6 +118,34 @@ as the first administrator and planned for 60 s, with `docker stats --no-stream`
 to spare. Use **4 GB or more**, 1 to 2 CPU cores and 20 GB of disk (images about 2 GB, dumps a few MB each).
 On Oracle Cloud Always Free this is an Ampere A1 machine with 1 OCPU and 6 GB, well within its free limit
 (4 OCPU, 24 GB). The memory limits in `compose.server.yaml` (server 2 GB, Keycloak 768 MB) leave room for larger data.
+
+### With and without monitoring (#318)
+The steps of `server-install.yml` run on the agent workspace (4 cores, 16 GB, x86), 2026-12-28, both stacks installed
+by `deploy/install.sh` and measured right after the example (weekly timetable and exam schedule) was planned:
+
+| Container | With monitoring | Without monitoring | Limit of the monitoring |
+| --- | --- | --- | --- |
+| server | 503 MiB | 510 MiB | |
+| keycloak | 518 MiB | 488 MiB | |
+| export | 217 MiB | 217 MiB | |
+| auth | 144 MiB | 140 MiB | |
+| keycloak-db | 53 MiB | 52 MiB | |
+| db | 43 MiB | 43 MiB | |
+| proxy | 15 MiB | 14 MiB | |
+| client | 5 MiB | 5 MiB | |
+| grafana | 223 MiB | - | 384 MB |
+| collector | 85 MiB | - | 128 MB |
+| loki | 48 MiB | - | 192 MB |
+| prometheus | 46 MiB | - | 256 MB |
+| tempo | 26 MiB | - | 256 MB |
+| node-exporter | 8 MiB | - | 48 MB |
+| **sum** | **1935 MiB** | **1470 MiB** | **1264 MB** |
+
+The server holds more after planning than the measurement of 2026-12-26 (the JVM keeps its heap after solving), and
+its share changes from run to run; the monitoring itself is 436 MiB. So the monitoring takes about 0.4 GB, and Tempo
+more once tracing is on, which a 4 GB machine has to spare and a 2 GB machine does not: below
+3500 MB it is left out. `server-install.yml` measures both on every run (steps "Memory with monitoring" and "Memory
+without monitoring", in the job summary, with `.github/scripts/memory-in-use.sh`).
 
 To measure again on the server: `docker stats --no-stream` while a run started in the client is solving.
 

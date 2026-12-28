@@ -145,6 +145,21 @@ test('client code runs the type check and only the related tests', () => {
   assert.ok(checks.every((c) => c.cwd === 'frontend'));
 });
 
+test('a changed client file is linted alone, without warnings; a deleted one is not', () => {
+  const checks = plan(['frontend/src/pages/SearchPage.tsx', 'frontend/src/pages/Gone.tsx'], only('frontend/src/pages/SearchPage.tsx'));
+  assert.deepEqual(names(checks), ['frontend types', 'frontend lint (changed)', 'frontend tests (related)']);
+  assert.deepEqual(checks[1].args, ['eslint', '--max-warnings', '0', 'src/pages/SearchPage.tsx']);
+  assert.equal(checks[1].cwd, 'frontend');
+});
+
+test('a changed linter configuration or dependency lints the whole client', () => {
+  for (const file of ['frontend/eslint.config.js', 'frontend/package.json']) {
+    const checks = plan([file], only(file));
+    assert.ok(names(checks).includes('frontend lint'), file);
+    assert.deepEqual(checks.find((c) => c.name === 'frontend lint').args, ['run', '-s', 'lint']);
+  }
+});
+
 test('tools run their own node tests; shell and workflows get a syntax check', () => {
   const exists = only('tools/orchestrator/decide.mjs', 'tools/orchestrator/decide.test.mjs', 'tools/orchestrator/checkpoint.sh');
   const checks = plan(['tools/orchestrator/decide.mjs', 'tools/orchestrator/checkpoint.sh', '.github/workflows/agent.yml'], exists);

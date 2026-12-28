@@ -18,7 +18,7 @@ function totals(changed: number, teachers: number, groups: number, against: stri
 }
 
 /** Answers the changes call with `changes` and the other timetable with its creation time. */
-function mockGet(changes: unknown | 'fail') {
+function mockGet(changes: unknown) {
   return vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
     if (path.endsWith('/changes')) return changes === 'fail' ? failure(500) : answer(changes);
     return answer({ id: SOURCE, createdAt: CREATED });

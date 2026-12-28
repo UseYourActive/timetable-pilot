@@ -37,7 +37,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Builds the official sheets from a solved timetable: one per specialty, course, language and
- * group, with a row per subgroup, then filters them.
+ * group, with a row per subgroup, then filters them. A sheet always has at least one class: a
+ * cohort, a week of the part-time period or a filter that leaves none gives no sheet (ticket #497).
  */
 public final class SheetBuilder {
 
@@ -52,7 +53,10 @@ public final class SheetBuilder {
     return build(timetable, projects, List.of());
   }
 
-  /** Every sheet of the timetable, sorted by specialty, course, language and group. */
+  /**
+   * Every sheet of the timetable with at least one class, sorted by specialty, course, language and
+   * group.
+   */
   public static List<Sheet> build(
       Timetable timetable, List<CourseProjectItem> projects, List<SpecialtyInfo> specialties) {
     Map<String, List<StudentGroup>> cohorts = new TreeMap<>();
@@ -71,6 +75,7 @@ public final class SheetBuilder {
     List<Sheet> sheets = new ArrayList<>();
     cohorts.forEach(
         (key, groups) -> sheets.addAll(sheets(key, groups, timetable, projects, specialties)));
+    sheets.removeIf(sheet -> sheet.entries().isEmpty());
     return sheets;
   }
 
@@ -81,8 +86,8 @@ public final class SheetBuilder {
 
   /**
    * The sheets that match every criterion of the filter (F11). A teacher, department, faculty or
-   * text filter also narrows a sheet to the classes it matches and drops a sheet left without any;
-   * a combination that matches nothing gives an empty list.
+   * text filter also narrows a sheet to the classes it matches. A sheet without any class is never
+   * returned, whatever the filter; a combination that matches nothing gives an empty list.
    *
    * @param teachers the teachers by id, for their department and faculty
    */
@@ -94,11 +99,9 @@ public final class SheetBuilder {
         continue;
       }
       Predicate<SheetEntry> keep = entry -> true;
-      boolean narrowed = false;
       if (!SheetFilter.blank(filter.teacherId())) {
         String teacherId = filter.teacherId();
         keep = keep.and(entry -> entry.teacherId().equals(teacherId));
-        narrowed = true;
       }
       String department = filter.department();
       if (department != null && !department.isBlank()) {
@@ -108,29 +111,22 @@ public final class SheetBuilder {
                     .map(Teacher::department)
                     .filter(department::equals)
                     .isPresent());
-        narrowed = true;
       }
       String faculty = filter.faculty();
       if (faculty != null && !faculty.isBlank()) {
         keep =
             keep.and(entry ->
                 teacher(teachers, entry).map(Teacher::faculty).filter(faculty::equals).isPresent());
-        narrowed = true;
       }
       String query = filter.query() == null ? "" : filter.query().trim().toLowerCase(Locale.ROOT);
       if (!query.isEmpty() && !contains(sheet.specialty(), query)) {
         keep = keep.and(entry -> matchesText(entry, query));
-        narrowed = true;
       }
       List<SheetEntry> entries = sheet.entries().stream().filter(keep).toList();
-      if (narrowed && entries.isEmpty()) {
+      if (entries.isEmpty()) {
         continue;
       }
-      if (entries.size() == sheet.entries().size()) {
-        result.add(sheet);
-      } else if (!entries.isEmpty()) {
-        result.add(withEntries(sheet, entries));
-      }
+      result.add(entries.size() == sheet.entries().size() ? sheet : withEntries(sheet, entries));
     }
     return result;
   }
@@ -195,7 +191,7 @@ public final class SheetBuilder {
 
   /**
    * The sheet as one subgroup sees it (ticket #42): only its own classes and those of the whole
-   * group, in one row per day.
+   * group, in one row per day. It may be left without classes; the caller leaves it out then.
    */
   public static Sheet forSubgroup(Sheet sheet, String subgroup) {
     List<SheetEntry> entries =
@@ -249,7 +245,8 @@ public final class SheetBuilder {
 
   /**
    * The sheets of one cohort: one weekly sheet, or for part-time groups (R9) one sheet per week of
-   * the period with a row per date, as on the official part-time sheets.
+   * the period that has classes, with a row per date, as on the official part-time sheets. A week
+   * keeps its number in the key ({@code <cohortKey>/3}) when an earlier one is left out.
    */
   private static List<Sheet> sheets(
       String key,
@@ -275,6 +272,9 @@ public final class SheetBuilder {
       Set<LocalDate> week = Set.copyOf(dates.get(i));
       List<SheetEntry> entries =
           sheet.entries().stream().filter(entry -> week.contains(entry.date())).toList();
+      if (entries.isEmpty()) {
+        continue;
+      }
       weeks.add(
           new Sheet(
               key + "/" + (i + 1),

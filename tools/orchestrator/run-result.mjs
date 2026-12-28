@@ -309,6 +309,8 @@ export function afterBuild({ result, changed, pr }) {
 }
 
 export const BLOCKED_MARK = '<!-- agent-blocked -->';
+/** How the comment with the ticket writer's decision on a blocked ticket starts. */
+export const DECISION_START = '**Decision on the blocked ticket: ';
 const filled = (x) => typeof x === 'string' && x.trim().length > 0;
 
 /**
@@ -342,7 +344,7 @@ export function blockedOf(result, role) {
 /** The comment with the ticket writer's decision on a blocked ticket. */
 export function decisionComment(result) {
   const answer = DECISIONS[result?.decision] ?? 'Decided';
-  return withoutAttribution(`**Decision on the blocked ticket: ${answer}.** The work continues on its branch and PR.\n\n${result?.summary ?? ''}`.trim());
+  return withoutAttribution(`${DECISION_START}${answer}.** The work continues on its branch and PR.\n\n${result?.summary ?? ''}`.trim());
 }
 
 /** The branch of a ticket: the one that already exists for it, so a corrected title keeps the earlier work. */

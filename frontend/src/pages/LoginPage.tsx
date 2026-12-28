@@ -46,7 +46,6 @@ export function LoginPage({ expired, onLoggedIn, onCancel }: Props) {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
-            autoFocus
             required
           />
           <TextField

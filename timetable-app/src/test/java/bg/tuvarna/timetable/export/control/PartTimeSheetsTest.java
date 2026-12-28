@@ -17,6 +17,7 @@ import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.export.entity.SheetRow;
 import bg.tuvarna.timetable.planning.control.ConstraintWeights;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
@@ -73,6 +74,17 @@ class PartTimeSheetsTest {
           .on(LocalDate.of(2026, 9, 8), 2)
           .build();
 
+  /** A lecture of the third week, on 15.09.2026 at 8:15–11:00. */
+  private final Lesson thirdWeek =
+      lesson()
+          .subject("Химия")
+          .teacher(T1)
+          .groups(A, B)
+          .hours(3)
+          .in(HALL)
+          .on(LocalDate.of(2026, 9, 15), 2)
+          .build();
+
   private List<Sheet> sheets(Lesson... lessons) {
     Timetable timetable =
         new Timetable(
@@ -88,7 +100,7 @@ class PartTimeSheetsTest {
 
   @Test
   void one_sheet_per_week_of_the_period_with_a_row_per_date_from_monday_to_saturday() {
-    List<Sheet> sheets = sheets(lecture, seminar, secondWeek);
+    List<Sheet> sheets = sheets(lecture, seminar, secondWeek, thirdWeek);
 
     assertThat(sheets).hasSize(3);
     assertThat(sheets).extracting(Sheet::key).allMatch(key -> key.matches(".*/[123]"));
@@ -116,7 +128,7 @@ class PartTimeSheetsTest {
 
   @Test
   void each_week_holds_only_its_own_classes() {
-    List<Sheet> sheets = sheets(lecture, seminar, secondWeek);
+    List<Sheet> sheets = sheets(lecture, seminar, secondWeek, thirdWeek);
 
     assertThat(sheets.get(0).entries()).hasSize(2);
     assertThat(sheets.get(1).entries())
@@ -125,7 +137,53 @@ class PartTimeSheetsTest {
           assertThat(entry.subject()).isEqualTo("Физика");
           assertThat(entry.date()).isEqualTo(LocalDate.of(2026, 9, 8));
         });
-    assertThat(sheets.get(2).entries()).isEmpty();
+    assertThat(sheets.get(2).entries())
+        .singleElement()
+        .satisfies(entry -> assertThat(entry.subject()).isEqualTo("Химия"));
+  }
+
+  @Test
+  void a_week_without_classes_in_the_middle_gives_no_sheet_and_the_others_keep_key_and_dates() {
+    List<Sheet> sheets = sheets(lecture, thirdWeek);
+
+    assertThat(sheets)
+        .extracting(Sheet::key)
+        .containsExactly(A.cohortKey() + "/1", A.cohortKey() + "/3");
+    assertThat(dates(sheets.get(0))).isEqualTo(PERIOD.weeks().get(0));
+    assertThat(dates(sheets.get(1))).isEqualTo(PERIOD.weeks().get(2));
+  }
+
+  @Test
+  void a_first_week_without_classes_gives_no_sheet_and_the_second_keeps_its_holiday() {
+    assertThat(sheets(secondWeek))
+        .singleElement()
+        .satisfies(sheet -> {
+          assertThat(sheet.key()).isEqualTo(A.cohortKey() + "/2");
+          assertThat(dates(sheet)).isEqualTo(PERIOD.weeks().get(1));
+          assertThat(sheet.days())
+              .filteredOn(SheetDay::holiday)
+              .extracting(SheetDay::date)
+              .containsExactly(HOLIDAY);
+        });
+  }
+
+  @Test
+  void a_part_time_cohort_without_classes_in_any_week_gives_no_sheet() {
+    LessonSpec spec = lesson().teacher(T1).groups(A, B).hours(3).spec();
+    Lesson unplaced = new Lesson(spec, List.of(HALL), PERIOD.timeslots(3));
+
+    assertThat(sheets(unplaced)).isEmpty();
+  }
+
+  @Test
+  void a_weekly_cohort_without_a_placed_class_gives_no_sheet() {
+    LessonSpec spec = lesson().teacher(T1).groups(A, B).spec();
+
+    assertThat(sheets(new Lesson(spec, List.of(HALL)))).isEmpty();
+  }
+
+  private static List<LocalDate> dates(Sheet sheet) {
+    return sheet.days().stream().map(SheetDay::date).toList();
   }
 
   @Test

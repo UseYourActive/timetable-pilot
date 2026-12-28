@@ -1,5 +1,5 @@
 // Checks the roles in agents/roles: the agreed sections, the tools and MCP servers the workflow gives
-// them, and that they do not repeat AGENTS.md, a playbook or the prompt (docs/agents/README.md, "Roles").
+// them, and that they do not repeat AGENTS.md, a playbook or the prompt; and that the table of MCP files in docs/agents/README.md, "Roles", is right.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPrompt, modeOf, REVIEWERS } from '../orchestrator/run-result.mjs';
@@ -66,6 +66,43 @@ export function problems(name, text, ctx) {
   return out;
 }
 
+/** Rows of the table of MCP files in the section "Roles" of docs/agents/README.md. */
+export function mcpTable(readme) {
+  const section = readme.replaceAll('\r\n', '\n').split(/^## /m).find((s) => s.startsWith('Roles\n')) ?? '';
+  const list = (cell) => cell.split(',').map((x) => x.trim()).filter((x) => x && x !== 'none');
+  return [...section.matchAll(/^\| `([\w-]+)\.json` \|([^|\n]*)\|([^|\n]*)\|[ \t]*$/gm)]
+    .map((m) => ({ file: m[1], servers: list(m[2]), roles: list(m[3]) }));
+}
+
+/**
+ * Differences between that table and the truth: the servers per file of agents/mcp, and the file agent.yml gives each role.
+ * @param {string} readme text of docs/agents/README.md
+ * @param {Record<string, string[]>} mcp servers per file, without `.json`
+ * @param {string[]} roles roles that agent.yml runs
+ * @param {(role: string) => string | null} mcpFile from `workflowOf`
+ */
+export function tableProblems(readme, mcp, roles, mcpFile) {
+  const rows = mcpTable(readme);
+  const out = [];
+  const compare = (file, what, has, want) => {
+    if ([...has].sort().join(',') !== [...want].sort().join(','))
+      out.push(`table of MCP files: ${file}.json has the ${what} ${has.join(', ') || 'none'} instead of ${want.join(', ') || 'none'}`);
+  };
+  for (const file of Object.keys(mcp)) {
+    const count = rows.filter((r) => r.file === file).length;
+    if (count !== 1) out.push(`table of MCP files: ${file}.json ${count ? `is there ${count} times` : 'is missing'}`);
+  }
+  for (const { file, servers, roles: named } of rows) {
+    if (!mcp[file]) {
+      out.push(`table of MCP files: agents/mcp/${file}.json does not exist`);
+      continue;
+    }
+    compare(file, 'servers', servers, mcp[file]);
+    compare(file, 'roles', named, roles.filter((r) => mcpFile(r) === file));
+  }
+  return out;
+}
+
 /** Every sentence of AGENTS.md, the playbooks and the prompts of every role. */
 export function sharedSentences(root, roles) {
   const texts = [readFileSync(join(root, 'AGENTS.md'), 'utf8')];
@@ -90,5 +127,7 @@ export function checkAll(root) {
   }
   const ctx = { workflows, mcp, shared: sharedSentences(root, roles) };
   const found = roles.flatMap((r) => problems(r, readFileSync(join(dir, `${r}.md`), 'utf8'), ctx));
+  found.push(...tableProblems(readFileSync(join(root, 'docs/agents/README.md'), 'utf8'), mcp,
+    roles.filter((r) => !WORKFLOW[r]), workflows['.github/workflows/agent.yml'].mcpFile));
   return { roles, problems: found, exists: existsSync(dir) };
 }

@@ -114,6 +114,51 @@ describe('App by role', () => {
     expect(await screen.findByText('Все още няма публикувани разписи. Проверете отново по-късно.')).toBeInTheDocument();
   });
 
+  it.each([
+    ['a visitor', unauthorized, 'Все още няма публикувани разписи. Проверете отново по-късно.'],
+    ['staff', () => json(staffSession), 'Няма генерирани разписи. Импортирайте данни и стартирайте генериране.'],
+  ])('shows %s a loading bar, not an empty list, until the timetables have come', async (_, refresh, empty) => {
+    serve([]);
+    route('POST /auth/refresh', refresh);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    route('GET /api/timetables', async () => {
+      await held;
+      return json([]);
+    });
+    render(<App />);
+
+    expect(await screen.findByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText(empty)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Разписите се зареждат' })).not.toBeInTheDocument();
+  });
+
+  it('shows the loading bar again after login: the empty list of the visitor does not count for the planner', async () => {
+    serve([]);
+    route('POST /auth/refresh', unauthorized);
+    route('POST /auth/login', () => json(staffSession));
+    render(<App />);
+    expect(await screen.findByText(/Все още няма публикувани разписи/)).toBeInTheDocument();
+
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    route('GET /api/timetables', async () => {
+      await held;
+      return json([run('DRAFT')]);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+    fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+    fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+
+    expect(await screen.findByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    expect(screen.queryByText(/Няма генерирани разписи/)).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByRole('button', { name: 'Публикувай' })).toBeInTheDocument();
+  });
+
   it('lets staff log in and publish a draft after confirming', async () => {
     serve([run('DRAFT')]);
     route('POST /auth/refresh', unauthorized);

@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.api.model.PkTextName;
 import bg.tuvarna.timetable.api.model.PkYear;
 import bg.tuvarna.timetable.api.model.SportClassInput;
 import bg.tuvarna.timetable.datasets.entity.BiweeklyRule;
+import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
@@ -154,6 +155,105 @@ class LessonAssemblerTest {
       assertThat(result.absences()).doesNotHaveDuplicates();
       assertThat(result.warnings()).anyMatch(w -> w.startsWith("Заетост без седмичен ден"));
       assertThat(result.teachers()).anyMatch(t -> !t.blocked().isEmpty());
+    }
+  }
+
+  /** An export that holds a perfokarta twice (ticket #542). */
+  @Nested
+  class RepeatedPerfokartas {
+    @Test
+    void the_first_teacher_of_the_sample_twice_changes_nothing_but_the_warnings() {
+      ImportResult sample = assembler.assemble(Fixtures.sampleExport());
+      ImportResult twice = assembler.assemble(Fixtures.sampleWithFirstTeacherTwice());
+
+      assertThat(twice.counts()).isEqualTo(sample.counts());
+      assertThat(twice.lessons()).isEqualTo(sample.lessons());
+      assertThat(twice.partTimeLessons()).isEqualTo(sample.partTimeLessons());
+      assertThat(twice.courseProjects()).isEqualTo(sample.courseProjects());
+      assertThat(twice.teachers()).isEqualTo(sample.teachers());
+      assertThat(twice.absences()).isEqualTo(sample.absences());
+
+      PkTeacher first = Fixtures.sampleExport().getTeachers().getFirst();
+      String id = first.getYears().getFirst().getPerfokartas().getFirst().getId();
+      List<String> added = new ArrayList<>(twice.warnings());
+      added.removeAll(sample.warnings());
+      assertThat(added)
+          .singleElement()
+          .asString()
+          .startsWith("Повторена перфокарта")
+          .contains(id, first.getTeacherName());
+      assertThat(twice.warnings()).containsAll(sample.warnings());
+    }
+
+    @Test
+    void every_repeated_perfokarta_is_named_once_however_often_it_is_there() {
+      Perfokarta one = perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", ""));
+      Perfokarta two = perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 1, "1б", ""));
+      PkTeacher colleague = teacher(one).teacherId("t-2").teacherName("ДРУГ ПРЕПОДАВАТЕЛ");
+      ImportResult result =
+          assembler.assemble(
+              new PerfokartaExport()
+                  .teachers(List.of(teacher(one, two, one), teacher(two), colleague)));
+
+      assertThat(result.lessons()).extracting(LessonSpec::id).doesNotHaveDuplicates().hasSize(2);
+      assertThat(result.counts().perfokartas()).isEqualTo(2);
+      assertThat(result.counts().rows()).isEqualTo(2);
+      assertThat(result.warnings())
+          .hasSize(2)
+          .allMatch(w -> w.contains("ИВАН ПЕТРОВ ИВАНОВ"))
+          .anyMatch(w -> w.contains(one.getId()))
+          .anyMatch(w -> w.contains(two.getId()));
+    }
+
+    @Test
+    void a_teacher_of_two_departments_keeps_the_commitments_of_both_files() {
+      Perfokarta shared = perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", ""));
+      shared.setAdditionalMemberships(List.of(council("MONDAY")));
+      Perfokarta other = perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 1, "1б", ""));
+      other.setAdditionalMemberships(List.of(council("TUESDAY")));
+      ImportResult result =
+          assembler.assemble(
+              new PerfokartaExport().teachers(List.of(teacher(shared), teacher(shared, other))));
+
+      assertThat(result.teachers()).hasSize(1);
+      assertThat(result.teachers().getFirst().blocked()).hasSize(2);
+      assertThat(result.lessons())
+          .hasSize(2)
+          .allMatch(s -> s.teacher().equals(result.teachers().getFirst()));
+      assertThat(result.counts().teachers()).isEqualTo(1);
+      assertThat(result.counts().memberships()).isEqualTo(2);
+    }
+
+    @Test
+    void perfokartas_and_teachers_without_an_id_are_not_taken_for_the_same() {
+      Perfokarta one = perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 1, "1а", "")).id(null);
+      Perfokarta two = perfokarta("BULGARIAN", row("LAB_UPRAJNENIQ", "СИТ", 1, "1б", "")).id(null);
+      ImportResult result =
+          assembler.assemble(
+              new PerfokartaExport()
+                  .teachers(List.of(teacher(one).teacherId(null), teacher(two).teacherId(null))));
+
+      assertThat(result.counts().teachers()).isEqualTo(2);
+      assertThat(result.counts().perfokartas()).isEqualTo(2);
+      assertThat(result.warnings()).isEmpty();
+    }
+
+    @Test
+    void the_whole_university_has_no_repeated_perfokarta_and_keeps_its_counts() throws Exception {
+      PerfokartaExport export =
+          Fixtures.mapper()
+              .readValue(
+                  Fixtures.locateFile("data/umo/zimen-export.json").toFile(),
+                  PerfokartaExport.class);
+      ImportResult result = assembler.assemble(export);
+
+      assertThat(result.counts())
+          .isEqualTo(new ImportCounts(470, 577, 3952, 3952, 0, 2437, 106, 0));
+      assertThat(result.warnings()).noneMatch(w -> w.startsWith("Повторена перфокарта"));
+    }
+
+    private PkMembership council(String day) {
+      return new PkMembership().syvet("ФС").dayOfTheWeek(day).duration("13:00 - 15:00");
     }
   }
 
@@ -358,6 +458,14 @@ class LessonAssemblerTest {
                     org.assertj.core.groups.Tuple.tuple("1б", "СИТ (задочно)"));
           });
       assertThat(result.partTimeLessons()).extracting(LessonSpec::id).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void an_unknown_room_of_a_part_time_class_is_reported() {
+      PkRow partTime =
+          row("LECII", "СИТ", 1, "1а", "999ТВ").studyForm(new PkCodeText().code(3).text("Задочно"));
+      assertThat(assemble(partTime).warnings())
+          .anyMatch(w -> w.contains("Непозната зала '999 ТВ'") && w.contains("задочно"));
     }
 
     @Test

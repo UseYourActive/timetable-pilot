@@ -13,7 +13,7 @@ describe('NonTeachingDays', () => {
 
   it('shows a progress bar and allows no save while the list loads', async () => {
     let resolve: (v: unknown) => void = () => undefined;
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise((r) => (resolve = r)) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise((r) => (resolve = r)));
     render(<NonTeachingDays />);
 
     expect(screen.getByRole('progressbar', { name: 'Зареждане на неучебните дни' })).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('NonTeachingDays', () => {
   });
 
   it('after a failed load says so in Bulgarian and never saves an empty list', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(Promise.reject(new TypeError('Failed to fetch')) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(Promise.reject(new TypeError('Failed to fetch')));
     const put = vi.spyOn(api, 'PUT');
     render(<NonTeachingDays />);
 
@@ -89,7 +89,7 @@ describe('NonTeachingDays', () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Ваканция', firstDay: '2026-12-21', lastDay: '2027-01-03' }]));
     const put = vi
       .spyOn(api, 'PUT')
-      .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)) as never);
+      .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)));
     render(<NonTeachingDays />);
     expect(await screen.findByLabelText('От 1')).toHaveValue('21.12.2026');
     expect(screen.getByLabelText('До 1')).toHaveValue('03.01.2027');
@@ -145,7 +145,7 @@ describe('NonTeachingDays', () => {
 
   it('loads the list again on request after a failure', async () => {
     vi.spyOn(api, 'GET')
-      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')) as never)
+      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')))
       .mockReturnValueOnce(answer([{ name: 'Коледа', firstDay: '2026-12-25' }]));
     render(<NonTeachingDays />);
     fireEvent.click(await screen.findByRole('button', { name: 'Опитай отново' }));
@@ -173,8 +173,8 @@ describe('NonTeachingDays', () => {
       days: [{ name: 'Коледа', firstDay: '2026-12-25', lastDay: undefined }],
     });
     expect(toDays([{ name: 'Коледа', from: '25.12.2026', to: 'утре' }])).toEqual({
-      error: expect.stringMatching(/^Ред 1 има дата/),
+      error: expect.stringMatching(/^Ред 1 има дата/) as unknown,
     });
-    expect(toDays([{ name: '', from: '25.12.2026', to: '' }])).toEqual({ error: expect.stringMatching(/^Ред 1 няма име/) });
+    expect(toDays([{ name: '', from: '25.12.2026', to: '' }])).toEqual({ error: expect.stringMatching(/^Ред 1 няма име/) as unknown });
   });
 });

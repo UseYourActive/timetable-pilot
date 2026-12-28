@@ -88,13 +88,13 @@ export interface SheetEditing {
 const DRAG_TYPE = 'text/plain';
 
 function place(event: { target: EventTarget }): { day: string; startHour: number } | undefined {
-  const cell = (event.target as HTMLElement).closest?.('td[data-day]') as HTMLElement | null;
+  const cell = (event.target as HTMLElement).closest?.<HTMLElement>('td[data-day]');
   if (!cell) return undefined;
   return { day: cell.dataset.day ?? '', startHour: Number(cell.dataset.hour) };
 }
 
 function entryOf(sheet: Sheet, event: { target: EventTarget }): SheetEntry | undefined {
-  const element = (event.target as HTMLElement).closest?.('[data-entry]') as HTMLElement | null;
+  const element = (event.target as HTMLElement).closest?.<HTMLElement>('[data-entry]');
   return element ? sheet.entries[Number(element.dataset.entry)] : undefined;
 }
 
