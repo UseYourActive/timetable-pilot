@@ -17,6 +17,14 @@ export async function api(path, { method = 'GET', body, allow = [] } = {}) {
   return response.status === 204 ? null : response.json();
 }
 
+/** A GraphQL question about the repository ($owner, $name). It has a limit of its own, apart from the other requests. */
+export async function graphql(query) {
+  const [owner, name] = REPO.split('/');
+  const { data, errors } = await api('/graphql', { method: 'POST', body: { query, variables: { owner, name } } });
+  if (!data?.repository) throw new Error(errors?.map((e) => e.message).join('; ') || 'no answer');
+  return data;
+}
+
 /** Every page of a list endpoint; `key` names the array inside object responses. */
 export async function all(path, key) {
   const items = [];

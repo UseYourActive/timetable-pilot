@@ -2,8 +2,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { all, api } from './gh.mjs';
-import { branchOf, buildPrompt, modeOf, schemaOf } from './run-result.mjs';
-import { lastDesignReview } from './design.mjs';
+import { branchOf, buildPrompt, lastReview, modeOf, REVIEWERS, schemaOf } from './run-result.mjs';
 import { criteriaOf } from './criteria.mjs';
 
 export const PROGRESS_MARK = '<!-- agent-progress -->';
@@ -41,7 +40,7 @@ if (issue) {
 } else if (modeOf(role, reason) === 'build') {
   branch = `maintenance/${role}-${new Date().toISOString().slice(0, 10)}`;
 }
-let since = null; // the commit of the last design review, for the next one (design.mjs)
+let since = null; // the commit of the last review by this role, for its next one
 if (pr) {
   const pull = await api(`/{repo}/pulls/${pr}`);
   if (pull.head.repo?.full_name !== process.env.GITHUB_REPOSITORY) throw new Error('PR comes from a fork');
@@ -51,7 +50,7 @@ if (pr) {
   for (const r of reviews) {
     if (r.body) context.push(`## Review by ${r.user.login} (${r.state}) of commit ${r.commit_id}`, r.body);
   }
-  if (role === 'designer') since = lastDesignReview(reviews, bot)?.commit ?? null;
+  if (REVIEWERS.includes(role)) since = lastReview(reviews, bot, role)?.commit ?? null;
 }
 mkdirSync('.agent', { recursive: true });
 writeFileSync('.agent/context.md', context.join('\n\n'));

@@ -168,3 +168,10 @@ test('the record is written when it changed or every 10 minutes, and says when i
   assert.equal(freshness(one, NOW + 30 * MIN), '_Decided at 2026-12-28 12:00 UTC._');
   assert.match(freshness(one, NOW + 31 * MIN), /^::: warning This is 31 min old\n/);
 });
+
+test('waits until a date: a "Not before:" line in the future', () => {
+  const r = first(state({ issues: [issue(1, ['agent:ready'], { body: 'Not before: 2027-01-01' })] }), 1);
+  assert.deepEqual(r, { kind: 'not-before', until: Date.UTC(2027, 0, 1) });
+  assert.equal(describe(r), 'waits until 2027-01-01 00:00 UTC (line `Not before:`)');
+  assert.equal(first(state({ issues: [issue(1, ['agent:ready'], { body: 'Not before: 2026-12-28' })] }), 1).kind, 'next');
+});
