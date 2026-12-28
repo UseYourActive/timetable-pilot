@@ -122,6 +122,9 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
+### The button for the owner
+[Is everything running?](../health.md) asks GitHub from the browser and shows whether the clock, the orchestrator, `main` and the agents work; it needs no workflow, so it also works when all stand still. Its button opens the workflow `repair.yml`: `repair.mjs` starts everything again, checks the result, and sends the debugger after the cause when that did not help or the owner describes a problem. Both use the same rules (`health.mjs`). The workflow reads with the job token and waits when the App has no requests left.
+
 ## Blocked tickets
 Some tickets cannot be finished as they are written: a criterion contradicts another one or a check, needs something no run can do, or waits for something that cannot happen. Started again and again, such a ticket only uses up the plan. So a builder or a reviewer may return `blocked` instead (`SCHEMAS` in `run-result.mjs`) with four parts: the **criterion**, word for word; the **reason** why nobody can meet it as written; the **proof**, a command with its output, a file and line, or a failing test that another agent can repeat; and a **proposal**. The rule in the prompt: say `blocked` only when you know the goal cannot be reached as written; difficult, slow or not yet working means go on trying.
 

@@ -6,7 +6,7 @@
 
 Plans weekly university timetables, and later exam schedules, from the teaching load of the departments. It respects rooms, teachers and student groups, and explains which rules a timetable breaks and why. Master's thesis project at the Technical University of Varna.
 
-**[Documentation](https://useyouractive.github.io/timetable-pilot/)** · [Open tickets](https://github.com/UseYourActive/timetable-pilot/issues) · [What must be delivered](docs/annotation.md) · [The thesis, newest PDF](https://useyouractive.github.io/timetable-pilot/thesis)
+**[Documentation](https://useyouractive.github.io/timetable-pilot/)** · [Open tickets](https://github.com/UseYourActive/timetable-pilot/issues) · [What must be delivered](docs/annotation.md) · [Is everything running?](https://useyouractive.github.io/timetable-pilot/health) · [The thesis, newest PDF](https://useyouractive.github.io/timetable-pilot/thesis)
 
 ## What it does today
 
