@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 const ARCH = 'docs/architecture';
-const C4 = 'https://useyouractive.github.io/timetable-pilot/c4/view/';
+const C4 = 'https://useyouractive.github.io/timetable-pilot/c4/#/view/';
 
 /** The service names of a Compose file: the keys indented by two spaces under `services:`. */
 export function composeServices(yaml) {
@@ -110,7 +110,7 @@ test('the context, building-block, runtime, deployment and cross-cutting chapter
 test('every linked LikeC4 view exists in the model', () => {
   const views = viewIds(model);
   for (const chapter of [...CHAPTERS, 'README.md']) {
-    for (const [, id] of read(`${ARCH}/${chapter}`).matchAll(/c4\/view\/(\w+)\//g)) {
+    for (const [, id] of read(`${ARCH}/${chapter}`).matchAll(/c4\/#\/view\/(\w+)\//g)) {
       assert.ok(views.includes(id), `${chapter} links the view ${id}, which model.c4 does not have`);
     }
   }

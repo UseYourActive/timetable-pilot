@@ -2,7 +2,7 @@
 
 ## Level 1: containers
 
-LikeC4 view: [Containers](https://useyouractive.github.io/timetable-pilot/c4/view/containers/). Every container is one service of [`compose.yaml`](../../compose.yaml).
+LikeC4 view: [Containers](https://useyouractive.github.io/timetable-pilot/c4/#/view/containers/). Every container is one service of [`compose.yaml`](../../compose.yaml).
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ the authentication service, found by Quarkus through its `META-INF/beans.xml`).
 
 ## Level 2: server
 
-LikeC4 view: [Server components](https://useyouractive.github.io/timetable-pilot/c4/view/server/). Every component has the packages `boundary`, `control` and `entity`
+LikeC4 view: [Server components](https://useyouractive.github.io/timetable-pilot/c4/#/view/server/). Every component has the packages `boundary`, `control` and `entity`
 under `bg.tuvarna.timetable.<component>`.
 
 ### Server
@@ -63,7 +63,7 @@ ArchUnit (`ArchitectureTest`) enforces the layout and the call directions, and k
 
 ## Level 2: export service
 
-LikeC4 view: [Export service components](https://useyouractive.github.io/timetable-pilot/c4/view/exportService/).
+LikeC4 view: [Export service components](https://useyouractive.github.io/timetable-pilot/c4/#/view/exportService/).
 
 | Component | boundary | control | entity |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ LikeC4 view: [Export service components](https://useyouractive.github.io/timetab
 
 ## Level 2: authentication service
 
-LikeC4 view: [Authentication service components](https://useyouractive.github.io/timetable-pilot/c4/view/authService/).
+LikeC4 view: [Authentication service components](https://useyouractive.github.io/timetable-pilot/c4/#/view/authService/).
 
 | Component | boundary | control | entity |
 | --- | --- | --- | --- |
