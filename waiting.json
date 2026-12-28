@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:08:22.641Z",
+  "at": "2026-12-28T17:10:29.742Z",
   "tickets": [
     {
       "issue": 105,
@@ -220,11 +220,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 435,
@@ -321,11 +321,11 @@
     {
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 483,
@@ -430,10 +430,10 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "same-file",
-      "reason": "same file as PR #641: `thesis/chapters/4.3-algorithms.md`",
+      "reason": "same file as PR #648: `thesis/data/5-measurements.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",641,null,null,null,null,null]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "state": "[\"same-file\",null,\"thesis/data/5-measurements.json\",648,null,null,null,null,null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 529,
@@ -448,10 +448,10 @@
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
       "kind": "same-file",
-      "reason": "same file as ticket #535: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as ticket #481: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/TermCalendar.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,535,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/TermCalendar.java\",null,481,null,null,null,null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 532,
@@ -584,11 +584,11 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 553,
@@ -685,11 +685,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 564,
@@ -865,13 +865,11 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #644",
-      "also": [
-        "PR #644 is being changed"
-      ],
-      "state": "[\"running\",null,null,644,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "kind": "pr",
+      "reason": "PR #644 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,644,null,null,null,null,null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 589,
@@ -894,11 +892,11 @@
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "running",
-      "reason": "running: thesis-writer",
+      "kind": "pr",
+      "reason": "PR #648 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T16:52:43.644Z"
+      "state": "[\"pr\",\"checks\",null,648,null,null,null,null,null]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 592,
@@ -1002,11 +1000,11 @@
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "pr",
-      "reason": "PR #633 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,633,null,null,null,null,null]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "state": "[\"next\",null,null,633,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T17:10:29.742Z"
     },
     {
       "issue": 621,
