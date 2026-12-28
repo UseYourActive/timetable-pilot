@@ -135,6 +135,32 @@ describe('GeneratePage', () => {
     expect(screen.queryByRole('progressbar', { name: 'Зареждане на обяснението' })).not.toBeInTheDocument();
   });
 
+  it('says in Bulgarian when only the substitutions could not be loaded, in their own card', async () => {
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.endsWith('/substitutions')
+          ? { data: undefined, error: {}, response: new Response(null, { status: 500 }) }
+          : { data: [], error: undefined, response: new Response() },
+      )) as never);
+    show({ runs: [NEW], selectedRun: NEW.id });
+    const message = await screen.findByText(/^Заместванията не могат да бъдат заредени\. Сървърът не успя/);
+    const card = screen.getByText('Замествания (отсъствия с дати)').closest('.MuiPaper-root');
+    expect(card).toContainElement(message);
+    expect(screen.queryByText('Няма отсъствия с дати.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на заместванията' })).not.toBeInTheDocument();
+  });
+
+  it('shows the card of the substitutions with a loading bar, then that there are none', async () => {
+    let release: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      new Promise((resolve) => path.endsWith('/substitutions') && (release = resolve))) as never);
+    show({ runs: [NEW], selectedRun: NEW.id });
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на заместванията' })).toBeInTheDocument();
+    release({ data: [], error: undefined, response: new Response() });
+    expect(await screen.findByText('Няма отсъствия с дати.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на заместванията' })).not.toBeInTheDocument();
+  });
+
   it('shows a spinner in Генерирай and starts one run while the answer is on its way', () => {
     const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined) as never);
     show();

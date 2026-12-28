@@ -98,6 +98,10 @@ function serve(sheets: unknown[] = [sheet], calendars: unknown[] = [calendar]) {
 }
 const calls = (path: string) => server.calls.filter((c) => new URL(c.url).pathname === path);
 
+/** The cards that hold the messages (design D8.1). */
+const numberCard = () => screen.getByText('По факултетен номер').closest<HTMLElement>('.MuiPaper-root');
+const filterCard = () => screen.getByText('Или по специалност, курс и група').closest<HTMLElement>('.MuiPaper-root');
+
 /** Phone width: MUI's useMediaQuery reads window.matchMedia. */
 function phone(matches: boolean) {
   window.matchMedia = ((query: string) => ({
@@ -240,7 +244,9 @@ describe('SearchPage', () => {
 
   it('only searches published timetables and says when there is none', () => {
     render(<SearchPage runs={[{ ...published, publication: 'DRAFT' } as TimetableStatus]} grid={DEFAULT_GRID} />);
-    expect(screen.getByText('Все още няма публикуван разпис. Проверете отново по-късно.')).toBeInTheDocument();
+    expect(numberCard()).toContainElement(
+      screen.getByText('Все още няма публикуван разпис. Проверете отново по-късно.'),
+    );
     expect(server.calls).toHaveLength(0);
   });
 
@@ -276,6 +282,42 @@ describe('SearchPage', () => {
   it('shows the error when the timetables cannot be loaded', () => {
     render(<SearchPage runs={[]} grid={DEFAULT_GRID} loadError="Няма връзка със сървъра." />);
     expect(screen.getByRole('alert')).toHaveTextContent('Разписите не могат да бъдат заредени.');
+    expect(numberCard()).toContainElement(screen.getByRole('alert'));
+    expect(screen.queryByText(/Все още няма публикуван разпис/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('says once that the calendar addresses could not be loaded and still shows the timetables', async () => {
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve([sheet, { ...sheet, key: 'sit-2-2', group: '2' }]);
+    server.routes.set(`GET /api/timetables/${RUN}/calendars`, () => json({}, 500));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    // Exactly one message, although two timetables miss their calendar.
+    const message = await screen.findByText(/^Адресите на календарите не могат да бъдат заредени\. Сървърът не успя/);
+    expect(filterCard()).toContainElement(message);
+    expect(screen.getAllByRole('table')).toHaveLength(2);
+  });
+
+  it('says beside the faculty number that the calendar address could not be loaded', async () => {
+    serve();
+    server.routes.set(`GET /api/timetables/${RUN}/calendars`, () => json({}, 500));
+    server.routes.set('GET /api/students/1/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [sheet] }));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    expect(numberCard()).toContainElement(await screen.findByText(/^Адресите на календарите не могат да бъдат заредени/));
+  });
+
+  it('shows a loading bar until the filters come and says what failed when they do not', async () => {
+    serve();
+    let release: (r: Response) => void = () => undefined;
+    server.routes.set(`GET /api/timetables/${RUN}/filters`, () => new Promise<Response>((resolve) => (release = resolve)));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+    await waitFor(() => expect(calls(`/api/timetables/${RUN}/filters`)).toHaveLength(1));
+    release(json({}, 500));
+    expect(filterCard()).toContainElement(await screen.findByText(/^Филтрите не могат да бъдат обновени\. Сървърът не успя/));
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   // jsdom cannot compute colours, so the contrast rules run only in a browser (axe-core README).

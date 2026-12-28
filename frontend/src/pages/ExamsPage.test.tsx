@@ -92,7 +92,7 @@ describe('ExamsPage', () => {
     vi.restoreAllMocks();
     vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));
     render(<ExamsPage staff={false} />);
-    expect(await screen.findByText('Няма връзка със сървъра. Проверете мрежата и опитайте отново.')).toBeInTheDocument();
+    expect(await screen.findByText('Изпитните графици не могат да бъдат заредени. Няма връзка със сървъра. Проверете мрежата и опитайте отново.')).toBeInTheDocument();
   });
 
   it('shows staff a loading bar, not the hint to import, while the sessions load', () => {

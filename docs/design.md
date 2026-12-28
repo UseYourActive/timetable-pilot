@@ -190,8 +190,12 @@ Repaired by #218:
 - `ImportPage.tsx` has loading, empty and error states in Bulgarian, and its tables scroll inside their card at
   390 px (D5.4, D8.2, D9.1).
 - The loading bar of every card lies over its top edge (`CardProgress.tsx`), so nothing moves (D9.2).
-- "Разписи" and "Изпити" say that there is nothing only after the server has answered, and their messages are in
-  the card they belong to (D8.1, D9.1, D9.2).
+- "Разписи" and "Изпити" say that there is nothing only after the server has answered (D9.1, D9.2).
+- The messages of "Разписи", "Изпити" and "Моят разпис" are in the card they belong to, none lies on the page
+  between the cards: a run that still generates, a failed load, a search without a match, no published timetable,
+  the note about the example (D8.1).
+- A failed load of the substitutions on "Генериране" and of the calendar addresses on "Моят разпис" is an error
+  message, not a missing card or link, and every load error names what could not be loaded (D8.1, D8.2).
 - Every button that calls the server is disabled and shows a spinner of 16 px while it runs (D6.4).
 - A wrong date, a missing name or an end before the start is marked at its field in Settings, and the save stays
   off until it is right (D7.3). "Генерирай" and the non-teaching days also answer Enter (D7.2).
@@ -216,6 +220,9 @@ Kept on purpose:
 - The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
 - "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
   reads at the field what is missing.
+- Two failed calls show no message (D8.1), because the user misses nothing: without `/api/time-grid` (`App.tsx`) the
+  client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
+  online version with sample data, so anywhere else its absence is normal.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
 - "Вход", "Изход" and "HTML експорт" are nouns (D6.3): they are the usual names of these actions.
 

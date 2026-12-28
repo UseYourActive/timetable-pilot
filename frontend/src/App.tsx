@@ -82,6 +82,7 @@ export function App() {
     void api
       .GET('/api/time-grid')
       .then((g) => g.data && setGrid(g.data))
+      // design D8.1 exception: no message, the built-in DEFAULT_GRID is the same official grid.
       .catch(() => undefined);
   }, []);
 

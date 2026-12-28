@@ -97,12 +97,12 @@ export function ExamsPage({ staff }: Props) {
     api
       .GET('/api/exam-schedules/{examScheduleId}/exams', { params: { path } })
       .then((r) => setExams(unwrap(r)))
-      .catch((e: unknown) => setDetailError(describeError(e)));
+      .catch((e: unknown) => setDetailError(`Изпитите не могат да бъдат заредени. ${describeError(e)}`));
     if (staff) {
       api
         .GET('/api/exam-schedules/{examScheduleId}/violations', { params: { path } })
         .then((r) => setViolations(unwrap(r)))
-        .catch((e: unknown) => setDetailError(describeError(e)));
+        .catch((e: unknown) => setDetailError(`Нарушените правила не могат да бъдат заредени. ${describeError(e)}`));
     }
   }, [run?.id, run?.status, run?.score, staff]);
 
@@ -244,7 +244,7 @@ export function ExamsPage({ staff }: Props) {
         </Typography>
         {loadError && !(runs && sessionsFailed) && (
           <Alert severity="error" action={retry}>
-            {loadError}
+            Изпитните графици не могат да бъдат заредени. {loadError}
           </Alert>
         )}
         {runs?.length === 0 && (

@@ -209,7 +209,7 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
     </Typography>
   );
 
-  if (runs.length === 0 && loadError) {
+  if (!run && loadError) {
     return (
       <Paper sx={{ p: 2 }}>
         {title}
@@ -218,7 +218,8 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
     );
   }
   // While the list loads, the fields are already there under a loading bar, so nothing moves later (D9.2).
-  if (runs.length === 0 && runsLoaded) {
+  // A list with failed runs only has nothing to show either.
+  if (!run && (runs.length > 0 || runsLoaded)) {
     return (
       <Paper sx={{ p: 2 }}>
         {title}
@@ -314,18 +315,29 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
             Експортът не може да бъде зареден. {exportError}
           </Alert>
         )}
+        {run?.status === 'SOLVING' && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            {run.score
+              ? 'Разписът още се генерира: показва се най-доброто решение досега.'
+              : `Първоначално подреждане на ${run.lessons} занятия… При голям обем (цял университет) това отнема 1–3 минути; страницата се обновява сама.`}
+          </Alert>
+        )}
+        {error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Разписите не могат да бъдат заредени. {error}
+          </Alert>
+        )}
+        {filtersError && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Филтрите не могат да бъдат обновени. {filtersError}
+          </Alert>
+        )}
+        {!error && sheets?.length === 0 && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Няма разписи, отговарящи на търсенето.
+          </Alert>
+        )}
       </Paper>
-      {run?.status === 'SOLVING' && !run.score && (
-        <Alert severity="info">
-          Първоначално подреждане на {run.lessons} занятия… При голям обем (цял университет) това отнема 1–3
-          минути; страницата се обновява сама.
-        </Alert>
-      )}
-      {run?.status === 'SOLVING' && run.score && (
-        <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
-      )}
-      {error && <Alert severity="error">Разписите не могат да бъдат заредени. {error}</Alert>}
-      {filtersError && <Alert severity="error">Филтрите не могат да бъдат обновени. {filtersError}</Alert>}
       {sheets && (
         <Typography variant="body2" color="text.secondary">
           {sheets.length} разписа{sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по
@@ -333,7 +345,6 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
         </Typography>
       )}
       {editable && <MovePanel editor={editor} grid={grid} />}
-      {sheets?.length === 0 && <Alert severity="info">Няма разписи, отговарящи на търсенето.</Alert>}
       {sheets?.slice(0, visible).map((sheet) => (
         <Paper key={sheet.key} sx={{ p: 2 }}>
           {/* A part-time sheet has dated days; a move by hand sets a weekday, so only weekly sheets are edited. */}

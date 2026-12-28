@@ -61,6 +61,7 @@ export function GeneratePage({
   const [error, setError] = useState<string>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
   const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
+  const [substitutionsError, setSubstitutionsError] = useState<string>();
   const [violationsError, setViolationsError] = useState<string>();
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState<string>();
@@ -77,19 +78,26 @@ export function GeneratePage({
   useEffect(() => {
     setViolations(undefined);
     setSubstitutions(undefined);
+    setSubstitutionsError(undefined);
     setViolationsError(undefined);
     if (!run || run.status === 'FAILED') return;
+    let current = true;
     void api
       .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: run.id } } })
-      .then((r) => setSubstitutions(unwrap(r)))
-      .catch(() => setSubstitutions(undefined));
+      .then((r) => current && setSubstitutions(unwrap(r)))
+      .catch(
+        (e: unknown) =>
+          current && setSubstitutionsError(`Заместванията не могат да бъдат заредени. ${describeError(e)}`),
+      );
     void api
       .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: run.id } } })
-      .then((r) => setViolations(unwrap(r)))
-      .catch((e: unknown) => {
-        setViolations(undefined);
-        setViolationsError(`Обяснението не може да бъде заредено. ${describeError(e)}`);
-      });
+      .then((r) => current && setViolations(unwrap(r)))
+      .catch(
+        (e: unknown) => current && setViolationsError(`Обяснението не може да бъде заредено. ${describeError(e)}`),
+      );
+    return () => {
+      current = false;
+    };
   }, [run?.id, run?.status, run?.score]);
 
   async function start() {
@@ -277,12 +285,14 @@ export function GeneratePage({
         </Paper>
       )}
 
-      {run && substitutions && (
-        <Paper sx={{ p: 2 }}>
+      {run && run.status !== 'FAILED' && (
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {!substitutions && !substitutionsError && <CardProgress label="Зареждане на заместванията" />}
           <Typography variant="h6" gutterBottom>
             Замествания (отсъствия с дати)
           </Typography>
-          <SubstitutionsTable needs={substitutions} />
+          {substitutionsError && <Alert severity="error">{substitutionsError}</Alert>}
+          {substitutions && <SubstitutionsTable needs={substitutions} />}
         </Paper>
       )}
     </Stack>
