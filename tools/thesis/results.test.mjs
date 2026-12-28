@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateCases, requirementStatus, renderCases, fillResults, niceAxis, percent } from './results.mjs';
+import { validateCases, requirementStatus, renderCases, fillResults, niceAxis, percent, hardMatches } from './results.mjs';
+import { readFileSync } from 'node:fs';
 
 const reqs = {
   functional: [{ id: 'ФИ-01' }, { id: 'ФИ-02' }, { id: 'ФИ-03', withdrawn: 'merged' }],
@@ -62,4 +63,14 @@ test('axis steps are round numbers, so a grid line never sits at 12.5 labelled 1
 test('percent keeps one decimal', () => {
   assert.equal(percent(1251, 1559), 80.2);
   assert.equal(percent(30, 30), 100);
+});
+
+test('hard matches of the stored whole-university runs agree with the per-rule count of #89', () => {
+  const m = JSON.parse(readFileSync(new URL('../../thesis/data/5-measurements.json', import.meta.url), 'utf8'));
+  const counts = (variant) => m.university.runs.filter((r) => r.variant === variant).map(hardMatches);
+  assert.deepEqual(counts('old'), [27, 25, 26]);
+  assert.deepEqual(counts('list'), [24, 24, 25]);
+  const seed0 = m.university.runs.find((r) => r.seed === 0 && r.variant === 'list');
+  const perRule = m.official.rules.filter((r) => r.level === 'hard').reduce((a, r) => a + r.generated, 0);
+  assert.equal(hardMatches(seed0), perRule);
 });

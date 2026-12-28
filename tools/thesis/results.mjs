@@ -151,6 +151,11 @@ export function niceAxis(v) {
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 /** Share in per cent with one decimal. */
+/**
+ * Hard matches of a whole-university run: R6 costs one hard point per hour above the limit, every other hard rule one
+ * point per match at the weights of SampleSolveRun, so the count is the hard score without R6 plus the R6 matches.
+ */
+export const hardMatches = (run) => run.r6 - run.hard + run.r6Matches;
 export const percent = (part, whole) => Math.round((part / whole) * 1000) / 10;
 const mutants = (p) => p.killed + p.timedOut + p.survived + p.noCoverage;
 const spread = (a) => Math.max(...a) - Math.min(...a);

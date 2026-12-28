@@ -6,13 +6,14 @@
     "machine": "4 CPUs, Linux",
     "limitSeconds": 300,
     "classes": 2437,
+    "hardMatches": "r6 is the score of R6 (max-daily-hours) and r6Matches its matches, both from Q001 #220. R6 costs one hard point per hour above the limit; every other hard rule costs one point per match at the weights of SampleSolveRun (ONE_HARD, weight 1), so the hard matches of a run are r6 - hard + r6Matches (results.mjs hardMatches). Seed 0 with the list gives 24, the count of #89.",
     "runs": [
-      { "seed": 0, "variant": "old", "hard": -45, "soft": -17553 },
-      { "seed": 0, "variant": "list", "hard": -28, "soft": -17439 },
-      { "seed": 1, "variant": "old", "hard": -42, "soft": -18722 },
-      { "seed": 1, "variant": "list", "hard": -28, "soft": -17455 },
-      { "seed": 2, "variant": "old", "hard": -44, "soft": -18216 },
-      { "seed": 2, "variant": "list", "hard": -29, "soft": -17138 }
+      { "seed": 0, "variant": "old", "hard": -45, "soft": -17553, "r6": -30, "r6Matches": 12 },
+      { "seed": 0, "variant": "list", "hard": -28, "soft": -17439, "r6": -17, "r6Matches": 13 },
+      { "seed": 1, "variant": "old", "hard": -42, "soft": -18722, "r6": -30, "r6Matches": 13 },
+      { "seed": 1, "variant": "list", "hard": -28, "soft": -17455, "r6": -17, "r6Matches": 13 },
+      { "seed": 2, "variant": "old", "hard": -44, "soft": -18216, "r6": -30, "r6Matches": 12 },
+      { "seed": 2, "variant": "list", "hard": -29, "soft": -17138, "r6": -18, "r6Matches": 14 }
     ],
     "repeat": {
       "source": "docs/quality/Q001-solver-quality.md, section 'vs official' (#89, 2026-12-28)",
