@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:43:30.701Z",
+  "at": "2026-12-28T13:44:52.441Z",
   "tickets": [
     {
       "issue": 105,
@@ -458,11 +458,11 @@
     {
       "issue": 507,
       "title": "Second look at everything built: the agents and their rules",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T13:44:52.441Z"
     },
     {
       "issue": 508,
@@ -621,12 +621,12 @@
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #545",
+      "reason": "running: code-reviewer on PR #545",
       "also": [
         "PR #545 is being changed"
       ],
-      "state": "[\"running\",null,null,545,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T13:43:30.701Z"
+      "state": "[\"running\",null,null,545,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T13:44:52.441Z"
     },
     {
       "issue": 533,
