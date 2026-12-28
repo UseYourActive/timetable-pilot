@@ -1,5 +1,7 @@
 package bg.tuvarna.timetable.export.control;
 
+import bg.tuvarna.timetable.requests.control.RequestNumberClientFilter;
+import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
@@ -20,10 +22,11 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
  * The parts of the server's contract the exporters read (ADR 0009); the server never calls this
  * service. The sheets of a draft are for staff only (#26): every call carries a token of the
  * service account of the Keycloak client {@code timetable-export}, which has the realm role {@code
- * staff}.
+ * staff}, and the request number of the outbox event it works on (#314).
  */
 @RegisterRestClient(configKey = "server")
 @OidcClientFilter
+@RegisterProvider(RequestNumberClientFilter.class)
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 public interface ServerClient {

@@ -24,6 +24,11 @@ public class RequestNumberFilter {
   }
 
   static void handle(RoutingContext context) {
+    if (context.get(RequestNumber.MDC_KEY) != null) {
+      // Two services in one process (timetable-it): the first one numbered the request.
+      context.next();
+      return;
+    }
     String number = RequestNumber.of(context.request().getHeader(RequestNumber.HEADER));
     context.put(RequestNumber.MDC_KEY, number);
     MDC.put(RequestNumber.MDC_KEY, number);

@@ -1,5 +1,11 @@
 package bg.tuvarna.timetable.outbox.control;
 
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import org.jboss.logmanager.ExtLogRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -92,6 +98,57 @@ class ExportServiceTest {
             new String(resource("export-before-move.html").readAllBytes(), StandardCharsets.UTF_8));
     assertThat(state(eventId)).isEqualTo("HANDLED");
     assertThat(poller.poll()).isZero();
+  }
+
+  @Test
+  void the_export_logs_under_the_request_number_of_the_outbox_event() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    pendingEvent(timetableId, "planning-run-0042");
+    List<ExtLogRecord> lines = new CopyOnWriteArrayList<>();
+    Handler capture =
+        new Handler() {
+          @Override
+          public void publish(LogRecord record) {
+            if (record instanceof ExtLogRecord ext
+                && ext.getLoggerName().startsWith("bg.tuvarna")) {
+              lines.add(ext);
+            }
+          }
+
+          @Override
+          public void flush() {}
+
+          @Override
+          public void close() {}
+        };
+    Logger root = Logger.getLogger("");
+    root.addHandler(capture);
+    try {
+      assertThat(poller.poll()).isEqualTo(1);
+    } finally {
+      root.removeHandler(capture);
+    }
+
+    assertThat(lines)
+        .extracting(ExtLogRecord::getFormattedMessage)
+        .anyMatch(line -> line.startsWith("Export of timetable " + timetableId + " started"))
+        .anyMatch(line -> line.startsWith("Export of timetable " + timetableId + " finished"))
+        .anyMatch(line -> line.startsWith("Exporter " + ThrowingExporter.class.getName()));
+    assertThat(lines)
+        .allSatisfy(line -> assertThat(line.getMdc(RequestNumber.MDC_KEY))
+            .as(line.getFormattedMessage())
+            .isEqualTo("planning-run-0042"));
+    assertThat(counting.numbers()).containsExactly("planning-run-0042");
+    assertThat(RequestNumber.current()).as("the poller's thread forgets the number").isNull();
+  }
+
+  @Test
+  void an_event_without_a_number_is_exported_under_a_new_one() throws Exception {
+    pendingEvent(UUID.randomUUID());
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(counting.numbers()).singleElement().asString().hasSize(36);
   }
 
   @Test
@@ -521,14 +578,19 @@ class ExportServiceTest {
   }
 
   private UUID pendingEvent(UUID timetableId) throws Exception {
+    return pendingEvent(timetableId, null);
+  }
+
+  private UUID pendingEvent(UUID timetableId, String requestNumber) throws Exception {
     UUID id = UUID.randomUUID();
     tx.begin();
     em.createNativeQuery(
-            "insert into outbox_event (id, event_type, timetable_id, created_at, state)"
-                + " values (?1, 'planning-finished', ?2, ?3, 'PENDING')")
+            "insert into outbox_event (id, event_type, timetable_id, created_at, state, request_id)"
+                + " values (?1, 'planning-finished', ?2, ?3, 'PENDING', ?4)")
         .setParameter(1, id)
         .setParameter(2, timetableId)
         .setParameter(3, OffsetDateTime.now(ZoneOffset.UTC))
+        .setParameter(4, requestNumber)
         .executeUpdate();
     tx.commit();
     return id;
