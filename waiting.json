@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:30:16.372Z",
+  "at": "2026-12-28T14:31:12.750Z",
   "tickets": [
     {
       "issue": 105,
@@ -78,11 +78,13 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,512,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T14:30:16.372Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #512",
+      "also": [
+        "PR #512 is being changed"
+      ],
+      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T14:31:12.750Z"
     },
     {
       "issue": 252,
@@ -508,15 +510,6 @@
       "also": [],
       "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
       "since": "2026-12-28T12:20:30.785Z"
-    },
-    {
-      "issue": 524,
-      "title": "Use One .nvmrc file read by setup-node through `node-version-file`, instead of 18 separate version numbers (already possible today, not new in Node 26) (node (Docker base image) 26-alpine)",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T14:29:31.291Z"
     },
     {
       "issue": 527,
@@ -1147,6 +1140,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[118],null,null,null]",
       "since": "2026-12-28T14:28:38.704Z"
+    },
+    {
+      "issue": 606,
+      "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
+      "kind": "waits-for",
+      "reason": "waits for ticket #523",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[523],null,null,null]",
+      "since": "2026-12-28T14:31:12.750Z"
     }
   ]
 }
