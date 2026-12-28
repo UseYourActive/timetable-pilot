@@ -58,7 +58,7 @@ sources: [thesis/data/Б-manual-run.txt, README.md, .env.example, compose.yaml, 
 6. Пуснете отново `docker compose up -d --wait`, за да получат услугите тайните.
 7. Отворете `http://localhost:8088`, влезте като `admin.dev` и внесете примерните данни `data/ai-sit.json` от изгледа „Импорт“, след което генерирайте разписа.
 
-При изпълнението на празния хост импортът създава набора данни, а генерирането за 30 секунди завършва със състояние `SOLVED`, оценка `-6hard/-1975soft` и нула неразпределени занятия. Твърдите нарушения идват от данните, не от инсталацията: на @fig:ui-explanation се вижда, че някои преподаватели имат повече задочни занятия от свободните блокове.
+При изпълнението на празния хост импортът създава набора данни, а генерирането за 30 секунди завършва със състояние `SOLVED`, оценка `-6hard/-1696soft` и нула неразпределени занятия. Твърдите нарушения идват от данните, не от инсталацията: на @fig:ui-explanation се вижда, че някои преподаватели имат повече задочни занятия от свободните блокове.
 
 Образите на всяко издание се публикуват и в регистъра `ghcr.io/useyouractive/timetable-pilot`; когато той е достъпен за компютъра, стъпка 3 може да се пропусне и `docker compose up -d --wait` ги изтегля. При изпълнението на празния хост регистърът отказа достъп (`denied`), затова тук образите са събрани на място.
 
@@ -86,7 +86,7 @@ sources: [thesis/data/Б-manual-run.txt, README.md, .env.example, compose.yaml, 
 4. `TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"` стартира всичко и проверява отговора по HTTPS.
 
 На отделен компютър със Docker Compose архивът се прави със същата команда, изпълнена в контейнера:
-`docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump` и аналогично за услугата `keycloak-db` и базата `keycloak`. При възстановяване се спират `server` и `export`, базата се създава наново с `dropdb` и `createdb`, архивът се зарежда с `docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump` и услугите се стартират с `docker compose start server export`. На празния хост така е възстановен архив от 198 590 байта: след изтриването и зареждането наборът данни отново се вижда в списъка.
+`docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump` и аналогично за услугата `keycloak-db` и базата `keycloak`. При възстановяване се спират `server` и `export`, базата се създава наново с `dropdb` и `createdb`, архивът се зарежда с `docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump` и услугите се стартират с `docker compose start server export`. На празния хост така е възстановен архив от 54 402 байта: след изтриването и зареждането наборът данни отново се вижда в списъка.
 
 #### Обновяване
 

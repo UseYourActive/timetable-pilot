@@ -1,0 +1,82 @@
+== 2026-12-28T11:18:51Z empty host: Docker 27.5.1, images=0, containers=0
+$ git clone -q https://github.com/UseYourActive/timetable-pilot.git && git -C timetable-pilot log --oneline -1
+93a3eb5 docs: ask for the teaching load of all departments
+$ cp .env.example .env && sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=manual-db-1/; s/^KEYCLOAK_DB_PASSWORD=.*/KEYCLOAK_DB_PASSWORD=manual-kc-1/' .env && grep -E '^(POSTGRES_PASSWORD|KEYCLOAK_DB_PASSWORD|CLIENT_PORT|KEYCLOAK_PORT)=' .env
+CLIENT_PORT=8088
+POSTGRES_PASSWORD=manual-db-1
+KEYCLOAK_PORT=8180
+KEYCLOAK_DB_PASSWORD=manual-kc-1
+$ docker compose pull -q 2>&1 | tail -n 5
+	* Error response from daemon: Head "https://ghcr.io/v2/useyouractive/timetable-pilot/client/manifests/latest": denied
+	* Error response from daemon: Head "https://ghcr.io/v2/useyouractive/timetable-pilot/auth/manifests/latest": denied
+	* Error response from daemon: Head "https://ghcr.io/v2/useyouractive/timetable-pilot/export/manifests/latest": denied
+
+
+$ docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests; echo exit=$?
+Downloading from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.pom
+Downloaded from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.pom (2.6 kB at 36 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.jar
+Downloaded from central: https://repo.maven.apache.org/maven2/io/quarkus/quarkus-jacoco-deployment/3.40.2.1/quarkus-jacoco-deployment-3.40.2.1.jar (15 kB at 561 kB/s)
+############################################################################################
+# Thanks for using OpenAPI Generator.                                                      #
+# We appreciate your support! Please consider donating to help us maintain this project.   #
+# https://opencollective.com/openapi_generator/donate                                      #
+############################################################################################
+exit=0
+$ docker compose up -d --build --wait 2>&1 | grep -vE '^ *#|^#' | tail -n 12; echo exit=$?
+ Container timetable-auth-1  Waiting
+ Container timetable-server-1  Waiting
+ Container timetable-db-1  Waiting
+ Container timetable-client-1  Waiting
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-export-1  Healthy
+ Container timetable-client-1  Healthy
+exit=0
+$ docker compose ps --format '{{.Service}} {{.Status}}'
+auth Up 16 seconds (healthy)
+client Up 5 seconds (healthy)
+db Up 58 seconds (healthy)
+export Up 5 seconds (healthy)
+keycloak Up 52 seconds (healthy)
+keycloak-db Up 58 seconds (healthy)
+server Up 16 seconds (healthy)
+$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin
+Logging into http://localhost:8080 as user admin of realm master
+$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh get clients/<id of timetable-auth>/client-secret -r timetable  -> AUTH_CLIENT_SECRET set in .env (86 characters)
+$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh get clients/<id of timetable-export>/client-secret -r timetable  -> EXPORT_CLIENT_SECRET set in .env (86 characters)
+$ docker compose up -d --wait 2>&1 | tail -n 3; echo exit=$?
+ Container timetable-server-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-client-1  Healthy
+exit=0
+$ curl -s -o /dev/null -w 'client %{http_code}\n' http://localhost:8088/
+client 200
+$ login admin.dev (password grant, realm timetable) -> token of 1401 characters
+$ POST /api/datasets?name=manual (data/ai-sit.json) -> {"id":"35bd4a3b-f1c7-4da3-a85a-bce2b2e7dc5f","name":"manual","importedAt":"2026-12-28T11:22:00.055920871Z","teachers":27,"perfokartas":49,"rows":646,"fullTimeRows":605,"partTimeRows":41,"lessons":251,"courseProjects":232,"memberships":148,"warnings":["Морска специалност – седмици 1-15 са съкратени до 1-10: Информатика и компютърна техника (Мая Петрова Тодорова)","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – РЕКТОРСКИ СЪВЕТ  09:00 - 11:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – ДЕКАНСКИ СЪВЕТ  13:00 - 14:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – ФАКУЛТЕТЕН (КОЛЕЖ.) СЪВЕТ  13:00 - 15:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – КАТЕДРЕН (ДЕПАРТ.) СЪВЕТ  13:00 - 15:00","Заетост без седмичен ден/час не блокира седмицата: Христо Божидаров Ненов – АКАДЕМИЧЕН СЪВЕТ  15:00 - 18:00","Последен курс (4) – седмиците на 60 занятия са съкратени до 1-10"]}
+$ POST /api/timetables {timeLimitSeconds:30} -> status SOLVING
+$ GET /api/timetables/653f42ce-aabe-4389-86ca-b0773a2ea3c0 -> {"status":"SOLVED","score":"-6hard/-1696soft","unassigned":0}
+$ docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump && docker compose exec -T keycloak-db pg_dump -U keycloak -d keycloak -Fc > keycloak.dump && wc -c timetable.dump keycloak.dump
+    54402 timetable.dump
+   261567 keycloak.dump
+   315969 total
+$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select count(*) from dataset'
+1
+$ docker compose stop server export
+ Container timetable-export-1  Stopping
+ Container timetable-export-1  Stopped
+ Container timetable-server-1  Stopping
+ Container timetable-server-1  Stopped
+$ docker compose exec -T db dropdb -U timetable timetable && docker compose exec -T db createdb -U timetable timetable && docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump; echo exit=$?
+exit=0
+$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select count(*) from dataset'
+1
+$ docker compose start server export && docker compose up -d --wait 2>&1 | tail -n 2; echo exit=$?
+ Container timetable-server-1  Healthy
+ Container timetable-export-1  Healthy
+exit=0
+$ GET /api/datasets -> ["manual"]
+== 2026-12-28T11:22:44Z end
