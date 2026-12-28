@@ -1,0 +1,14 @@
+# Dashboards of #313, loaded from the files in monitoring/grafana/dashboards on every start; nobody
+# builds them by hand in the browser. Their source is tools/monitoring/build-dashboards.mjs, and
+# tools/monitoring/dashboards.mjs checks them against the names of /q/metrics.
+apiVersion: 1
+
+providers:
+  - name: timetable
+    folder: Timetable
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards
