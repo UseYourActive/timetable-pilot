@@ -219,17 +219,35 @@ function drawing(writer, block) {
     `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 
-const TABLE_WIDTH = 9026;
+/** Width of the text and of every table, in twips. */
+export const TABLE_WIDTH = 9026;
+/** Table Text is 13 pt Times New Roman: a letter is taken as 140 twips (about 0.54 em) wide. */
+export const LETTER_TWIPS = 140;
+/** A cell loses about 0.42 cm (240 twips) of its width to its margins. */
+export const CELL_MARGIN_TWIPS = 240;
+
+/**
+ * The words of a cell as Word may break them: marks of emphasis and code, link targets and citations
+ * are not printed as typed, and a line may break at white space and after a dash, which stays on the first line.
+ */
+export const tableWords = (text) =>
+  text.replace(/[*`]|\]\([^)]*\)/g, "").replace(/\[@[^\]]*\]/g, "[1]").split(/\s+|(?<=[–-])/).filter(Boolean);
+/** Letters of a word, counting code points. */
+export const letters = (word) => [...word].length;
+/** Twips a cell needs to hold a word of so many letters. */
+export const cellWidth = (count) => CELL_MARGIN_TWIPS + LETTER_TWIPS * count;
+/** Letters a column of so many twips holds without breaking a word. */
+export const columnRoom = (width) => Math.floor((width - CELL_MARGIN_TWIPS) / LETTER_TWIPS);
 
 /** Column widths: every column holds its longest word when there is room, the rest follows the amount of text. */
 export function columnWidths(rows) {
   const columns = Math.max(...rows.map((row) => row.length));
-  const cells = Array.from({ length: columns }, (_, c) => rows.map((row) => (row[c] ?? "").replace(/[*`]|\]\([^)]*\)/g, "")));
-  const least = cells.map((column) => 240 + 140 * Math.max(1, ...column.flatMap((text) => text.split(/[\s-]+/)).map((word) => word.length)));
+  const cells = Array.from({ length: columns }, (_, c) => rows.map((row) => row[c] ?? ""));
+  const least = cells.map((column) => cellWidth(Math.max(1, ...column.flatMap(tableWords).map(letters))));
   const sum = (list) => list.reduce((a, b) => a + b, 0);
   const free = TABLE_WIDTH - sum(least);
   if (free <= 0) return least.map((w) => Math.floor((w * TABLE_WIDTH) / sum(least)));
-  const weight = cells.map((column) => Math.sqrt(sum(column.map((text) => text.length)) + 1));
+  const weight = cells.map((column) => Math.sqrt(sum(column.map((text) => text.replace(/[*`]|\]\([^)]*\)/g, "").length)) + 1));
   return least.map((w, c) => Math.floor(w + (free * weight[c]) / sum(weight)));
 }
 
