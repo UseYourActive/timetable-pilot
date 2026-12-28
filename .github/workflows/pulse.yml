@@ -17,8 +17,6 @@ jobs:
     # so Scorecard finds no write right of GITHUB_TOKEN (TokenPermissionsID).
     permissions:
       contents: read
-    env:
-      GH_TOKEN: ${{ steps.app.outputs.token }}
     steps:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
@@ -26,9 +24,14 @@ jobs:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           permission-actions: write
+          permission-contents: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main, persist-credentials: false }
       - run: node tools/orchestrator/pulse.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
       - name: Next pulse
         if: always()
         run: gh workflow run pulse.yml -R "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}

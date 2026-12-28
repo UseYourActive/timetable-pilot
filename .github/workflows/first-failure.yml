@@ -19,8 +19,6 @@ jobs:
     # No right for the job token; reading runs and starting the orchestrator use a narrow token of the agent App (#465),
     # so Scorecard finds no write right of GITHUB_TOKEN (TokenPermissionsID).
     permissions: {}
-    env:
-      GH_TOKEN: ${{ steps.app.outputs.token }}
     steps:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
@@ -28,7 +26,9 @@ jobs:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           permission-actions: write
-      - run: |
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
           seen=" "
           while sleep 20; do
             # A short fault of the network must not end the watching
