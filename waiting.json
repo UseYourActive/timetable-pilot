@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:56:31.531Z",
+  "at": "2026-12-28T13:00:37.162Z",
   "tickets": [
     {
       "issue": 105,
@@ -778,6 +778,24 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-28T12:55:01.686Z"
+    },
+    {
+      "issue": 550,
+      "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
+      "kind": "waits-for",
+      "reason": "waits for ticket #532",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[532],null,null,null]",
+      "since": "2026-12-28T13:00:37.162Z"
+    },
+    {
+      "issue": 551,
+      "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
+      "kind": "waits-for",
+      "reason": "waits for ticket #550",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[550],null,null,null]",
+      "since": "2026-12-28T13:00:37.162Z"
     }
   ]
 }
