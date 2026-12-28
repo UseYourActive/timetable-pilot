@@ -5,7 +5,7 @@ import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.api.solver.SolverStatus;
-import bg.tuvarna.timetable.commons.entity.RequestNumber;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;

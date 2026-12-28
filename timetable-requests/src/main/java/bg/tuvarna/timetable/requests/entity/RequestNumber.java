@@ -1,4 +1,4 @@
-package bg.tuvarna.timetable.commons.entity;
+package bg.tuvarna.timetable.requests.entity;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -8,9 +8,10 @@ import org.jboss.logging.MDC;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The number of one request or planning run (ticket #314): accepted from the header {@link #HEADER}
- * or created at the entrance, kept in the log context under {@link #MDC_KEY}, passed on to the
- * other services and through the outbox event, and returned to the client.
+ * The number of one request or planning run (ticket #314), the same in every service: accepted from
+ * the header {@link #HEADER} or created at the entrance, kept in the log context under {@link
+ * #MDC_KEY}, passed on to the other services and through the outbox event, and returned to the
+ * client.
  */
 public final class RequestNumber {
 

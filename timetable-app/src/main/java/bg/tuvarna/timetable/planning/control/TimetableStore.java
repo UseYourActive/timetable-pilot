@@ -1,6 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
-import bg.tuvarna.timetable.commons.entity.RequestNumber;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import bg.tuvarna.timetable.planning.entity.Publication;

@@ -1,6 +1,6 @@
 package bg.tuvarna.timetable.exams.control;
 
-import bg.tuvarna.timetable.commons.entity.RequestNumber;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;

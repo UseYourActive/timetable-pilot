@@ -22,6 +22,10 @@
   <dependencies>
     <dependency>
       <groupId>bg.tuvarna.timetable</groupId>
+      <artifactId>timetable-requests</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>bg.tuvarna.timetable</groupId>
       <artifactId>timetable-api</artifactId>
     </dependency>
     <dependency>

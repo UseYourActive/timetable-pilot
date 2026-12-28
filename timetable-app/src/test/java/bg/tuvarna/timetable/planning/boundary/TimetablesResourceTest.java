@@ -11,7 +11,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
-import bg.tuvarna.timetable.commons.entity.RequestNumber;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
