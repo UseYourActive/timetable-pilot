@@ -113,8 +113,9 @@ jobs:
         with: { name: test-results-backend, path: test-results.json, if-no-files-found: ignore }
       - name: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)
         # Both jobs take less time than this verify, so this rarely waits; it fails at once when one ended without.
+        # No step timeout: a job can wait for a runner far longer than it runs (backend-services 18 min in queue in
+        # 52197712206, after a 5-minute step timeout had cut the wait); the timeout of this job ends a hang.
         if: env.SONAR_TOKEN != ''
-        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

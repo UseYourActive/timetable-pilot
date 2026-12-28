@@ -308,3 +308,7 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 ### Finished work kept new work from starting (2026-12-28)
 Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.
 **Rule:** a limit for agents counts only what needs an agent. When a queue has its own limit, count it separately.
+
+### A step timeout cut the wait for a queued job (#327, run 52197712206)
+The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
+**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
