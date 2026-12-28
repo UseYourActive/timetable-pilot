@@ -3,8 +3,8 @@ name: Pulse
 # which uses no machine. Each pulse starts the next one; the orchestrator starts one when none is waiting.
 on:
   workflow_dispatch:
-  schedule: # one more way to come back to life
-    - cron: '7 * * * *'
+  schedule: # one more way to come back to life; GitHub leaves out most of these times, so there are more than needed
+    - cron: '7,22,37,52 * * * *'
 permissions: {}
 concurrency:
   group: pulse
