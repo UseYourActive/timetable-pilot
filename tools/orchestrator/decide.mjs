@@ -176,6 +176,9 @@ export function beingChanged(pr, running) {
   return running.some((r) => (r.pr === pr.number || (issue !== null && r.issue === issue)) && !needed.includes(r.role));
 }
 
+/** How many of the tickets wait for a file that the PR changes. `tickets`: those that could start otherwise. */
+export const heldBy = (pr, tickets) => tickets.filter((t) => overlap(filesOfTicket(t), pr.files)).length;
+
 /** A PR that needs no agent any more: it only waits for its turn to be merged. */
 const finished = (pr) => !pr.conflicting && pr.checks === 'success' && requiredReviews(pr.files).every((role) => pr.reviews[role] === 'success');
 
@@ -286,23 +289,35 @@ export function decideWithReasons(state) {
   const waitsFor = (issue) => !dependencies(issue.body).every((d) => state.closedIssues.has(d));
   // A ticket that waits for a date: nothing but the ticket writer of a blocked ticket starts before it (to correct it).
   const early = (issue) => (notBefore(issue.body) ?? -Infinity) > state.now;
-
-  // 1. Finish what is started: PRs first, oldest first.
   // A PR that is still not done after a day is a hard one. It is never given up, but between two attempts
   // it pauses, and it no longer keeps other tickets from starting.
-  const withPr = new Set();
+  const isHard = (pr) => state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
+  const ownPrs = state.prs.filter((p) => issueOfBranch(p.branch) !== null || p.branch.startsWith('maintenance/'));
+  const withPr = new Set(ownPrs.map((p) => issueOfBranch(p.branch) ?? p.branch));
+  const interrupted = (issue) => issue.labels.includes(LABEL.working) || issue.labels.includes(LABEL.waiting);
+  // A new ticket that only a missing place or a file in use can keep from starting.
+  const startable = (issue) =>
+    issue.labels.includes(LABEL.ready) && issue.epic !== false && // without an epic an agent would not see the bigger picture
+    !withPr.has(issue.number) && !interrupted(issue) && !busy(issue) && !blocked(issue) && !waitsFor(issue) && !early(issue);
+
+  // 1. Finish what is started: PRs first. The order decides who lands and who gets a free place: the repair of a red
+  // main, then hard PRs, so that none waits for ever, then the PR that holds the most tickets, then the oldest.
+  const waitingTickets = state.issues.filter(startable);
+  const ranked = ownPrs.map((pr) => ({
+    pr,
+    repair: Boolean(state.mainRed) && issues.get(issueOfBranch(pr.branch))?.title === MAIN_REPAIR,
+    hard: isHard(pr),
+    holds: isHard(pr) ? 0 : heldBy(pr, waitingTickets),
+  })).sort((a, b) => b.repair - a.repair || b.hard - a.hard || b.holds - a.holds || a.pr.number - b.pr.number);
   let inProgress = 0; // work that needs an agent now or soon
   let waiting = 0; // PRs that only wait for their checks
   let toMerge = 0; // PRs that only wait for their turn to be merged
   const approved = [];
   let testing = false;
-  for (const pr of [...state.prs].sort((a, b) => a.number - b.number)) {
+  for (const { pr, hard, holds } of ranked) {
     const number = issueOfBranch(pr.branch);
-    if (number === null && !pr.branch.startsWith('maintenance/')) continue;
-    withPr.add(number ?? pr.branch);
     const issue = issues.get(number);
     if (issue && (blocked(issue) || waitsFor(issue) || early(issue))) continue; // its PR stays open, with all its work, until then
-    const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
     if (!hard && finished(pr)) toMerge++;
     else if (!hard && pr.checks === 'pending') waiting++;
     else if (!hard) inProgress++;
@@ -320,7 +335,8 @@ export function decideWithReasons(state) {
       continue;
     }
     for (const action of next.actions) noteMissed(action, add(action));
-    if (!next.actions.length) note(number, { kind: 'pr', pr: pr.number, state: next.approved ? 'approved' : pr.checks === 'pending' ? 'checks' : 'working' });
+    if (next.approved) note(number, { kind: 'pr', pr: pr.number, state: 'approved', holds });
+    else if (!next.actions.length) note(number, { kind: 'pr', pr: pr.number, state: pr.checks === 'pending' ? 'checks' : 'working' });
   }
 
   // Landing comes first: it needs no agent, and it frees the files that other tickets wait for.
@@ -330,7 +346,7 @@ export function decideWithReasons(state) {
   const open = [...state.issues].sort(byUrgency);
   const isIdea = (i) => i.labels.includes(LABEL.idea) || i.labels.includes(LABEL.proposed);
   const unfinished = open.filter(
-    (i) => !withPr.has(i.number) && !blocked(i) && !waitsFor(i) && !early(i) && (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
+    (i) => !withPr.has(i.number) && !blocked(i) && !waitsFor(i) && !early(i) && interrupted(i),
   );
   inProgress += unfinished.filter((i) => !isIdea(i)).length;
   for (const issue of unfinished) {
@@ -365,16 +381,13 @@ export function decideWithReasons(state) {
 
   // 4. Start new tickets while there is room. Tickets that rest (out of tokens) keep their place, so a reached
   // limit does not start one ticket after another. Different kinds of work first: they rarely touch the same files.
-  const candidates = open.filter(
-    (i) => i.labels.includes(LABEL.ready) && i.epic !== false && // without an epic an agent would not see the bigger picture
-      !withPr.has(i.number) && !unfinished.includes(i) && !busy(i) && !blocked(i) && !waitsFor(i) && !early(i),
-  );
+  const candidates = open.filter(startable);
   // One security ticket does not wait for a free kind of agent. Only one, because their repairs often touch the same files.
   const isSecurity = (i) => i.labels.includes(LABEL.security);
   let repairing = open.some((i) => isSecurity(i) && (withPr.has(i.number) || unfinished.includes(i) || busy(i)));
   // Files that somebody is changing. A PR that is stuck for more than a day does not hold them any longer.
   const held = [
-    ...state.prs.filter((p) => !(state.now - p.createdAt > HARD_PR_AFTER_HOURS * 3_600_000)).map((p) => ({ files: p.files, pr: p.number })),
+    ...state.prs.filter((p) => !isHard(p)).map((p) => ({ files: p.files, pr: p.number })),
     ...open.filter((i) => !withPr.has(i.number) && !isIdea(i) && (unfinished.includes(i) || busy(i))).map((i) => ({ files: filesOfTicket(i), issue: i.number })),
   ];
   const taken = held.map((h) => h.files);
