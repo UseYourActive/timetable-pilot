@@ -143,6 +143,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### One class copied into three services failed the quality gate (2026-12-28, #314)
+`RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
+**Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
+
 ### A solver test with a quality bound failed when it ran concurrently (2026-12-27, #196)
 `ReSolveTest.without_changes_solving_again_moves_almost_nothing` ran with `@Execution(CONCURRENT)` next to the Quarkus tests. Its first solve has only 3 s, and under that CPU load it stopped short of its best, so the second solve improved it and moved 3 of 30 classes where at most 1 is allowed (run 52083901760).
 **Rule:** run a solver test concurrently only when its asserts hold for any feasible result (feasibility, pinned places). A test that bounds how good a time-limited solve gets stays serial; never loosen the bound instead.
