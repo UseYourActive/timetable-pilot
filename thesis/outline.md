@@ -79,4 +79,4 @@ Appendices do not count: А source code (at most 30 pages); Б manual and В add
 | 3.6, 3.7 | Chen diagram, split by topic; a mockup per main screen and how the screens lead to each other |
 | 4.1-4.3 | physical schema, structure of the modules, flow charts of the main algorithms, how the score improves during a run |
 | 4.4 | every main screen with real sample data, for each role, and a generated timetable as HTML and in a calendar |
-| 5 | charts from stored measurements: score over time, broken rules per rule, official against generated, coverage, speed |
+| 5 | charts from stored measurements: broken rules per rule, official against generated, coverage and mutation score, speed; the score over time of one run is in 4.3 (`4.3-score-run`) and is not repeated |
