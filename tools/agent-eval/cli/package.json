@@ -4,6 +4,6 @@
   "private": true,
   "license": "MIT",
   "dependencies": {
-    "@anthropic-ai/claude-code-linux-x64": "2.1.345"
+    "@anthropic-ai/claude-code-linux-x64": "2.1.354"
   }
 }
