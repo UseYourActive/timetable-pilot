@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:30:16.096Z",
+  "at": "2026-12-28T15:31:17.461Z",
   "tickets": [
     {
       "issue": 105,
@@ -1095,11 +1095,13 @@
     {
       "issue": 601,
       "title": "Fix the workflow \"CI\" on main",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,630,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T15:30:16.096Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #630",
+      "also": [
+        "PR #630 is being changed"
+      ],
+      "state": "[\"running\",null,null,630,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T15:31:17.461Z"
     },
     {
       "issue": 602,
