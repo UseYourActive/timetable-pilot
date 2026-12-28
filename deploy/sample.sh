@@ -3,7 +3,8 @@
 # timetable, imports the made-up students of data/synthetic/students.csv (numbers 9921…, no names; questions P3
 # and D1 in docs/open-questions.md) and plans and publishes the exam schedule of the synthetic regular session
 # data/synthetic/exam-session-regular.json (#407; TIMETABLE_SAMPLE_EXAM_SECONDS, default 60). Everything goes
-# through the public API as the first administrator, never into the database. install.sh runs it once; TIMETABLE_SAMPLE=0 in timetable.env leaves it out. By hand:
+# through the public API as the first administrator, never into the database. install.sh runs it once;
+# TIMETABLE_SAMPLE=0 in timetable.env leaves it out. By hand:
 #   sudo /opt/timetable/current/deploy/sample.sh
 # It never runs twice: when it has finished (/opt/timetable/sample: done) or the server already holds a dataset it
 # did not import, it stops without a change. A run that stopped half way goes on with the dataset and the exam
