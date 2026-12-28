@@ -134,10 +134,10 @@ describe('SettingsPage', () => {
       target: { value: 'Коледна ваканция' },
     });
     fireEvent.change(screen.getByLabelText('От 3'), {
-      target: { value: '2026-12-21' },
+      target: { value: '21.12.2026' },
     });
     fireEvent.change(screen.getByLabelText('До 3'), {
-      target: { value: '2027-01-03' },
+      target: { value: '03.01.2027' },
     });
     fireEvent.click(
       screen.getByRole('button', {

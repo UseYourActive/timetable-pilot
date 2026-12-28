@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api/client';
 import { NO_CONNECTION } from '../lib/errors';
-import { calendarError, incomplete, NonTeachingDays } from './NonTeachingDays';
+import { calendarError, incomplete, NonTeachingDays, toDays } from './NonTeachingDays';
 
 function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
@@ -77,5 +77,42 @@ describe('NonTeachingDays', () => {
     );
     expect(incomplete([{ name: 'Коледа', firstDay: '2026-12-25' }])).toBeUndefined();
     expect(incomplete([{ name: ' ', firstDay: '2026-12-25' }])).toMatch(/^Ред 1/);
+  });
+
+  it('shows the dates as ДД.ММ.ГГГГ and sends them as days of the calendar', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Ваканция', firstDay: '2026-12-21', lastDay: '2027-01-03' }]));
+    const put = vi
+      .spyOn(api, 'PUT')
+      .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)) as never);
+    render(<NonTeachingDays />);
+    expect(await screen.findByLabelText('От 1')).toHaveValue('21.12.2026');
+    expect(screen.getByLabelText('До 1')).toHaveValue('03.01.2027');
+    fireEvent.change(screen.getByLabelText('До 1'), { target: { value: '4.1.2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
+    expect(await screen.findByText('Неучебните дни са записани.')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith('/api/non-teaching-days', {
+      body: [{ name: 'Ваканция', firstDay: '2026-12-21', lastDay: '2027-01-04' }],
+    });
+    expect(screen.getByLabelText('До 1')).toHaveValue('04.01.2027');
+  });
+
+  it('does not send a date that is not a day and says which row', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Коледа', firstDay: '2026-12-25' }]));
+    const put = vi.spyOn(api, 'PUT');
+    render(<NonTeachingDays />);
+    fireEvent.change(await screen.findByLabelText('От 1'), { target: { value: '31.02.2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
+    expect(await screen.findByText(/Ред 1 има дата, която не е във вида ДД\.ММ\.ГГГГ/)).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('reads the typed rows into days or a reason', () => {
+    expect(toDays([{ name: 'Коледа', from: '25.12.2026 г.', to: '' }])).toEqual({
+      days: [{ name: 'Коледа', firstDay: '2026-12-25', lastDay: undefined }],
+    });
+    expect(toDays([{ name: 'Коледа', from: '25.12.2026', to: 'утре' }])).toEqual({
+      error: expect.stringMatching(/^Ред 1 има дата/),
+    });
+    expect(toDays([{ name: '', from: '25.12.2026', to: '' }])).toEqual({ error: expect.stringMatching(/^Ред 1 няма име/) });
   });
 });
