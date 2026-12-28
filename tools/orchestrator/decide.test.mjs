@@ -212,7 +212,10 @@ test('only one PR at a time is brought up to date and merged', () => {
   const reviews = { 'code-reviewer': 'success' };
   const second = pr({ number: 51, branch: 'feature/8-x', reviews, behind: true });
   assert.deepEqual(short({ issues, prs: [pr({ reviews }), second] }), ['merge 7']);
-  assert.deepEqual(short({ issues, prs: [pr({ reviews, behind: true }), second] }), ['update-branch 50']);
+  // Two that are both behind are tested together (train.test.mjs)
+  assert.deepEqual(short({ issues: [issues[0]], prs: [pr({ reviews, behind: true })] }), ['update-branch 50']);
+  assert.deepEqual(decideAll(state({ issues, prs: [pr({ reviews, behind: true, sha: 'a' }), { ...second, sha: 'b' }] })),
+    [{ type: 'start-train', members: [{ number: 50, sha: 'a' }, { number: 51, sha: 'b' }] }]);
   assert.deepEqual(short({ issues, prs: [pr({ reviews, checks: 'pending' }), second] }), []);
   assert.deepEqual(short({ issues, prs: [pr({ checks: 'pending' }), second] }), ['update-branch 51']);
 });
