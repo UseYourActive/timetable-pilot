@@ -109,7 +109,8 @@ test('a cleaning that fails only warns, so nothing waits for it', () => {
 });
 
 test('pull requests only read the PlantUML cache; main saves it', () => {
-  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  // The thesis steps of ci.yml and pages.yml are in the composite action (#212), so its cache steps count too.
+  const ci = ['.github/workflows/ci.yml', '.github/actions/thesis/action.yml'].map((f) => readFileSync(f, 'utf8')).join('\n');
   assert.doesNotMatch(ci, /uses: actions\/cache@/, 'actions/cache saves on pull requests too');
   const saves = ci.split('\n').map((line, i, lines) => (/uses: actions\/cache\/save@/.test(line) ? lines[i - 1] : null)).filter(Boolean);
   assert.ok(saves.length >= 2);

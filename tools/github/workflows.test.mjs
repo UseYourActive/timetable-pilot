@@ -194,6 +194,24 @@ test('jobs splits a workflow at its jobs', () => {
   assert.match(jobs(yaml).get('a'), /run: x/);
 });
 
+// #212: the newest thesis.pdf of main is on the site. ci.yml and pages.yml build it with the same steps, a change of
+// the thesis alone publishes the site again, and a thesis that cannot be built does not stop the rest of the site.
+test('the site builds the thesis with the steps of ci.yml, after every change of the thesis, without depending on it', () => {
+  const action = read('.github/actions/thesis/action.yml');
+  assert.match(action, /node tools\/thesis\/diagrams\.mjs/);
+  assert.match(action, /node tools\/thesis\/build\.mjs --pdf/);
+  const ci = jobs(read('.github/workflows/ci.yml')).get('thesis');
+  assert.match(ci, /uses: \.\/\.github\/actions\/thesis/);
+  assert.doesNotMatch(ci, /build\.mjs/, 'ci.yml has a second description of the build');
+  const pages = read('.github/workflows/pages.yml');
+  const paths = pages.match(/paths: \[([^\]]*)\]/)[1];
+  for (const path of ['thesis/**', 'tools/thesis/**', '.github/actions/thesis/**']) assert.ok(paths.includes(`'${path}'`), `pages.yml starts for ${path}`);
+  const step = pages.match(/- name: Build the thesis\n((?: {8}.*\n)+)/)?.[1] ?? '';
+  assert.match(step, /uses: \.\/\.github\/actions\/thesis/);
+  assert.match(step, /continue-on-error: true/);
+  assert.ok(pages.indexOf('./.github/actions/thesis') < pages.indexOf('npm run generate'), 'the page is generated after the thesis is built');
+});
+
 // #329: CodeQL reads its rules and excluded paths from a file of our own; every exclusion says why.
 test('CodeQL scans every language with security-extended from its config, and every exclusion has a reason', () => {
   const workflow = read('.github/workflows/codeql.yml');
