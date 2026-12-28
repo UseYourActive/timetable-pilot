@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:12:15.775Z",
+  "at": "2026-12-28T23:13:20.526Z",
   "tickets": [
     {
       "issue": 105,
@@ -285,11 +285,13 @@
     {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "pr",
-      "reason": "PR #640 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,640,null,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #640 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 470,
@@ -474,11 +476,13 @@
     {
       "issue": 536,
       "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "pr",
-      "reason": "PR #642 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,642,null,null,null,null,null]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #642 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 537,
@@ -564,11 +568,13 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,652,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:12:15.775Z"
+      "kind": "running",
+      "reason": "running: designer on PR #652",
+      "also": [
+        "PR #652 is being changed"
+      ],
+      "state": "[\"running\",null,null,652,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 553,
@@ -609,11 +615,13 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "pr",
-      "reason": "PR #628 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,628,null,null,null,null,null]",
-      "since": "2026-12-28T23:05:17.063Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #628 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 558,
@@ -825,29 +833,35 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "pr",
-      "reason": "PR #644 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,644,null,null,null,null,null]",
-      "since": "2026-12-28T22:24:50.454Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #644 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "pr",
-      "reason": "PR #636 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,636,null,null,null,null,null]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #636 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "pr",
-      "reason": "PR #641 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,641,null,null,null,null,null]",
-      "since": "2026-12-28T22:54:05.805Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #641 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 591,
@@ -933,11 +947,13 @@
     {
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "pr",
-      "reason": "PR #645 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,645,null,null,null,null,null]",
-      "since": "2026-12-28T17:18:42.273Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #645 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 606,
@@ -960,11 +976,13 @@
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "pr",
-      "reason": "PR #633 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,633,null,null,null,null,null]",
-      "since": "2026-12-28T22:22:26.696Z"
+      "kind": "next",
+      "reason": "next: merge-train of PR #673",
+      "also": [
+        "PR #633 is approved and waits to be merged"
+      ],
+      "state": "[\"next\",null,null,673,null,null,null,null,\"merge-train\"]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 621,
@@ -996,13 +1014,11 @@
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #670",
-      "also": [
-        "PR #670 is being changed"
-      ],
-      "state": "[\"running\",null,null,670,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T23:12:15.775Z"
+      "kind": "pr",
+      "reason": "PR #670 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,670,null,null,null,null,null]",
+      "since": "2026-12-28T23:13:20.526Z"
     },
     {
       "issue": 625,
