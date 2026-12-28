@@ -3,6 +3,7 @@
 // Cloud and GitHub and opens the tickets.
 // Usage: SONAR_TOKEN=... SONAR_PROJECT_KEY=... GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/sonar-tickets.mjs [--dry-run]
 import { all, api } from './gh.mjs';
+import { createIssue } from './fields.mjs';
 
 export const LABEL = 'sonarqube';
 export const MAX_OPEN = 3;
@@ -105,6 +106,6 @@ if (process.argv[1]?.endsWith('sonar-tickets.mjs')) {
   if (!planned.length) console.log(`Nothing to open (${findings.length} findings on main)`);
   for (const ticket of planned) {
     console.log(ticket.title);
-    if (!process.argv.includes('--dry-run')) await api('/{repo}/issues', { method: 'POST', body: ticket });
+    if (!process.argv.includes('--dry-run')) await createIssue(ticket);
   }
 }

@@ -4,6 +4,7 @@
 // once, so that they never flood the queue. plan() is a pure function (tested).
 // Usage: ALERTS_TOKEN=... GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/security-tickets.mjs [--dry-run]
 import { all, api } from './gh.mjs';
+import { createIssue } from './fields.mjs';
 
 export const LABEL = 'security';
 const DAY = 86_400_000;
@@ -100,6 +101,6 @@ if (process.argv[1]?.endsWith('security-tickets.mjs')) {
   console.log(`${alerts.length} open alerts, ${planned.length} new tickets`);
   for (const ticket of planned) {
     console.log(ticket.title);
-    if (!process.argv.includes('--dry-run')) await api('/{repo}/issues', { method: 'POST', body: ticket });
+    if (!process.argv.includes('--dry-run')) await createIssue(ticket);
   }
 }
