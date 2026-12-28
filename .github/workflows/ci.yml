@@ -43,7 +43,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend-services == 'true'
     runs-on: ubuntu-latest
-    # 20 for the build plus up to 10 for tools/ci/maven-plugins.sh when Maven Central answers 429.
+    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +101,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    # 20 for the build plus up to 10 for tools/ci/maven-plugins.sh when Maven Central answers 429.
+    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
     permissions:
       contents: read
@@ -164,6 +164,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.container == 'true'
     runs-on: ubuntu-latest
+    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -415,6 +416,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.mutation == 'true'
     runs-on: ubuntu-latest
+    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
     strategy:
       fail-fast: false

@@ -155,15 +155,24 @@ test('the threshold is read from timetable-app/pom.xml and stays at 80', () => {
 // #170: a PR restored a Maven cache without the spotless and PIT plugins, and Central answered HTTP 429 for longer
 // than Maven's own retries wait. tools/ci/maven-plugins.sh fetches the plugins first and waits longer between tries.
 const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
-const plugins = (fails, error = 'HTTP Status: 429') => {
+// `sleep` seconds before each of the first `slow` tries; `env` adds MAVEN_BUDGET and the like (#292).
+const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, env = {} } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'mvnw-'));
   const counter = join(dir, 'count');
   const fake = join(dir, 'mvnw');
   writeFileSync(counter, '0');
-  writeFileSync(fake, `#!/usr/bin/env bash\nn=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; echo "$*" > ${dir}/args\n[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }\n`);
+  writeFileSync(join(dir, 'args'), '');
+  writeFileSync(fake, `#!/usr/bin/env bash\nn=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; echo "$*" > ${dir}/args\n[ $n -gt ${slow} ] || sleep ${sleep}\n[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }\n`);
   chmodSync(fake, 0o755);
-  const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: fake, MAVEN_WAITS: '0.1 0.1 0.1' }, encoding: 'utf8' });
-  return { status: run.status, tries: Number(readFileSync(counter, 'utf8')), args: readFileSync(join(dir, 'args'), 'utf8') };
+  const started = Date.now();
+  const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: fake, MAVEN_WAITS: '0.1 0.1 0.1', ...env }, encoding: 'utf8', timeout: 30000 });
+  return {
+    status: run.status,
+    tries: Number(readFileSync(counter, 'utf8')),
+    args: readFileSync(join(dir, 'args'), 'utf8'),
+    err: run.stderr,
+    seconds: (Date.now() - started) / 1000,
+  };
 };
 
 test('the plugin download tries again after a failure and asks Central again', () => {
@@ -190,6 +199,49 @@ test('a failure that is no download, such as unformatted code, is left to the bu
   const run = plugins(9, 'The following files had format violations');
   assert.equal(run.status, 0);
   assert.equal(run.tries, 1);
+});
+
+// #292: on run 52058397999 a long 429 period kept the script running until GitHub cancelled the shard at 30 minutes.
+test('a try that outlasts the budget is ended, and the script fails with the budget in its message', () => {
+  const run = plugins(9, 'HTTP Status: 429', { sleep: 10, env: { MAVEN_BUDGET: '2' } });
+  assert.equal(run.status, 1);
+  assert.ok(run.seconds < 4, `took ${run.seconds} s`);
+  assert.match(run.err, /Maven plugins could not be resolved within 2 s \(1 tries\)/);
+});
+
+test('a wait that would end after the budget is not started', () => {
+  const run = plugins(9, 'HTTP Status: 429', { env: { MAVEN_BUDGET: '3', MAVEN_WAITS: '5 5 5' } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.ok(run.seconds < 5, `slept: took ${run.seconds} s`);
+  assert.doesNotMatch(run.err, /waiting 5 s/);
+  assert.match(run.err, /within 3 s \(1 tries\)/);
+});
+
+test('a try that timeout ends counts as a download failure and is tried again while the budget allows', () => {
+  // The first try hangs and is ended after MAVEN_TRY s (status 124); the second succeeds.
+  const run = plugins(0, 'HTTP Status: 429', { sleep: 10, slow: 1, env: { MAVEN_BUDGET: '8', MAVEN_TRY: '1' } });
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 2);
+  assert.match(run.err, /Try 1 ended after 1\.000 s by timeout/);
+  assert.ok(run.seconds < 5, `took ${run.seconds} s`);
+});
+
+test('the default budget is 1200 s', () => {
+  assert.match(readFileSync(script, 'utf8'), /^budget="\$\{MAVEN_BUDGET:-1200\}"$/m);
+});
+
+test('every CI job that runs the plugin download has a time limit of its budget plus 10 minutes for the build', () => {
+  const budget = Number(readFileSync(script, 'utf8').match(/^budget="\$\{MAVEN_BUDGET:-(\d+)\}"$/m)[1]);
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => job.includes('tools/ci/maven-plugins.sh'));
+  const names = jobs.map((job) => job.split(':')[0]);
+  for (const name of ['backend', 'backend-services', 'container', 'mutation-shard']) assert.ok(names.includes(name), `${name} was found`);
+  for (const job of jobs) {
+    const limit = job.match(/^ {4}timeout-minutes: (\d+)$/m);
+    assert.ok(limit, `job ${job.split(':')[0]} has no timeout-minutes`);
+    assert.ok(Number(limit[1]) >= budget / 60 + 10, `job ${job.split(':')[0]} ends at ${limit[1]} min, before ${budget / 60} + 10`);
+  }
 });
 
 test('every CI job with the Maven cache fetches the plugins before its first Maven command', () => {
