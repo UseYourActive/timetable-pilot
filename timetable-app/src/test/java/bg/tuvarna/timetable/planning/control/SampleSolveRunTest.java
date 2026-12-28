@@ -26,16 +26,14 @@ class SampleSolveRunTest {
 
     assertThat(limits.defaultHours()).isEqualTo(6);
     assertThat(limits.limits())
-        .extracting(DailyHoursLimits.Limit::specialty)
         .containsExactly(
-            "ЕОК",
-            "ИКТ",
-            "Изкуствен интелект",
-            "Корабоводене",
-            "Топлотехника и инвестиционно проектиране");
-    assertThat(limits.limits()).allSatisfy(l -> assertThat(l.hours()).isEqualTo(7));
-    assertThat(limits.hoursFor(group("Корабоводене", 4))).isEqualTo(7);
-    assertThat(SampleSolveRun.describe(limits)).startsWith("default 6, ЕОК 1: 7");
+            new DailyHoursLimits.Limit("ЕОК", 1, 8),
+            new DailyHoursLimits.Limit("ИКТ", 1, 8),
+            new DailyHoursLimits.Limit("Изкуствен интелект", 1, 8),
+            new DailyHoursLimits.Limit("Корабоводене", 4, 9),
+            new DailyHoursLimits.Limit("Топлотехника и инвестиционно проектиране", 1, 8));
+    assertThat(limits.hoursFor(group("Корабоводене", 4))).isEqualTo(9);
+    assertThat(SampleSolveRun.describe(limits)).startsWith("default 6, ЕОК 1: 8");
   }
 
   @Test

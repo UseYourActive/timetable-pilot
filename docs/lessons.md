@@ -52,6 +52,7 @@ On #314 (2026-12-28, run 52219263317) a shard passed `maven-plugins.sh` and then
 **Rule:** only a job that verifies `timetable-app` saves the Maven cache; `backend-services` restores only (tested in `tools/github/workflows.test.mjs`). Run `gh cache list --key <key>` and look for "Cache saved with the key" in the logs to see who saved it.
 On #423 (2026-12-28, run 52249625727) the `planning-constraints-rest` shard passed `maven-plugins.sh` and then failed in PIT on 429 for the pom of `pitest-junit5-plugin:1.2.3`. `dependency:resolve-plugins` leaves out the dependencies a plugin declares in the pom (checked locally: its list names `pitest-maven` and its own jars, not the JUnit 5 provider), and `-ntp` hid that the other shards downloaded it too.
 **Rule:** a plugin dependency declared in the pom is fetched by the pre-fetch explicitly (`dependency:get` in `tools/ci/maven-plugins.sh`, tested in `tools/ci/ci.test.mjs`); a step that passed the pre-fetch and still met 429 names an artifact the pre-fetch missed.
+On #527 (2026-12-28, run 52306556715) that artifact was `surefire-junit-platform:3.7.0`: the `backend` job restored its cache, passed `maven-plugins.sh` on try 1 and met 429 for the pom and the jar before the first test of `timetable-requests` and `timetable-render`. Surefire chooses this provider only while it runs tests, so neither `resolve-plugins` nor a build with `-DskipTests` fetches it, and mutation shards, which skip the tests, can save a cache without it. The changed code was not the cause; a new commit ran the job again.
 
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
@@ -164,6 +165,10 @@ Rules R7 and R8 were hard, but the official timetables break them.
 **Rule:** check a new hard rule against the official timetables first (`docs/reference/umo-findings.md`).
 
 ## Planning
+
+### A changed setting broke a test the quick check never ran (2026-12-28, [#527](https://github.com/UseYourActive/timetable-pilot/issues/527), backend and mutation checks)
+`SampleSolveRunTest` repeats the R6 limits of `application.properties`. The limits changed, `check.mjs` was green because it had not picked that test, and in CI one red test failed the `backend` job and every mutation shard that runs it.
+**Rule:** after changing a value in `application.properties`, search `src/test` for the readers of the setting and the old value, and run those tests too. Mutation shards that say "tests did not pass without mutation" have the same cause as the red `backend` job.
 
 ### The first placement did not finish ([8eef2d8](https://github.com/UseYourActive/timetable-pilot/commit/8eef2d8))
 With free rooms, every pair of time and room was tried for each class. For 2,440 classes that took more than 10 minutes.
