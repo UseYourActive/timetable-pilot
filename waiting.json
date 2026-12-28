@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:04:05.984Z",
+  "at": "2026-12-28T15:05:05.295Z",
   "tickets": [
     {
       "issue": 105,
@@ -148,13 +148,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #491",
-      "also": [
-        "PR #491 is being changed"
-      ],
-      "state": "[\"running\",null,null,491,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T15:02:22.632Z"
+      "kind": "pr",
+      "reason": "PR #491 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
+      "since": "2026-12-28T15:05:05.295Z"
     },
     {
       "issue": 359,
@@ -504,10 +502,10 @@
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
       "kind": "waits-for",
-      "reason": "waits for ticket #595, #608",
+      "reason": "waits for ticket #595",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[595,608],null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"waits-for\",null,null,null,null,[595],null,null,null]",
+      "since": "2026-12-28T15:05:05.295Z"
     },
     {
       "issue": 528,
@@ -1140,13 +1138,13 @@
       "since": "2026-12-28T14:31:12.750Z"
     },
     {
-      "issue": 608,
-      "title": "Owner: decide the daily limits of five programmes (R6: 8 and 9 hours instead of 7)",
-      "kind": "needs-owner",
-      "reason": "needs the owner",
+      "issue": 610,
+      "title": "Client: load data without resetting state inside effects, and switch on react-hooks/set-state-in-effect",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T15:04:05.984Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T15:05:05.295Z"
     }
   ]
 }
