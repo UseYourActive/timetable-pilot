@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:07:36.177Z",
+  "at": "2026-12-28T14:10:57.564Z",
   "tickets": [
     {
       "issue": 105,
@@ -76,11 +76,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "pr",
-      "reason": "PR #512 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
-      "since": "2026-12-28T14:01:37.300Z"
+      "state": "[\"next\",null,null,512,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T14:10:57.564Z"
     },
     {
       "issue": 252,
@@ -452,24 +452,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[498],null,null,null]",
       "since": "2026-12-28T11:26:50.896Z"
-    },
-    {
-      "issue": 510,
-      "title": "Far fewer gaps in the timetable of the whole university",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T14:04:40.006Z"
-    },
-    {
-      "issue": 511,
-      "title": "Far fewer gaps in the timetable of the whole university",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
-      "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 514,
@@ -1111,6 +1093,51 @@
       "also": [],
       "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T14:07:36.177Z"
+    },
+    {
+      "issue": 596,
+      "title": "Whole university over time: score and gap hours after 5, 10, 20 and 30 minutes (Q001)",
+      "kind": "waits-for",
+      "reason": "waits for ticket #528",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[528],null,null,null]",
+      "since": "2026-12-28T14:10:57.564Z"
+    },
+    {
+      "issue": 597,
+      "title": "A better search for the whole university: compare moves and acceptance, keep the best",
+      "kind": "waits-for",
+      "reason": "waits for ticket #596",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[596],null,null,null]",
+      "since": "2026-12-28T14:10:57.564Z"
+    },
+    {
+      "issue": 598,
+      "title": "Explanation of a timetable: how many hard points of R6 no timetable can avoid",
+      "kind": "waits-for",
+      "reason": "waits for ticket #527",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[527],null,null,null]",
+      "since": "2026-12-28T14:10:57.564Z"
+    },
+    {
+      "issue": 599,
+      "title": "Генериране: say next to the score which hard points cannot be avoided",
+      "kind": "waits-for",
+      "reason": "waits for ticket #598, #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[598,218],null,null,null]",
+      "since": "2026-12-28T14:10:57.564Z"
+    },
+    {
+      "issue": 600,
+      "title": "Генериране: suggest a time that fits the size of the data",
+      "kind": "waits-for",
+      "reason": "waits for ticket #596, #567",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[596,567],null,null,null]",
+      "since": "2026-12-28T14:10:57.564Z"
     }
   ]
 }
