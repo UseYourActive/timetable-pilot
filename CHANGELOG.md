@@ -22,6 +22,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
   `docs/architecture/access.md`, published timetables only without login; the export service logs in
   as the Keycloak client `timetable-export` (`EXPORT_CLIENT_SECRET`).
 
+- `CONTRIBUTING.md` and `SECURITY.md` with private reporting; release notes list the merged pull requests grouped
+  into features, fixes, updates and other changes; CI checks every link of the markdown files (#100).
+
 ### Changed
 - Java 21 instead of 25.
 - All persistence through Hibernate ORM with Panache; jOOQ and its code generation removed (ADR 0007).

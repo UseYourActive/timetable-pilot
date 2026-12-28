@@ -1,6 +1,6 @@
 # 8. Cross-cutting concepts
 
-The concepts that every module follows. The [Containers](https://useyouractive.github.io/timetable-pilot/c4/view/containers/) view shows where they apply.
+The concepts that every module follows. The [Containers](https://useyouractive.github.io/timetable-pilot/c4/#/view/containers/) view shows where they apply.
 
 ```mermaid
 flowchart LR

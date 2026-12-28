@@ -306,6 +306,14 @@ Migration V14 added the table `non_teaching_day`, but `docs/architecture/databas
 #258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
 **Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
 
+### One pass of a tag pattern and a check before a read ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), CodeQL)
+The link checker removed `<…>` from headings with one `replace`, which leaves `<script>` out of `<<b>script>`, and asked `existsSync`/`statSync` before `readFileSync`. CodeQL failed the PR with two high alerts, though the tool only reads the repository.
+**Rule:** strip a pattern until the text no longer changes, and read a file in `try`/`catch` instead of checking it first.
+
+### Another site answered 404 for a moment ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), docs check)
+smartscope.blog answered 404 to the docs job and 200 to the same request a few minutes later. A pause and a second try did not help: the article had been removed. Its origin answered 404 (seen with a query added, `?x=1`), and only CDN copies still in cache (header `age` of 19 hours) answered 200, so the answer depended on which edge was asked.
+**Rule:** a not found from another site counts only when it repeats after a pause. Before calling a 404 flaky, ask the page with a query added (`?x=1`): a 404 there means the page is gone, and the link is replaced, never ignored.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
@@ -359,3 +367,7 @@ Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI wai
 ### Two thirds of the machine time repeated known results (2026-12-28)
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
+
+### Links to the architecture views opened the 404 page (#100)
+The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
+**Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.
