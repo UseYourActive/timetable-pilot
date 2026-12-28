@@ -194,7 +194,8 @@ function pausedByCrash(crash, now) {
 
 /**
  * @param {object} state enabled, now (ms), issues, prs, closedIssues (Set), running (agents at work:
- *   { role, issue, pr }), slots (how many agents may work at the same time), crashes (from crashesOf), train (train.mjs)
+ *   { role, issue, pr }), slots (how many agents may work at the same time), crashes (from crashesOf), train (train.mjs),
+ *   mainRed (the newest finished run of CI on main failed: nothing lands but its repair)
  * @returns {object[]} everything that can happen now, most important first
  */
 export function decideAll(state) {
@@ -249,7 +250,7 @@ export function decideAll(state) {
   }
 
   // Landing comes first: it needs no agent, and it frees the files that other tickets wait for.
-  actions.unshift(...decideLanding(approved, state.train ?? null, testing));
+  actions.unshift(...decideLanding(approved, state.train ?? null, testing, Boolean(state.mainRed)));
 
   // 2. Resume tickets that were interrupted before they had a PR.
   const open = [...state.issues].sort(byUrgency);

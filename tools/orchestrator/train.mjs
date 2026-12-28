@@ -6,6 +6,11 @@ export const TRAIN_BRANCH = 'landing/';
 /** More would mostly mean that one bad PR stops many good ones. */
 const LONGEST_TRAIN = 8;
 
+/** Whether the newest finished run of CI on main (a workflow run of GitHub, or none) leaves main red. */
+export function mainIsRed(run) {
+  return ['failure', 'timed_out', 'startup_failure'].includes(run?.conclusion);
+}
+
 /** The text of the train's PR. It must not contain a word like "Closes", because the train itself is never merged. */
 export function trainText(members) {
   return `These approved pull requests are tested together and then merged one by one. This pull request itself is never merged.\n\n${
@@ -23,14 +28,22 @@ export function trainMembers(text) {
  * @param {{ number, branch, members: { number, sha }[], checks, onMain: boolean } | null} train the open one; `onMain`: it
  *   still contains the newest main
  * @param {boolean} testing an approved PR is being tested alone on the newest main at the moment
+ * @param {boolean} mainRed the newest finished run of CI on main failed
  * @returns {object[]} actions for run.mjs
  */
-export function decideLanding(approved, train, testing) {
+export function decideLanding(approved, train, testing, mainRed = false) {
   const find = (m) => approved.find((a) => a.number === m.number && a.sha === m.sha);
+  // Another commit in main or in one of its PRs: what was tested is not what would be merged.
+  const stale = train && (!train.members.length || !train.onMain || !train.members.every(find));
+  if (stale) return [{ type: 'drop-train', pr: train.number, branch: train.branch }];
+  if (mainRed) {
+    // Nothing lands on a red main: a train would fail for main's fault and blame its oldest PR. The only exception is
+    // the repair: a PR that already contains the newest main and is green on top of it makes main green again.
+    const repair = approved.find((a) => !a.behind);
+    return repair ? [{ type: 'merge', pr: repair.number, issue: repair.issue }] : [];
+  }
   if (train) {
     const { number, branch, members } = train;
-    // Another commit in main or in one of its PRs: what was tested is not what would be merged.
-    if (!members.length || !train.onMain || !members.every(find)) return [{ type: 'drop-train', pr: number, branch }];
     if (train.checks === 'pending') return [];
     if (train.checks === 'success') {
       return [{ type: 'merge-train', pr: number, branch, members: members.map((m) => ({ ...m, issue: find(m).issue })) }];
