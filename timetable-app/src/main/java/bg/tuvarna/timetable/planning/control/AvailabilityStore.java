@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.planning.entity.Availability;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
@@ -24,9 +25,11 @@ public class AvailabilityStore {
       Comparator.comparing(AvailabilitySlot::day).thenComparingInt(AvailabilitySlot::hour);
 
   private final TeacherAvailabilityRepository repository;
+  private final SaveLock lock;
 
-  public AvailabilityStore(TeacherAvailabilityRepository repository) {
+  public AvailabilityStore(TeacherAvailabilityRepository repository, SaveLock lock) {
     this.repository = repository;
+    this.lock = lock;
   }
 
   /** Every entry, by teacher name, sorted by name, day and hour. */
@@ -56,6 +59,7 @@ public class AvailabilityStore {
             "Часът е въведен два пъти: " + slot.day() + ", " + slot.hour() + ". час");
       }
     }
+    lock.take(SaveLock.Saved.AVAILABILITY);
     repository.delete("teacherName", name);
     repository.flush();
     slots.forEach(slot ->

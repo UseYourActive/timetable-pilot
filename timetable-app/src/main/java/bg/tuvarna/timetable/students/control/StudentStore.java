@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.students.control;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.students.entity.Student;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -12,14 +13,17 @@ import java.util.Optional;
 public class StudentStore {
 
   private final StudentRepository students;
+  private final SaveLock lock;
 
-  public StudentStore(StudentRepository students) {
+  public StudentStore(StudentRepository students, SaveLock lock) {
     this.students = students;
+    this.lock = lock;
   }
 
   /** Replaces the whole list. */
   @Transactional
   public void replace(List<Student> list) {
+    lock.take(SaveLock.Saved.STUDENTS);
     students.deleteAll();
     students.flush();
     list.forEach(s -> students.persist(new StudentRow(s.facultyNumber(), s.groupKey())));
