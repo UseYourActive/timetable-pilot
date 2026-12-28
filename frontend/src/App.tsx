@@ -168,6 +168,8 @@ export function App() {
         {!showLogin && ready && page === 'import' && (
           <ImportPage
             datasets={datasets}
+            loaded={datasetsLoaded}
+            loadError={loadError}
             onImported={() => {
               void refresh().catch(() => undefined);
               setPage('generate');
