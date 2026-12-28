@@ -40,7 +40,7 @@ each memory limit, version and update separate, and the server (#318) can take o
 | Part | Image (pinned) | Task | Licence | Ticket |
 | --- | --- | --- | --- | --- |
 | Prometheus | `prom/prometheus:v3.17.0` | collects the numbers of the services every 15 s, keeps them 15 days (at most 1 GB) | Apache 2.0 | #311 |
-| Grafana | `grafana/grafana:13.4.1` | dashboards over all sources; data sources provisioned from `monitoring/grafana/provisioning` | AGPL 3.0 | #311, #313 |
+| Grafana | `grafana/grafana:13.4.1` | dashboards over all sources; data sources and the dashboards of `monitoring/grafana/dashboards` provisioned from `monitoring/grafana/provisioning` | AGPL 3.0 | #311, #313 |
 | Loki | `grafana/loki:3.5.0` | logs of the services with one request number, kept 7 days, ingestion limited | AGPL 3.0 | #314 |
 | Tempo | `grafana/tempo` | traces of a request through server, export, auth and database | AGPL 3.0 | #315 |
 | OpenTelemetry collector | `otel/opentelemetry-collector-contrib:0.128.0` | reads the JSON log lines of the services from the Docker log files and forwards them to Loki; receives traces over OTLP for Tempo (#315) | Apache 2.0 | #314, #315 |
