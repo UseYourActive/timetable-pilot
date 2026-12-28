@@ -17,7 +17,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | E6 | Do teachers send wishes for exam days today, and how? The annotation asks for this feature | staff enter them in the system | teachers, УМО | |
 | E7 | Do the summer and yearly resit sessions follow the same rules? They are not published yet | yes, with their own dates | УМО | |
 | E8 | On which weekdays may part-time exams be held? 95% of the published ones are on Fridays and Saturdays | Fridays and Saturdays for the part-time session | УМО | |
-| E9 | Part-time exams are published per specialty and course, without groups. Does the whole course sit together? | yes, one group per course | УМО | |
+| E9 | Part-time exams are published per specialty and course, without groups. Does the whole course sit together? | yes, one group per course; the lookup of a student's exams by faculty number (`getStudentExams`, #493) relies on it too and matches part-time students by specialty and course | УМО | |
 | E10 | How much is a teacher's wish worth against spreading a group's exams? | an unwanted time costs 10, a preferred one earns 5 (soft; spread costs 2 per day short, a second exam a day 3) | УМО, teachers | |
 
 ## Students
