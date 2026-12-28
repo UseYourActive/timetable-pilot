@@ -72,7 +72,8 @@ describe('ExamsPage', () => {
     const message = await screen.findByText(/^Изпитният график не беше спрян\. Сървърът не успя/);
     expect(screen.getByText('Изпитни графици').closest('.MuiPaper-root')).toContainElement(message);
     expect(button.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    // The alert scrolls in an effect, which may run after the text is already in the page.
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest' }));
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
     await waitFor(() => expect(button).toBeEnabled());
   });
