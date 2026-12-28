@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
@@ -39,7 +39,7 @@ interface SavedMove {
 const PREVIEW_DELAY = 250;
 
 /** An editing action that talks to the server; its button shows that it runs. */
-export type EditAction = 'save' | 'undo' | 'pin' | 'unpin' | 'solve';
+export type EditAction = 'save' | 'undo' | 'pin' | 'unpin' | 'solve' | 'reload';
 
 /**
  * The academic hours at which a weekly class of the given length may start (R1), within the day.
@@ -63,7 +63,7 @@ export function snapStart(starts: number[], hour: number, hours: number): number
 export const EDIT_CONFLICT =
   'Междувременно друг потребител е променил или публикувал разписа. Заредете го отново, за да видите новото състояние.';
 
-/** Why an editing call failed. */
+/** Why an editing call or the reload after a conflict failed. */
 interface EditError {
   text: string;
   /** The stored timetable is not the one on the screen (409): only reading it again helps. */
@@ -82,7 +82,7 @@ function describeRefusal(e: unknown): string {
 
 function editError(e: unknown): EditError {
   const conflict = e instanceof ApiError && e.status === 409;
-  return { text: conflict ? describeRefusal(e) : describeError(e), conflict };
+  return { text: `Промяната не е възможна. ${conflict ? describeRefusal(e) : describeError(e)}`, conflict };
 }
 
 /** The worse hard rules of a preview: a save needs a confirmation then. */
@@ -99,17 +99,22 @@ export function useLessonEditor({
   grid,
   enabled,
   onSaved,
+  onReload,
   onSolving,
 }: {
   run?: TimetableStatus;
   grid: TimeGrid;
   enabled: boolean;
-  /** Something was saved, here or by a colleague: the sheets and the run must be read again. */
+  /** Something was saved: the sheets and the run must be read again. */
   onSaved: () => void;
+  /** Reads the sheets and the run again after a conflict; rejects when the run could not be read. */
+  onReload: () => Promise<void>;
   /** A new run started from this one. */
   onSolving: (run: TimetableStatus) => void;
 }) {
   const runId = run?.id;
+  const shownRun = useRef(runId);
+  shownRun.current = runId;
   const [selected, setSelected] = useState<SheetEntry>();
   const [target, setTarget] = useState<{ day: string; startHour: number }>();
   const [preview, setPreview] = useState<MoveResult>();
@@ -169,13 +174,26 @@ export function useLessonEditor({
     setTarget(undefined);
   }, []);
 
-  /** Reads the timetable again after a conflict. The held class and the undo list belong to the old version. */
-  const reload = () => {
+  /**
+   * Reads the timetable again after a conflict. The held class and the undo list belong to the old
+   * version. The conflict and its button stay until the new version is here, since a failed reload
+   * leaves the old one on the screen.
+   */
+  const reload = async () => {
     cancel();
     setHistory([]);
     setMessage(undefined);
-    setError(undefined);
-    onSaved();
+    setAboutClass(false);
+    setBusy('reload');
+    let failure: EditError | undefined;
+    try {
+      await onReload();
+    } catch (e) {
+      failure = { text: `Разписът не може да бъде зареден отново. ${describeError(e)}`, conflict: true };
+    }
+    // Another timetable chosen meanwhile has its own messages.
+    if (shownRun.current === runId) setError(failure);
+    setBusy(undefined);
   };
 
   // The grid comes from the server; until it arrives it may lack its hours and days.
@@ -362,13 +380,20 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
           severity="error"
           action={
             error.conflict && (
-              <Button color="inherit" size="small" onClick={editor.reload}>
+              <Button
+                color="inherit"
+                size="small"
+                startIcon={icon('reload')}
+                disabled={!!busy}
+                onClick={() => void editor.reload()}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
                 Зареди отново
               </Button>
             )
           }
         >
-          Промяната не е възможна. {error.text}
+          {error.text}
         </Alert>
       )}
       {message && <Alert severity="success">{message}</Alert>}

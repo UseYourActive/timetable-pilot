@@ -358,7 +358,7 @@ describe('App by role', () => {
     const lesson = () => screen.findByRole('button', { name: /Програмни среди/ });
 
     /** Opens the draft at version 1, lets a colleague store `next`, and pins the class: refused with 409. */
-    async function pinAfter(next: object, reason: string) {
+    async function pinAfter(next: object, reason: string, list: Handler = () => json([next])) {
       serve([{ ...run('DRAFT'), version: 1 }]);
       route('GET /api/time-grid', () => json(DEFAULT_GRID));
       route(sheets, () => json([sheet]));
@@ -368,7 +368,7 @@ describe('App by role', () => {
       await waitFor(() => expect(calls(sheets)).toHaveLength(2));
       fireEvent.click(await lesson());
 
-      route(lists, () => json([next]));
+      route(lists, list);
       route(pins, () => json({ title: 'Conflict', status: 409, detail: reason }, 409));
       fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
       expect(await screen.findByText(`Промяната не е възможна. ${reason}`)).toBeInTheDocument();
@@ -388,6 +388,24 @@ describe('App by role', () => {
       expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
 
       route(pins, () => json({ ...next, version: 8 }));
+      fireEvent.click(await lesson());
+      fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+      await screen.findByText(/е закрепено/);
+      expect(await calls(pins).at(-1)?.json()).toMatchObject({ version: 7 });
+    });
+
+    it.each<[string, Handler]>([
+      ['a 500', () => json({ title: 'boom', status: 500 }, 500)],
+      ['no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ])('says that the list could not be read again (%s) and loads it with the next click', async (_, broken) => {
+      const next = { ...run('DRAFT'), version: 7 };
+      await pinAfter(next, 'Разписът е променен от друг потребител (версия 1, текуща 7); заредете го отново', broken);
+      expect(await screen.findByText(/^Разписът не може да бъде зареден отново\./)).toBeInTheDocument();
+
+      route(lists, () => json([next]));
+      route(pins, () => json({ ...next, version: 8 }));
+      fireEvent.click(screen.getByRole('button', { name: 'Зареди отново' }));
+      await waitFor(() => expect(screen.queryByText(/не може да бъде зареден отново/)).not.toBeInTheDocument());
       fireEvent.click(await lesson());
       fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
       await screen.findByText(/е закрепено/);

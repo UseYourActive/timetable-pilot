@@ -64,10 +64,13 @@ export function App() {
   }, []);
 
   const ready = session.status === 'visitor' || session.status === 'signed-in';
+  const loadRuns = useCallback(async () => {
+    setRuns(unwrap(await api.GET('/api/timetables')));
+    setRunsLoadedFor(staff);
+  }, [staff]);
   const refresh = useCallback(async () => {
     try {
-      setRuns(unwrap(await api.GET('/api/timetables')));
-      setRunsLoadedFor(staff);
+      await loadRuns();
       if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
       else setDatasets([]);
       setDatasetsLoadedFor(staff);
@@ -76,7 +79,7 @@ export function App() {
       setLoadError(describeError(e));
       throw e;
     }
-  }, [staff]);
+  }, [staff, loadRuns]);
 
   useEffect(() => {
     void api
@@ -204,6 +207,7 @@ export function App() {
             canPublish={staff}
             loadError={loadError}
             onChanged={() => void refresh().catch(() => undefined)}
+            onReload={loadRuns}
           />
         )}
       </Container>

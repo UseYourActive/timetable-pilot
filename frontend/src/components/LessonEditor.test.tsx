@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, type Sheet, type TimetableStatus } from '../api/client';
+import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import { EDIT_CONFLICT, MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
 import { SheetView } from './SheetView';
@@ -101,11 +101,12 @@ const otherSheet = {
 
 function Harness({
   onSaved = () => undefined,
+  onReload = () => Promise.resolve(),
   onSolving = () => undefined,
   others = false,
   current = run,
-}: { onSaved?: () => void; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus }) {
-  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, enabled: true, onSaved, onSolving });
+}: { onSaved?: () => void; onReload?: () => Promise<void>; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus }) {
+  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, enabled: true, onSaved, onReload, onSolving });
   return (
     <>
       <MovePanel editor={editor} grid={DEFAULT_GRID} />
@@ -307,27 +308,42 @@ describe('LessonEditor', () => {
   it('reloads after a conflict: nothing held, nothing to undo, the next change sends the new version', async () => {
     const { calls, state } = refuse(409, { detail: STALE }, (path) => path.endsWith('/pins'));
     // The page reads the run again; a colleague has saved version 7 meanwhile.
-    const onSaved = vi.fn();
-    const view = render(<Harness onSaved={onSaved} />);
+    const onReload = vi.fn(() => Promise.resolve());
+    const view = render(<Harness onReload={onReload} />);
     await saveMove();
     await screen.findByRole('button', { name: 'Отмени последното (Програмни среди)' });
     await hold();
     click('Закрепи');
     const reload = await screen.findByRole('button', { name: 'Зареди отново' });
-    onSaved.mockClear();
     fireEvent.click(reload);
 
-    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onReload).toHaveBeenCalledTimes(1);
     expect(lesson()).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('button', { name: 'Закрепи' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
-    expect(screen.queryByText(/Промяната не е възможна/)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/Промяната не е възможна/)).toBeNull());
 
     state.active = false;
-    view.rerender(<Harness onSaved={onSaved} current={{ ...run, version: 7 }} />);
+    view.rerender(<Harness onReload={onReload} current={{ ...run, version: 7 }} />);
     pinClass();
     await screen.findByText(/е закрепено/);
     expect(calls.filter((c) => c.path.endsWith('/pins')).at(-1)?.body.version).toBe(7);
+  });
+
+  it('keeps the reload until the timetable could be read, and says when it could not', async () => {
+    refuse(409, { detail: STALE });
+    const onReload = vi.fn<() => Promise<void>>().mockRejectedValueOnce(new ApiError('boom', 500)).mockResolvedValue();
+    render(<Harness onReload={onReload} />);
+    pinClass();
+    fireEvent.click(await screen.findByRole('button', { name: 'Зареди отново' }));
+
+    expect(await screen.findByText(/^Разписът не може да бъде зареден отново\. Сървърът не успя/)).toBeInTheDocument();
+    expect(screen.queryByText(/Промяната не е възможна/)).toBeNull();
+    expect(lesson()).toHaveAttribute('aria-pressed', 'false');
+
+    click('Зареди отново');
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(onReload).toHaveBeenCalledTimes(2);
   });
 
   it('offers only the start hours the class may use (R1)', async () => {
@@ -463,7 +479,7 @@ describe('LessonEditor', () => {
     });
     const sheets = Array.from({ length: 10 }, (_, n) => full(n));
     function Many() {
-      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onSolving: () => undefined });
+      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
       return (
         <>
           <MovePanel editor={editor} grid={DEFAULT_GRID} />
