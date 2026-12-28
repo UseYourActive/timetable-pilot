@@ -315,6 +315,26 @@ public class TimetableService {
     return problem;
   }
 
+  /**
+   * The best solution of a run so far (while solving) or its stored assignments, without
+   * calculating the score: what the sheets need (ticket #423). Violations, moves and the editor use
+   * {@link #solution(UUID)}.
+   */
+  public Optional<Timetable> assignments(UUID id) {
+    Timetable best = live.get(id);
+    if (best != null) {
+      return Optional.of(best);
+    }
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isEmpty()) {
+      return Optional.empty();
+    }
+    Optional<Timetable> problem = problem(run.get().datasetId());
+    problem.ifPresent(timetable ->
+        store.solutionJson(id).ifPresent(json -> Assignments.apply(timetable, read(json))));
+    return problem;
+  }
+
   /** The constraints a run's solution breaks, hard ones first. */
   public Optional<List<ViolationSummary>> violations(UUID id) {
     return solution(id)
