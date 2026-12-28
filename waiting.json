@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:20:30.785Z",
+  "at": "2026-12-28T12:23:20.743Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,13 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "next",
-      "reason": "next: thesis-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,500,null,null,null,\"thesis-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:20:30.785Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #500",
+      "also": [
+        "PR #500 is being changed"
+      ],
+      "state": "[\"running\",null,null,500,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-28T12:23:20.743Z"
     },
     {
       "issue": 118,
@@ -78,11 +80,13 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,512,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T12:20:30.785Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #512",
+      "also": [
+        "PR #512 is being changed"
+      ],
+      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T12:23:20.743Z"
     },
     {
       "issue": 252,
@@ -123,13 +127,11 @@
     {
       "issue": 318,
       "title": "Monitoring as part of the server installation",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #495",
-      "also": [
-        "PR #495 is being changed"
-      ],
-      "state": "[\"running\",null,null,495,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "kind": "pr",
+      "reason": "PR #495 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,495,null,null,null,null,null]",
+      "since": "2026-12-28T12:23:20.743Z"
     },
     {
       "issue": 319,
@@ -163,11 +165,14 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "pr",
-      "reason": "PR #491 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
-      "since": "2026-12-28T12:04:25.287Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [
+        "no free place for its next run for a review",
+        "no free place for its next run for a review"
+      ],
+      "state": "[\"next\",null,null,491,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:23:20.743Z"
     },
     {
       "issue": 359,
@@ -238,7 +243,7 @@
       "kind": "running",
       "reason": "running: security-reviewer on PR #484",
       "also": [
-        "PR #484 is being changed"
+        "PR #484 is approved and waits to be merged"
       ],
       "state": "[\"running\",null,null,484,null,null,null,\"security-reviewer\",null]",
       "since": "2026-12-28T12:16:05.798Z"
