@@ -1,12 +1,18 @@
 package bg.tuvarna.timetable.settings.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 
+import bg.tuvarna.timetable.SimultaneousSaves;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
@@ -18,6 +24,8 @@ import org.junit.jupiter.api.Test;
 // Staff by default; the access rules per role are tested in AccessTest (Q004).
 @TestSecurity(user = "maria", roles = "staff")
 class SettingsResourceTest {
+
+  @Inject EntityManager em;
 
   @Test
   void first_teaching_day_defaults_to_the_configuration_and_can_be_changed() {
@@ -102,5 +110,62 @@ class SettingsResourceTest {
   @Test
   void a_missing_date_is_rejected() {
     given().contentType(ContentType.JSON).body("{}").put("/api/settings").then().statusCode(400);
+  }
+
+  @Test
+  void two_first_saves_at_once_leave_one_of_the_two() throws Exception {
+    Map<String, String> one = dates("2026-09-14", "2026-08-31", "2026-09-19");
+    Map<String, String> other = dates("2026-09-21", "2027-01-11", "2027-01-30");
+    try {
+      for (int i = 0; i < SimultaneousSaves.PAIRS; i++) {
+        forgetSavedSettings();
+        SimultaneousSaves.bothAnswer200(() -> save(one), () -> save(other));
+
+        assertThat(stored()).isIn(one, other);
+      }
+    } finally {
+      forgetSavedSettings();
+    }
+  }
+
+  @Test
+  void refused_settings_keep_the_stored_ones_and_the_next_save_works() {
+    Map<String, String> before = dates("2026-09-14", "2026-08-31", "2026-09-19");
+    Map<String, String> next = dates("2026-09-21", "2027-01-11", "2027-01-30");
+    try {
+      save(before).then().statusCode(200);
+
+      save(dates("2026-09-21", "2027-01-30", "2027-01-11")).then().statusCode(400);
+      assertThat(stored()).isEqualTo(before);
+
+      save(next).then().statusCode(200);
+      assertThat(stored()).isEqualTo(next);
+    } finally {
+      forgetSavedSettings();
+    }
+  }
+
+  private static Map<String, String> dates(String term, String partTimeStart, String partTimeEnd) {
+    return Map.of(
+        "termStartDate", term, "partTimeStartDate", partTimeStart, "partTimeEndDate", partTimeEnd);
+  }
+
+  private static Response save(Map<String, String> settings) {
+    return given().contentType(ContentType.JSON).body(settings).put("/api/settings");
+  }
+
+  private static Map<String, String> stored() {
+    Response settings = given().get("/api/settings");
+    settings.then().statusCode(200);
+    return dates(
+        settings.path("termStartDate"),
+        settings.path("partTimeStartDate"),
+        settings.path("partTimeEndDate"));
+  }
+
+  /** A new database has no row in {@code app_setting}. */
+  private void forgetSavedSettings() {
+    QuarkusTransaction.requiringNew()
+        .run(() -> em.createNativeQuery("delete from app_setting").executeUpdate());
   }
 }
