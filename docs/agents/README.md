@@ -384,7 +384,18 @@ finished in a day (#99).
   ryuk and the base image already pulled), the stack up about 0.5-0.6 (only `server`, `export` and `auth` are built;
   the trivy scans, 0.75-0.85 before, run beside it), `-Persist` 0.8-0.9 and the monitoring steps about 1.3 (their
   images pulled), so about 5.5-5.8 min in all instead of 7.9; the target of #280 is a median of at most 6.5 min.
-  The measured times are those of the three runs of #280's PR, named in its description. The fixed part after
+  Measured on #280's PR (minutes per step; the background start, the waits and the trivy result step take under
+  a second each, since their work runs beside `verify` and the stack start):
+
+  | Run | Setup | Plugins | `verify` | Stack up | `-Persist` | Monitoring up | Monitoring smoke | Stop | Job |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52246533590 (before, `main`) | 0.15 | 0.23 | 2.75 | 1.27 (+0.8 trivy before it) | 0.82 | 0.77 | 0.78 | 0.05 | 7.75 |
+  | 52244780286 (before, `main`) | 0.15 | 0.27 | 2.97 | 1.37 (+0.67 trivy before it) | 0.9 | 0.68 | 0.83 | 0.05 | 7.98 |
+  | 52241690016 (before, `main`) | 0.17 | 0.22 | 2.85 | 1.45 (+0.78 trivy before it) | 0.87 | 0.77 | 0.78 | 0.05 | 8.02 |
+  | 52251120648 (after, PR) | 0.17 | 0.38 | 2.68 | 0.27 | 0.65 | 0.43 | 0.78 | 0.03 | 5.52 |
+  | 52252433782 (after, PR) | 0.1 | 0.33 | 2.68 | 0.3 | 0.68 | 0.43 | 0.78 | 0.05 | 5.42 |
+
+  The third run of the PR is named in its description. The fixed part after
   `verify` (stack, `-Persist`, monitoring, about 3 min) keeps the job above 4 minutes; #432 moves the monitoring
   checks into a job of their own to reach 4 minutes and 5 minutes to `ci-ok`.
 
