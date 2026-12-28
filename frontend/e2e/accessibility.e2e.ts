@@ -88,11 +88,17 @@ test('the Generate page does not jump when the datasets arrive after the runs', 
   const heading = page.getByRole('heading', { name: 'Генерирани разписи' });
   await expect(heading).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Зареждане на данните' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+  const generate = page.getByRole('button', { name: 'Генерирай' });
+  await expect(generate).toBeDisabled();
   const before = (await heading.boundingBox())?.y;
+  const buttonBefore = await generate.boundingBox();
 
   release();
-  await expect(page.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+  await expect(generate).toBeEnabled();
   await expect(page.getByRole('progressbar', { name: 'Зареждане на данните' })).toHaveCount(0);
   expect((await heading.boundingBox())?.y, 'top of „Генерирани разписи“ after the datasets came').toBe(before);
+  // The long dataset name must not widen the select and push the fields beside it (D9.2 at desktop width).
+  const buttonAfter = await generate.boundingBox();
+  expect(buttonAfter?.x, '„Генерирай“ x after the datasets came').toBe(buttonBefore?.x);
+  expect(buttonAfter?.y, '„Генерирай“ y after the datasets came').toBe(buttonBefore?.y);
 });

@@ -140,7 +140,9 @@ export function GeneratePage({
               value={chosenDataset}
               disabled={loading}
               onChange={(e) => setDatasetId(e.target.value)}
-              sx={{ minWidth: { sm: 280 }, maxWidth: '100%' }}
+              // A fixed width beside the other fields: the chosen name must not widen the select
+              // and push them aside when the data arrives (D9.2); a longer name is cut off.
+              sx={{ width: { sm: 280, md: 440 }, maxWidth: '100%' }}
             >
               {datasets.map((d) => (
                 <MenuItem key={d.id} value={d.id}>
