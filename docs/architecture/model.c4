@@ -54,6 +54,14 @@ model {
       technology 'Grafana 13'
       description 'Compose profile monitoring (ADR 0018): dashboards; data source provisioned from monitoring/'
     }
+    loki = container 'Loki' {
+      technology 'Grafana Loki 3'
+      description 'Compose profile monitoring (ADR 0018): JSON log lines of the services, kept 7 days; search by request number'
+    }
+    collector = container 'Log collector' {
+      technology 'OpenTelemetry Collector'
+      description 'Compose profile monitoring (ADR 0018): reads the Docker log files of the services, sends JSON lines to Loki'
+    }
   }
 
   staff -> timetable.client 'Plans'
@@ -83,6 +91,8 @@ model {
   timetable.server.sheets -> timetable.db 'Reads stored export files'
   timetable.prometheus -> timetable.server 'Scrapes /q/metrics over the Docker network'
   timetable.grafana -> timetable.prometheus 'Queries numbers (PromQL)'
+  timetable.grafana -> timetable.loki 'Queries log lines (LogQL)'
+  timetable.collector -> timetable.loki 'Sends log lines (OTLP over HTTP)'
   calendar -> timetable.server.sheets 'Subscribes to iCalendar files (GET /api/calendars/{key})'
 }
 
@@ -125,6 +135,14 @@ deployment {
     node grafanaC 'grafana' {
       technology 'grafana/grafana, named volume grafana-data, 512 MiB limit'
       instanceOf timetable.grafana
+    }
+    node lokiC 'loki' {
+      technology 'grafana/loki, named volume loki-data, 256 MiB limit'
+      instanceOf timetable.loki
+    }
+    node collectorC 'collector' {
+      technology 'otel/opentelemetry-collector-contrib, reads /var/lib/docker/containers read-only, 128 MiB limit'
+      instanceOf timetable.collector
     }
   }
 }

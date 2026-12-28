@@ -17,6 +17,8 @@ flowchart LR
   export -->|reads sheets and time grid| server
   prometheus[prometheus<br/>Prometheus 3, profile monitoring] -->|scrapes /q/metrics| server
   grafana[grafana<br/>Grafana, profile monitoring] -->|queries| prometheus
+  grafana -->|queries logs| loki[loki<br/>Loki 3, profile monitoring]
+  collector[collector<br/>OpenTelemetry Collector, profile monitoring] -->|JSON log lines| loki
 ```
 
 | Compose service | Maven or npm module | Task | Decision |
@@ -29,7 +31,9 @@ flowchart LR
 | `keycloak-db` | — | Keycloak's own database | — |
 | `db` | migrations in `timetable-app/src/main/resources/db/migration` | Input data, timetables, exam schedules, events, files ([database](database.md)) | [ADR 0003](../decisions/0003-store-assignments-not-solutions.md) |
 | `prometheus` | settings in `monitoring/prometheus` | Collects the numbers of the server; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
-| `grafana` | data source in `monitoring/grafana/provisioning` | Dashboards over Prometheus; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `grafana` | data source in `monitoring/grafana/provisioning` | Dashboards over Prometheus, log search over Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `loki` | settings in `monitoring/loki` | Keeps the JSON log lines of the services 7 days; search by request number; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `collector` | settings in `monitoring/collector` | Reads the Docker log files of the services and sends the JSON lines to Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 
 Two modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
 DTOs) and `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service).

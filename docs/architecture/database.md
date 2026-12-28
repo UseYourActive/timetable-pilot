@@ -51,6 +51,7 @@ erDiagram
     varchar state
     timestamp handled_at
     uuid exam_schedule_id FK
+    varchar request_id
   }
   export_file {
     uuid id PK
