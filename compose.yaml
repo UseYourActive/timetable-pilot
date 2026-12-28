@@ -1,5 +1,5 @@
 # The whole system, each module in its own container (annotation, ADR 0009):
-#   ./mvnw -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
+#   ./mvnw -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
 #   docker compose up --build --wait
 # Then open http://localhost:8088 (CLIENT_PORT). Settings and their defaults are in .env.example.
 # Without a local build, Compose pulls the published images of TIMETABLE_VERSION.

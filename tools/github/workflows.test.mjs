@@ -130,8 +130,8 @@ test('the backend and backend-services jobs together verify every backend module
   assert.equal(verify.length, 2, 'the verify commands of backend and backend-services were found (#196)');
   const verified = verify.flatMap((c) => c.modules);
   assert.deepEqual(backend.filter((m) => !verified.includes(m)), []);
-  // Only api and render, which the others need, are verified twice; every other module once, by one job.
-  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render']);
+  // Only api, render and requests, which the others need, are verified twice; every other module once, by one job.
+  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render', 'timetable-requests']);
 });
 
 test('a release publishes the image of every backend service that compose.yaml builds', () => {

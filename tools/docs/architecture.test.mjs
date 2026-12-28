@@ -129,7 +129,7 @@ test('the class names of the building-block tables exist in the code', () => {
   const text = read(`${ARCH}/05-building-blocks.md`).split('## Level 2')[1];
   const names = new Set([...text.matchAll(/`([A-Z][A-Za-z]+)`/g)].map((m) => m[1]));
   names.delete('ArchitectureTest');
-  const sources = ['timetable-app', 'timetable-export', 'timetable-auth', 'timetable-render']
+  const sources = ['timetable-app', 'timetable-export', 'timetable-auth', 'timetable-render', 'timetable-requests']
     .flatMap((module) => readdirRecursive(join(ROOT, module, 'src/main/java')));
   for (const name of names) assert.ok(sources.some((f) => f.endsWith(`/${name}.java`)), `${name} is in no module`);
 });

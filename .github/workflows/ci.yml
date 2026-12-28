@@ -54,7 +54,7 @@ jobs:
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate of the export and authentication services
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-export,timetable-auth verify
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-export,timetable-auth verify
       - name: Build of the services for the Sonar analysis of the backend job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -98,7 +98,7 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate
         # timetable-export and timetable-auth are verified by the backend-services job (#196).
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app verify
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app verify
       - name: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)
         # Both jobs take less time than this verify, so this rarely waits; it fails at once when one ended without.
         if: env.SONAR_TOKEN != ''
@@ -117,7 +117,7 @@ jobs:
       - name: SonarQube quality gate (backend and client)
         if: env.SONAR_TOKEN != ''
         run: >
-          ./mvnw -B -ntp -Psonar -pl .,timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth,frontend org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          ./mvnw -B -ntp -Psonar -pl .,timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth,frontend org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
           -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -132,6 +132,7 @@ jobs:
             timetable-export/target/site/jacoco
             timetable-auth/target/site/jacoco
             timetable-render/target/site/jacoco
+            timetable-requests/target/site/jacoco
           if-no-files-found: ignore
   container:
     needs: changes
@@ -386,7 +387,7 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Mutation tests of some classes (the threshold applies to the sum)
         # The command of nightly.yml plus the shard; tools/github/workflows.test.mjs compares them.
-        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=${{ matrix.classes }}' '-Dpit.excluded=${{ matrix.excluded }}' -Dpit.mutation.threshold=0
+        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export verify -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=${{ matrix.classes }}' '-Dpit.excluded=${{ matrix.excluded }}' -Dpit.mutation.threshold=0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'mutation-report-${{ matrix.shard }}', path: timetable-app/target/pit-reports, if-no-files-found: ignore }

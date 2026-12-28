@@ -66,6 +66,7 @@ test('a compile or format error in any server module is found: each module is fo
     'timetable-export/src/main/java/bg/tuvarna/timetable/export/control/Exporter.java': 'timetable-export',
     'timetable-auth/src/main/java/bg/tuvarna/timetable/session/control/KeycloakSessions.java': 'timetable-auth',
     'timetable-it/src/test/java/bg/tuvarna/timetable/it/SomeIT.java': 'timetable-export,timetable-it',
+    'timetable-requests/src/main/java/bg/tuvarna/timetable/requests/entity/RequestNumber.java': 'timetable-requests,timetable-app,timetable-export,timetable-auth',
   };
   for (const [file, modules] of Object.entries(cases)) {
     const [backend] = plan([file], only());
