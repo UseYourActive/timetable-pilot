@@ -106,11 +106,22 @@ test('the monitoring job runs every check container had of the profile and waits
 
 test('CI asks for the health of a starting container every second, with the checks of compose.yaml unchanged (#432)', () => {
   const override = readFileSync(new URL('../../compose.ci.yaml', import.meta.url), 'utf8').replace(/^#.*$/gm, '');
-  // Only how often is asked: no other test, no longer limit, no other image or setting.
-  assert.deepEqual([...new Set([...override.matchAll(/^ {2}(\w+): \S+$/gm)].map((m) => m[1]))].sort(), ['start_interval', 'start_period']);
-  const services = [...override.matchAll(/^ {2}([\w-]+): \{ healthcheck: \*ask-every-second \}$/gm)].map((m) => m[1]);
-  assert.deepEqual(services.sort(), ['auth', 'client', 'db', 'export', 'keycloak', 'keycloak-db', 'server']);
-  assert.equal(override.trim().split('\n').filter(Boolean).length, 4 + services.length, 'nothing else in the file');
+  // Only how often is asked and how Keycloak compiles: no other test, no longer limit, no other image or setting.
+  assert.equal(override.replace(/\n+/g, '\n').trim(), [
+    'x-ask-every-second: &ask-every-second',
+    '  start_period: 60s',
+    '  start_interval: 1s',
+    'services:',
+    '  db: { healthcheck: *ask-every-second }',
+    '  keycloak-db: { healthcheck: *ask-every-second }',
+    '  keycloak:',
+    '    healthcheck: *ask-every-second',
+    "    environment: { JAVA_OPTS_APPEND: '-XX:TieredStopAtLevel=1' }",
+    '  server: { healthcheck: *ask-every-second }',
+    '  export: { healthcheck: *ask-every-second }',
+    '  auth: { healthcheck: *ask-every-second }',
+    '  client: { healthcheck: *ask-every-second }',
+  ].join('\n'));
   for (const job of ['container', 'monitoring']) {
     const text = workflow.slice(workflow.indexOf(`\n  ${job}:`)).split(/\n    steps:/)[0];
     assert.match(text, /COMPOSE_FILE: compose\.yaml:compose\.override\.yaml:compose\.ci\.yaml\n?/, job);

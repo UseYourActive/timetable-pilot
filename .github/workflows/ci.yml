@@ -196,16 +196,18 @@ jobs:
             tools/ci/maven-plugins.sh
       # What needs no Maven build runs next to it (#280); tools/ci/background.sh keeps each output and exit status,
       # and the steps below wait for them and fail with the log when one failed.
-      - name: Start in the background what needs no Maven build (client image, databases, Keycloak, base image, trivy database)
+      - name: Start in the background what needs no Maven build (client image, databases, Keycloak, base image)
         run: |
           tools/ci/background.sh start client docker compose build client
           tools/ci/background.sh start keycloak docker compose up -d --wait --wait-timeout 300 db keycloak-db keycloak
           tools/ci/background.sh start base-image docker pull "$(sed -n 's/^FROM //p' timetable-app/src/main/docker/Dockerfile.jvm)"
-          tools/ci/background.sh start trivy-db tools/ci/trivy-libs.sh --db-only
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       # The black-box tests start their own containers on their own network and ports, so the stack is checked next to
       # them (#432) as soon as Maven has packaged the three services; "Result of the black-box tests" reads their end.
+      - name: Start the download of the trivy database in the background
+        # Only now (#432): unpacking it slowed the step above from 10 s to 50 s.
+        run: tools/ci/background.sh start trivy-db tools/ci/trivy-libs.sh --db-only
       - name: Start the build and the black-box tests against the container image, in the background
         run: tools/ci/background.sh start maven ./mvnw -B -ntp -T 1C verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
       - name: Server, export and authentication service are packaged

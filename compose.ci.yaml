@@ -1,6 +1,8 @@
 # CI only (#432): the jobs container and monitoring add this file with COMPOSE_FILE, nothing else reads it.
 # Docker asks a starting container for its health every second instead of every five, so the services that wait for it
 # start at once. The checks themselves stay those of compose.yaml and frontend/Dockerfile.
+# Keycloak, a finished product that these jobs only start, compiles its code with the quick compiler of Java alone:
+# its second start then needs 25 instead of 58 seconds of processor time on the 4 cores that the tests share.
 x-ask-every-second: &ask-every-second
   start_period: 60s
   start_interval: 1s
@@ -8,7 +10,9 @@ x-ask-every-second: &ask-every-second
 services:
   db: { healthcheck: *ask-every-second }
   keycloak-db: { healthcheck: *ask-every-second }
-  keycloak: { healthcheck: *ask-every-second }
+  keycloak:
+    healthcheck: *ask-every-second
+    environment: { JAVA_OPTS_APPEND: '-XX:TieredStopAtLevel=1' }
   server: { healthcheck: *ask-every-second }
   export: { healthcheck: *ask-every-second }
   auth: { healthcheck: *ask-every-second }

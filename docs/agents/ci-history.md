@@ -268,6 +268,12 @@ finished in a day (#99).
   5 s, and `container` starts the chain Postgres, Keycloak, server, client twice, so it waited for answers that were
   long there; and `TimetableServiceIT` started its containers one after the other. Since then `compose.ci.yaml` asks
   every second while a container starts, and the test starts independent containers together.
+  That alone was not enough: run 52405900781 took 4.23 (`container`: plugins 0.83, build 1.37, stack 0.48, `-Persist`
+  1.22) and 4.27 (`monitoring`: plugins 0.53, build 1.75). Two causes were left, both work for the 4 cores at the same time:
+  - the plugin step takes 10 s alone, but 50 s next to the unpacking of trivy's Java database; that download now starts after it;
+  - Keycloak rebuilds itself at each start of a new container. With `-XX:TieredStopAtLevel=1` (`compose.ci.yaml` and
+    `TimetableServiceIT`) its second start needs 25 instead of 58 s of processor time, and the one of the test 38
+    instead of 77 (measured alone on an agent runner, 4 cores).
 
   The mutation shards are now the longest part of a server change, not `backend`. The three runs on `main` above do not
   show it, because `main` leaves the shards out when the same files have passed (`tools/ci/reuse.mjs`). In the 17 green

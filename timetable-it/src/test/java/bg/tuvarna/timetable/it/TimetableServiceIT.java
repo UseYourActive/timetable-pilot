@@ -73,6 +73,8 @@ class TimetableServiceIT {
           .withCommand("start-dev", "--import-realm")
           // Every token names this issuer, also those this test fetches through the mapped port.
           .withEnv("KC_HOSTNAME", "http://keycloak:8080")
+          // The quick compiler alone: the same start with half the processor time (#432).
+          .withEnv("JAVA_OPTS_APPEND", "-XX:TieredStopAtLevel=1")
           .withCopyToContainer(
               Transferable.of(realmWithExportSecret()),
               "/opt/keycloak/data/import/timetable-realm.json")
