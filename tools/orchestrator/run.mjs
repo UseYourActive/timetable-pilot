@@ -4,6 +4,7 @@ import { keepPulse } from './pulse.mjs';
 import { beingChanged, CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
+import { filesOf, joinedText, mergeOnlyBringsMain } from './merge-reviews.mjs';
 import { TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -22,9 +23,36 @@ async function sameFailureCount(number, sha) {
   return sameFailures(current, earlier);
 }
 
+/** The text of a file at a commit, null when it does not exist there. */
+async function textAt(path, ref) {
+  const file = await api(`/{repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`, { allow: [404] });
+  return file && typeof file.content === 'string' ? Buffer.from(file.content, 'base64').toString('utf8') : null;
+}
+
 /**
- * Bringing a branch up to date makes a new commit without reviews. When GitHub itself merged main into the
- * reviewed commit, nothing in the PR changed, so the reviews of that commit still count.
+ * A merge of main made by a builder (git merge) changed nothing of the PR when it took main's version of every file
+ * the PR left alone, and joined the files both changed as git does, or kept both sides of a Markdown file such as
+ * docs/lessons.md, without a word of its own.
+ */
+async function onlyBringsMain(merge, [reviewed, fromMain]) {
+  const [brought, ahead, own] = await Promise.all([
+    api(`/{repo}/compare/${reviewed}...${merge}`),
+    api(`/{repo}/compare/${reviewed}...${fromMain}`),
+    api(`/{repo}/compare/${fromMain}...${reviewed}`),
+  ]);
+  const both = mergeOnlyBringsMain({ brought: filesOf(brought), fromMain: filesOf(ahead), own: filesOf(own) });
+  if (!both) return false;
+  const base = ahead.merge_base_commit.sha;
+  for (const path of both) {
+    const [b, r, m, j] = await Promise.all([base, reviewed, fromMain, merge].map((ref) => textAt(path, ref)));
+    if (!joinedText({ path, base: b, reviewed: r, main: m, merged: j })) return false;
+  }
+  return true;
+}
+
+/**
+ * Bringing a branch up to date makes a new commit without reviews. When GitHub merged main into the reviewed commit,
+ * or a builder did and only brought main's changes, nothing in the PR changed, so the reviews of that commit count.
  */
 async function reviewsOf(sha, depth = 0, known = all(`/{repo}/commits/${sha}/statuses`)) {
   const [statuses, commit] = await Promise.all([known, api(`/{repo}/commits/${sha}`)]);
@@ -32,10 +60,11 @@ async function reviewsOf(sha, depth = 0, known = all(`/{repo}/commits/${sha}/sta
   for (const s of statuses.toReversed()) {
     if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
   }
-  const byGitHub = commit.parents.length === 2 && commit.committer?.login === 'web-flow' && commit.commit.verification?.verified;
-  if (!byGitHub || depth === 10) return reviews;
+  if (commit.parents.length !== 2 || depth === 10) return reviews;
   const other = await api(`/{repo}/compare/main...${commit.parents[1].sha}`);
   if (other.ahead_by > 0) return reviews; // the second parent is not from main
+  const byGitHub = commit.committer?.login === 'web-flow' && commit.commit.verification?.verified;
+  if (!byGitHub && !(await onlyBringsMain(sha, commit.parents.map((p) => p.sha)))) return reviews;
   return { ...(await reviewsOf(commit.parents[0].sha, depth + 1)), ...reviews };
 }
 
