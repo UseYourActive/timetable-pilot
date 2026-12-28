@@ -130,6 +130,8 @@ class ParsersTest {
         .containsExactly("2026-09-09", "2026-09-10");
     assertThat(Memberships.datedAbsences("t", dated).getFirst().from())
         .isEqualTo(LocalTime.of(9, 0));
+    assertThat(Memberships.datedAbsences("t", dated).getFirst().reason())
+        .isEqualTo("ДРУГА ЗАЕТОСТ");
     PkMembership allDay = new PkMembership().dates(List.of("2026-09-15"));
     assertThat(Memberships.datedAbsences("t", allDay).getFirst().to()).isEqualTo(LocalTime.MAX);
     assertThat(Memberships.datedAbsences("t", new PkMembership())).isEmpty();

@@ -1,0 +1,412 @@
+== 2026-12-28T12:35:09Z empty host: Docker 27.5.1, images=0, containers=0
+$ git clone -q https://github.com/UseYourActive/timetable-pilot.git
+exit=0
+$ git log --oneline -1
+05200f3 docs(thesis): tables of 4.5 and 3.4.6 fit the page without broken words (#455) (#515)
+exit=0
+$ cp .env.example .env
+exit=0
+$ sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=manual-db-1/; s/^KEYCLOAK_DB_PASSWORD=.*/KEYCLOAK_DB_PASSWORD=manual-kc-1/' .env
+exit=0
+$ docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests 2>&1 | grep -E "ERROR|BUILD" ; test ${PIPESTATUS[0]} = 0
+exit=0
+$ docker compose up -d --build --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-client-1  Healthy
+ Container timetable-export-1  Healthy
+exit=0
+$ docker compose ps --format '{{.Service}} {{.Status}}'
+auth Up 11 seconds (healthy)
+client Up 5 seconds (healthy)
+db Up 42 seconds (healthy)
+export Up 5 seconds (healthy)
+keycloak Up 36 seconds (healthy)
+keycloak-db Up 42 seconds (healthy)
+server Up 11 seconds (healthy)
+exit=0
+$ docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin
+Logging into http://localhost:8080 as user admin of realm master
+exit=0
+$ kcadm.sh get clients -r timetable -q clientId=timetable-auth; get clients/<id>/client-secret -r timetable -> AUTH_CLIENT_SECRET set in .env (86 characters)
+$ kcadm.sh get clients -r timetable -q clientId=timetable-export; get clients/<id>/client-secret -r timetable -> EXPORT_CLIENT_SECRET set in .env (86 characters)
+$ docker compose up -d --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-export-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-client-1  Healthy
+exit=0
+== 2026-12-28T12:37:39Z part 1 done
+-- step 7 in the browser (Chrome, driven by a script)
+browser: opened http://localhost:8088
+browser: logged in as admin.dev
+browser: view „Импорт“: data/ai-sit.json imported, the client went on to „Генериране“
+browser: dataset: manual (251 седмични занятия, 41 задочни реда)
+browser: planned for 30 s:  | 28.12.2026 г., 12:37:54 ч. | Готов, с нарушения |  | -6hard/-930soft | 0 |
+-- backup and restore
+$ docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump
+exit=0
+$ docker compose exec -T keycloak-db pg_dump -U keycloak -d keycloak -Fc > keycloak.dump
+exit=0
+$ wc -c timetable.dump keycloak.dump
+   197365 timetable.dump
+   261580 keycloak.dump
+   458945 total
+exit=0
+$ docker compose stop server export 2>&1 | grep Stopped
+ Container timetable-export-1  Stopped
+ Container timetable-server-1  Stopped
+exit=0
+$ docker compose exec -T db dropdb -U timetable timetable
+exit=0
+$ docker compose exec -T db createdb -U timetable timetable
+exit=0
+$ docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump
+exit=0
+$ docker compose start server export 2>&1 | grep Started
+ Container timetable-server-1  Started
+ Container timetable-export-1  Started
+exit=0
+$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select name from dataset'
+manual
+exit=0
+-- update
+$ git pull
+From https://github.com/UseYourActive/timetable-pilot
+   43c4e36..d927b58  agent-runs -> origin/agent-runs
+   754bba3..c140c9d  feature/218-design-pass-over-the-existing-pages -> origin/feature/218-design-pass-over-the-existing-pages
+Already up to date.
+exit=0
+$ docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests 2>&1 | grep -E "ERROR|BUILD" ; test ${PIPESTATUS[0]} = 0
+exit=0
+$ docker compose up -d --build --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-export-1  Healthy
+ Container timetable-client-1  Healthy
+exit=0
+$ docker compose exec -T db psql -U timetable -d timetable -tAc 'select name from dataset'
+manual
+exit=0
+-- a computer that others can reach: empty volumes, without compose.override.yaml
+before: admin.dev -> 200, console admin/admin -> 200
+$ docker compose down -v 2>&1 | grep Volume
+ Volume timetable_keycloak-data  Removing
+ Volume timetable_db-data  Removing
+ Volume timetable_keycloak-data  Removed
+ Volume timetable_db-data  Removed
+exit=0
+$ docker compose -f compose.yaml up -d --build --wait 2>&1 | grep -E "Healthy|rror" ; test ${PIPESTATUS[0]} = 0
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-keycloak-1  Healthy
+ Container timetable-auth-1  Healthy
+ Container timetable-db-1  Healthy
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-client-1  Healthy
+ Container timetable-export-1  Healthy
+exit=0
+$ docker compose -f compose.yaml run --rm -T -e KC_ADMIN_PASSWORD keycloak bootstrap-admin user --username admin --password:env KC_ADMIN_PASSWORD 2>&1 | tail -n 3; test ${PIPESTATUS[0]} = 0
+2026-12-28 12:40:51,036 INFO  [org.keycloak.services] (main) KC-SERVICES0077: Created temporary admin user with username admin
+2026-12-28 12:40:52,053 INFO  [com.arjuna.ats.jbossatx] (main) ARJUNA032014: Stopping transaction recovery manager
+2026-12-28 12:40:52,064 INFO  [io.quarkus] (main) Keycloak stopped in 1.024s
+exit=0
+after: admin.dev -> 400, console admin/admin -> 400, console with the own password -> 200
+== 2026-12-28T12:40:52Z end
+== 2026-12-28T12:38:25Z second empty host, server installation with local images
+$ TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR=$PWD TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local TIMETABLE_SAMPLE=0 bash deploy/install.sh
+2026-12-28T12:38:25Z timetable: passwords created in /etc/timetable/timetable.env
+2026-12-28T12:38:25Z timetable: starting v1.0.0 (running: none)
+2026-12-28T12:39:27Z timetable: v1.0.0 runs
+2026-12-28T12:39:27Z timetable: TIMETABLE_SAMPLE=0: the server stays without the example
+2026-12-28T12:39:27Z timetable: installed v1.0.0 at https://localhost (administrator: see /etc/timetable/timetable.env)
+auth Up 17 seconds (healthy) 8080/tcp
+client Up 6 seconds (healthy) 80/tcp, 8080/tcp
+db Up 59 seconds (healthy) 5432/tcp
+export Up 6 seconds (healthy) 8080/tcp
+keycloak Up 53 seconds (healthy) 8080/tcp, 8443/tcp, 9000/tcp
+keycloak-db Up 59 seconds (healthy) 5432/tcp
+proxy Up 5 seconds (healthy) 0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 0.0.0.0:443->443/udp, :::443->443/udp, 2019/tcp
+server Up 17 seconds (healthy) 8080/tcp
+-- a staff user on the server: the listing of the manual, typed into a terminal
+$ curl() { command curl -k "$@"; }  # test certificate of localhost
+$ . /etc/timetable/timetable.env
+$ kc() {
+>   docker exec -it timetable-keycloak-1 \
+>     /opt/keycloak/bin/kcadm.sh "$@"
+> }
+$ kc config credentials --server http://localhost:8080 \
+>   --realm timetable --user "$TIMETABLE_ADMIN_USER" \
+>   --client timetable-auth --secret "$AUTH_CLIENT_SECRET"
+Logging into http://localhost:8080 as user administrator of realm timetable
+Enter password:
+$ kc create users -r timetable -s enabled=true \
+>   -s username=ivanova -s email=ivanova@example.org \
+>   -s firstName=Мария -s lastName=Иванова
+Created new user with id 'd2d3da33-f555-4732-977d-f88583e499d3'
+$ kc set-password -r timetable --username ivanova
+Enter password:
+$ login=$(jq -n --arg username "$TIMETABLE_ADMIN_USER" \
+>   --arg password "$TIMETABLE_ADMIN_PASSWORD" '$ARGS.named')
+$ token=$(curl -fsS -H 'Content-Type: application/json' \
+>   -d "$login" "https://$TIMETABLE_DOMAIN/auth/login" \
+>   | jq -r .accessToken)
+$ curl -fsS -X PUT -H "Authorization: Bearer $token" \
+>   -w '%{http_code}\n' \
+>   "https://$TIMETABLE_DOMAIN/auth/users/ivanova/roles/staff"
+204
+login ivanova over https://localhost/auth/login -> 200
+GET /api/datasets (staff only) -> 200
+port 8180 on the server -> 000 (000: closed)
+-- are released images available? (first host, afterwards)
+$ docker compose pull -q
+ client Warning Head "https://ghcr.io/v2/useyouractive/timetable-pilot/client/manifests/latest": denied
+ export Warning Head "https://ghcr.io/v2/useyouractive/timetable-pilot/export/manifests/latest": denied
+ server Warning Head "https://ghcr.io/v2/useyouractive/timetable-pilot/server/manifests/latest": denied
+4 errors occurred:
+$ curl https://api.github.com/repos/UseYourActive/timetable-pilot/releases/latest
+404
+-- backup and restore of both databases on a separate computer (listings of the manual)
+== 2026-12-28T13:29:23Z Docker 27.5.1, images built from a new clone, new empty volumes: backup and restore of both databases
+commit 05200f3 docs(thesis): tables of 4.5 and 3.4.6 fit the page without broken words (#455) (#515)
+Logging into http://localhost:8080 as user admin of realm master
+AUTH_CLIENT_SECRET set in .env (86 characters)
+EXPORT_CLIENT_SECRET set in .env (86 characters)
+$ docker compose up -d --wait 2>&1 | grep -c Healthy
+14
+exit=0
+login admin.dev -> 200
+import data/ai-sit.json -> 201
+before: datasets ["manual"], users admin.dev,staff.dev
+$ docker compose exec -T db \
+$   pg_dump -U timetable -d timetable -Fc > timetable.dump
+$ docker compose exec -T keycloak-db \
+$   pg_dump -U keycloak -d keycloak -Fc > keycloak.dump
+$ chmod 600 timetable.dump keycloak.dump .env
+exit=0
+$ stat -c '%a %s %n' timetable.dump keycloak.dump
+600 49999 timetable.dump
+600 261575 keycloak.dump
+exit=0
+-- something is lost after the backup: the user staff.dev and the dataset
+lost: datasets [], users admin.dev, login staff.dev -> 401
+-- keycloak while Keycloak still runs
+$ docker compose exec -T keycloak-db dropdb -U keycloak keycloak 2>&1
+dropdb: error: database removal failed: ERROR:  database "keycloak" is being accessed by other users
+DETAIL:  There are 4 other sessions using the database.
+exit=1
+-- both databases, their services stopped: the listing of the manual
+$ restore() {
+$   docker compose exec -T $1 dropdb -U $2 $2
+$   docker compose exec -T $1 createdb -U $2 $2
+$   docker compose exec -T $1 \
+$     pg_restore -U $2 -d $2 --no-owner < $2.dump
+$ }
+$ docker compose stop server export keycloak auth
+$ restore db timetable
+$ restore keycloak-db keycloak
+$ docker compose up -d --wait
+$ docker compose restart client
+ Container timetable-auth-1  Healthy
+ Container timetable-auth-1  Started
+ Container timetable-auth-1  Stopped
+ Container timetable-client-1  Healthy
+ Container timetable-client-1  Started
+ Container timetable-db-1  Healthy
+ Container timetable-export-1  Healthy
+ Container timetable-export-1  Started
+ Container timetable-export-1  Stopped
+ Container timetable-keycloak-1  Healthy
+ Container timetable-keycloak-1  Started
+ Container timetable-keycloak-1  Stopped
+ Container timetable-keycloak-db-1  Healthy
+ Container timetable-server-1  Healthy
+ Container timetable-server-1  Started
+ Container timetable-server-1  Stopped
+exit=0
+through the client: login admin.dev -> 200
+restored: datasets ["manual"], users admin.dev,staff.dev, login staff.dev -> 200
+== 2026-12-28T13:30:35Z end
+-- the same without the last line of the listing (an earlier run): nginx keeps the old addresses
+through the client: login admin.dev -> 404
+$ docker compose restart client
+through the client: login admin.dev -> 200, datasets ["manual"], login staff.dev -> 200
+-- a lost server: installation of the old one, its secrets and its copy (images built on site)
+== 2026-12-28T13:23:25Z server 'old'
+2026-12-28T13:23:25Z timetable: passwords created in /etc/timetable/timetable.env
+2026-12-28T13:23:25Z timetable: starting v1.0.0 (running: none)
+2026-12-28T13:24:10Z timetable: v1.0.0 runs
+2026-12-28T13:24:10Z timetable: TIMETABLE_SAMPLE=0: the server stays without the example
+2026-12-28T13:24:10Z timetable: installed v1.0.0 at https://localhost (administrator: see /etc/timetable/timetable.env)
+exit=0
+login -> 200
+import -> 201
+datasets: ["manual"]
+700 root /etc/timetable
+644 root /etc/timetable/timetable-realm.json
+600 root /etc/timetable/timetable.env
+AUTH_CLIENT_SECRET in timetable-realm.json: 1 line
+EXPORT_CLIENT_SECRET in timetable-realm.json: 1 line
+TIMETABLE_ADMIN_PASSWORD in timetable-realm.json: 1 line
+2026-12-28T13:24:12Z timetable: saved /var/backups/timetable/20261228T132411Z-daily-timetable.dump and /var/backups/timetable/20261228T132411Z-daily-keycloak.dump
+AUTH_CLIENT_SECRET in keycloak dump: 1 line
+EXPORT_CLIENT_SECRET in keycloak dump: 1 line
+700 root /var/backups/timetable
+== 2026-12-28T13:24:12Z end
+-- new empty host 1
+== 2026-12-28T13:24:18Z server 'before'
+-- the old timetable.env in place before the installation
+2026-12-28T13:24:18Z timetable: starting v1.0.0 (running: none)
+2026-12-28T13:25:23Z timetable: v1.0.0 runs
+2026-12-28T13:25:23Z timetable: TIMETABLE_SAMPLE=0: the server stays without the example
+2026-12-28T13:25:23Z timetable: installed v1.0.0 at https://localhost (administrator: see /etc/timetable/timetable.env)
+exit=0
+$ /opt/timetable/current/deploy/restore.sh /root/copy/timetable.dump timetable
+2026-12-28T13:25:25Z timetable: restored timetable from /root/copy/timetable.dump
+exit=0
+$ /opt/timetable/current/deploy/restore.sh /root/copy/keycloak.dump keycloak
+2026-12-28T13:25:28Z timetable: restored keycloak from /root/copy/keycloak.dump
+exit=0
+$ TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"
+2026-12-28T13:25:28Z timetable: saved /var/backups/timetable/20261228T132528Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T132528Z-before-v1.0.0-keycloak.dump
+2026-12-28T13:25:28Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T13:25:56Z timetable: v1.0.0 runs
+exit=0
+login of the first administrator with the old password -> 200
+datasets: ["manual"]
+== 2026-12-28T13:25:56Z end
+-- new empty host 2
+== 2026-12-28T13:24:18Z server 'after'
+-- installed first, the old timetable.env put over the new one afterwards
+2026-12-28T13:24:18Z timetable: passwords created in /etc/timetable/timetable.env
+2026-12-28T13:24:18Z timetable: starting v1.0.0 (running: none)
+2026-12-28T13:25:24Z timetable: v1.0.0 runs
+2026-12-28T13:25:24Z timetable: TIMETABLE_SAMPLE=0: the server stays without the example
+2026-12-28T13:25:24Z timetable: installed v1.0.0 at https://localhost (administrator: see /etc/timetable/timetable.env)
+exit=0
+$ /opt/timetable/current/deploy/restore.sh /root/copy/timetable.dump timetable
+2026-12-28T13:25:31Z timetable: restored timetable from /root/copy/timetable.dump
+exit=0
+$ /opt/timetable/current/deploy/restore.sh /root/copy/keycloak.dump keycloak
+2026-12-28T13:25:39Z timetable: restored keycloak from /root/copy/keycloak.dump
+exit=0
+$ TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"
+2026-12-28T13:25:39Z timetable: saved /var/backups/timetable/20261228T132539Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T132539Z-before-v1.0.0-keycloak.dump
+2026-12-28T13:25:39Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T13:26:00Z timetable: returning to v1.0.0
+2026-12-28T13:26:00Z timetable: v1.0.0 failed its health check
+2026-12-28T13:26:02Z timetable: restored timetable from /var/backups/timetable/20261228T132539Z-before-v1.0.0-timetable.dump
+2026-12-28T13:26:03Z timetable: restored keycloak from /var/backups/timetable/20261228T132539Z-before-v1.0.0-keycloak.dump
+exit=1
+login of the first administrator with the old password -> 000
+datasets: 
+== 2026-12-28T13:26:18Z end
+$ docker logs --tail 400 timetable-keycloak-1 2>&1 | grep -o 'password authentication failed for user "keycloak"' | wc -l
+17
+-- restore on the server, steps 2-5 of the manual, three times on each of two new empty hosts (Docker 27.5.1, deploy/install.sh, images built on site)
+-- host 1
+before: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:02:47Z round 1
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:02:50Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:02:55Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:02:56Z timetable: saved /var/backups/timetable/20261228T140255Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140255Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:02:56Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:03:45Z timetable: v1.0.0 runs
+step 4: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 404, /api/timetables 404
+$ docker restart timetable-client-1
+step 5: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:03:47Z round 2
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:03:49Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:03:53Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:03:53Z timetable: saved /var/backups/timetable/20261228T140353Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140353Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:03:53Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:04:27Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 404, /api/timetables 404
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:04:30Z round 3
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:04:33Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:04:37Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:04:37Z timetable: saved /var/backups/timetable/20261228T140437Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140437Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:04:37Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:05:11Z timetable: v1.0.0 runs
+step 4: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 404, /api/timetables 404
+$ docker restart timetable-client-1
+step 5: server 172.19.0.6, auth 172.19.0.5, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+-- host 2
+before: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:02:47Z round 1
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:02:49Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:02:55Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:02:56Z timetable: saved /var/backups/timetable/20261228T140255Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140255Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:02:56Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:03:44Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:03:47Z round 2
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:03:49Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:03:52Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:03:53Z timetable: saved /var/backups/timetable/20261228T140352Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140352Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:03:53Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:04:26Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+== 2026-12-28T14:04:29Z round 3
+$ restore.sh <dump>-timetable.dump timetable; restore.sh <dump>-keycloak.dump keycloak
+2026-12-28T14:04:31Z timetable: restored timetable from /var/backups/timetable/20261228T140245Z-daily-timetable.dump
+2026-12-28T14:04:36Z timetable: restored keycloak from /var/backups/timetable/20261228T140245Z-daily-keycloak.dump
+$ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
+2026-12-28T14:04:37Z timetable: saved /var/backups/timetable/20261228T140436Z-before-v1.0.0-timetable.dump and /var/backups/timetable/20261228T140436Z-before-v1.0.0-keycloak.dump
+2026-12-28T14:04:37Z timetable: starting v1.0.0 (running: v1.0.0)
+2026-12-28T14:05:10Z timetable: v1.0.0 runs
+step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+$ docker restart timetable-client-1
+step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200

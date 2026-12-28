@@ -12,29 +12,29 @@ import java.util.Map;
  * {@code realm_access/roles}), signed with the test key whose public half the test profile trusts,
  * or with another key.
  */
-final class Tokens {
+public final class Tokens {
 
   static final String AUDIENCE = "timetable-api";
 
   private Tokens() {}
 
   /** A valid token of the user with the given realm roles, for five minutes. */
-  static String of(String user, String... roles) {
+  public static String of(String user, String... roles) {
     return sign(user, AUDIENCE, Instant.now().plusSeconds(300), key("privateKey.pem"), roles);
   }
 
   /** A token that expired an hour ago. */
-  static String expired(String user, String... roles) {
+  public static String expired(String user, String... roles) {
     return sign(user, AUDIENCE, Instant.now().minusSeconds(3600), key("privateKey.pem"), roles);
   }
 
   /** A token signed by a key the server does not trust. */
-  static String badlySigned(String user, String... roles) {
+  public static String badlySigned(String user, String... roles) {
     return sign(user, AUDIENCE, Instant.now().plusSeconds(300), key("otherKey.pem"), roles);
   }
 
   /** A token of the right signer for another client. */
-  static String forAnotherAudience(String user, String... roles) {
+  public static String forAnotherAudience(String user, String... roles) {
     return sign(user, "account", Instant.now().plusSeconds(300), key("privateKey.pem"), roles);
   }
 

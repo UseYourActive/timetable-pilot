@@ -33,7 +33,7 @@ fi
 systemctl enable --now docker >/dev/null 2>&1 || true
 
 . "$here/lib.sh"
-mkdir -p "$ETC_DIR" "$OPT_DIR/releases" "$BACKUP_DIR"
+mkdir -p "$ETC_DIR" "$OPT_DIR/releases" "$BACKUP_DIR" "$METRICS_DIR"
 chmod 700 "$ETC_DIR" "$BACKUP_DIR"
 
 # Every password is created here, once, and never leaves the server.
@@ -61,6 +61,12 @@ TIMETABLE_SAMPLE=${TIMETABLE_SAMPLE:-1}
 # the CI test sets 127.0.0.1 and the host address, because its runner may hold 127.0.0.2:443.
 TIMETABLE_LISTEN=${TIMETABLE_LISTEN:-}
 TIMETABLE_LISTEN_2=${TIMETABLE_LISTEN_2:-}
+# Monitoring (#318): 1 runs Prometheus, Loki and Grafana beside the application, 0 leaves them out. Below
+# TIMETABLE_MONITORING_MIN_MB of memory they are left out as well. Grafana answers on 127.0.0.1:3000 only (SSH tunnel)
+# as admin with GRAFANA_ADMIN_PASSWORD.
+TIMETABLE_MONITORING=${TIMETABLE_MONITORING:-1}
+TIMETABLE_MONITORING_MIN_MB=${TIMETABLE_MONITORING_MIN_MB:-$MONITORING_MIN_MB}
+GRAFANA_ADMIN_PASSWORD=$(secret)
 EOF
   umask 022
   log "passwords created in $ENV_FILE"
