@@ -32,6 +32,7 @@ the design guide [`docs/design.md`](../../docs/design.md); its values are the th
 cd frontend
 npm run -s gen                          # client types from the contract
 npx tsc --noEmit -p tsconfig.json       # type check
+npm run lint                            # ESLint: typed TypeScript, React hooks, accessibility; no warnings
 npx vitest related --run <changed files, from frontend>   # their tests
 npx vitest run                          # all client tests
 ```
@@ -63,9 +64,15 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
   contract with the user.
 - English text in the interface, or a date in ISO form where the user reads it: use the helpers in
   `frontend/src/lib/format.ts`.
+- A hook that reads a value missing from its dependency list (rule exhaustive-deps of React hooks), or a
+  button or `IconButton` without text or `aria-label` (rule control-has-associated-label of jsx-a11y):
+  `npm run lint` fails. When an effect should run only on some fields of an object that is new on
+  every poll, put those fields into constants and list them (`runId`, `runStatus` in
+  `frontend/src/pages/GeneratePage.tsx`). A rule is switched off only in
+  `frontend/eslint.config.js`, with its reason; only generated files are left out.
 
 ## Check
 Compare the page with the checks of [`docs/design.md`](../../docs/design.md); an exception names
-its rule in a comment. `node tools/workspace/check.mjs` runs the type check and `vitest related` for the changed files.
+its rule in a comment. `node tools/workspace/check.mjs` runs the type check, the linter and `vitest related` for the changed files.
 For a visible change, open the page with `node tools/workspace/setup.mjs --frontend` and look at
 each state once. On the PR the comment of the design scan (Q009) lists what the detector measured.
