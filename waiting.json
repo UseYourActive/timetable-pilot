@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:04:49.394Z",
+  "at": "2026-12-28T17:08:22.641Z",
   "tickets": [
     {
       "issue": 105,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/package.json`",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 270,
@@ -108,15 +108,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
       "since": "2026-12-28T16:38:56.412Z"
-    },
-    {
-      "issue": 331,
-      "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "pr",
-      "reason": "PR #491 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,491,null,null,null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 359,
@@ -203,10 +194,10 @@
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 429,
@@ -229,11 +220,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 435,
@@ -301,11 +292,13 @@
     {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "pr",
-      "reason": "PR #640 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,640,null,null,null,null,null]",
-      "since": "2026-12-28T17:03:07.052Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #640",
+      "also": [
+        "PR #640 is being changed"
+      ],
+      "state": "[\"running\",null,null,640,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 470,
@@ -328,11 +321,11 @@
     {
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 483,
@@ -347,10 +340,10 @@
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/SearchPage.test.tsx`",
+      "reason": "same file as ticket #552: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,552,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 498,
@@ -374,10 +367,10 @@
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 516,
@@ -391,20 +384,20 @@
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "waits-for",
-      "reason": "waits for ticket #331",
+      "kind": "same-file",
+      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[331],null,null,null]",
-      "since": "2026-12-28T12:06:05.855Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
       "kind": "waits-for",
-      "reason": "waits for ticket #331, #518",
+      "reason": "waits for ticket #518",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[331,518],null,null,null]",
-      "since": "2026-12-28T12:06:05.855Z"
+      "state": "[\"waits-for\",null,null,null,null,[518],null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 522,
@@ -499,11 +492,13 @@
     {
       "issue": 536,
       "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "pr",
-      "reason": "PR #642 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,642,null,null,null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #642",
+      "also": [
+        "PR #642 is being changed"
+      ],
+      "state": "[\"running\",null,null,642,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 537,
@@ -589,29 +584,29 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/SearchPage.test.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
+      "reason": "same file as ticket #552: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,552,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
+      "reason": "same file as ticket #481: `frontend/src/components/DayView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,481,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 555,
@@ -634,11 +629,13 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "pr",
-      "reason": "PR #628 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,628,null,null,null,null,null]",
-      "since": "2026-12-28T16:52:43.644Z"
+      "kind": "running",
+      "reason": "running: designer on PR #628",
+      "also": [
+        "PR #628 is being changed"
+      ],
+      "state": "[\"running\",null,null,628,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 558,
@@ -688,11 +685,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/SettingsPage.test.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SettingsPage.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 564,
@@ -785,15 +782,6 @@
       "since": "2026-12-28T16:59:36.243Z"
     },
     {
-      "issue": 575,
-      "title": "Calendar test that tells the weekly hours from the part-time hours",
-      "kind": "pr",
-      "reason": "PR #619 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,619,null,null,null,null,null]",
-      "since": "2026-12-28T16:40:50.142Z"
-    },
-    {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
       "kind": "same-file",
@@ -806,10 +794,10 @@
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/GeneratePage.test.tsx`",
+      "reason": "same file as ticket #552: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",null,552,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 578,
@@ -824,10 +812,10 @@
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 580,
@@ -877,11 +865,13 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,644,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T17:04:49.394Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #644",
+      "also": [
+        "PR #644 is being changed"
+      ],
+      "state": "[\"running\",null,null,644,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 589,
@@ -974,15 +964,6 @@
       "since": "2026-12-28T14:10:57.564Z"
     },
     {
-      "issue": 601,
-      "title": "Fix the workflow \"CI\" on main",
-      "kind": "pr",
-      "reason": "PR #630 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,630,null,null,null,null,null]",
-      "since": "2026-12-28T15:32:05.741Z"
-    },
-    {
       "issue": 602,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
       "kind": "waits-for",
@@ -1008,15 +989,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[523],null,null,null]",
       "since": "2026-12-28T14:31:12.750Z"
-    },
-    {
-      "issue": 617,
-      "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
-      "kind": "pr",
-      "reason": "PR #634 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,634,null,null,null,null,null]",
-      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 618,
@@ -1049,10 +1021,10 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 623,
@@ -1067,10 +1039,10 @@
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 625,
@@ -1085,10 +1057,10 @@
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
       "kind": "waits-for",
-      "reason": "waits for ticket #617, #618, #620, #621, #622, #623, #624",
+      "reason": "waits for ticket #618, #620, #621, #622, #623, #624",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[617,618,620,621,622,623,624],null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"waits-for\",null,null,null,null,[618,620,621,622,623,624],null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     },
     {
       "issue": 635,
@@ -1103,10 +1075,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T16:41:56.088Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T17:08:22.641Z"
     }
   ]
 }
