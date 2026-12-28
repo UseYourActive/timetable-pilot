@@ -1,0 +1,15 @@
+{
+  "job": "frontend",
+  "sha": "af31df86f5e7f46e65648e9c992d3bc791c49170",
+  "runId": "52321560554",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "client:frontend/src/pages/ImportPage.test.tsx:ImportPage > shows the course projects 50 at a time, with the heads aligned like their text",
+      "name": "ImportPage > shows the course projects 50 at a time, with the heads aligned like their text",
+      "file": "frontend/src/pages/ImportPage.test.tsx",
+      "line": 100,
+      "message": "Unable to find an accessible element with the role \"button\" and name \"Покажи още (20 оставащи)\" Here are the accessible roles: heading:"
+    }
+  ]
+}
