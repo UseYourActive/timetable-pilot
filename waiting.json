@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:47:59.438Z",
+  "at": "2026-12-28T13:49:10.736Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,13 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,486,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T13:47:59.438Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T13:49:10.736Z"
     },
     {
       "issue": 119,
