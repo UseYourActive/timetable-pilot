@@ -1,8 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Sheet } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
+import type { TeachingWeek } from '../lib/teachingWeek';
 import { theme } from '../theme';
 import { SheetView } from './SheetView';
 
@@ -139,5 +140,93 @@ describe('SheetView', () => {
     render(<SheetView sheet={{ ...sheet, language: 'ENGLISH', stream: 'VI' }} grid={DEFAULT_GRID} />);
     expect(screen.getByText('СИТ (ENGLISH)')).toBeInTheDocument();
     expect(screen.getByText('VI')).toBeInTheDocument();
+  });
+});
+
+describe('SheetView in one teaching week', () => {
+  const all = Array.from({ length: 15 }, (_, i) => i + 1);
+  const [lecture, lab] = sheet.entries;
+  const cell = (startHour: number, colSpan: number, rowSpan: number, entries: number[]) => ({
+    startHour, colSpan, rowSpan, entries, shaded: false,
+  });
+  /** Monday: a lecture of the whole term and a lab of even weeks. Tuesday: one cell shared by both parities. */
+  const weekly: Sheet = {
+    ...sheet,
+    entries: [
+      { ...lecture, weekNumbers: all },
+      { ...lab, weekNumbers: all.filter((w) => w % 2 === 0) },
+      { ...lecture, lessonId: 'odd', day: 'TUESDAY', hours: 3, subjectShort: 'НЕЧ', parity: 'ODD', weekNumbers: all.filter((w) => w % 2 === 1) },
+      { ...lecture, lessonId: 'even', day: 'TUESDAY', startHour: 2, subjectShort: 'ЧЕТ', parity: 'EVEN', weekNumbers: all.filter((w) => w % 2 === 0) },
+    ],
+    days: [
+      sheet.days[0],
+      {
+        day: 'TUESDAY',
+        label: 'вторник',
+        rows: [
+          { subgroup: 'а', cells: [cell(1, 3, 2, [2, 3]), ...emptyRow('а', 4).cells] },
+          { subgroup: 'б', cells: emptyRow('б', 4).cells },
+        ],
+      },
+      { day: 'WEDNESDAY', label: 'сряда', rows: [emptyRow('а', 1), emptyRow('б', 1)] },
+    ],
+  };
+  const week = (number: number, holidays: Record<string, string> = {}): TeachingWeek => ({
+    number,
+    dates: { MONDAY: '2026-10-05', TUESDAY: '2026-10-06', WEDNESDAY: '2026-10-07' },
+    holidays,
+  });
+  const show = (w: TeachingWeek) => render(<SheetView sheet={weekly} grid={DEFAULT_GRID} week={w} />);
+
+  it('shows the classes of even weeks in an even week, of odd weeks in an odd one', () => {
+    const { rerender } = show(week(4));
+    expect(screen.getByText('л. ЧЕТ')).toBeInTheDocument();
+    expect(screen.getByText(/л.у. ПС/)).toBeInTheDocument();
+    expect(screen.queryByText('л. НЕЧ')).not.toBeInTheDocument();
+    rerender(<SheetView sheet={weekly} grid={DEFAULT_GRID} week={week(5)} />);
+    expect(screen.getByText('л. НЕЧ')).toBeInTheDocument();
+    expect(screen.queryByText('л. ЧЕТ')).not.toBeInTheDocument();
+    expect(screen.queryByText(/л.у. ПС/)).not.toBeInTheDocument();
+  });
+
+  it('keeps every class over its own hours when it shared a wider cell', () => {
+    const { container } = show(week(4));
+    const even = screen.getByText('л. ЧЕТ').closest('td')!;
+    expect(even).toHaveAttribute('colspan', '2');
+    expect(even).toHaveAttribute('data-shaded', 'true');
+    // Label, one empty hour before it, then the class; the row still covers all 13 hours.
+    expect(even.cellIndex).toBe(2);
+    for (const label of ['понеделник, 05.10', 'вторник, 06.10', 'сряда, 07.10']) {
+      const row = screen.getByText(label).closest('tr')!;
+      expect([...row.cells].reduce((sum, td) => sum + td.colSpan, 0)).toBe(14);
+    }
+    expect(container.querySelectorAll('td.day')).toHaveLength(3);
+  });
+
+  it('puts the date into each day label and says when a day is free', () => {
+    show(week(4));
+    expect(screen.getByText('понеделник, 05.10')).toBeInTheDocument();
+    expect(screen.getByText('Няма занятия').closest('tr')).toHaveTextContent('сряда, 07.10');
+  });
+
+  it('names the holiday instead of the classes', () => {
+    show(week(4, { MONDAY: 'Съединение' }));
+    expect(screen.getByText('Неучебен ден: Съединение').closest('tr')).toHaveTextContent('понеделник, 05.10');
+    expect(screen.queryByText('л. ПС')).not.toBeInTheDocument();
+    expect(screen.queryByText(/л.у. ПС/)).not.toBeInTheDocument();
+    expect(screen.getByText('л. ЧЕТ')).toBeInTheDocument();
+  });
+
+  it('offers no editing', () => {
+    const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+    render(<SheetView sheet={weekly} grid={DEFAULT_GRID} editing={editing} week={week(4)} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders a part-time sheet the same with and without a week', () => {
+    const partTime: Sheet = { ...sheet, days: [{ ...sheet.days[0], label: '31.08.2026 г.', date: '2026-08-31' }] };
+    const plain = render(<SheetView sheet={partTime} grid={DEFAULT_GRID} />).container.innerHTML;
+    const w = week(4, { MONDAY: 'Празник' });
+    expect(render(<SheetView sheet={partTime} grid={DEFAULT_GRID} week={w} />).container.innerHTML).toBe(plain);
   });
 });
