@@ -2,9 +2,13 @@ package bg.tuvarna.timetable.settings.control;
 
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
+import bg.tuvarna.timetable.settings.entity.SettingsChanged;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The academic calendar (F6), stored in Postgres: the one list of non-teaching days that part-time
@@ -14,9 +18,21 @@ import java.util.List;
 public class CalendarStore {
 
   private final NonTeachingDayRepository repository;
+  private final @Nullable Event<SettingsChanged> changed;
 
   public CalendarStore(NonTeachingDayRepository repository) {
+    this(repository, null);
+  }
+
+  /**
+   * @param changed fired after a replace: the free days of the part-time period, and so the
+   *     part-time sheets kept in memory, change with the calendar
+   */
+  @Inject
+  public CalendarStore(
+      NonTeachingDayRepository repository, @Nullable Event<SettingsChanged> changed) {
     this.repository = repository;
+    this.changed = changed;
   }
 
   /** The stored calendar. */
@@ -38,6 +54,9 @@ public class CalendarStore {
         .days()
         .forEach(
             day -> repository.persist(new NonTeachingDayRow(day.name(), day.first(), day.last())));
+    if (changed != null) {
+      changed.fire(new SettingsChanged());
+    }
     return calendar;
   }
 }

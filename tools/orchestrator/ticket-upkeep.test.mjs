@@ -34,6 +34,30 @@ test('low alerts of the extended rules get P3, after all others, and at most thr
   assert.equal(tickets([low(1, 'low')], [{ ...open, state: 'closed', closedAt: NOW - 25 * HOUR }]).length, 1);
 });
 
+test('Scorecard alerts become tickets like those of CodeQL, except the checks we decided against (#332)', () => {
+  const card = (number, rule, severity = 'high') => alert(number, { tool: security.SCORECARD, rule, name: rule, severity, file: '.github/workflows/ci.yml' });
+  const planned = tickets([card(1, 'TokenPermissionsID'), card(2, 'CodeReviewID'), card(3, 'BranchProtectionID'), card(4, 'MaintainedID', 'low'), card(5, 'TokenPermissionsID')]);
+  assert.deepEqual(planned.map((t) => security.alertsOf(t.body)), [[1, 5]]);
+  assert.match(planned[0].body, /OpenSSF Scorecard reports 2 open alert/);
+  assert.match(planned[0].body, /ossf\/scorecard\/blob\/main\/docs\/checks\.md \(the check `TokenPermissions`\)/);
+  assert.ok(planned[0].labels.includes('P1') && planned[0].labels.includes('agent:ready'));
+  // A CodeQL rule of the same name is not left out: only Scorecard's checks are accepted
+  assert.equal(tickets([alert(6, { rule: 'CodeReviewID' })]).length, 1);
+  for (const [check, reason] of Object.entries(security.SCORECARD_ACCEPTED)) {
+    assert.match(check, /^[A-Za-z]+ID$/);
+    assert.ok(reason.length > 40, `${check} has a reason`);
+  }
+});
+
+test('fromGitHub keeps the tool of the alert, CodeQL when GitHub names none', () => {
+  const raw = (tool) => ({
+    number: 7, tool, html_url: 'u', rule: { id: 'TokenPermissionsID', description: 'd', security_severity_level: 'high' },
+    most_recent_instance: { location: { path: 'a.yml', start_line: 1 }, message: { text: 'm' } },
+  });
+  assert.equal(security.fromGitHub(raw({ name: 'Scorecard' })).tool, 'Scorecard');
+  assert.equal(security.fromGitHub(raw(undefined)).tool, 'CodeQL');
+});
+
 const issue = (number, extra = {}) => ({ number, id: number * 10, title: `t${number}`, state: 'open', labels: [], milestone: null, body: '', ...extra });
 const epicOf = (extra) => epics.epicTitleOf(issue(1000, extra));
 

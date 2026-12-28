@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decideLanding, trainMembers, trainText } from './train.mjs';
+import { decideLanding, mainIsRed, trainMembers, trainText } from './train.mjs';
 
 const sha = (n) => String(n).padStart(40, '0');
 const approved = (n, extra = {}) => ({ number: n, sha: sha(n), behind: true, issue: n + 100, ...extra });
@@ -67,4 +67,137 @@ test('the text of the train names its PRs and closes no ticket', () => {
   assert.doesNotMatch(trainText(members), /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b/i);
   assert.deepEqual(trainMembers('- #5 at main\nText #6 at ' + sha(3)), []);
   assert.deepEqual(trainMembers(null), []);
+});
+
+/**
+ * Plays the orchestrator and CI against decideLanding until nothing is left to do (#368). Every run of the checks, on a
+ * train or on one PR brought up to date, counts as one test run. `bad`: PRs that fail alone; `together`: pairs that
+ * pass alone and fail together (they need the same tests); `conflicts`: pairs that change the same lines.
+ */
+function play(numbers, { bad = [], together = [], conflicts = [], red = () => false } = {}) {
+  const main = ['start'];
+  const prs = new Map(numbers.map((n) => [n, { number: n, sha: sha(n), base: 0, checks: 'success', testedWith: [] }]));
+  const fails = (set) => set.some((n) => bad.includes(n)) || together.some(([a, b]) => set.includes(a) && set.includes(b));
+  const clash = (a, b) => conflicts.some((pair) => pair.includes(a) && pair.includes(b));
+  const log = { runs: 0, merged: [], back: [], landedUntested: [] };
+  let train = null;
+  let commits = 100;
+  const merge = (n) => {
+    const pr = prs.get(n);
+    // Everything in main must have been part of the test that made it green
+    if (main.some((m) => m !== 'start' && !pr.testedWith.includes(m))) log.landedUntested.push(n);
+    main.push(n);
+    log.merged.push(n);
+    prs.delete(n);
+  };
+  for (let step = 0; step < 100; step++) {
+    const mainRed = red(main, step);
+    const approved = [...prs.values()].filter((p) => p.checks === 'success')
+      .map((p) => ({ number: p.number, sha: p.sha, behind: p.base < main.length, issue: p.number + 100 }));
+    const testing = [...prs.values()].some((p) => p.checks === 'pending');
+    const current = train && { number: 90, branch: 'landing/1', members: train.members, checks: train.checks, onMain: train.base === main.length };
+    const actions = decideLanding(approved, current, testing, mainRed);
+    if (mainRed && log.merged.length) log.mergedOnRed = true;
+    if (!actions.length && !testing && !(train?.checks === 'pending') && !mainRed) return log;
+    if (mainRed && step > 20) return log;
+    for (const action of actions) {
+      if (action.type === 'start-train') {
+        const joined = [];
+        for (const m of action.members) if (!joined.some((j) => clash(j.number, m.number))) joined.push(m);
+        train = { members: joined, base: main.length, checks: 'pending' };
+        log.runs++;
+      } else if (action.type === 'drop-train') train = null;
+      else if (action.type === 'merge-train') {
+        action.members.forEach((m) => merge(m.number));
+        train = null;
+      } else if (action.type === 'merge') merge(action.pr);
+      else if (action.type === 'update-branch') {
+        Object.assign(prs.get(action.pr), { sha: String(commits++).padStart(40, '0'), base: main.length, checks: 'pending' });
+        log.runs++;
+      }
+    }
+    // A PR that changes the same lines as one in main goes back to its builder
+    for (const pr of prs.values()) {
+      if (main.some((m) => clash(m, pr.number))) {
+        prs.delete(pr.number);
+        log.back.push(pr.number);
+      }
+    }
+    // CI finishes everything that was started
+    if (train?.checks === 'pending') {
+      const set = [...main.slice(1), ...train.members.map((m) => m.number)];
+      train.checks = fails(set) || red(main, step) ? 'failure' : 'success';
+      if (train.checks === 'success') train.members.forEach((m) => { prs.get(m.number).testedWith = set; });
+    }
+    for (const pr of prs.values()) {
+      if (pr.checks !== 'pending') continue;
+      const set = [...main.slice(1), pr.number];
+      if (fails(set) || red(main, step)) {
+        prs.delete(pr.number);
+        log.back.push(pr.number);
+      } else Object.assign(pr, { checks: 'success', testedWith: set });
+    }
+  }
+  throw new Error('the landing never ends');
+}
+
+const seven = [1, 2, 3, 4, 5, 6, 7];
+
+test('seven approved, independent PRs are merged with at most three test runs', () => {
+  const log = play(seven);
+  assert.deepEqual(log.merged, seven);
+  assert.ok(log.runs <= 3, `${log.runs} test runs`);
+  assert.deepEqual(log.landedUntested, []);
+});
+
+test('two PRs that need the same tests are never merged without a test of both together', () => {
+  // 2 and 5 pass alone, fail together: 2 lands, 5 is tested on top of it and goes back to its builder
+  const log = play(seven, { together: [[2, 5]] });
+  assert.deepEqual(log.landedUntested, []);
+  assert.deepEqual(log.back, [5]);
+  assert.deepEqual(log.merged, [1, 2, 3, 4, 6, 7]);
+  // Two that work together are merged after one common test
+  const fine = play([1, 2]);
+  assert.deepEqual([fine.merged, fine.runs, fine.landedUntested], [[1, 2], 1, []]);
+});
+
+test('two PRs that change the same file are never merged without a test of both together', () => {
+  // Conflicting lines: the second stays out of the train and goes back to its builder once the first has landed
+  const log = play(seven, { conflicts: [[3, 6]] });
+  assert.deepEqual(log.landedUntested, []);
+  assert.deepEqual(log.back, [6]);
+  assert.deepEqual(log.merged, [1, 2, 3, 4, 5, 7]);
+});
+
+test('when a common test fails, the PR that causes it goes back to its builder and the others still get merged', () => {
+  for (const culprit of seven) {
+    const log = play(seven, { bad: [culprit] });
+    assert.deepEqual(log.back, [culprit], `culprit #${culprit}`);
+    assert.deepEqual(log.merged, seven.filter((n) => n !== culprit), `culprit #${culprit}`);
+    assert.deepEqual(log.landedUntested, []);
+  }
+});
+
+test('a red main stops all merging until it is green', () => {
+  // Red for good: nothing lands, no train starts, and no PR is blamed for main's fault
+  const stuck = play(seven, { red: () => true });
+  assert.deepEqual([stuck.merged, stuck.back, stuck.runs], [[], [], 0]);
+  // Red for the first five looks: nothing starts before it is green, then all of them land
+  const later = play(seven, { red: (main, step) => step < 5 });
+  assert.deepEqual([later.merged, later.back, later.runs, later.mergedOnRed], [seven, [], 1, undefined]);
+  // A train that is waiting is neither merged nor blamed while main is red
+  const waiting = [approved(1), approved(2)];
+  assert.deepEqual(decideLanding(waiting, train([1, 2]), false, true), []);
+  assert.deepEqual(decideLanding(waiting, train([1, 2], { checks: 'failure' }), false, true), []);
+  assert.deepEqual(decideLanding(waiting, null, false, true), []);
+  // An outdated train is still given up
+  assert.deepEqual(decideLanding(waiting, train([1, 2], { onMain: false }), false, true), drop);
+  // Only the repair lands: green on top of the red main
+  assert.deepEqual(decideLanding([approved(1), approved(2, { behind: false })], null, false, true), [{ type: 'merge', pr: 2, issue: 102 }]);
+});
+
+test('the newest finished run of CI on main decides whether main is red', () => {
+  for (const conclusion of ['failure', 'timed_out', 'startup_failure']) assert.equal(mainIsRed({ conclusion }), true, conclusion);
+  for (const conclusion of ['success', 'cancelled', 'skipped']) assert.equal(mainIsRed({ conclusion }), false, conclusion);
+  assert.equal(mainIsRed(undefined), false, 'no run yet');
 });

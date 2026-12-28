@@ -18,6 +18,8 @@ paths-ignore:
   - 'site/.vitepress/dist/**'
   # Planted faults of the agent evaluation: wrong on purpose, so that the judge can see whether an agent finds them.
   - 'tools/agent-eval/fixtures/**'
+  # The trial workflow of #332: unsafe on purpose, so that the tools job can show that zizmor stops it.
+  - 'tools/github/fixtures/**'
 
 query-filters:
   # Decisions per alert: docs/reference/codeql-extended.md. Node code with file system access exists only in the

@@ -187,7 +187,15 @@ test('the plugin download tries again after a failure and asks Central again', (
   assert.equal(run.status, 0);
   assert.equal(run.tries, 3);
   assert.match(run.args, /(^| )-U( |$)/);
-  assert.match(run.args, /-Pmutation .*org\.apache\.maven\.plugins:maven-dependency-plugin:\d[\d.]*:resolve-plugins spotless:check/);
+  assert.match(run.args, /-Pmutation .*org\.apache\.maven\.plugins:maven-dependency-plugin:\d[\d.]*:resolve-plugins .*spotless:check/);
+});
+
+test('the plugin download fetches the JUnit 5 provider of PIT in the version of the root pom', () => {
+  const pom = readFileSync(fileURLToPath(new URL('../../pom.xml', import.meta.url)), 'utf8');
+  const version = pom.match(/<pitest-junit5\.version>([^<]+)<\/pitest-junit5\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
 });
 
 test('a plugin prefix that could not be looked up counts as a download failure', () => {
@@ -264,6 +272,34 @@ test('every CI job with the Maven cache fetches the plugins before its first Mav
   const verified = new Set([...ci.matchAll(/-T 1C -pl (\S+) verify/g)].flatMap((m) => m[1].split(',')));
   const fetched = readFileSync(script, 'utf8').match(/modules='([^']+)'/)[1].split(',');
   assert.deepEqual([...verified].sort(), [...fetched].sort(), 'the script fetches for the modules of the backend jobs');
+});
+
+// #304: setup-java keys the cache on the hash of the pom files only and never replaces an entry with that key, so
+// main kept a cache saved before maven-plugins.sh existed and every PR job fetched maven-dependency-plugin again.
+const keyFiles = ['**/pom.xml', 'tools/ci/maven-plugins.sh'];
+/** The jobs of a workflow with `cache: maven` whose `cache-dependency-path` misses one of `keyFiles`, with what is missing. */
+function cacheKeyGaps(yaml) {
+  const body = yaml.split(/^jobs:\n/m)[1] ?? '';
+  return body.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => /cache: maven/.test(job)).flatMap((job) => {
+    const block = job.match(/^( +)cache-dependency-path: \|\n((?:\1 +\S.*\n?)+)/m);
+    const listed = block ? block[2].split('\n').map((line) => line.trim()).filter(Boolean) : [];
+    const missing = keyFiles.filter((file) => !listed.includes(file));
+    return missing.length ? [`${job.split(':')[0]} lacks ${missing.join(', ')}`] : [];
+  });
+}
+
+test('every CI job with the Maven cache keys it on the pom files and the plugin pre-fetch', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.ok((ci.match(/cache: maven/g) ?? []).length >= 3, 'backend, container and mutation-shard were found');
+  assert.deepEqual(cacheKeyGaps(ci), []);
+});
+
+test('a Maven cache keyed on the pom files only, or on none, is reported with the name of its job', () => {
+  const step = (extra) => `jobs:\n  backend:\n    steps:\n      - uses: actions/setup-java@x\n        with:\n          cache: maven\n${extra}      - run: ./mvnw verify\n`;
+  assert.deepEqual(cacheKeyGaps(step('          cache-dependency-path: |\n            **/pom.xml\n')), ['backend lacks tools/ci/maven-plugins.sh']);
+  assert.deepEqual(cacheKeyGaps(step('')), ['backend lacks **/pom.xml, tools/ci/maven-plugins.sh']);
+  assert.deepEqual(cacheKeyGaps('jobs:\n  container:\n    steps:\n      - uses: actions/setup-java@x\n        with: { distribution: temurin, cache: maven }\n'), ['container lacks **/pom.xml, tools/ci/maven-plugins.sh']);
+  assert.deepEqual(cacheKeyGaps(step('          cache-dependency-path: |\n            **/pom.xml\n            tools/ci/maven-plugins.sh\n')), []);
 });
 
 test('every job that the changes job may leave out has an output of that job of the same name, which the gate reads', () => {
