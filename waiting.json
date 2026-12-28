@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:01:37.300Z",
+  "at": "2026-12-28T14:02:36.589Z",
   "tickets": [
     {
       "issue": 105,
@@ -34,10 +34,10 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "waits-for",
-      "reason": "waits for ticket #117, #118",
+      "reason": "waits for ticket #117, #118, #587, #588, #589, #590, #591",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[117,118],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"waits-for\",null,null,null,null,[117,118,587,588,589,590,591],null,null,null]",
+      "since": "2026-12-28T14:02:36.589Z"
     },
     {
       "issue": 120,
@@ -454,15 +454,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[498],null,null,null]",
       "since": "2026-12-28T11:26:50.896Z"
-    },
-    {
-      "issue": 509,
-      "title": "Second look at everything built: the text of the thesis",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T13:56:20.263Z"
     },
     {
       "issue": 510,
