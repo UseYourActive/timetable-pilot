@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:30:42.875Z",
+  "at": "2026-12-28T12:37:36.569Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,13 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,486,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 119,
@@ -141,13 +143,11 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #488",
-      "also": [
-        "PR #488 is being changed"
-      ],
-      "state": "[\"running\",null,null,488,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T12:17:19.345Z"
+      "kind": "pr",
+      "reason": "PR #488 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,488,null,null,null,null,null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 323,
@@ -164,7 +164,7 @@
       "kind": "running",
       "reason": "running: ui-tester on PR #491",
       "also": [
-        "next: designer starts for a review"
+        "PR #491 is being changed"
       ],
       "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
       "since": "2026-12-28T12:26:02.914Z"
@@ -299,10 +299,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
+      "reason": "same file as ticket #531: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,531,null,null,null,null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 446,
@@ -352,11 +352,11 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "pr",
-      "reason": "PR #473 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,473,null,null,null,null,null]",
-      "since": "2026-12-28T12:20:30.785Z"
+      "state": "[\"next\",null,null,473,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 466,
@@ -417,11 +417,11 @@
     {
       "issue": 493,
       "title": "Exams of a student by faculty number: GET /api/students/{facultyNumber}/exams",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
+      "kind": "pr",
+      "reason": "PR #513 is approved and waits to be merged",
       "also": [],
-      "state": "[\"next\",null,null,513,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"pr\",\"approved\",null,513,null,null,null,null,null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 494,
@@ -445,10 +445,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #512: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 499,
@@ -462,11 +462,11 @@
     {
       "issue": 502,
       "title": "Second look at everything built: server, database and security",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 503,
@@ -624,20 +624,20 @@
     {
       "issue": 526,
       "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 528,
@@ -660,29 +660,29 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/components/SubstitutionsTable.tsx`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/SubstitutionsTable.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 531,
       "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-28T12:37:36.569Z"
     },
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T12:37:36.569Z"
     }
   ]
 }
