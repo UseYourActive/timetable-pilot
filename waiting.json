@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:19:12.945Z",
+  "at": "2026-12-28T23:21:14.225Z",
   "tickets": [
     {
       "issue": 105,
@@ -50,10 +50,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #651: `frontend/src/components/SheetView.tsx`",
+      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",651,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 252,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #675: `frontend/package.json`",
+      "reason": "same file as PR #686: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 365,
@@ -149,10 +149,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #649: `frontend/src/pages/SettingsPage.tsx`",
+      "reason": "same file as PR #686: `frontend/src/pages/AvailabilityPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SettingsPage.tsx\",649,null,null,null,null,null]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/AvailabilityPage.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 388,
@@ -175,20 +175,20 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #685 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,685,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "same-file",
-      "reason": "same file as ticket #411: `tools/ci/maven-plugins.sh`",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",null,411,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 429,
@@ -232,10 +232,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #535: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,535,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 446,
@@ -331,10 +331,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 499,
@@ -367,10 +367,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as ticket #559: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,559,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 519,
@@ -484,10 +484,10 @@
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
       "kind": "same-file",
-      "reason": "same file as ticket #535: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #686: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",null,535,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 539,
@@ -583,19 +583,19 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
       "kind": "same-file",
-      "reason": "same file as ticket #565: `frontend/src/App.tsx`",
+      "reason": "same file as PR #686: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,565,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 558,
@@ -609,11 +609,11 @@
     {
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #683 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,683,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 560,
@@ -645,13 +645,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #649",
-      "also": [
-        "PR #649 is being changed"
-      ],
-      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T23:16:51.641Z"
+      "kind": "pr",
+      "reason": "PR #649 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,649,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 564,
@@ -665,20 +663,20 @@
     {
       "issue": 565,
       "title": "Преподаватели: painted hours are lost without a question when another teacher or tab is chosen",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #686 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 567,
@@ -693,28 +691,28 @@
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #686: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
       "kind": "same-file",
-      "reason": "same file as ticket #565: `frontend/src/App.tsx`",
+      "reason": "same file as PR #686: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,565,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as ticket #565: `frontend/src/App.tsx`",
+      "reason": "same file as PR #686: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,565,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 572,
@@ -746,11 +744,11 @@
     {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 577,
@@ -990,10 +988,10 @@
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "same-file",
-      "reason": "same file as ticket #411: `tools/ci/maven-plugins.sh`",
+      "reason": "same file as ticket #418: `tools/ci/maven-plugins.sh`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",null,411,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",null,418,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     },
     {
       "issue": 638,
@@ -1034,11 +1032,20 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "same-kind",
+      "reason": "no files named, and a frontend-developer is already at work",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T23:21:14.225Z"
+    },
+    {
+      "issue": 684,
+      "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T23:21:14.225Z"
     }
   ]
 }
