@@ -188,15 +188,11 @@ describe('SearchPage', () => {
   });
 
   describe('after a lookup by faculty number (#552)', () => {
-    /** The elements scrolled into view, with their options; jsdom has no scrollIntoView. */
-    let scrolled: { text: string | null; options: unknown }[];
+    /** jsdom has no scrollIntoView. Newer browsers return a promise, which React must not take for a cleanup function. */
+    const scroll = vi.fn();
     beforeEach(() => {
-      scrolled = [];
-      // Newer browsers return a promise, which React must not take for a cleanup function.
-      Reflect.set(Element.prototype, 'scrollIntoView', function (this: Element, options?: unknown) {
-        scrolled.push({ text: this.textContent, options });
-        return Promise.resolve();
-      });
+      scroll.mockReset().mockResolvedValue(undefined);
+      Element.prototype.scrollIntoView = scroll;
     });
     afterEach(() => {
       Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
@@ -220,7 +216,8 @@ describe('SearchPage', () => {
       expect(count).toHaveTextContent('Намерен е 1 разпис за вашата подгрупа.');
       await waitFor(() => expect(count).toHaveFocus());
       // No `behavior: 'smooth'`: the page jumps, also for a user who asked for reduced motion.
-      expect(scrolled).toEqual([{ text: count.textContent, options: { block: 'start' } }]);
+      expect(scroll.mock.calls).toEqual([[{ block: 'start' }]]);
+      expect(scroll.mock.contexts).toEqual([count]);
     });
 
     it('brings the result of each of two lookups into view, also when the text stays the same', async () => {
@@ -234,7 +231,7 @@ describe('SearchPage', () => {
       lookUp('2');
       expect(await screen.findByRole('region', { name: /2 курс група 2$/ })).toBeInTheDocument();
       await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
-      expect(scrolled).toHaveLength(2);
+      expect(scroll).toHaveBeenCalledTimes(2);
     });
 
     it.each([
@@ -248,7 +245,7 @@ describe('SearchPage', () => {
 
       expect(numberCard()).toContainElement(await screen.findByText(message));
       expect(screen.getByLabelText('Факултетен номер')).toHaveFocus();
-      expect(scrolled).toEqual([]);
+      expect(scroll).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -261,14 +258,14 @@ describe('SearchPage', () => {
       if (afterLookup) {
         lookUp('1');
         await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
-        scrolled.length = 0;
+        scroll.mockClear();
       }
 
       fireEvent.mouseDown(await screen.findByLabelText('Курс'));
       fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
       const count = await screen.findByText('Намерен е 1 разпис.');
       expect(count).not.toHaveFocus();
-      expect(scrolled).toEqual([]);
+      expect(scroll).not.toHaveBeenCalled();
     });
   });
 
