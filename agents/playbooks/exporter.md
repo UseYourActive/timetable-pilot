@@ -34,11 +34,16 @@ The service claims the outbox event, `ExportDispatcher` calls every `Exporter` b
 ```bash
 ./mvnw -B -ntp -o -q -Pfast -pl timetable-render test -Dtest=HtmlRendererTest
 ./mvnw -B -ntp -o -q -pl timetable-export verify -Dtest=ExportServiceTest
-# The export of the running server, for the sample
-RUN=$(curl -s localhost:8095/api/timetables | jq -r '.[0].id')
-curl -s "localhost:8095/api/timetables/$RUN/export?course=3" -o export.html
+# The export of the running server, for a short run on the sample
+DATASET=$(curl -s -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/datasets | jq -r '.[0].id')
+RUN=$(curl -s -X POST -H "Authorization: Bearer $(cat .run/staff-token)" -H 'Content-Type: application/json' \
+  -d "{\"datasetId\":\"$DATASET\",\"timeLimitSeconds\":20}" localhost:8095/api/timetables | jq -r .id)
+END=$((SECONDS + 120))   # the loop ends when the run is SOLVED or FAILED, or after 2 minutes
+until curl -s -m 10 -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/timetables/$RUN | jq -e '.status != "SOLVING"' >/dev/null || [ $SECONDS -ge $END ]; do sleep 5; done
+curl -sf -w '%{http_code}\n' -H "Authorization: Bearer $(cat .run/staff-token)" "localhost:8095/api/timetables/$RUN/export?course=3" -o .run/export.html
 ```
-No run yet? Start one as in the planning rule playbook (`agents/playbooks/planning-rule.md`, Commands).
+Without the token of the setup (`.run/staff-token`) the server shows only published timetables. The
+last command prints 200 when it wrote the file; otherwise the run is not `SOLVED`: read `.run/backend.log`.
 
 ## Example
 The HTML export in the official layout:
@@ -72,4 +77,4 @@ The HTML export in the official layout:
 ## Check
 `node tools/workspace/check.mjs` runs the format's own test and `ArchitectureTest`. Then restart the
 server (`node tools/workspace/setup.mjs --stop`, `node tools/workspace/setup.mjs`), export the sample
-with the `curl` above and open the file next to `docs/reference/example-timetable.png`.
+with the commands above and open the file next to `docs/reference/example-timetable.png`.
