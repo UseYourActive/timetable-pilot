@@ -226,7 +226,7 @@ class PartTimeSheetsTest {
   void a_teacher_filter_keeps_the_dated_layout() {
     List<Sheet> filtered =
         SheetBuilder.filter(
-            sheets(lecture, seminar, secondWeek), new SheetFilter(T2.id(), null, null));
+            sheets(lecture, seminar, secondWeek), new SheetFilter(T2.id(), null, null, null, null));
 
     assertThat(filtered)
         .singleElement()
