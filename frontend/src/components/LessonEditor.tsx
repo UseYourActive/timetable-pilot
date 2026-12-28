@@ -20,6 +20,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
+import { withReadableDates } from '../lib/format';
 import type { MoveTarget, SheetEditing } from './SheetView';
 import { ViolationsList } from './ViolationsList';
 
@@ -63,7 +64,7 @@ export function snapStart(starts: number[], hour: number, hours: number): number
  * allowed (R1, R9, R12), so that reason is shown instead of the general sentence.
  */
 function describeRefusal(e: unknown): string {
-  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return e.message;
+  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return withReadableDates(e.message);
   return describeError(e, { 409: EDIT_CONFLICT });
 }
 
@@ -301,7 +302,7 @@ function ChangeLine({ change }: { change: RuleChange }) {
   return (
     <Alert severity={severity}>
       {change.rule} {change.constraint} ({kind}) {verb}: {change.matchesBefore} → {change.matches} пъти.
-      {change.worse && change.examples.length > 0 && ` ${change.examples.slice(0, 3).join('; ')}`}
+      {change.worse && change.examples.length > 0 && ` ${withReadableDates(change.examples.slice(0, 3).join('; '))}`}
     </Alert>
   );
 }

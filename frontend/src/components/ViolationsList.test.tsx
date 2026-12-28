@@ -35,6 +35,17 @@ describe('ViolationsList', () => {
     expect(screen.getByText(/35 задочни занятия/)).toBeInTheDocument();
   });
 
+  it('shows the dates of an example as ДД.ММ.ГГГГ, not as the server writes them (design D7.4)', () => {
+    render(
+      <ViolationsList
+        violations={[
+          { constraint: 'Изпити в един ден', rule: 'E7', hard: false, matches: 1, score: '-1soft', examples: ['Г ↔ 2027-02-05 ↔ 2'] },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Г ↔ 05.02.2027 г. ↔ 2')).toBeInTheDocument();
+  });
+
   it('confirms when hard rules hold', () => {
     render(
       <ViolationsList violations={[{ constraint: 'Дупки', rule: 'R13', hard: false, matches: 1, score: '-1soft', examples: [] }]} />,

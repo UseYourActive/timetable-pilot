@@ -17,7 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, unwrap, type Schemas } from '../api/client';
 import { describeError } from '../lib/errors';
-import { formatDate, parseDate } from '../lib/format';
+import { formatDate, parseDate, withReadableDates } from '../lib/format';
 import { CardProgress } from './CardProgress';
 
 type Day = Schemas['NonTeachingDay'];
@@ -85,7 +85,7 @@ function sortKey(row: Row): string {
  * overlap) are in Bulgarian and shown as they are; everything else gets the sentence of its status.
  */
 export function calendarError(action: string, e: unknown): string {
-  if (e instanceof ApiError && e.status === 400 && !/^HTTP \d+$/.test(e.message)) return `${action} ${e.message}`;
+  if (e instanceof ApiError && e.status === 400 && !/^HTTP \d+$/.test(e.message)) return `${action} ${withReadableDates(e.message)}`;
   return `${action} ${describeError(e)}`;
 }
 

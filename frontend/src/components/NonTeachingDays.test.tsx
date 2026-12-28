@@ -76,7 +76,7 @@ describe('NonTeachingDays', () => {
 
   it('keeps the Bulgarian detail of a refused list and replaces a bare status', () => {
     expect(calendarError('Не е записано.', new ApiError('„А“ и „Б“ се застъпват: 2026-12-25', 400))).toBe(
-      'Не е записано. „А“ и „Б“ се застъпват: 2026-12-25',
+      'Не е записано. „А“ и „Б“ се застъпват: 25.12.2026 г.',
     );
     expect(calendarError('Не е записано.', new ApiError('HTTP 400', 400))).toMatch(
       /^Не е записано\. Заявката не беше приета/,

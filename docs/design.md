@@ -215,6 +215,8 @@ Repaired by #218:
 - An edit conflict on "Разписи" says that another user changed the timetable, a failed run says what to do instead of
   the text of the exception, and no error shows an HTTP code (D8.2).
 - Every empty message names a next step, also "Изпити" for a visitor and a search or filter without a match (D9.1).
+- ISO dates inside the texts of the server (examples of a broken rule, refusals) are written as `ДД.ММ.ГГГГ г.`
+  (`withReadableDates`, D7.4).
 - The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
   lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
 
