@@ -2,17 +2,19 @@
 <rect width="640" height="438" fill="#ffffff"/>
 <text x="70" y="16.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Твърда част на оценката (0 = всички твърди правила спазени)</text>
 <line x1="70" y1="180.0" x2="610" y2="180.0" stroke="#ddd" stroke-width="0.8"/>
-<text x="64" y="180.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-40</text>
-<line x1="70" y1="142.5" x2="610" y2="142.5" stroke="#ddd" stroke-width="0.8"/>
-<text x="64" y="142.5" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-30</text>
-<line x1="70" y1="105.0" x2="610" y2="105.0" stroke="#ddd" stroke-width="0.8"/>
-<text x="64" y="105.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-20</text>
-<line x1="70" y1="67.5" x2="610" y2="67.5" stroke="#ddd" stroke-width="0.8"/>
-<text x="64" y="67.5" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-10</text>
+<text x="64" y="180.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-50</text>
+<line x1="70" y1="150.0" x2="610" y2="150.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="150.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-40</text>
+<line x1="70" y1="120.0" x2="610" y2="120.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="120.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-30</text>
+<line x1="70" y1="90.0" x2="610" y2="90.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="90.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-20</text>
+<line x1="70" y1="60.0" x2="610" y2="60.0" stroke="#ddd" stroke-width="0.8"/>
+<text x="64" y="60.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-10</text>
 <line x1="70" y1="30.0" x2="610" y2="30.0" stroke="#ddd" stroke-width="0.8"/>
 <text x="64" y="30.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
-<path d="M76.1,180.0 L78.5,172.5 L86.2,150.0 L93.9,123.8 L101.6,105.0 L110.1,90.0 L117.8,71.3 L125.5,60.0 L133.3,52.5 L141.0,52.5 L148.7,52.5 L156.4,52.5 L164.1,52.5 L171.8,52.5 L179.5,52.5 L187.3,52.5 L195.7,52.5 L203.5,52.5 L211.2,52.5 L218.9,52.5 L226.6,52.5 L234.3,52.5 L242.0,52.5 L249.7,52.5 L257.5,52.5 L265.2,52.5 L272.9,52.5 L280.6,52.5 L289.1,52.5 L296.8,52.5 L304.5,52.5 L312.2,52.5 L319.9,52.5 L327.7,52.5 L335.4,52.5 L343.1,52.5 L350.8,52.5 L358.5,52.5 L366.2,52.5 L373.9,52.5 L382.4,52.5 L390.1,52.5 L397.9,52.5 L405.6,52.5 L413.3,52.5 L421.0,52.5 L428.7,52.5 L436.4,52.5 L444.1,52.5 L451.9,52.5 L459.6,52.5 L467.3,52.5 L475.8,52.5 L483.5,52.5 L491.2,52.5 L498.9,52.5 L506.6,52.5 L514.3,52.5 L522.1,52.5 L529.8,52.5 L537.5,52.5" fill="none" stroke="#c0392b" stroke-width="2"/>
-<circle cx="76.1" cy="180.0" r="4" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+<path d="M77.9,156.0 L87.0,141.0 L95.5,129.0 L103.2,117.0 L110.9,105.0 L118.6,99.0 L126.3,87.0 L134.0,84.0 L141.7,75.0 L149.5,63.0 L157.9,63.0 L165.7,60.0 L173.4,60.0 L181.1,60.0 L188.8,60.0 L196.5,60.0 L204.2,60.0 L211.9,60.0 L219.7,60.0 L227.4,60.0 L235.9,60.0 L243.6,60.0 L251.3,60.0 L259.0,60.0 L266.7,60.0 L274.4,60.0 L282.1,60.0 L289.9,60.0 L297.6,60.0 L305.3,60.0 L313.0,60.0 L320.7,60.0 L329.2,60.0 L336.9,60.0 L344.6,60.0 L352.3,60.0 L360.1,60.0 L367.8,60.0 L375.5,60.0 L383.2,60.0 L390.9,60.0 L398.6,60.0 L406.3,60.0 L414.8,60.0 L422.5,60.0 L430.3,60.0 L438.0,60.0 L445.7,60.0 L453.4,60.0 L461.1,60.0 L468.8,60.0 L476.5,60.0 L484.3,60.0 L492.0,60.0 L500.5,60.0 L508.2,60.0 L515.9,60.0 L523.6,60.0 L531.3,60.0 L539.0,60.0" fill="none" stroke="#c0392b" stroke-width="2"/>
+<circle cx="77.9" cy="156.0" r="4" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
 <rect x="70" y="30" width="540" height="150" fill="none" stroke="#999" stroke-width="0.8"/>
 <text x="70" y="212.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Мека част на оценката (по-близо до 0 е по-добре)</text>
 <line x1="70" y1="376.0" x2="610" y2="376.0" stroke="#ddd" stroke-width="0.8"/>
@@ -27,8 +29,8 @@
 <text x="64" y="256.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-500</text>
 <line x1="70" y1="226.0" x2="610" y2="226.0" stroke="#ddd" stroke-width="0.8"/>
 <text x="64" y="226.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
-<path d="M76.1,267.8 L78.5,300.3 L86.2,345.5 L93.9,357.8 L101.6,348.0 L110.1,348.0 L117.8,349.1 L125.5,341.3 L133.3,344.5 L141.0,327.8 L148.7,311.7 L156.4,303.0 L164.1,296.6 L171.8,290.8 L179.5,286.0 L187.3,281.8 L195.7,277.7 L203.5,274.4 L211.2,271.3 L218.9,267.8 L226.6,265.5 L234.3,263.7 L242.0,261.3 L249.7,259.8 L257.5,258.0 L265.2,256.2 L272.9,255.2 L280.6,254.3 L289.1,252.6 L296.8,252.4 L304.5,251.1 L312.2,250.0 L319.9,249.6 L327.7,249.0 L335.4,248.7 L343.1,247.9 L350.8,247.7 L358.5,246.6 L366.2,246.6 L373.9,246.3 L382.4,245.9 L390.1,245.5 L397.9,245.4 L405.6,245.0 L413.3,244.8 L421.0,244.3 L428.7,243.8 L436.4,243.8 L444.1,243.8 L451.9,243.8 L459.6,243.8 L467.3,243.5 L475.8,243.4 L483.5,243.1 L491.2,243.0 L498.9,243.0 L506.6,242.9 L514.3,242.9 L522.1,242.7 L529.8,242.7 L537.5,242.7" fill="none" stroke="#2f5d8a" stroke-width="2"/>
-<circle cx="76.1" cy="267.8" r="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="2"/>
+<path d="M77.9,268.9 L87.0,353.3 L95.5,355.4 L103.2,360.1 L110.9,363.8 L118.6,342.0 L126.3,359.0 L134.0,345.2 L141.7,336.5 L149.5,373.5 L157.9,373.5 L165.7,346.1 L173.4,333.1 L181.1,319.0 L188.8,312.4 L196.5,303.2 L204.2,300.2 L211.9,293.7 L219.7,290.1 L227.4,286.0 L235.9,283.8 L243.6,280.9 L251.3,277.9 L259.0,275.3 L266.7,274.1 L274.4,271.5 L282.1,269.2 L289.9,267.3 L297.6,264.8 L305.3,262.9 L313.0,261.9 L320.7,261.3 L329.2,259.7 L336.9,258.7 L344.6,257.1 L352.3,256.3 L360.1,255.2 L367.8,254.8 L375.5,253.8 L383.2,253.3 L390.9,252.6 L398.6,252.2 L406.3,251.9 L414.8,251.4 L422.5,250.8 L430.3,250.2 L438.0,249.5 L445.7,249.5 L453.4,249.5 L461.1,248.8 L468.8,248.6 L476.5,248.3 L484.3,248.0 L492.0,247.6 L500.5,247.0 L508.2,246.9 L515.9,246.8 L523.6,246.0 L531.3,246.0 L539.0,245.4" fill="none" stroke="#2f5d8a" stroke-width="2"/>
+<circle cx="77.9" cy="268.9" r="4" fill="#ffffff" stroke="#2f5d8a" stroke-width="2"/>
 <rect x="70" y="226" width="540" height="150" fill="none" stroke="#999" stroke-width="0.8"/>
 <text x="70" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">0</text>
 <text x="147.14285714285714" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">10</text>

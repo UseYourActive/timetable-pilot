@@ -154,10 +154,10 @@ test("planning today: the hand-over of the perfokarty to УМО is drawn dashed 
 test("score run of 4.3: the recorded points and the phase ends of the server log", () => {
   const { numbers } = figures();
   const { run } = numbers;
-  assert.deepEqual(run.construction, { ms: 790, hard: -40, soft: -697, steps: 728 });
-  assert.equal(run.localSearch.steps, 472322);
+  assert.deepEqual(run.construction, { ms: 1029, hard: -42, soft: -715, steps: 728 });
+  assert.equal(run.localSearch.steps, 311438);
   const last = run.points.at(-1);
-  assert.deepEqual([last.status, last.hard, last.soft], ["SOLVED", -6, -279]);
+  assert.deepEqual([last.status, last.hard, last.soft], ["SOLVED", -10, -324]);
   for (let i = 1; i < run.points.length; i++) assert.ok(run.points[i].hard >= run.points[i - 1].hard, "the best hard score never falls");
   // the text of 4.3 quotes exactly the lines of the file
   const chapter = readFileSync(new URL("../../thesis/chapters/4.3-algorithms.md", import.meta.url), "utf8");
