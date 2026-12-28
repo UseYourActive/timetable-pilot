@@ -59,19 +59,31 @@ export function snapStart(starts: number[], hour: number, hours: number): number
   return starts.find((s) => s > hour) ?? covering ?? hour;
 }
 
+/** The sentence for a conflict whose answer carries no reason. */
+export const EDIT_CONFLICT =
+  'Междувременно друг потребител е променил или публикувал разписа. Заредете го отново, за да видите новото състояние.';
+
+/** Why an editing call failed. */
+interface EditError {
+  text: string;
+  /** The stored timetable is not the one on the screen (409): only reading it again helps. */
+  conflict: boolean;
+}
+
 /**
- * The sentence for a refused preview. The move endpoint states in Bulgarian why a place is not
- * allowed (R1, R9, R12), so that reason is shown instead of the general sentence.
+ * The sentence for a refused change. The editing endpoints state in Bulgarian why a place is not
+ * allowed (400: R1, R9, R12) and why the timetable cannot be changed (409: a newer version, or no
+ * longer a draft), so that reason is shown instead of the general sentence.
  */
 function describeRefusal(e: unknown): string {
-  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return withReadableDates(e.message);
+  if (e instanceof ApiError && [400, 409].includes(e.status) && !e.message.startsWith('HTTP ')) return withReadableDates(e.message);
   return describeError(e, { 409: EDIT_CONFLICT });
 }
 
-/** Refused because the stored timetable is not the one on the screen: a newer version, or no longer a draft. */
-export const EDIT_CONFLICT =
-  'Междувременно друг потребител е променил или публикувал разписа. Обновете страницата, за да видите новото състояние, и опитайте отново.';
-const SOLVE_CONFLICT = 'Разписът още не е завършен успешно. Изчакайте края на генерирането и опитайте отново.';
+function editError(e: unknown): EditError {
+  const conflict = e instanceof ApiError && e.status === 409;
+  return { text: conflict ? describeRefusal(e) : describeError(e), conflict };
+}
 
 /** The worse hard rules of a preview: a save needs a confirmation then. */
 export function brokenHard(result: MoveResult | undefined): RuleChange[] {
@@ -92,7 +104,7 @@ export function useLessonEditor({
   run?: TimetableStatus;
   grid: TimeGrid;
   enabled: boolean;
-  /** Something was saved: the sheets and the run must be read again. */
+  /** Something was saved, here or by a colleague: the sheets and the run must be read again. */
   onSaved: () => void;
   /** A new run started from this one. */
   onSolving: (run: TimetableStatus) => void;
@@ -103,7 +115,7 @@ export function useLessonEditor({
   const [preview, setPreview] = useState<MoveResult>();
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState<EditAction>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<EditError>();
   /** Why the server refused the previewed place, when it did. */
   const [refused, setRefused] = useState<string>();
   const [message, setMessage] = useState<string>();
@@ -141,7 +153,7 @@ export function useLessonEditor({
           if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
           else {
             setAboutClass(true);
-            setError(describeError(e, { 409: EDIT_CONFLICT }));
+            setError(editError(e));
           }
         })
         .finally(() => current && setChecking(false));
@@ -156,6 +168,15 @@ export function useLessonEditor({
     setSelected(undefined);
     setTarget(undefined);
   }, []);
+
+  /** Reads the timetable again after a conflict. The held class and the undo list belong to the old version. */
+  const reload = () => {
+    cancel();
+    setHistory([]);
+    setMessage(undefined);
+    setError(undefined);
+    onSaved();
+  };
 
   // The grid comes from the server; until it arrives it may lack its hours and days.
   const dayOrder = useMemo(() => grid.days?.map((d) => d.day) ?? [], [grid.days]);
@@ -219,7 +240,7 @@ export function useLessonEditor({
     try {
       setMessage(await work());
     } catch (e) {
-      setError(describeError(e, { 409: action === 'solve' ? SOLVE_CONFLICT : EDIT_CONFLICT }));
+      setError(editError(e));
     } finally {
       setBusy(undefined);
     }
@@ -287,7 +308,7 @@ export function useLessonEditor({
       return 'Генерирането отново започна: закрепените занятия остават на местата си.';
     });
 
-  return { editing, selected, target, preview, checking, refused, busy, error, message, aboutClass, history, save, undo, pin, solveAgain, cancel, moveTo };
+  return { editing, selected, target, preview, checking, refused, busy, error, message, aboutClass, history, save, undo, pin, solveAgain, reload, cancel, moveTo };
 }
 
 export type LessonEditorState = ReturnType<typeof useLessonEditor>;
@@ -336,7 +357,20 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
   /** What the last action did, shown under the buttons it came from. */
   const result = (
     <>
-      {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
+      {error && (
+        <Alert
+          severity="error"
+          action={
+            error.conflict && (
+              <Button color="inherit" size="small" onClick={editor.reload}>
+                Зареди отново
+              </Button>
+            )
+          }
+        >
+          Промяната не е възможна. {error.text}
+        </Alert>
+      )}
       {message && <Alert severity="success">{message}</Alert>}
     </>
   );

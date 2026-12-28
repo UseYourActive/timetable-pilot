@@ -24,6 +24,7 @@ const server = vi.hoisted(() => {
 
 import { App } from './App';
 import { resetSession } from './auth/session';
+import { DEFAULT_GRID } from './lib/format';
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -338,5 +339,67 @@ describe('App by role', () => {
       await screen.findByText(/Разписите не могат да бъдат заредени\. Няма връзка със сървъра/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Все още няма публикувани разписи/)).not.toBeInTheDocument();
+  });
+
+  describe('after a colleague changed the draft on the screen (#557)', () => {
+    const id = '11111111-1111-1111-1111-111111111111';
+    const lists = 'GET /api/timetables';
+    const sheets = `GET /api/timetables/${id}/sheets`;
+    const pins = `POST /api/timetables/${id}/pins`;
+    const entry = {
+      lessonId: 'lab', day: 'MONDAY', startHour: 3, hours: 2, subgroup: '*', type: 'LAB', typeLabel: 'л.у.',
+      subject: 'Програмни среди', subjectShort: 'ПС', teacher: 'Р. Радков', teacherId: 't', room: '404 ТВ', weeks: '', parity: 'EVERY',
+    };
+    const sheet = {
+      key: 'k', academicYear: '2026/2027', semester: 'ЗИМЕН', course: 3, stream: '', specialty: 'СИТ', specialtyShort: 'СИТ',
+      group: '1', language: 'BULGARIAN', subgroups: ['а'], entries: [entry], electives: [], notes: [],
+      days: [{ day: 'MONDAY', label: 'понеделник', rows: [{ subgroup: 'а', cells: [{ startHour: 3, colSpan: 2, rowSpan: 1, entries: [0], shaded: false }] }] }],
+    };
+    const lesson = () => screen.findByRole('button', { name: /Програмни среди/ });
+
+    /** Opens the draft at version 1, lets a colleague store `next`, and pins the class: refused with 409. */
+    async function pinAfter(next: object, reason: string) {
+      serve([{ ...run('DRAFT'), version: 1 }]);
+      route('GET /api/time-grid', () => json(DEFAULT_GRID));
+      route(sheets, () => json([sheet]));
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+      // The page asks for the sheets a second time when its search field settles; only then is a count reliable.
+      await waitFor(() => expect(calls(sheets)).toHaveLength(2));
+      fireEvent.click(await lesson());
+
+      route(lists, () => json([next]));
+      route(pins, () => json({ title: 'Conflict', status: 409, detail: reason }, 409));
+      fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+      expect(await screen.findByText(`Промяната не е възможна. ${reason}`)).toBeInTheDocument();
+      const before = { lists: calls(lists).length, sheets: calls(sheets).length };
+      fireEvent.click(screen.getByRole('button', { name: 'Зареди отново' }));
+      await waitFor(() => {
+        expect(calls(lists)).toHaveLength(before.lists + 1);
+        expect(calls(sheets)).toHaveLength(before.sheets + 1);
+      });
+    }
+
+    it('reads the list and the sheets again and sends the new version with the next change', async () => {
+      const next = { ...run('DRAFT'), version: 7, score: '0hard/-7soft' };
+      await pinAfter(next, 'Разписът е променен от друг потребител (версия 1, текуща 7); заредете го отново');
+      await screen.findByText(/0hard\/-7soft/);
+      expect(await lesson()).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+
+      route(pins, () => json({ ...next, version: 8 }));
+      fireEvent.click(await lesson());
+      fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
+      await screen.findByText(/е закрепено/);
+      expect(await calls(pins).at(-1)?.json()).toMatchObject({ version: 7 });
+    });
+
+    it('takes the editing bar away when the timetable was published meanwhile', async () => {
+      await pinAfter({ ...run('PUBLISHED'), version: 1 }, 'Разписът не може да бъде променен: е публикуван');
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText(/Програмни среди|ПС/)).toBeInTheDocument();
+    });
   });
 });
