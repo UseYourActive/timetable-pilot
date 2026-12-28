@@ -1,0 +1,35 @@
+{
+  "role": "frontend-developer",
+  "issue": 565,
+  "pr": null,
+  "reason": "start",
+  "mode": "build",
+  "runId": 52406410537,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T23:15:07.000Z",
+  "finishedAt": "2026-12-28T23:20:23.681Z",
+  "durationMs": 316681,
+  "turns": 17,
+  "modelMs": 287990,
+  "tokens": {
+    "input": 18,
+    "output": 20114,
+    "cacheRead": 564348,
+    "cacheWrite": 80127,
+    "total": 664607
+  },
+  "costUsd": 1.1564534000000002,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 5000,
+    "reading": 9054,
+    "changing": 0,
+    "checking": 207581,
+    "handingIn": 12973
+  },
+  "failedCommands": 4,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
