@@ -58,7 +58,7 @@ class ExamCalendarTest {
     SolverManager<ExamSchedule, UUID> manager =
         SolverManager.create(ExamSolving.factory(Duration.ofSeconds(1)));
     CalendarStore store =
-        new CalendarStore(null) {
+        new CalendarStore(null, null, null) {
           @Override
           public AcademicCalendar calendar() {
             return calendar;

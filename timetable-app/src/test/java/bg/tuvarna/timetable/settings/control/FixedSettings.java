@@ -11,7 +11,7 @@ public final class FixedSettings {
   /** Settings whose term starts on the given day and that are never saved. */
   public static SettingsStore startingOn(LocalDate termStart) {
     PartTimePeriod period = defaultPartTimePeriod();
-    return new SettingsStore(null, null, termStart, period.start(), period.end()) {
+    return new SettingsStore(null, null, null, null, termStart, period.start(), period.end()) {
       @Override
       public LocalDate termStart() {
         return termStart;
