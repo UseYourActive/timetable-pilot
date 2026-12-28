@@ -13,6 +13,10 @@ machine takes its disk with it.
 5. Start everything again and check it:
    `TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`
    It ends with `<tag> runs` after the HTTPS health check.
+6. Restart the client, then open the site and log in: `docker restart timetable-client-1`
+   Do this even when step 5 ended with `runs`. Steps 3 and 4 stop `server` and `auth`, and on the next start the two can
+   swap addresses. The client's nginx looks them up only when it starts, so it sends requests to the wrong service: login
+   and `/api` answer 404. The health check does not notice, because the auth service answers `/q/health/ready` with 200 too.
 
 ## On a new server
 
@@ -30,7 +34,7 @@ git clone https://github.com/UseYourActive/timetable-pilot.git
 TIMETABLE_DOMAIN=<the same domain> bash timetable-pilot/deploy/install.sh
 ```
 
-Then steps 3 to 5 with the copied dumps. Copying the file over the new one after the installation does not work: the
+Then steps 3 to 6 with the copied dumps. Copying the file over the new one after the installation does not work: the
 database volumes already have the new passwords, and Keycloak stops with `password authentication failed` (#118).
 
 Tried: the CI job `Server installation` (`.github/workflows/server-install.yml`, step "A backup is saved and
