@@ -43,7 +43,9 @@ jobs:
         with: { node-version: '24' }
       - name: Build the services
         run: |
-          for wait in 15 45 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
+          # Maven itself comes from Central into ~/.m2/wrapper, which no cache holds; Central answers HTTP 429 at times
+          # (run 52246847155 gave up after 15 and 45 s). Wait longer between the tries, like server-install.yml.
+          for wait in 15 45 90 180 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
           ./mvnw -B -q -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
       - name: Start the containers with the monitoring
         run: docker compose --profile monitoring up -d --build --wait --wait-timeout 400
