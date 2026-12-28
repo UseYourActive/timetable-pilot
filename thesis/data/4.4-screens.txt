@@ -1,0 +1,16 @@
+thesis/diagrams/4.4-import.png
+thesis/diagrams/4.4-generate-running.png
+thesis/diagrams/4.4-generate.png
+thesis/diagrams/4.4-explanation.png
+thesis/diagrams/4.4-publish.png
+thesis/diagrams/4.4-timetables-staff.png
+thesis/diagrams/4.4-html-export.png
+thesis/diagrams/4.4-calendar.png
+thesis/diagrams/4.4-teachers.png
+thesis/diagrams/4.4-settings.png
+thesis/diagrams/4.4-rules.png
+thesis/diagrams/4.4-exams-staff.png
+thesis/diagrams/4.4-search.png
+thesis/diagrams/4.4-timetables-visitor.png
+thesis/diagrams/4.4-exams-visitor.png
+thesis/diagrams/4.4-login.png
