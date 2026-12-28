@@ -351,6 +351,14 @@ jobs:
           key: ${{ steps.plantuml.outputs.cache-primary-key }}
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+      - name: Unsafe patterns in the workflows, such as PR text in a shell command (zizmor, accepted findings in .github/zizmor.yml)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          config: .github/zizmor.yml
+          min-severity: medium
+          advanced-security: false
+          annotations: true
   thesis:
     needs: changes
     runs-on: ubuntu-latest
@@ -405,6 +413,8 @@ jobs:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read # the dependency review reads the dependency graph of both sides; it writes no comment
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -417,6 +427,11 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+      - name: New dependencies of the PR, compared with main, have no high or critical hole and a licence that fits MIT
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          config-file: ./.github/dependency-review.yml
   mutation-shard:
     # The mutation gate of #139, split into parts that run at the same time (#99).
     # Each part mutates some classes of the control code; the mutation job below applies the
