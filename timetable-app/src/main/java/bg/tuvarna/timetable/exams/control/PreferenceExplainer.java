@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -25,7 +26,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>For each ignored wish it moves the sitting to every slot that would meet the wish and scores
  * the schedule there. The reason names the rules that would get worse at the best such slot: a hard
- * rule, or soft rules (other wishes, spread) that weigh more than the wish.
+ * rule, or soft rules (other wishes, spread) that weigh more than the wish. Wishes of a teacher who
+ * examines nothing in the session, often a mistyped name, come last.
  */
 public final class PreferenceExplainer {
 
@@ -38,6 +40,8 @@ public final class PreferenceExplainer {
   static final String HARD = "Би нарушило твърдо правило: ";
   static final String SOFT = "Би струвало повече по други правила: ";
   static final String MISSED = "Решателят не намери по-добрия час в отпуснатото време: ";
+
+  static final String NO_EXAM = "Преподавателят няма изпит в тази сесия";
 
   private PreferenceExplainer() {}
 
@@ -90,11 +94,34 @@ public final class PreferenceExplainer {
         }
       }
     }
-    if (found.isEmpty()) {
-      return List.of();
-    }
-    ScoreAnalysis<HardSoftScore> base = analyze.apply(schedule);
     List<IgnoredPreference> ignored = new ArrayList<>();
+    if (!found.isEmpty()) {
+      explainMissed(schedule, found, analyze, ignored);
+    }
+    ignored.addAll(withoutExam(schedule));
+    return ignored;
+  }
+
+  /** The wishes of teachers who examine nothing in the session, placed or not. */
+  private static List<IgnoredPreference> withoutExam(ExamSchedule schedule) {
+    Set<String> examiners =
+        schedule.getExams().stream()
+            .flatMap(exam -> exam.getExaminers().stream())
+            .collect(Collectors.toSet());
+    return schedule.getPreferences().stream()
+        .filter(wish -> !examiners.contains(wish.teacher()))
+        .map(wish ->
+            new IgnoredPreference(wish.teacher(), wish.kind(), wish.toString(), null, NO_EXAM))
+        .toList();
+  }
+
+  /** Adds the wishes that placed exams do not meet, each with its reason. */
+  private static void explainMissed(
+      ExamSchedule schedule,
+      List<Ignored> found,
+      Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze,
+      List<IgnoredPreference> ignored) {
+    ScoreAnalysis<HardSoftScore> base = analyze.apply(schedule);
     for (Ignored one : found) {
       String reason =
           ignored.size() < MAX_EXPLAINED
@@ -108,7 +135,6 @@ public final class PreferenceExplainer {
               ExamExplainer.describeFact(one.sitting().getFirst()),
               reason));
     }
-    return ignored;
   }
 
   /** An ignored wish before its reason is known. */

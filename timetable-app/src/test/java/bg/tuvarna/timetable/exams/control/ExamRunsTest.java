@@ -98,6 +98,54 @@ class ExamRunsTest {
   }
 
   @Test
+  void a_session_with_a_name_that_leads_nowhere_is_refused_and_not_stored() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    ExamSessionInput.ExamInput first = input.exams().get(0);
+    List<ExamSessionInput.ExamInput> exams = new ArrayList<>(input.exams());
+    exams.set(
+        0,
+        new ExamSessionInput.ExamInput(
+            first.id(),
+            first.discipline(),
+            first.groups(),
+            first.examiners(),
+            first.students(),
+            first.form(),
+            first.durationHours(),
+            first.roomType(),
+            first.rooms(),
+            first.sitting(),
+            first.fixed(),
+            first.kind(),
+            "no-such-exam"));
+    ExamSessionInput wrong =
+        new ExamSessionInput(
+            input.synthetic(),
+            input.session(),
+            input.nonExamDays(),
+            exams,
+            input.teacherPreferences());
+
+    assertThatThrownBy(() -> service.importSession(wrong, "x"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContainingAll(first.id(), "resitOf", "no-such-exam");
+    assertThat(store.sessions).isEmpty();
+  }
+
+  @Test
+  void the_official_sessions_are_accepted() {
+    var official = ExamSolveFixtures.official();
+
+    service.importSession(OfficialExams.fullTimeRegular(official), "regular");
+    service.importSession(OfficialExams.fullTimeResit(official), "resit");
+    service.importSession(OfficialExams.partTime(official), "part-time");
+
+    assertThat(service.sessions())
+        .extracting(ExamSessionInfo::name)
+        .containsExactly("part-time", "resit", "regular");
+  }
+
+  @Test
   void an_unknown_session_starts_no_run() {
     assertThat(service.start(UUID.randomUUID(), 1)).isEmpty();
     assertThat(store.runs).isEmpty();
