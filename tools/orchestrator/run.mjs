@@ -231,7 +231,11 @@ if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are le
 let latest = null;
 for (let step = 0; enough && step < 5; step++) {
   const state = await readState();
-  const { actions, reasons } = decideWithReasons(state);
+  const { actions, reasons, warnings = [] } = decideWithReasons(state);
+  if (step === 0 && warnings.length) {
+    for (const w of warnings) console.log(`::warning::${w}`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Lines that cannot be read\n${warnings.map((w) => `- ${w}`).join('\n')}\n`);
+  }
   // ticket-upkeep gives every ticket its epic; until then it does not start
   const alone = state.issues.filter((i) => !i.epic && i.labels.includes(LABEL.ready));
   if (alone.length) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beingChanged, decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews, sameFailures } from './decide.mjs';
+import { beingChanged, decide, decideAll, decideWithReasons, dependencies, gateState, issueOfBranch, notBefore, parseRun, requiredReviews, sameFailures } from './decide.mjs';
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
@@ -368,4 +368,59 @@ test('an approved PR that waits to be merged takes no place, but not more of the
   // Those that still need an agent keep their place
   assert.deepEqual(started([1, 2, 3].map((n) => approved(n, { reviews: {} }))), []);
   assert.deepEqual(started([1, 2, 3].map((n) => approved(n, { conflicting: true }))), []);
+});
+
+test('reads the date of a "Not before:" line', () => {
+  assert.equal(notBefore('Goal\n\nNot before: 2027-01-01T00:00Z\n'), Date.UTC(2027, 0, 1));
+  assert.equal(notBefore('not before: 2027-01-01'), Date.UTC(2027, 0, 1));
+  assert.equal(notBefore('Goal\n\nDepends on: #3\n'), null);
+  assert.equal(notBefore(undefined), null);
+  assert.equal(notBefore('Not before: soon'), null);
+  // a time without a zone is UTC, an offset counts, and markup around the date is ignored
+  assert.equal(notBefore('Not before: 2027-01-01T06:30'), Date.UTC(2027, 0, 1, 6, 30));
+  assert.equal(notBefore('Not before: 2027-01-01T06:30+02:00'), Date.UTC(2027, 0, 1, 4, 30));
+  assert.equal(notBefore('Not before: `2027-01-01`'), Date.UTC(2027, 0, 1));
+  // of two lines the later date counts; an unreadable one next to a readable one is ignored
+  assert.equal(notBefore('Not before: 2027-01-03\nNot before: 2027-01-01T12:00Z'), Date.UTC(2027, 0, 3));
+  assert.equal(notBefore('Not before: 2027-01-02\nNot before: soon'), Date.UTC(2027, 0, 2));
+  // only a line that starts with it counts, not a mention in the text
+  assert.equal(notBefore('A ticket can say `Not before: 2027-01-01`'), null);
+});
+
+test('a ticket with a "Not before:" line starts no builder, reviewer or debugger before the date, and as before from it', () => {
+  const date = Date.UTC(2027, 0, 1);
+  const body = '## Where to look\n- `src/7.ts`\n\nNot before: 2027-01-01T00:00Z\n';
+  const at = (now, issues, prs = []) => decideAll(state({ now, issues, prs, slots: 3 }));
+  const ready = [issue(7, ['agent:ready'], { body })];
+  const working = [issue(7, ['agent:working'], { body })];
+  const failing = (sameFailureCount) => [pr({ checks: 'failure', files: ['src/a.java'], sameFailureCount, createdAt: date - 3_600_000 })];
+  // one minute before: nothing starts on it
+  assert.deepEqual(at(date - 60_000, ready), []);
+  assert.deepEqual(at(date - 60_000, working), []);
+  assert.deepEqual(at(date - 60_000, working, failing(0)), []);
+  assert.deepEqual(at(date - 60_000, working, failing(2)), []);
+  assert.deepEqual(at(date - 60_000, working, [pr({ files: ['src/a.java'], createdAt: date - 3_600_000 })]), []);
+  // at the date and after it, as without the line
+  assert.deepEqual(at(date, ready).map((a) => [a.role, a.reason]), [['backend-developer', 'start']]);
+  assert.deepEqual(at(date + 60_000, working).map((a) => [a.role, a.reason]), [['backend-developer', 'resume']]);
+  assert.deepEqual(at(date, working, failing(0)).map((a) => [a.role, a.pr]), [['backend-developer', 50]]);
+  assert.deepEqual(at(date, working, failing(2)).map((a) => [a.role, a.pr]), [['debugger', 50]]);
+  // a held ticket does not keep others from starting
+  assert.deepEqual(at(date - 60_000, [...ready, issue(8)]).map((a) => a.issue), [8]);
+});
+
+test('a blocked ticket with a "Not before:" line in the future still goes to the ticket writer', () => {
+  const date = Date.UTC(2027, 0, 1);
+  const blocked = issue(7, ['agent:blocked'], { body: 'Not before: 2027-01-01', updatedAt: date - 7_200_000 });
+  assert.deepEqual(decideAll(state({ now: date - 60_000, issues: [blocked], prs: [pr({ checks: 'failure', files: ['src/a.java'] })], slots: 3 })), [
+    { type: 'run', role: 'ticket-writer', issue: 7, pr: null, reason: 'blocked' },
+  ]);
+});
+
+test('an unreadable "Not before:" line holds nothing and is named in the summary of the run', () => {
+  const unreadable = issue(7, ['agent:ready'], { body: '## Where to look\n- `src/7.ts`\n\nNot before: soon\n' });
+  const { actions, warnings } = decideWithReasons(state({ issues: [unreadable, issue(8, ['agent:ready'], { body: '## Where to look\n- `src/8.ts`\n\nNot before: 1970-01-01T02:00Z' })], slots: 3 }));
+  assert.deepEqual(actions.map((a) => a.issue), [7, 8]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /^#7: "Not before: soon" /);
 });
