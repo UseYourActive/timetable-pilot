@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.session.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
@@ -12,7 +13,12 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import bg.tuvarna.timetable.session.control.KeycloakSessions;
+import bg.tuvarna.timetable.session.entity.InvalidCredentials;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,8 +33,10 @@ class SessionResourceTest {
   static final String ADMIN_PASSWORD = "dev-admin-password";
 
   @Inject LoginAttemptLimiter limiter;
+  @Inject KeycloakSessions sessions;
 
   @BeforeEach
+  @AfterEach
   void forgetFailures() {
     limiter.reset();
   }
@@ -206,5 +214,74 @@ class SessionResourceTest {
         .doesNotContain(renewedAccess)
         .doesNotContain(renewedRefresh)
         .doesNotContain(access.substring(access.lastIndexOf('.') + 1));
+  }
+
+  // Ticket 352. Requests of the tests come from one address; the failures of other addresses are
+  // put into the limiter directly, because X-Forwarded-For is believed from the client's proxy only.
+
+  @Test
+  void after_5_wrong_passwords_of_an_administrator_from_another_address_the_right_one_logs_in() {
+    for (int i = 0; i < 5; i++) {
+      limiter.failed(ADMIN, "10.20.0.1");
+    }
+
+    login(ADMIN, ADMIN_PASSWORD)
+        .then()
+        .statusCode(200)
+        .body("roles", containsInAnyOrder("admin", "staff"));
+  }
+
+  @Test
+  void after_5_wrong_passwords_of_staff_from_another_address_the_name_stays_locked() {
+    for (int i = 0; i < 5; i++) {
+      limiter.failed(KeycloakTestUsers.STAFF, "10.20.0.1");
+    }
+
+    Response right = login(KeycloakTestUsers.STAFF, KeycloakTestUsers.STAFF_PASSWORD);
+    Response wrong = login(KeycloakTestUsers.STAFF, "not-the-password");
+
+    right
+        .then()
+        .statusCode(429)
+        .contentType("application/problem+json")
+        .header("Retry-After", Integer::parseInt, greaterThan(0));
+    assertThat(right.getHeader("Set-Cookie")).isNull();
+    assertThat(wrong.statusCode()).isEqualTo(429);
+    assertThat(wrong.body().asString()).isEqualTo(right.body().asString());
+    assertThat(wrong.getHeader("Retry-After")).isEqualTo(right.getHeader("Retry-After"));
+  }
+
+  @Test
+  void after_40_failures_from_different_addresses_the_administrator_still_logs_in() {
+    for (int i = 0; i < 40; i++) {
+      limiter.failed(ADMIN, "10.30.0." + i);
+      // the same guess reaches Keycloak, quickly one after the other
+      String guess = "wrong-guess-" + i;
+      assertThatThrownBy(() -> sessions.login(ADMIN, guess))
+          .isInstanceOf(InvalidCredentials.class);
+    }
+
+    login(ADMIN, ADMIN_PASSWORD).then().statusCode(200);
+  }
+
+  @Test
+  void from_one_address_an_administrator_staff_and_an_unknown_name_get_the_same_answers() {
+    List<String> answers = new ArrayList<>();
+    for (String name : List.of(ADMIN, KeycloakTestUsers.STAFF, "nobody.test")) {
+      limiter.reset();
+      StringBuilder seen = new StringBuilder();
+      for (int i = 0; i < 7; i++) {
+        Response response = login(name, "wrong-password-" + i);
+        seen.append(response.statusCode())
+            .append(response.contentType())
+            .append(response.body().asString())
+            .append(response.getHeader("Retry-After") != null)
+            .append(';');
+      }
+      answers.add(seen.toString());
+    }
+
+    assertThat(answers).containsOnly(answers.get(0));
+    assertThat(answers.get(0)).startsWith("401").contains("429");
   }
 }
