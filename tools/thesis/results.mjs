@@ -190,7 +190,7 @@ export function charts(m, samples) {
   const soft = o.rules.filter((r) => r.level === 'soft');
   files['5-official-soft'] = barsSvg({
     title: 'Официален и генериран разпис: препоръчителни правила и прозорци',
-    rows: [...soft.map((r) => `${r.spec} ${r.rule}`), 'часове прозорци, преподаватели', 'часове прозорци, подгрупи'],
+    rows: [...soft.map((r) => `${r.spec} ${r.rule}`), 'R13 часове, преподаватели', 'R13 часове, подгрупи'],
     series: ['официален', 'генериран'],
     values: [...soft.map((r) => [r.official, r.generated]), [o.gapHours.teacher.official, o.gapHours.teacher.generated], [o.gapHours.subgroup.official, o.gapHours.subgroup.generated]],
     note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 28.12.2026 г. (#89)`,
