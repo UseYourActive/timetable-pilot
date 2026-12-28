@@ -162,7 +162,7 @@ jobs:
         run: |
           prom() { sudo docker exec timetable-prometheus-1 wget -qO- "http://127.0.0.1:9090/api/v1/$1"; }
           # Prometheus deletes its oldest data at 512 MB (docs/operations/server.md).
-          prom status/flags | jq -e '.data["storage.tsdb.retention.size"] == "512MB"'
+          prom status/flags | jq -e '.data["storage.tsdb.retention.size"] == "512MiB"'
           prom 'query?query=prometheus_tsdb_retention_limit_bytes' | jq -e '.data.result[0].value[1] == "536870912"'
           # Loki: 7 days at no more than 1.5 KB/s, so at most about 0.9 GB.
           config="$(sudo docker exec timetable-loki-1 wget -qO- http://127.0.0.1:3100/config)"
