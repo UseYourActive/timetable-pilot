@@ -56,6 +56,15 @@ Approved PRs land together (`train.mjs`). The orchestrator merges up to eight of
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
 
+### A later review of the same PR
+A reviewer that reviewed the PR before is told the commit it saw: `prepare.mjs` finds the last review of the same role by the agents' bot (`lastReview` in `run-result.mjs`; a review starts with `**<role>:`), and `buildPrompt` names its commit. The code, security and thesis reviewers and the UI tester then work in this order:
+
+1. Check each point of the earlier review.
+2. Read what changed since that commit. Merges from `main` are in that range too, so only files that are also in `git diff origin/main...HEAD` belong to the PR.
+3. Judge whether the change affects the rest.
+
+An earlier approval is no proof, and any confirmed problem still rejects, also in a file that did not change. The code reviewer still confirms or rejects every criterion. When the commit is no longer in the history, because the branch was rewritten, the whole PR is reviewed as if for the first time. The designer has its own rule for new findings (see [Design](#design)).
+
 ## New ideas
 Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
 
