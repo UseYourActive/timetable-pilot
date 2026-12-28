@@ -51,6 +51,35 @@ Part-time planning between dates (#46, 2026-12-26), sample, server from `tools/w
 
 Verdict: **not worse**. The rule: the median soft with the list (-17439) must be at least the median soft with the old limit minus its spread (-18216 - 1169 = -19385), and the median hard with the list (-28) not lower than with the old limit (-44). Both hold; the list is in fact better on both sides, by 16 hard (13 of them R6) and 777 soft. The 3 % soft loss of the single 180 s run of #21 was noise. The R6 examples printed for the list runs are listed programmes still above their 7 hours on one day, for example "Корабоводене 4к. 1а – четвъртък: 9 ч., граница 7 ч." and "ЕОК 1к. 1а – четвъртък: 8 ч., граница 7 ч."; the 7-hour limits do not cost quality, so no change of R6 follows from this measurement.
 
+### Equal joiners first in the conflict rules
+
+#526, 2026-12-28. `TeacherConflict` and `StudentGroupConflict` (and in the exams `TeacherConflict` and `SittingsTogether`) compared the id before the day, so Timefold walked through about half of the classes for each move. Now `equal` comes first, then `overlapping`, `lessThan` and `filtering`; `JoinerOrderTest` checks the order. No rule, level or weight changed.
+
+Speed on the sample, `SolverBenchmark --seeds=0,1,2 --steps=60000`, both sides one after the other on the same machine (4 CPUs, Linux):
+
+| Seed | Score before and after | Before (`main`): s / calculations per second | After: s / calculations per second |
+| --- | --- | --- | --- |
+| 0 | 0hard/-1644soft | 12.7 / 13493 | 6.5 / 26583 |
+| 1 | 0hard/-1678soft | 12.4 / 13889 | 6.0 / 28818 |
+| 2 | 0hard/-1900soft | 12.4 / 13933 | 6.0 / 28714 |
+| Median | 0hard/-1678soft | 12.4 / 13889 | 6.0 / 28714 (2.07 times) |
+
+Whole university, `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0`, one run per side at the same time, each on its own physical core (`taskset`):
+
+| Rule | Before: score (matches) | After: score (matches) |
+| --- | --- | --- |
+| max-daily-hours (R6) | -17hard (13) | -17hard (13) |
+| teacher-conflict (R10) | -6hard (6) | 0 |
+| room-conflict (R10) | -5hard (5) | 0 |
+| student-group-conflict (R10) | -3hard (3) | 0 |
+| lectures-only-day (R7) | -7420soft (371) | -2820soft (141) |
+| sport-last (R8) | -1980soft (99) | -280soft (14) |
+| teacher-gaps (R13) | -1356soft (381) | -1016soft (317) |
+| student-gaps (R13) | -7650soft (1013) | -4496soft (696) |
+| **Total** | **-31hard / -18406soft** | **-17hard / -8612soft** |
+
+The "before" run did fewer steps than seed 0 of #220 and #89 (-28hard/-17439soft), because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The generated side of the comparison below was measured before this change.
+
 ### vs official: the planning office's timetable scored with our rules
 
 #89, 2026-12-28. `OfficialScoreRun 300` with `-Dseed=0` on `data/umo/zimen-export.json` (winter 2026/2027, 2437 weekly classes, no part-time lessons, the weights and R6 limits of `SampleSolveRun`), 4 CPUs, Linux. The official timetable is the `_official` of every row, put onto the classes of the import (`OfficialTimetable`, test sources) and scored with `SolutionManager.analyze`, without solving. The generated one is a 300 s solve of the same problem; it repeats seed 0 of #220 exactly (-28hard/-17439soft). Repeat with `cd timetable-app; java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300` (`0` scores the official timetable only, in about 2 s).
