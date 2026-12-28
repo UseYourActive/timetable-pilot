@@ -24,6 +24,8 @@ export const REGULAR = [
   { file: 'ci-times.yml', every: DAY },
   { file: 'held-updates.yml', every: 7 * DAY },
   { file: 'agent-eval.yml', every: 7 * DAY },
+  // OpenSSF Scorecard of main; its alerts become tickets through ticket-upkeep.yml (#332)
+  { file: 'scorecard.yml', every: 7 * DAY },
 ];
 export const runName = (role) => `Scheduled agent · ${role}`;
 
