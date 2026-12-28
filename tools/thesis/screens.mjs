@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+// Screenshots of the running client for section 4.4 of the thesis (#115), always with the same data and size.
+//
+//   node tools/thesis/screens.mjs [--base http://localhost:5173] [--api http://localhost:8095] [--seconds 30]
+//
+// Needs the server with the sample (node tools/workspace/setup.mjs) and the client dev server
+// (cd frontend && npx vite, port 5173, which forwards /api to the server). The workspace has no Keycloak, so the
+// script answers the two calls of the authentication service itself: /auth/refresh and /auth/login return the
+// week-long staff token of the setup (.run/staff-token) for the planner, and 401 for the visitor. Every other call
+// goes to the real server. Data are prepared the way deploy/sample.sh prepares the online example: the sample
+// data/ai-sit.json, the made-up students of data/synthetic/students.csv and the synthetic exam session
+// data/synthetic/exam-session-regular.json; the timetable itself is planned, published and exported in the browser.
+// The pictures go to thesis/diagrams/4.4-*.png, 1280 x 800 CSS pixels at scale 1.5. The browser is the Chromium of
+// Playwright or PLAYWRIGHT_CHROMIUM (default /usr/bin/chromium when it exists).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const require = createRequire(join(root, 'frontend', 'package.json'));
+const { chromium } = require('@playwright/test');
+
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : fallback;
+};
+const BASE = arg('base', 'http://localhost:5173');
+const API = arg('api', 'http://localhost:8095');
+const SECONDS = Number(arg('seconds', '30'));
+const OUT = join(root, 'thesis', 'diagrams');
+const VIEWPORT = { width: 1280, height: 800 };
+const SCALE = 1.5;
+const token = readFileSync(join(root, '.run', 'staff-token'), 'utf8').trim();
+
+async function api(method, path, body, type = 'application/json') {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': type } : {}) },
+    body,
+  });
+  if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${await res.text()}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : undefined;
+}
+
+async function waitSolved(path) {
+  for (let i = 0; i < 120; i++) {
+    const run = await api('GET', path);
+    if (run.status !== 'SOLVING') return run;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error(`${path} still solving`);
+}
+
+/** The sample dataset, its students and a planned, published exam schedule; created once, reused after. */
+async function prepare() {
+  const datasets = await api('GET', '/api/datasets');
+  const dataset = datasets.find((d) => d.lessons === 251) ?? datasets[0];
+  if (!dataset) throw new Error('no dataset: run node tools/workspace/setup.mjs first');
+  await api('PUT', `/api/datasets/${dataset.id}/students`, readFileSync(join(root, 'data/synthetic/students.csv')), 'text/csv; charset=UTF-8');
+  let sessions = await api('GET', '/api/exam-sessions');
+  if (sessions.length === 0) {
+    await api('POST', `/api/exam-sessions?name=${encodeURIComponent('Пример: изпитна сесия')}`,
+      readFileSync(join(root, 'data/synthetic/exam-session-regular.json')));
+    sessions = await api('GET', '/api/exam-sessions');
+  }
+  const schedules = await api('GET', '/api/exam-schedules');
+  if (!schedules.some((s) => s.status === 'SOLVED')) {
+    const run = await api('POST', '/api/exam-schedules', JSON.stringify({ sessionId: sessions[0].id, timeLimitSeconds: SECONDS }));
+    const solved = await waitSolved(`/api/exam-schedules/${run.id}`);
+    if (solved.status !== 'SOLVED') throw new Error(`exam schedule ${run.id} is ${solved.status}`);
+    await api('POST', `/api/exam-schedules/${run.id}/publish`);
+  }
+  return dataset;
+}
+
+/** A first-year student of Софтуерни и интернет технологии, taught in Bulgarian (the rule of deploy/sample.sh). */
+function exampleNumber() {
+  const line = readFileSync(join(root, 'data/synthetic/students.csv'), 'utf8')
+    .split('\n')
+    .map((l) => l.split(';'))
+    .find((f) => f[1] === 'Софтуерни и интернет технологии' && f[3] === 'BULGARIAN');
+  return line[0];
+}
+
+async function session(browser, staff) {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE, locale: 'bg-BG', timezoneId: 'Europe/Sofia' });
+  const answer = (route) =>
+    staff
+      ? route.fulfill({ json: { accessToken: token, expiresIn: 3600, roles: ['staff'] } })
+      : route.fulfill({ status: 401, json: { title: 'Unauthorized' } });
+  await context.route('**/auth/refresh', answer);
+  await context.route('**/auth/login', (route) => route.fulfill({ json: { accessToken: token, expiresIn: 3600, roles: ['staff'] } }));
+  await context.route('**/auth/logout', (route) => route.fulfill({ status: 204 }));
+  return context;
+}
+
+const shots = [];
+async function shot(page, name, options = {}) {
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await page.waitForTimeout(400);
+  const file = join(OUT, `4.4-${name}.png`);
+  await page.screenshot({ path: file, ...options });
+  shots.push(file);
+  console.log(`thesis/diagrams/4.4-${name}.png`);
+}
+
+async function main() {
+  const dataset = await prepare();
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  try {
+    // The planner: import, plan, explanation, teachers, settings, publish, export.
+    const staff = await session(browser, true);
+    const page = await staff.newPage();
+    await page.goto(`${BASE}/#import`);
+    await page.getByRole('heading', { name: 'Импорт на перфокарти' }).waitFor();
+    await shot(page, 'import');
+
+    await page.goto(`${BASE}/#generate`);
+    await page.getByRole('heading', { name: /Генериране на разпис/ }).waitFor();
+    await page.getByRole('combobox', { name: 'Данни' }).click();
+    await page.getByRole('option', { name: new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(251`) }).first().click();
+    await page.getByLabel('Време (секунди)').fill(String(SECONDS));
+    await page.getByRole('button', { name: 'Генерирай' }).click();
+    const started = page.locator('tr.Mui-selected');
+    await started.waitFor();
+    await page.waitForTimeout(4000);
+    await shot(page, 'generate-running');
+    await started.getByRole('cell', { name: /^Готов, / }).waitFor({ timeout: (SECONDS + 60) * 1000 });
+    await shot(page, 'generate');
+    const explanation = page.getByRole('heading', { name: 'Обяснение на оценката' });
+    await explanation.scrollIntoViewIfNeeded();
+    await shot(page, 'explanation', { fullPage: true });
+
+    await page.getByRole('tab', { name: 'Разписи' }).click();
+    await page.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
+    await page.getByRole('button', { name: 'Публикувай' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Публикуване на разписа' });
+    await dialog.waitFor();
+    await shot(page, 'publish');
+    await dialog.getByRole('button', { name: 'Публикувай' }).click();
+    await page.getByText(/^Публикуван /).waitFor();
+    await shot(page, 'timetables-staff');
+
+    const opened = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'HTML експорт' }).click();
+    const exported = await opened;
+    await exported.setViewportSize(VIEWPORT);
+    await exported.locator('section.sheet table').first().waitFor();
+    await shot(exported, 'html-export');
+    await exported.close();
+
+    await page.goto(`${BASE}/#teachers`);
+    await page.waitForLoadState('networkidle');
+    const teacher = page.getByRole('combobox').first();
+    await teacher.click();
+    await page.getByRole('option').first().click();
+    await shot(page, 'teachers');
+
+    await page.goto(`${BASE}/#settings`);
+    await shot(page, 'settings', { fullPage: true });
+
+    await page.goto(`${BASE}/#exams`);
+    await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();
+    await shot(page, 'exams-staff', { fullPage: true });
+    await staff.close();
+
+    // The visitor: the public search, the timetables and the exams, without login.
+    const visitor = await session(browser, false);
+    const guest = await visitor.newPage();
+    await guest.goto(`${BASE}/#search`);
+    await guest.getByRole('heading', { name: 'Намерете своя разпис' }).waitFor();
+    await guest.getByLabel('Факултетен номер').fill(exampleNumber());
+    await guest.getByRole('button', { name: 'Покажи разписа' }).click();
+    await guest.getByRole('region', { name: /^Разпис / }).first().waitFor();
+    await shot(guest, 'search');
+    await guest.goto(`${BASE}/#timetables`);
+    await guest.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
+    await shot(guest, 'timetables-visitor');
+    await guest.goto(`${BASE}/#exams`);
+    await shot(guest, 'exams-visitor', { fullPage: true });
+    await guest.goto(`${BASE}/#generate`);
+    await guest.getByLabel('Потребителско име').waitFor();
+    await shot(guest, 'login');
+    await visitor.close();
+  } finally {
+    await browser.close();
+  }
+  writeFileSync(join(root, 'thesis', 'data', '4.4-screens.txt'), shots.map((f) => f.slice(root.length + 1)).join('\n') + '\n');
+}
+
+main().catch((e) => {
+  console.error(e.message ?? e);
+  process.exit(1);
+});
