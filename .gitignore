@@ -22,6 +22,8 @@ site/.vitepress/cache/
 !tools/agent-eval/fixtures/*/.agent/
 # Status page, generated from GitHub while the site is built (tools/docs/status.mjs)
 docs/status.md
+# Page about the work of the agents, generated from the run records while the site is built (tools/docs/agent-work.mjs)
+docs/agents/work.md
 # Thesis page and the newest thesis.pdf and thesis.docx, written while the site is built (tools/docs/thesis.mjs)
 docs/thesis.md
 docs/public/thesis/
