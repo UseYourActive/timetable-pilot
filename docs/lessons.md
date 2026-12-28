@@ -165,6 +165,10 @@ Rules R7 and R8 were hard, but the official timetables break them.
 
 ## Planning
 
+### A changed setting broke a test the quick check never ran (2026-12-28, [#527](https://github.com/UseYourActive/timetable-pilot/issues/527), backend and mutation checks)
+`SampleSolveRunTest` repeats the R6 limits of `application.properties`. The limits changed, `check.mjs` was green because it had not picked that test, and in CI one red test failed the `backend` job and every mutation shard that runs it.
+**Rule:** after changing a value in `application.properties`, search `src/test` for the readers of the setting and the old value, and run those tests too. Mutation shards that say "tests did not pass without mutation" have the same cause as the red `backend` job.
+
 ### The first placement did not finish ([8eef2d8](https://github.com/UseYourActive/timetable-pilot/commit/8eef2d8))
 With free rooms, every pair of time and room was tried for each class. For 2,440 classes that took more than 10 minutes.
 **Rule:** place the time first, then the room (`solverConfig.xml`). Try changes to the solver on the whole university.
