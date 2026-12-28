@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:46:49.902Z",
+  "at": "2026-12-28T22:47:47.388Z",
   "tickets": [
     {
       "issue": 105,
@@ -211,11 +211,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "pr",
-      "reason": "PR #665 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"next\",null,null,665,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:47:47.388Z"
     },
     {
       "issue": 435,
@@ -371,13 +371,22 @@
       "since": "2026-12-28T22:46:49.902Z"
     },
     {
+      "issue": 518,
+      "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
+      "kind": "same-file",
+      "reason": "same file as PR #628: `frontend/src/pages/TimetablesPage.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
+      "since": "2026-12-28T22:47:47.388Z"
+    },
+    {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "kind": "waits-for",
+      "reason": "waits for ticket #518",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T22:46:49.902Z"
+      "state": "[\"waits-for\",null,null,null,null,[518],null,null,null]",
+      "since": "2026-12-28T22:47:47.388Z"
     },
     {
       "issue": 522,
@@ -834,13 +843,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #641",
-      "also": [
-        "PR #641 is being changed"
-      ],
-      "state": "[\"running\",null,null,641,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T22:44:34.551Z"
+      "kind": "pr",
+      "reason": "PR #641 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
+      "since": "2026-12-28T22:47:47.388Z"
     },
     {
       "issue": 591,
@@ -1034,11 +1041,11 @@
     {
       "issue": 655,
       "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
-      "kind": "pr",
-      "reason": "PR #664 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,664,null,null,null,null,null]",
-      "since": "2026-12-28T22:44:34.551Z"
+      "state": "[\"next\",null,null,664,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:47:47.388Z"
     },
     {
       "issue": 666,
