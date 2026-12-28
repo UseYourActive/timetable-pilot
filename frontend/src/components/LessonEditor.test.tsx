@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, type Sheet, type TimetableStatus } from '../api/client';
+import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import { EDIT_CONFLICT, MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
 import { SheetView } from './SheetView';
@@ -101,10 +101,12 @@ const otherSheet = {
 
 function Harness({
   onSaved = () => undefined,
+  onReload = () => Promise.resolve(),
   onSolving = () => undefined,
   others = false,
-}: { onSaved?: () => void; onSolving?: (r: TimetableStatus) => void; others?: boolean }) {
-  const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved, onSolving });
+  current = run,
+}: { onSaved?: () => void; onReload?: () => Promise<void>; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus }) {
+  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, enabled: true, onSaved, onReload, onSolving });
   return (
     <>
       <MovePanel editor={editor} grid={DEFAULT_GRID} />
@@ -114,7 +116,7 @@ function Harness({
   );
 }
 
-const lesson = () => screen.getByRole('button', { name: /Програмни среди/ });
+const lesson = () => screen.getByRole('button', { name: /^л\.у\. Програмни среди/ });
 const moves = (calls: { path: string; body: Body }[], preview: boolean) =>
   calls.filter((c) => c.path.endsWith('/moves') && Boolean(c.body.preview) === preview).map((c) => c.body);
 
@@ -210,37 +212,138 @@ describe('LessonEditor', () => {
     expect(calls.find((c) => c.path === '/api/timetables')?.body).toEqual({ datasetId: run.datasetId, fromTimetableId: run.id });
   });
 
-  it.each(['Закрепи', 'Генерирай отново'])('explains a conflict after „%s“ without a code (design D8.2)', async (button) => {
-    vi.spyOn(api, 'POST').mockImplementation((() =>
-      Promise.resolve({
-        data: undefined,
-        error: { detail: 'Разписът е променен от друг потребител (версия 0, текуща 1); заредете го отново' },
-        response: new Response(null, { status: 409 }),
-      })) as never);
+  /** Works like `mockPost` until `on`; from then on the calls that `on` names are refused. */
+  function refuse(status: number, body: unknown, on: (path: string, body: Body) => boolean = () => true) {
+    const calls = mockPost();
+    const answer = vi.mocked(api.POST).getMockImplementation() as unknown as (path: string, init: { body: Body }) => unknown;
+    const state = { active: true };
+    vi.mocked(api.POST).mockImplementation(((path: string, init: { body: Body }) => {
+      if (!state.active || !on(path, init.body)) return answer(path, init);
+      calls.push({ path, body: init.body });
+      return Promise.resolve({ data: undefined, error: body, response: new Response(null, { status }) });
+    }) as never);
+    return { calls, state };
+  }
+
+  const STALE = 'Разписът е променен от друг потребител (версия 3, текуща 7); заредете го отново';
+  const isMove = (preview: boolean) => (path: string, body: Body) => path.endsWith('/moves') && Boolean(body.preview) === preview;
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const hold = async () => {
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    await screen.findByLabelText('Правила при преместването');
+  };
+  const saveMove = async () => {
+    await hold();
+    click('Запази преместването');
+  };
+  const undoMove = async () => {
+    await saveMove();
+    fireEvent.click(await screen.findByRole('button', { name: /^Отмени последното \(/ }));
+  };
+  const pinClass = () => {
+    fireEvent.click(lesson());
+    click('Закрепи');
+  };
+
+  it.each<[string, (path: string, body: Body) => boolean, () => unknown]>([
+    ['save', isMove(false), saveMove],
+    // Only the undo goes back to the former hour.
+    ['undo', (path, body) => isMove(false)(path, body) && body.startHour === 3, undoMove],
+    ['pin', (path) => path.endsWith('/pins'), pinClass],
+    ['unpin', (path) => path.endsWith('/pins'), () => {
+      fireEvent.click(lesson());
+      click('Освободи');
+    }],
+    ['preview', isMove(true), () => {
+      fireEvent.keyDown(lesson(), { key: 'Enter' });
+      fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+    }],
+    ['solve again', (path) => path === '/api/timetables', () => click('Генерирай отново')],
+  ])('shows the reason of the server and the reload for a 409 on %s (#557)', async (_, on, act) => {
+    refuse(409, { detail: STALE }, on);
+    render(<Harness />);
+    await act();
+    const alert = (await screen.findByText(`Промяната не е възможна. ${STALE}`)).closest('[role="alert"]') as HTMLElement;
+    expect(within(alert).getByRole('button', { name: 'Зареди отново' })).toBeEnabled();
+    expect(screen.queryByText(/код|409/)).toBeNull();
+  });
+
+  it('shows its own sentence for a 409 without a reason', async () => {
+    refuse(409, {});
+    render(<Harness />);
+    pinClass();
+    expect(await screen.findByText(`Промяната не е възможна. ${EDIT_CONFLICT}`)).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP|409/)).toBeNull();
+  });
+
+  it.each(['Закрепи', 'Генерирай отново'])('shows a conflict after „%s“ under that button (design D8.1)', async (button) => {
+    refuse(409, { detail: STALE });
     render(<Harness />);
     fireEvent.click(lesson());
-    fireEvent.click(screen.getByRole('button', { name: button }));
+    click(button);
     const alert = await screen.findByText(/^Промяната не е възможна\./);
-    expect(alert).toHaveTextContent(
-      button === 'Закрепи' ? EDIT_CONFLICT : 'Разписът още не е завършен успешно. Изчакайте края на генерирането и опитайте отново.',
-    );
-    expect(alert).not.toHaveTextContent(/409|версия/);
-    // Under the button that caused it (design D8.1).
     expect(screen.getByRole('button', { name: button }).compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    const classButton = screen.getByRole('button', { name: 'Закрепи' });
-    expect(classButton.compareDocumentPosition(alert)).toBe(
+    expect(screen.getByRole('button', { name: 'Закрепи' }).compareDocumentPosition(alert)).toBe(
       button === 'Закрепи' ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING,
     );
   });
 
-  it('says that somebody else changed the timetable when the preview of a move meets a conflict', async () => {
-    vi.spyOn(api, 'POST').mockImplementation((() =>
-      Promise.resolve({ data: undefined, error: { detail: 'Някой друг промени разписа.' }, response: new Response(null, { status: 409 }) })) as never);
+  it.each([400, 403, 404, 500])('offers no reload for a %s', async (status) => {
+    refuse(status, { detail: 'boom' });
     render(<Harness />);
-    fireEvent.keyDown(lesson(), { key: 'Enter' });
-    fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
-    expect(await screen.findByText(`Промяната не е възможна. ${EDIT_CONFLICT}`)).toBeInTheDocument();
-    expect(screen.queryByText(/код|409/)).toBeNull();
+    pinClass();
+    await screen.findByText(/^Промяната не е възможна\./);
+    expect(screen.queryByRole('button', { name: 'Зареди отново' })).toBeNull();
+  });
+
+  it('offers no reload when the server cannot be reached', async () => {
+    vi.spyOn(api, 'POST').mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<Harness />);
+    pinClass();
+    await screen.findByText(/Няма връзка със сървъра/);
+    expect(screen.queryByRole('button', { name: 'Зареди отново' })).toBeNull();
+  });
+
+  it('reloads after a conflict: nothing held, nothing to undo, the next change sends the new version', async () => {
+    const { calls, state } = refuse(409, { detail: STALE }, (path) => path.endsWith('/pins'));
+    // The page reads the run again; a colleague has saved version 7 meanwhile.
+    const onReload = vi.fn(() => Promise.resolve());
+    const view = render(<Harness onReload={onReload} />);
+    await saveMove();
+    await screen.findByRole('button', { name: 'Отмени последното (Програмни среди)' });
+    await hold();
+    click('Закрепи');
+    const reload = await screen.findByRole('button', { name: 'Зареди отново' });
+    fireEvent.click(reload);
+
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(lesson()).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'Закрепи' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByText(/Промяната не е възможна/)).toBeNull());
+
+    state.active = false;
+    view.rerender(<Harness onReload={onReload} current={{ ...run, version: 7 }} />);
+    pinClass();
+    await screen.findByText(/е закрепено/);
+    expect(calls.filter((c) => c.path.endsWith('/pins')).at(-1)?.body.version).toBe(7);
+  });
+
+  it('keeps the reload until the timetable could be read, and says when it could not', async () => {
+    refuse(409, { detail: STALE });
+    const onReload = vi.fn<() => Promise<void>>().mockRejectedValueOnce(new ApiError('boom', 500)).mockResolvedValue();
+    render(<Harness onReload={onReload} />);
+    pinClass();
+    fireEvent.click(await screen.findByRole('button', { name: 'Зареди отново' }));
+
+    expect(await screen.findByText(/^Разписът не може да бъде зареден отново\. Сървърът не успя/)).toBeInTheDocument();
+    expect(screen.queryByText(/Промяната не е възможна/)).toBeNull();
+    expect(lesson()).toHaveAttribute('aria-pressed', 'false');
+
+    click('Зареди отново');
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(onReload).toHaveBeenCalledTimes(2);
   });
 
   it('offers only the start hours the class may use (R1)', async () => {
@@ -376,7 +479,7 @@ describe('LessonEditor', () => {
     });
     const sheets = Array.from({ length: 10 }, (_, n) => full(n));
     function Many() {
-      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onSolving: () => undefined });
+      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
       return (
         <>
           <MovePanel editor={editor} grid={DEFAULT_GRID} />
