@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:13:33.460Z",
+  "at": "2026-12-28T15:15:58.104Z",
   "tickets": [
     {
       "issue": 105,
@@ -879,11 +879,11 @@
     {
       "issue": 575,
       "title": "Calendar test that tells the weekly hours from the part-time hours",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #619 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-28T15:11:51.504Z"
+      "state": "[\"pr\",\"checks\",null,619,null,null,null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
     },
     {
       "issue": 576,
@@ -969,11 +969,11 @@
     {
       "issue": 585,
       "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
-      "kind": "running",
-      "reason": "running: docs-keeper",
+      "kind": "pr",
+      "reason": "PR #616 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T15:11:51.504Z"
+      "state": "[\"pr\",\"checks\",null,616,null,null,null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
     },
     {
       "issue": 586,
@@ -1113,11 +1113,11 @@
     {
       "issue": 604,
       "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #615 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T15:11:51.504Z"
+      "state": "[\"pr\",\"checks\",null,615,null,null,null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
     },
     {
       "issue": 605,
@@ -1138,15 +1138,6 @@
       "since": "2026-12-28T14:31:12.750Z"
     },
     {
-      "issue": 611,
-      "title": "More tickets at the same time: free the files sooner and spend fewer machines per change",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T15:10:12.327Z"
-    },
-    {
       "issue": 612,
       "title": "The Lessons page of the site stops at a GitHub expression in backticks",
       "kind": "idea",
@@ -1163,6 +1154,87 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T15:13:33.460Z"
+    },
+    {
+      "issue": 617,
+      "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 618,
+      "title": "Approved PRs that hold the most waiting tickets land first and are repaired first",
+      "kind": "same-file",
+      "reason": "same file as PR #488: `tools/orchestrator/decide.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",488,null,null,null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 620,
+      "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 621,
+      "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
+      "kind": "waits-for",
+      "reason": "waits for ticket #586",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[586],null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 622,
+      "title": "CodeQL in a PR: only the languages whose files changed",
+      "kind": "waits-for",
+      "reason": "waits for ticket #465",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[465],null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 623,
+      "title": "Do not repeat the server installation test for files with which it has passed",
+      "kind": "same-file",
+      "reason": "same file as PR #495: `.github/workflows/server-install.yml`",
+      "also": [],
+      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",495,null,null,null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 624,
+      "title": "Start the repair after the first failed check without a machine that only waits",
+      "kind": "waits-for",
+      "reason": "waits for ticket #465",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[465],null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 625,
+      "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
+      "kind": "waits-for",
+      "reason": "waits for ticket #432, #578, #623",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[432,578,623],null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
+    },
+    {
+      "issue": 626,
+      "title": "Machines and waiting tickets before and after the changes of #611",
+      "kind": "waits-for",
+      "reason": "waits for ticket #617, #618, #620, #621, #622, #623, #624",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[617,618,620,621,622,623,624],null,null,null]",
+      "since": "2026-12-28T15:15:58.104Z"
     }
   ]
 }
