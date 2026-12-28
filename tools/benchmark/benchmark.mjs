@@ -130,10 +130,18 @@ const classpathFile = (repo) => join(repo, 'timetable-app/target/benchmark-class
 export function build(repo = ROOT) {
   const target = join(repo, TEST_DIR, 'SolverBenchmark.java');
   if (!existsSync(target)) copyFileSync(join(ROOT, TEST_DIR, 'SolverBenchmark.java'), target);
-  // Every module of the reactor writes the file; timetable-app comes last, and its list names the target/classes
-  // of timetable-api and timetable-render of this build.
-  sh('./mvnw', ['-B', '-ntp', '-q', '-pl', 'timetable-api,timetable-render,timetable-app', 'test-compile', DEPENDENCY_PLUGIN,
-    `-Dmdep.outputFile=${classpathFile(repo)}`, '-Dmdep.includeScope=test'], { cwd: repo });
+  sh('./mvnw', buildArgs(repo), { cwd: repo });
+}
+
+/**
+ * The Maven arguments of `build`. `-am` builds the modules timetable-app depends on as they are in `repo`, so a new
+ * module (such as timetable-requests) needs no list here, and the base and the head of a pull request may differ in
+ * their modules. Every module of the reactor writes the file; timetable-app comes last, and its list names the
+ * target/classes of the other modules of this build.
+ */
+export function buildArgs(repo = ROOT) {
+  return ['-B', '-ntp', '-q', '-pl', 'timetable-app', '-am', 'test-compile', DEPENDENCY_PLUGIN,
+    `-Dmdep.outputFile=${classpathFile(repo)}`, '-Dmdep.includeScope=test'];
 }
 
 /** Runs SolverBenchmark in `repo`, built first unless `noBuild`. */
