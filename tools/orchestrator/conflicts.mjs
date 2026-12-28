@@ -87,8 +87,8 @@ export async function conflictsOf(a, b, cwd) {
     await run('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', a, b], { cwd });
     return [];
   } catch (error) {
-    // 1 means conflicts; everything else is a fault, which must not count as a result
-    if (error.code !== 1) throw error;
+    // 1 means conflicts, but also a commit that does not exist; only a merge prints a tree. A fault is no result.
+    if (error.code !== 1 || !/^[0-9a-f]{40,64}\0/.test(error.stdout)) throw error;
     return error.stdout.split('\0').slice(1).filter(Boolean);
   }
 }
