@@ -58,6 +58,16 @@ jobs:
         run: |
           echo "TIMETABLE_LISTEN=127.0.0.1" >> "$GITHUB_ENV"
           echo "TIMETABLE_LISTEN_2=$(hostname -I | awk '{print $1}')" >> "$GITHUB_ENV"
+      # Only some runners have that proxy (run 52248979013: egress-outbound-proxy.service; run 52251084636: none), so
+      # a stand-in takes 127.0.0.2:443 on the others, and every run installs beside a listener there.
+      - name: 127.0.0.2:443 is held, as on runners with the outbound-proxy
+        run: |
+          held() { sudo ss -Hltn '( sport = :443 )' | grep -q '127\.0\.0\.2:443 '; }
+          if held; then echo "the runner itself holds 127.0.0.2:443"; exit 0; fi
+          sudo setsid nohup python3 -m http.server 443 --bind 127.0.0.2 --directory "$(mktemp -d)" >/dev/null 2>&1 &
+          for _ in $(seq 20); do held && break; sleep 0.5; done
+          held
+          echo "a stand-in listener holds 127.0.0.2:443"
       # Names every holder of 80 or 443, and fails for the ones that would stop Caddy on these addresses.
       - name: Ports 80 and 443 are free before the installation
         run: .github/scripts/caddy-ports-free.sh "$TIMETABLE_LISTEN" "$TIMETABLE_LISTEN_2"
