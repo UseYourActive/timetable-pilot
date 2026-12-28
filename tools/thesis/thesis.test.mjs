@@ -186,7 +186,9 @@ test("the built document of the whole thesis contains no comment outside of list
   const { buffer } = buildDocx({ template, sections: all, sources: parseSources(readFileSync(join(thesis, "sources.md"), "utf8")), cover: {}, readImage: () => tiny });
   const document = readZip(buffer).get("word/document.xml").toString("utf8");
   const printed = (document.match(/<w:p[ >][\s\S]*?<\/w:p>/g) ?? []).filter((p) => !p.includes('w:val="CodeExample"') && p.includes("&lt;!--"));
-  assert.deepEqual(printed.map((p) => p.replace(/<[^>]+>/g, "")), []);
+  // The printed text of a paragraph is the text of its runs.
+  const text = (p) => [...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+  assert.deepEqual(printed.map(text), []);
   const withdrawn = sections.find((s) => s.section === "3.1").blocks.find((b) => b.text?.startsWith("Няма оттеглени"));
   assert.deepEqual([withdrawn.type, withdrawn.text], ["paragraph", "Няма оттеглени изисквания."]);
   // A body paragraph in the Normal style has no properties of its own.
