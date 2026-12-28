@@ -19,6 +19,23 @@ outputs:
 runs:
   using: composite
   steps:
+    # The name of the model below stands for its newest version, but only the newest program knows that one; the
+    # action installs a fixed older program. When the download fails, that one is used, so no run is lost.
+    - id: newest
+      shell: bash
+      run: |
+        installer="$RUNNER_TEMP/install-newest.sh"
+        program="$HOME/.local/bin/claude"
+        for try in 1 2 3; do
+          if curl -fsSL --max-time 30 https://claude.ai/install.sh -o "$installer" \
+            && timeout 120 bash "$installer" latest > /dev/null && version=$("$program" --version); then
+            echo "Newest version: $version"
+            echo "program=$program" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sleep 5
+        done
+        echo "::warning::The newest version could not be installed; the one of the action is used"
     - id: run
       uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
       with:
@@ -30,6 +47,7 @@ runs:
         allowed_bots: ${{ inputs.allowed-bots }}
         settings: '{"attribution":{"commit":"","pr":"","sessionUrl":false}}'
         prompt: ${{ inputs.prompt }}
+        path_to_claude_code_executable: ${{ steps.newest.outputs.program }}
         claude_args: |
           --model ${{ inputs.model || 'opus' }}
           --permission-mode acceptEdits

@@ -443,3 +443,7 @@ The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub 
 ### The PR description never got the measurement (#280 review)
 A criterion asked for step times "in the PR description". Two runs put them into the result `summary`, but the orchestrator writes the summary into the body only when it opens the PR (`tools/orchestrator/finish.mjs`, `openPr`); for an open PR it replaces just the criteria table. The body kept its first text, and its proof cell claimed a table that was not there.
 **Rule:** what must appear in an open PR's description goes into the proof of its criterion (the cell is one line: no pipes or line breaks needed), and a proof never claims text it cannot see in `gh pr view --json body`.
+
+### The newest model was asked for, but an older one answered (2026-12-28)
+The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.
+**Rule:** when something should always be the newest, check in the records of the runs what was really used, not what was asked for.
