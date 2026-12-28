@@ -82,6 +82,9 @@ the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 
 * The Grafana administrator's password is not in `compose.yaml`. `compose.override.yaml` (local development
   only) sets it to `${GRAFANA_ADMIN_PASSWORD:-admin}`, marked there as a local default. The server (#318)
   sets it as `${GRAFANA_ADMIN_PASSWORD:?}` from its generated environment file, like every other password (ADR 0017).
+  There (#318) only Grafana keeps `127.0.0.1:3000`, opened through an SSH tunnel; Prometheus publishes no port, Tempo
+  takes at most 3 KB/s of spans so that 3 days stay below 1 GB, and
+  the server adds node-exporter for disk, memory, processor and the age of the last backup (`docs/operations/server.md`).
 * Logs (#314): the services write JSON lines to the console (`quarkus.log.console.json`, field `service`, the
   request number in `mdc.requestId`). The collector reads them from the Docker log files
   (`monitoring/collector/collector.yaml`, read-only, so the default `json-file` logging driver is required),

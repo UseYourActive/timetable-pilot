@@ -8,6 +8,11 @@ global:
 rule_files:
   - /etc/prometheus/rules/timetable.rules.yml
 
+# More targets of one installation (#318): the server installation mounts monitoring/prometheus/server/ here and
+# adds the machine (node-exporter). Locally nothing is mounted, and a glob without a file adds nothing.
+scrape_config_files:
+  - /etc/prometheus/scrape.d/*.yml
+
 scrape_configs:
   # The planning server: Micrometer registry of quarkus-micrometer-registry-prometheus.
   - job_name: server
