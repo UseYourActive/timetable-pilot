@@ -46,7 +46,49 @@ With the Compose profile `monitoring`, Prometheus evaluates the alert rules of `
 (#317): a service down, many errors, slow answers, planning that fails or takes too long, export events that wait,
 many failed logins, little disk or memory. What each means and what to do is in [alerts.md](alerts.md);
 `node tools/monitoring/alert-status.mjs` prints the names of the firing alerts as JSON. The alerts are not sent
-anywhere yet; turning them into tickets is #319, monitoring on the server #318.
+anywhere yet; turning them into tickets is #319.
+
+## Monitoring on the server (#318)
+The installation starts Prometheus, Loki, the log collector, Grafana and node-exporter beside the application (the
+profile `monitoring` of `compose.yaml`, with the settings of `deploy/compose.server.yaml`). `deploy/lib.sh` adds the
+profile to every `docker compose` call unless
+
+- `TIMETABLE_MONITORING=0` is in `/etc/timetable/timetable.env` (the switch; set it in the cloud-init file to start
+  without monitoring), or
+- the machine has less memory than `TIMETABLE_MONITORING_MIN_MB` (written limit **3500 MB**, so a 4 GB machine keeps
+  it and a 2 GB one leaves it out: the application needs 1.3 GB at peak, the monitoring at most its limits of 1 GB,
+  the system and Docker about 0.5 GB).
+
+The update log says which: `with monitoring` or `without monitoring: <reason>`. Switching it off takes effect with the
+next update, `sudo TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`, which
+removes its containers first. Updates and returns to the old version keep it running. Settings added after a server
+was installed (`GRAFANA_ADMIN_PASSWORD`, `TIMETABLE_MONITORING`, `TIMETABLE_MONITORING_MIN_MB`) are written into
+`timetable.env` by the next update.
+
+**Nothing of it is public.** Caddy forwards only to the client, Grafana listens on `127.0.0.1:3000` of the server, and
+Prometheus, Loki and node-exporter on no port of the machine. To open Grafana from the author's computer:
+
+```sh
+ssh -L 3000:127.0.0.1:3000 ubuntu@<server>     # then http://localhost:3000, user admin
+sudo grep GRAFANA_ADMIN_PASSWORD /etc/timetable/timetable.env   # on the server: the generated password
+```
+
+**The machine** is measured by node-exporter: disk (`node_filesystem_avail_bytes`), memory
+(`node_memory_MemAvailable_bytes`), processor (`node_cpu_seconds_total`), and the age of the last backup:
+`deploy/backup.sh` writes `timetable_backup_last_success_timestamp_seconds` into
+`/var/lib/timetable/metrics/backup.prom` after every dump, so `time() - timetable_backup_last_success_timestamp_seconds`
+in Grafana's Explore gives the age in seconds. Prometheus scrapes it through `monitoring/prometheus/server/node.yml`,
+which only the server mounts.
+
+**Written storage limits**, checked by `server-install.yml`:
+
+| Volume | Limit | How it is kept |
+| --- | --- | --- |
+| `prometheus-data` | 512 MB | `--storage.tsdb.retention.size=512MB` (WAL included) and 15 days: the oldest blocks are deleted |
+| `loki-data` | 1 GB | 7 days of retention, and at most 1.5 KB/s of log lines on average (burst 2 MB): 7 × 86 400 s × 1.5 KB ≈ 0.9 GB; lines above the rate are refused |
+| `grafana-data` | 200 MB | no content of its own: dashboards and data sources come from the files; 56 MB after the first start |
+
+**Memory limits:** Grafana 384 MB, Prometheus 256 MB, Loki 192 MB, collector 128 MB, node-exporter 48 MB (1 GB in all).
 
 ## Server size
 Measured on the agent workspace (4 cores, x86) on the stack of `compose.server.yaml` installed by `deploy/install.sh`,
@@ -69,6 +111,28 @@ as the first administrator and planned for 60 s, with `docker stats --no-stream`
 to spare. Use **4 GB or more**, 1 to 2 CPU cores and 20 GB of disk (images about 2 GB, dumps a few MB each).
 On Oracle Cloud Always Free this is an Ampere A1 machine with 1 OCPU and 6 GB, well within its free limit
 (4 OCPU, 24 GB). The memory limits in `compose.server.yaml` (server 2 GB, Keycloak 768 MB) leave room for larger data.
+
+### With and without monitoring (#318)
+The monitoring measured on the agent workspace, 2026-12-28, two minutes after the start with the settings of
+`compose.server.yaml` (`docker stats --no-stream`, three readings 10 s apart, the same each time within 3 MiB):
+
+| Container | Memory | Limit |
+| --- | --- | --- |
+| grafana | 216 MiB | 384 MB |
+| collector | 72 MiB | 128 MB |
+| loki | 44 MiB | 192 MB |
+| prometheus | 41 MiB | 256 MB |
+| node-exporter | 8 MiB | 48 MB |
+| **sum** | **381 MiB** | **1 GB** |
+
+| Stack | Idle after start | Peak while planning |
+| --- | --- | --- |
+| without monitoring (table above) | 1.19 GB | 1.30 GB |
+| with monitoring | 1.57 GB | 1.68 GB |
+
+So the monitoring takes about 0.4 GB, which a 4 GB machine has to spare and a 2 GB machine does not: below
+3500 MB it is left out. `server-install.yml` measures both on every run (steps "Memory with monitoring" and "Memory
+without monitoring", in the job summary, with `.github/scripts/memory-in-use.sh`).
 
 To measure again on the server: `docker stats --no-stream` while a run started in the client is solving.
 

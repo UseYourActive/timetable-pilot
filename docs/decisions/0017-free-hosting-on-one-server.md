@@ -101,6 +101,12 @@ Measured while the sample timetable (251 weekly classes) is planned; the numbers
 command are in [docs/operations/server.md](../operations/server.md): about 1.3 GB for the whole stack at peak, so
 at least 2 GB and better 4 GB of memory. The memory limits in `compose.server.yaml` follow from them.
 
+Since #318 the monitoring (Prometheus, Loki, collector, Grafana, node-exporter) runs on the server too, measured at
+about 0.4 GB idle, with limits of 1 GB in all and bounded storage (Prometheus 512 MB, Loki about 0.9 GB, Grafana
+200 MB). It starts only with `TIMETABLE_MONITORING=1` (the default) and at least 3500 MB of memory, so on a 2 GB
+machine the solver keeps the memory. Nothing of it is public: Grafana listens on `127.0.0.1:3000` and is opened through
+an SSH tunnel. The numbers are in [docs/operations/server.md](../operations/server.md).
+
 ### Sample data
 
 Visitors see published timetables without an account (ADR 0010). Whether the sample of `data/` may be published on
