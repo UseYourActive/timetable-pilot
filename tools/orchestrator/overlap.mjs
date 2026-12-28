@@ -8,9 +8,10 @@ const PATH = /(?:blob|tree)\/main\/([^)#\s]+)|`([\w.-]+\/[\w./-]+?)(?::\d+)?`/g;
  * Files in which many tickets change different places; Git merges those. Measured on 2026-12-26: four PRs open at once
  * shared the API contract and several documents without a conflict there. The list of checks (ci.yml) belongs here too:
  * most tickets only add a step or a job of their own, and on 2026-12-27 one open PR kept twelve tickets waiting for it.
+ * A ticket that names only the folder of the workflows adds one; it kept #52 waiting for every PR with a workflow.
  * Database migrations stay exclusive, because their numbers must follow each other.
  */
-const SHARED = [/^(README|CHANGELOG|AGENTS)\.md$/, /^docs(\/|$)/, /^agents\/playbooks\//, /\/openapi\.yaml$/, /^\.github\/workflows\/ci\.yml$/, /\/application\.properties$/];
+const SHARED = [/^(README|CHANGELOG|AGENTS)\.md$/, /^docs(\/|$)/, /^agents\/playbooks\//, /\/openapi\.yaml$/, /^\.github\/workflows(\/ci\.yml)?$/, /\/application\.properties$/];
 const counts = (path) => !SHARED.some((s) => s.test(path));
 
 /** The files and folders a ticket will probably change. */

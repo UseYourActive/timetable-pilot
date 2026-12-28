@@ -180,6 +180,11 @@ finished in a day (#99).
   runs.
 - `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said it was not needed. A
   failed or cancelled job, a skip without that reason, or a failed `changes` job fails it.
+- Mutation tests are not repeated for the same files (`tools/ci/reuse.mjs`). The `changes` job makes a fingerprint of
+  every file they read, of their jobs in `ci.yml` and of their scripts. When the `mutation` job has passed with this
+  fingerprint in the last seven days, in this repository and not in a fork, it is left out. Before, a changed
+  `.gitignore` or a new step for the documents ran all 14 shards, and so did `main` after each merge: 337 of about
+  500 machine minutes of 14 green runs (2026-12-28). Any doubt runs them, and the nightly always runs them all.
 - Mutation tests run in parallel: thirteen `mutation-shard` jobs, each with a list of class globs (`-Dpit.classes=...`,
   `-Dpit.excluded=...`) of about 120-210 mutations; the large services, the constraints and the rest of each
   component are separate parts, and the shard `others` takes every component besides planning, exams and datasets,
