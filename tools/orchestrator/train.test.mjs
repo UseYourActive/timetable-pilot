@@ -201,3 +201,11 @@ test('the newest finished run of CI on main decides whether main is red', () => 
   for (const conclusion of ['success', 'cancelled', 'skipped']) assert.equal(mainIsRed({ conclusion }), false, conclusion);
   assert.equal(mainIsRed(undefined), false, 'no run yet');
 });
+
+test('on a red main the repair lands first, also when main has moved since', () => {
+  const others = [approved(1), approved(2, { behind: false })];
+  const own = (behind) => approved(9, { repairs: true, behind });
+  assert.deepEqual(decideLanding([...others, own(false)], null, false, true), [{ type: 'merge', pr: 9, issue: 109 }]);
+  assert.deepEqual(decideLanding([...others, own(true)], null, false, true), [{ type: 'update-branch', pr: 9 }]);
+  assert.deepEqual(decideLanding([...others, own(true)], null, true, true), []);
+});

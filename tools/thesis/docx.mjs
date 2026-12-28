@@ -59,8 +59,9 @@ export function number(sections) {
   let chapter = 0;
   const counters = {};
   for (const section of sections) {
-    if (!section.appendix) {
-      const head = Number(section.section.split(".")[0]);
+    {
+      // An appendix numbers its objects by its letter (Листинг А.1), not by the last chapter.
+      const head = section.appendix ? section.section : Number(section.section.split(".")[0]);
       if (head !== chapter) {
         chapter = head;
         for (const kind of Object.keys(KINDS)) counters[kind] = 0;
@@ -156,8 +157,11 @@ function inline(writer, text, props = "") {
 function caption(writer, block, text) {
   const { kind, chapter, index } = block.number;
   const label = KINDS[kind].label;
-  const numberXml = field("STYLEREF 1 \\s", run(String(chapter), "<w:noProof/>")) + run(".") +
-    field(`SEQ ${KINDS[kind].sequence} \\* ARABIC \\s 1`, run(String(index), "<w:noProof/>"));
+  // Appendix Heading is not Heading 1, so in an appendix the letter is written and the sequence set to its index.
+  const numberXml = typeof chapter === "string"
+    ? run(chapter) + run(".") + field(`SEQ ${KINDS[kind].sequence} \\r ${index} \\* ARABIC`, run(String(index), "<w:noProof/>"))
+    : field("STYLEREF 1 \\s", run(String(chapter), "<w:noProof/>")) + run(".") +
+      field(`SEQ ${KINDS[kind].sequence} \\* ARABIC \\s 1`, run(String(index), "<w:noProof/>"));
   const labelled = run(`${label} `) + numberXml;
   const marked = block.id ? writer.wrapBookmark(writer.bookmarkName(block.id), labelled) : labelled;
   return marked + run(" ") + inline(writer, text ?? "");

@@ -6,6 +6,8 @@ import {
   Alert,
   Box,
   Button,
+  CircularProgress,
+  LinearProgress,
   Paper,
   Stack,
   Table,
@@ -19,31 +21,62 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useState } from 'react';
 import { api, unwrap, type CourseProject, type DatasetSummary, type PerfokartaExport } from '../api/client';
+import { CardProgress } from '../components/CardProgress';
+import { CourseProjectsTable } from '../components/CourseProjectsTable';
+import { useShowMore } from '../components/ShowMore';
+import { describeError } from '../lib/errors';
 import { formatDateTime } from '../lib/format';
 
 interface Props {
   datasets: DatasetSummary[];
+  /** False while the list of datasets loads; it then shows a progress bar instead of the empty message. */
+  loaded?: boolean;
+  /** Why the list of datasets could not be loaded, in Bulgarian. */
+  loadError?: string;
   onImported: (dataset: DatasetSummary) => void;
 }
 
+/** The notes on the data of one import, in pages when there are many (D5.3). */
+function Warnings({ warnings }: { warnings: string[] }) {
+  const { visible, more } = useShowMore(warnings.length);
+  return (
+    <>
+      <Typography component="ul" variant="body2" sx={{ m: 0 }}>
+        {warnings.slice(0, visible).map((w) => (
+          <li key={w}>{w}</li>
+        ))}
+      </Typography>
+      {more}
+    </>
+  );
+}
+
 /** Import: upload the perfokarta JSON and see what it contains. */
-export function ImportPage({ datasets, onImported }: Props) {
+export function ImportPage({ datasets, loaded = true, loadError, onImported }: Props) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [projects, setProjects] = useState<Record<string, CourseProject[]>>({});
+  const [projectErrors, setProjectErrors] = useState<Record<string, string | undefined>>({});
 
   async function upload(file: File) {
     setBusy(true);
     setError(undefined);
+    let body: PerfokartaExport;
     try {
-      const body = JSON.parse(await file.text()) as PerfokartaExport;
+      body = JSON.parse(await file.text()) as PerfokartaExport;
+    } catch {
+      setError('Файлът не е JSON. Изберете експорта на перфокартите (файл .json) и опитайте отново.');
+      setBusy(false);
+      return;
+    }
+    try {
       const dataset = unwrap(
         await api.POST('/api/datasets', { body, params: { query: { name: name || file.name } } }),
       );
       onImported(dataset);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(`Данните не са импортирани. ${describeError(e, { 400: 'Сървърът не прие файла. Проверете, че е експортът на перфокартите.' })}`);
     } finally {
       setBusy(false);
     }
@@ -51,21 +84,35 @@ export function ImportPage({ datasets, onImported }: Props) {
 
   async function loadProjects(datasetId: string) {
     if (projects[datasetId]) return;
-    const list = unwrap(
-      await api.GET('/api/datasets/{datasetId}/course-projects', { params: { path: { datasetId } } }),
-    );
-    setProjects((current) => ({ ...current, [datasetId]: list }));
+    setProjectErrors((current) => ({ ...current, [datasetId]: undefined }));
+    try {
+      const list = unwrap(
+        await api.GET('/api/datasets/{datasetId}/course-projects', { params: { path: { datasetId } } }),
+      );
+      setProjects((current) => ({ ...current, [datasetId]: list }));
+    } catch (e) {
+      setProjectErrors((current) => ({
+        ...current,
+        [datasetId]: `Курсовите проекти не могат да бъдат заредени. ${describeError(e)}`,
+      }));
+    }
   }
 
   return (
     <Stack spacing={3}>
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {!loaded && !loadError && <CardProgress label="Зареждане на импортираните данни" />}
         <Typography variant="h6" gutterBottom>
           Импорт на перфокарти
         </Typography>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'center' }}>
-          <TextField size="small" label="Име (по избор)" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button variant="contained" component="label" startIcon={<UploadFileIcon />} disabled={busy}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
+          <TextField label="Име (по избор)" value={name} onChange={(e) => setName(e.target.value)} />
+          <Button
+            variant="contained"
+            component="label"
+            startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label="Импортиране" /> : <UploadFileIcon />}
+            disabled={busy}
+          >
             {busy ? 'Зарежда се…' : 'Избери JSON файл'}
             <input
               hidden
@@ -85,6 +132,16 @@ export function ImportPage({ datasets, onImported }: Props) {
             {error}
           </Alert>
         )}
+        {loadError && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Импортираните данни не могат да бъдат заредени. {loadError}
+          </Alert>
+        )}
+        {loaded && !loadError && datasets.length === 0 && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Още няма импортирани данни. Изберете JSON файла с перфокартите; след импорта тук се вижда какво съдържа.
+          </Alert>
+        )}
       </Paper>
 
       {datasets.map((d) => (
@@ -92,37 +149,40 @@ export function ImportPage({ datasets, onImported }: Props) {
           <Typography variant="subtitle1">
             <b>{d.name}</b> — {formatDateTime(d.importedAt)}
           </Typography>
-          <Table size="small" sx={{ my: 1, maxWidth: 900 }}>
-            <TableHead>
-              <TableRow>
-                {['Преподаватели', 'Перфокарти', 'Редове', 'Редовно', 'Задочно', 'Седмични занятия', 'Курсови проекти', 'Заетости'].map(
-                  (h) => (
-                    <TableCell key={h}>{h}</TableCell>
-                  ),
-                )}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow>
-                {[d.teachers, d.perfokartas, d.rows, d.fullTimeRows, d.partTimeRows, d.lessons, d.courseProjects, d.memberships].map(
-                  (v, i) => (
-                    <TableCell key={i}>{v}</TableCell>
-                  ),
-                )}
-              </TableRow>
-            </TableBody>
-          </Table>
+          {/* Eight columns are wider than a phone: the table scrolls in its card, not the page (D5.4). */}
+          <Box sx={{ overflowX: 'auto', my: 1 }}>
+            <Table sx={{ maxWidth: 900 }}>
+              <TableHead>
+                <TableRow>
+                  {['Преподаватели', 'Перфокарти', 'Редове', 'Редовно', 'Задочно', 'Седмични занятия', 'Курсови проекти', 'Заетости'].map(
+                    (h) => (
+                      <TableCell key={h} align="right">
+                        {h}
+                      </TableCell>
+                    ),
+                  )}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <TableRow>
+                  {[d.teachers, d.perfokartas, d.rows, d.fullTimeRows, d.partTimeRows, d.lessons, d.courseProjects, d.memberships].map(
+                    (v, i) => (
+                      <TableCell key={i} align="right">
+                        {v}
+                      </TableCell>
+                    ),
+                  )}
+                </TableRow>
+              </TableBody>
+            </Table>
+          </Box>
           {d.warnings.length > 0 && (
             <Accordion disableGutters>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 Бележки по данните ({d.warnings.length})
               </AccordionSummary>
               <AccordionDetails>
-                <Box component="ul" sx={{ m: 0, fontSize: 13 }}>
-                  {d.warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </Box>
+                <Warnings warnings={d.warnings} />
               </AccordionDetails>
             </Accordion>
           )}
@@ -131,28 +191,10 @@ export function ImportPage({ datasets, onImported }: Props) {
               Курсови проекти ({d.courseProjects}) — не се разпределят в седмичния разпис
             </AccordionSummary>
             <AccordionDetails>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    {['Дисциплина', 'Преподавател', 'Специалност', 'Курс', 'Група', 'Език', 'Зала'].map((h) => (
-                      <TableCell key={h}>{h}</TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {(projects[d.id] ?? []).map((p, i) => (
-                    <TableRow key={i}>
-                      <TableCell>{p.discipline}</TableCell>
-                      <TableCell>{p.teacherName}</TableCell>
-                      <TableCell>{p.specialty}</TableCell>
-                      <TableCell>{p.course}</TableCell>
-                      <TableCell>{p.group}</TableCell>
-                      <TableCell>{p.language}</TableCell>
-                      <TableCell>{p.room}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              {projectErrors[d.id] && <Alert severity="error">{projectErrors[d.id]}</Alert>}
+              {!projects[d.id] && !projectErrors[d.id] && <LinearProgress aria-label="Зареждане на курсовите проекти" />}
+              {projects[d.id]?.length === 0 && <Alert severity="info">В тези данни няма курсови проекти.</Alert>}
+              {projects[d.id]?.length > 0 && <CourseProjectsTable projects={projects[d.id]} />}
             </AccordionDetails>
           </Accordion>
         </Paper>

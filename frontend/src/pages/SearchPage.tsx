@@ -4,7 +4,7 @@ import {
   Autocomplete,
   Box,
   Button,
-  LinearProgress,
+  CircularProgress,
   Paper,
   Stack,
   TextField,
@@ -25,6 +25,7 @@ import {
   type TimetableStatus,
 } from '../api/client';
 import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
+import { CardProgress } from '../components/CardProgress';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
@@ -104,14 +105,17 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [sheets, setSheets] = useState<Sheet[]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
+  const [filtersError, setFiltersError] = useState<string>();
   const [visible, setVisible] = useState(PAGE);
 
   const [number, setNumber] = useState('');
   const [student, setStudent] = useState<{ timetableId: string; sheets: Sheet[] }>();
   const [numberError, setNumberError] = useState<string>();
+  const [numberMissing, setNumberMissing] = useState(false);
   const [looking, setLooking] = useState(false);
 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
+  const [calendarsError, setCalendarsError] = useState<string>();
   const [examples, setExamples] = useState<string[]>([]);
   const calendarRun = student?.timetableId ?? runId;
 
@@ -135,10 +139,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   useEffect(() => {
     if (!runId) return;
     let current = true;
+    setFiltersError(undefined);
     api
       .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
       .then((r) => current && setOptions(unwrap(r)))
-      .catch((e: unknown) => current && setError(describeError(e)));
+      .catch((e: unknown) => current && setFiltersError(describeError(e)));
     return () => {
       current = false;
     };
@@ -147,10 +152,10 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   useEffect(() => {
     setVisible(PAGE);
     setSheets(undefined);
+    setError(undefined);
     if (!runId || !hasFilter(query)) return;
     let current = true;
     setLoading(true);
-    setError(undefined);
     api
       .GET('/api/timetables/{timetableId}/sheets', { params: { path: { timetableId: runId }, query } })
       .then((r) => current && setSheets(unwrap(r)))
@@ -163,13 +168,14 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
 
   useEffect(() => {
     setCalendars(undefined);
+    setCalendarsError(undefined);
     if (!calendarRun) return;
     let current = true;
     api
       .GET('/api/timetables/{timetableId}/calendars', { params: { path: { timetableId: calendarRun } } })
       .then((r) => current && setCalendars(unwrap(r)))
-      // Without calendars the timetable is still readable; the page only leaves out the links.
-      .catch(() => current && setCalendars([]));
+      // Without calendars the timetable is still readable; a message takes the place of the links.
+      .catch((e: unknown) => current && setCalendarsError(describeError(e)));
     return () => {
       current = false;
     };
@@ -193,7 +199,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     event.preventDefault();
     const facultyNumber = number.trim();
     if (!facultyNumber) {
-      setNumberError('Въведете факултетния си номер.');
+      setNumberMissing(true);
       return;
     }
     setLooking(true);
@@ -217,73 +223,100 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
 
   const shown = student?.sheets ?? sheets;
 
-  if (runs.length === 0 && loadError) {
-    return <Alert severity="error">Разписите не могат да бъдат заредени. {loadError}</Alert>;
-  }
+  // One message in the card that found the timetables, not one in the card of each of them.
+  const calendarsMessage = calendarsError && !!shown?.length && (
+    <Alert severity="error" sx={{ mt: 2 }}>
+      Адресите на календарите не могат да бъдат заредени. {calendarsError}
+    </Alert>
+  );
+  const listError = runs.length === 0 ? loadError : undefined;
 
-  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>) => (
+  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>, minWidth?: number) => (
     <FilterSelect
       label={label}
       value={query[key]}
       values={values}
       names={names}
+      minWidth={minWidth}
       onChange={(v) => choose({ [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v })}
     />
   );
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 1400, mx: 'auto' }}>
+    <Stack spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }}>
       <Typography variant="h5" component="h1">
         Намерете своя разпис
       </Typography>
-      {!run && !runsLoaded && !loadError && <LinearProgress aria-label="Зареждане на разписите" />}
-      {!run && runsLoaded && (
-        <Alert severity="info">Все още няма публикуван разпис. Проверете отново по-късно.</Alert>
-      )}
-      {run && examples.length > 0 && (
-        <Alert severity="info" role="note" aria-label="Примерен разпис">
-          Това е пример: разписът е съставен от примерни данни на катедрата, а студентите и факултетните им номера
-          са измислени. Опитайте с някой от номерата{' '}
-          {examples.map((n, i) => (
-            <span key={n}>
-              {i > 0 && ', '}
-              <Button size="small" sx={{ minWidth: 0, px: 0, py: 0.25, verticalAlign: 'baseline' }} onClick={() => setNumber(n)}>
-                {n}
-              </Button>
-            </span>
-          ))}
-          .
-        </Alert>
-      )}
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {!run && !runsLoaded && !listError && <CardProgress label="Зареждане на разписите" />}
         <Box component="form" onSubmit={(e) => void lookUp(e)} noValidate>
-          <Typography variant="subtitle1" component="h2" gutterBottom>
+          <Typography variant="h6" component="h2" gutterBottom>
             По факултетен номер
           </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'flex-start' } }}>
             <TextField
               size="small"
               label="Факултетен номер"
               value={number}
-              onChange={(e) => setNumber(e.target.value)}
+              onChange={(e) => {
+                setNumber(e.target.value);
+                setNumberMissing(false);
+              }}
+              error={numberMissing}
+              helperText={numberMissing ? 'Въведете факултетния си номер.' : undefined}
               autoComplete="off"
               slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 40 } }}
             />
-            <Button type="submit" variant="contained" startIcon={<SearchIcon />} disabled={looking}>
+            {/* design D7.3 exception: enabled while the field is empty, so a visitor who presses it reads what is missing. */}
+            <Button
+              type="submit"
+              variant="contained"
+              startIcon={looking ? <CircularProgress size={16} color="inherit" aria-label="Търсене" /> : <SearchIcon />}
+              disabled={looking}
+            >
               Покажи разписа
             </Button>
           </Stack>
         </Box>
-        {looking && <LinearProgress aria-label="Търсене" sx={{ mt: 1 }} />}
         {numberError && (
-          <Alert severity={numberError === NOT_FOUND_NUMBER ? 'info' : 'error'} sx={{ mt: 1 }}>
+          <Alert severity={numberError === NOT_FOUND_NUMBER ? 'info' : 'error'} sx={{ mt: 2 }}>
             {numberError}
+          </Alert>
+        )}
+        {student && calendarsMessage}
+        {listError && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Разписите не могат да бъдат заредени. {listError}
+          </Alert>
+        )}
+        {!run && runsLoaded && !listError && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Все още няма публикуван разпис. Проверете отново по-късно.
+          </Alert>
+        )}
+        {run && examples.length > 0 && (
+          <Alert severity="info" role="note" aria-label="Примерен разпис" sx={{ mt: 2 }}>
+            Това е пример: разписът е съставен от примерни данни на катедрата, а студентите и факултетните им номера
+            са измислени. Опитайте с някой от номерата{' '}
+            {examples.map((n, i) => (
+              <span key={n}>
+                {i > 0 && ', '}
+                <Button size="small" sx={{ minWidth: 0, px: 0, py: 0.25, verticalAlign: 'baseline' }} onClick={() => {
+                  setNumber(n);
+                  setNumberMissing(false);
+                }}>
+                  {n}
+                </Button>
+              </span>
+            ))}
+            .
           </Alert>
         )}
       </Paper>
       {run && (
-        <Paper sx={{ p: 2 }}>
-          <Typography variant="subtitle1" component="h2" gutterBottom>
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {(loading || (!options && !filtersError)) && <CardProgress label="Зареждане на разписите" />}
+          <Typography variant="h6" component="h2" gutterBottom>
             Или по специалност, курс и група
           </Typography>
           <Stack
@@ -304,7 +337,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
               onChange={(_, t) => choose({ teacher: t?.id })}
               renderInput={(params) => <TextField {...params} label="Преподавател" />}
             />
-            {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS)}
+            {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS, 190)}
             {select('Учебна година', 'academicYear', options?.academicYears)}
             {select('Факултет', 'faculty', options?.faculties)}
             {select('Катедра', 'department', options?.departments)}
@@ -319,14 +352,27 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
               Изберете поне един филтър. Адресът на страницата пази филтрите и може да бъде споделен.
             </Typography>
           )}
+          {error && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              Разписите не могат да бъдат заредени. {error}
+            </Alert>
+          )}
+          {filtersError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              Филтрите не могат да бъдат обновени. {filtersError}
+            </Alert>
+          )}
+          {!student && calendarsMessage}
+          {!student && sheets?.length === 0 && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              {NOT_FOUND_FILTERS}
+            </Alert>
+          )}
         </Paper>
       )}
-      {loading && <LinearProgress aria-label="Зареждане на разписите" />}
-      {error && <Alert severity="error">{error}</Alert>}
-      {!student && sheets?.length === 0 && <Alert severity="info">{NOT_FOUND_FILTERS}</Alert>}
       {!student && teacherCalendar && (
         <Paper sx={{ p: 2 }}>
-          <Typography variant="subtitle1" component="h2">
+          <Typography variant="h6" component="h2">
             Календар на преподавателя
           </Typography>
           <CalendarLinkPanel link={teacherCalendar} />

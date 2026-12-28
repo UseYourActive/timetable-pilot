@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SheetEntry, TimetableStatus } from '../api/client';
 import { exportQuery } from '../api/client';
-import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel } from './format';
+import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel, withReadableDates } from './format';
 
 const entry = (over: Partial<SheetEntry>): SheetEntry => ({
   lessonId: 'l1',
@@ -100,6 +100,12 @@ describe('parseDates', () => {
 describe('formatDate and parseDate', () => {
   it('shows an ISO date as ДД.ММ.ГГГГ г.', () => {
     expect(formatDate('2027-01-25')).toBe('25.01.2027 г.');
+  });
+
+  it('writes the ISO dates inside a sentence of the server in the Bulgarian form', () => {
+    expect(withReadableDates('Преподавател Г ↔ 2027-02-05 ↔ 2')).toBe('Преподавател Г ↔ 05.02.2027 г. ↔ 2');
+    expect(withReadableDates('от 2026-12-21 до 2027-01-03')).toBe('от 21.12.2026 г. до 03.01.2027 г.');
+    expect(withReadableDates('зала 114 М')).toBe('зала 114 М');
   });
 
   it('reads one typed date in the Bulgarian or ISO form', () => {

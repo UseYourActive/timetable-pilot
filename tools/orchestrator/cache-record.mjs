@@ -3,12 +3,14 @@
 // runs cannot be read through the API, a comment stays. One line per day: when caches.yml runs several times
 // a day, the line of the day keeps the highest total, so that a day above the limit is never hidden by a
 // later, smaller reading. A failure only warns.
+// Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/cache-record.mjs [--dry-run]
 import { all, api } from './gh.mjs';
 
 export const ISSUE = 328;
 export const MARKER = '<!-- cache-usage-record -->';
 /** 8 GB as the ticket counts them: 8 × 2^30 bytes. */
 export const LIMIT_BYTES = 8 * 2 ** 30;
+/** The author of the comment: caches.yml runs this with the job token, not with the token of the agent App (#465). */
 const BOT = 'github-actions[bot]';
 
 const HEAD = [
@@ -71,4 +73,9 @@ export async function record(now = new Date(), log = console.log) {
   } catch (error) {
     log(`::warning::Recording the total of the caches failed: ${error.message}`);
   }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (mayRecord()) await record();
+  else console.log('The record of #348 is written only from main, not with --dry-run');
 }

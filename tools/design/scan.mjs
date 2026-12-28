@@ -8,6 +8,7 @@
 //   cd frontend && npm run design:scan              against http://localhost:8088 (node tools/e2e/stack.mjs)
 //   DESIGN_BASE_URL=http://localhost:5173 ...         another client, for example the dev server
 //   DESIGN_SESSION_TOKEN=$(cat .run/staff-token) ...  no auth service (agent workspace): the login answers with it
+//   DESIGN_SCREENSHOTS=<dir> ...                      also a full-page picture of each page (before and after, #218)
 //
 // The run ends with 0 whatever it finds; it ends with 1 only when the scan itself could not run, and then the
 // report says so. The workflow never turns either into a red check (ticket #217: a hint, not a gate).
@@ -117,9 +118,10 @@ async function login(page, base, token) {
 
 /**
  * Scans every page at every width. Each result: { page, role, viewport, findings }.
- * @param {{ base: string, port?: number, token?: string, log?: (line: string) => void }} options
+ * `sideways` says whether the window scrolls horizontally (D5.4: only a table or sheet in its own area may).
+ * @param {{ base: string, port?: number, token?: string, shots?: string, log?: (line: string) => void }} options
  */
-export async function scan({ base, port = 9333, token, log = console.error }) {
+export async function scan({ base, port = 9333, token, shots, log = console.error }) {
   const browser = await launch(port);
   const results = [];
   try {
@@ -134,8 +136,15 @@ export async function scan({ base, port = 9333, token, log = console.error }) {
           await page.getByRole('tab', { name: tab }).waitFor({ timeout: 30_000 });
           await settle(page);
           const findings = await detect(port, `#${hash}`);
-          log(`${tab} (${role}, ${viewport.name}): ${findings.length} findings`);
-          results.push({ page: tab, hash, role, viewport: viewport.name, findings });
+          const sideways = await page.evaluate(
+            () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          );
+          if (shots) {
+            mkdirSync(shots, { recursive: true });
+            await page.screenshot({ path: path.join(shots, `${hash}-${role}-${viewport.name}.png`), fullPage: true });
+          }
+          log(`${tab} (${role}, ${viewport.name}): ${findings.length} findings${sideways ? ', scrolls sideways' : ''}`);
+          results.push({ page: tab, hash, role, viewport: viewport.name, sideways, findings });
         }
         await context.close();
       }
@@ -153,7 +162,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let results = [];
   let crash = null;
   try {
-    results = await scan({ base, token: process.env.DESIGN_SESSION_TOKEN });
+    results = await scan({ base, token: process.env.DESIGN_SESSION_TOKEN, shots: process.env.DESIGN_SCREENSHOTS });
   } catch (error) {
     crash = error instanceof Error ? error.message : String(error);
     console.error(`The design scan could not run: ${crash}`);

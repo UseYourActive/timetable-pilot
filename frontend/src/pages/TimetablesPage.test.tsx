@@ -120,7 +120,7 @@ async function choose(label: string, option: string) {
 }
 
 async function loaded() {
-  await screen.findByText(/1 разписа/);
+  await screen.findByText(/^1 разпис —/);
 }
 
 describe('TimetablesPage filters', () => {
@@ -217,7 +217,7 @@ describe('TimetablesPage filters', () => {
     await loaded();
     await choose('Група', '2');
     expect(await screen.findByRole('alert')).toHaveTextContent('Филтрите не могат да бъдат обновени.');
-    expect(screen.getByText(/1 разписа/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
   });
 
   it('sends the chosen filters only with the HTML export request', async () => {
@@ -333,6 +333,44 @@ describe('TimetablesPage teacher, loading and errors', () => {
   });
 });
 
+describe('TimetablesPage messages lie in the card of the filters (design D8.1)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const card = () => screen.getByText('Преглед на разписите').closest<HTMLElement>('.MuiPaper-root');
+  const showRun = (other: Partial<TimetableStatus>) =>
+    render(<TimetablesPage runs={[{ ...run, ...other }]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} />);
+
+  it('a failed load of the sheets and of the filters', async () => {
+    mockGet(() => 'fail', () => 'fail');
+    show();
+    expect(card()).toContainElement(await screen.findByText(/^Разписите не могат да бъдат заредени/));
+    expect(card()).toContainElement(await screen.findByText(/^Филтрите не могат да бъдат обновени/));
+  });
+
+  it('a search that finds nothing', async () => {
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) => answer(path.endsWith('/filters') ? all : [])) as never);
+    show();
+    expect(card()).toContainElement(await screen.findByText('Няма разписи, отговарящи на търсенето. Махнете някой филтър или потърсете друго.'));
+  });
+
+  it.each([
+    ['before the first result', undefined, /^Първоначално подреждане на 7 занятия/],
+    ['with a result so far', '0hard/-5soft', /^Разписът още се генерира/],
+  ])('a run that is still generating, %s', async (_, score, text) => {
+    mockGet();
+    showRun({ status: 'SOLVING', score, lessons: 7 });
+    await loaded();
+    expect(card()).toContainElement(screen.getByText(text));
+  });
+
+  it('says that there is no timetable when every run failed', () => {
+    const get = mockGet();
+    render(<TimetablesPage runs={[{ ...run, status: 'FAILED' }]} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish />);
+    expect(card()).toContainElement(screen.getByText(/^Няма генерирани разписи\. Импортирайте данни/));
+    expect(get.sheets).toHaveLength(0);
+  });
+});
+
 describe('exportQuery', () => {
   it('copies the new filters and leaves out empty ones', () => {
     expect(exportQuery({})).toEqual({});
@@ -443,7 +481,7 @@ describe('TimetablesPage HTML export (#356)', () => {
     expect(blobs).toHaveLength(0);
     expect(tab.location.href).toBe('');
     expect(button()).toBeEnabled();
-    expect(screen.getByText(/1 разписа/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
   });
 
   it('revokes the blob URL after the tab has had time to load it', async () => {
@@ -486,5 +524,16 @@ describe('TimetablesPage editing (#31)', () => {
     page(draft, false);
     await loaded();
     expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
+  });
+
+  it.each([true, false])('shows a loading bar, not that there is none, until the list has come (staff: %s)', (staff) => {
+    const props = { runs: [], onSelectRun: () => undefined, grid: DEFAULT_GRID, canPublish: staff };
+    const { rerender } = render(<TimetablesPage {...props} runsLoaded={false} />);
+    expect(screen.getByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    expect(screen.queryByText(/Няма генерирани|Все още няма/)).not.toBeInTheDocument();
+
+    rerender(<TimetablesPage {...props} runsLoaded />);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByText(staff ? /Няма генерирани разписи/ : /Все още няма публикувани разписи/)).toBeInTheDocument();
   });
 });

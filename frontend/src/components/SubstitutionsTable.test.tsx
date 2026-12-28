@@ -21,6 +21,7 @@ describe('SubstitutionsTable', () => {
     );
     expect(screen.getByText('нужен заместник')).toBeInTheDocument();
     expect(screen.getByText('л. ИКТ')).toBeInTheDocument();
+    expect(screen.getByText('15.09.2026 г. (вторник)')).toBeInTheDocument();
     expect(screen.getByText('извън семестъра')).toBeInTheDocument();
   });
 

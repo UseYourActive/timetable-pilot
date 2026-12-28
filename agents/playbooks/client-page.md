@@ -54,8 +54,10 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
 - `fetch('/api/...')` by hand or a hand-written type for a server object: the client drifts from
   the contract. Use `api` and the types exported from `frontend/src/api/client.ts`.
 - Editing `frontend/src/api/schema.d.ts` by hand: `npm run gen` overwrites it in CI.
-- No loading or error state: `SettingsPage.tsx` loads without either, which is not an example to
-  follow; a failed first load leaves an empty form.
+- No loading or error state, or the empty message while the list still loads or after it failed ("Първо
+  импортирайте…" although a session exists, #218): keep "not loaded yet" apart from "empty".
+- A button that stays enabled while its call runs: a second click sends a second request (#218). Disable
+  it and show the spinner of D6.4.
 - `void promise` without `catch` in `useEffect`: the error disappears. Catch it and show it.
 - Rendering all sheets of a large run at once: the page freezes (fixed in `da5af7a`); render in
   pages.

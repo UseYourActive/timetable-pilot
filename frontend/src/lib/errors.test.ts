@@ -13,8 +13,16 @@ describe('describeError', () => {
     );
   });
 
+  it('says what to do for any other refusal, without the HTTP code (design D8.2)', () => {
+    expect(describeError(new ApiError('Conflict', 409))).toBe(
+      'Заявката не беше приета. Обновете страницата и опитайте отново.',
+    );
+  });
+
   it('prefers the sentence given for a status', () => {
     expect(describeError(new ApiError('Conflict', 409), { 409: 'Друго състояние.' })).toBe('Друго състояние.');
-    expect(describeError(new ApiError('Forbidden', 403))).toBe('Нямате право за това действие.');
+    expect(describeError(new ApiError('Forbidden', 403))).toBe(
+      'Нямате право за това действие. Влезте с профил, който го има.',
+    );
   });
 });

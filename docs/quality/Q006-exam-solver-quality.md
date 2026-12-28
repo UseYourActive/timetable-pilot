@@ -29,3 +29,7 @@ with the manual run `OfficialExamSessionRun` on one machine, default gaps and we
 
 The published full-time schedule has 1.4% of group pairs under 4 days and two on one day; the solver
 has none. The three 1-day pairs of the part-time plan are two resits (resit gap 1).
+
+Equal joiners first in `TeacherConflict` and `SittingsTogether` (#526, 2026-12-28): official part-time
+session, 60 s, both sides at the same time on one machine: 0hard/-24soft before and after, with the same
+days apart. The rules did not change; the speed is in [Q001](Q001-solver-quality.md).

@@ -361,6 +361,14 @@ class LessonAssemblerTest {
     }
 
     @Test
+    void an_unknown_room_of_a_part_time_class_is_reported() {
+      PkRow partTime =
+          row("LECII", "СИТ", 1, "1а", "999ТВ").studyForm(new PkCodeText().code(3).text("Задочно"));
+      assertThat(assemble(partTime).warnings())
+          .anyMatch(w -> w.contains("Непозната зала '999 ТВ'") && w.contains("задочно"));
+    }
+
+    @Test
     void a_part_time_lecture_for_several_specialties_is_one_stream() {
       // Sample: "Програмиране и използване на компютри" (weeks 1-7) for nine specialties of course
       // 1.

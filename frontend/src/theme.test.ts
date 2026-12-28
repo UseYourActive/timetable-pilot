@@ -100,3 +100,16 @@ describe('theme holds type and spacing', () => {
     expect(theme.typography.button.textTransform).toBe('none');
   });
 });
+
+describe('texts of the components', () => {
+  it('are Bulgarian where Material UI has English ones', () => {
+    const texts = [
+      theme.components?.MuiAutocomplete?.defaultProps?.noOptionsText,
+      theme.components?.MuiAutocomplete?.defaultProps?.clearText,
+      theme.components?.MuiAutocomplete?.defaultProps?.openText,
+      theme.components?.MuiAutocomplete?.defaultProps?.closeText,
+      theme.components?.MuiAlert?.defaultProps?.closeText,
+    ];
+    for (const text of texts) expect(text).toMatch(/^[А-Я][а-я ]+$/);
+  });
+});
