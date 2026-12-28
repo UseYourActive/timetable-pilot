@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:53:03.615Z",
+  "at": "2026-12-28T13:53:55.660Z",
   "tickets": [
     {
       "issue": 105,
@@ -458,24 +458,6 @@
       "since": "2026-12-28T11:26:50.896Z"
     },
     {
-      "issue": 507,
-      "title": "Second look at everything built: the agents and their rules",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T13:47:00.285Z"
-    },
-    {
-      "issue": 508,
-      "title": "Second look at everything built: the agents and their rules",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
-      "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
-    },
-    {
       "issue": 509,
       "title": "Second look at everything built: the text of the thesis",
       "kind": "idea",
@@ -577,11 +559,13 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,571,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T13:53:03.615Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #571",
+      "also": [
+        "PR #571 is being changed"
+      ],
+      "state": "[\"running\",null,null,571,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T13:53:55.660Z"
     },
     {
       "issue": 528,
