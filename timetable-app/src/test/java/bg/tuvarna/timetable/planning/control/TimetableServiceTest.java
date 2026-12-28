@@ -288,10 +288,12 @@ class TimetableServiceTest {
 
     awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
 
-    assertThat(seen).singleElement().satisfies(assigned -> {
-      assertThat(assigned.getScore()).as("built from the stored assignments").isNull();
-      assertThat(assigned.getLessons()).allMatch(lesson -> lesson.isAssigned());
-    });
+    assertThat(seen)
+        .singleElement()
+        .satisfies(assigned -> {
+          assertThat(assigned.getScore()).as("built from the stored assignments").isNull();
+          assertThat(assigned.getLessons()).allMatch(lesson -> lesson.isAssigned());
+        });
   }
 
   @Test
