@@ -100,7 +100,8 @@ class StudentExamsResourceTest {
         dataset.partTimeLessons().stream()
             .map(LessonSpec::groups)
             .flatMap(List::stream)
-            .filter(g -> g.specialty().equals(specialty + LessonAssembler.PART_TIME_SUFFIX))
+            // The sample has part-time groups in other specialties than the renamed one.
+            .filter(g -> g.specialty().endsWith(LessonAssembler.PART_TIME_SUFFIX))
             .sorted()
             .findFirst()
             .orElseThrow();
@@ -179,7 +180,7 @@ class StudentExamsResourceTest {
                 containsInAnyOrder(
                     "/api/exam-calendars/" + wholeKey, "/api/exam-calendars/" + ownKey))
             .extract();
-    assertThat(response.<String>path("exams.exam.id").toString())
+    assertThat(response.<List<String>>path("exams.exam.id"))
         .doesNotContain(
             "ft-other-subgroup",
             "ft-other-group",
