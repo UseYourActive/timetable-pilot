@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:16:51.641Z",
+  "at": "2026-12-28T23:19:12.945Z",
   "tickets": [
     {
       "issue": 105,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #676: `frontend/package.json`",
+      "reason": "same file as PR #675: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",676,null,null,null,null,null]",
-      "since": "2026-12-28T23:16:51.641Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 270,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #676: `frontend/package.json`",
+      "reason": "same file as PR #675: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",676,null,null,null,null,null]",
-      "since": "2026-12-28T23:16:51.641Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 365,
@@ -157,11 +157,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #682 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,682,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 396,
@@ -357,11 +357,11 @@
     {
       "issue": 516,
       "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #681 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,681,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 518,
@@ -555,13 +555,11 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #652",
-      "also": [
-        "PR #652 is being changed"
-      ],
-      "state": "[\"running\",null,null,652,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T23:16:51.641Z"
+      "kind": "pr",
+      "reason": "PR #652 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,652,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 553,
@@ -621,10 +619,10 @@
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
       "kind": "same-file",
-      "reason": "same file as PR #649: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as ticket #576: `frontend/src/pages/ExamsPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",649,null,null,null,null,null]",
-      "since": "2026-12-28T22:44:34.551Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.tsx\",null,576,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 561,
@@ -686,10 +684,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as PR #649: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as ticket #576: `frontend/src/pages/GeneratePage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",649,null,null,null,null,null]",
-      "since": "2026-12-28T22:44:34.551Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.test.tsx\",null,576,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 568,
@@ -748,11 +746,11 @@
     {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
-      "kind": "same-file",
-      "reason": "same file as PR #649: `frontend/src/pages/ExamsPage.test.tsx`",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",649,null,null,null,null,null]",
-      "since": "2026-12-28T22:44:34.551Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 577,
@@ -802,13 +800,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T23:16:51.641Z"
+      "kind": "pr",
+      "reason": "PR #658 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     },
     {
       "issue": 588,
@@ -1036,13 +1032,13 @@
       "since": "2026-12-28T22:40:05.985Z"
     },
     {
-      "issue": 679,
-      "title": "[deps] Hold @eslint/js 10 until eslint-plugin-jsx-a11y supports ESLint 10",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
+      "issue": 680,
+      "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
       "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T23:16:51.641Z"
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T23:19:12.945Z"
     }
   ]
 }
