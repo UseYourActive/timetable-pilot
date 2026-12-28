@@ -61,6 +61,7 @@ groups:
           sum by (kind) (increase(timetable_planning_runs_total{event="failed"}[15m])) > 0
           or (sum by (kind) (timetable_planning_runs_total{event="failed"})
               unless sum by (kind) (timetable_planning_runs_total{event="failed"} offset 15m))
+        for: 1m
         labels: { severity: warning }
         annotations:
           summary: A planning run ended with an error in the last 15 minutes.
