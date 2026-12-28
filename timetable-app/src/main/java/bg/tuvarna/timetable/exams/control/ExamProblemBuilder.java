@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /** Turns an exam session document into the exam solver's problem (ADR 0012). */
@@ -57,7 +58,7 @@ public final class ExamProblemBuilder {
     if (slots.isEmpty()) {
       throw new IllegalArgumentException("The session has no exam day");
     }
-    List<Room> usable = rooms.stream().filter(room -> !room.isShared()).toList();
+    List<Room> usable = usable(rooms);
     List<Exam> exams = new ArrayList<>();
     Set<String> ids = new HashSet<>();
     for (ExamInput exam : input.exams()) {
@@ -73,6 +74,39 @@ public final class ExamProblemBuilder {
         exams,
         preferences(input.teacherPreferences()),
         weights.overrides());
+  }
+
+  /**
+   * Refuses names that lead nowhere: a fixed room that no exam can use (rule E10) and a regular
+   * exam that is not in the document (rule E16). Only the import asks for this; {@link #build}
+   * stays lenient, so sessions stored before the check still open.
+   *
+   * @throws IllegalArgumentException naming every such exam, its field and the value
+   */
+  static void requireKnownNames(ExamSessionInput input, List<Room> rooms) {
+    Set<String> roomIds = usable(rooms).stream().map(Room::id).collect(Collectors.toSet());
+    Set<String> examIds = input.exams().stream().map(ExamInput::id).collect(Collectors.toSet());
+    List<String> errors = new ArrayList<>();
+    for (ExamInput exam : input.exams()) {
+      String room = exam.fixed() == null ? null : exam.fixed().room();
+      if (room != null && !roomIds.contains(room)) {
+        errors.add("Изпит " + exam.id() + ": fixed.room „" + room + "“ не е зала за изпити");
+      }
+      String regular = exam.resitOf();
+      if (regular != null && regular.equals(exam.id())) {
+        errors.add("Изпит " + exam.id() + ": resitOf „" + regular + "“ сочи самия изпит");
+      } else if (regular != null && !examIds.contains(regular)) {
+        errors.add("Изпит " + exam.id() + ": resitOf „" + regular + "“ не е изпит от сесията");
+      }
+    }
+    if (!errors.isEmpty()) {
+      throw new IllegalArgumentException(String.join("; ", errors));
+    }
+  }
+
+  /** The rooms exams may take: those that hold one class at a time. */
+  private static List<Room> usable(List<Room> rooms) {
+    return rooms.stream().filter(room -> !room.isShared()).toList();
   }
 
   /** The wishes as problem facts, numbered in input order. */
