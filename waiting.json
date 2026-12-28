@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:18:38.033Z",
+  "at": "2026-12-28T13:21:00.258Z",
   "tickets": [
     {
       "issue": 105,
@@ -78,13 +78,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #512",
-      "also": [
-        "PR #512 is being changed"
-      ],
-      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T13:09:33.609Z"
+      "kind": "pr",
+      "reason": "PR #512 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
+      "since": "2026-12-28T13:21:00.258Z"
     },
     {
       "issue": 252,
@@ -596,12 +594,12 @@
       "issue": 526,
       "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #547",
+      "reason": "running: code-reviewer on PR #547",
       "also": [
         "PR #547 is being changed"
       ],
-      "state": "[\"running\",null,null,547,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T13:18:38.033Z"
+      "state": "[\"running\",null,null,547,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T13:21:00.258Z"
     },
     {
       "issue": 527,
@@ -642,11 +640,11 @@
     {
       "issue": 531,
       "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "pr",
-      "reason": "PR #548 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,548,null,null,null,null,null]",
-      "since": "2026-12-28T12:53:42.595Z"
+      "state": "[\"next\",null,null,548,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T13:21:00.258Z"
     },
     {
       "issue": 532,
