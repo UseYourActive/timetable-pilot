@@ -103,8 +103,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
-    timeout-minutes: 30
+    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build,
+    # plus 22 for the wait below, which also covers the time that another job queues for a runner (#388).
+    timeout-minutes: 52
     permissions:
       contents: read
       actions: read # the waits for the client coverage and the services build read the artifacts of this run
@@ -135,15 +136,15 @@ jobs:
         if: always()
         with: { name: test-results-backend, path: test-results.json, if-no-files-found: ignore }
       - name: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)
-        # Both jobs take less time than this verify, so this rarely waits; it fails at once when one ended without.
-        # No step timeout: a job can wait for a runner far longer than it runs (backend-services 18 min in queue in
-        # 52197712206, after a 5-minute step timeout had cut the wait); the timeout of this job ends a hang.
+        # Both jobs take less time than this verify, so this waits only when they got a runner late: the mutation
+        # shards can hold them all (backend-services 18 min in queue in 52197712206). It fails at once when one ended
+        # without its upload. Both waits share the BUDGET of the script (1200 s), which ends them with a reason; the
+        # limit of the step has to stay above it (#388), or the wait is cancelled without one.
+        timeout-minutes: 22
         if: env.SONAR_TOKEN != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          tools/ci/wait-artifact.sh client-coverage frontend
-          tools/ci/wait-artifact.sh backend-services-build backend-services
+        run: tools/ci/wait-artifact.sh client-coverage frontend backend-services-build backend-services
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.SONAR_TOKEN != ''
         with: { name: client-coverage, path: frontend/coverage }
