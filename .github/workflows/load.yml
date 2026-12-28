@@ -1,0 +1,72 @@
+name: Load test
+# Load test with k6 (#320, Q008) against the containers of compose.yaml with the monitoring profile.
+# By hand and once a week: readers grow to `users` in four steps, the report with the monitoring's numbers goes into
+# the job summary and the artifact. On a pull request that changes the scenarios or the API: one user runs every
+# scenario once, so a changed contract shows here. Never a gate for every PR: runners differ too much in speed.
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: Readers at the last step
+        default: '200'
+      step:
+        description: Length of each of the four steps
+        default: 1m
+  schedule:
+    - cron: '17 3 * * 1'
+  pull_request:
+    paths:
+      - tools/load/**
+      - timetable-api/src/main/openapi/openapi.yaml
+      - .github/workflows/load.yml
+permissions:
+  contents: read
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only, like benchmark.yml: this job packages without `verify` (#170).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - name: Build the services
+        run: |
+          # Maven itself comes from Central into ~/.m2/wrapper, which no cache holds; Central answers HTTP 429 at times
+          # (run 52246847155 gave up after 15 and 45 s). Wait longer between the tries, like server-install.yml.
+          for wait in 15 45 90 180 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
+          ./mvnw -B -q -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
+      - name: Start the containers with the monitoring
+        run: docker compose --profile monitoring up -d --build --wait --wait-timeout 400
+      - name: Run the scenarios
+        env:
+          PROFILE: ${{ github.event_name == 'pull_request' && 'smoke' || 'ramp' }}
+          USERS: ${{ inputs.users || '200' }}
+          STEP: ${{ inputs.step || '1m' }}
+        run: node tools/load/load.mjs --profile "$PROFILE" --users "$USERS" --step "$STEP" --out "$RUNNER_TEMP/load"
+      - name: Report into the job summary
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/load/report.md" ]; then cat "$RUNNER_TEMP/load/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Logs of the containers
+        if: failure()
+        run: docker compose --profile monitoring logs --no-color --tail 200
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: load-test
+          path: ${{ runner.temp }}/load
+          if-no-files-found: ignore
+      - name: Stop the containers
+        if: always()
+        run: docker compose --profile monitoring down -v
