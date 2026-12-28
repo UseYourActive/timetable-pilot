@@ -38,6 +38,7 @@ erDiagram
     integer version
     uuid source_timetable_id FK
     integer moved_count
+    integer unassigned
   }
   app_setting {
     varchar setting_key PK

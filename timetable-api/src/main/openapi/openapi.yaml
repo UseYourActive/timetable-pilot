@@ -1924,10 +1924,12 @@ components:
           type: integer
         feasible:
           type: boolean
+          description: No hard rule is broken and every class has a time and a room; false without a score
         lessons:
           type: integer
         unassigned:
           type: integer
+          description: Classes without a time or room; all of them for a failed run
         createdAt:
           type: string
           format: date-time

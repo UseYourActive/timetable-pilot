@@ -66,6 +66,8 @@ Any other step, and any step on a run that is solving or has failed, is refused 
 - **Cancelled is kept.** A cancelled timetable is left out of `GET /api/timetables` (the public list) unless `includeCancelled=true` is given; it can still be opened by its id, with its sheets and export.
 - Runs solved before `V6` became drafts.
 
+**A stopped run** (`POST /api/timetables/{id}/stop`) also ends as `SOLVED`, with the best solution so far. `solution` then holds only the classes placed until that moment, and the column `unassigned` (migration `V18`) says how many have no time or room; a run stopped while it still waits for a free solver has none placed and no score. `TimetableStatus.feasible` is true only when no hard rule is broken and `unassigned` is 0, so an unfinished timetable is never called feasible, although it can still be published. The number is stored when a run ends and with every change saved by hand; a failed or interrupted run counts all its classes. `V18` calculated it for older runs as `lesson_count` minus the length of `solution`.
+
 Roles for publishing come with the access rules.
 
 ### Moving a class by hand (F2, F15)
@@ -86,7 +88,7 @@ sequenceDiagram
   alt preview
     S-->>R: result, saved=false
   else save
-    S->>DB: saveEdit(id, version, score, assignments) under a row lock
+    S->>DB: saveEdit(id, version, score, assignments, unassigned) under a row lock
     DB-->>S: version + 1, or 409
     S-->>R: result, saved=true
   end
@@ -117,14 +119,14 @@ sequenceDiagram
   participant T as Timefold
   Staff->>R: POST /pins {lessonIds, pinned, version}
   R->>S: pin(id, lessonIds, pinned, version)
-  S->>DB: saveEdit(id, version, score, assignments with pins)
+  S->>DB: saveEdit(id, version, score, assignments with pins, unassigned)
   Staff->>R: POST /timetables {datasetId, fromTimetableId}
   R->>S: start(dataset, limit, source)
   S->>DB: source solution
   S->>S: Assignments.startFrom (place, pin, remember start)
   S->>T: solve; pinned classes fixed, R15 active
   T-->>S: best solution
-  S->>DB: finish(score, assignments, moved)
+  S->>DB: finish(score, assignments, moved, unassigned)
   Staff->>R: GET /timetables/{id}/changes
   R->>S: changes(id, against = source or published)
   S->>DB: both solutions
