@@ -1,7 +1,7 @@
 ---
 section: 'Б'
 title: Инструкции за работа с програмната система
-pages: 9
+pages: 12
 sources: [thesis/data/Б-manual-run.txt, README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, deploy/compose.server.yaml, deploy/lib.sh, .github/workflows/server-install.yml, .github/workflows/release.yml, docs/decisions/0017-free-hosting-on-one-server.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
 ---
 
@@ -237,7 +237,7 @@ docker compose up -d --build --wait
 
 ## Изисквания към апаратното осигуряване
 
-Изискванията на сървърната част са измерени на 26.12.2026 при инсталация с `deploy/install.sh`: примерните данни `data/ai-sit.json` (251 седмични занятия) са внесени и планирани 60 секунди, а паметта на контейнерите е отчитана със `docker stats` на всеки 2 секунди. @tbl:manual-memory дава резултата.
+Изискванията на сървърната част са измерени на 26.12.2026 при инсталация с `deploy/install.sh`: примерните данни `data/ai-sit.json` (251 седмични занятия) са внесени и планирани 60 секунди, а паметта на контейнерите е отчитана с `docker stats` на всеки 2 секунди. @tbl:manual-memory дава резултата.
 
 Table: Използвана памет на контейнерите {#tbl:manual-memory}
 | Контейнер | След стартиране | Връх при планиране |
