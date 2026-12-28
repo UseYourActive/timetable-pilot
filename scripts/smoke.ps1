@@ -99,7 +99,8 @@ function Test-Traces([string] $grafana, [hashtable] $headers) {
       $trace = Invoke-RestMethod -Headers $headers "$tempo/api/v2/traces/$($candidate.traceID)"
       $services = @($trace.trace.resourceSpans | ForEach-Object {
           ($_.resource.attributes | Where-Object key -eq 'service.name').value.stringValue } | Sort-Object -Unique)
-      if ($services -contains 'timetable-app' -and $services -contains 'timetable-export') { $traceId = $candidate.traceID; break }
+      # Tempo's search leaves out leading zeros of the id; log lines carry all 32 hex characters.
+      if ($services -contains 'timetable-app' -and $services -contains 'timetable-export') { $traceId = $candidate.traceID.PadLeft(32, '0'); break }
     }
     if ($traceId) { break }
     Start-Sleep -Seconds 2
