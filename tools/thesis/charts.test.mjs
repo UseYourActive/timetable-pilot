@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { brokenWords } from "./check.mjs";
 import { columnRoom, columnWidths, TABLE_WIDTH, tableWords } from "./docx.mjs";
@@ -153,10 +154,22 @@ test("planning today: the hand-over of the perfokarty to УМО is drawn dashed 
 test("score run of 4.3: the recorded points and the phase ends of the server log", () => {
   const { numbers } = figures();
   const { run } = numbers;
-  assert.deepEqual(run.construction, { ms: 1796, hard: -40, soft: -697, steps: 728 });
-  assert.equal(run.localSearch.steps, 144083);
+  assert.deepEqual(run.construction, { ms: 790, hard: -40, soft: -697, steps: 728 });
+  assert.equal(run.localSearch.steps, 472322);
   const last = run.points.at(-1);
-  assert.deepEqual([last.status, last.hard, last.soft], ["SOLVED", -6, -862]);
+  assert.deepEqual([last.status, last.hard, last.soft], ["SOLVED", -6, -279]);
   for (let i = 1; i < run.points.length; i++) assert.ok(run.points[i].hard >= run.points[i - 1].hard, "the best hard score never falls");
+  // the text of 4.3 quotes exactly the lines of the file
+  const chapter = readFileSync(new URL("../../thesis/chapters/4.3-algorithms.md", import.meta.url), "utf8");
+  const spaced = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+  const score = ({ hard, soft }) => `${hard}hard/${soft}soft`.replaceAll("-", "−");
+  const { construction, localSearch } = run;
+  for (const quoted of [
+    `след ${(construction.ms / 1000).toFixed(2).replace(".", ",")} s със ${construction.steps} стъпки`,
+    `Оценката след нея е ${score(construction)}`,
+    `${spaced(localSearch.steps)} стъпки за 60 s при ${spaced(localSearch.speed)} пробвани хода в секунда`,
+    score(localSearch),
+    `до ${String(last.soft).replace("-", "−")} в края`,
+  ]) assert.ok(chapter.includes(quoted), `4.3 says: ${quoted}`);
   assert.throws(() => scoreRun("nothing"), /not found/);
 });

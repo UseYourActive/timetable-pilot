@@ -181,12 +181,14 @@ export function scoreRun(text) {
     if (m) points.push({ t: Number(m[1]), status: m[2], hard: Number(m[3]), soft: Number(m[4]) });
   }
   const ch = /Construction Heuristic phase \(0\) ended: time spent \((\d+)\), best score \((-?\d+)hard\/(-?\d+)soft\), move evaluation speed \(\d+\/sec\), step total \((\d+)\)/.exec(text);
-  const ls = /Local Search phase \(1\) ended: time spent \((\d+)\), best score \((-?\d+)hard\/(-?\d+)soft\), move evaluation speed \(\d+\/sec\), step total \((\d+)\)/.exec(text);
-  if (!points.length || !ch || !ls) throw new Error("score run not found");
+  const ls = /Local Search phase \(1\) ended: time spent \((\d+)\), best score \((-?\d+)hard\/(-?\d+)soft\), move evaluation speed \((\d+)\/sec\), step total \((\d+)\)/.exec(text);
+  const recorded = /Recorded (\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (!points.length || !ch || !ls || !recorded) throw new Error("score run not found");
   return {
     points,
+    date: `${recorded[3]}.${recorded[2]}.${recorded[1]}`,
     construction: { ms: Number(ch[1]), hard: Number(ch[2]), soft: Number(ch[3]), steps: Number(ch[4]) },
-    localSearch: { ms: Number(ls[1]), hard: Number(ls[2]), soft: Number(ls[3]), steps: Number(ls[4]) },
+    localSearch: { ms: Number(ls[1]), hard: Number(ls[2]), soft: Number(ls[3]), speed: Number(ls[4]), steps: Number(ls[5]) },
   };
 }
 
@@ -217,7 +219,7 @@ export function scoreRunSvg(run) {
   const axisY = top + 2 * ph + gap;
   for (let t = 0; t <= tMax; t += 10) parts.push(text(xOf(t), axisY + 12, `${t}`, { size: 11 }));
   parts.push(text(left + width / 2, axisY + 30, "Време от стартирането, s; кръгът е краят на конструктивната евристика", { size: 11 }));
-  parts.push(text(320, axisY + 48, `${OWN}; примерни данни, 60 s, запис от 27.12.2026 г. (thesis/data/4.3-score-run.txt)`, { size: 11, fill: "#555" }));
+  parts.push(text(320, axisY + 48, `${OWN}; примерни данни, 60 s, запис от ${run.date} г. (thesis/data/4.3-score-run.txt)`, { size: 11, fill: "#555" }));
   return svg(640, axisY + 62, parts.join("\n"));
 }
 
