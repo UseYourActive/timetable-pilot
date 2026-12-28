@@ -19,6 +19,12 @@ test('the Maven distribution is pinned with exactly one SHA-512 of 128 lowercase
   assert.match(sums[0], /^[0-9a-f]{128}$/);
 });
 
+test('a SHA-256 of the distribution, kept from #72, is at most one line of 64 lowercase hex characters', () => {
+  const sums = values('distributionSha256Sum');
+  assert.ok(sums.length <= 1, 'at most one distributionSha256Sum line');
+  for (const sum of sums) assert.match(sum, /^[0-9a-f]{64}$/);
+});
+
 test('the wrapper has no jar, so it carries no wrapper checksum', () => {
   assert.deepEqual(values('distributionType'), ['only-script']);
   assert.deepEqual(values('wrapperSha256Sum'), []);
