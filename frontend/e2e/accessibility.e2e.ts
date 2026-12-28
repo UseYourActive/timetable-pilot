@@ -53,3 +53,25 @@ test('every page of a planner has no WCAG 2.2 AA problem', async ({ page }) => {
     });
   }
 });
+
+/** What axe cannot see: the keyboard (WCAG 2.1.1) and reflow at 320 CSS px of width (1.4.10). */
+test('a planner chooses a run on Generate by keyboard, and the page fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginAt(page, 'generate');
+  const runs = page.getByRole('radio', { name: /^Разпис от / });
+  // The main path ran before, so there is at least one run; a fresh browser has none chosen.
+  await expect(runs.first()).toBeVisible();
+  await expect(runs.first()).not.toBeChecked();
+
+  await page.getByRole('button', { name: 'Генерирай' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(runs.first()).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(runs.first()).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Обяснение на оценката' })).toBeVisible();
+
+  // Wide tables scroll inside their card; the page itself is never wider than the window.
+  await expect(page.getByRole('progressbar', { name: /^Зареждане|се зареждат/ })).toHaveCount(0);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width, 'width of the Generate page at 390 px').toBeLessThanOrEqual(390);
+});
