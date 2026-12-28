@@ -19,9 +19,9 @@ import org.jspecify.annotations.Nullable;
  * name together with the client address, and per client address, each within {@code window}.
  *
  * <ul>
- *   <li>{@code maxPerUser} failures of one name from one address, or {@code maxPerAddress}
- *       failures from one address, refuse further logins from that address before Keycloak is
- *       asked, until the oldest failure leaves the window.
+ *   <li>{@code maxPerUser} failures of one name from one address, or {@code maxPerAddress} failures
+ *       from one address, refuse further logins from that address before Keycloak is asked, until
+ *       the oldest failure leaves the window.
  *   <li>{@code maxPerUser} failures of one name from any addresses <em>lock the name</em>: a login
  *       from another address is still checked by Keycloak, but only an administrator gets in
  *       ({@link Attempt#nameLocked()}); for everybody else the answer stays {@code 429}, as before

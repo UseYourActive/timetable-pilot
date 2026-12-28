@@ -28,14 +28,15 @@ import org.jspecify.annotations.Nullable;
  * limited to /auth, so page scripts can never read it. Log lines carry neither tokens nor
  * passwords; the user name is logged only on success.
  *
- * <p>A name locked by too many failures ({@link LoginAttemptLimiter}) answers {@code 429} to a wrong
- * password and to the right password of anybody but an administrator; an administrator's right
- * password gets in from any address that is not limited itself (ticket 352).
+ * <p>A name locked by too many failures ({@link LoginAttemptLimiter}) answers {@code 429} to a
+ * wrong password and to the right password of anybody but an administrator; an administrator's
+ * right password gets in from any address that is not limited itself (ticket 352).
  */
 public class SessionResource implements SessionApi {
 
   public static final String COOKIE = "timetable_refresh";
   static final String COOKIE_PATH = "/auth";
+
   /** The role whose right password passes a name locked by failures from other addresses. */
   static final String ADMIN = "admin";
 
@@ -119,8 +120,9 @@ public class SessionResource implements SessionApi {
   }
 
   /**
-   * Ends the Keycloak session of a login that the name's lock refuses (ticket 352). The answer stays
-   * {@code 429} even when Keycloak cannot be reached, so the right password is never told apart.
+   * Ends the Keycloak session of a login that the name's lock refuses (ticket 352). The answer
+   * stays {@code 429} even when Keycloak cannot be reached, so the right password is never told
+   * apart.
    */
   private void end(Tokens tokens) {
     try {

@@ -8,13 +8,13 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.not;
 
+import bg.tuvarna.timetable.session.control.KeycloakSessions;
 import bg.tuvarna.timetable.session.control.LoginAttemptLimiter;
+import bg.tuvarna.timetable.session.entity.InvalidCredentials;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
-import bg.tuvarna.timetable.session.control.KeycloakSessions;
-import bg.tuvarna.timetable.session.entity.InvalidCredentials;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
@@ -217,7 +217,8 @@ class SessionResourceTest {
   }
 
   // Ticket 352. Requests of the tests come from one address; the failures of other addresses are
-  // put into the limiter directly, because X-Forwarded-For is believed from the client's proxy only.
+  // put into the limiter directly, because X-Forwarded-For is believed from the client's proxy
+  // only.
 
   @Test
   void after_5_wrong_passwords_of_an_administrator_from_another_address_the_right_one_logs_in() {
@@ -257,8 +258,7 @@ class SessionResourceTest {
       limiter.failed(ADMIN, "10.30.0." + i);
       // the same guess reaches Keycloak, quickly one after the other
       String guess = "wrong-guess-" + i;
-      assertThatThrownBy(() -> sessions.login(ADMIN, guess))
-          .isInstanceOf(InvalidCredentials.class);
+      assertThatThrownBy(() -> sessions.login(ADMIN, guess)).isInstanceOf(InvalidCredentials.class);
     }
 
     login(ADMIN, ADMIN_PASSWORD).then().statusCode(200);
