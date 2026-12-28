@@ -15,6 +15,14 @@ characteristic: Functional suitability, performance efficiency
 | Response | A complete timetable |
 | Measure | 0 hard violations. Whole university: fewer hard violations than the previous release at the same time limit |
 
+## Measurement on every pull request
+
+The workflow `Benchmark` (`.github/workflows/benchmark.yml`, #52) runs on pull requests that change planning code, the solver configuration, the weights in `application.properties` or the sample. It builds `main` and the branch, then solves the sample (`data/ai-sit.json`, 251 weekly classes) with `node tools/benchmark/benchmark.mjs run` for `main` and then for the branch on the same runner: seeds 0, 1 and 2, 60,000 local-search steps each, the weights of `application.properties` of each side. One comment on the pull request, updated on every push, lists hard and soft per seed, the median, the time and the score calculations per second; the job summary has the same table.
+
+Why steps and not time: a time limit gives a different number of steps on a busy shared runner, so the scores of two runs differ even with the same code. With a step limit and a fixed seed the score is the same on every machine (`SolverBenchmarkTest`); only the time varies, and times are compared only inside one job. 60,000 steps take about 17 s per seed on a 4-core machine and reach 0 hard with every seed (3,000 steps leave -24 hard, 40,000 steps -5), so both sides fit into the 5 minutes of the job. A safety limit of 60 s per run marks a run that ends by time as not repeatable.
+
+The verdict follows the rule of the R6 measurement below: worse is a lower median hard, or a median soft below the median soft of `main` minus its spread between seeds; better is the same the other way round. Changed weights are listed, because they change what a soft point means. The job reports and does not fail: a worse result is visible before the merge and needs its reason in the pull request.
+
 ## Status
 
 Sample: 0 hard after 60 s (2026-12-13). Whole university: -51 hard after 5 minutes (2026-12-13), of which 30 come from groups whose official load is above 30 hours a week.

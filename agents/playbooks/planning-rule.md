@@ -46,6 +46,12 @@ The server runs the code it was started with. To score a changed rule, stop and 
 `main` first, then on the branch, on the same machine and with the same limit, and with no build
 running at the same time.
 
+Repeatable scores without the server (#52): `node tools/benchmark/benchmark.mjs run` solves the sample
+with seeds 0, 1 and 2 and 60,000 local-search steps each and prints hard and soft per seed and the
+median (about a minute after the build). The same code, seed and steps give the same score on any
+machine. A pull request that changes planning code gets the comparison with `main` as one comment
+from the workflow `Benchmark`.
+
 ## Example
 R8, sport is the last class of the day:
 `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/constraints/SportLast.java`.
