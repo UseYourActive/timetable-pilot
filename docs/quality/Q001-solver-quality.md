@@ -78,7 +78,7 @@ Whole university, `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0
 | student-gaps (R13) | -7650soft (1013) | -4496soft (696) |
 | **Total** | **-31hard / -18406soft** | **-17hard / -8612soft** |
 
-The "before" run did fewer steps than seed 0 of #220 and #89 (-28hard/-17439soft), because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The generated side of the comparison below was measured before this change.
+The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The generated side of the comparison below was measured before this change.
 
 ### vs official: the planning office's timetable scored with our rules
 
