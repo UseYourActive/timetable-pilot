@@ -351,6 +351,11 @@ jobs:
       - run: npm run validate
       - name: Generated pages are up to date
         run: npm run generate && git diff --exit-code ../docs
+      # After generate, so that the generated pages exist (#100). Other sites fail the check only when they answer 404
+      # or 410; an outage, a time-out or a refusal of theirs is a warning.
+      - name: Links and headings of every markdown file, and the pages of other sites they link
+        working-directory: .
+        run: node tools/docs/markdown-links.mjs --external
       - run: npm run build
   security:
     needs: changes
