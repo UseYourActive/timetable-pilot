@@ -21,10 +21,10 @@ public final class TeacherConflict implements PlanningConstraint {
     return SharedStreams.timedLessons(factory)
         .join(
             SharedStreams.timedLessons(factory),
-            Joiners.lessThan(Lesson::getId),
             Joiners.equal(Lesson::getDay),
             Joiners.equal(lesson -> lesson.getTeacher().id()),
-            Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour))
+            Joiners.overlapping(Lesson::getStartHour, Lesson::getEndHour),
+            Joiners.lessThan(Lesson::getId))
         .filter((first, second) -> first.meets(second))
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());

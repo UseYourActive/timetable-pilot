@@ -21,8 +21,8 @@ public final class SittingsTogether extends ExamConstraint {
     return ExamStreams.placed(factory)
         .join(
             ExamStreams.placed(factory),
-            Joiners.lessThan(Exam::getId),
-            Joiners.equal(Exam::getSitting))
+            Joiners.equal(Exam::getSitting),
+            Joiners.lessThan(Exam::getId))
         .filter(SittingsTogether::apart)
         .penalize(HardSoftScore.ONE_HARD)
         .asConstraint(id());
