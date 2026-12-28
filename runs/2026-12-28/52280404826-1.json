@@ -1,0 +1,35 @@
+{
+  "role": "idea-judge",
+  "issue": 475,
+  "pr": null,
+  "reason": "judge",
+  "mode": "judge",
+  "runId": 52280404826,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T10:58:08.000Z",
+  "finishedAt": "2026-12-28T10:58:39.257Z",
+  "durationMs": 31257,
+  "turns": 6,
+  "modelMs": 18004,
+  "tokens": {
+    "input": 10,
+    "output": 1760,
+    "cacheRead": 103449,
+    "cacheWrite": 31145,
+    "total": 136364
+  },
+  "costUsd": 0.3052342,
+  "model": "claude-opus-5-5",
+  "phasesMs": {
+    "preparation": 1000,
+    "reading": 8215,
+    "changing": 0,
+    "checking": 0,
+    "handingIn": 4912
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
