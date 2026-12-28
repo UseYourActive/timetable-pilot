@@ -323,7 +323,7 @@ jobs:
             curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- https://localhost/auth/login; }
           code() { curl -sk -o /dev/null -w '%{http_code}' "$@"; }
           address() { sudo docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "timetable-$1-1"; }
-          healthy() { sudo TIMETABLE_INSECURE_TLS=1 TIMETABLE_HEALTH_TRIES="${1:-1}" bash -c '. /opt/timetable/current/deploy/lib.sh; healthy'; }
+          healthy() { sudo TIMETABLE_INSECURE_TLS=1 TIMETABLE_HEALTH_TRIES=1 bash -c '. /opt/timetable/current/deploy/lib.sh; healthy'; }
           wait_for() {
             for _ in $(seq 1 60); do
               test "$(sudo docker inspect -f '{{.State.Health.Status}}' "timetable-$1-1")" = healthy && return 0; sleep 2
