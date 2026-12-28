@@ -267,7 +267,7 @@ describe('SettingsPage', () => {
       // The first retry fails: the warning and the focus stay, and the button can be pressed again.
       let fail: (e: unknown) => void = () => undefined;
       answerSettings(get, () => new Promise((_, reject) => (fail = reject)));
-      retry().focus();
+      act(() => retry().focus());
       fireEvent.click(retry());
       expect(retry()).toBeDisabled();
       expect(screen.getByRole('progressbar', { name: 'Обновяване на свободните дни' })).toBeInTheDocument();
