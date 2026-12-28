@@ -91,6 +91,13 @@ the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 
 * The request number has one implementation for all three services, the plain library `timetable-requests`
   (`RequestNumber`, `RequestNumberFilter`; `META-INF/beans.xml` lets Quarkus install the filter): three copies
   would drift apart and failed the duplication limit of the quality gate.
+* Alerts (#317): Prometheus loads `monitoring/prometheus/rules/timetable.rules.yml` (mounted read-only at
+  `/etc/prometheus/rules`). Each rule has a severity, a waiting time and a `runbook_url` to its heading in
+  `docs/operations/alerts.md`; `timetable.test.yml` holds `promtool` unit tests with invented numbers, one in which
+  each rule fires and one in which it stays quiet. The CI job `alerts` runs `promtool check config` and
+  `promtool test rules` in the pinned Prometheus image when `monitoring/prometheus/` or the workflow changes. No
+  Alertmanager yet: nothing is sent; `tools/monitoring/alert-status.mjs` gives the names of the firing alerts only.
+  The server publishes `disk_free_bytes` and `disk_total_bytes` of its root for the disk alert.
 * The `container` job of CI starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
   every container healthy, `up{job="server"} == 1`, and the data source answering.
 

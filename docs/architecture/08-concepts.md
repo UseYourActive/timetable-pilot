@@ -44,10 +44,21 @@ so every metric has at most the listed number of series. Names are as Prometheus
 | export | `timetable_export_failures_total` | counter | `format` (html, ical, exam-ical) | 3 | Exports that failed and were rolled back |
 | export | `timetable_export_oldest_waiting_seconds` | gauge | — | 1 | Age of the oldest pending outbox event when the poller last looked (every 2 s); 0 when none waits |
 | auth | `timetable_login_total` | counter | `outcome` (succeeded, failed, blocked, unavailable) | 4 | Login attempts; blocked is refused by the failed-login limit, unavailable means Keycloak did not answer |
+| server | `disk_free_bytes` | gauge | `path` (/) | 1 | Free space of the disk the server's container runs on, the disk of Docker (`DiskSpace`, #317) |
+| server | `disk_total_bytes` | gauge | `path` (/) | 1 | Size of that disk; the alert `LittleDiskSpace` fires below 10 % free |
 
 The `format` values are the exporters of the code; a new exporter adds its own value. The component tests
 `PlanningMetricsResourceTest`, `ExportServiceTest` and `LoginMetricsResourceTest` read `/q/metrics` after an action
-and check that only these labels appear.
+and check that only these labels appear; `DiskSpaceResourceTest` checks the two disk numbers.
+
+### Alerts
+
+Prometheus evaluates the rules of `monitoring/prometheus/rules/timetable.rules.yml` (#317): a service down, many
+server errors, slow answers, planning that fails or takes too long, export events that wait, many failed logins,
+little disk and little memory. Every rule has a severity, a waiting time and a link to its instruction in
+[`docs/operations/alerts.md`](../operations/alerts.md); `promtool test rules` checks with invented numbers that each
+fires and stays quiet as expected (CI job `alerts`). `tools/monitoring/alert-status.mjs` gives the names of the
+firing alerts as JSON, without labels or values, for tickets from alerts (#319). Nothing is sent anywhere yet.
 
 ### Dashboards
 
