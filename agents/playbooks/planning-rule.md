@@ -71,6 +71,8 @@ Its catalogue entry is `SPORT_LAST("sport-last", "R8", ..., Level.SOFT)`, its we
 that a new rule changes no existing class.
 
 ## Known mistakes
+- A comparing joiner first. Order them `equal`, `overlapping`, `lessThan`, `filtering`: Timefold builds its index
+  in that order, and `lessThan` on the id in front walks through half of the classes per move (#526, `JoinerOrderTest`).
 - Filtering with a new lambda where `SharedStreams` already has one (`SharedStreams.PLACED`,
   `SharedStreams.timedLessons(factory)`). Timefold shares nodes only for the same function object, so a
   copy makes every rule slower; Q001 measured this in #85.
