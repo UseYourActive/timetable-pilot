@@ -69,6 +69,8 @@ interface Props {
   /** Why the list of timetables could not be loaded, if it could not. */
   loadError?: string;
   onChanged?: () => void;
+  /** Reads the list of timetables again; rejects when that fails, so the editor can say so. */
+  onReload?: () => Promise<void>;
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
@@ -81,6 +83,7 @@ export function TimetablesPage({
   canPublish = false,
   loadError,
   onChanged = () => undefined,
+  onReload = () => Promise.resolve(),
 }: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
@@ -133,6 +136,10 @@ export function TimetablesPage({
     onSaved: () => {
       setReload((n) => n + 1);
       onChanged();
+    },
+    onReload: () => {
+      setReload((n) => n + 1);
+      return onReload();
     },
     onSolving: (started) => {
       onChanged();

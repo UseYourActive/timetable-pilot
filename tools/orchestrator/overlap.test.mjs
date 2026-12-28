@@ -36,5 +36,11 @@ test('the API contract and documents are shared, migrations and code are not', (
 
 test('the list of checks is shared, other workflows and the scripts of the checks are not', () => {
   assert.equal(overlap(['.github/workflows/ci.yml'], ['.github/workflows/ci.yml']), false);
-  for (const own of ['.github/workflows/agent.yml', 'tools/ci/changes.mjs', 'tools/github/workflows.test.mjs']) assert.equal(overlap([own], [own]), true, own);
+  for (const own of ['.github/workflows/agent.yml', 'tools/ci/changes.mjs']) assert.equal(overlap([own], [own]), true, own);
+});
+
+test('test files that rarely conflict are shared, code and other test files are not', () => {
+  for (const shared of ['tools/ci/ci.test.mjs', 'tools/github/workflows.test.mjs']) assert.equal(overlap([shared], [shared]), false, shared);
+  const code = 'timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java';
+  for (const own of ['tools/orchestrator/decide.mjs', 'tools/orchestrator/decide.test.mjs', code]) assert.equal(overlap([own], [own]), true, own);
 });
