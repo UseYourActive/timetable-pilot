@@ -238,6 +238,7 @@ class TimetableServiceTest {
             FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
             DailyHours.of(DailyHoursLimits.DEFAULT),
             FixedAvailability.of(Map.of(name, slots)),
+            PlanningMetrics.unregistered(),
             30);
     TimetableRun run = stored(RunStatus.FAILED);
 
@@ -292,6 +293,7 @@ class TimetableServiceTest {
         FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
         DailyHours.of(DailyHoursLimits.DEFAULT),
         FixedAvailability.none(),
+        PlanningMetrics.unregistered(),
         30);
   }
 
@@ -341,7 +343,7 @@ class TimetableServiceTest {
   /** Only the sample dataset exists. */
   private static final class OneDataset extends DatasetService {
     OneDataset() {
-      super(null, null, null, null, null);
+      super(null, null, null, null, null, null);
     }
 
     @Override
