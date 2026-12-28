@@ -40,3 +40,10 @@ allow-dependencies-licenses:
   # bpmn-js of the documentation site: the bpmn.io licence, MIT-like with the condition that the bpmn.io logo stays
   # visible in the diagrams, which the site keeps. Not part of the timetable application.
   - pkg:npm/bpmn-js
+  # The binaries of the design check (impeccable), a tool of the build only: Apache-2.0 in the LICENSE file of each
+  # package, but "SEE LICENSE IN LICENSE" in its package.json, which GitHub cannot read. Checked at 0.1.56.
+  - pkg:npm/%40impeccable/cli-darwin-arm64
+  - pkg:npm/%40impeccable/cli-darwin-x64
+  - pkg:npm/%40impeccable/cli-linux-arm64
+  - pkg:npm/%40impeccable/cli-linux-x64
+  - pkg:npm/%40impeccable/cli-windows-x64
