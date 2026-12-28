@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:29:36.150Z",
+  "at": "2026-12-28T22:31:14.608Z",
   "tickets": [
     {
       "issue": 105,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #664: `tools/workspace/setup.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"tools/workspace/setup.mjs\",664,null,null,null,null,null]",
+      "since": "2026-12-28T22:31:14.608Z"
     },
     {
       "issue": 270,
@@ -562,13 +562,11 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #652",
-      "also": [
-        "PR #652 is being changed"
-      ],
-      "state": "[\"running\",null,null,652,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T22:27:22.347Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,652,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T22:31:14.608Z"
     },
     {
       "issue": 553,
@@ -1045,11 +1043,11 @@
     {
       "issue": 655,
       "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #664 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:26:13.644Z"
+      "state": "[\"pr\",\"checks\",null,664,null,null,null,null,null]",
+      "since": "2026-12-28T22:31:14.608Z"
     },
     {
       "issue": 660,
