@@ -6,7 +6,7 @@
 // and no text of an artifact reaches the ticket, which agents read as their task. The ticket names the test by a
 // fingerprint of its id, its job only from the known jobs, and its file only when that file exists on main.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const LABEL = 'unreliable-test';
@@ -23,21 +23,29 @@ export function placeOf({ file, line }, root) {
   const path = String(file ?? '');
   if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(path) || path.split('/').some((part) => /^\.+$/.test(part))) return null;
   const full = join(root, path);
-  if (!existsSync(full) || !statSync(full).isFile()) return null;
+  if (!statSync(full, { throwIfNoEntry: false })?.isFile()) return null;
   return Number.isInteger(line) && line > 0 ? `${path}:${line}` : path;
 }
 
-/** Every test-results.json below a folder; broken or foreign files are left out. */
+/**
+ * Every test-results.json below a folder; broken or foreign files are left out.
+ * No exists or stat check comes before a read (a file may change between both): the folder is listed with
+ * its file types, and a read that fails, as for a missing folder or a file gone meanwhile, is no result.
+ */
 export function readResults(folder) {
   const found = [];
   const walk = (path) => {
-    if (!existsSync(path)) return;
-    if (statSync(path).isDirectory()) for (const entry of readdirSync(path).sort()) walk(join(path, entry));
-    else if (path.endsWith('test-results.json')) {
-      try {
-        const r = JSON.parse(readFileSync(path, 'utf8'));
-        if (typeof r?.job === 'string' && Array.isArray(r.passed) && Array.isArray(r.failed)) found.push(r);
-      } catch { /* a broken file is no result */ }
+    let entries;
+    try { entries = readdirSync(path, { withFileTypes: true }); } catch { return; /* missing or no folder */ }
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      const full = join(path, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name === 'test-results.json') {
+        try {
+          const r = JSON.parse(readFileSync(full, 'utf8'));
+          if (typeof r?.job === 'string' && Array.isArray(r.passed) && Array.isArray(r.failed)) found.push(r);
+        } catch { /* a broken or vanished file is no result */ }
+      }
     }
   };
   walk(folder);

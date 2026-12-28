@@ -103,6 +103,10 @@ The copy used to test an agent still knew the current `main`, with the real solu
 CodeQL flagged `xml.replace(/<!--[\s\S]*?-->/g, '')` as an incomplete sanitization: from `<!<!---->--` it leaves `<!--`. SonarQube failed the gate on `actions/checkout` with `ref: main` in a `workflow_run` workflow (githubactions:S7631), although no code of the fork ran; it cannot see the ref.
 **Rule:** remove markup with a left-to-right scan that leaves a separator, not a regex `replace`. A `workflow_run` workflow fetches `main` with plain git (`git fetch --depth 1 ... main; git checkout FETCH_HEAD`, as in `orchestrator.yml`), never with `actions/checkout`.
 
+### A check before a read (2026-12-28, [#346](https://github.com/UseYourActive/timetable-pilot/pull/346))
+CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same path in `tools/ci/unreliable.mjs` as a file system race (js/file-system-race): the file may change between the check and the read.
+**Rule:** do not check a path before reading it; list folders with `readdirSync(path, { withFileTypes: true })`, read, and treat a failed read as "not there". For a check alone, one `statSync(path, { throwIfNoEntry: false })`.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))

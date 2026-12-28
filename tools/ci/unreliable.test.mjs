@@ -91,3 +91,15 @@ test('readResults finds every test-results.json of the artifacts and leaves out 
   assert.deepEqual(readResults(dir).map((r) => r.job), ['backend', 'tools']);
   assert.deepEqual(readResults(join(dir, 'missing')), []);
 });
+
+test('readResults walks nested folders in name order, reads only files named test-results.json and takes no file as folder', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'unreliable-'));
+  mkdirSync(join(dir, 'z/test-results.json'), { recursive: true }); // a folder with the name of the file is walked, not read
+  writeFileSync(join(dir, 'z/test-results.json/test-results.json'), JSON.stringify({ job: 'tools', passed: [], failed: [] }));
+  mkdirSync(join(dir, 'a/b'), { recursive: true });
+  writeFileSync(join(dir, 'a/b/test-results.json'), JSON.stringify({ job: 'backend', passed: [], failed: [] }));
+  writeFileSync(join(dir, 'a/old-test-results.json'), JSON.stringify({ job: 'frontend', passed: [], failed: [] }));
+  writeFileSync(join(dir, 'm.json'), JSON.stringify({ job: 'container', passed: [], failed: [] }));
+  assert.deepEqual(readResults(dir).map((r) => r.job), ['backend', 'tools']);
+  assert.deepEqual(readResults(join(dir, 'a/b/test-results.json')), []);
+});
