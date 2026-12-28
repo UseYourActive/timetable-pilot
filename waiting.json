@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:28:31.817Z",
+  "at": "2026-12-28T15:29:18.479Z",
   "tickets": [
     {
       "issue": 105,
@@ -971,13 +971,11 @@
     {
       "issue": 585,
       "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #616",
-      "also": [
-        "PR #616 is approved and waits to be merged"
-      ],
-      "state": "[\"running\",null,null,616,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T15:27:44.381Z"
+      "kind": "pr",
+      "reason": "PR #616 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,616,null,null,null,null,null]",
+      "since": "2026-12-28T15:29:18.479Z"
     },
     {
       "issue": 586,
@@ -1162,11 +1160,11 @@
     {
       "issue": 617,
       "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
-      "kind": "pr",
-      "reason": "PR #634 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,634,null,null,null,null,null]",
-      "since": "2026-12-28T15:26:41.883Z"
+      "state": "[\"next\",null,null,634,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T15:29:18.479Z"
     },
     {
       "issue": 618,
