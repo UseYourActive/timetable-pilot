@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:03:22.395Z",
+  "at": "2026-12-28T12:04:25.287Z",
   "tickets": [
     {
       "issue": 105,
@@ -143,13 +143,13 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "no-free-place",
-      "reason": "no free place for its next run for a review",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [
         "no free place for its next run for a review"
       ],
-      "state": "[\"no-free-place\",null,null,488,null,null,null,null,null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"next\",null,null,488,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 323,
@@ -163,13 +163,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #491",
-      "also": [
-        "PR #491 is being changed"
-      ],
-      "state": "[\"running\",null,null,491,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "kind": "pr",
+      "reason": "PR #491 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 359,
@@ -220,10 +218,10 @@
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "reason": "no free place: 6 PRs wait for their checks",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 396,
@@ -247,10 +245,10 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "reason": "no free place: 6 PRs wait for their checks",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 418,
@@ -301,19 +299,19 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "reason": "no free place: 6 PRs wait for their checks",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "reason": "no free place: 6 PRs wait for their checks",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 447,
@@ -337,10 +335,10 @@
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
       "kind": "pr",
-      "reason": "PR #515 is approved and waits to be merged",
+      "reason": "PR #515 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,515,null,null,null,null,null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "state": "[\"pr\",\"checks\",null,515,null,null,null,null,null]",
+      "since": "2026-12-28T12:04:25.287Z"
     },
     {
       "issue": 456,
