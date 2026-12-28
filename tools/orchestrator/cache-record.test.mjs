@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { days, LIMIT_BYTES, line, MARKER, mayRecord, record, update } from './cache-record.mjs';
@@ -54,6 +55,11 @@ test('a failure of the recording only warns and never throws', async () => {
   assert.match(logs[0], /^::warning::Recording the total of the caches failed: .*network down/);
 });
 
+/** The step of caches.yml that writes the record, up to the next step. */
+const recordStep = () => readFileSync('.github/workflows/caches.yml', 'utf8').split(/^ {6}- /m).find((s) => s.includes('run: node tools/orchestrator/cache-record.mjs')) ?? '';
+/** Who writes with the token of that step: GitHub shows the job token and the agent App as different authors. */
+const recordAuthor = () => (/GH_TOKEN: \$\{\{ github\.token \}\}/.test(recordStep()) ? 'github-actions[bot]' : 'timetable-builder[bot]');
+
 test('the recording creates the marked comment once and then updates it', async () => {
   const saved = globalThis.fetch;
   const calls = [];
@@ -63,7 +69,7 @@ test('the recording creates the marked comment once and then updates it', async 
     const json = (data) => ({ ok: true, status: 200, json: async () => data });
     if (url.endsWith('/actions/cache/usage')) return json({ active_caches_size_in_bytes: 3690327674, active_caches_count: 26 });
     if (method === 'GET' && url.includes('/issues/328/comments')) return json(comments);
-    if (method === 'POST') { comments = [{ id: 7, user: { login: 'github-actions[bot]' }, body: JSON.parse(body).body }]; return json({}); }
+    if (method === 'POST') { comments = [{ id: 7, user: { login: recordAuthor() }, body: JSON.parse(body).body }]; return json({}); }
     if (method === 'PATCH') { comments[0].body = JSON.parse(body).body; return json({}); }
     throw new Error(`unexpected ${method} ${url}`);
   };
@@ -78,13 +84,23 @@ test('the recording creates the marked comment once and then updates it', async 
   assert.deepEqual(days(comments[0].body).map((d) => d.date), ['2026-12-28', '2026-12-29']);
 });
 
-test('caches.yml may write the comment, and caches.mjs records after the cleaning even when it failed', () => {
-  assert.match(readFileSync('.github/workflows/caches.yml', 'utf8'), /issues: write/);
-  assert.match(readFileSync('tools/orchestrator/caches.mjs', 'utf8'), /\.catch\([^\n]*\n\s*\.then\(\(\) => \(mayRecord\(\) \? record\(\)/);
+test('caches.yml may write the comment, and records after the cleaning even when it failed', () => {
+  const workflow = readFileSync('.github/workflows/caches.yml', 'utf8');
+  const rights = workflow.match(/^ {4}permissions:\n((?: {6}.*\n)+)/m)[1];
+  assert.match(rights, /^ {6}issues: write$/m, 'the comment');
+  assert.match(rights, /^ {6}actions: read$/m, 'the usage of the caches');
+  assert.match(recordStep(), /^if: \$\{\{ !cancelled\(\) \}\}/);
+  assert.ok(workflow.indexOf('run: node tools/orchestrator/caches.mjs') < workflow.indexOf('run: node tools/orchestrator/cache-record.mjs'));
+  assert.ok(workflow.indexOf('actions/checkout@') < workflow.indexOf('actions/create-github-app-token@'), 'the record needs the scripts even without an App token');
+});
+
+test('started on its own outside main, the script writes nothing and does not fail', () => {
+  const out = execFileSync(process.execPath, ['tools/orchestrator/cache-record.mjs', '--dry-run'], { encoding: 'utf8' });
+  assert.match(out, /written only from main, not with --dry-run/);
 });
 
 test('the record is written only from main and never with --dry-run', () => {
-  const node = ['node', 'caches.mjs'];
+  const node = ['node', 'cache-record.mjs'];
   const dispatch = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main' };
   const closed = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/5/merge', GITHUB_BASE_REF: 'main' };
   assert.equal(mayRecord(node, dispatch), true);

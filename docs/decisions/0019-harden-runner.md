@@ -71,6 +71,7 @@ publicly at `app.stepsecurity.io` under the run, as for every public repository;
 | --- | --- |
 | Harden-Runner | `github.com` and its release download host (`release-assets.githubusercontent.com` / `objects.githubusercontent.com`) for the agent; `agent.api.stepsecurity.io`, `prod.app-api.stepsecurity.io` |
 | checkout, `gh release list` / `gh release create`, release notes | `github.com`, `api.github.com`, `uploads.github.com` (release assets) |
+| create-github-app-token (the narrow App token for `gh release create`, #465) | `api.github.com` |
 | actions/cache/restore, the runner itself | `*.actions.githubusercontent.com`, `results-receiver.actions.githubusercontent.com`, `*.blob.core.windows.net` |
 | setup-java (Temurin 21 is in the runner's tool cache) | none expected; `api.adoptium.net` and `github.com` only on a cache miss |
 | `./mvnw ... package` | `repo.maven.apache.org` (wrapper and dependencies) |
