@@ -36,8 +36,7 @@ class TraceParentTest {
         () -> stored.set(TraceParent.current()));
 
     String inner =
-        TraceParent.within(
-            tracer, stored.get(), "export", SpanKind.CONSUMER, TraceParent::current);
+        TraceParent.within(tracer, stored.get(), "export", SpanKind.CONSUMER, TraceParent::current);
 
     List<SpanData> finished = spans.getFinishedSpanItems();
     SpanData publish = finished.get(0);

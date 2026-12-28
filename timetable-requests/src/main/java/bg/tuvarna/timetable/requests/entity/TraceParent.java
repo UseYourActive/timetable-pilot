@@ -62,8 +62,8 @@ public final class TraceParent {
     if (traceparent == null) {
       return Context.root();
     }
-    return W3CTraceContextPropagator.getInstance().extract(
-        Context.root(), Map.of(KEY, traceparent), GETTER);
+    return W3CTraceContextPropagator.getInstance()
+        .extract(Context.root(), Map.of(KEY, traceparent), GETTER);
   }
 
   /** Runs a step in a new span, a child of the span of a stored {@code traceparent}. */
