@@ -10,3 +10,9 @@ services:
     volumes:
       # Imported together with timetable-realm.json: the users listed in README.md, "Users and roles".
       - ./keycloak/dev/timetable-users-0.json:/opt/keycloak/data/import/timetable-users-0.json:ro
+  grafana:
+    # Profile `monitoring` only. LOCAL DEFAULT: "admin" is known to everyone who reads this repository.
+    # Set GRAFANA_ADMIN_PASSWORD in .env to change it; a server sets its own (ADR 0018). Grafana stores
+    # the password on its first start in the volume grafana-data, so a later change needs `down -v`.
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}

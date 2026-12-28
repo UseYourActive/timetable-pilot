@@ -16,6 +16,19 @@ export function composeServices(yaml) {
   return [...block.matchAll(/^ {2}([a-z][\w-]*):\s*$/gm)].map((m) => m[1]);
 }
 
+/** Service name → its Compose profiles; a service without `profiles:` starts by default and has none. */
+export function composeProfiles(yaml) {
+  const block = yaml.split(/^services:\s*$/m)[1]?.split(/^\S/m)[0] ?? '';
+  const profiles = new Map();
+  for (const part of block.split(/^(?= {2}[a-z][\w-]*:\s*$)/m)) {
+    const name = part.match(/^ {2}([a-z][\w-]*):\s*$/m)?.[1];
+    if (!name) continue;
+    const list = part.match(/^ {4}profiles:\s*\[([^\]]*)\]/m)?.[1];
+    profiles.set(name, list ? list.split(',').map((p) => p.trim()).filter(Boolean) : []);
+  }
+  return profiles;
+}
+
 /** Deployment nodes of the model: title → the element it is an instance of. */
 export function deploymentNodes(c4) {
   const nodes = new Map();
@@ -43,10 +56,23 @@ export function containers(c4) {
 }
 
 const services = composeServices(read('compose.yaml'));
+const profiles = composeProfiles(read('compose.yaml'));
+const byDefault = services.filter((service) => profiles.get(service).length === 0);
 const model = read(`${ARCH}/model.c4`);
 
 test('compose.yaml has the services of the annotation', () => {
-  assert.deepEqual([...services].sort(), ['auth', 'client', 'db', 'export', 'keycloak', 'keycloak-db', 'server']);
+  assert.deepEqual([...byDefault].sort(), ['auth', 'client', 'db', 'export', 'keycloak', 'keycloak-db', 'server']);
+});
+
+test('the monitoring services start only with the profile monitoring (ADR 0018)', () => {
+  const optional = services.filter((service) => !byDefault.includes(service));
+  assert.deepEqual([...optional].sort(), ['grafana', 'prometheus']);
+  for (const service of optional) assert.deepEqual(profiles.get(service), ['monitoring'], `${service} has other profiles`);
+});
+
+test('composeProfiles reads inline profile lists and treats services without them as default', () => {
+  const yaml = 'services:\n  a:\n    image: x\n  b:\n    profiles: [one, two]\n    image: y\nvolumes:\n  v:\n';
+  assert.deepEqual([...composeProfiles(yaml)], [['a', []], ['b', ['one', 'two']]]);
 });
 
 test('every Compose service is a deployment node of the model and a container of the containers view', () => {
