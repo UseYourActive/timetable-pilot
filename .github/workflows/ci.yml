@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       backend: ${{ steps.choose.outputs.backend }}
+      # The second half of the backend checks (#196): runs exactly when the backend job runs.
+      backend-services: ${{ steps.choose.outputs.backend }}
       container: ${{ steps.choose.outputs.container }}
       mutation: ${{ steps.choose.outputs.mutation }}
     steps:
@@ -29,12 +31,62 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: node tools/ci/changes.mjs
+  backend-services:
+    # Verifies the export and authentication services in a job of their own (#196): next to timetable-app their
+    # tests and the Keycloak container took the cores that compile and test it. The backend job downloads the build
+    # for the Sonar analysis; the coverage gate of each module stays in its own verify.
+    needs: changes
+    if: needs.changes.outputs.backend-services == 'true'
+    runs-on: ubuntu-latest
+    # 20 for the build plus up to 10 for tools/ci/maven-plugins.sh when Maven Central answers 429.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Keycloak image of the timetable-auth tests, pulled in the background before the build (#196)
+        # Pulled during the build it took the cores of the compile; the tests use it as before.
+        run: |
+          image=$(sed -n 's/.*String IMAGE = "\(.*\)";.*/\1/p' timetable-auth/src/test/java/bg/tuvarna/timetable/session/boundary/KeycloakResource.java)
+          # A background job does not fail the step; if the pull fails, testcontainers pulls the image itself.
+          docker pull -q "$image" > "$RUNNER_TEMP/keycloak-pull.log" 2>&1 < /dev/null &
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
+      - name: Static checks, unit and component tests, coverage gate of the export and authentication services
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-export,timetable-auth verify
+      - name: Build of the services for the Sonar analysis of the backend job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-services-build
+          path: |
+            timetable-export/target/classes
+            timetable-export/target/test-classes
+            timetable-export/target/surefire-reports
+            timetable-export/target/site/jacoco
+            timetable-auth/target/classes
+            timetable-auth/target/test-classes
+            timetable-auth/target/surefire-reports
+            timetable-auth/target/site/jacoco
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: backend-services-reports
+          path: |
+            timetable-export/target/surefire-reports
+            timetable-auth/target/surefire-reports
+          if-no-files-found: ignore
   backend:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     # 20 for the build plus up to 10 for tools/ci/maven-plugins.sh when Maven Central answers 429.
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # the waits for the client coverage and the services build read the artifacts of this run
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
@@ -45,14 +97,23 @@ jobs:
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        # timetable-export and timetable-auth are verified by the backend-services job (#196).
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app verify
+      - name: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)
+        # Both jobs take less time than this verify, so this rarely waits; it fails at once when one ended without.
         if: env.SONAR_TOKEN != ''
-        with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - name: Client coverage for the analysis
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/ci/wait-artifact.sh client-coverage frontend
+          tools/ci/wait-artifact.sh backend-services-build backend-services
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.SONAR_TOKEN != ''
-        working-directory: frontend
-        run: npm ci --ignore-scripts && npm run gen && npm run coverage
+        with: { name: client-coverage, path: frontend/coverage }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.SONAR_TOKEN != ''
+        with: { name: backend-services-build, path: . }
       - name: SonarQube quality gate (backend and client)
         if: env.SONAR_TOKEN != ''
         run: >
@@ -116,6 +177,9 @@ jobs:
         if: always()
         run: docker compose down -v
   frontend:
+    # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
+    # starts the long jobs, waits behind them (3 min in 52058432357). They still run for every change.
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -128,9 +192,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
-      - run: npm test
+      - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
+        run: npm run coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: client-coverage, path: frontend/coverage/lcov.info, if-no-files-found: error }
       - run: npm run build
   tools:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -150,6 +218,7 @@ jobs:
       - name: Workflow syntax
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
   thesis:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -193,6 +262,7 @@ jobs:
             thesis/out/thesis.pdf
           if-no-files-found: ignore
   docs:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -208,6 +278,7 @@ jobs:
         run: npm run generate && git diff --exit-code ../docs
       - run: npm run build
   security:
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -238,10 +309,20 @@ jobs:
         # component that the others leave, so a new class needs no new line.
         include:
           - { shard: planning-service, classes: 'bg.tuvarna.timetable.planning.control.TimetableService*,bg.tuvarna.timetable.planning.control.ViolationExplainer*,bg.tuvarna.timetable.planning.control.DayLoad*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
-          - { shard: planning-constraints, classes: 'bg.tuvarna.timetable.planning.control.constraints.*,bg.tuvarna.timetable.planning.control.TimetableConstraintProvider*,bg.tuvarna.timetable.planning.control.ConstraintWeights*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
-          - { shard: planning-rest, classes: 'bg.tuvarna.timetable.planning.control.*', excluded: 'bg.tuvarna.timetable.planning.control.TimetableService*,bg.tuvarna.timetable.planning.control.ViolationExplainer*,bg.tuvarna.timetable.planning.control.DayLoad*,bg.tuvarna.timetable.planning.control.constraints.*,bg.tuvarna.timetable.planning.control.TimetableConstraintProvider*,bg.tuvarna.timetable.planning.control.ConstraintWeights*' }
+          # The rules of the timetable in three parts (#196): those whose names start with C, K, L, M or P (37 mutations),
+          # those with R or S (57), and the rest with the provider and the weights (59); with two parts the rest took 6.5 min.
+          - { shard: planning-constraints, classes: 'bg.tuvarna.timetable.planning.control.constraints.C*,bg.tuvarna.timetable.planning.control.constraints.K*,bg.tuvarna.timetable.planning.control.constraints.L*,bg.tuvarna.timetable.planning.control.constraints.M*,bg.tuvarna.timetable.planning.control.constraints.P*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          - { shard: planning-constraints-rs, classes: 'bg.tuvarna.timetable.planning.control.constraints.R*,bg.tuvarna.timetable.planning.control.constraints.S*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          - { shard: planning-constraints-rest, classes: 'bg.tuvarna.timetable.planning.control.constraints.*,bg.tuvarna.timetable.planning.control.TimetableConstraintProvider*,bg.tuvarna.timetable.planning.control.ConstraintWeights*', excluded: 'bg.tuvarna.timetable.planning.control.constraints.C*,bg.tuvarna.timetable.planning.control.constraints.K*,bg.tuvarna.timetable.planning.control.constraints.L*,bg.tuvarna.timetable.planning.control.constraints.M*,bg.tuvarna.timetable.planning.control.constraints.P*,bg.tuvarna.timetable.planning.control.constraints.R*,bg.tuvarna.timetable.planning.control.constraints.S*' }
+          # The other planning classes in two parts (#196): capacity, feasibility, substitutions and moves (123 mutations,
+          # counted in run 52087967423), and the rest (124); as one shard they took 4.5 min.
+          - { shard: planning-capacity, classes: 'bg.tuvarna.timetable.planning.control.PartTimeCapacity*,bg.tuvarna.timetable.planning.control.Feasibility*,bg.tuvarna.timetable.planning.control.Substitutions*,bg.tuvarna.timetable.planning.control.Moves*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          - { shard: planning-rest, classes: 'bg.tuvarna.timetable.planning.control.*', excluded: 'bg.tuvarna.timetable.planning.control.TimetableService*,bg.tuvarna.timetable.planning.control.ViolationExplainer*,bg.tuvarna.timetable.planning.control.DayLoad*,bg.tuvarna.timetable.planning.control.constraints.*,bg.tuvarna.timetable.planning.control.TimetableConstraintProvider*,bg.tuvarna.timetable.planning.control.ConstraintWeights*,bg.tuvarna.timetable.planning.control.PartTimeCapacity*,bg.tuvarna.timetable.planning.control.Feasibility*,bg.tuvarna.timetable.planning.control.Substitutions*,bg.tuvarna.timetable.planning.control.Moves*' }
           - { shard: exams-service, classes: 'bg.tuvarna.timetable.exams.control.ExamScheduleService*,bg.tuvarna.timetable.exams.control.PreferenceExplainer*,bg.tuvarna.timetable.exams.control.ExamExplainer*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
-          - { shard: exams-constraints, classes: 'bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          # The rules of the exams likewise: G, M, O, R and S (60 mutations), the teacher rules T (38), and the rest (37).
+          - { shard: exams-constraints, classes: 'bg.tuvarna.timetable.exams.control.constraints.G*,bg.tuvarna.timetable.exams.control.constraints.M*,bg.tuvarna.timetable.exams.control.constraints.O*,bg.tuvarna.timetable.exams.control.constraints.R*,bg.tuvarna.timetable.exams.control.constraints.S*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          - { shard: exams-constraints-t, classes: 'bg.tuvarna.timetable.exams.control.constraints.T*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          - { shard: exams-constraints-rest, classes: 'bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*', excluded: 'bg.tuvarna.timetable.exams.control.constraints.G*,bg.tuvarna.timetable.exams.control.constraints.M*,bg.tuvarna.timetable.exams.control.constraints.O*,bg.tuvarna.timetable.exams.control.constraints.R*,bg.tuvarna.timetable.exams.control.constraints.S*,bg.tuvarna.timetable.exams.control.constraints.T*' }
           - { shard: exams-rest, classes: 'bg.tuvarna.timetable.exams.control.*', excluded: 'bg.tuvarna.timetable.exams.control.ExamScheduleService*,bg.tuvarna.timetable.exams.control.PreferenceExplainer*,bg.tuvarna.timetable.exams.control.ExamExplainer*,bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*' }
           - { shard: datasets-lessons, classes: 'bg.tuvarna.timetable.datasets.control.LessonAssembler*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
           - { shard: datasets-rest, classes: 'bg.tuvarna.timetable.datasets.control.*', excluded: 'bg.tuvarna.timetable.datasets.control.LessonAssembler*' }
@@ -276,10 +357,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: 'mutation-report-*', path: pit-reports }
       - name: Mutation tests (80% of planted bugs must be caught)
-        run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-rest,exams-service,exams-constraints,exams-rest,datasets-lessons,datasets-rest,others
+        run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-constraints-rs,planning-constraints-rest,planning-capacity,planning-rest,exams-service,exams-constraints,exams-constraints-t,exams-constraints-rest,exams-rest,datasets-lessons,datasets-rest,others
   ci-ok:
     if: always()
-    needs: [changes, backend, container, frontend, tools, thesis, docs, security, mutation]
+    needs: [changes, backend, backend-services, container, frontend, tools, thesis, docs, security, mutation]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

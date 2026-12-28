@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### A harmless `|| true` in ci.yml failed the gate guard (2026-12-27, [#196](https://github.com/UseYourActive/timetable-pilot/issues/196))
+A background pre-pull of the Keycloak image was written `(docker pull ... || true) &`. The gate guard (`tools/guard/guard.mjs`) counts every `|| true`, `continue-on-error: true` and `if: false` in `ci.yml` and fails when there are more than on `main`, whatever the step does.
+**Rule:** never write those three in `ci.yml`. A job started with `&` already cannot fail its step; a step whose failure must not count gets its exit code written down and judged later. Check with the guard function on the diff before you push.
+
 ### The read-only database user could still write (2026-12-26, [#234](https://github.com/UseYourActive/timetable-pilot/pull/234), found in review)
 Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\!`); with `-c` instead, a second statement after `SET transaction_read_only = off` wrote large objects and `ALTER ROLE … SET`. A read-only default and missing table rights do not make a role read-only.
 **Rule:** send untrusted SQL as one statement of the extended protocol inside a `READ ONLY` transaction that is rolled back (`tools/database/wire.mjs`), and probe every way round it in the setup (`WRITE_PROBES`, `server.test.mjs`).
@@ -20,6 +24,7 @@ The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. No
 The half entry cannot be deleted by the agents (HTTP 403) and stays until the PR merges; on 2026-12-27 the backend job of the same PR failed after all 8 retries (about three minutes of 429). Jobs with the Maven cache in `ci.yml` now run `tools/ci/maven-plugins.sh` first: it fetches the plugins and waits 1, 2 and 4 minutes between tries, but only when the failure is a download (tested in `tools/ci/ci.test.mjs`). Its first version called the bare prefix `dependency:`: Maven then read the plugin metadata of every group from Central, met 429 there, and after twenty minutes said "No plugin found for prefix", which the script took for no download failure. A pre-fetch names plugins with full coordinates (`group:artifact:version:goal`), and that message counts as a download failure.
 Even the four tries can fail: on PR 267 (2026-12-27) the cache lacked `maven-dependency-plugin:3.8.1`, Central answered 429 for 25 minutes and the job hit its 30-minute limit, while `main` passed in the same minute. Agents cannot re-run a job (`gh run rerun` answers "Resource not accessible by integration"); a new commit starts CI again. The branch of #114 met it twice in a row on the same day: first the `datasets-rest` mutation shard, after a new commit the `container` job, each cancelled at 30 minutes in `maven-plugins.sh` with every other job green. A red job whose log ends in this step is no fault of the change; read the log before touching code.
 On #259 (2026-12-27) one shard (`datasets-rest`) still met 429 for `maven-dependency-plugin:3.8.1`: each try spent about seven minutes in Maven's own retries before the script's wait, so three tries reached the 30-minute job timeout and the shard was cancelled while the other eight passed. A new commit is the only way to run it again, because agents may not re-run jobs (HTTP 403).
+On PR 279 (#196, run 52070793006) the same happened to one of thirteen shards, and the cache was not the cause: all thirteen restored the same key (`setup-java-Linux-x64-maven-8e216b40…`), twelve resolved the plugins on try 1 within 15 s, and one met 429 on every try for 30 minutes. Central rate-limits a runner, not a cache. Look at the other jobs of the same run before changing the cache or the script.
 The same happened on #31 (2026-12-27, commit 4d26542) to the `exams-service` shard: three tries at 08:06, 08:14 and 08:22 each ended with `maven-dependency-plugin:3.8.1 ... could not be resolved`, and the job was cancelled at 30 minutes; the change was frontend only. This is the fourth branch in one day, so the pre-fetch with three tries does not fit into a 30-minute job when Central limits for long; a follow-up should cache the plugins on `main` or let the shard jobs share one pre-fetched `~/.m2`.
 
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
@@ -129,6 +134,14 @@ R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lesso
 the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
+
+### A solver test with a quality bound failed when it ran concurrently (2026-12-27, #196)
+`ReSolveTest.without_changes_solving_again_moves_almost_nothing` ran with `@Execution(CONCURRENT)` next to the Quarkus tests. Its first solve has only 3 s, and under that CPU load it stopped short of its best, so the second solve improved it and moved 3 of 30 classes where at most 1 is allowed (run 52083901760).
+**Rule:** run a solver test concurrently only when its asserts hold for any feasible result (feasibility, pinned places). A test that bounds how good a time-limited solve gets stays serial; never loosen the bound instead.
+
+### Client tests passed alone and failed next to the Maven build (2026-12-27, #196)
+While the backend job ran `npm run coverage` in the background during `mvn verify` (it has since moved to the `frontend` job), two client tests failed there while the `frontend` job passed the same code: a `findByText` gave up after the default 1 s, and `getByLabelText` after a chosen option also found the closing menu, which keeps `aria-labelledby` until its transition ends.
+**Rule:** client tests must not depend on the speed of the runner: `src/setupTests.ts` sets `asyncUtilTimeout` to 5 s, `vite.config.ts` sets `testTimeout` to 30 s (a whole test in AvailabilityPage once took longer than the default 5 s there), and after choosing in a select, query it with `getByRole('combobox', { name })`, not by its label.
 
 ### A test asserted the order of a Set (2026-12-27, [#248](https://github.com/UseYourActive/timetable-pilot/pull/248))
 `SettingsStoreTest` checked `PartTimePeriod.holidays()` with `containsExactly`, but the record copies it with `Set.copyOf`, whose iteration order changes from JVM to JVM. Main passed once and failed once with the same code.
