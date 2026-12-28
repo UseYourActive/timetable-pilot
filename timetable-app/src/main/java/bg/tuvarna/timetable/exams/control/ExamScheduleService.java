@@ -143,7 +143,8 @@ public class ExamScheduleService {
    * @return the new run, or empty when the session does not exist
    */
   public Optional<ExamRun> start(UUID sessionId, @Nullable Integer timeLimitSeconds) {
-    Optional<ExamSchedule> problem = problem(sessionId);
+    Optional<ExamSchedule> problem =
+        document(sessionId).map(input -> exams.problem(input, rooms.rooms()));
     if (problem.isEmpty()) {
       return Optional.empty();
     }
@@ -229,7 +230,10 @@ public class ExamScheduleService {
     return store.transition(id, Publication.Action.CANCEL, by, now()).map(this::withLiveProgress);
   }
 
-  /** The best schedule of a run so far (while solving) or its stored schedule. */
+  /**
+   * The best schedule of a run so far (while solving) or its stored schedule, which does not depend
+   * on the academic calendar of today (#534).
+   */
   public Optional<ExamSchedule> schedule(UUID id) {
     ExamSchedule best = live.get(id);
     if (best != null) {
@@ -239,7 +243,8 @@ public class ExamScheduleService {
     if (run.isEmpty()) {
       return Optional.empty();
     }
-    Optional<ExamSchedule> problem = problem(run.get().sessionId());
+    Optional<ExamSchedule> problem =
+        document(run.get().sessionId()).map(input -> exams.problemToRead(input, rooms.rooms()));
     problem.ifPresent(schedule -> {
       store
           .solutionJson(id)
@@ -254,11 +259,8 @@ public class ExamScheduleService {
     return schedule(id).map(exams::explain);
   }
 
-  private Optional<ExamSchedule> problem(UUID sessionId) {
-    return store
-        .session(sessionId)
-        .map(stored ->
-            exams.problem(read(stored.inputJson(), ExamSessionInput.class), rooms.rooms()));
+  private Optional<ExamSessionInput> document(UUID sessionId) {
+    return store.session(sessionId).map(stored -> read(stored.inputJson(), ExamSessionInput.class));
   }
 
   private ExamRun withLiveProgress(ExamRun run) {
