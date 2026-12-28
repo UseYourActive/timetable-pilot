@@ -1,5 +1,7 @@
 // Turns open code scanning alerts of GitHub (CodeQL, "Security and quality") on main into tickets: one per rule and
-// builder, without a limit, because a security problem does not wait behind others. plan() is a pure function (tested).
+// builder. Critical, high and medium alerts have no limit, because a security problem does not wait behind others.
+// Low ones (from the security-extended rules: low, note, recommendation) get P3, and at most LOW_OPEN of them are open at
+// once, so that they never flood the queue. plan() is a pure function (tested).
 // Usage: ALERTS_TOKEN=... GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/security-tickets.mjs [--dry-run]
 import { all, api } from './gh.mjs';
 
@@ -9,6 +11,8 @@ const MARK = /<!-- code-scanning:([^>]*) -->/;
 const PRIORITY = { critical: 'P0', high: 'P1', error: 'P1', medium: 'P2', warning: 'P2' };
 const ORDER = ['P0', 'P1', 'P2', 'P3'];
 const priorityOf = (alert) => PRIORITY[alert.severity] ?? 'P3';
+/** Open tickets of priority P3 at most at the same time. */
+export const LOW_OPEN = 3;
 
 /** Numbers of the alerts a ticket was written for, from the marker in its body. */
 export const alertsOf = (body) => (body?.match(MARK)?.[1] ?? '').split(',').filter(Boolean).map(Number);
@@ -24,9 +28,9 @@ export function fromGitHub(alert) {
 }
 
 /**
- * @param {object} input now, alerts (open on main), tickets (earlier ones: { state, body, closedAt }).
+ * @param {object} input now, alerts (open on main), tickets (earlier ones: { state, body, closedAt, labels }).
  *   An alert that is still open a day after its ticket was closed gets a new ticket: the repair did not work.
- * @returns {object[]} tickets to open now ({ title, body, labels }), the most serious first
+ * @returns {object[]} tickets to open now ({ title, body, labels }), the most serious first; P3 ones only up to LOW_OPEN open
  */
 export function plan({ now, alerts, tickets }) {
   const covered = new Set(tickets.filter((t) => t.state === 'open' || now - t.closedAt < DAY).flatMap((t) => alertsOf(t.body)));
@@ -36,7 +40,9 @@ export function plan({ now, alerts, tickets }) {
     const key = `${alert.rule} ${alert.file.startsWith('frontend/')}`;
     groups.set(key, [...(groups.get(key) ?? []), alert]);
   }
-  return [...groups.values()].map(toTicket).sort((a, b) => ORDER.indexOf(a.labels[2]) - ORDER.indexOf(b.labels[2]));
+  const planned = [...groups.values()].map(toTicket).sort((a, b) => ORDER.indexOf(a.labels[2]) - ORDER.indexOf(b.labels[2]));
+  let room = LOW_OPEN - tickets.filter((t) => t.state === 'open' && t.labels?.includes('P3')).length;
+  return planned.filter((t) => t.labels[2] !== 'P3' || room-- > 0);
 }
 
 function toTicket(group) {
@@ -89,7 +95,7 @@ if (process.argv[1]?.endsWith('security-tickets.mjs')) {
   const [alerts, tickets] = await Promise.all([openAlerts(), all(`/{repo}/issues?state=all&labels=${LABEL}`)]);
   const planned = plan({
     now: Date.now(), alerts,
-    tickets: tickets.filter((t) => !t.pull_request).map((t) => ({ state: t.state, body: t.body, closedAt: Date.parse(t.closed_at) })),
+    tickets: tickets.filter((t) => !t.pull_request).map((t) => ({ state: t.state, body: t.body, closedAt: Date.parse(t.closed_at), labels: t.labels.map((l) => l.name ?? l) })),
   });
   console.log(`${alerts.length} open alerts, ${planned.length} new tickets`);
   for (const ticket of planned) {
