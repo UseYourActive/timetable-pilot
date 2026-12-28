@@ -34,6 +34,7 @@ export function App() {
   const [page, setPageState] = useState<Page>(pageFromHash);
   const [loginWanted, setLoginWanted] = useState(false);
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
+  const [datasetsLoaded, setDatasetsLoaded] = useState(false);
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
   const [runsLoaded, setRunsLoaded] = useState(false);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
@@ -63,13 +64,14 @@ export function App() {
     try {
       setRuns(unwrap(await api.GET('/api/timetables')));
       setRunsLoaded(true);
+      if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
+      else setDatasets([]);
+      setDatasetsLoaded(true);
       setLoadError(undefined);
     } catch (e) {
       setLoadError(describeError(e));
       throw e;
     }
-    if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
-    else setDatasets([]);
   }, [staff]);
 
   useEffect(() => {
@@ -173,6 +175,8 @@ export function App() {
         {!showLogin && ready && page === 'generate' && (
           <GeneratePage
             datasets={datasets}
+            loaded={datasetsLoaded}
+            loadError={loadError}
             runs={runs}
             selectedRun={selectedRun}
             onSelectRun={selectRun}
