@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -9,6 +10,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.SimultaneousSaves;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
@@ -27,11 +29,13 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -54,6 +58,7 @@ class StudentsResourceTest {
   @Inject LookupLimiter limiter;
   @Inject TimetableService service;
   @Inject ObjectMapper mapper;
+  @Inject EntityManager em;
 
   private String specialty;
   private UUID datasetId;
@@ -258,6 +263,58 @@ class StudentsResourceTest {
             .extract()
             .path("detail");
     org.assertj.core.api.Assertions.assertThat(known).isEqualTo(unknown);
+  }
+
+  @Test
+  void two_imports_at_once_leave_one_of_the_two_lists() throws Exception {
+    // 100 numbers are in both lists: the primary key would refuse the second insert.
+    List<String> one = numbers(91000000, 300);
+    List<String> other = numbers(91000200, 300);
+    String oneFile = file(one);
+    String otherFile = file(other);
+
+    for (int i = 0; i < SimultaneousSaves.PAIRS; i++) {
+      SimultaneousSaves.bothAnswer200(() -> send(oneFile), () -> send(otherFile));
+
+      assertThat(storedNumbers()).isIn(one, other);
+    }
+  }
+
+  @Test
+  void a_refused_file_keeps_the_stored_list_and_the_next_import_works() {
+    importStudents(csv(line("90000051", groupB, groupB.label())));
+
+    send(csv(line("90000052", groupB, groupB.label()), line("90000053", groupB, "9я")))
+        .then()
+        .statusCode(400);
+    assertThat(storedNumbers()).containsExactly("90000051");
+
+    importStudents(csv(line("90000054", groupB, groupB.label())));
+    assertThat(storedNumbers()).containsExactly("90000054");
+  }
+
+  private static List<String> numbers(int first, int count) {
+    return IntStream.range(first, first + count).mapToObj(String::valueOf).toList();
+  }
+
+  private String file(List<String> numbers) {
+    return csv(
+        numbers.stream()
+            .map(number -> line(number, groupB, groupB.label()))
+            .toArray(String[]::new));
+  }
+
+  private Response send(String body) {
+    return given()
+        .contentType("text/csv; charset=UTF-8")
+        .body(body)
+        .put("/api/datasets/" + datasetId + "/students");
+  }
+
+  private List<String> storedNumbers() {
+    return em.createNativeQuery(
+            "select faculty_number from student order by faculty_number", String.class)
+        .getResultList();
   }
 
   /** Every class at its first start time and room: a timetable without classes has no sheets. */

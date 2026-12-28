@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.settings.control;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.settings.entity.SettingsChanged;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -22,24 +23,17 @@ public class SettingsStore {
 
   private final AppSettingRepository settings;
   private final CalendarStore calendar;
+  private final SaveLock lock;
   private final LocalDate termStartDefault;
   private final LocalDate partTimeStartDefault;
   private final LocalDate partTimeEndDefault;
   private final @Nullable Event<SettingsChanged> changed;
 
-  SettingsStore(
-      AppSettingRepository settings,
-      CalendarStore calendar,
-      LocalDate termStartDefault,
-      LocalDate partTimeStart,
-      LocalDate partTimeEnd) {
-    this(settings, calendar, null, termStartDefault, partTimeStart, partTimeEnd);
-  }
-
   @Inject
   SettingsStore(
       AppSettingRepository settings,
       CalendarStore calendar,
+      SaveLock lock,
       @Nullable Event<SettingsChanged> changed,
       @ConfigProperty(name = "timetable.term.start-date", defaultValue = "2026-09-14")
           LocalDate termStartDefault,
@@ -49,6 +43,7 @@ public class SettingsStore {
           LocalDate partTimeEnd) {
     this.settings = settings;
     this.calendar = calendar;
+    this.lock = lock;
     this.termStartDefault = termStartDefault;
     this.partTimeStartDefault = partTimeStart;
     this.partTimeEndDefault = partTimeEnd;
@@ -69,6 +64,21 @@ public class SettingsStore {
     return new PartTimePeriod(first, last, calendar.calendar().datesBetween(first, last));
   }
 
+  /**
+   * Saves the dates of the settings page in one transaction, so two saves at once leave the dates
+   * of one of them and never a mix (#536).
+   *
+   * @param partTimeStart null, like the end, to leave the part-time period as it is
+   */
+  @Transactional
+  public void save(
+      LocalDate termStart, @Nullable LocalDate partTimeStart, @Nullable LocalDate partTimeEnd) {
+    if (partTimeStart != null && partTimeEnd != null) {
+      savePartTimePeriod(partTimeStart, partTimeEnd);
+    }
+    saveTermStart(termStart);
+  }
+
   /** Saves the part-time period, replacing any saved one; its free days come from the calendar. */
   @Transactional
   public void savePartTimePeriod(LocalDate start, LocalDate end) {
@@ -76,6 +86,7 @@ public class SettingsStore {
       throw new IllegalArgumentException(
           "Задочният период завършва преди да започне: " + start + " – " + end);
     }
+    lock.take(SaveLock.Saved.SETTINGS);
     save(PART_TIME_START, start.toString());
     save(PART_TIME_END, end.toString());
     changed();
@@ -108,6 +119,7 @@ public class SettingsStore {
   /** Saves the first teaching day, replacing any saved one. */
   @Transactional
   public void saveTermStart(LocalDate date) {
+    lock.take(SaveLock.Saved.SETTINGS);
     save(TERM_START, date.toString());
     changed();
   }
