@@ -504,7 +504,7 @@ public class TimetablesResource implements TimetablesApi {
           .cancelledBy(publication.cancelledBy());
     }
     String score = run.score();
-    // A run without a score yet has nothing placed: it is not feasible either (#535).
+    // Without a score nothing was solved yet, so the run is not feasible either (#535).
     status.feasible(false);
     if (score != null) {
       HardSoftScore parsed = HardSoftScore.parseScore(score);

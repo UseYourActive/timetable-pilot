@@ -35,7 +35,11 @@ public class TimetableStore {
     timetables.persist(new TimetableRow(run));
   }
 
-  /** Records the end of a run whose number of unplaced classes stays as it was at its start. */
+  /**
+   * Records the end of a run. A solved run also writes one {@code planning-finished} event to the
+   * outbox in the same transaction (ADR 0009), so either both are stored or neither. The number of
+   * unplaced classes stays as it was at the start of the run.
+   */
   @Transactional
   public void finish(
       UUID id,
@@ -48,13 +52,7 @@ public class TimetableStore {
     finish(id, status, finishedAt, score, solutionJson, error, null, unassigned);
   }
 
-  /**
-   * Records the end of a run. A solved run also writes one {@code planning-finished} event to the
-   * outbox in the same transaction (ADR 0009), so either both are stored or neither.
-   *
-   * @param moved classes a re-solve moved away from its source; empty otherwise
-   * @param unassigned classes without a time or room
-   */
+  /** Records the end of a run, with the number of moved (re-solve) and of unplaced classes. */
   @Transactional
   public void finish(
       UUID id,
