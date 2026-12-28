@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:30:28.022Z",
+  "at": "2026-12-28T23:32:31.758Z",
   "tickets": [
     {
       "issue": 105,
@@ -157,11 +157,13 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,682,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:30:28.022Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #682",
+      "also": [
+        "PR #682 is being changed"
+      ],
+      "state": "[\"running\",null,null,682,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T23:32:31.758Z"
     },
     {
       "issue": 396,
@@ -357,13 +359,11 @@
     {
       "issue": 516,
       "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #681",
-      "also": [
-        "PR #681 is approved and waits to be merged"
-      ],
-      "state": "[\"running\",null,null,681,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T23:28:29.404Z"
+      "kind": "pr",
+      "reason": "PR #681 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,681,null,null,null,null,null]",
+      "since": "2026-12-28T23:32:31.758Z"
     },
     {
       "issue": 518,
