@@ -87,9 +87,51 @@ Whole university, `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0
 | student-gaps (R13) | -7650soft (1013) | -4496soft (696) |
 | **Total** | **-31hard / -18406soft** | **-17hard / -8612soft** |
 
-The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The generated side of the comparison below was measured before this change.
+The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The runs with three seeds and the generated side against the official timetable after this change are the next entry (#591).
+
+### Whole university on the version with #526, 300 s, seeds 0-2, and against the official timetable
+
+#591, 2026-12-28, commit `fe56c56` of `main` (contains #526 and #542; still 2437 weekly classes). `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0`, `1`, `2` and `OfficialScoreRun 300` with `-Dseed=0`, the weights and R6 limits of `application.properties` and the runner. Machine: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The four runs went **two at a time, each pinned to its own physical core** (`taskset -c 0,1` and `taskset -c 2,3`): first seeds 0 and 1, then seed 2 and `OfficialScoreRun`. The server was stopped. All four runs are listed.
+
+| Run | Hard / soft | R6: score (matches) | R7 | R8 | R13 teachers | R13 subgroups |
+| --- | --- | --- | --- | --- | --- | --- |
+| Seed 0 | -17 / -8948 | -17 (13) | -2940 (147) | -440 (22) | -930 (310) | -4638 (756) |
+| Seed 1 | -17 / -9017 | -17 (13) | -2840 (142) | -520 (26) | -909 (298) | -4748 (801) |
+| Seed 2 | -17 / -8741 | -17 (13) | -2660 (133) | -440 (22) | -1019 (334) | -4622 (757) |
+| Median | -17 / -8948 | -17 (13) | | | | |
+| Min-max spread | hard 0, soft -9017..-8741 (276) | 0 | | | | |
+| `OfficialScoreRun`, seed 0 | -17 / -8395 | -17 (13) | -2920 (146) | -260 (13) | -959 (315) | -4256 (685) |
+
+Against the list runs of #220 (median -28 / -17439, 24 hard matches): 11 hard points and 11 matches fewer, and about half the soft penalty. No run is worse than any run of #220. The three seeds are a little worse in soft than the single run of #526 (-8612), with the same hard score. #220 ran on another machine, one run at a time with 4 CPUs, so the size of the difference is not only the code; the same-machine comparison is the one of #526 above.
+
+A time limit does not repeat exactly: seed 0 gave -8612 (#526), -8948 and -8395 soft here. This spread of one seed (553) is larger than the one between the seeds. The hard score was the same in every run: all 17 points are R6, and no room, teacher or group conflict is left. Whether fewer than 17 are possible is not shown here (#527).
+
+Generated against official, from the one `OfficialScoreRun` above (the official side is the same as in #89):
+
+| Rule | Spec | Official: matches / score | Generated: matches / score | Generated - official (matches) |
+| --- | --- | --- | --- | --- |
+| class-start | R1 | 83 / -83hard | 0 / 0 | -83 |
+| lunch-break | R5 | 17 / -17hard | 0 / 0 | -17 |
+| max-daily-hours | R6 | 98 / -189hard | 13 / -17hard | -85 |
+| room-conflict | R10 | 554 / -554hard | 0 / 0 | -554 |
+| teacher-conflict | R10 | 871 / -871hard | 0 / 0 | -871 |
+| student-group-conflict | R10 | 19 / -19hard | 0 / 0 | -19 |
+| room-type | R12 | 290 / -290hard | 0 / 0 | -290 |
+| lectures-only-day | R7 | 318 / -6360soft | 146 / -2920soft | -172 |
+| sport-last | R8 | 0 / 0 | 13 / -260soft | +13 |
+| teacher-gaps | R13 | 132 / -302soft | 315 / -959soft | +183 |
+| student-gaps | R13 | 173 / -684soft | 685 / -4256soft | +512 |
+| **Total** | | **-2023hard / -7346soft** | **-17hard / -8395soft** | |
+| Teacher gap hours | R13 | 302 | 959 | +657 |
+| Subgroup gap hours | R13 | 342 | 2128 | +1786 |
+
+The generated timetable now also has fewer days with lectures only (R7) than the official one. It still has more gaps, about three times the teacher hours and six times the subgroup hours. The caveats of the next entry about the official side still apply.
+
+The sample on the same machine, `node tools/benchmark/benchmark.mjs run` twice: 0hard and -1644, -1678, -1900 soft for seeds 0, 1 and 2 in both runs, 4.9 to 5.8 s per seed (`thesis/data/5-benchmark-sample-*.json`).
 
 ### vs official: the planning office's timetable scored with our rules
+
+The generated side was measured before #526; the newer one is in the entry above (#591).
 
 #89, 2026-12-28. `OfficialScoreRun 300` with `-Dseed=0` on `data/umo/zimen-export.json` (winter 2026/2027, 2437 weekly classes, no part-time lessons, the weights and R6 limits of `SampleSolveRun`), 4 CPUs, Linux. The official timetable is the `_official` of every row, put onto the classes of the import (`OfficialTimetable`, test sources) and scored with `SolutionManager.analyze`, without solving. The generated one is a 300 s solve of the same problem; it repeats seed 0 of #220 exactly (-28hard/-17439soft). Repeat with `cd timetable-app; java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300` (`0` scores the official timetable only, in about 2 s).
 

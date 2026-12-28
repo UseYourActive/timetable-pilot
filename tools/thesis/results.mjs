@@ -185,16 +185,16 @@ export function charts(m, samples) {
   files['5-university-hard'] = barsSvg({
     title: `Целият университет (${u.classes} занятия, ${u.limitSeconds} s): задължителна оценка (по модул)`,
     rows: uSeeds.map((s) => `зърно ${s}`),
-    series: ['граница 6 ч. (предишна)', 'списък по специалности'],
-    values: uSeeds.map((s) => [pick(s, 'old', 'hard'), pick(s, 'list', 'hard')]),
-    note: `${OWN}; Q001, измерване #220 от 26.12.2026 г.; по-къса лента е по-добре`,
+    series: ['предишна версия', 'текуща версия'],
+    values: uSeeds.map((s) => [pick(s, 'previous', 'hard'), pick(s, 'current', 'hard')]),
+    note: `${OWN}; Q001, измервания #220 и #591 от 26 и 28.12.2026 г.; по-къса лента е по-добре`,
   });
   files['5-university-soft'] = barsSvg({
     title: `Целият университет (${u.limitSeconds} s): мека оценка по зърно (по модул)`,
     rows: uSeeds.map((s) => `зърно ${s}`),
-    series: ['граница 6 ч. (предишна)', 'списък по специалности'],
-    values: uSeeds.map((s) => [pick(s, 'old', 'soft'), pick(s, 'list', 'soft')]),
-    note: `${OWN}; Q001, измерване #220 от 26.12.2026 г.; по-къса лента е по-добре`,
+    series: ['предишна версия', 'текуща версия'],
+    values: uSeeds.map((s) => [pick(s, 'previous', 'soft'), pick(s, 'current', 'soft')]),
+    note: `${OWN}; Q001, измервания #220 и #591 от 26 и 28.12.2026 г.; по-къса лента е по-добре`,
   });
   const o = m.official;
   const hard = o.rules.filter((r) => r.level === 'hard');
@@ -203,7 +203,7 @@ export function charts(m, samples) {
     rows: hard.map((r) => `${r.spec} ${r.rule}`),
     series: ['официален', 'генериран'],
     values: hard.map((r) => [r.official, r.generated]),
-    note: `${OWN}; брой нарушения; Q001, OfficialScoreRun от 28.12.2026 г. (#89)`,
+    note: `${OWN}; брой нарушения; Q001, OfficialScoreRun от 28.12.2026 г. (#591)`,
   });
   const soft = o.rules.filter((r) => r.level === 'soft');
   files['5-official-soft'] = barsSvg({
@@ -211,7 +211,7 @@ export function charts(m, samples) {
     rows: [...soft.map((r) => `${r.spec} ${r.rule}`), 'R13 часове, преподаватели', 'R13 часове, подгрупи'],
     series: ['официален', 'генериран'],
     values: [...soft.map((r) => [r.official, r.generated]), [o.gapHours.teacher.official, o.gapHours.teacher.generated], [o.gapHours.subgroup.official, o.gapHours.subgroup.generated]],
-    note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 28.12.2026 г. (#89)`,
+    note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 28.12.2026 г. (#591)`,
   });
   const e = m.exams;
   const days = ['0', '1', '2', '3', '4', '5', '6', '7+'];

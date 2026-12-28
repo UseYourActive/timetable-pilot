@@ -1,46 +1,46 @@
 {
   "about": "Measurements of chapter 5. Every block names the file and the command it comes from; tools/thesis/results.mjs draws the charts of chapter 5 from this file and from the benchmark runs in thesis/data/5-benchmark-sample-*.json.",
   "university": {
-    "source": "docs/quality/Q001-solver-quality.md, section 'R6 limits per specialty, whole university, 300 s, seeds 0-2' (#220, 2026-12-26)",
-    "command": "SampleSolveRun 300 data/umo/zimen-export.json with -Dseed=<n>; old limit with -Ddaily-hours.limits='Корабоводене;4;6'",
-    "machine": "4 CPUs, Linux",
+    "source": "docs/quality/Q001-solver-quality.md: previous = section 'R6 limits per specialty, whole university, 300 s, seeds 0-2' (#220, 2026-12-26), the runs with the list; current = section 'Whole university on the version with #526, 300 s, seeds 0-2, and against the official timetable' (#591, 2026-12-28, commit fe56c56)",
+    "command": "SampleSolveRun 300 data/umo/zimen-export.json with -Dseed=<n>",
+    "machine": "previous: 4 CPUs, Linux, one run after the other; current: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, two runs at a time, each on its own physical core (taskset)",
     "limitSeconds": 300,
     "classes": 2437,
-    "hardMatches": "r6 is the score of R6 (max-daily-hours) and r6Matches its matches, both from Q001 #220. R6 costs one hard point per hour above the limit; every other hard rule costs one point per match at the weights of SampleSolveRun (ONE_HARD, weight 1), so the hard matches of a run are r6 - hard + r6Matches (results.mjs hardMatches). Seed 0 with the list gives 24, the count of #89.",
+    "hardMatches": "r6 is the score of R6 (max-daily-hours) and r6Matches its matches, both from Q001. R6 costs one hard point per hour above the limit; every other hard rule costs one point per match at the weights of SampleSolveRun (ONE_HARD, weight 1), so the hard matches of a run are r6 - hard + r6Matches (results.mjs hardMatches). Seed 0 of the current version gives 13, the count per rule of OfficialScoreRun.",
     "runs": [
-      { "seed": 0, "variant": "old", "hard": -45, "soft": -17553, "r6": -30, "r6Matches": 12 },
-      { "seed": 0, "variant": "list", "hard": -28, "soft": -17439, "r6": -17, "r6Matches": 13 },
-      { "seed": 1, "variant": "old", "hard": -42, "soft": -18722, "r6": -30, "r6Matches": 13 },
-      { "seed": 1, "variant": "list", "hard": -28, "soft": -17455, "r6": -17, "r6Matches": 13 },
-      { "seed": 2, "variant": "old", "hard": -44, "soft": -18216, "r6": -30, "r6Matches": 12 },
-      { "seed": 2, "variant": "list", "hard": -29, "soft": -17138, "r6": -18, "r6Matches": 14 }
+      { "seed": 0, "variant": "previous", "hard": -28, "soft": -17439, "r6": -17, "r6Matches": 13 },
+      { "seed": 0, "variant": "current", "hard": -17, "soft": -8948, "r6": -17, "r6Matches": 13 },
+      { "seed": 1, "variant": "previous", "hard": -28, "soft": -17455, "r6": -17, "r6Matches": 13 },
+      { "seed": 1, "variant": "current", "hard": -17, "soft": -9017, "r6": -17, "r6Matches": 13 },
+      { "seed": 2, "variant": "previous", "hard": -29, "soft": -17138, "r6": -18, "r6Matches": 14 },
+      { "seed": 2, "variant": "current", "hard": -17, "soft": -8741, "r6": -17, "r6Matches": 13 }
     ],
     "repeat": {
-      "source": "docs/quality/Q001-solver-quality.md, section 'vs official' (#89, 2026-12-28)",
+      "source": "the same section of Q001 (#591): the solve of OfficialScoreRun, same problem and seed",
       "seed": 0,
-      "variant": "list",
-      "hard": -28,
-      "soft": -17439
+      "variant": "current",
+      "hard": -17,
+      "soft": -8395
     }
   },
   "official": {
-    "source": "docs/quality/Q001-solver-quality.md, section 'vs official: the planning office's timetable scored with our rules' (#89, 2026-12-28)",
+    "source": "docs/quality/Q001-solver-quality.md, section 'Whole university on the version with #526, 300 s, seeds 0-2, and against the official timetable' (#591, 2026-12-28, commit fe56c56)",
     "command": "cd timetable-app; java -Dseed=0 -cp \"target/test-classes:target/classes:target/quarkus-app/lib/main/*\" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300",
     "rules": [
       { "rule": "class-start", "spec": "R1", "level": "hard", "official": 83, "generated": 0 },
       { "rule": "lunch-break", "spec": "R5", "level": "hard", "official": 17, "generated": 0 },
       { "rule": "max-daily-hours", "spec": "R6", "level": "hard", "official": 98, "generated": 13 },
-      { "rule": "room-conflict", "spec": "R10", "level": "hard", "official": 554, "generated": 5 },
-      { "rule": "teacher-conflict", "spec": "R10", "level": "hard", "official": 871, "generated": 3 },
-      { "rule": "student-group-conflict", "spec": "R10", "level": "hard", "official": 19, "generated": 3 },
+      { "rule": "room-conflict", "spec": "R10", "level": "hard", "official": 554, "generated": 0 },
+      { "rule": "teacher-conflict", "spec": "R10", "level": "hard", "official": 871, "generated": 0 },
+      { "rule": "student-group-conflict", "spec": "R10", "level": "hard", "official": 19, "generated": 0 },
       { "rule": "room-type", "spec": "R12", "level": "hard", "official": 290, "generated": 0 },
-      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 318, "generated": 364 },
-      { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 88 },
-      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 132, "generated": 396 },
-      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 173, "generated": 985 }
+      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 318, "generated": 146 },
+      { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 13 },
+      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 132, "generated": 315 },
+      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 173, "generated": 685 }
     ],
-    "totals": { "official": { "hard": -2023, "soft": -7346 }, "generated": { "hard": -28, "soft": -17439 } },
-    "gapHours": { "teacher": { "official": 302, "generated": 1365 }, "subgroup": { "official": 342, "generated": 3517 } }
+    "totals": { "official": { "hard": -2023, "soft": -7346 }, "generated": { "hard": -17, "soft": -8395 } },
+    "gapHours": { "teacher": { "official": 302, "generated": 959 }, "subgroup": { "official": 342, "generated": 2128 } }
   },
   "exams": {
     "source": "docs/quality/Q006-exam-solver-quality.md, Status (OfficialExamSessionRun)",
