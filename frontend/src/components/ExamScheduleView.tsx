@@ -1,4 +1,4 @@
-import { Alert, Autocomplete, Box, Chip, Divider, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Chip, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { byDate, dateLabel, filterExams, filterOptions, KIND_LABEL, type ScheduledExam } from '../lib/exams';
 
@@ -30,21 +30,22 @@ export function ExamScheduleView({ exams }: Props) {
           options={options.groups}
           value={group}
           onChange={(_, value) => setGroup(value)}
-          renderInput={(params) => <TextField {...params} size="small" label="Група" />}
+          renderInput={(params) => <TextField {...params} label="Група" />}
           sx={{ minWidth: 280 }}
         />
         <Autocomplete
           options={options.teachers}
           value={teacher}
           onChange={(_, value) => setTeacher(value)}
-          renderInput={(params) => <TextField {...params} size="small" label="Преподавател" />}
+          renderInput={(params) => <TextField {...params} label="Преподавател" />}
           sx={{ minWidth: 280 }}
         />
       </Stack>
       {days.length === 0 && <Alert severity="info">Няма изпити за избраната група и преподавател.</Alert>}
       {days.map((day) => (
-        <Paper key={day.date ?? 'unplaced'} variant="outlined" component="section" aria-label={day.date ? dateLabel(day.date) : 'Неразпределени'}>
-          <Box sx={{ px: 2, py: 1 }}>
+        // A day is a section with a heading and a line, not a card inside the card of the page (D4.1, nested-cards).
+        <Box key={day.date ?? 'unplaced'} component="section" aria-label={day.date ? dateLabel(day.date) : 'Неразпределени'}>
+          <Box sx={{ py: 1 }}>
             <Typography variant="subtitle1" component="h3">
               {day.date ? dateLabel(day.date) : 'Неразпределени изпити'}
             </Typography>
@@ -56,7 +57,7 @@ export function ExamScheduleView({ exams }: Props) {
                 key={exam.id}
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={{ xs: 0.5, sm: 2 }}
-                sx={{ px: 2, py: 1 }}
+                sx={{ py: 1 }}
               >
                 <Typography sx={{ minWidth: 64, fontWeight: 'bold' }}>{exam.start ?? '—'}</Typography>
                 <Box sx={{ flexGrow: 1 }}>
@@ -79,7 +80,7 @@ export function ExamScheduleView({ exams }: Props) {
               </Stack>
             ))}
           </Stack>
-        </Paper>
+        </Box>
       ))}
     </Stack>
   );
