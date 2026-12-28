@@ -29,7 +29,12 @@ works for both.
 - **Clashes** (`Lesson.meets`): two weekly classes meet in overlapping weeks; two dated classes on
   the same date; a dated and a weekly class on the same weekday only when the date falls in one of
   the term weeks of the weekly class (`timetable.term.start-date`, `TermCalendar`). Weekly
-  teacher commitments (R12) block a date only from the term start.
+  teacher commitments (R11) block a date only from the term start.
+- **Dated absences** (R11, #531): `ProblemBuilder` gives each `Teacher` their `DatedAbsence`s. A
+  part-time class on the date of an absence, at overlapping hours of the part-time grid, breaks
+  `teacher-unavailable`, before the term start too; a class that also overlaps a weekly commitment
+  counts once. Weekly classes ignore absences: one date does not move a class of the whole term,
+  they need a substitute. `PartTimeCapacity` takes the blocks of an absence off the free ones.
 - **Per-day rules** (R6, R13) count by `CalendarDay`: a weekday, or a date for a part-time
   class, so two Tuesdays of the period are two days. R7 (no lectures-only day) counts the weekly
   timetable only: the official part-time sheets have dates with lectures only.
