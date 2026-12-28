@@ -37,6 +37,15 @@ Pinning and re-solving (#30, 2026-12-26), sample, server from `tools/workspace/s
 
 Part-time planning between dates (#46, 2026-12-26), sample, server from `tools/workspace/setup.mjs`, 60 s each. Before (main): 251 weekly classes, 0hard/-286soft. After: 364 classes (251 weekly + 113 part-time sessions of the 41 part-time rows, period 31.08–19.09.2026, holiday 07.09), 0 unassigned, -6hard/-512soft. Every hard violation comes from two teachers whose part-time sessions exceed their free 3-hour blocks: Г. Копчев (35 sessions, 34 blocks in the period) and И. Иванова (32 sessions, 29 free blocks once her weekly commitments of term week 1 are taken off); the violations list names both as the cause (`PartTimeCapacity`). The full-time classes keep 0 hard violations. Steps on the way: one session per specialty -44hard/-1549soft; term weeks for clashes -36hard/-1063soft; one lecture stream for several specialties -14hard/-1920soft; weekly commitments only from the term start -5hard/-807soft; R7 on the weekly timetable only -6hard/-512soft (the hard part varies with the placement of the weekly classes, which changes the free blocks).
 
+Dated absences in R11 (#531, 2026-12-28), sample with part-time classes (364 classes, 113 of them part-time, period 31.08–19.09.2026), server from `tools/workspace/setup.mjs`, same machine, one run of 60 s each:
+
+| | Score | Part-time classes during an absence | R10 | R11 |
+| --- | --- | --- | --- | --- |
+| Before | -6hard/-806soft | 8: И. Иванова 4, М. Тодорова 2, Д. Стоянова 1, Д. Петрова 1 | 6 | 0 |
+| After | -10hard/-807soft | 3: И. Иванова 3 | 6 | 4 |
+
+The hard score is lower because the rule now counts what it did not see before, not because the plan is worse. `PartTimeCapacity` names two teachers as short of blocks in this run: И. Иванова (32 sessions, 25 free blocks; 29 before, her absences on 12, 14 and 15 September take four) and Г. Копчев (35 sessions, 32 free blocks). They lack 7 + 3 = 10 blocks, so -10 is the best this placement of the weekly classes allows. The three other absent teachers have enough blocks and no class during an absence any more. The fourth R11 match is a weekly commitment of И. Иванова on 17.09. Repeat with the timetable tool: `plan_sample` with 60 seconds, then `explain_result` for R11 lists the classes and the causes.
+
 ### R6 limits per specialty, whole university, 300 s, seeds 0-2
 
 #220, 2026-12-26. `SampleSolveRun 300 data/umo/zimen-export.json` (no part-time lessons, the weights of the runner), 6 runs one after the other on the same machine (4 CPUs, Linux), order old 0, list 0, old 1, list 1, old 2, list 2. Old limit: `-Ddaily-hours.limits='Корабоводене;4;6'` (6 hours for every subgroup). List: no property, the five 7-hour entries of `application.properties` (ЕОК 1, ИКТ 1, Изкуствен интелект 1, Корабоводене 4, Топлотехника и инвестиционно проектиране 1). Seed with `-Dseed=<n>`. R6 is the `max-daily-hours` line (score and matches). A short unit-test run overlapped the first run (old, seed 0).

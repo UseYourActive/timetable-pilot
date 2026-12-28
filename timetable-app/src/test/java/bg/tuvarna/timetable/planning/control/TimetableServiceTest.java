@@ -290,6 +290,15 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_dated_absences_of_the_import_reach_the_problem() {
+    Timetable problem = service.solution(stored(RunStatus.FAILED).id()).orElseThrow();
+
+    assertThat(SAMPLE.absences()).isNotEmpty();
+    assertThat(problem.getTeachers().stream().flatMap(t -> t.absences().stream()))
+        .containsExactlyInAnyOrderElementsOf(SAMPLE.absences());
+  }
+
+  @Test
   void the_assignments_without_a_score_give_the_same_sheets_as_the_solution() {
     TimetableRun run = service.start(DATASET, 1).orElseThrow();
     awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
