@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:47:26.878Z",
+  "at": "2026-12-28T14:52:22.274Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "pr",
-      "reason": "PR #486 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
-      "since": "2026-12-28T14:45:25.563Z"
+      "state": "[\"next\",null,null,486,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T14:52:22.274Z"
     },
     {
       "issue": 119,
@@ -77,12 +77,12 @@
       "issue": 218,
       "title": "Design pass over the existing pages",
       "kind": "running",
-      "reason": "running: designer on PR #512",
+      "reason": "running: ui-tester on PR #512",
       "also": [
         "PR #512 is being changed"
       ],
-      "state": "[\"running\",null,null,512,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T14:47:26.878Z"
+      "state": "[\"running\",null,null,512,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T14:52:22.274Z"
     },
     {
       "issue": 252,
