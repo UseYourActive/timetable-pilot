@@ -1,0 +1,34 @@
+name: CI times
+# Once a day from the pulse (#326, tools/orchestrator/ci-times.mjs): keeps the times of the CI jobs of the day before
+# on the data branch (ci/<day>.json), with fewer than 200 requests to the API, and opens one ticket for a job whose
+# median of a week is above its budget in tools/orchestrator/ci-budgets.json. The page docs/pipelines.md shows them.
+on:
+  workflow_dispatch:
+    inputs:
+      day: { type: string, required: false, description: 'Day to collect, YYYY-MM-DD (default: yesterday)' }
+      dry-run: { type: boolean, default: false }
+permissions: {}
+concurrency:
+  group: ci-times
+jobs:
+  collect:
+    if: vars.AGENTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: write
+          permission-issues: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - run: node tools/orchestrator/ci-times.mjs ${DAY:+--day "$DAY"} ${{ inputs.dry-run && '--dry-run' || '' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DAY: ${{ inputs.day }}

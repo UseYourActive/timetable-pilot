@@ -1,6 +1,8 @@
 name: Release
 # A new version section in CHANGELOG.md (written by the release-manager) publishes every image of compose.yaml
-# (server, export service, authentication service, client) and creates the tag with the release.
+# (server, export service, authentication service, client) and creates the tag with the release. Its notes are the
+# section of CHANGELOG.md followed by the pull requests merged since the last release, grouped by the type of their
+# title (tools/release/notes.mjs).
 on:
   push:
     branches: [main]
@@ -37,6 +39,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      pull-requests: read # the merged pull requests for the notes
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,4 +78,5 @@ jobs:
           VERSION: ${{ needs.version.outputs.new }}
         run: |
           node tools/release/version.mjs notes.md
+          { echo; node tools/release/notes.mjs; } >> notes.md
           gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md

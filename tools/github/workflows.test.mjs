@@ -144,6 +144,14 @@ test('a release publishes the image of every backend service that compose.yaml b
   }
 });
 
+test('the notes of a release add the merged pull requests to the section of CHANGELOG.md (#100)', () => {
+  const release = read('.github/workflows/release.yml');
+  const notes = release.indexOf('node tools/release/notes.mjs');
+  assert.ok(release.indexOf('node tools/release/version.mjs notes.md') < notes && notes < release.indexOf('gh release create'));
+  assert.match(release, /node tools\/release\/notes\.mjs; \} >> notes\.md/);
+  assert.match(release, /pull-requests: read/);
+});
+
 /** The artifact names a workflow uploads for Pages and deploys, or null when it does not publish Pages. */
 export function pagesArtifacts(yaml) {
   if (!/actions\/upload-pages-artifact@/.test(yaml)) return null;
@@ -173,34 +181,56 @@ export function jobs(yaml) {
   return new Map([...body.matchAll(/^ {2}([\w-]+):\n([\s\S]*?)(?=^ {2}[\w-]+:\n|(?![\s\S]))/gm)].map((m) => [m[1], m[2]]));
 }
 
+/** True when a workflow runs on main or for a pull request: a push, a pull request, or a dispatch or schedule (#254). */
+export function runsOnMain(yaml) {
+  return /^ {2}(pull_request|push|workflow_dispatch|schedule):/m.test(yaml);
+}
+
+/** The jobs of a workflow running on main that save the Maven cache (setup-java `cache: maven`) without `verify`. */
+export function savesWithoutVerify(yaml) {
+  if (!runsOnMain(yaml)) return [];
+  return [...jobs(yaml)].filter(([, job]) => /cache: maven/.test(job) && !mavenCommands(job).some((c) => /\bverify\b/.test(c.line))).map(([name]) => name);
+}
+
+/** The jobs of a workflow running on main that save the Maven cache without a `verify` that builds timetable-app. */
+export function savesWithoutApp(yaml) {
+  if (!runsOnMain(yaml)) return [];
+  const builds = (job) => mavenCommands(job).some((c) => /\bverify\b/.test(c.line) && (c.modules.length === 0 || c.modules.includes('timetable-app')));
+  return [...jobs(yaml)].filter(([, job]) => /cache: maven/.test(job) && !builds(job)).map(([name]) => name);
+}
+
+const workflowFiles = () => readdirSync(new URL('../../.github/workflows/', import.meta.url)).filter((f) => f.endsWith('.yml'));
+
 // #170: the install job of server-install.yml ran `package` only and saved ~/.m2 under the key of setup-java;
 // GitHub prefers the PR's entry over main's, so every mutation shard of the PR restored a cache without the spotless
 // and PIT plugins, downloaded them at once and got HTTP 429. A job that saves the Maven cache must run `verify`.
-test('every job of a pull request or main that saves the Maven cache runs verify', () => {
-  const dir = new URL('../../.github/workflows/', import.meta.url);
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
-    const yaml = read(`.github/workflows/${file}`);
-    if (!/^ {2}(pull_request|push):/m.test(yaml)) continue;
-    for (const [name, job] of jobs(yaml)) {
-      if (!/cache: maven/.test(job)) continue;
-      assert.ok(mavenCommands(job).some((c) => /\bverify\b/.test(c.line)), `${file} job ${name} saves the Maven cache without verify`);
+// #254: a workflow started by workflow_dispatch or schedule runs on main and saves to main's cache too (agent.yml).
+test('every job of a pull request, main, a dispatch or a schedule that saves the Maven cache runs verify', () => {
+  for (const file of workflowFiles()) {
+    for (const name of savesWithoutVerify(read(`.github/workflows/${file}`))) {
+      assert.fail(`${file} job ${name} saves the Maven cache without verify`);
     }
   }
 });
 
 // #314: backend-services builds export and auth only and finishes first, so its ~/.m2 took the key of the pom hash;
 // every mutation shard of the PR then fetched the dependencies of timetable-app from Central and one met HTTP 429.
-test('every job of a pull request or main that saves the Maven cache builds timetable-app', () => {
-  const dir = new URL('../../.github/workflows/', import.meta.url);
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
-    const yaml = read(`.github/workflows/${file}`);
-    if (!/^ {2}(pull_request|push):/m.test(yaml)) continue;
-    for (const [name, job] of jobs(yaml)) {
-      if (!/cache: maven/.test(job)) continue;
-      const builds = mavenCommands(job).some((c) => /\bverify\b/.test(c.line) && (c.modules.length === 0 || c.modules.includes('timetable-app')));
-      assert.ok(builds, `${file} job ${name} saves the Maven cache without building timetable-app`);
+test('every job of a pull request, main, a dispatch or a schedule that saves the Maven cache builds timetable-app', () => {
+  for (const file of workflowFiles()) {
+    for (const name of savesWithoutApp(read(`.github/workflows/${file}`))) {
+      assert.fail(`${file} job ${name} saves the Maven cache without building timetable-app`);
     }
   }
+});
+
+test('savesWithoutVerify reports a dispatch or push job that saves the Maven cache without verify', () => {
+  const job = (trigger, run) => `on:\n  ${trigger}:\njobs:\n  build:\n    steps:\n      - uses: actions/setup-java@x\n        with: { distribution: temurin, java-version: '21', cache: maven }\n      - run: ${run}\n`;
+  assert.deepEqual(savesWithoutVerify(job('workflow_dispatch', './mvnw -B -ntp -pl timetable-app -am package')), ['build']);
+  assert.deepEqual(savesWithoutVerify(job('workflow_dispatch', './mvnw -B -ntp -pl timetable-app -am verify')), []);
+  assert.deepEqual(savesWithoutVerify(job('schedule', './mvnw -B -ntp package')), ['build']);
+  assert.deepEqual(savesWithoutVerify(job('push', './mvnw -B -ntp package')), ['build']);
+  assert.deepEqual(savesWithoutVerify(job('workflow_dispatch', './mvnw -B -ntp package').replace(', cache: maven', '')), []);
+  assert.deepEqual(savesWithoutVerify(job('workflow_run', './mvnw -B -ntp package')), [], 'a workflow_run does not count');
 });
 
 test('jobs splits a workflow at its jobs', () => {

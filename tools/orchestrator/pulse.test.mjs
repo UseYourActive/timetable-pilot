@@ -22,7 +22,7 @@ test('the caches are cleaned again within an hour, also when the run at the clos
 });
 
 test('starts one role per pulse, also when all have never run', () => {
-  assert.deepEqual(names([]), ['unstick.yml', 'caches.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'pages.yml', 'sonar-tickets.yml', 'held-updates.yml', 'agent-eval.yml']);
+  assert.deepEqual(names([]), ['unstick.yml', 'caches.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'pages.yml', 'sonar-tickets.yml', 'ci-times.yml', 'held-updates.yml', 'agent-eval.yml']);
   assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml innovator', 0]]), ['improver']);
 });
 

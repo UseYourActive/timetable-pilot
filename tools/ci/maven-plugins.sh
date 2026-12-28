@@ -6,16 +6,44 @@
 # The dependency plugin is named with its full coordinates: a bare `dependency:` prefix makes Maven read the
 # metadata of every plugin group from Central, and when those reads answer 429 it reports "No plugin found for prefix"
 # after twenty minutes instead of a download failure (mutation shard on fd6e5b1).
-# MVNW and MAVEN_WAITS (seconds between the tries) exist for tools/ci/ci.test.mjs.
+# All tries and waits together stay within MAVEN_BUDGET seconds (default 1200, #292): each try is ended by `timeout`
+# when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
+# script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
+# fails this step with a reason instead of getting the job cancelled.
+# MVNW, MAVEN_WAITS (seconds between the tries) and MAVEN_TRY (most seconds of one try, default the whole budget)
+# exist for tools/ci/ci.test.mjs.
 set -u
 mvnw="${MVNW:-./mvnw}"
 waits="${MAVEN_WAITS:-60 120 240}"
+budget="${MAVEN_BUDGET:-1200}"
 modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth'
+ms() { awk -v s="$1" 'BEGIN { printf "%d", s * 1000 }'; }
+now() { date +%s%3N; }
+start=$(now)
+budget_ms=$(ms "$budget")
+try_ms=$(ms "${MAVEN_TRY:-$budget}")
+spent() { echo $(( $(now) - start )); }
+out_of_budget() {
+  echo "Maven plugins could not be resolved within $budget s ($1 tries)" >&2
+  echo "Maven Central kept failing (see tools/ci/maven-plugins.sh and docs/lessons.md); the change itself was not built" >&2
+  exit 1
+}
 try=1
 for wait in $waits 0; do
-  if log=$("$mvnw" -B -ntp -U -Pmutation -pl "$modules" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins spotless:check -q 2>&1); then
+  left=$(( budget_ms - $(spent) ))
+  [ "$left" -gt 0 ] || out_of_budget $((try - 1))
+  [ "$left" -lt "$try_ms" ] || left=$try_ms
+  limit=$(awk -v m="$left" 'BEGIN { printf "%.3f", m / 1000 }')
+  log=$(timeout -k 5 "$limit" "$mvnw" -B -ntp -U -Pmutation -pl "$modules" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins spotless:check -q 2>&1)
+  status=$?
+  if [ "$status" = 0 ]; then
     echo "Maven plugins resolved on try $try"
     exit 0
+  fi
+  # A try that timeout ended (124, or 137 after the kill) waited for Central like a failed download.
+  if [ "$status" = 124 ] || [ "$status" = 137 ]; then
+    log="$log
+[ERROR] Try $try ended after $limit s by timeout: Could not resolve the plugins in time"
   fi
   # Any other failure (code that is not formatted, say) is for the real build to report, without waiting.
   if ! grep -qE 'Could not (transfer|resolve)|could not be resolved|HTTP Status: 429|No plugin found for prefix' <<<"$log"; then
@@ -27,6 +55,8 @@ for wait in $waits 0; do
     echo "Maven plugins could not be resolved after $try tries" >&2
     exit 1
   fi
+  # The wait must leave time for another try, or it only uses up the budget.
+  [ $(( $(spent) + $(ms "$wait") )) -lt "$budget_ms" ] || out_of_budget "$try"
   echo "Try $try failed; waiting $wait s before the next" >&2
   sleep "$wait"
   try=$((try + 1))

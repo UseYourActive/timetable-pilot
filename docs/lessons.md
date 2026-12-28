@@ -18,9 +18,14 @@ Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\
 #148 committed `.agent/progress.md`. Git then refused to switch branches, so each run crashed before its agent started, and was started again at once: more than 900 times in four hours.
 **Rule:** never use `git add -f`, and never commit `.agent/` or `.control/`. Whatever restarts work needs a growing pause and an alarm. Prevented by `branch.test.mjs` and `crash.test.mjs`.
 
+### The plugin pre-fetch outlasted its job and the shard was cancelled without a reason (2026-12-28, [#292](https://github.com/UseYourActive/timetable-pilot/issues/292))
+On run 52058397999 (PR of #259) the `datasets-rest` shard met HTTP 429 for `maven-dependency-plugin:3.8.1` at about 04:52, 04:59 and 05:07 and was cancelled at 30 minutes, still in `tools/ci/maven-plugins.sh`: the script counted tries, not time, and each try spent about seven minutes in Maven's own retries. A cancelled job shows no cause and agents cannot re-run it.
+**Rule:** a step that waits for an outside service has a time budget below its job's limit. The script now stops after `MAVEN_BUDGET` (1200 s) with "could not be resolved within 1200 s", and `tools/ci/ci.test.mjs` checks that every job that runs it has `timeout-minutes` of at least budget / 60 + 10.
+
 ### A half Maven cache that made every mutation shard download (2026-12-26, [#170](https://github.com/UseYourActive/timetable-pilot/issues/170))
 The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. Not bad luck: the `install` job of `server-install.yml` ran `package` only and saved `~/.m2` under setup-java's key first; GitHub prefers the PR's entry over main's, so nine shards restored a cache without the spotless and PIT plugins and fetched them from Central at once. Taking a new commit only hid it once.
 **Rule:** when a failure repeats, find out what a cache hit restored. A job that runs `package` only restores the Maven cache and never saves it (`actions/cache/restore`); `.mvn/maven.config` retries a rate limit 8 times. Prevented by `tools/github/workflows.test.mjs`.
+This holds for workflows started by `workflow_dispatch` or `schedule` too: they run on main and save to main's cache, so `agent.yml`, whose workspace builds with `-Pfast` only, restores the Maven cache and never saves it ([#254](https://github.com/UseYourActive/timetable-pilot/issues/254)).
 The half entry cannot be deleted by the agents (HTTP 403) and stays until the PR merges; on 2026-12-27 the backend job of the same PR failed after all 8 retries (about three minutes of 429). Jobs with the Maven cache in `ci.yml` now run `tools/ci/maven-plugins.sh` first: it fetches the plugins and waits 1, 2 and 4 minutes between tries, but only when the failure is a download (tested in `tools/ci/ci.test.mjs`). Its first version called the bare prefix `dependency:`: Maven then read the plugin metadata of every group from Central, met 429 there, and after twenty minutes said "No plugin found for prefix", which the script took for no download failure. A pre-fetch names plugins with full coordinates (`group:artifact:version:goal`), and that message counts as a download failure.
 Even the four tries can fail: on PR 267 (2026-12-27) the cache lacked `maven-dependency-plugin:3.8.1`, Central answered 429 for 25 minutes and the job hit its 30-minute limit, while `main` passed in the same minute. Agents cannot re-run a job (`gh run rerun` answers "Resource not accessible by integration"); a new commit starts CI again. The branch of #114 met it twice in a row on the same day: first the `datasets-rest` mutation shard, after a new commit the `container` job, each cancelled at 30 minutes in `maven-plugins.sh` with every other job green. A red job whose log ends in this step is no fault of the change; read the log before touching code.
 On #259 (2026-12-27) one shard (`datasets-rest`) still met 429 for `maven-dependency-plugin:3.8.1`: each try spent about seven minutes in Maven's own retries before the script's wait, so three tries reached the 30-minute job timeout and the shard was cancelled while the other eight passed. A new commit is the only way to run it again, because agents may not re-run jobs (HTTP 403).
@@ -305,6 +310,14 @@ Migration V14 added the table `non_teaching_day`, but `docs/architecture/databas
 #258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
 **Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
 
+### One pass of a tag pattern and a check before a read ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), CodeQL)
+The link checker removed `<…>` from headings with one `replace`, which leaves `<script>` out of `<<b>script>`, and asked `existsSync`/`statSync` before `readFileSync`. CodeQL failed the PR with two high alerts, though the tool only reads the repository.
+**Rule:** strip a pattern until the text no longer changes, and read a file in `try`/`catch` instead of checking it first.
+
+### Another site answered 404 for a moment ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), docs check)
+smartscope.blog answered 404 to the docs job and 200 to the same request a few minutes later. A pause and a second try did not help: the article had been removed. Its origin answered 404 (seen with a query added, `?x=1`), and only CDN copies still in cache (header `age` of 19 hours) answered 200, so the answer depended on which edge was asked.
+**Rule:** a not found from another site counts only when it repeats after a pause. Before calling a 404 flaky, ask the page with a query added (`?x=1`): a 404 there means the page is gone, and the link is replaced, never ignored.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
@@ -358,3 +371,7 @@ Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI wai
 ### Two thirds of the machine time repeated known results (2026-12-28)
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
+
+### Links to the architecture views opened the 404 page (#100)
+The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
+**Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.
