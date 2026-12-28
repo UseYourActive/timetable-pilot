@@ -15,9 +15,10 @@ export function unpinnedNpm(text) {
     let whole = lines[i];
     while (/\\\s*$/.test(whole) && i + 1 < lines.length) whole = `${whole.replace(/\\\s*$/, '')} ${lines[++i].trim()}`;
     for (const part of whole.replace(/\s#.*$/, '').split(/&&|\|\|?|;|\$\(/)) {
-      const command = part.match(/(?:^|[\s"'/@(&])(npm(?:\.cmd)?\s.*)$/i)?.[1].trim();
+      // Also through the wrapper of scripts/_lib.ps1 (Invoke-Npm install) or a variable ($npm install)
+      const command = part.match(/(?:^|[\s"'/@(&{])((?:Invoke-|\$)?npm(?:\.cmd)?\s.*)$/i)?.[1].trim();
       if (!command) continue;
-      const words = command.split(/\s+/).slice(1).map((w) => w.replace(/^["']|["')]+$/g, ''));
+      const words = command.split(/\s+/).slice(1).map((w) => w.replace(/^[@("']+|["'),]+$/g, ''));
       // `npm run <script>` and `npm root` may carry any later word; an option may stand before the subcommand.
       if (words.some((w) => /^(?:ci|run|run-script|exec|test|root)$/.test(w))) continue;
       if (words.some((w) => INSTALL.test(w))) found.push({ line, command });

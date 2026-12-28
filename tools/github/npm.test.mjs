@@ -16,14 +16,16 @@ test('the step of agent-eval.yml as it was before #466 installs without a hash',
 
 test('every way to install is found: aliases, options first, chains, continued lines, Dockerfiles and PowerShell', () => {
   for (const text of ['npm i x', 'npm --prefix a install', 'npm update', '- run: npm add x', 'cd a && npm install', 'RUN npm install',
-    'v=$(npm i x)', 'npm \\\n  install x', '& npm.cmd install', 'npm ci && npm install -g x', 'npm root -g; npm i x']) {
+    'v=$(npm i x)', 'npm \\\n  install x', '& npm.cmd install', 'npm ci && npm install -g x', 'npm root -g; npm i x',
+    'Invoke-Npm install', '  if ($x) { Invoke-Npm install }', '& $npm install', "Start-Logged 'x' $npm @('install', 'y')"]) {
     assert.equal(unpinnedNpm(text).length, 1, text);
   }
 });
 
 test('npm ci, scripts and comments are no finding', () => {
   for (const text of ['npm ci --ignore-scripts && npm run build', 'npm --prefix a ci', 'npm run install', '# npm install x', 'echo a # npm install x',
-    '- package-ecosystem: npm\n  update-types: [minor]', 'npm-small: { update-types: [minor] }']) {
+    '- package-ecosystem: npm\n  update-types: [minor]', 'npm-small: { update-types: [minor] }',
+    'Invoke-Npm ci', 'Invoke-Npm run install', '& $npm @args', "Start-Logged 'frontend' $npm @('run', 'dev')", "$npm = if ($win) { 'npm.cmd' } else { 'npm' }"]) {
     assert.deepEqual(unpinnedNpm(text), [], text);
   }
 });
