@@ -20,6 +20,8 @@ tags:
     description: Solver runs and their results
   - name: settings
     description: Settings edited in the UI
+  - name: term
+    description: The term start and the named non-teaching days, readable by everybody (F4, F6, F11)
   - name: academic-calendar
     description: Holidays and other non-teaching days, on which nothing dated is planned or exported (F6)
   - name: teachers
@@ -222,6 +224,18 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/NonTeachingDay'
+  /api/term:
+    get:
+      tags: [term]
+      operationId: getTerm
+      summary: The first teaching day of the term, the number of teaching weeks and the named non-teaching days; public, so the public page can work out the teaching week of a date
+      responses:
+        '200':
+          description: The term
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Term'
   /api/teacher-availability:
     get:
       tags: [teachers]
@@ -1974,6 +1988,24 @@ components:
             type: string
             format: date
           description: Every date of the academic calendar's non-teaching days, sorted; nothing dated is planned or exported on them
+    Term:
+      type: object
+      required: [termStartDate, teachingWeeks, nonTeachingDays]
+      properties:
+        termStartDate:
+          type: string
+          format: date
+          description: First teaching day of the semester (the saved one, else the configured default); week 1 is the week (Monday to Sunday) that holds it, and non-teaching days do not shift the numbering
+        teachingWeeks:
+          type: integer
+          minimum: 1
+          example: 15
+          description: Number of teaching weeks of the regular term
+        nonTeachingDays:
+          type: array
+          description: The non-teaching days of the academic calendar, sorted by first day; empty when none are entered
+          items:
+            $ref: '#/components/schemas/NonTeachingDay'
     NonTeachingDay:
       type: object
       required: [name, firstDay]
