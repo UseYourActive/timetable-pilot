@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Solver benchmark of the sample (#52, Q001): the same seeds and local-search steps for a branch and for main.
-//   node tools/benchmark/benchmark.mjs run [--repo <dir>] [--out <file.json>] [--label <name>] [-- <SolverBenchmark options>]
+//   node tools/benchmark/benchmark.mjs build [--repo <dir>]
+//     only compiles; the workflow builds both sides at once and then solves them one after the other.
+//   node tools/benchmark/benchmark.mjs run [--repo <dir>] [--out <file.json>] [--label <name>] [--no-build] [-- <SolverBenchmark options>]
 //     builds timetable-app of <dir> (default: this repository), solves data/ai-sit.json once per seed and
 //     prints hard and soft per seed and the median. A checkout without SolverBenchmark.java (main before #52)
 //     gets the one of this repository.
@@ -9,8 +11,7 @@
 // A step limit, not a time limit, ends each run, so the scores do not depend on the load of a shared runner;
 // only the times do, and they are compared only within one job, where both sides run on the same machine.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -123,19 +124,25 @@ function sh(cmd, args, opts = {}) {
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} ended with ${r.status ?? r.signal}`);
 }
 
-/** Builds timetable-app of `repo` and runs SolverBenchmark there. */
-export function run({ repo = ROOT, out, label = 'run', extra = [] }) {
+const classpathFile = (repo) => join(repo, 'timetable-app/target/benchmark-classpath.txt');
+
+/** Compiles timetable-app of `repo` with its tests and writes its classpath; adds SolverBenchmark.java if missing. */
+export function build(repo = ROOT) {
   const target = join(repo, TEST_DIR, 'SolverBenchmark.java');
   if (!existsSync(target)) copyFileSync(join(ROOT, TEST_DIR, 'SolverBenchmark.java'), target);
-  const cpFile = join(mkdtempSync(join(tmpdir(), 'benchmark-')), 'classpath.txt');
-  sh('./mvnw', ['-B', '-ntp', '-q', '-pl', 'timetable-api,timetable-render,timetable-app', 'test-compile', DEPENDENCY_PLUGIN,
-    `-Dmdep.outputFile=${cpFile}`, '-Dmdep.includeScope=test'], { cwd: repo });
   // Every module of the reactor writes the file; timetable-app comes last, and its list names the target/classes
   // of timetable-api and timetable-render of this build.
+  sh('./mvnw', ['-B', '-ntp', '-q', '-pl', 'timetable-api,timetable-render,timetable-app', 'test-compile', DEPENDENCY_PLUGIN,
+    `-Dmdep.outputFile=${classpathFile(repo)}`, '-Dmdep.includeScope=test'], { cwd: repo });
+}
+
+/** Runs SolverBenchmark in `repo`, built first unless `noBuild`. */
+export function run({ repo = ROOT, out, label = 'run', extra = [], noBuild = false }) {
+  if (!noBuild || !existsSync(classpathFile(repo))) build(repo);
   const cp = [join(repo, 'timetable-app/target/test-classes'), join(repo, 'timetable-app/target/classes'),
-    readFileSync(cpFile, 'utf8').trim()].join(delimiter);
+    readFileSync(classpathFile(repo), 'utf8').trim()].join(delimiter);
   const args = [`--label=${label}`, ...(out ? [`--out=${resolve(out)}`] : []), ...extra];
-  sh('java', ['-cp', cp, '-Dorg.slf4j.simpleLogger.defaultLogLevel=warn', '-Dquarkus.log.level=WARN', CLASS, ...args], { cwd: repo });
+  sh('java', ['-cp', cp, CLASS, ...args], { cwd: repo });
 }
 
 function main(argv) {
@@ -149,10 +156,15 @@ function main(argv) {
     }));
     return;
   }
+  if (command === 'build') {
+    build(rest[0] === '--repo' ? resolve(rest[1]) : ROOT);
+    return;
+  }
   if (command === 'run') {
     const opts = { extra: [] };
     for (let i = 0; i < rest.length; i++) {
       if (rest[i] === '--') { opts.extra = rest.slice(i + 1); break; }
+      if (rest[i] === '--no-build') { opts.noBuild = true; continue; }
       const key = rest[i].replace(/^--/, '');
       if (!['repo', 'out', 'label'].includes(key)) throw new Error(`unknown option ${rest[i]}`);
       opts[key] = rest[++i];
@@ -161,7 +173,7 @@ function main(argv) {
     run(opts);
     return;
   }
-  throw new Error('usage: benchmark.mjs run [--repo <dir>] [--out <file>] [--label <name>] [-- options] | compare <base> <head>');
+  throw new Error('usage: benchmark.mjs build [--repo <dir>] | run [--repo <dir>] [--out <file>] [--label <name>] [--no-build] [-- options] | compare <base> <head>');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
