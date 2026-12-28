@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### The Sonar step gave up while the frontend job was still queued (2026-12-28, [#82](https://github.com/UseYourActive/timetable-pilot/issues/82), run 52212681132)
+All jobs were created at 02:58, but the thirteen mutation shards took the runners first: `frontend` started at 03:13 and `backend-services` at 03:14. The backend job's wait for their artifacts (`tools/ci/wait-artifact.sh`, step limit 5 min) began at 03:07 and ended at 03:13 with the step's timeout, so `backend` was red and Sonar never ran, while every check of the change passed.
+**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. A lasting fix belongs to the wait, not to the change.
+
 ### A workflow trial that the agents could not start (2026-12-28, [#334](https://github.com/UseYourActive/timetable-pilot/issues/334))
 The ticket asked to start `release.yml` by hand to record its connections; `gh workflow run release.yml --ref <branch>` answered HTTP 403 "Resource not accessible by integration". The agents' token cannot dispatch workflows, and no release had run its image job yet, so there was nothing to record.
 **Rule:** a ticket that needs a workflow run gets its evidence from the logs of earlier runs (`gh run view <id> --log`) and from the sources of the steps, and names the first real run that confirms it. Do not plan on `workflow_dispatch` or `gh run rerun` from an agent.
@@ -363,6 +367,18 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 ### The calendar of the wrong group was offered (#45 review)
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
+
+### Nobody could import through the client container (#82)
+The client's nginx passed `Host $host` (no port) and `X-Forwarded-Proto`, so the server, which trusts forwarded headers, rebuilt the origin as `http://localhost` and refused every browser POST from `http://localhost:8088` with "403 CORS Rejected - Invalid origin". The smoke checks use curl, which sends no `Origin`, and the client's unit tests mock the server, so only a browser against the containers saw it.
+**Rule:** a proxy in front of the server passes `Host $http_host` and `X-Forwarded-Port`; a change of the proxy or of the CORS settings is checked by the browser tests (`npm run e2e:stack` in `frontend`, CI job `e2e`), not by curl alone.
+
+### axe measured a button in the middle of its colour fade (#82, run 52233237497)
+On Настройки the button „Запази“ turns enabled once the date has loaded, and MUI fades its background and text colours for 250 ms. The accessibility test waited only for the loading bars to go, so axe sometimes read #cbcfd6 on #536788 (3.66:1) and reported a contrast problem that the finished page does not have.
+**Rule:** before an axe scan, wait for the data and also until every finite animation has ended (`document.getAnimations()`, leaving out endless ones). Never wait a fixed time.
+
+### Ten copies of a job at once met HTTP 429, not a test failure (#82, runs 52240522655 and 52242186870)
+To show "ten green in a row", the e2e job ran as a matrix of ten attempts on one commit. With all ten at once (and again with `max-parallel: 4`) one attempt failed in "Build the modules" on HTTP 429 from Maven Central for a Quarkus deployment pom; its tests never ran. With `max-parallel: 2` (run 52244400118) all ten passed, 3 min 2 s to 4 min 24 s each.
+**Rule:** a temporary repeat matrix of a job that builds with Maven runs with `fail-fast: false` and `max-parallel: 2`, and is reverted only after every attempt has finished (a new push cancels the run).
 
 ### Text from a pull request almost became a trusted ticket (#327 review)
 `unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.

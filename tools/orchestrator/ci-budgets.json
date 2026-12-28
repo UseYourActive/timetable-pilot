@@ -5,6 +5,7 @@
   "backend": 8.5,
   "backend-services": 8.5,
   "container": 7,
+  "e2e": 6,
   "frontend": 1,
   "docs": 1,
   "security": 1,

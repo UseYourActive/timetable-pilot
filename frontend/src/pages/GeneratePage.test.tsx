@@ -1,0 +1,124 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api, type DatasetSummary, type TimetableStatus } from '../api/client';
+import { GeneratePage } from './GeneratePage';
+
+const dataset = { id: 'd1', name: 'АИ СИТ', lessons: 251 } as DatasetSummary;
+
+function solved(id: string, createdAt: string): TimetableStatus {
+  return { id, datasetId: 'd1', status: 'SOLVED', score: '0hard/0soft', createdAt } as TimetableStatus;
+}
+
+const OLD = solved('11111111-1111-1111-1111-111111111111', '2026-12-01T10:00:00Z');
+const NEW = solved('22222222-2222-2222-2222-222222222222', '2026-12-02T10:00:00Z');
+
+function show(props: Partial<Parameters<typeof GeneratePage>[0]> = {}) {
+  const onSelectRun = vi.fn();
+  render(
+    <GeneratePage datasets={[dataset]} runs={[]} onSelectRun={onSelectRun} onChanged={() => undefined} {...props} />,
+  );
+  return onSelectRun;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('GeneratePage', () => {
+  it('shows a loading bar, not the hint to import, while the datasets are still coming', () => {
+    show({ datasets: [], loaded: false });
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на данните' })).toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте перфокарти.')).not.toBeInTheDocument();
+  });
+
+  it('keeps the row of fields in place, disabled, while the datasets load, so the page does not jump', () => {
+    show({ datasets: [], loaded: false });
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: 'Време (секунди)' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Данни' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('enables the fields once the datasets have come', () => {
+    show();
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на данните' })).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian why a run could not be started when the server fails', async () => {
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: { detail: 'Internal Server Error' },
+      response: new Response(null, { status: 500 }),
+    } as never);
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Разписът не беше стартиран. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.',
+    );
+    expect(screen.queryByText(/HTTP 500|Internal Server Error/)).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian that there is no connection when starting a run cannot reach the server', async () => {
+    vi.spyOn(api, 'POST').mockRejectedValue(new TypeError('Failed to fetch'));
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Разписът не беше стартиран. Няма връзка със сървъра. Проверете мрежата и опитайте отново.',
+    );
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian why a run could not be stopped', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: { detail: 'Not Found' },
+      response: new Response(null, { status: 404 }),
+    } as never);
+    const onChanged = vi.fn();
+    const solving = { ...NEW, status: 'SOLVING', score: undefined } as TimetableStatus;
+    show({ runs: [solving], selectedRun: solving.id, onChanged });
+    fireEvent.click(screen.getByRole('button', { name: 'Спри' }));
+    expect(await screen.findByText('Разписът не беше спрян. Не е намерено. Обновете страницата.')).toBeInTheDocument();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('says in Bulgarian that the data could not be loaded, not that it is missing', () => {
+    show({ datasets: [], loaded: false, loadError: 'Сървърът не успя да изпълни заявката.' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Данните не могат да бъдат заредени. Сървърът не успя да изпълни заявката.',
+    );
+    expect(screen.queryByText('Първо импортирайте перфокарти.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('asks for an import once the server answered with no datasets', () => {
+    show({ datasets: [], loaded: true });
+    expect(screen.getByText('Първо импортирайте перфокарти.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('keeps the form when a later refresh fails but the datasets are known', () => {
+    show({ loadError: 'Няма връзка със сървъра.' });
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeInTheDocument();
+  });
+
+  it('offers every run as a radio that the keyboard reaches and that chooses the run once', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    const onSelectRun = show({ runs: [NEW, OLD], selectedRun: NEW.id });
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(2);
+    expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([true, false]);
+    for (const radio of radios) {
+      expect(radio).toHaveAccessibleName(/^Разпис от /);
+      expect(radio.tabIndex).not.toBe(-1);
+      expect(radio).toHaveAttribute('name', 'run');
+    }
+    fireEvent.click(radios[1]);
+    expect(onSelectRun).toHaveBeenCalledTimes(1);
+    expect(onSelectRun).toHaveBeenCalledWith(OLD.id);
+  });
+
+  it('still chooses a run by a click on its row', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    const onSelectRun = show({ runs: [NEW, OLD], selectedRun: NEW.id });
+    fireEvent.click(screen.getAllByRole('row')[2]);
+    expect(onSelectRun).toHaveBeenCalledWith(OLD.id);
+  });
+});
