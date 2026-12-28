@@ -31,6 +31,8 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
+  // Switched off for this file only: the rules that need types (no-floating-promises, no-unsafe-* and so on). It is
+  // plain JavaScript outside tsconfig.json, so no type information exists for it; all other rules still check it.
   {
     files: ['eslint.config.js'],
     extends: [tseslint.configs.disableTypeChecked],

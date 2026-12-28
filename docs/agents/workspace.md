@@ -25,7 +25,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | Other files of a server module (migrations, resources) | Spotless and compile of that module and its users |
 | `timetable-api/` | api, render, app and export installed, `AccessRulesTest`, then the client from the contract, the type check and all client tests |
 | A `pom.xml` | The modules of that pom (all for the root pom), online |
-| `frontend/` code | Type check and `vitest related` for the changed files |
+| `frontend/` code | Type check, ESLint and `vitest related` for the changed files; ESLint checks the whole client when `eslint.config.js` or `package.json` changed |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `*.sh` | `bash -n` |
