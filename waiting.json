@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:27:44.381Z",
+  "at": "2026-12-28T15:28:31.817Z",
   "tickets": [
     {
       "issue": 105,
@@ -974,7 +974,7 @@
       "kind": "running",
       "reason": "running: code-reviewer on PR #616",
       "also": [
-        "PR #616 is being changed"
+        "PR #616 is approved and waits to be merged"
       ],
       "state": "[\"running\",null,null,616,null,null,null,\"code-reviewer\",null]",
       "since": "2026-12-28T15:27:44.381Z"
@@ -1117,13 +1117,11 @@
     {
       "issue": 604,
       "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #615",
-      "also": [
-        "PR #615 is being changed"
-      ],
-      "state": "[\"running\",null,null,615,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T15:26:41.883Z"
+      "kind": "pr",
+      "reason": "PR #615 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,615,null,null,null,null,null]",
+      "since": "2026-12-28T15:28:31.817Z"
     },
     {
       "issue": 605,
