@@ -273,3 +273,39 @@ test('CodeQL scans every language with security-extended from its config, and ev
     assert.match(above ?? '', /^\s*#/, `exclusion without a reason: ${line.trim()}`);
   });
 });
+
+// #333: every released image has a proof of origin bound to its digest and a list of contents on the release, and
+// latest moves only after every proof exists. Only the publishing job may sign.
+test('a release attests each image by digest and attaches its contents before latest moves, with the rights in one job', () => {
+  const release = read('.github/workflows/release.yml');
+  const all = jobs(release);
+  const image = all.get('image');
+  assert.match(release, /^permissions: \{\}$/m, 'no rights by default');
+  for (const [name, job] of all) {
+    const signs = /id-token: write/.test(job) || /attestations: write/.test(job);
+    assert.equal(signs, name === 'image', `only the publishing job may sign, not ${name}`);
+  }
+  assert.match(image, /id-token: write/);
+  assert.match(image, /attestations: write/);
+  assert.match(all.get('version'), /if \[ -z "\$version" \]; then echo "No version yet"; exit 0; fi/);
+  assert.match(image, /if: needs\.version\.outputs\.new != ''/, 'without a new version nothing is published');
+  const push = image.indexOf('--push server export auth client');
+  const latest = image.indexOf(':latest');
+  const create = image.indexOf('gh release create');
+  assert.ok(push > 0 && latest > push && create > latest, 'push, then latest, then the release');
+  assert.equal(image.split(':latest').length, 2, 'latest is set in one place only');
+  for (const service of ['server', 'export', 'auth', 'client']) {
+    const attest = image.match(new RegExp(
+      `uses: actions/attest-build-provenance@[0-9a-f]{40} # v\\S+\\n\\s+with:\\n\\s+subject-name: \\$\\{\\{ steps\\.digests\\.outputs\\.registry \\}\\}/${service}\\n` +
+        `\\s+subject-digest: \\$\\{\\{ steps\\.digests\\.outputs\\.${service} \\}\\}\\n\\s+push-to-registry: true`));
+    assert.ok(attest, `${service} is attested by its digest`);
+    assert.ok(push < attest.index && attest.index < latest, `${service} is attested after the push and before latest moves`);
+    const sbom = image.indexOf(`output-file: sbom-${service}.spdx.json`);
+    assert.ok(push < sbom && sbom < latest, `the contents of ${service} are listed before latest moves`);
+    assert.match(image, new RegExp(`image: \\$\\{\\{ steps\\.digests\\.outputs\\.registry \\}\\}/${service}@\\$\\{\\{ steps\\.digests\\.outputs\\.${service} \\}\\}`));
+    assert.match(image.slice(create), new RegExp(`sbom-${service}\\.spdx\\.json`), `the release carries the contents of ${service}`);
+    assert.match(image, new RegExp(`echo "\\$service=\\$digest" >> "\\$GITHUB_OUTPUT"`));
+  }
+  assert.doesNotMatch(image, /continue-on-error/, 'a failed attestation stops the release');
+  assert.match(image, /id: digests/);
+});
