@@ -152,6 +152,8 @@ CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same pa
 ### A budget on the wall clock got an extra try (2026-12-28, [#439](https://github.com/UseYourActive/timetable-pilot/issues/439), [#411](https://github.com/UseYourActive/timetable-pilot/issues/411))
 `tools/ci/maven-plugins.sh` measured its budget with `date +%s%3N`. On runs 52235275783 and 52250229034 the wall clock of the fresh runner went back about 0.7-0.9 s while `timeout` ended try 1, so the script still saw budget left and started try 2; the test `a try that outlasts the budget is ended ...` failed and passed on the same commit.
 **Rule:** a time budget that is compared with what `timeout` or `sleep` do is measured on a monotonic clock (`/proc/uptime` in bash, `performance.now()` or `process.hrtime` in Node), never on the wall clock. A test of such a budget puts a fake `date` that steps back first on `PATH`.
+The older test with a stopped `date` stayed green after the change but proved nothing any more, because the script no longer called `date`.
+**Rule:** when code reads another clock (or another source), look for the tests that fake the old one, and show with a planted fault that they still fail.
 
 ### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
 The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.

@@ -289,6 +289,16 @@ test('without /proc/uptime the budget is measured with date +%s%3N', () => {
   assert.match(ahead.calls(), /^(\+%s%3N\n)+$/);
 });
 
+// The stopped `date` above no longer reaches the script, which reads /proc/uptime, so this one stops that clock (#411).
+test('a try that starts with the whole budget left still ends the script when /proc/uptime stands still', () => {
+  const uptime = join(mkdtempSync(join(tmpdir(), 'uptime-')), 'uptime');
+  writeFileSync(uptime, '1000.00 2000.00\n');
+  const run = plugins(9, 'HTTP Status: 429', { sleep: 10, env: { MAVEN_BUDGET: '1', MAVEN_UPTIME: uptime } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.match(run.err, /within 1 s \(1 tries\)/);
+});
+
 test('the default budget is 1200 s', () => {
   assert.match(readFileSync(script, 'utf8'), /^budget="\$\{MAVEN_BUDGET:-1200\}"$/m);
 });
