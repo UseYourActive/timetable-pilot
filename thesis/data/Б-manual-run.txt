@@ -410,3 +410,13 @@ $ TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"
 step 4: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
 $ docker restart timetable-client-1
 step 5: server 172.19.0.5, auth 172.19.0.6, / 200, /q/health/ready 200, login of the administrator 200, /api/timetables 200
+-- step 7 again after #531 (#666): the stack of the branch, new empty volumes, images built on site from a clone
+== 2026-12-28T23:42:59Z commit 992a958df97fbb07f9a9c530a7f0cc7fcb061e43 of main (contains #531, a9f6e9d); all seven services healthy
+browser: opened http://localhost:8088
+browser: logged in as admin.dev
+browser: view „Импорт“: data/ai-sit.json imported, the client went on to „Генериране“
+browser: dataset: ai-sit.json (251 седмични занятия, 41 задочни реда)
+browser: planned for 30 s:  | 28.12.2026 г., 23:43:12 ч. | Готов, с нарушения |  | -10hard/-380soft | 0 |
+browser: explanation: Нарушени твърди правила: R10 Конфликт на преподавател (6); R11 Преподавателят е зает (съвет, комисия, друга заетост, невъзможен час) (4)
+30 s run of 2026-12-28T23:43:12Z on commit 992a958df97fbb07f9a9c530a7f0cc7fcb061e43: -10hard/-380soft, 0 unassigned
+== 2026-12-28T23:43:43Z end

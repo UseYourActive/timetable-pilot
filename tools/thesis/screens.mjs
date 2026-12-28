@@ -100,12 +100,20 @@ async function session(browser, staff) {
   return context;
 }
 
+/** Scrolls so that the card with this heading starts 16 px below the top of the window; nothing above it is cut. */
+async function cardOnTop(page, name) {
+  const card = page.locator('.MuiPaper-root', { has: page.getByRole('heading', { name }) }).last();
+  await card.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 16));
+}
+
 const shots = [];
 async function shot(page, name, options = {}) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
+  await page.mouse.move(0, 0); // no field looks hovered
   await page.waitForTimeout(400);
   const file = join(OUT, `4.4-${name}.png`);
-  await page.screenshot({ path: file, ...options });
+  // 'disabled' ends running transitions: a label must not be caught halfway to its place.
+  await page.screenshot({ path: file, animations: 'disabled', ...options });
   shots.push(file);
   console.log(`thesis/diagrams/4.4-${name}.png`);
 }
@@ -147,8 +155,8 @@ async function calendarShot(browser) {
 <body><div id="cal"></div><script>
 const cal = new FullCalendar.Calendar(document.getElementById('cal'), {
   initialView: 'timeGridWeek', initialDate: '${week}', locale: 'bg', firstDay: 1, height: 760,
-  slotMinTime: '07:00', slotMaxTime: '21:00', allDaySlot: false, nowIndicator: false,
-  headerToolbar: { left: '', center: 'title', right: '' }, hiddenDays: [0],
+  slotMinTime: '07:00', slotMaxTime: '21:00', allDaySlot: false, nowIndicator: false, slotEventOverlap: false,
+  headerToolbar: { left: '', center: 'title', right: '' }, hiddenDays: [0, 6],
   eventContent: (arg) => ({ html: '<b>' + arg.timeText + '</b><br>' + arg.event.title
     + (arg.event.extendedProps.location ? '<br>' + arg.event.extendedProps.location : '') }),
   events: { url: 'group.ics', format: 'ics' },
@@ -190,13 +198,17 @@ function commitOfMain() {
   return commit;
 }
 
-/** The newest timetable, which the browser has just planned, as lines for thesis/data/4.4-screens.txt. */
-async function recordRun(commit) {
+/**
+ * The newest timetable, which the browser has just planned, as lines for thesis/data/4.4-screens.txt. `shown` is the
+ * path and answer of the last /violations request of the page: the server may choose other examples for a new request.
+ */
+async function recordRun(commit, shown) {
   const timetables = await api('GET', '/api/timetables');
   const run = timetables.reduce((a, b) => (Date.parse(b.createdAt) > Date.parse(a.createdAt) ? b : a));
-  const violations = await api('GET', `/api/timetables/${run.id}/violations`);
+  if (!shown.path?.includes(run.id)) throw new Error(`the page shows ${shown.path}, not the newest timetable ${run.id}`);
+  const violations = shown.answer;
   return [
-    '# The planned timetable of the pictures, from GET /api/timetables/{id} and /violations; one execution of screens.mjs',
+    '# The planned timetable of the pictures, from GET /api/timetables and the /violations answer the page shows; one execution of screens.mjs',
     `commit: ${commit}`,
     `timetable: ${run.id}`,
     `started: ${run.createdAt}`,
@@ -215,12 +227,19 @@ async function main() {
   const commit = commitOfMain();
   const dataset = await prepare();
   let record;
+  const shown = {};
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     // The planner: import, plan, explanation, teachers, settings, publish, export.
     const staff = await session(browser, true);
     const page = await staff.newPage();
+    page.on('response', async (res) => {
+      const path = new URL(res.url()).pathname;
+      if (!/^\/api\/timetables\/[^/]+\/violations$/.test(path) || !res.ok()) return;
+      const answer = await res.json().catch(() => undefined);
+      if (answer) Object.assign(shown, { path, answer });
+    });
     await page.goto(`${BASE}/#import`);
     await page.getByRole('heading', { name: 'Импорт на перфокарти' }).waitFor();
     await shot(page, 'import');
@@ -237,16 +256,15 @@ async function main() {
     await shot(page, 'generate-running');
     await started.getByRole('cell', { name: /^Готов, / }).waitFor({ timeout: (SECONDS + 60) * 1000 });
     await shot(page, 'generate');
-    record = await recordRun(commit);
-    // The explanation is already visible in the picture above, so open its first rule and bring the heading to the
-    // top of the window: the second picture then shows the lessons that break the rule.
-    const explanation = page.getByRole('heading', { name: 'Обяснение на оценката' });
+    // The explanation is already visible in the picture above, so open its first rule and bring the card to the
+    // top of the window: the second picture then shows every broken rule and the lessons that break the first one.
     const rule = page.locator('.MuiAccordionSummary-root').first();
     await rule.click();
     await page.locator('.MuiAccordionDetails-root li').first().waitFor();
     await page.waitForTimeout(500);
-    await explanation.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await cardOnTop(page, 'Обяснение на оценката');
     await shot(page, 'explanation');
+    record = await recordRun(commit, shown);
 
     await page.getByRole('tab', { name: 'Разписи' }).click();
     await page.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
@@ -277,8 +295,7 @@ async function main() {
     await page.goto(`${BASE}/#settings`);
     await page.getByRole('heading', { name: 'Настройки' }).waitFor();
     await shot(page, 'settings');
-    await page.getByText('Правила на планирането').scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollBy(0, 300));
+    await cardOnTop(page, 'Правила на планирането');
     await shot(page, 'rules');
 
     await page.goto(`${BASE}/#exams`);
@@ -294,6 +311,9 @@ async function main() {
     await guest.getByLabel('Факултетен номер').fill(exampleNumber());
     await guest.getByRole('button', { name: 'Покажи разписа' }).click();
     await guest.getByRole('region', { name: /^Разпис / }).first().waitFor();
+    // The client scrolls to the result; go back up to the search card, so both the number and the result are seen.
+    await guest.waitForTimeout(1000);
+    await guest.getByRole('heading', { name: 'Намерете своя разпис' }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await shot(guest, 'search');
     await guest.goto(`${BASE}/#timetables`);
     await guest.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
