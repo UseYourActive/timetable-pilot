@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.api.model.PkTextName;
 import bg.tuvarna.timetable.api.model.PkYear;
 import bg.tuvarna.timetable.api.model.SportClassInput;
 import bg.tuvarna.timetable.datasets.entity.BiweeklyRule;
+import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
@@ -235,6 +236,20 @@ class LessonAssemblerTest {
       assertThat(result.counts().teachers()).isEqualTo(2);
       assertThat(result.counts().perfokartas()).isEqualTo(2);
       assertThat(result.warnings()).isEmpty();
+    }
+
+    @Test
+    void the_whole_university_has_no_repeated_perfokarta_and_keeps_its_counts() throws Exception {
+      PerfokartaExport export =
+          Fixtures.mapper()
+              .readValue(
+                  Fixtures.locateFile("data/umo/zimen-export.json").toFile(),
+                  PerfokartaExport.class);
+      ImportResult result = assembler.assemble(export);
+
+      assertThat(result.counts())
+          .isEqualTo(new ImportCounts(470, 577, 3952, 3952, 0, 2437, 106, 0));
+      assertThat(result.warnings()).noneMatch(w -> w.startsWith("Повторена перфокарта"));
     }
 
     private PkMembership council(String day) {
