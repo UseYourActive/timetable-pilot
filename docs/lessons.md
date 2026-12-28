@@ -166,6 +166,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### The client answered 502 after Compose recreated the server (2026-12-28, #315)
+The monitoring smoke started the stack a second time with `TRACING_OFF=false`. Compose recreated `server`, `auth` and `export` with the new setting, but left `client` running; its nginx had looked up `server` once at start and sent the first request to the old address (`connect() failed (111)`, 502).
+**Rule:** a service that keeps the address of another (nginx `proxy_pass` with a fixed host) has `restart: true` on that `depends_on`, so Compose restarts it whenever it recreates the other.
+
 ### One class copied into three services failed the quality gate (2026-12-28, #314)
 `RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
 **Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
