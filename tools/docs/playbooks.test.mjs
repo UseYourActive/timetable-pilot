@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asPath, checkAll, repoExists, indexProblems, namedPaths, problems, sections } from './playbooks.mjs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { ACCESS, accessRules, asPath, checkAll, curls, repoExists, indexProblems, namedPaths, problems, sections } from './playbooks.mjs';
 
 const GOOD = `# Example
 
@@ -91,3 +93,76 @@ test('AGENTS.md lists every playbook once and nothing else', () => {
     'AGENTS.md: lists agents/playbooks/c.md, which does not exist',
   ]);
 });
+
+const RULES = accessRules(readFileSync(ACCESS, 'utf8'));
+const TOKEN = '-H "Authorization: Bearer $(cat .run/staff-token)"';
+/** The problems of a playbook whose commands are the given lines. */
+const withCommands = (lines) => problems('p.md', GOOD.replace('node --test tools/docs/playbooks.test.mjs', () => lines), () => true, RULES);
+
+test('the access table is read with its methods, paths and rules', () => {
+  const rows = readFileSync(ACCESS, 'utf8').split('\n').filter((l) => /\| \/api\//.test(l));
+  assert.equal(RULES.length, rows.length);
+  assert.deepEqual(RULES.find((r) => r.path === '/api/time-grid'), { method: 'GET', path: '/api/time-grid', rule: 'public' });
+});
+
+test('a curl to a staff path without a token fails, with the token it passes', () => {
+  assert.deepEqual(withCommands('curl -s localhost:8095/api/settings | jq .'), [
+    'p.md: curl to GET /api/settings (staff) without -H "Authorization: Bearer $(cat .run/staff-token)"',
+  ]);
+  assert.deepEqual(withCommands(`curl -s ${TOKEN} localhost:8095/api/settings | jq .`), []);
+  assert.equal(withCommands(`curl -s ${TOKEN.replaceAll('"', "'")} localhost:8095/api/settings`).length, 1, 'single quotes send no token');
+  assert.equal(withCommands('curl -s localhost:8095/api/settings # Authorization: Bearer').length, 1, 'a comment sends no token');
+});
+
+test('a curl over two lines is one command', () => {
+  const post = (header) => `RUN=$(curl -s -X POST localhost:8095/api/timetables ${header}\\\n  -d "{}" | jq -r .id)`;
+  assert.match(withCommands(post('')).join('\n'), /POST \/api\/timetables \(staff\)/);
+  assert.deepEqual(withCommands(post(`${TOKEN} `)), []);
+  assert.deepEqual(withCommands(`curl -s -X POST localhost:8095/api/timetables \\\n  ${TOKEN} -d "{}"`), []);
+  assert.equal(withCommands('curl -s \\\n  localhost:8095/api/settings').length, 1);
+});
+
+test('a path with an id in it is found, also in quotes and with a query', () => {
+  assert.match(withCommands('until curl -s localhost:8095/api/timetables/$RUN | jq -e .; do sleep 5; done').join('\n'),
+    /GET \/api\/timetables\/\$RUN \(published\)/);
+  assert.match(withCommands('curl -s "localhost:8095/api/timetables/${RUN}/export?course=3" -o x.html').join('\n'), /\/export \(published\)/);
+  assert.match(withCommands('curl -s -X POST localhost:8095/api/timetables/<id>/stop').join('\n'), /POST .*\/stop \(staff\)/);
+});
+
+test('a curl to a public path or another server needs no token', () => {
+  assert.deepEqual(withCommands('curl -s localhost:8095/api/time-grid\ncurl -s localhost:8095/api/calendars/$KEY\ncurl -s localhost:8095/q/health'), []);
+  assert.deepEqual(withCommands('curl -s https://example.org/a'), []);
+});
+
+test('each curl of a line is judged by itself, and so is one in a code span', () => {
+  assert.equal(withCommands(`curl -s localhost:8095/api/rooms; curl -s ${TOKEN} localhost:8095/api/settings`).length, 1);
+  assert.equal(problems('p.md', GOOD.replace('- None.', '- `curl localhost:8095/api/rooms`'), () => true, RULES).length, 1);
+  assert.deepEqual(curls('Use `curl` or `curl -s x`.'), ['curl -s x']);
+});
+
+/** Runs the waiting loop of a playbook against answers of the server, on a clock that only sleep moves. */
+function wait(file, answers) {
+  const loop = readFileSync(`agents/playbooks/${file}`, 'utf8').match(/^END=.*\nuntil .*; done$/m)[0];
+  const script = `answers=(${answers.map((a) => `'${a}'`).join(' ')}); slept=0; SECONDS=0
+curl() { echo "\${answers[slept < \${#answers[@]} ? slept : \${#answers[@]} - 1]}"; }
+sleep() { slept=$((slept + 1)); SECONDS=$((SECONDS + $1)); }
+RUN=1
+${loop}
+echo "$slept"`;
+  const run = spawnSync('bash', ['-c', script], { encoding: 'utf8', timeout: 20_000 });
+  assert.equal(run.status, 0, `the loop did not end: ${run.stderr}`);
+  return Number(run.stdout);
+}
+
+for (const [file, limit] of [['planning-rule.md', 180], ['exporter.md', 120]]) {
+  test(`the waiting loop of ${file} ends when the run is solved or failed, and after its time limit`, () => {
+    const solving = '{"status":"SOLVING"}';
+    assert.equal(wait(file, [solving, solving, '{"status":"SOLVED"}']), 2);
+    assert.equal(wait(file, [solving, '{"status":"FAILED"}']), 1);
+    // The clock may tick once by itself during the loop, which saves at most one round.
+    for (const never of [solving, '']) {
+      const rounds = wait(file, [never]);
+      assert.ok(rounds === limit / 5 || rounds === limit / 5 - 1, `${rounds} rounds of 5 s for ${limit} s`);
+    }
+  });
+}
