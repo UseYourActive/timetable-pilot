@@ -15,8 +15,14 @@ test('starts only what is due', () => {
   assert.deepEqual(names([...fresh, ['nightly.yml', NOW - 24 * HOUR]]), ['nightly.yml']);
 });
 
+test('the caches are cleaned again within an hour, also when the run at the close of a pull request failed', () => {
+  const pulse = 15;
+  const { every } = REGULAR.find((x) => x.file === 'caches.yml');
+  assert.ok(every + pulse <= 60, `${every} + ${pulse}`);
+});
+
 test('starts one role per pulse, also when all have never run', () => {
-  assert.deepEqual(names([]), ['unstick.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'pages.yml', 'sonar-tickets.yml', 'held-updates.yml', 'agent-eval.yml']);
+  assert.deepEqual(names([]), ['unstick.yml', 'caches.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'pages.yml', 'sonar-tickets.yml', 'held-updates.yml', 'agent-eval.yml']);
   assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml innovator', 0]]), ['improver']);
 });
 

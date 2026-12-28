@@ -15,18 +15,28 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Limits repeated failed logins (ticket 24): after {@code maxPerUser} failures for one user name,
- * or {@code maxPerAddress} failures from one client address, within {@code window}, further logins
- * are refused until the oldest failure leaves the window. Counting by user name protects one
- * account from guessing; counting by address slows one client trying many names. Unknown and known
- * user names count the same, so the limit tells nothing about which accounts exist. State lives in
- * memory: one instance of the service, restarted state is acceptable (Keycloak's own brute-force
- * detection stays on behind it).
+ * Limits repeated failed logins (tickets 24 and 352). Failures are counted per user name, per user
+ * name together with the client address, and per client address, each within {@code window}.
+ *
+ * <ul>
+ *   <li>{@code maxPerUser} failures of one name from one address, or {@code maxPerAddress} failures
+ *       from one address, refuse further logins from that address before Keycloak is asked, until
+ *       the oldest failure leaves the window.
+ *   <li>{@code maxPerUser} failures of one name from any addresses <em>lock the name</em>: a login
+ *       from another address is still checked by Keycloak, but only an administrator gets in
+ *       ({@link Attempt#nameLocked()}); for everybody else the answer stays {@code 429}, as before
+ *       the ticket. The service cannot know the roles of a name before Keycloak answered, so the
+ *       lock is applied after the answer, and wrong guesses of somebody else never keep an
+ *       administrator out.
+ * </ul>
+ *
+ * <p>Unknown and known user names count the same, so the limit tells nothing about which accounts
+ * exist. State lives in memory: one instance of the service, restarted state is acceptable.
  *
  * <p>A login first takes a slot with {@link #attempt}: the check and the count happen under one
  * lock, before Keycloak is asked, so a burst of parallel guesses cannot pass the check together. A
  * successful login gives the slot back ({@link #succeeded}), as does a login Keycloak could not
- * answer ({@link #abandoned}); a failed one keeps it.
+ * answer ({@link #abandoned}); a failed one, and one refused because the name is locked, keeps it.
  */
 @ApplicationScoped
 public class LoginAttemptLimiter {
@@ -65,12 +75,24 @@ public class LoginAttemptLimiter {
    * One login that took a slot, or was refused for {@code refusedFor}.
    *
    * @param at when the slot was taken; null when refused
+   * @param refusedFor the wait when the check refused the login before Keycloak is asked
+   * @param lockedFor the wait of the name's lock when the name was locked as the slot was taken;
+   *     then only an administrator may get in, and the failure counted for the address only
    */
   public record Attempt(
-      String username, String address, @Nullable Instant at, Optional<Duration> refusedFor) {
+      String username,
+      String address,
+      @Nullable Instant at,
+      Optional<Duration> refusedFor,
+      Optional<Duration> lockedFor) {
 
     public boolean refused() {
       return refusedFor.isPresent();
+    }
+
+    /** The name had too many failures: only an administrator's right password gets in. */
+    public boolean nameLocked() {
+      return lockedFor.isPresent();
     }
   }
 
@@ -82,43 +104,60 @@ public class LoginAttemptLimiter {
     Instant now = clock.instant();
     Optional<Duration> wait = retryAfter(username, address, now);
     if (wait.isPresent()) {
-      return new Attempt(username, address, null, wait);
+      return new Attempt(username, address, null, wait, Optional.empty());
     }
-    count(username, address, now);
-    return new Attempt(username, address, now, Optional.empty());
+    Optional<Duration> locked = blocked(userKey(username), maxPerUser, now);
+    count(username, address, now, locked.isEmpty());
+    return new Attempt(username, address, now, Optional.empty(), locked);
   }
 
-  /** The login succeeded: the user's failures are cleared and the address gets its slot back. */
+  /**
+   * The login succeeded: the user's failures are cleared and the address gets its slot back. When
+   * the name was locked, call this only for an administrator; anybody else keeps the slot.
+   */
   public synchronized void succeeded(Attempt attempt) {
     failures.remove(userKey(attempt.username()));
+    failures.remove(pairKey(attempt.username(), attempt.address()));
     giveBack(addressKey(attempt.address()), attempt.at());
   }
 
-  /** The login got no answer (Keycloak unavailable): it counts for neither key. */
+  /** The login got no answer (Keycloak unavailable): it counts for no key. */
   public synchronized void abandoned(Attempt attempt) {
-    giveBack(userKey(attempt.username()), attempt.at());
+    if (!attempt.nameLocked()) {
+      giveBack(userKey(attempt.username()), attempt.at());
+    }
+    giveBack(pairKey(attempt.username(), attempt.address()), attempt.at());
     giveBack(addressKey(attempt.address()), attempt.at());
   }
 
   /**
-   * How long the caller must wait before the next login, or empty when a login may be tried now.
+   * How long a login of this name from this address is refused before Keycloak is asked, or empty
+   * when it may be tried now.
    */
   public synchronized Optional<Duration> retryAfter(String username, String address) {
     return retryAfter(username, address, clock.instant());
   }
 
+  /**
+   * How long the name stays locked, so that from any address only an administrator gets in, or
+   * empty when it is not locked.
+   */
+  public synchronized Optional<Duration> lockedFor(String username) {
+    return blocked(userKey(username), maxPerUser, clock.instant());
+  }
+
   private Optional<Duration> retryAfter(String username, String address, Instant now) {
-    Optional<Duration> byUser = blocked(userKey(username), maxPerUser, now);
+    Optional<Duration> byPair = blocked(pairKey(username, address), maxPerUser, now);
     Optional<Duration> byAddress = blocked(addressKey(address), maxPerAddress, now);
-    if (byUser.isPresent() && byAddress.isPresent()) {
-      return Optional.of(max(byUser.get(), byAddress.get()));
+    if (byPair.isPresent() && byAddress.isPresent()) {
+      return Optional.of(max(byPair.get(), byAddress.get()));
     }
-    return byUser.isPresent() ? byUser : byAddress;
+    return byPair.isPresent() ? byPair : byAddress;
   }
 
   /** Counts one failed login for the user name and the address. */
   public synchronized void failed(String username, String address) {
-    count(username, address, clock.instant());
+    count(username, address, clock.instant(), true);
   }
 
   /** Forgets every failure. */
@@ -130,11 +169,14 @@ public class LoginAttemptLimiter {
     return failures.size();
   }
 
-  private void count(String username, String address, Instant now) {
+  private void count(String username, String address, Instant now, boolean forUser) {
     if (failures.size() > SWEEP_THRESHOLD) {
       sweep(now);
     }
-    record(userKey(username), now);
+    if (forUser) {
+      record(userKey(username), now);
+    }
+    record(pairKey(username, address), now);
     record(addressKey(address), now);
   }
 
@@ -190,6 +232,10 @@ public class LoginAttemptLimiter {
 
   private static String userKey(String username) {
     return "user:" + username.trim().toLowerCase(Locale.ROOT);
+  }
+
+  private static String pairKey(String username, String address) {
+    return "pair:" + address + " " + username.trim().toLowerCase(Locale.ROOT);
   }
 
   private static String addressKey(String address) {

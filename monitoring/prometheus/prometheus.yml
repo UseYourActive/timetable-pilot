@@ -1,0 +1,17 @@
+# Prometheus of the Compose profile `monitoring` (#311, ADR 0018). It scrapes over the internal Docker
+# network only: the targets are service names of compose.yaml, no port of this computer is used.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # The planning server: Micrometer registry of quarkus-micrometer-registry-prometheus.
+  - job_name: server
+    metrics_path: /q/metrics
+    static_configs:
+      - targets: ["server:8080"]
+
+  # Prometheus itself, so its own memory and the size of its data can be read.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]

@@ -28,3 +28,5 @@ tools/thesis/.cache/
 test-results.json
 test-reports/
 frontend/reports/
+test-results/
+playwright-report/

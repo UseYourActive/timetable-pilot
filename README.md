@@ -63,6 +63,10 @@ The authentication service `auth` (ADR 0010, contract [`timetable-auth/src/main/
 
 To add a user, log in to the console (<http://localhost:8180/admin>), choose the realm `timetable`, then *Users* → *Add user*; set a password under *Credentials* and give the role `admin` or `staff` under *Role mapping* → *Assign role* → *Filter by realm roles*. To add a development user for everyone, add it to `keycloak/dev/timetable-users-0.json` (never to `keycloak/realm`, which a test keeps free of users) and run `docker compose down -v` and `up` again.
 
+### Monitoring (Prometheus and Grafana)
+
+Off by default. `docker compose --profile monitoring up -d --wait` starts the same stack plus Prometheus (<http://localhost:9090>), which collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) with Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it, and `docker compose --profile monitoring down` stops it all. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
+
 ## How it is built
 
 | Part | Technology |

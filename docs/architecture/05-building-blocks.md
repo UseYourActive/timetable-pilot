@@ -15,6 +15,8 @@ flowchart LR
   export[export<br/>Quarkus] -->|claims events, stores files| db
   export -->|client token| keycloak
   export -->|reads sheets and time grid| server
+  prometheus[prometheus<br/>Prometheus 3, profile monitoring] -->|scrapes /q/metrics| server
+  grafana[grafana<br/>Grafana, profile monitoring] -->|queries| prometheus
 ```
 
 | Compose service | Maven or npm module | Task | Decision |
@@ -26,6 +28,8 @@ flowchart LR
 | `keycloak` | realm in `keycloak/realm` | Accounts, roles, tokens | [ADR 0010](../decisions/0010-auth-service.md) |
 | `keycloak-db` | — | Keycloak's own database | — |
 | `db` | migrations in `timetable-app/src/main/resources/db/migration` | Input data, timetables, exam schedules, events, files ([database](database.md)) | [ADR 0003](../decisions/0003-store-assignments-not-solutions.md) |
+| `prometheus` | settings in `monitoring/prometheus` | Collects the numbers of the server; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `grafana` | data source in `monitoring/grafana/provisioning` | Dashboards over Prometheus; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 
 Two modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
 DTOs) and `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service).

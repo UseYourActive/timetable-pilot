@@ -61,8 +61,19 @@ class LoginAttemptLimiterTest {
     limiter.failed(" ana", "10.0.0.2");
     limiter.failed("ANA ", "10.0.0.3");
 
-    assertThat(limiter.retryAfter("ana", "10.0.0.4")).isPresent();
-    assertThat(limiter.retryAfter("bob", "10.0.0.4")).isEmpty();
+    assertThat(limiter.lockedFor("ana")).contains(WINDOW);
+    assertThat(limiter.lockedFor("bob")).isEmpty();
+    assertThat(limiter.retryAfter("ana", "10.0.0.4")).isEmpty();
+  }
+
+  @Test
+  void the_name_and_address_pair_counts_without_case_and_surrounding_spaces() {
+    limiter.failed("Ana", "10.0.0.1");
+    limiter.failed(" ana", "10.0.0.1");
+    limiter.failed("ANA ", "10.0.0.1");
+
+    assertThat(limiter.retryAfter("ana", "10.0.0.1")).contains(WINDOW);
+    assertThat(limiter.retryAfter("bob", "10.0.0.1")).isEmpty();
   }
 
   @Test
@@ -127,6 +138,8 @@ class LoginAttemptLimiterTest {
     limiter.succeeded(attempt);
 
     assertThat(limiter.retryAfter("ana", "fresh")).isEmpty();
+    assertThat(limiter.lockedFor("ana")).isEmpty();
+    assertThat(limiter.retryAfter("ana", "addr")).isEmpty();
     limiter.failed("dan", "addr");
     assertThat(limiter.retryAfter("eve", "addr")).isPresent();
   }
@@ -134,14 +147,31 @@ class LoginAttemptLimiterTest {
   @Test
   void an_attempt_counts_as_a_failure_until_it_succeeds() {
     for (int i = 0; i < 3; i++) {
-      assertThat(limiter.attempt("ana", "addr" + i).refused()).isFalse();
+      Attempt attempt = limiter.attempt("ana", "addr");
+      assertThat(attempt.refused()).isFalse();
+      assertThat(attempt.nameLocked()).isFalse();
     }
 
-    Attempt refused = limiter.attempt("ana", "addr9");
+    Attempt refused = limiter.attempt("ana", "addr");
 
     assertThat(refused.refused()).isTrue();
     assertThat(refused.refusedFor()).contains(WINDOW);
     assertThat(refused.at()).isNull();
+  }
+
+  @Test
+  void attempts_from_other_addresses_lock_the_name_without_refusing_the_check() {
+    for (int i = 0; i < 3; i++) {
+      assertThat(limiter.attempt("ana", "addr" + i).refused()).isFalse();
+    }
+    clock.now = clock.now.plusSeconds(30);
+
+    Attempt locked = limiter.attempt("ana", "addr9");
+
+    assertThat(locked.refused()).isFalse();
+    assertThat(locked.at()).isEqualTo(clock.now);
+    assertThat(locked.nameLocked()).isTrue();
+    assertThat(locked.lockedFor()).contains(WINDOW.minusSeconds(30));
   }
 
   @Test
@@ -162,12 +192,27 @@ class LoginAttemptLimiterTest {
     limiter.failed("ana", "addr");
     limiter.failed("ana", "addr");
     Attempt attempt = limiter.attempt("ana", "addr");
-    assertThat(limiter.retryAfter("ana", "other")).isPresent();
+    assertThat(limiter.lockedFor("ana")).isPresent();
+    assertThat(limiter.retryAfter("ana", "addr")).isPresent();
 
     limiter.abandoned(attempt);
 
-    assertThat(limiter.retryAfter("ana", "other")).isEmpty();
-    assertThat(limiter.trackedKeys()).isEqualTo(2);
+    assertThat(limiter.lockedFor("ana")).isEmpty();
+    assertThat(limiter.retryAfter("ana", "addr")).isEmpty();
+    assertThat(limiter.trackedKeys()).isEqualTo(3);
+  }
+
+  @Test
+  void an_abandoned_attempt_on_a_locked_name_keeps_the_failures_of_the_name() {
+    for (int i = 0; i < 3; i++) {
+      limiter.failed("ana", "a" + i);
+    }
+    Attempt locked = limiter.attempt("ana", "addr");
+
+    limiter.abandoned(locked);
+
+    assertThat(limiter.lockedFor("ana")).contains(WINDOW);
+    assertThat(limiter.trackedKeys()).isEqualTo(7);
   }
 
   @Test
@@ -226,7 +271,7 @@ class LoginAttemptLimiterTest {
     clock.now = clock.now.plus(WINDOW);
     limiter.failed("late", "late-addr");
 
-    assertThat(limiter.trackedKeys()).isEqualTo(2);
+    assertThat(limiter.trackedKeys()).isEqualTo(3);
   }
 
   @Test
@@ -245,6 +290,148 @@ class LoginAttemptLimiterTest {
   void the_config_constructor_uses_the_system_clock() {
     LoginAttemptLimiter configured = new LoginAttemptLimiter(1, 1, WINDOW);
     configured.failed("ana", "addr");
-    assertThat(configured.retryAfter("ana", "other")).isPresent();
+    assertThat(configured.lockedFor("ana")).isPresent();
+    assertThat(configured.retryAfter("ana", "addr")).isPresent();
+  }
+
+  // Ticket 352: the acceptance criteria, with the production limits (5 per name, 20 per address).
+
+  private final LoginAttemptLimiter production = new LoginAttemptLimiter(clock, 5, 20, WINDOW);
+
+  @Test
+  void after_5_failures_from_address_a_a_login_from_address_b_is_still_checked_by_keycloak() {
+    for (int i = 0; i < 5; i++) {
+      production.failed("admin.dev", "10.0.0.1");
+    }
+
+    Attempt fromB = production.attempt("admin.dev", "10.0.0.2");
+
+    assertThat(fromB.refused()).isFalse();
+    assertThat(fromB.nameLocked()).isTrue();
+    production.succeeded(fromB);
+    assertThat(production.lockedFor("admin.dev")).isEmpty();
+    assertThat(production.attempt("admin.dev", "10.0.0.2").nameLocked()).isFalse();
+  }
+
+  @Test
+  void after_5_failures_from_address_a_address_a_is_refused_for_the_window() {
+    for (int i = 0; i < 5; i++) {
+      assertThat(production.attempt("admin.dev", "10.0.0.1").refused()).isFalse();
+    }
+    clock.now = clock.now.plusSeconds(10);
+
+    Attempt again = production.attempt("admin.dev", "10.0.0.1");
+
+    assertThat(again.refused()).isTrue();
+    assertThat(again.refusedFor()).contains(WINDOW.minusSeconds(10));
+    assertThat(production.retryAfter("admin.dev", "10.0.0.1")).contains(WINDOW.minusSeconds(10));
+  }
+
+  @Test
+  void five_failures_lock_the_name_for_15_minutes_from_every_address() {
+    for (int i = 0; i < 5; i++) {
+      production.failed("staff.dev", "10.0.0.1");
+    }
+
+    for (int i = 2; i < 30; i++) {
+      Attempt attempt = production.attempt("staff.dev", "10.0.0." + i);
+      assertThat(attempt.nameLocked()).isTrue();
+      assertThat(attempt.lockedFor()).contains(WINDOW);
+    }
+    clock.now = clock.now.plus(WINDOW).minusSeconds(1);
+    assertThat(production.lockedFor("staff.dev")).contains(Duration.ofSeconds(1));
+    clock.now = clock.now.plusSeconds(1);
+    assertThat(production.lockedFor("staff.dev")).isEmpty();
+    assertThat(production.attempt("staff.dev", "10.0.0.99").nameLocked()).isFalse();
+  }
+
+  @Test
+  void attempts_on_a_locked_name_do_not_lengthen_the_lock() {
+    for (int i = 0; i < 5; i++) {
+      production.failed("staff.dev", "10.0.0.1");
+    }
+    clock.now = clock.now.plusSeconds(60);
+    production.attempt("staff.dev", "10.0.0.2");
+    production.attempt("staff.dev", "10.0.0.3");
+
+    clock.now = clock.now.plus(WINDOW).minusSeconds(60);
+
+    assertThat(production.lockedFor("staff.dev")).isEmpty();
+  }
+
+  @Test
+  void a_refused_right_password_on_a_locked_name_still_counts_for_the_address() {
+    for (int i = 0; i < 5; i++) {
+      production.failed("staff.dev", "10.0.0.1");
+    }
+    for (int i = 0; i < 5; i++) {
+      // wrong or right password: a locked name keeps the slot either way
+      assertThat(production.attempt("staff.dev", "10.0.0.2").refused()).isFalse();
+    }
+
+    assertThat(production.attempt("staff.dev", "10.0.0.2").refused()).isTrue();
+  }
+
+  @Test
+  void after_40_failures_from_different_addresses_a_new_address_may_still_try() {
+    for (int i = 0; i < 40; i++) {
+      Attempt attempt = production.attempt("admin.dev", "10.1.0." + i);
+      assertThat(attempt.refused()).isFalse();
+    }
+    for (int a = 0; a < 8; a++) {
+      for (int i = 0; i < 5; i++) {
+        production.failed("admin.dev", "10.2.0." + a);
+      }
+    }
+
+    Attempt fresh = production.attempt("admin.dev", "10.3.0.1");
+
+    assertThat(fresh.refused()).isFalse();
+    assertThat(fresh.nameLocked()).isTrue();
+  }
+
+  @Test
+  void from_one_address_an_administrator_staff_and_an_unknown_name_get_the_same_answers() {
+    List<String> answers = new ArrayList<>();
+    for (String name : List.of("admin.dev", "staff.dev", "nobody.test")) {
+      LoginAttemptLimiter fresh = new LoginAttemptLimiter(clock, 5, 20, WINDOW);
+      StringBuilder seen = new StringBuilder();
+      for (int i = 0; i < 8; i++) {
+        Attempt attempt = fresh.attempt(name, "10.0.0.1");
+        seen.append(attempt.refusedFor()).append(attempt.lockedFor()).append(';');
+        clock.now = clock.now.plusSeconds(1);
+      }
+      clock.now = clock.now.minusSeconds(8);
+      answers.add(seen.toString());
+    }
+
+    assertThat(answers).hasSize(3).containsOnly(answers.get(0));
+    assertThat(answers.get(0)).contains("Optional[PT14M55S]");
+  }
+
+  @Test
+  void parallel_attempts_from_many_addresses_never_pass_the_name_lock_together() throws Exception {
+    int threads = 64;
+    ExecutorService pool = Executors.newFixedThreadPool(16);
+    CountDownLatch start = new CountDownLatch(1);
+    List<Future<Attempt>> results = new ArrayList<>();
+    for (int i = 0; i < threads; i++) {
+      String address = "10.0.0." + i;
+      results.add(
+          pool.submit(() -> {
+            start.await();
+            return production.attempt("staff.dev", address);
+          }));
+    }
+    start.countDown();
+    int unlocked = 0;
+    for (Future<Attempt> result : results) {
+      Attempt attempt = result.get(10, TimeUnit.SECONDS);
+      assertThat(attempt.refused()).isFalse();
+      unlocked += attempt.nameLocked() ? 0 : 1;
+    }
+    pool.shutdown();
+
+    assertThat(unlocked).isEqualTo(5);
   }
 }

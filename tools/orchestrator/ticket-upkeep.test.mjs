@@ -23,6 +23,17 @@ test('an alert gets a second ticket only when it is still open a day after the f
   assert.equal(tickets([alert(2)], [{ state: 'closed', body, closedAt: NOW - 25 * HOUR }]).length, 1);
 });
 
+test('low alerts of the extended rules get P3, after all others, and at most three are open at once', () => {
+  const low = (n, severity) => alert(n, { rule: `js/low-${n}`, severity });
+  const planned = tickets([low(1, 'low'), low(2, 'note'), low(3, 'recommendation'), low(4, 'low'), alert(9)]);
+  assert.deepEqual(planned.map((t) => t.labels[2]), ['P1', 'P3', 'P3', 'P3']);
+  assert.equal(security.LOW_OPEN, 3);
+  const open = { state: 'open', body: '<!-- code-scanning:99 -->', labels: ['security', 'P3'] };
+  assert.deepEqual(tickets([low(1, 'low'), low(2, 'low')], [open, open]).map((t) => security.alertsOf(t.body)), [[1]]);
+  assert.deepEqual(tickets([low(1, 'low'), alert(9)], [open, open, open]).map((t) => t.labels[2]), ['P1']);
+  assert.equal(tickets([low(1, 'low')], [{ ...open, state: 'closed', closedAt: NOW - 25 * HOUR }]).length, 1);
+});
+
 const issue = (number, extra = {}) => ({ number, id: number * 10, title: `t${number}`, state: 'open', labels: [], milestone: null, body: '', ...extra });
 const epicOf = (extra) => epics.epicTitleOf(issue(1000, extra));
 
