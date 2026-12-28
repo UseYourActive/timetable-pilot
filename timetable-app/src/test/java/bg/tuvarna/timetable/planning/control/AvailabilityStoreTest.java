@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.planning.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.planning.entity.Availability;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -45,7 +46,15 @@ class AvailabilityStoreTest {
   }
 
   private final ListRepository repository = new ListRepository();
-  private final AvailabilityStore store = new AvailabilityStore(repository);
+  private final AvailabilityStore store =
+      new AvailabilityStore(
+          repository,
+          new SaveLock(null) {
+            @Override
+            public void take(Saved saved) {
+              repository.calls.add("lock " + saved);
+            }
+          });
 
   private static AvailabilitySlot slot(DayOfWeek day, int hour, Availability kind) {
     return new AvailabilitySlot(day, hour, kind);
@@ -92,7 +101,11 @@ class AvailabilityStoreTest {
             slot(DayOfWeek.WEDNESDAY, 4, Availability.PREFERRED));
     assertThat(repository.calls)
         .containsExactly(
-            "delete Петров", "flush", "persist Петров WEDNESDAY 4", "persist Петров MONDAY 2");
+            "lock AVAILABILITY",
+            "delete Петров",
+            "flush",
+            "persist Петров WEDNESDAY 4",
+            "persist Петров MONDAY 2");
     assertThat(store.all().get("Петров")).isEqualTo(stored);
     assertThat(store.all().get("Иванов"))
         .containsExactly(slot(DayOfWeek.FRIDAY, 7, Availability.UNWANTED));
