@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:03:33.621Z",
+  "at": "2026-12-28T23:05:17.063Z",
   "tickets": [
     {
       "issue": 105,
@@ -610,10 +610,10 @@
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
       "kind": "pr",
-      "reason": "PR #628 waits for its checks",
+      "reason": "PR #628 is approved and waits to be merged",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,628,null,null,null,null,null]",
-      "since": "2026-12-28T22:57:48.784Z"
+      "state": "[\"pr\",\"approved\",null,628,null,null,null,null,null]",
+      "since": "2026-12-28T23:05:17.063Z"
     },
     {
       "issue": 558,
