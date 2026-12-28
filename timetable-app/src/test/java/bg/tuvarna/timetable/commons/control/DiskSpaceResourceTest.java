@@ -25,7 +25,8 @@ class DiskSpaceResourceTest {
 
   private static double value(String metrics, String name) {
     Matcher m =
-        Pattern.compile("^" + name + "\\{path=\"/\"\\} (\\S+)$", Pattern.MULTILINE).matcher(metrics);
+        Pattern.compile("^" + name + "\\{path=\"/\"\\} (\\S+)$", Pattern.MULTILINE)
+            .matcher(metrics);
     assertThat(m.find()).as(name + " in /q/metrics").isTrue();
     return Double.parseDouble(m.group(1));
   }
