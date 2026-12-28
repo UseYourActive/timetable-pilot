@@ -301,6 +301,10 @@ Migration V14 added the table `non_teaching_day`, but `docs/architecture/databas
 #258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
 **Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
 
+### One pass of a tag pattern and a check before a read ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), CodeQL)
+The link checker removed `<…>` from headings with one `replace`, which leaves `<script>` out of `<<b>script>`, and asked `existsSync`/`statSync` before `readFileSync`. CodeQL failed the PR with two high alerts, though the tool only reads the repository.
+**Rule:** strip a pattern until the text no longer changes, and read a file in `try`/`catch` instead of checking it first.
+
 ## Working on Windows
 
 ### Ports that were already taken ([27fed74](https://github.com/UseYourActive/timetable-pilot/commit/27fed74))
