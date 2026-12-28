@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALL, FILTERED, choose } from './changes.mjs';
+import { ALL, FILTERED, alertsChanged, choose } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
 
@@ -98,6 +98,13 @@ test('an unknown file runs everything, and one relevant file among documents is 
 
 test('agent tools and other workflows run no slow job', () => {
   assert.deepEqual(runs(['tools/orchestrator/decide.mjs', '.github/workflows/agent.yml']), []);
+});
+
+test('the alert rules are tested when they, the configuration of Prometheus or the workflow change, and only then (#317)', () => {
+  assert.equal(alertsChanged(['monitoring/prometheus/rules/timetable.rules.yml']), true);
+  assert.equal(alertsChanged(['docs/spec.md', 'monitoring/prometheus/prometheus.yml']), true);
+  assert.equal(alertsChanged(['.github/workflows/ci.yml']), true);
+  assert.equal(alertsChanged(['monitoring/grafana/dashboards/overview.json', 'timetable-app/pom.xml', 'compose.yaml']), false);
 });
 
 test('outside a pull request every job runs', () => {
