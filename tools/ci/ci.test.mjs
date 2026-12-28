@@ -199,6 +199,62 @@ test('every CI job with the Maven cache fetches the plugins before its first Mav
     const warm = job.indexOf('tools/ci/maven-plugins.sh');
     assert.ok(warm >= 0 && warm < first, `job ${job.split(':')[0]} builds before it fetches the plugins`);
   }
-  const verify = ci.match(/-T 1C -pl (\S+) verify/)[1];
-  assert.equal(readFileSync(script, 'utf8').match(/modules='([^']+)'/)[1], verify, 'the script fetches for the modules of the backend job');
+  // The backend and backend-services jobs together verify the backend (#196); the script fetches for all of it.
+  const verified = new Set([...ci.matchAll(/-T 1C -pl (\S+) verify/g)].flatMap((m) => m[1].split(',')));
+  const fetched = readFileSync(script, 'utf8').match(/modules='([^']+)'/)[1].split(',');
+  assert.deepEqual([...verified].sort(), [...fetched].sort(), 'the script fetches for the modules of the backend jobs');
+});
+
+test('every job that the changes job may leave out has an output of that job of the same name, which the gate reads', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const outputs = ci.match(/\n  changes:\n[\s\S]*?\n {4}outputs:\n([\s\S]*?)\n {4}steps:/)[1];
+  const named = new Set([...outputs.matchAll(/^ {6}([\w-]+):/gm)].map((m) => m[1]));
+  const filtered = [...ci.matchAll(/^ {2}([\w-]+):\n(?: {4}.*\n)*? {4}if: needs\.changes\.outputs\.([\w-]+) == 'true'/gm)];
+  assert.ok(filtered.length >= 4, 'backend, backend-services, container and mutation-shard were found');
+  for (const [, job, output] of filtered) {
+    assert.ok(named.has(output), `${job} reads the output ${output}, which the changes job does not set`);
+    if (job !== 'mutation-shard') assert.equal(output, job, `${job} is left out by the output of another job`);
+  }
+  assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
+});
+
+// #196: the Sonar step of the backend job waits for the artifacts of the frontend and backend-services jobs.
+const waitScript = fileURLToPath(new URL('./wait-artifact.sh', import.meta.url));
+const waitFor = (artifacts, conclusion, from = 3) => {
+  const dir = mkdtempSync(join(tmpdir(), 'gh-'));
+  const fake = join(dir, 'gh');
+  const counter = join(dir, 'count');
+  writeFileSync(counter, '0');
+  // Lists the artifacts only from look `from` on, and answers the jobs call with the given conclusion.
+  writeFileSync(fake, `#!/usr/bin/env bash
+case "$2" in
+  */artifacts*) n=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; [ $n -ge ${from} ] && printf '%s\\n' ${artifacts.join(' ')}; exit 0 ;;
+  */jobs*) [ "${conclusion}" = fail ] && exit 1; echo "${conclusion}" ;;
+esac
+`);
+  chmodSync(fake, 0o755);
+  const env = { ...process.env, GH: fake, WAIT: '0.05', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '1' };
+  const run = spawnSync('bash', [waitScript, 'client-coverage', 'frontend'], { env, encoding: 'utf8', timeout: 20000 });
+  return { status: run.status, out: run.stdout + run.stderr, looks: Number(readFileSync(counter, 'utf8')) };
+};
+
+test('the artifact wait goes on while the job runs or the API fails, and ends when the artifact is listed', () => {
+  assert.equal(waitFor(['client-coverage'], 'null').status, 0);
+  assert.equal(waitFor(['client-coverage'], '').status, 0);
+  assert.equal(waitFor(['client-coverage'], 'fail').status, 0);
+});
+
+test('the artifact wait fails at once when the job ended without the artifact', () => {
+  for (const conclusion of ['failure', 'success', 'cancelled']) {
+    const run = waitFor(['other'], conclusion);
+    assert.equal(run.status, 1, conclusion);
+    assert.match(run.out, new RegExp(`frontend job ended \\(${conclusion}\\) without the client-coverage artifact`));
+    assert.equal(run.looks, 2, 'one look, then one last look after the job ended');
+  }
+});
+
+test('the artifact wait accepts an artifact that is listed just after the job ended', () => {
+  const run = waitFor(['client-coverage'], 'success', 2);
+  assert.equal(run.status, 0);
+  assert.equal(run.looks, 2);
 });

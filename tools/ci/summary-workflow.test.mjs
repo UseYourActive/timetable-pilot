@@ -14,8 +14,9 @@ const steps = (text) => text.split(/\n {6}- /).slice(1);
 
 const TEST_JOBS = {
   backend: /\.\/mvnw .* verify$/m,
+  'backend-services': /\.\/mvnw .*timetable-export,timetable-auth verify$/m,
   container: /\.\/mvnw .*-Dtest=NoUnitTests/,
-  frontend: /npm test\b/,
+  frontend: /npm run coverage\b/,
   tools: /node --test /,
 };
 
@@ -36,12 +37,19 @@ for (const [name, runsTests] of Object.entries(TEST_JOBS)) {
 test('the summary steps can never fail or hide a failure: no step is allowed to fail and none has its own rights', () => {
   assert.doesNotMatch(ci, /continue-on-error/);
   assert.doesNotMatch(ci, /\|\|\s*true/);
-  assert.deepEqual([...ci.matchAll(/^\s*permissions:.*$/gm)].map((m) => m[0]), ['permissions:'], 'one permissions block, at the top');
+  // Job blocks may add read rights (the backend job reads artifacts of the run, #196), never write rights.
+  const blocks = [...ci.matchAll(/^( *)permissions:(.*)\n((?:\1 {2}.*\n)*)/gm)];
+  assert.equal(blocks.filter((m) => m[1] === '').length, 1, 'one permissions block at the top');
+  for (const [, , inline, body] of blocks) {
+    assert.equal(inline.trim(), '', 'rights are listed, not given as read-all or write-all');
+    const rights = body.split('\n').filter((l) => l.trim()).map((l) => l.replace(/#.*/, '').trim());
+    assert.ok(rights.length > 0 && rights.every((r) => /^[\w-]+: read$/.test(r)), `only read rights: ${rights.join(', ')}`);
+  }
   assert.match(ci, /^permissions:\n {2}contents: read\njobs:|^permissions:\n {2}contents: read\nconcurrency:/m);
 });
 
 test('the reporters of client and tools write JUnit next to their usual output, so their exit code stays', () => {
-  assert.match(job(ci, 'frontend'), /npm test -- --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml/);
+  assert.match(job(ci, 'frontend'), /npm run coverage -- --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml/);
   assert.match(job(ci, 'tools'), /node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-reports\/tools\.xml tools\/\*\/\*\.test\.mjs/);
 });
 
