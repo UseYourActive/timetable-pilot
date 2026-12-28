@@ -14,8 +14,25 @@ machine takes its disk with it.
    `TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`
    It ends with `<tag> runs` after the HTTPS health check.
 
-On a new server: run `deploy/cloud-init.yaml` first, copy the old `/etc/timetable/timetable.env` over the new one
-before the dumps are restored (the passwords of the Keycloak clients live in the Keycloak dump), then steps 3 to 5.
+## On a new server
+
+Keep a copy of `/etc/timetable/timetable.env` with the dumps, apart from the server and protected: it holds the
+database passwords and the client secrets that belong to the Keycloak dump. The dumps of `keycloak` contain those
+client secrets too.
+
+Put the old file in place **before** the installation, so create the server without `deploy/cloud-init.yaml` (it would
+install at once). `install.sh` keeps an existing file and creates the databases with its passwords:
+
+```sh
+install -d -m 700 /etc/timetable
+install -m 600 /root/copy/timetable.env /etc/timetable/
+git clone https://github.com/UseYourActive/timetable-pilot.git
+TIMETABLE_DOMAIN=<the same domain> bash timetable-pilot/deploy/install.sh
+```
+
+Then steps 3 to 5 with the copied dumps. Copying the file over the new one after the installation does not work: the
+database volumes already have the new passwords, and Keycloak stops with `password authentication failed` (#118).
 
 Tried: the CI job `Server installation` (`.github/workflows/server-install.yml`, step "A backup is saved and
 restored") drops a table after a backup and finds its row again after the restore.
+Both orders on a new server were tried by hand on empty Docker hosts (#118, `thesis/data/Б-manual-run.txt`).
