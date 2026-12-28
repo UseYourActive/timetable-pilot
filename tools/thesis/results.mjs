@@ -224,13 +224,13 @@ export function charts(m, samples) {
   });
   const l = m.load;
   files['5-load'] = barsSvg({
-    title: `Натоварване до 400 читатели: време за отговор, ms (граница ${l.limitMs} ms)`,
+    title: `Натоварване до 400 читатели: 95-и перцентил, ms (граница ${l.limitMs} ms)`,
     rows: l.scenarios.map((s) => s.label),
-    series: ['медиана', '95-и перцентил'],
-    values: l.scenarios.map((s) => [s.medianMs, s.p95Ms]),
+    series: ['листове в паметта', 'преди промяната'],
+    values: l.scenarios.map((s) => [s.p95Ms, l.before.p95Ms[s.name]]),
     limit: l.limitMs,
     unit: '',
-    note: `${OWN}; docs/quality/load/2026-12-28.md (k6); прекъснатата линия е границата`,
+    note: `${OWN}; docs/quality/load/2026-12-28-after-423.md и 2026-12-28.md; прекъснатата линия е границата`,
   });
   const v = m.view;
   files['5-view'] = barsSvg({

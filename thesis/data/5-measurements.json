@@ -48,17 +48,22 @@
     "partTime": { "exams": 1072, "limitSeconds": 60, "hard": 0, "soft": -24, "daysApart": [0, 3, 0, 0, 0, 0, 196, 4633] }
   },
   "load": {
-    "source": "docs/quality/load/2026-12-28.md (#320)",
+    "source": "docs/quality/load/2026-12-28-after-423.md (#423)",
     "command": "node tools/load/load.mjs --users 400",
-    "machine": "4 × AMD EPYC 9V45, 15.6 GB, Linux 7.0.0-1024-azure, k6 1.4.2 on the same machine",
+    "machine": "4 × Intel Xeon 6975P-C, 15.3 GB, Linux 7.0.0-1021-aws, k6 1.4.2 on the same machine",
     "limitMs": 2000,
     "scenarios": [
-      { "name": "search", "label": "търсене", "requests": 10258, "perSecond": 39.0, "medianMs": 640, "p95Ms": 4123, "errors": 0 },
-      { "name": "read", "label": "четене на лист", "requests": 5619, "perSecond": 21.4, "medianMs": 264, "p95Ms": 4051, "errors": 0 },
-      { "name": "calendar", "label": "календар", "requests": 3009, "perSecond": 11.4, "medianMs": 131, "p95Ms": 1855, "errors": 0 },
-      { "name": "login", "label": "вход", "requests": 233, "perSecond": 0.9, "medianMs": 70, "p95Ms": 101, "errors": 0 },
-      { "name": "planning", "label": "планиране", "requests": 173, "perSecond": 0.7, "medianMs": 33, "p95Ms": 648, "errors": 0 }
-    ]
+      { "name": "search", "label": "търсене", "requests": 26664, "perSecond": 101.6, "medianMs": 3, "p95Ms": 87, "errors": 0 },
+      { "name": "read", "label": "четене на лист", "requests": 10312, "perSecond": 39.3, "medianMs": 8, "p95Ms": 98, "errors": 0 },
+      { "name": "calendar", "label": "календар", "requests": 3572, "perSecond": 13.6, "medianMs": 4, "p95Ms": 99, "errors": 0 },
+      { "name": "login", "label": "вход", "requests": 230, "perSecond": 0.9, "medianMs": 48, "p95Ms": 120, "errors": 0 },
+      { "name": "planning", "label": "планиране", "requests": 188, "perSecond": 0.7, "medianMs": 5, "p95Ms": 81, "errors": 0 }
+    ],
+    "before": {
+      "source": "docs/quality/load/2026-12-28.md (#320), before the sheets of an ended run were kept in memory",
+      "machine": "4 × AMD EPYC 9V45, 15.6 GB, Linux 7.0.0-1024-azure, k6 1.4.2 on the same machine",
+      "p95Ms": { "search": 4123, "read": 4051, "calendar": 1855, "login": 101, "planning": 648 }
+    }
   },
   "view": {
     "source": "docs/quality/Q005-ui-speed.md, Status (frontend/e2e/q005-speed.spec.ts)",
