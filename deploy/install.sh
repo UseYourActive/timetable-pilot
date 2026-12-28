@@ -10,6 +10,9 @@ here="$(dirname "$(readlink -f "$0")")"
 
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 : "${TIMETABLE_DOMAIN:?set TIMETABLE_DOMAIN to the public name of this server (or localhost for a test)}"
+if [ -n "${TIMETABLE_LISTEN_2:-}" ] && [ -z "${TIMETABLE_LISTEN:-}" ]; then
+  echo "TIMETABLE_LISTEN_2 needs TIMETABLE_LISTEN: set the first address too" >&2; exit 1
+fi
 
 export DEBIAN_FRONTEND=noninteractive
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1 || ! command -v jq >/dev/null; then
@@ -54,6 +57,10 @@ TIMETABLE_ADMIN_PASSWORD=$(secret)
 # 1: the installation imports, plans and publishes the sample with made-up students once (deploy/sample.sh, #353).
 # 0: the server starts empty. Remove TIMETABLE_EXAMPLE_NUMBERS (written by sample.sh) to hide the note on the page.
 TIMETABLE_SAMPLE=${TIMETABLE_SAMPLE:-1}
+# Empty: Caddy publishes 80 and 443 on every address, IPv4 and IPv6. One or two addresses limit it to those (#416);
+# the CI test sets 127.0.0.1 and the host address, because its runner may hold 127.0.0.2:443.
+TIMETABLE_LISTEN=${TIMETABLE_LISTEN:-}
+TIMETABLE_LISTEN_2=${TIMETABLE_LISTEN_2:-}
 EOF
   umask 022
   log "passwords created in $ENV_FILE"
