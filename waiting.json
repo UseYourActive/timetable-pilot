@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:40:05.985Z",
+  "at": "2026-12-28T22:43:23.215Z",
   "tickets": [
     {
       "issue": 105,
@@ -818,13 +818,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T22:38:12.815Z"
+      "kind": "pr",
+      "reason": "PR #658 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
+      "since": "2026-12-28T22:43:23.215Z"
     },
     {
       "issue": 588,
@@ -847,13 +845,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #641",
-      "also": [
-        "PR #641 is being changed"
-      ],
-      "state": "[\"running\",null,null,641,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T22:38:12.815Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,641,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T22:43:23.215Z"
     },
     {
       "issue": 591,
