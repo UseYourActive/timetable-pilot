@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:37:43.196Z",
+  "at": "2026-12-28T23:39:56.809Z",
   "tickets": [
     {
       "issue": 105,
@@ -175,22 +175,20 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #685",
-      "also": [
-        "PR #685 is being changed"
-      ],
-      "state": "[\"running\",null,null,685,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T23:35:38.853Z"
+      "kind": "pr",
+      "reason": "PR #685 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,685,null,null,null,null,null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #694 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"pr\",\"checks\",null,694,null,null,null,null,null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 429,
@@ -234,10 +232,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #695: `timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",689,null,null,null,null,null]",
-      "since": "2026-12-28T23:26:56.782Z"
+      "state": "[\"same-file\",null,\"timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java\",695,null,null,null,null,null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 446,
@@ -496,11 +494,11 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #695 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T23:28:29.404Z"
+      "state": "[\"pr\",\"checks\",null,695,null,null,null,null,null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 543,
@@ -541,11 +539,11 @@
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 554,
@@ -640,11 +638,11 @@
     {
       "issue": 565,
       "title": "Преподаватели: painted hours are lost without a question when another teacher or tab is chosen",
-      "kind": "pr",
-      "reason": "PR #686 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,686,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"next\",null,null,686,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 566,
@@ -712,20 +710,22 @@
     {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,688,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #688",
+      "also": [
+        "PR #688 is being changed"
+      ],
+      "state": "[\"running\",null,null,688,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 578,
@@ -766,29 +766,29 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
-      "since": "2026-12-28T23:30:28.022Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "pr",
-      "reason": "PR #648 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,648,null,null,null,null,null]",
-      "since": "2026-12-28T22:29:36.150Z"
+      "state": "[\"next\",null,null,648,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "same-file",
-      "reason": "same file as PR #648: `thesis/test-cases.json`",
+      "reason": "same file as PR #695: `timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/test-cases.json\",648,null,null,null,null,null]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"same-file\",null,\"timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java\",695,null,null,null,null,null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 595,
@@ -929,10 +929,10 @@
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "same-file",
-      "reason": "same file as ticket #418: `tools/ci/maven-plugins.sh`",
+      "reason": "same file as PR #694: `tools/ci/maven-plugins.sh`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",null,418,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",694,null,null,null,null,null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 638,
@@ -955,11 +955,11 @@
     {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T23:39:56.809Z"
     },
     {
       "issue": 669,
