@@ -75,6 +75,15 @@ Reading: R6 (`max-daily-hours`) went from 17 hard points to 0 with every seed. O
 
 The new limits left 4 to 6 more clashes than the one control run. One control run cannot show whether that is the spread between runs or an effect of the limits; the total is better in each case.
 
+The runs above were made before the change of #526 (next section). With both changes together, 300 s, two runs partly at the same time, each on its own physical core (`taskset`):
+
+| Seed | Hard | Soft | R6 | student-gaps | teacher-gaps | lectures-only-day | sport-last |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0 | -8768 | 0 | -4714 | -974 | -2880 | -200 |
+| 1 | 0 | -8779 | 0 | -4682 | -977 | -2780 | -340 |
+
+No hard rule is broken any more: the clashes left in the slower runs were a matter of time, not of the limits. The soft score is close to the -8612 that #526 reached with the 7-hour limits.
+
 ### Equal joiners first in the conflict rules
 
 #526, 2026-12-28. `TeacherConflict` and `StudentGroupConflict` (and in the exams `TeacherConflict` and `SittingsTogether`) compared the id before the day, so Timefold walked through about half of the classes for each move. Now `equal` comes first, then `overlapping`, `lessThan` and `filtering`; `JoinerOrderTest` checks the order. No rule, level or weight changed.
@@ -102,7 +111,7 @@ Whole university, `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0
 | student-gaps (R13) | -7650soft (1013) | -4496soft (696) |
 | **Total** | **-31hard / -18406soft** | **-17hard / -8612soft** |
 
-The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The generated side of the comparison below was measured before this change.
+The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6 with the 7-hour limits; the limits of #527 (section above) remove them. The generated side of the comparison below was measured before this change.
 
 ### vs official: the planning office's timetable scored with our rules
 
