@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:26:13.644Z",
+  "at": "2026-12-28T22:27:22.347Z",
   "tickets": [
     {
       "issue": 105,
@@ -266,10 +266,10 @@
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #640: `.github/dependabot.yml`",
+      "reason": "same file as PR #656: `tools/orchestrator/gh.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/dependabot.yml\",640,null,null,null,null,null]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/gh.mjs\",656,null,null,null,null,null]",
+      "since": "2026-12-28T22:27:22.347Z"
     },
     {
       "issue": 457,
@@ -565,12 +565,12 @@
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
       "kind": "running",
-      "reason": "running: designer on PR #652",
+      "reason": "running: ui-tester on PR #652",
       "also": [
         "PR #652 is being changed"
       ],
-      "state": "[\"running\",null,null,652,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"running\",null,null,652,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T22:27:22.347Z"
     },
     {
       "issue": 553,
