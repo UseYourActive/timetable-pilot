@@ -2,8 +2,8 @@ import {
   Alert,
   Box,
   Button,
+  CircularProgress,
   IconButton,
-  LinearProgress,
   Stack,
   Table,
   TableBody,
@@ -14,10 +14,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, unwrap, type Schemas } from '../api/client';
 import { describeError } from '../lib/errors';
 import { formatDate, parseDate } from '../lib/format';
+import { CardProgress } from './CardProgress';
 
 type Day = Schemas['NonTeachingDay'];
 
@@ -49,6 +50,21 @@ export function toDays(rows: Row[]): { days: Day[] } | { error: string } {
   }
   const missing = incomplete(days);
   return missing ? { error: missing } : { days };
+}
+
+const DATE_ERROR = 'Датата не е разпозната. Въведете я като 25.12.2026.';
+
+/** What is wrong with each field of a row and how to fix it (design D7.3); empty when the row can be saved. */
+export function rowErrors(row: Row): Partial<Row> {
+  const from = parseDate(row.from.trim());
+  const to = parseDate(row.to.trim());
+  const errors: Partial<Row> = {};
+  if (!row.name.trim()) errors.name = 'Въведете име.';
+  if (!row.from.trim()) errors.from = 'Въведете начална дата.';
+  else if (!from) errors.from = DATE_ERROR;
+  if (row.to.trim() && !to) errors.to = DATE_ERROR;
+  else if (from && to && to < from) errors.to = 'Краят е преди началото. Въведете по-късна дата.';
+  return errors;
 }
 
 /** The suggested days that are not in the list yet (compared by first day), added to it, sorted. */
@@ -89,10 +105,13 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
   // A save replaces the whole list, so nothing can be saved before the stored list has loaded.
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [saving, setSaving] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear() + 1));
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setState('loading');
     api
       .GET('/api/non-teaching-days')
       .then((r) => {
@@ -101,18 +120,25 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
       })
       .catch((e: unknown) => {
         setState('failed');
-        setMessage({
-          ok: false,
-          text: calendarError('Неучебните дни не са заредени.', e),
-        });
+        setLoadError(calendarError('Неучебните дни не са заредени.', e));
       });
   }, []);
+
+  useEffect(load, [load]);
+
+  const ready = state === 'ready';
+  const errors = useMemo(() => days.map(rowErrors), [days]);
+  const valid = errors.every((e) => Object.keys(e).length === 0);
+  const yearValid = /^(19|2\d)\d\d$/.test(year.trim());
 
   function change(index: number, patch: Partial<Row>) {
     setDays(days.map((d, i) => (i === index ? { ...d, ...patch } : d)));
   }
 
   async function suggest() {
+    if (!ready || !yearValid || suggesting) return;
+    setSuggesting(true);
+    setMessage(undefined);
     try {
       const suggested = unwrap(
         await api.GET('/api/non-teaching-days/public-holidays', {
@@ -122,7 +148,9 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
       // Rows whose first day is typed wrongly stay as they are; the suggestion compares by the parsed day.
       const taken = new Set(days.map((d) => parseDate(d.from.trim())).filter((d) => d !== undefined));
       const added = addMissing([], suggested).filter((d) => !taken.has(d.firstDay));
-      setDays([...days, ...added.map(toRow)].sort((a, b) => sortKey(a).localeCompare(sortKey(b))));
+      setDays((current) =>
+        [...current, ...added.map(toRow)].sort((a, b) => sortKey(a).localeCompare(sortKey(b))),
+      );
       setMessage({
         ok: true,
         text: `Добавени са официалните празници за ${year} г. Проверете ги и запазете.`,
@@ -132,19 +160,26 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
         ok: false,
         text: calendarError('Официалните празници не са получени.', e),
       });
+    } finally {
+      setSuggesting(false);
     }
   }
 
-  async function save() {
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!ready || !valid || saving) return;
     const checked = toDays(days);
     if ('error' in checked) {
       setMessage({ ok: false, text: `Не е записано. ${checked.error}` });
       return;
     }
+    setMessage(undefined);
     setSaving(true);
     try {
       const body = checked.days;
-      setDays(unwrap(await api.PUT('/api/non-teaching-days', { body })).map(toRow));
+      const stored = unwrap(await api.PUT('/api/non-teaching-days', { body })).map(toRow);
+      // What was typed while the answer was on its way stays.
+      setDays((current) => (current === days ? stored : current));
       setMessage({ ok: true, text: 'Неучебните дни са записани.' });
       onSaved?.();
     } catch (e) {
@@ -154,10 +189,8 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
     }
   }
 
-  const ready = state === 'ready';
-
   return (
-    <Stack spacing={1}>
+    <Stack component="form" noValidate spacing={2} onSubmit={(e) => void save(e)}>
       <Typography variant="h6" component="h2">
         Неучебни дни
       </Typography>
@@ -165,11 +198,31 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
         Празници и други дни без занятия. В тях не се планират задочни занятия и изпити и не влизат в календарните
         файлове.
       </Typography>
-      {state === 'loading' && <LinearProgress aria-label="Зареждане на неучебните дни" />}
+      {state === 'loading' && <CardProgress label="Зареждане на неучебните дни" />}
+      {state === 'failed' && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" onClick={load}>
+              Опитай отново
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
+      )}
       {ready && days.length === 0 && (
         <Alert severity="info">
           Няма въведени неучебни дни. Натиснете „Добави ден“ или добавете официалните празници за година.
         </Alert>
+      )}
+      {/* design D7.1 exception: the head of the column is the visible label and this sentence the hint of every
+          date field; repeated in each of some thirty rows they would double the height of the table.
+          design D5.3 exception: every row is shown, because the whole list is checked and saved at once. */}
+      {ready && days.length > 0 && (
+        <Typography id="non-teaching-date-hint" variant="body2" color="text.secondary">
+          Датите се въвеждат във вида ДД.ММ.ГГГГ, например 25.12.2026; „До“ е само за период от няколко дни.
+        </Typography>
       )}
       {ready && days.length > 0 && (
         <TableContainer sx={{ maxWidth: '100%', minWidth: 0, overflowX: 'auto' }}>
@@ -184,12 +237,14 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
             </TableHead>
             <TableBody>
               {days.map((d, i) => (
-                <TableRow key={i}>
+                <TableRow key={i} sx={{ '& > td': { verticalAlign: 'top' } }}>
                   <TableCell>
                     <TextField
                       size="small"
                       value={d.name}
-                      sx={{ minWidth: 160 }}
+                      sx={{ width: { xs: 160, md: 360 } }}
+                      error={!!errors[i].name}
+                      helperText={errors[i].name}
                       onChange={(e) => change(i, { name: e.target.value })}
                       slotProps={{
                         htmlInput: { 'aria-label': `Име ${i + 1}` },
@@ -200,20 +255,32 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
                     <TextField
                       size="small"
                       value={d.from}
-                      placeholder="ДД.ММ.ГГГГ"
-                      sx={{ width: 140 }}
+                      sx={{ width: { xs: 140, md: 200 } }}
+                      error={!!errors[i].from}
+                      helperText={errors[i].from}
                       onChange={(e) => change(i, { from: e.target.value })}
-                      slotProps={{ htmlInput: { 'aria-label': `От ${i + 1}` } }}
+                      slotProps={{
+                        htmlInput: {
+                          'aria-label': `От ${i + 1}`,
+                          'aria-describedby': errors[i].from ? undefined : 'non-teaching-date-hint',
+                        },
+                      }}
                     />
                   </TableCell>
                   <TableCell>
                     <TextField
                       size="small"
                       value={d.to}
-                      placeholder="ДД.ММ.ГГГГ"
-                      sx={{ width: 140 }}
+                      sx={{ width: { xs: 140, md: 200 } }}
+                      error={!!errors[i].to}
+                      helperText={errors[i].to}
                       onChange={(e) => change(i, { to: e.target.value })}
-                      slotProps={{ htmlInput: { 'aria-label': `До ${i + 1}` } }}
+                      slotProps={{
+                        htmlInput: {
+                          'aria-label': `До ${i + 1}`,
+                          'aria-describedby': errors[i].to ? undefined : 'non-teaching-date-hint',
+                        },
+                      }}
                     />
                   </TableCell>
                   <TableCell>
@@ -230,7 +297,7 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
           </Table>
         </TableContainer>
       )}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}>
         <Button disabled={!ready} onClick={() => setDays([...days, { name: '', from: '', to: '' }])}>
           Добави ден
         </Button>
@@ -240,12 +307,29 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
           label="Година"
           value={year}
           onChange={(e) => setYear(e.target.value)}
-          sx={{ width: 110 }}
+          // Enter here asks for the holidays of the year; in a row of the table it saves (D7.2).
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            void suggest();
+          }}
+          error={!yearValid}
+          helperText={yearValid ? undefined : 'От 1900 до 2999.'}
+          sx={{ width: 140 }}
         />
-        <Button disabled={!ready} onClick={() => void suggest()}>
+        <Button
+          disabled={!ready || !yearValid || suggesting}
+          startIcon={suggesting ? <CircularProgress size={16} color="inherit" aria-label="Зареждане на празниците" /> : undefined}
+          onClick={() => void suggest()}
+        >
           Добави официалните празници
         </Button>
-        <Button variant="contained" disabled={!ready || saving} onClick={() => void save()}>
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={!ready || !valid || saving}
+          startIcon={saving ? <CircularProgress size={16} color="inherit" aria-label="Записване" /> : undefined}
+        >
           Запази неучебните дни
         </Button>
       </Box>

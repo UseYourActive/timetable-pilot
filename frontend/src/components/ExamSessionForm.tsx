@@ -121,7 +121,7 @@ export function ExamSessionForm({ onImported }: Props) {
       {fileError && <Alert severity="error">{fileError}</Alert>}
       {doc && (
         <>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
             <TextField
               size="small"
               label="Първи ден"

@@ -1,6 +1,7 @@
-import { Alert, Box, Button, CircularProgress, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
+import { CardProgress } from '../components/CardProgress';
 import { ConstraintsTable } from '../components/ConstraintsTable';
 import { NonTeachingDays } from '../components/NonTeachingDays';
 import { describeError } from '../lib/errors';
@@ -55,20 +56,21 @@ export function SettingsPage() {
   const errors = {
     term: !date.trim() ? 'Въведете първия учебен ден.' : !termStart ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
     start: partTimeStart.trim() && !start ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
-    end: partTimeEnd.trim() && !end ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
+    end:
+      partTimeEnd.trim() && !end
+        ? `Датата не е разпозната. ${DATE_HINT}`
+        : Boolean(partTimeStart.trim()) !== Boolean(partTimeEnd.trim())
+          ? 'Въведете и двете дати на задочния период („от“ и „до“) или изтрийте и двете.'
+          : start && end && end < start
+            ? 'Краят е преди началото. Въведете по-късна дата.'
+            : undefined,
   };
   const valid = !errors.term && !errors.start && !errors.end;
 
   async function save(e?: FormEvent) {
     e?.preventDefault();
     if (!valid || !termStart) return;
-    if (Boolean(start) !== Boolean(end)) {
-      setMessage({
-        ok: false,
-        text: 'Въведете и двете дати на задочния период („от“ и „до“).',
-      });
-      return;
-    }
+    setMessage(undefined);
     setSaving(true);
     try {
       const partTime = start && end ? { partTimeStartDate: start, partTimeEndDate: end } : {};
@@ -92,10 +94,8 @@ export function SettingsPage() {
 
   return (
     <Stack spacing={3}>
-      <Paper sx={{ p: 2, position: 'relative', overflow: 'hidden' }}>
-        {state === 'loading' && (
-          <LinearProgress aria-label="Зареждане на настройките" sx={{ position: 'absolute', top: 0, left: 0, right: 0 }} />
-        )}
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {state === 'loading' && <CardProgress label="Зареждане на настройките" />}
         <Typography variant="h6" gutterBottom>
           Настройки на семестъра
         </Typography>
@@ -161,10 +161,10 @@ export function SettingsPage() {
           {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
         </Stack>
       </Paper>
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
         <NonTeachingDays onSaved={load} />
       </Paper>
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
         <ConstraintsTable />
       </Paper>
     </Stack>

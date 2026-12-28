@@ -19,9 +19,11 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type ConstraintViolation, type Schemas } from '../api/client';
+import { CardProgress } from '../components/CardProgress';
 import { ExamScheduleView } from '../components/ExamScheduleView';
 import { ExamSessionForm } from '../components/ExamSessionForm';
 import { PublicationActions } from '../components/PublicationActions';
+import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
 import { describeError } from '../lib/errors';
 import {
@@ -43,7 +45,7 @@ interface Props {
 
 /** Exam sessions (F8, F9): settings, generation, the schedule by date, broken rules, publication. */
 export function ExamsPage({ staff }: Props) {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessions, setSessions] = useState<Session[]>();
   const [runs, setRuns] = useState<ExamScheduleStatus[]>();
   const [loadError, setLoadError] = useState<string>();
   const [selected, setSelected] = useState<string>();
@@ -54,6 +56,8 @@ export function ExamsPage({ staff }: Props) {
   const [exams, setExams] = useState<ScheduledExam[]>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
   const [detailError, setDetailError] = useState<string>();
+  const [stopping, setStopping] = useState<string>();
+  const { visible, more } = useShowMore(runs?.length ?? 0);
   const [, setTick] = useState(0);
 
   const refresh = useCallback(async () => {
@@ -81,8 +85,8 @@ export function ExamsPage({ staff }: Props) {
   }, [solving, refresh]);
 
   const run = runs?.find((r) => r.id === selected) ?? runs?.[0];
-  const sessionOf = (id: string) => sessions.find((s) => s.id === id);
-  const chosenSession = sessionId || sessions[0]?.id || '';
+  const sessionOf = (id: string) => sessions?.find((s) => s.id === id);
+  const chosenSession = sessionId || sessions?.[0]?.id || '';
 
   useEffect(() => {
     setExams(undefined);
@@ -103,6 +107,7 @@ export function ExamsPage({ staff }: Props) {
   }, [run?.id, run?.status, run?.score, staff]);
 
   async function start() {
+    if (starting || !chosenSession) return;
     setStartError(undefined);
     setStarting(true);
     try {
@@ -119,18 +124,35 @@ export function ExamsPage({ staff }: Props) {
   }
 
   async function stop(id: string) {
+    setStartError(undefined);
+    setStopping(id);
     try {
       unwrap(await api.POST('/api/exam-schedules/{examScheduleId}/stop', { params: { path: { examScheduleId: id } } }));
     } catch (e) {
       setStartError(describeError(e));
     }
     await refresh();
+    setStopping(undefined);
   }
 
   const runName = (r: ExamScheduleStatus) => {
     const s = sessionOf(r.sessionId);
     return s ? s.name : `Изпитен график от ${formatDateTime(r.finishedAt ?? r.createdAt)}`;
   };
+
+  // The sessions come after the schedules: either call can be the one that failed.
+  const sessionsFailed = staff && !sessions && loadError;
+  const retry = (
+    <Button
+      color="inherit"
+      onClick={() => {
+        setLoadError(undefined);
+        void refresh();
+      }}
+    >
+      Опитай отново
+    </Button>
+  );
 
   return (
     <Stack spacing={3}>
@@ -149,23 +171,39 @@ export function ExamsPage({ staff }: Props) {
       )}
 
       {staff && (
-        <Paper sx={{ p: 2 }}>
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {!sessions && !loadError && <CardProgress label="Зареждане на изпитните сесии" />}
           <Typography variant="h6" component="h2" gutterBottom>
             Генериране на изпитен график
           </Typography>
-          {sessions.length === 0 ? (
+          {sessionsFailed ? (
+            <Alert severity="error" action={retry}>
+              Изпитните сесии не могат да бъдат заредени. {loadError}
+            </Alert>
+          ) : sessions?.length === 0 ? (
             <Alert severity="info">Първо импортирайте изпитна сесия.</Alert>
           ) : (
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+            <Stack
+              component="form"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void start();
+              }}
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={2}
+              sx={{ alignItems: { md: 'center' } }}
+            >
               <TextField
                 select
                 size="small"
                 label="Сесия"
                 value={chosenSession}
+                disabled={!sessions}
                 onChange={(e) => setSessionId(e.target.value)}
-                sx={{ minWidth: 320 }}
+                sx={{ width: { md: 440 } }}
               >
-                {sessions.map((s) => (
+                {(sessions ?? []).map((s) => (
                   <MenuItem key={s.id} value={s.id}>
                     {s.name} ({KIND_LABEL[s.kind]}, {FORM_LABEL[s.studyForm]}, {shortDate(s.firstDay)}–
                     {shortDate(s.lastDay)}, {s.exams} изпита)
@@ -177,14 +215,15 @@ export function ExamsPage({ staff }: Props) {
                 type="number"
                 label="Време (секунди)"
                 value={seconds}
+                disabled={!sessions}
                 onChange={(e) => setSeconds(Math.max(1, Math.min(3600, Number(e.target.value))))}
-                sx={{ width: 160 }}
+                sx={{ width: { md: 160 } }}
               />
               <Button
+                type="submit"
                 variant="contained"
-                disabled={starting}
+                disabled={!sessions || starting}
                 startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
-                onClick={() => void start()}
               >
                 Генерирай
               </Button>
@@ -198,19 +237,22 @@ export function ExamsPage({ staff }: Props) {
         </Paper>
       )}
 
-      {loadError && <Alert severity="error">{loadError}</Alert>}
-      {!runs && !loadError && <LinearProgress aria-label="Зареждане" />}
-      {runs && runs.length === 0 && (
-        <Alert severity="info">
-          {staff ? 'Още няма изпитни графици. Импортирайте сесия и я генерирайте.' : 'Още няма публикувани изпитни графици.'}
-        </Alert>
-      )}
-
-      {runs && runs.length > 0 && (
-        <Paper sx={{ p: 2 }}>
-          <Typography variant="h6" component="h2" gutterBottom>
-            Изпитни графици
-          </Typography>
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {!runs && !loadError && <CardProgress label="Зареждане на изпитните графици" />}
+        <Typography variant="h6" component="h2" gutterBottom>
+          Изпитни графици
+        </Typography>
+        {loadError && !(runs && sessionsFailed) && (
+          <Alert severity="error" action={retry}>
+            {loadError}
+          </Alert>
+        )}
+        {runs?.length === 0 && (
+          <Alert severity="info">
+            {staff ? 'Още няма изпитни графици. Импортирайте сесия и я генерирайте.' : 'Още няма публикувани изпитни графици.'}
+          </Alert>
+        )}
+        {runs && runs.length > 0 && (
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -223,7 +265,7 @@ export function ExamsPage({ staff }: Props) {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {runs.map((r) => (
+                {runs.slice(0, visible).map((r) => (
                   <TableRow key={r.id} selected={r.id === run?.id}>
                     <TableCell>{runName(r)}</TableCell>
                     <TableCell>
@@ -242,7 +284,13 @@ export function ExamsPage({ staff }: Props) {
                           Покажи
                         </Button>
                         {staff && r.status === 'SOLVING' && (
-                          <Button size="small" color="warning" startIcon={<StopIcon />} onClick={() => void stop(r.id)}>
+                          <Button
+                            size="small"
+                            color="warning"
+                            disabled={stopping === r.id}
+                            startIcon={stopping === r.id ? <CircularProgress size={16} color="inherit" aria-label="Спиране" /> : <StopIcon />}
+                            onClick={() => void stop(r.id)}
+                          >
                             Спри
                           </Button>
                         )}
@@ -253,11 +301,13 @@ export function ExamsPage({ staff }: Props) {
               </TableBody>
             </Table>
           </TableContainer>
-        </Paper>
-      )}
+        )}
+        {more}
+      </Paper>
 
       {run && (
-        <Paper sx={{ p: 2 }}>
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {run.status !== 'FAILED' && !exams && !detailError && <CardProgress label="Зареждане на изпитите" />}
           <Stack spacing={2}>
             <Typography variant="h6" component="h2">
               {runName(run)}
@@ -281,7 +331,6 @@ export function ExamsPage({ staff }: Props) {
                 <ViolationsList violations={violations} />
               </>
             )}
-            {run.status !== 'FAILED' && !exams && !detailError && <LinearProgress aria-label="Зареждане на изпитите" />}
             {exams && <ExamScheduleView exams={exams} />}
           </Stack>
         </Paper>

@@ -360,7 +360,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
               <b>{selected.subject}</b> ({selected.typeLabel}) — {selected.teacher}, зала {selected.room}; сега:{' '}
               {dayLabel(grid, selected.day)}, {hourLabel(grid, selected.startHour)}, {selected.hours} ч.
             </Typography>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
               <TextField
                 select
                 size="small"

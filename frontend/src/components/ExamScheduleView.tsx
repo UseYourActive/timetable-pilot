@@ -1,6 +1,7 @@
 import { Alert, Autocomplete, Box, Chip, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { byDate, dateLabel, filterExams, filterOptions, KIND_LABEL, type ScheduledExam } from '../lib/exams';
+import { useShowMore } from './ShowMore';
 
 interface Props {
   exams: ScheduledExam[];
@@ -8,7 +9,7 @@ interface Props {
 
 /**
  * The exam schedule as a list by date (a day has few exams, so a list reads better than a grid, also
- * on a phone), filtered per group and per teacher. Regular and resit exams carry their own chip.
+ * on a phone; design D5.1 exception), filtered per group and per teacher. Regular and resit exams carry their own chip.
  */
 export function ExamScheduleView({ exams }: Props) {
   const [group, setGroup] = useState<string | null>(null);
@@ -19,13 +20,27 @@ export function ExamScheduleView({ exams }: Props) {
     [exams, group, teacher],
   );
 
+  const { visible, more } = useShowMore(
+    days.reduce((n, d) => n + d.exams.length, 0),
+    `${group}|${teacher}`,
+  );
+  // The first exams by date, whole days first; the last day shown may be cut (D5.3).
+  const shown = useMemo(() => {
+    let left = visible;
+    return days.flatMap((d) => {
+      const part = d.exams.slice(0, Math.max(0, left));
+      left -= part.length;
+      return part.length > 0 ? [{ ...d, exams: part }] : [];
+    });
+  }, [days, visible]);
+
   if (exams.length === 0) {
     return <Alert severity="info">В този график няма изпити.</Alert>;
   }
 
   return (
     <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
         <Autocomplete
           options={options.groups}
           value={group}
@@ -42,7 +57,7 @@ export function ExamScheduleView({ exams }: Props) {
         />
       </Stack>
       {days.length === 0 && <Alert severity="info">Няма изпити за избраната група и преподавател.</Alert>}
-      {days.map((day) => (
+      {shown.map((day) => (
         // A day is a section with a heading and a line, not a card inside the card of the page (D4.1, nested-cards).
         <Box key={day.date ?? 'unplaced'} component="section" aria-label={day.date ? dateLabel(day.date) : 'Неразпределени'}>
           <Box sx={{ py: 1 }}>
@@ -82,6 +97,7 @@ export function ExamScheduleView({ exams }: Props) {
           </Stack>
         </Box>
       ))}
+      {more}
     </Stack>
   );
 }

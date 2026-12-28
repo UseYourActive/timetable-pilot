@@ -1,5 +1,7 @@
 import { Alert, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import type { Schemas } from '../api/client';
+import { formatDate } from '../lib/format';
+import { useShowMore } from './ShowMore';
 
 type SubstitutionNeed = Schemas['SubstitutionNeed'];
 
@@ -11,27 +13,31 @@ const STATUS: Record<SubstitutionNeed['status'], { label: string; color: 'error'
 
 /** Dated absences: the classes another teacher has to cover on those dates. */
 export function SubstitutionsTable({ needs }: { needs: SubstitutionNeed[] }) {
+  const { visible, more } = useShowMore(needs.length);
   if (needs.length === 0) {
     return <Alert severity="success">Няма отсъствия с дати.</Alert>;
   }
   // The table scrolls inside its card on a narrow screen instead of widening the page (WCAG 1.4.10).
   return (
+    <>
     <TableContainer>
       <Table size="small">
         <TableHead>
           <TableRow>
             {['Дата', 'Седм.', 'Преподавател', 'Отсъствие', 'Занятие', 'Час', 'Зала', 'Групи', ''].map((h) => (
-              <TableCell key={h}>{h}</TableCell>
+              <TableCell key={h} align={h === 'Седм.' ? 'right' : 'left'}>
+                {h}
+              </TableCell>
             ))}
           </TableRow>
         </TableHead>
         <TableBody>
-          {needs.map((n, i) => (
+          {needs.slice(0, visible).map((n, i) => (
             <TableRow key={i}>
               <TableCell>
-                {n.date} ({n.dayLabel})
+                {formatDate(n.date)} ({n.dayLabel})
               </TableCell>
-              <TableCell>{n.week || '—'}</TableCell>
+              <TableCell align="right">{n.week || '—'}</TableCell>
               <TableCell>{n.teacherName}</TableCell>
               <TableCell>
                 {n.from}–{n.to} {n.reason}
@@ -48,5 +54,7 @@ export function SubstitutionsTable({ needs }: { needs: SubstitutionNeed[] }) {
         </TableBody>
       </Table>
     </TableContainer>
+    {more}
+    </>
   );
 }

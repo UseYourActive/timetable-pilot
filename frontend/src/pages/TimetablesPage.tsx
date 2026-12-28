@@ -4,7 +4,6 @@ import {
   Autocomplete,
   Button,
   CircularProgress,
-  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -22,6 +21,7 @@ import {
   type TimeGrid,
   type TimetableStatus,
 } from '../api/client';
+import { CardProgress } from '../components/CardProgress';
 import { MovePanel, useLessonEditor } from '../components/LessonEditor';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
@@ -59,6 +59,8 @@ type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
+  /** False until the list of timetables has arrived; until then the page does not say that there is none. */
+  runsLoaded?: boolean;
   selectedRun?: string;
   onSelectRun: (id: string) => void;
   grid: TimeGrid;
@@ -70,7 +72,7 @@ interface Props {
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
-export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublish = false, loadError, onChanged = () => undefined }: Props) {
+export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectRun, grid, canPublish = false, loadError, onChanged = () => undefined }: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
@@ -182,7 +184,7 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
     const offered = options?.teachers ?? [];
     return teacher && !offered.some((t) => t.id === teacher.id) ? [...offered, teacher] : offered;
   }, [options, teacher]);
-  const loading = sheetsLoading || filtersLoading;
+  const loading = sheetsLoading || filtersLoading || (runs.length === 0 && !runsLoaded);
 
   const select = (
     label: string,
@@ -201,26 +203,39 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
     />
   );
 
+  const title = (
+    <Typography variant="h6" component="h1" gutterBottom>
+      Преглед на разписите
+    </Typography>
+  );
+
   if (runs.length === 0 && loadError) {
-    return <Alert severity="error">Разписите не могат да бъдат заредени. {loadError}</Alert>;
+    return (
+      <Paper sx={{ p: 2 }}>
+        {title}
+        <Alert severity="error">Разписите не могат да бъдат заредени. {loadError}</Alert>
+      </Paper>
+    );
   }
-  if (runs.length === 0 && !canPublish) {
-    return <Alert severity="info">Все още няма публикувани разписи. Проверете отново по-късно.</Alert>;
-  }
-  if (runs.length === 0) {
-    return <Alert severity="info">Няма генерирани разписи. Импортирайте данни и стартирайте генериране.</Alert>;
+  // While the list loads, the fields are already there under a loading bar, so nothing moves later (D9.2).
+  if (runs.length === 0 && runsLoaded) {
+    return (
+      <Paper sx={{ p: 2 }}>
+        {title}
+        <Alert severity="info">
+          {canPublish
+            ? 'Няма генерирани разписи. Импортирайте данни и стартирайте генериране.'
+            : 'Все още няма публикувани разписи. Проверете отново по-късно.'}
+        </Alert>
+      </Paper>
+    );
   }
 
   return (
-    <Stack spacing={2} aria-busy={loading}>
+    <Stack spacing={3} aria-busy={loading}>
       <Paper sx={{ p: 2, position: 'relative' }}>
-        {/* The bar lies over the top edge of the card, so nothing below moves while it shows (D9.2). */}
-        {loading && (
-          <LinearProgress
-            aria-label="Разписите се зареждат"
-            sx={{ position: 'absolute', top: 0, left: 0, right: 0, borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit' }}
-          />
-        )}
+        {loading && <CardProgress label="Разписите се зареждат" />}
+        {title}
         {/* On a phone every field takes the full width, so a long run name cannot widen the page. */}
         <Stack
           direction={{ xs: 'column', md: 'row' }}

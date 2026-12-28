@@ -4,7 +4,7 @@ import {
   Autocomplete,
   Box,
   Button,
-  LinearProgress,
+  CircularProgress,
   Paper,
   Stack,
   TextField,
@@ -25,6 +25,7 @@ import {
   type TimetableStatus,
 } from '../api/client';
 import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
+import { CardProgress } from '../components/CardProgress';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
@@ -109,6 +110,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [number, setNumber] = useState('');
   const [student, setStudent] = useState<{ timetableId: string; sheets: Sheet[] }>();
   const [numberError, setNumberError] = useState<string>();
+  const [numberMissing, setNumberMissing] = useState(false);
   const [looking, setLooking] = useState(false);
 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
@@ -193,7 +195,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     event.preventDefault();
     const facultyNumber = number.trim();
     if (!facultyNumber) {
-      setNumberError('Въведете факултетния си номер.');
+      setNumberMissing(true);
       return;
     }
     setLooking(true);
@@ -232,11 +234,10 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   );
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 1400, mx: 'auto' }}>
+    <Stack spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }}>
       <Typography variant="h5" component="h1">
         Намерете своя разпис
       </Typography>
-      {!run && !runsLoaded && !loadError && <LinearProgress aria-label="Зареждане на разписите" />}
       {!run && runsLoaded && (
         <Alert severity="info">Все още няма публикуван разпис. Проверете отново по-късно.</Alert>
       )}
@@ -247,7 +248,10 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           {examples.map((n, i) => (
             <span key={n}>
               {i > 0 && ', '}
-              <Button size="small" sx={{ minWidth: 0, px: 0, py: 0.25, verticalAlign: 'baseline' }} onClick={() => setNumber(n)}>
+              <Button size="small" sx={{ minWidth: 0, px: 0, py: 0.25, verticalAlign: 'baseline' }} onClick={() => {
+                setNumber(n);
+                setNumberMissing(false);
+              }}>
                 {n}
               </Button>
             </span>
@@ -255,26 +259,37 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           .
         </Alert>
       )}
-      <Paper sx={{ p: 2 }}>
+      <Paper sx={{ p: 2, position: 'relative' }}>
+        {!run && !runsLoaded && !loadError && <CardProgress label="Зареждане на разписите" />}
         <Box component="form" onSubmit={(e) => void lookUp(e)} noValidate>
-          <Typography variant="subtitle1" component="h2" gutterBottom>
+          <Typography variant="h6" component="h2" gutterBottom>
             По факултетен номер
           </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'flex-start' } }}>
             <TextField
               size="small"
               label="Факултетен номер"
               value={number}
-              onChange={(e) => setNumber(e.target.value)}
+              onChange={(e) => {
+                setNumber(e.target.value);
+                setNumberMissing(false);
+              }}
+              error={numberMissing}
+              helperText={numberMissing ? 'Въведете факултетния си номер.' : undefined}
               autoComplete="off"
               slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 40 } }}
             />
-            <Button type="submit" variant="contained" startIcon={<SearchIcon />} disabled={looking}>
+            {/* design D7.3 exception: enabled while the field is empty, so a visitor who presses it reads what is missing. */}
+            <Button
+              type="submit"
+              variant="contained"
+              startIcon={looking ? <CircularProgress size={16} color="inherit" aria-label="Търсене" /> : <SearchIcon />}
+              disabled={looking}
+            >
               Покажи разписа
             </Button>
           </Stack>
         </Box>
-        {looking && <LinearProgress aria-label="Търсене" sx={{ mt: 1 }} />}
         {numberError && (
           <Alert severity={numberError === NOT_FOUND_NUMBER ? 'info' : 'error'} sx={{ mt: 1 }}>
             {numberError}
@@ -282,8 +297,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
         )}
       </Paper>
       {run && (
-        <Paper sx={{ p: 2 }}>
-          <Typography variant="subtitle1" component="h2" gutterBottom>
+        <Paper sx={{ p: 2, position: 'relative' }}>
+          {loading && <CardProgress label="Зареждане на разписите" />}
+          <Typography variant="h6" component="h2" gutterBottom>
             Или по специалност, курс и група
           </Typography>
           <Stack
@@ -319,14 +335,21 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
               Изберете поне един филтър. Адресът на страницата пази филтрите и може да бъде споделен.
             </Typography>
           )}
+          {error && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {error}
+            </Alert>
+          )}
+          {!student && sheets?.length === 0 && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              {NOT_FOUND_FILTERS}
+            </Alert>
+          )}
         </Paper>
       )}
-      {loading && <LinearProgress aria-label="Зареждане на разписите" />}
-      {error && <Alert severity="error">{error}</Alert>}
-      {!student && sheets?.length === 0 && <Alert severity="info">{NOT_FOUND_FILTERS}</Alert>}
       {!student && teacherCalendar && (
         <Paper sx={{ p: 2 }}>
-          <Typography variant="subtitle1" component="h2">
+          <Typography variant="h6" component="h2">
             Календар на преподавателя
           </Typography>
           <CalendarLinkPanel link={teacherCalendar} />
