@@ -2,7 +2,7 @@
 section: 'Б'
 title: Инструкции за работа с програмната система
 pages: 6
-sources: [README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, docs/decisions/0017-online-hosting.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
+sources: [README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, docs/decisions/0017-free-hosting-on-one-server.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
 ---
 
 # Инструкции за работа с програмната система
