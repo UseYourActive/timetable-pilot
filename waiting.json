@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:54:40.984Z",
+  "at": "2026-12-28T13:56:20.263Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,13 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T13:49:59.270Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,486,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T13:56:20.263Z"
     },
     {
       "issue": 119,
@@ -460,11 +458,11 @@
     {
       "issue": 509,
       "title": "Second look at everything built: the text of the thesis",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T13:54:40.984Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T13:56:20.263Z"
     },
     {
       "issue": 510,
