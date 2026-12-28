@@ -30,25 +30,31 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
+  const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState('');
   const filled = useRef(false);
   const lastRequest = useRef(0);
+  const retried = useRef(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const freeDays = useRef<HTMLParagraphElement>(null);
 
   /**
    * Reads the settings. Only the first answer fills the fields; a later one, after the non-teaching days
-   * were saved, brings the new free days and leaves what is typed. An answer that a newer request has
-   * overtaken is ignored.
+   * were saved, brings the new free days and leaves what is typed. The warning about outdated free days
+   * stays until the answer is there. An answer that a newer request has overtaken is ignored.
    */
   const load = useCallback(() => {
     const request = ++lastRequest.current;
-    setRefreshError('');
-    if (!filled.current) setState('loading');
+    if (filled.current) setRefreshing(true);
+    else setState('loading');
     api
       .GET('/api/settings')
       .then((r) => {
         if (request !== lastRequest.current) return;
         const s = unwrap(r);
         setSettings(s);
+        setRefreshing(false);
+        setRefreshError('');
         if (filled.current) return;
         filled.current = true;
         setDate(fieldDate(s.termStartDate));
@@ -58,6 +64,7 @@ export function SettingsPage() {
       })
       .catch((e: unknown) => {
         if (request !== lastRequest.current) return;
+        setRefreshing(false);
         if (filled.current) {
           setRefreshError(describeError(e));
           return;
@@ -68,6 +75,19 @@ export function SettingsPage() {
   }, []);
 
   useEffect(load, [load]);
+
+  // The pressed retry button is disabled and then removed, which drops the keyboard focus. Give it back
+  // to the button, or move it to the new free days, unless the user has gone on to another field.
+  useEffect(() => {
+    if (refreshing || !retried.current) return;
+    retried.current = false;
+    if (document.activeElement === document.body) (retryButton.current ?? freeDays.current)?.focus();
+  }, [refreshing]);
+
+  function retryRefresh() {
+    retried.current = true;
+    load();
+  }
 
   const termStart = parseDate(date);
   const start = partTimeStart.trim() ? parseDate(partTimeStart) : undefined;
@@ -116,6 +136,7 @@ export function SettingsPage() {
     <Stack spacing={3}>
       <Paper sx={{ p: 2, position: 'relative' }}>
         {state === 'loading' && <CardProgress label="Зареждане на настройките" />}
+        {refreshing && !refreshError && <CardProgress label="Обновяване на свободните дни" />}
         <Typography variant="h6" gutterBottom>
           Настройки на семестъра
         </Typography>
@@ -165,19 +186,29 @@ export function SettingsPage() {
               fullWidth
             />
           </Stack>
-          <Typography variant="body2" color="text.secondary">
+          <Typography ref={freeDays} tabIndex={-1} variant="body2" color="text.secondary">
             Занятия понеделник–събота; неделите и неучебните дни са свободни{holidays}.
           </Typography>
           {refreshError && (
             <Alert
               severity="warning"
               action={
-                <Button color="inherit" onClick={load}>
+                <Button
+                  ref={retryButton}
+                  color="inherit"
+                  disabled={refreshing}
+                  startIcon={
+                    refreshing ? (
+                      <CircularProgress size={16} color="inherit" aria-label="Обновяване на свободните дни" />
+                    ) : undefined
+                  }
+                  onClick={retryRefresh}
+                >
                   Опитай отново
                 </Button>
               }
             >
-              Неучебните дни са записани, но свободните дни в задочния период не са обновени. {refreshError}
+              Свободните дни в задочния период не са обновени. {refreshError}
             </Alert>
           )}
           <Box>

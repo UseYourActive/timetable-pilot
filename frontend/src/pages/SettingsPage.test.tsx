@@ -228,7 +228,7 @@ describe('SettingsPage', () => {
       typeDates();
       saveDays();
 
-      const warning = await screen.findByText(/свободните дни в задочния период не са обновени\. Няма връзка/);
+      const warning = await screen.findByText(/Свободните дни в задочния период не са обновени\. Няма връзка/);
       expect(warning.closest('[role="alert"]')).not.toBeNull();
       expect(screen.getByText('Неучебните дни са записани.')).toBeInTheDocument();
       expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
@@ -240,6 +240,52 @@ describe('SettingsPage', () => {
       expect(await screen.findByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
       expect(screen.queryByText(/не са обновени/)).not.toBeInTheDocument();
       expectTyped();
+    });
+
+    it('shows a loading bar while the free days are read after the save', async () => {
+      const get = await openPage();
+      let reply: (v: unknown) => void = () => undefined;
+      answerSettings(get, () => new Promise((r) => (reply = r)));
+      typeDates();
+      saveDays();
+
+      expect(await screen.findByRole('progressbar', { name: 'Обновяване на свободните дни' })).toBeInTheDocument();
+      for (const [label] of fields) expect(screen.getByLabelText(label)).toBeEnabled();
+      reply({ data: { ...settings, partTimeHolidays: ['2026-09-08'] }, error: undefined, response: new Response() });
+      expect(await screen.findByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
+      expect(screen.queryByRole('progressbar', { name: 'Обновяване на свободните дни' })).not.toBeInTheDocument();
+      expectTyped();
+    });
+
+    it('keeps the warning with a disabled, spinning button until the retry is answered', async () => {
+      const get = await openPage();
+      answerSettings(get, () => Promise.reject(new TypeError('Failed to fetch')));
+      saveDays();
+      await screen.findByText(/не са обновени/);
+      const retry = () => screen.getByRole('button', { name: /Опитай отново/ });
+
+      // The first retry fails: the warning and the focus stay, and the button can be pressed again.
+      let fail: (e: unknown) => void = () => undefined;
+      answerSettings(get, () => new Promise((_, reject) => (fail = reject)));
+      retry().focus();
+      fireEvent.click(retry());
+      expect(retry()).toBeDisabled();
+      expect(screen.getByRole('progressbar', { name: 'Обновяване на свободните дни' })).toBeInTheDocument();
+      expect(screen.getByText(/не са обновени/)).toBeInTheDocument();
+      fail(new TypeError('Failed to fetch'));
+      await waitFor(() => expect(retry()).toBeEnabled());
+      expect(screen.getByText(/не са обновени/)).toBeInTheDocument();
+      expect(retry()).toHaveFocus();
+
+      // The second one succeeds: the warning goes and the focus moves to the new free days.
+      let reply: (v: unknown) => void = () => undefined;
+      answerSettings(get, () => new Promise((r) => (reply = r)));
+      fireEvent.click(retry());
+      expect(retry()).toBeDisabled();
+      reply({ data: { ...settings, partTimeHolidays: ['2026-09-08'] }, error: undefined, response: new Response() });
+      const text = await screen.findByText(/в задочния период: 08\.09\.2026 г\./);
+      expect(screen.queryByText(/не са обновени/)).not.toBeInTheDocument();
+      await waitFor(() => expect(text).toHaveFocus());
     });
 
     it('fills the fields when the first load had failed', async () => {
