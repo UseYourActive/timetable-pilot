@@ -84,6 +84,45 @@ function Test-Login([string] $keycloak) {
   }
 }
 
+# Traces (#315), after the sample was planned and exported with TRACING_OFF=false: one trace in Tempo holds
+# the planning request of the server and the export of its outbox event, and a log line of that export
+# carries its trace_id, which the Loki data source links to Tempo.
+function Test-Traces([string] $grafana, [hashtable] $headers) {
+  $tempo = "$grafana/api/datasources/proxy/uid/tempo"
+  $query = [uri]::EscapeDataString('{ resource.service.name = "timetable-export" && name = "export planning-finished" }')
+  $traceId = $null
+  $services = @()
+  foreach ($try in 1..30) {
+    $end = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $found = Invoke-RestMethod -Headers $headers "$tempo/api/search?q=$query&limit=20&start=$($end - 3600)&end=$($end + 60)"
+    foreach ($candidate in @($found.traces)) {
+      $trace = Invoke-RestMethod -Headers $headers "$tempo/api/v2/traces/$($candidate.traceID)"
+      $services = @($trace.trace.resourceSpans | ForEach-Object {
+          ($_.resource.attributes | Where-Object key -eq 'service.name').value.stringValue } | Sort-Object -Unique)
+      if ($services -contains 'timetable-app' -and $services -contains 'timetable-export') { $traceId = $candidate.traceID; break }
+    }
+    if ($traceId) { break }
+    Start-Sleep -Seconds 2
+  }
+  if (-not $traceId) { throw 'Tempo has no trace with both the planning request of the server and its export' }
+  Write-Step "Tempo: trace $traceId holds $($services -join ', ') (planning, outbox event and export)"
+  $loki = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/loki"
+  $link = @($loki.jsonData.derivedFields | Where-Object { $_.datasourceUid -eq 'tempo' -and $_.matcherRegex -eq 'trace_id' })
+  if ($link.Count -ne 1) { throw "The Loki data source has no link from trace_id to Tempo: $($loki.jsonData | ConvertTo-Json -Compress)" }
+  $logs = [uri]::EscapeDataString("{service_name=`"timetable-export`"} | trace_id = `"$traceId`"")
+  $lines = @()
+  foreach ($try in 1..30) {
+    $end = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $answer = Invoke-RestMethod -Headers $headers `
+      "$grafana/api/datasources/proxy/uid/loki/loki/api/v1/query_range?query=$logs&start=$($end - 3600)000000000&end=$($end + 60)000000000&limit=10"
+    $lines = @($answer.data.result | ForEach-Object { $_.values })
+    if ($lines.Count -gt 0) { break }
+    Start-Sleep -Seconds 2
+  }
+  if ($lines.Count -eq 0) { throw "Loki has no log line of the export with trace_id $traceId" }
+  Write-Step "Loki: $($lines.Count) log lines of the export carry trace_id $traceId; the link 'Trace' opens it in Tempo"
+}
+
 if ($Monitoring) {
   $prometheus = "http://localhost:$(if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' })"
   $grafana = "http://localhost:$(if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' })"
@@ -145,6 +184,7 @@ if ($Monitoring) {
   Start-Sleep -Seconds 35
   node (Join-Path $script:Root 'tools/monitoring/dashboards.mjs') --prometheus $prometheus --data
   if ($LASTEXITCODE -ne 0) { throw 'A dashboard panel is empty, fails or asks for a metric that is not published' }
+  if ($env:TRACING_OFF -eq 'false') { Test-Traces $grafana $headers }
   return
 }
 
