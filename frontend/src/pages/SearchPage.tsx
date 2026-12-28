@@ -60,6 +60,22 @@ function groupCalendar(calendars: CalendarLink[] | undefined, sheet: Sheet): Cal
   return calendars.find((c) => c.kind === 'GROUP' && c.key === key);
 }
 
+/**
+ * The made-up faculty numbers of the example on the online version (#353), served by the client container as
+ * /example.json once deploy/sample.sh published the sample. Anything else (404, the page itself, empty) is no example.
+ */
+export async function loadExampleNumbers(): Promise<string[]> {
+  try {
+    const response = await fetch(new Request('/example.json'));
+    if (!response.ok) return [];
+    const body = (await response.json()) as { facultyNumbers?: unknown };
+    if (typeof body.facultyNumbers !== 'string') return [];
+    return body.facultyNumbers.split(',').map((n) => n.trim()).filter((n) => /^[0-9A-Z]{4,20}$/.test(n));
+  } catch {
+    return [];
+  }
+}
+
 /** The newest published timetable: the one visitors search. */
 function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
   return runs
@@ -96,9 +112,19 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [looking, setLooking] = useState(false);
 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
+  const [examples, setExamples] = useState<string[]>([]);
   const calendarRun = student?.timetableId ?? runId;
 
   useEffect(() => writeAddress(query), [query]);
+
+  useEffect(() => {
+    if (!runId) return;
+    let current = true;
+    void loadExampleNumbers().then((n) => current && setExamples(n));
+    return () => {
+      current = false;
+    };
+  }, [runId]);
 
   useEffect(() => {
     const onPop = () => setQuery(queryFromAddress(window.location.search));
@@ -213,6 +239,21 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       {!run && !runsLoaded && !loadError && <LinearProgress aria-label="Зареждане на разписите" />}
       {!run && runsLoaded && (
         <Alert severity="info">Все още няма публикуван разпис. Проверете отново по-късно.</Alert>
+      )}
+      {run && examples.length > 0 && (
+        <Alert severity="info" role="note" aria-label="Примерен разпис">
+          Това е пример: разписът е съставен от примерни данни на катедрата, а студентите и факултетните им номера
+          са измислени. Опитайте с някой от номерата{' '}
+          {examples.map((n, i) => (
+            <span key={n}>
+              {i > 0 && ', '}
+              <Button size="small" sx={{ minWidth: 0, px: 0, py: 0.25, verticalAlign: 'baseline' }} onClick={() => setNumber(n)}>
+                {n}
+              </Button>
+            </span>
+          ))}
+          .
+        </Alert>
       )}
       <Paper sx={{ p: 2 }}>
         <Box component="form" onSubmit={(e) => void lookUp(e)} noValidate>

@@ -242,6 +242,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
 **Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
 
+### A shell script ended silently under pipefail ([#353](https://github.com/UseYourActive/timetable-pilot/issues/353), server-install.yml)
+`deploy/sample.sh` read its state with `sed … file | tail` in `x="$(state …)"`. On a new installation the file did not exist, so with `set -euo pipefail` the assignment failed and the script ended before it imported or logged anything. The same call inside `[ "$(state …)" = yes ]` survived, which hid the bug.
+**Rule:** a helper used in command substitutions never fails for an expected case (missing file, no match), and a script that must say what is missing has an `ERR` trap that names the line.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
