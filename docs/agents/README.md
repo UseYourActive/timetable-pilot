@@ -206,7 +206,7 @@ PRs are merged after a common test on the newest `main`, so the slowest check se
 
 **What limits the time.** For a server change these are the slowest mutation shard, then `backend`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
 - `backend-services` verifies the export and authentication modules beside `backend`, which then waits for their build and for the client coverage of the `frontend` job before the SonarQube analysis.
-- `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run. Here and in `monitoring`, `compose.ci.yaml` asks for the health of a starting container every second instead of every five.
+- `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run. Here and in `monitoring`, `compose.ci.yaml` asks for the health of a starting container every second instead of every five and lets Keycloak start with half the processor time.
 - `monitoring` checks the Compose profile `monitoring` beside `container`, on a machine of its own with a second Maven build.
 - The short jobs wait for `changes`, so that it gets the first free runner.
 
@@ -214,8 +214,8 @@ Times on 28 December 2026, in minutes, without the wait for a runner:
 
 | Job | Before #432 | Since #432 |
 | --- | --- | --- |
-| `container` | 6.9 (6.4 to 7.3, runs 52340515650, 52338570509, 52338465675) | 3.7 (run 52399748541) |
-| `monitoring` | the last part of `container` | 3.5 (same run) |
+| `container` | 6.9 (6.4 to 7.3, runs 52340515650, 52338570509, 52338465675) | 2.6 (run 52407748516) |
+| `monitoring` | the last part of `container` | 4.1 (same run) |
 | slowest `mutation-shard` | 5.4 (5.3 to 7.7, 17 PR runs) | unchanged |
 | `backend` | 5.0 (4.3 to 9.0, same 17 PR runs) | unchanged |
 

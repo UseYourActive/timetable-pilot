@@ -275,6 +275,14 @@ finished in a day (#99).
     `TimetableServiceIT`) its second start needs 25 instead of 58 s of processor time, and the one of the test 38
     instead of 77 (measured alone on an agent runner, 4 cores).
 
+  Since these changes (CI, minutes):
+
+  | Run | Job | Plugins | Build | Stack up | Checks | Rest of the black-box tests | Stop | Whole job |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52407748516 | `container` | 0.23 | 1.03 | 0.30 | 0.60 (`-Persist`) | 0.03 | 0.05 | 2.55 |
+  | 52407748516 | `monitoring` | 0.65 | 1.47 | 0.32 + 0.45 (profile) | 0.85 | – | 0.20 | 4.08 |
+
+
   The mutation shards are now the longest part of a server change, not `backend`. The three runs on `main` above do not
   show it, because `main` leaves the shards out when the same files have passed (`tools/ci/reuse.mjs`). In the 17 green
   PR runs with shards among the last 60 green PR runs (28 Dec 2026, started 15:14 to 22:35 UTC), the slowest shard took longer
