@@ -359,6 +359,13 @@ jobs:
           min-severity: medium
           advanced-security: false
           annotations: true
+      # The same zizmor on a trial workflow that puts the PR title into a shell command: it must be stopped (#332)
+      - name: zizmor stops the trial workflow tools/github/fixtures/unsafe-pr-title.yml
+        run: |
+          if docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
+            --offline --config .github/zizmor.yml --min-severity medium tools/github/fixtures/unsafe-pr-title.yml; then
+            echo "::error::zizmor let a PR title in a shell command through"; exit 1
+          fi
   thesis:
     needs: changes
     runs-on: ubuntu-latest
