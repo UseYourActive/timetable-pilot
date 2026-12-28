@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { FilterOptions } from '../src/api/client';
 import { RUN, SHEETS } from './fixtures/sheets';
 
@@ -28,7 +28,11 @@ async function answerAsServer(page: Page) {
     if (path === '/auth/refresh') return json(401, { title: 'no session' });
     if (path === '/api/timetables') return json(200, [RUN]);
     if (path === `/api/timetables/${RUN.id}/filters`) return json(200, FILTERS);
-    if (path === `/api/timetables/${RUN.id}/sheets`) return json(200, [SHEETS[0]]);
+    if (path === `/api/timetables/${RUN.id}/sheets`) {
+      // The second course has nothing, so the page stays short after the answer; the wait shows the page without a result.
+      const none = new URL(route.request().url()).searchParams.get('course') === '2';
+      return new Promise((done) => setTimeout(done, 300)).then(() => json(200, none ? [] : [SHEETS[0]]));
+    }
     if (path === `/api/timetables/${RUN.id}/calendars`) return json(200, []);
     const number = /^\/api\/students\/(.+)\/timetable$/.exec(path)?.[1];
     if (number === '429') return json(429, { title: 'too many' });
@@ -45,6 +49,14 @@ const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 async function lookUp(page: Page, number: string) {
   await page.getByLabel('Факултетен номер').fill(number);
   await page.getByRole('button', { name: 'Покажи разписа' }).click();
+}
+
+/** Scrolls as a reader does who goes back up to the field, and says where the page stands. */
+async function scrollTo(page: Page, field: Locator) {
+  await field.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  const position = await scrollY(page);
+  expect(position).toBeGreaterThan(0);
+  return position;
 }
 
 /** The count and the first line of the sheet of this student are on the screen, and the count has the focus. */
@@ -91,6 +103,18 @@ for (const [width, height] of [
         await expect(page.getByText(message)).toBeInViewport({ ratio: 1 });
         expect(await scrollY(page)).toBe(before);
       });
+
+      test(`an answer ${number} after a found timetable keeps the scroll position`, async ({ page }) => {
+        await lookUp(page, '99210001');
+        await expectResultInView(page, '99210001');
+        const field = page.getByLabel('Факултетен номер');
+        await field.fill(number);
+        const before = await scrollTo(page, field);
+        await field.press('Enter');
+        await expect(page.getByText(message)).toBeInViewport({ ratio: 1 });
+        await expect(count(page)).toHaveCount(0);
+        expect(await scrollY(page)).toBe(before);
+      });
     }
 
     test('choosing a filter moves neither the page nor the focus', async ({ page }) => {
@@ -101,5 +125,24 @@ for (const [width, height] of [
       await expect(courseFilter(page)).toBeFocused();
       expect(await scrollY(page)).toBe(before);
     });
+
+    for (const [course, answer] of [
+      ['1', 'Намерен е 1 разпис.'],
+      ['2', /Няма/],
+    ] as const) {
+      test(`choosing course ${course} after a found timetable moves neither the page nor the focus`, async ({ page }) => {
+        await lookUp(page, '99210001');
+        await expectResultInView(page, '99210001');
+        const before = await scrollTo(page, courseFilter(page));
+        await courseFilter(page).click();
+        await page.getByRole('option', { name: course, exact: true }).click();
+        // While the answer is on its way the old result is gone and the page is at its shortest.
+        await expect(count(page)).toHaveCount(0);
+        expect(await scrollY(page)).toBe(before);
+        await expect(page.getByText(answer)).toBeVisible();
+        await expect(courseFilter(page)).toBeFocused();
+        expect(await scrollY(page)).toBe(before);
+      });
+    }
   });
 }

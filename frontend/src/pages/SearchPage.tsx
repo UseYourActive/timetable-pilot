@@ -114,6 +114,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [numberMissing, setNumberMissing] = useState(false);
   const [looking, setLooking] = useState(false);
   const countRef = useRef<HTMLParagraphElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [minHeight, setMinHeight] = useState<number>();
 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
   const [calendarsError, setCalendarsError] = useState<string>();
@@ -198,8 +200,19 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
     : undefined;
 
-  const choose = (patch: SheetQuery) => {
+  // Without the old result the page can be too short for its scroll position, and the browser would move it (#552).
+  // So the page keeps the height down to the lower edge of the screen, until the next lookup brings its result into view.
+  const removeStudent = () => {
+    setMinHeight(
+      pageRef.current && window.scrollY > 0
+        ? Math.ceil(window.innerHeight - pageRef.current.getBoundingClientRect().top)
+        : undefined,
+    );
     setStudent(undefined);
+  };
+
+  const choose = (patch: SheetQuery) => {
+    removeStudent();
     setNumberError(undefined);
     setQuery((q) => ({ ...q, ...patch }));
   };
@@ -217,9 +230,10 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       const found = unwrap(
         await api.GET('/api/students/{facultyNumber}/timetable', { params: { path: { facultyNumber } } }),
       );
+      setMinHeight(undefined);
       setStudent({ timetableId: found.timetableId, sheets: found.sheets });
     } catch (e) {
-      setStudent(undefined);
+      removeStudent();
       setNumberError(
         e instanceof ApiError && e.status === 404
           ? NOT_FOUND_NUMBER
@@ -252,7 +266,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   );
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }}>
+    <Stack ref={pageRef} spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }} style={{ minHeight }}>
       <Typography variant="h5" component="h1">
         Намерете своя разпис
       </Typography>
