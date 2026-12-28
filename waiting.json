@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:10:29.742Z",
+  "at": "2026-12-28T17:11:54.179Z",
   "tickets": [
     {
       "issue": 105,
@@ -874,11 +874,11 @@
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "pr",
-      "reason": "PR #636 waits for its checks",
+      "kind": "next",
+      "reason": "next: thesis-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,636,null,null,null,null,null]",
-      "since": "2026-12-28T17:04:49.394Z"
+      "state": "[\"next\",null,null,636,null,null,null,\"thesis-reviewer\",\"run\"]",
+      "since": "2026-12-28T17:11:54.179Z"
     },
     {
       "issue": 590,
@@ -973,11 +973,11 @@
     {
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "pr",
-      "reason": "PR #645 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,645,null,null,null,null,null]",
-      "since": "2026-12-28T16:59:36.243Z"
+      "state": "[\"next\",null,null,645,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T17:11:54.179Z"
     },
     {
       "issue": 606,
@@ -1000,11 +1000,13 @@
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,633,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #633",
+      "also": [
+        "PR #633 is being changed"
+      ],
+      "state": "[\"running\",null,null,633,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T17:11:54.179Z"
     },
     {
       "issue": 621,
