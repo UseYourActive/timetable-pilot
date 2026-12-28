@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:22:11.933Z",
+  "at": "2026-12-28T13:23:32.072Z",
   "tickets": [
     {
       "issue": 105,
@@ -591,24 +591,15 @@
       "since": "2026-12-28T12:16:05.798Z"
     },
     {
-      "issue": 526,
-      "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #547",
-      "also": [
-        "PR #547 is being changed"
-      ],
-      "state": "[\"running\",null,null,547,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T13:21:00.258Z"
-    },
-    {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "pr",
-      "reason": "PR #571 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,571,null,null,null,null,null]",
-      "since": "2026-12-28T13:18:38.033Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #571",
+      "also": [
+        "PR #571 is being changed"
+      ],
+      "state": "[\"running\",null,null,571,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T13:23:32.072Z"
     },
     {
       "issue": 528,
@@ -743,11 +734,13 @@
     {
       "issue": 542,
       "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,549,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T13:22:11.933Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #549",
+      "also": [
+        "PR #549 is being changed"
+      ],
+      "state": "[\"running\",null,null,549,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T13:23:32.072Z"
     },
     {
       "issue": 543,
