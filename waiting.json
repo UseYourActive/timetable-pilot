@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:06:44.166Z",
+  "at": "2026-12-28T14:07:36.177Z",
   "tickets": [
     {
       "issue": 105,
@@ -546,11 +546,13 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,571,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T14:06:44.166Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #571",
+      "also": [
+        "waits for ticket #595"
+      ],
+      "state": "[\"running\",null,null,571,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T14:07:36.177Z"
     },
     {
       "issue": 528,
@@ -1100,6 +1102,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T14:06:44.166Z"
+    },
+    {
+      "issue": 595,
+      "title": "Owner: decide the daily limits (R6) of five programmes: 8 and 9 hours, or keep 7",
+      "kind": "needs-owner",
+      "reason": "needs the owner",
+      "also": [],
+      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T14:07:36.177Z"
     }
   ]
 }
