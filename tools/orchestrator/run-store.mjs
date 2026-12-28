@@ -74,3 +74,23 @@ export function loadRecords({
   if (!files.length) return [];
   return parseBatch(git(['cat-file', '--batch'], `${files.map((f) => `FETCH_HEAD:${f}`).join('\n')}\n`, null));
 }
+
+/** A JSON file of the data branch and its blob sha, or null when it is not there. */
+export async function readFile(path) {
+  const file = await api(`/{repo}/contents/${path}?ref=${DATA_BRANCH}`, { allow: [404] });
+  if (!file?.content) return null;
+  try {
+    return { record: JSON.parse(Buffer.from(file.content, 'base64').toString()), sha: file.sha };
+  } catch {
+    return { record: null, sha: file.sha }; // a broken file is replaced
+  }
+}
+
+/** Writes a JSON file of the data branch over the version `sha` (null: a new file). A parallel write wins; the next one follows. */
+export async function replaceFile(path, record, message, sha) {
+  await ensureBranch();
+  const content = Buffer.from(`${JSON.stringify(record, null, 2)}\n`).toString('base64');
+  return api(`/{repo}/contents/${path}`, {
+    method: 'PUT', body: { message, content, branch: DATA_BRANCH, ...(sha ? { sha } : {}) }, allow: [409, 422],
+  });
+}

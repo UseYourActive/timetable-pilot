@@ -6,6 +6,10 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { FOLLOW_UPS, median } from '../orchestrator/run-record.mjs';
+import { freshness, WAITING_PATH, waitingTable } from '../orchestrator/waiting.mjs';
+
+/** The newest record of the orchestrator, read again by the browser (site/.vitepress/theme/WaitingTickets.vue). */
+export const WAITING_URL = `https://raw.githubusercontent.com/UseYourActive/timetable-pilot/agent-runs/${WAITING_PATH}`;
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -37,8 +41,9 @@ const rank = (i) => {
  * @param pulls closed PRs
  * @param milestones milestones (state all)
  * @param runs run records of the data branch, or null when they could not be read
+ * @param waiting why each open ticket waits (tools/orchestrator/waiting.mjs), or null when it could not be read
  */
-export function statusNumbers({ issues = [], pulls = [], milestones = [], runs = null, now = new Date(), weeks = 6 }) {
+export function statusNumbers({ issues = [], pulls = [], milestones = [], runs = null, waiting = null, now = new Date(), weeks = 6 }) {
   const tickets = issues.filter((i) => !i.pull_request && !has(i, 'epic'));
   const open = tickets.filter((i) => i.state === 'open');
   const finished = tickets.filter((i) => i.state === 'closed' && i.state_reason !== 'not_planned')
@@ -85,6 +90,7 @@ export function statusNumbers({ issues = [], pulls = [], milestones = [], runs =
       .filter((m) => m.total > 0)
       .sort((a, b) => (a.state === b.state ? a.title.localeCompare(b.title) : a.state === 'open' ? -1 : 1)),
     weeks: rows,
+    waiting,
   };
 }
 
@@ -128,6 +134,10 @@ _State of ${n.generatedAt.slice(0, 16).replace('T', ' ')} UTC._
 - **Next:** complete tickets (\`agent:ready\`) that no agent has started yet; they start in order of priority once their dependencies are closed.
 - **Waits for the owner:** open tickets that only the owner can do (\`needs-owner\`).
 
+## Why each open ticket waits
+
+${waitingSection(n.waiting, Date.parse(n.generatedAt))}
+
 ## Waits for the owner
 
 ${list(n.owner, 'Nothing waits for the owner.')}
@@ -169,6 +179,23 @@ ${weeks}
 `;
 }
 
+/**
+ * The reasons of the last decision. The page is built once a day, so the browser loads the newest record, which the
+ * orchestrator writes at least every 15 minutes while the pulse runs; what was known at the build stays when it cannot.
+ */
+function waitingSection(waiting, now) {
+  const built = waiting
+    ? `${freshness(waiting, now)}\n\n${waitingTable(waiting, { now })}`
+    : '_The last decision of the orchestrator could not be read._';
+  return `For each open ticket that is not an epic, why it is or is not being worked on, from the last decision of the orchestrator (\`waiting.json\` on the branch \`agent-runs\`). **For:** how long the reason has held.
+
+<WaitingTickets src="${WAITING_URL}">
+
+${built}
+
+</WaitingTickets>`;
+}
+
 async function get(path, token, pages = 1) {
   const items = [];
   for (let page = 1; page <= pages; page++) {
@@ -183,6 +210,16 @@ async function get(path, token, pages = 1) {
     if (batch.length < 100) break;
   }
   return items;
+}
+
+async function readWaiting(token) {
+  const response = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY ?? 'UseYourActive/timetable-pilot'}/contents/${WAITING_PATH}?ref=agent-runs`, {
+    headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github.raw+json', 'user-agent': 'timetable-status-page' },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${WAITING_PATH}`);
+  return response.json();
 }
 
 export async function main({ out = 'docs/status.md', token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN, now = new Date() } = {}) {
@@ -201,7 +238,13 @@ export async function main({ out = 'docs/status.md', token = process.env.GH_TOKE
     } catch (error) {
       console.warn(`Run records not read: ${error.message}`);
     }
-    page = statusPage(statusNumbers({ issues, pulls, milestones, runs, now }));
+    let waiting = null;
+    try {
+      waiting = await readWaiting(token);
+    } catch (error) {
+      console.warn(`Reasons of the tickets not read: ${error.message}`);
+    }
+    page = statusPage(statusNumbers({ issues, pulls, milestones, runs, waiting, now }));
   } catch (error) {
     console.warn(`Status page without numbers: ${error.message}`);
     page = statusPage(null, error.message.startsWith('No GitHub token') ? 'No GitHub token was given' : 'GitHub did not answer');
