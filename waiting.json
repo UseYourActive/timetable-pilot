@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:26:50.896Z",
+  "at": "2026-12-28T11:32:34.818Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,13 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T11:12:31.652Z"
+      "kind": "pr",
+      "reason": "PR #486 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 119,
@@ -78,20 +76,20 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #512 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/package.json`",
+      "reason": "same file as PR #512: `frontend/src/theme.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",491,null,null,null,null,null]",
-      "since": "2026-12-28T11:14:29.404Z"
+      "state": "[\"same-file\",null,\"frontend/src/theme.ts\",512,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 270,
@@ -141,11 +139,13 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,488,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #488",
+      "also": [
+        "PR #488 is being changed"
+      ],
+      "state": "[\"running\",null,null,488,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 323,
@@ -187,10 +187,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/App.tsx`",
+      "reason": "same file as PR #512: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T11:14:29.404Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 365,
@@ -205,10 +205,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #512: `frontend/src/pages/ImportPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",491,null,null,null,null,null]",
-      "since": "2026-12-28T11:14:29.404Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 388,
@@ -250,10 +250,10 @@
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
       "kind": "same-file",
-      "reason": "same file as PR #485: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",485,null,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 429,
@@ -277,10 +277,10 @@
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
       "kind": "same-file",
-      "reason": "same file as PR #485: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",485,null,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 435,
@@ -330,20 +330,20 @@
     {
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #485: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",485,null,null,null,null,null]",
-      "since": "2026-12-28T11:10:20.456Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 457,
@@ -357,11 +357,11 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "pr",
-      "reason": "PR #473 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,473,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,473,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 466,
@@ -404,11 +404,11 @@
     {
       "issue": 478,
       "title": "README: the commands for the whole system miss two modules and the login secrets",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T11:32:34.818Z"
     },
     {
       "issue": 480,
@@ -508,6 +508,105 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[498],null,null,null]",
       "since": "2026-12-28T11:26:50.896Z"
+    },
+    {
+      "issue": 501,
+      "title": "Second look at everything built: planning rules and the solver",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 502,
+      "title": "Second look at everything built: server, database and security",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 503,
+      "title": "Second look at everything built: server, database and security",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 504,
+      "title": "Second look at everything built: the web client",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 505,
+      "title": "Second look at everything built: tests and pipelines",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 506,
+      "title": "Second look at everything built: tests and pipelines",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 507,
+      "title": "Second look at everything built: the agents and their rules",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 508,
+      "title": "Second look at everything built: the agents and their rules",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 509,
+      "title": "Second look at everything built: the text of the thesis",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 510,
+      "title": "Far fewer gaps in the timetable of the whole university",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
+    },
+    {
+      "issue": 511,
+      "title": "Far fewer gaps in the timetable of the whole university",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:32:34.818Z"
     }
   ]
 }
