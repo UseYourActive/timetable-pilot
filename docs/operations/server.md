@@ -32,6 +32,13 @@ proof of this repository for that digest). Whether a new hole concerns us: downl
 `gh release download <version> -p 'sbom-*.spdx.json'` and search them for the package, or run
 `grype sbom:sbom-server.spdx.json`.
 
+## Alerts
+With the Compose profile `monitoring`, Prometheus evaluates the alert rules of `monitoring/prometheus/rules`
+(#317): a service down, many errors, slow answers, planning that fails or takes too long, export events that wait,
+many failed logins, little disk or memory. What each means and what to do is in [alerts.md](alerts.md);
+`node tools/monitoring/alert-status.mjs` prints the names of the firing alerts as JSON. The alerts are not sent
+anywhere yet; turning them into tickets is #319, monitoring on the server #318.
+
 ## Server size
 Measured on the agent workspace (4 cores, x86) on the stack of `compose.server.yaml` installed by `deploy/install.sh`,
 2026-12-26: the sample `data/ai-sit.json` (251 weekly classes, 364 lessons) imported through `https://localhost/api/datasets`

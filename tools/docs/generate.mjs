@@ -42,5 +42,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sql = readdirSync(migrations).sort((a, b) => version(a) - version(b)).map((f) => readFileSync(`${migrations}/${f}`, 'utf8')).join('\n');
   writeFileSync('docs/architecture/database.md', `# Database\n\nGenerated from the Flyway migrations by \`tools/docs/generate.mjs\`. Do not edit.\n\n\`\`\`mermaid\n${erDiagram(sql)}\n\`\`\`\n`);
   index('docs/decisions', 'Architecture decisions', 'One record per decision (MADR).');
-  index('docs/quality', 'Quality targets', 'One record per target: MADR with a measurable scenario.');
+  index('docs/quality', 'Quality targets', [
+    'One record per target: MADR with a measurable scenario.',
+    '',
+    'Checked on the running system by the alert rules (`monitoring/prometheus/rules/timetable.rules.yml`, #317):',
+    '`SlowAnswers` fires above the 2 s of Q005, `PlanningTooLong` above twice the 300 s whole-university run of Q001.',
+    'The other limits and the instruction of every alert are in [`docs/operations/alerts.md`](../operations/alerts.md).',
+  ].join('\n'));
 }
