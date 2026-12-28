@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:22:05.393Z",
+  "at": "2026-12-28T14:25:13.502Z",
   "tickets": [
     {
       "issue": 105,
@@ -472,15 +472,6 @@
       "also": [],
       "state": "[\"same-file\",null,\".github/workflows/release.yml\",473,null,null,null,null,null]",
       "since": "2026-12-28T11:47:57.188Z"
-    },
-    {
-      "issue": 517,
-      "title": "fix(docs): the Lessons page of the site stops at an expression in double braces",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T14:19:51.914Z"
     },
     {
       "issue": 518,
@@ -1151,11 +1142,20 @@
     {
       "issue": 603,
       "title": "fix(deploy): restore.sh and update.sh restart the client, so login works after a restore",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T14:22:05.393Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T14:25:13.502Z"
+    },
+    {
+      "issue": 604,
+      "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
+      "kind": "no-free-place",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T14:25:13.502Z"
     }
   ]
 }
