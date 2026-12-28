@@ -2,12 +2,12 @@
 section: 'Б'
 title: Инструкции за работа с програмната система
 pages: 6
-sources: [README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, docs/decisions/0017-free-hosting-on-one-server.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
+sources: [thesis/data/Б-manual-run.log, README.md, .env.example, compose.yaml, compose.override.yaml, keycloak/realm/timetable-realm.json, keycloak/dev/timetable-users-0.json, docs/operations/server.md, docs/operations/restore.md, deploy/cloud-init.yaml, deploy/install.sh, deploy/backup.sh, deploy/restore.sh, deploy/update.sh, deploy/sample.sh, docs/decisions/0017-free-hosting-on-one-server.md, thesis/chapters/4.4-user-interface.md, frontend/src/App.tsx, frontend/playwright.config.ts]
 ---
 
 # Инструкции за работа с програмната система
 
-Приложението описва как се използва, инсталира и поддържа системата. Стъпките за инсталиране на отделен компютър са изпълнени веднъж на празен хост с Docker, без изтеглени образи и без копие на хранилището; протоколът на това изпълнение е приложен към заявката за промяна, с която е добавено приложението.
+Приложението описва как се използва, инсталира и поддържа системата. Стъпките за инсталиране на отделен компютър и за архивиране и възстановяване са изпълнени веднъж на празен хост с Docker, без образи и без копие на хранилището; протоколът на това изпълнение е във файла `thesis/data/Б-manual-run.log` на хранилището.
 
 ## Ръководство за потребителя
 
@@ -42,21 +42,27 @@ sources: [README.md, .env.example, compose.yaml, compose.override.yaml, keycloak
 
 ## Инсталиране и първоначална настройка
 
-Системата се състои от осем контейнера: клиент (nginx със събраното приложение), сървър, услуга за експорт, услуга за удостоверяване, Keycloak и две бази данни PostgreSQL – на системата и на Keycloak. На сървъра на онлайн версията пред тях стои и Caddy, който осигурява HTTPS. Всички образи се публикуват при всяко издание в регистъра `ghcr.io/useyouractive/timetable-pilot` и не е нужно да се събират на място. Описани са два начина: отделен компютър за опит или за защитата и сървър в облака.
+Системата се състои от седем контейнера: клиент (nginx със събраното приложение), сървър, услуга за експорт, услуга за удостоверяване, Keycloak и две бази данни PostgreSQL – на системата и на Keycloak. На сървъра на онлайн версията пред тях стои и осми – Caddy, който осигурява HTTPS. Описани са два начина: отделен компютър за опит или за защитата и сървър в облака.
 
 #### Отделен компютър с Docker Compose
 
-Необходими са Git и Docker с Compose (версия 2). Java, Node.js и PowerShell са нужни само за разработка, не и за работа със системата.
+Необходими са Git и Docker с Compose (версия 2). Java и Node.js не се инсталират: програмата се събира в контейнери. Стъпките по-долу са изпълнени точно така на празен хост с Docker 27.5 (без нито един образ и контейнер) на 28.12.2026.
 
 1. Изтеглете хранилището:
    `git clone https://github.com/UseYourActive/timetable-pilot.git` и `cd timetable-pilot`.
 2. Копирайте настройките: `cp .env.example .env`. Сменете паролите на базите данни `POSTGRES_PASSWORD` и `KEYCLOAK_DB_PASSWORD`. Тук се сменят и портовете: клиентът е на `CLIENT_PORT` (8088), Keycloak на `KEYCLOAK_PORT` (8180).
-3. Стартирайте: `docker compose up -d --wait`. При първото пускане Docker изтегля образите на последното издание (`TIMETABLE_VERSION=latest`), базите данни се създават в именуваните томове `db-data` и `keycloak-data`, а Keycloak внася областта `timetable` с ролите и клиентите от `keycloak/realm/timetable-realm.json`. Файлът `compose.override.yaml` добавя за локална работа двама потребители за разработка – `admin.dev` и `staff.dev` – и вход в конзолата `admin`/`admin`; техните пароли са публични.
-4. Keycloak създава тайните на клиентите `timetable-auth` и `timetable-export` при внасянето. Влезте в конзолата (`http://localhost:8180/admin`), отворете областта `timetable`, „Clients“ → `timetable-auth` → „Credentials“ и копирайте тайната в `.env` като `AUTH_CLIENT_SECRET`; по същия начин тайната на `timetable-export` става `EXPORT_CLIENT_SECRET`. Същото може да се направи от командния ред с `kcadm.sh` в контейнера на Keycloak.
-5. Пуснете отново `docker compose up -d --wait`, за да получат услугите тайните.
-6. Отворете `http://localhost:8088`, влезте като `admin.dev` и внесете примерните данни `data/ai-sit.json` от изгледа „Импорт“.
+3. Съберете сървъра и услугите с Maven в контейнер с JDK 21:
+   `docker run --rm -v "$PWD":/src -w /src eclipse-temurin:21-jdk ./mvnw -B -q -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth -am package -DskipTests`.
+4. Стартирайте: `docker compose up -d --build --wait`. Образът на клиента се събира в контейнер с Node.js по `frontend/Dockerfile`. Базите данни се създават в именуваните томове `db-data` и `keycloak-data`, а Keycloak внася областта `timetable` с ролите и клиентите от `keycloak/realm/timetable-realm.json`. Файлът `compose.override.yaml` добавя за локална работа двама потребители за разработка – `admin.dev` и `staff.dev` – и вход в конзолата `admin`/`admin`; техните пароли са публични. Командата завършва, когато и седемте контейнера са здрави (`docker compose ps`).
+5. Keycloak създава тайните на клиентите `timetable-auth` и `timetable-export` при внасянето. Влезте в конзолата (`http://localhost:8180/admin`), отворете областта `timetable`, „Clients“ → `timetable-auth` → „Credentials“ и копирайте тайната в `.env` като `AUTH_CLIENT_SECRET`; по същия начин тайната на `timetable-export` става `EXPORT_CLIENT_SECRET`. От командния ред същото дава `kcadm.sh` в контейнера на Keycloak: `config credentials --server http://localhost:8080 --realm master --user admin --password admin`, след това `get clients -r timetable -q clientId=timetable-auth --fields id` и `get clients/<id>/client-secret -r timetable`.
+6. Пуснете отново `docker compose up -d --wait`, за да получат услугите тайните.
+7. Отворете `http://localhost:8088`, влезте като `admin.dev` и внесете примерните данни `data/ai-sit.json` от изгледа „Импорт“, след което генерирайте разписа.
 
-За компютър, който ще се вижда от други хора, стъпка 3 се изпълнява без файла за разработка: `docker compose -f compose.yaml up -d --wait`. Тогава няма потребители за разработка и първият администратор на конзолата се създава веднъж с парола по избор:
+При изпълнението на празния хост импортът създава набора данни, а генерирането за 30 секунди завършва със състояние `SOLVED`, оценка `-6hard/-1975soft` и нула неразпределени занятия. Твърдите нарушения идват от данните, не от инсталацията: на @fig:ui-explanation се вижда, че някои преподаватели имат повече задочни занятия от свободните блокове.
+
+Образите на всяко издание се публикуват и в регистъра `ghcr.io/useyouractive/timetable-pilot`; когато той е достъпен за компютъра, стъпка 3 може да се пропусне и `docker compose up -d --wait` ги изтегля. При изпълнението на празния хост регистърът отказа достъп (`denied`), затова тук образите са събрани на място.
+
+За компютър, който ще се вижда от други хора, стъпка 4 се изпълнява без файла за разработка: `docker compose -f compose.yaml up -d --build --wait`. Тогава няма потребители за разработка и първият администратор на конзолата се създава веднъж с парола по избор:
 `KC_ADMIN_PASSWORD=… docker compose -f compose.yaml run --rm -e KC_ADMIN_PASSWORD keycloak bootstrap-admin user --username admin --password:env KC_ADMIN_PASSWORD`.
 Системата се спира с `docker compose down`; данните остават в томовете. `docker compose down -v` изтрива и тях.
 
@@ -80,7 +86,7 @@ sources: [README.md, .env.example, compose.yaml, compose.override.yaml, keycloak
 4. `TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"` стартира всичко и проверява отговора по HTTPS.
 
 На отделен компютър със Docker Compose архивът се прави със същата команда, изпълнена в контейнера:
-`docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump` и аналогично за услугата `keycloak-db` и базата `keycloak`. При възстановяване се спират `server` и `export`, базата се създава наново с `dropdb` и `createdb`, архивът се зарежда с `pg_restore` и услугите се стартират отново.
+`docker compose exec -T db pg_dump -U timetable -d timetable -Fc > timetable.dump` и аналогично за услугата `keycloak-db` и базата `keycloak`. При възстановяване се спират `server` и `export`, базата се създава наново с `dropdb` и `createdb`, архивът се зарежда с `docker compose exec -T db pg_restore -U timetable -d timetable --no-owner < timetable.dump` и услугите се стартират с `docker compose start server export`. На празния хост така е възстановен архив от 198 590 байта: след изтриването и зареждането наборът данни отново се вижда в списъка.
 
 #### Обновяване
 
