@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:05:05.295Z",
+  "at": "2026-12-28T15:06:18.568Z",
   "tickets": [
     {
       "issue": 105,
@@ -148,11 +148,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "pr",
-      "reason": "PR #491 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
-      "since": "2026-12-28T15:05:05.295Z"
+      "state": "[\"next\",null,null,491,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T15:06:18.568Z"
     },
     {
       "issue": 359,
@@ -1140,11 +1140,11 @@
     {
       "issue": 610,
       "title": "Client: load data without resetting state inside effects, and switch on react-hooks/set-state-in-effect",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T15:05:05.295Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T15:06:18.568Z"
     }
   ]
 }
