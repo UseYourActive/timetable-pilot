@@ -38,3 +38,18 @@ test('missing pages, pictures and headings are found', () => {
     rmSync(dir, { recursive: true });
   }
 });
+
+test('the links of the thesis page to thesis.pdf and thesis.docx are checked', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-'));
+  try {
+    writeFileSync(join(dir, 'thesis.html'), '<a href="/b/thesis/thesis.pdf">thesis.pdf</a><a href="/b/thesis/thesis.docx">thesis.docx</a>');
+    assert.deepEqual(brokenLinks(dir, '/b/'), ['thesis.html: /b/thesis/thesis.pdf does not exist', 'thesis.html: /b/thesis/thesis.docx does not exist']);
+    mkdirSync(join(dir, 'thesis'));
+    writeFileSync(join(dir, 'thesis', 'thesis.pdf'), '%PDF');
+    assert.deepEqual(brokenLinks(dir, '/b/'), ['thesis.html: /b/thesis/thesis.docx does not exist']);
+    writeFileSync(join(dir, 'thesis', 'thesis.docx'), 'docx');
+    assert.deepEqual(brokenLinks(dir, '/b/'), []);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});

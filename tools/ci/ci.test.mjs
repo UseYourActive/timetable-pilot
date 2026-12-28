@@ -220,6 +220,17 @@ test('every job that the changes job may leave out has an output of that job of 
   assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
 });
 
+test('the step that waits for artifacts of other jobs has no timeout of its own, since those jobs may queue for long', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const steps = [...ci.matchAll(/\n {6}- name: [^\n]*\n((?: {8}[^\n]*\n|\n)*?)(?= {6}- | {2}\w|$)/g)]
+    .map((m) => m[0])
+    .filter((step) => step.includes('tools/ci/wait-artifact.sh'));
+  assert.ok(steps.length >= 1, 'the wait step was found');
+  for (const step of steps) {
+    assert.doesNotMatch(step, /timeout-minutes/, 'backend-services waited 18 min for a runner in 52197712206');
+  }
+});
+
 // #196: the Sonar step of the backend job waits for the artifacts of the frontend and backend-services jobs.
 const waitScript = fileURLToPath(new URL('./wait-artifact.sh', import.meta.url));
 const waitFor = (artifacts, conclusion, from = 3) => {

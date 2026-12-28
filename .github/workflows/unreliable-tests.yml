@@ -1,0 +1,51 @@
+name: Unreliable tests
+# After each CI run: keeps its test failures on the data branch, and opens one ticket for a test that failed
+# in one run and passed in another run of the same commit (#327, tools/ci/unreliable.mjs). It runs the code
+# of main and reads the test-results-* artifacts of the run only as data; CI itself keeps its rights.
+# Runs of pull requests from forks are left out: whoever opens one writes those artifacts, and the ticket gets
+# `agent:ready`. Even so, no text of an artifact goes into the ticket (see unreliable.mjs).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+permissions: {}
+concurrency:
+  group: unreliable-tests-${{ github.event.workflow_run.head_sha }}
+jobs:
+  compare:
+    if: >-
+      vars.AGENTS_ENABLED == 'true' && github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+      # Plain git instead of actions/checkout, like orchestrator.yml: only main is fetched, never the code of the
+      # triggering run, and no credentials stay behind in the working copy.
+      - run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" main
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: 'test-results-*'
+          path: ${{ runner.temp }}/test-results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Keep the failures and open a ticket for each unreliable test
+        run: node tools/ci/unreliable.mjs "$RUNNER_TEMP/test-results"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}

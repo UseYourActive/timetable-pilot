@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.outbox.control;
 
+import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -582,11 +583,74 @@ class ExportServiceTest {
     return count;
   }
 
+  @Test
+  void the_metrics_show_the_duration_and_the_failures_of_the_exports() throws Exception {
+    String before = metrics();
+    pendingEvent(UUID.randomUUID());
+
+    poller.poll();
+
+    String after = metrics();
+    String html = "timetable_export_duration_seconds_count{format=\"html\",outcome=\"succeeded\"}";
+    String broken = "timetable_export_failures_total{format=\"broken\"}";
+    String brokenTime =
+        "timetable_export_duration_seconds_count{format=\"broken\",outcome=\"failed\"}";
+    String ical = "timetable_export_duration_seconds_count{format=\"ical\",outcome=\"succeeded\"}";
+    assertThat(value(after, html) - value(before, html)).isEqualTo(1);
+    assertThat(value(after, ical) - value(before, ical)).isEqualTo(1);
+    assertThat(value(after, broken) - value(before, broken)).isEqualTo(1);
+    assertThat(value(after, brokenTime) - value(before, brokenTime)).isEqualTo(1);
+    java.util.regex.Matcher labels =
+        java.util.regex.Pattern.compile(
+                "^timetable_\\w+\\{([^}]*)}", java.util.regex.Pattern.MULTILINE)
+            .matcher(after);
+    while (labels.find()) {
+      for (String pair : labels.group(1).split(",")) {
+        assertThat(pair.substring(0, pair.indexOf('='))).isIn("format", "outcome");
+      }
+    }
+  }
+
+  @Test
+  void the_metrics_show_the_age_of_the_oldest_waiting_event() throws Exception {
+    pendingEvent(UUID.randomUUID(), OffsetDateTime.now(ZoneOffset.UTC).minusHours(1));
+
+    poller.poll();
+
+    String oldest = "timetable_export_oldest_waiting_seconds";
+    assertThat(value(metrics(), oldest)).isBetween(3600.0, 3700.0);
+    poller.poll();
+    assertThat(value(metrics(), oldest)).isZero();
+  }
+
+  private static String metrics() {
+    return given().get("/q/metrics").then().statusCode(200).extract().asString();
+  }
+
+  /** The value of a line of the Prometheus text, 0 when it is not there yet. */
+  private static double value(String text, String series) {
+    for (String line : text.split("\n")) {
+      if (line.startsWith(series + " ")) {
+        return Double.parseDouble(line.substring(series.length() + 1).trim());
+      }
+    }
+    return 0;
+  }
+
   private UUID pendingEvent(UUID timetableId) throws Exception {
-    return pendingEvent(timetableId, null);
+    return pendingEvent(timetableId, OffsetDateTime.now(ZoneOffset.UTC), null);
   }
 
   private UUID pendingEvent(UUID timetableId, String requestNumber) throws Exception {
+    return pendingEvent(timetableId, OffsetDateTime.now(ZoneOffset.UTC), requestNumber);
+  }
+
+  private UUID pendingEvent(UUID timetableId, OffsetDateTime createdAt) throws Exception {
+    return pendingEvent(timetableId, createdAt, null);
+  }
+
+  private UUID pendingEvent(UUID timetableId, OffsetDateTime createdAt, String requestNumber)
+      throws Exception {
     UUID id = UUID.randomUUID();
     tx.begin();
     em.createNativeQuery(
@@ -594,7 +658,7 @@ class ExportServiceTest {
                 + " values (?1, 'planning-finished', ?2, ?3, 'PENDING', ?4)")
         .setParameter(1, id)
         .setParameter(2, timetableId)
-        .setParameter(3, OffsetDateTime.now(ZoneOffset.UTC))
+        .setParameter(3, createdAt)
         .setParameter(4, requestNumber)
         .executeUpdate();
     tx.commit();

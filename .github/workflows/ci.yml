@@ -14,12 +14,16 @@ jobs:
     # Which slow jobs this pull request needs (#99); everything runs on main and manual runs.
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the markers of passed mutation tests (tools/ci/reuse.mjs)
     outputs:
       backend: ${{ steps.choose.outputs.backend }}
       # The second half of the backend checks (#196): runs exactly when the backend job runs.
       backend-services: ${{ steps.choose.outputs.backend }}
       container: ${{ steps.choose.outputs.container }}
       mutation: ${{ steps.choose.outputs.mutation }}
+      mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
@@ -30,6 +34,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node tools/ci/changes.mjs
   backend-services:
     # Verifies the export and authentication services in a job of their own (#196): next to timetable-app their
@@ -63,6 +68,12 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate of the export and authentication services
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-export,timetable-auth verify
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job backend-services timetable-requests/target/surefire-reports timetable-export/target/surefire-reports timetable-auth/target/surefire-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-backend-services, path: test-results.json, if-no-files-found: ignore }
       - name: Build of the services for the Sonar analysis of the backend job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -107,10 +118,17 @@ jobs:
       - name: Static checks, unit and component tests, coverage gate
         # timetable-export and timetable-auth are verified by the backend-services job (#196).
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app verify
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job backend timetable-api/target/surefire-reports timetable-render/target/surefire-reports timetable-app/target/surefire-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-backend, path: test-results.json, if-no-files-found: ignore }
       - name: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)
         # Both jobs take less time than this verify, so this rarely waits; it fails at once when one ended without.
+        # No step timeout: a job can wait for a runner far longer than it runs (backend-services 18 min in queue in
+        # 52197712206, after a 5-minute step timeout had cut the wait); the timeout of this job ends a hang.
         if: env.SONAR_TOKEN != ''
-        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -156,6 +174,12 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Black-box tests against the container image
         run: ./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job container timetable-it/target/failsafe-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-container, path: test-results.json, if-no-files-found: ignore }
       - name: Vulnerable libraries in the built server (high and critical, fix available)
         uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # master
         with:
@@ -206,8 +230,16 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
+      # The JUnit report feeds the test summary; the exit code stays the one of the tests
       - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
-        run: npm run coverage
+        run: npm run coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        working-directory: .
+        run: node tools/ci/test-report.mjs --job frontend frontend/reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-frontend, path: test-results.json, if-no-files-found: ignore }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: client-coverage, path: frontend/coverage/lcov.info, if-no-files-found: error }
       - run: npm run build
@@ -259,7 +291,14 @@ jobs:
           restore-keys: plantuml-
       - name: Hunspell with the Bulgarian dictionary for the spell check of the thesis
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends hunspell hunspell-bg
-      - run: node --test tools/*/*.test.mjs
+      # The JUnit report feeds the test summary; the exit code stays the one of the tests
+      - run: mkdir -p test-reports && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-reports/tools.xml tools/*/*.test.mjs
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        run: node tools/ci/test-report.mjs --job tools test-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-tools, path: test-results.json, if-no-files-found: ignore }
       - name: Keep the PlantUML jar; pull requests only read it, so their caches do not crowd out those of main (#328)
         if: github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true' && hashFiles('tools/thesis/.cache/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -286,31 +325,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.changes.outputs.thesis == 'true'
         with: { node-version: '24' }
-      - name: LibreOffice, fonts with the widths of Times New Roman and Cambria, and Hunspell with the Bulgarian dictionary
+      - name: Build and check the thesis, the same steps as the site (pages.yml)
         if: steps.changes.outputs.thesis == 'true'
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils hunspell hunspell-bg
-      - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
-        id: plantuml
-        if: steps.changes.outputs.thesis == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tools/thesis/.cache
-          key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
-          restore-keys: plantuml-
-      - name: Render the diagrams and check size, colour and language (ADR 0016)
-        if: steps.changes.outputs.thesis == 'true'
-        run: node tools/thesis/diagrams.mjs
-      - name: Keep the PlantUML jar; pull requests only read it (#328)
-        if: steps.changes.outputs.thesis == 'true' && github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tools/thesis/.cache
-          key: ${{ steps.plantuml.outputs.cache-primary-key }}
-      - name: Build the Word file and the PDF, then check the rules
-        if: steps.changes.outputs.thesis == 'true'
-        run: node tools/thesis/build.mjs --pdf
+        uses: ./.github/actions/thesis
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.changes.outputs.thesis == 'true'
         with:
@@ -416,6 +433,11 @@ jobs:
         with: { pattern: 'mutation-report-*', path: pit-reports }
       - name: Mutation tests (80% of planted bugs must be caught)
         run: node tools/ci/mutation-score.mjs pit-reports planning-service,planning-constraints,planning-constraints-rs,planning-constraints-rest,planning-capacity,planning-rest,exams-service,exams-constraints,exams-constraints-t,exams-constraints-rest,exams-rest,datasets-lessons,datasets-rest,others
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > mutation-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'mutation-passed-${{ needs.changes.outputs.mutation-inputs }}', path: mutation-passed.txt, retention-days: 7, overwrite: true }
   ci-ok:
     if: always()
     needs: [changes, backend, backend-services, container, frontend, ui-speed, tools, thesis, docs, security, mutation]

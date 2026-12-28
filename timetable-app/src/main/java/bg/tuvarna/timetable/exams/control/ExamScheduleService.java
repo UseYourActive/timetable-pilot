@@ -10,6 +10,7 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
@@ -53,6 +54,7 @@ public class ExamScheduleService {
   private final RoomCatalog rooms;
   private final ExamStore store;
   private final ObjectMapper mapper;
+  private final PlanningMetrics metrics;
   private final int defaultTimeLimitSeconds;
   private final Clock clock = Clock.systemUTC();
 
@@ -65,6 +67,7 @@ public class ExamScheduleService {
       RoomCatalog rooms,
       ExamStore store,
       ObjectMapper mapper,
+      PlanningMetrics metrics,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.solverManager = solverManager;
@@ -73,6 +76,7 @@ public class ExamScheduleService {
     this.rooms = rooms;
     this.store = store;
     this.mapper = mapper;
+    this.metrics = metrics;
     this.defaultTimeLimitSeconds = defaultTimeLimitSeconds;
   }
 
@@ -150,6 +154,7 @@ public class ExamScheduleService {
     LOG.infof(
         "Exam schedule %s started for session %s: %d exams, limit %d s",
         id, sessionId, problem.get().getExams().size(), limit);
+    metrics.started(PlanningMetrics.Kind.EXAMS, id);
     solverManager
         .solveBuilder()
         .withProblemId(id)
@@ -171,6 +176,7 @@ public class ExamScheduleService {
     Optional<ExamRun> run = store.find(id);
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
       boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
+      metrics.stopped(PlanningMetrics.Kind.EXAMS, id);
       solverManager.terminateEarly(id);
       if (waiting) {
         Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best));
@@ -271,6 +277,7 @@ public class ExamScheduleService {
           write(ExamPlacements.of(schedule)),
           null,
           unassigned(schedule));
+      metrics.finished(PlanningMetrics.Kind.EXAMS, id, schedule.getScore());
       LOG.infof("Exam schedule %s solved: %s", id, score);
     } catch (RuntimeException e) {
       fail(id, e);
@@ -285,6 +292,7 @@ public class ExamScheduleService {
       return;
     }
     LOG.errorf(error, "Exam schedule %s failed", id);
+    metrics.failed(PlanningMetrics.Kind.EXAMS, id);
     live.remove(id);
     int examCount = store.find(id).map(ExamRun::examCount).orElse(0);
     store.finish(

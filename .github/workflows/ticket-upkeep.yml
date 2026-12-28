@@ -1,6 +1,7 @@
 name: Ticket upkeep
 # Started by the pulse: security alerts on main become tickets (security-tickets.mjs), and every ticket is linked to
-# the epic it belongs to (epics.mjs), and the type, milestone and pull request of every ticket are filled (fields.mjs).
+# the epic it belongs to (epics.mjs), and the type, milestone and pull request of every ticket are filled (fields.mjs);
+# each line "Depends on: #n" of an open ticket is copied into its field "blocked by" (blocked-by.mjs).
 on:
   workflow_dispatch:
 permissions: {}
@@ -36,5 +37,9 @@ jobs:
       # After the epics, so that new tickets get the milestone of the epic they were just put under.
       - if: always() && steps.app.outcome == 'success'
         run: node tools/orchestrator/fields.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+      - if: always() && steps.app.outcome == 'success'
+        run: node tools/orchestrator/blocked-by.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

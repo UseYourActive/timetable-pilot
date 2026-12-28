@@ -58,17 +58,17 @@ public class ExamSchedulesResource implements ExamsApi {
   private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
 
   private final ExamScheduleService schedules;
-  private final ExamCalendarFileStore calendars;
+  private final ExamCalendarFileStore calendarFiles;
   private final ObjectMapper mapper;
   private final SecurityIdentity identity;
 
   public ExamSchedulesResource(
       ExamScheduleService schedules,
-      ExamCalendarFileStore calendars,
+      ExamCalendarFileStore calendarFiles,
       ObjectMapper mapper,
       SecurityIdentity identity) {
     this.schedules = schedules;
-    this.calendars = calendars;
+    this.calendarFiles = calendarFiles;
     this.mapper = mapper;
     this.identity = identity;
   }
@@ -140,13 +140,13 @@ public class ExamSchedulesResource implements ExamsApi {
   @PermitAll
   public List<CalendarLink> listExamCalendars(UUID examScheduleId) {
     visible(examScheduleId);
-    return calendars.list(examScheduleId).stream().map(ExamSchedulesResource::link).toList();
+    return calendarFiles.list(examScheduleId).stream().map(ExamSchedulesResource::link).toList();
   }
 
   @Override
   @PermitAll
   public String getExamCalendar(String calendarKey) {
-    return calendars
+    return calendarFiles
         .published(calendarKey)
         .map(ExamCalendarFile::content)
         .orElseThrow(() -> new NotFoundException("Няма публикуван календар " + calendarKey));

@@ -63,6 +63,8 @@ jobs:
       - name: Everything over HTTPS on one address
         run: |
           curl -fsSk https://localhost/q/health/ready
+          # #312: the internal numbers of the server are not public.
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/q/metrics)" = 404
           curl -fsSk https://localhost/ | grep -qi '<html'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
       - name: Only 22, 80 and 443 are open from outside
@@ -131,6 +133,8 @@ jobs:
           test "$(cat /opt/timetable/version)" = v1.0.0
           test "$(sudo docker inspect -f '{{.Config.Image}}' timetable-server-1)" = local/server:1.0.0
           curl -fsSk https://localhost/q/health/ready
+          # #312: the internal numbers of the server are not public.
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/q/metrics)" = 404
       - name: Memory in use
         if: always()
         run: sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true
