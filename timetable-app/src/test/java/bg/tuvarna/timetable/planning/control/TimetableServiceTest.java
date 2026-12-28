@@ -13,7 +13,13 @@ import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.requests.entity.TraceParent;
 import bg.tuvarna.timetable.settings.control.FixedSettings;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.context.Scope;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -101,6 +107,26 @@ class TimetableServiceTest {
     assertThat(seen).containsExactly(store.runs.get(run.id()));
     assertThat(ended).isEqualTo(store.runs.get(run.id()));
     assertThat(service.list(false)).containsExactly(ended);
+  }
+
+  @Test
+  void a_run_ends_in_the_trace_of_the_request_that_started_it() {
+    List<@Nullable String> seen = new ArrayList<>();
+    store.onFinish = id -> seen.add(TraceParent.current());
+    SpanContext request =
+        SpanContext.create(
+            "4bf92f3577b34da6a3ce929d0e0e4736",
+            "00f067aa0ba902b7",
+            TraceFlags.getSampled(),
+            TraceState.getDefault());
+    TimetableRun run;
+    try (Scope ignored = Span.wrap(request).makeCurrent()) {
+      run = service.start(DATASET, 1).orElseThrow();
+    }
+
+    awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
+
+    assertThat(seen).containsExactly("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
   }
 
   @Test

@@ -1,7 +1,11 @@
-// Reads the repository's state, asks decide() for the next action and carries it out.
+// Reads the repository's state, asks decide() for the next action and carries it out, and records why each open
+// ticket is or is not being worked on (waiting.mjs).
+import { appendFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { beingChanged, CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { readFile, replaceFile } from './run-store.mjs';
+import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiting.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 import { mainIsRed, TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
@@ -110,6 +114,7 @@ async function readState() {
     crashes: crashesOf(finished.workflow_runs),
     issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
       number: i.number,
+      title: i.title,
       labels: i.labels.map((l) => l.name),
       body: i.body,
       epic: Boolean(i.parent_issue_url),
@@ -173,6 +178,18 @@ async function dropTrain({ pr, branch }) {
   await api(`/{repo}/git/refs/heads/${branch}`, { method: 'DELETE', allow: [404, 422] });
 }
 
+/** The reasons in the summary of this run and, when they changed or got old, in `waiting.json` on the data branch. */
+async function recordReasons(state, reasons) {
+  const stored = await readFile(WAITING_PATH).catch((error) => console.log(`::warning::${WAITING_PATH} not read: ${error.message}`));
+  const record = waitingRecord(reasons, { now: state.now, titles: new Map(state.issues.map((i) => [i.number, i.title])), previous: stored?.record });
+  const table = waitingTable(record);
+  console.log(record.tickets.map((t) => `#${t.issue}: ${t.reason}`).join('\n'));
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Why each open ticket waits\n\n${table}\n`);
+  if (dryRun || !worthWriting(record, stored?.record)) return;
+  await replaceFile(WAITING_PATH, record, 'chore(runs): why the open tickets wait', stored?.sha ?? null)
+    .catch((error) => console.log(`::warning::${WAITING_PATH} not written: ${error.message}`));
+}
+
 async function carryOut(action) {
   switch (action.type) {
     case 'run': {
@@ -211,9 +228,10 @@ const enough = remaining > 700;
 if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are left until ${new Date(reset * 1000).toISOString()}; waiting`);
 
 // After a merge main has changed, and after a train was given up the next one can start, so look again right away.
+let latest = null;
 for (let step = 0; enough && step < 5; step++) {
   const state = await readState();
-  const actions = decideAll(state);
+  const { actions, reasons } = decideWithReasons(state);
   // ticket-upkeep gives every ticket its epic; until then it does not start
   const alone = state.issues.filter((i) => !i.epic && i.labels.includes(LABEL.ready));
   if (alone.length) {
@@ -233,6 +251,8 @@ for (let step = 0; enough && step < 5; step++) {
       process.exitCode = 1;
     }
   }
+  latest = { state, reasons };
   if (!again) break;
 }
+if (latest?.state.enabled) await recordReasons(latest.state, latest.reasons);
 if (!dryRun) await keepPulse();

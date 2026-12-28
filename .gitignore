@@ -37,3 +37,5 @@ test-reports/
 frontend/reports/
 test-results/
 playwright-report/
+# Design scan of the rendered pages (tools/design/scan.mjs)
+design-scan/

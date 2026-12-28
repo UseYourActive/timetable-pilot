@@ -1,0 +1,45 @@
+{
+  "label" : "sample",
+  "data" : "ai-sit.json",
+  "lessons" : 251,
+  "steps" : 60000,
+  "weights" : {
+    "keep-placement" : "SOFT:10",
+    "lectures-only-day" : "SOFT:20",
+    "sport-last" : "SOFT:20",
+    "student-gaps" : "SOFT:2"
+  },
+  "runs" : [ {
+    "seed" : 0,
+    "hard" : 0,
+    "soft" : -1644,
+    "score" : "0hard/-1644soft",
+    "millis" : 12215,
+    "scoreCalculations" : 171810,
+    "scoreCalculationsPerSecond" : 14077,
+    "timedOut" : false
+  }, {
+    "seed" : 1,
+    "hard" : 0,
+    "soft" : -1678,
+    "score" : "0hard/-1678soft",
+    "millis" : 11756,
+    "scoreCalculations" : 171497,
+    "scoreCalculationsPerSecond" : 14596,
+    "timedOut" : false
+  }, {
+    "seed" : 2,
+    "hard" : 0,
+    "soft" : -1900,
+    "score" : "0hard/-1900soft",
+    "millis" : 11914,
+    "scoreCalculations" : 172663,
+    "scoreCalculationsPerSecond" : 14500,
+    "timedOut" : false
+  } ],
+  "median" : {
+    "hard" : 0.0,
+    "soft" : -1678.0,
+    "millis" : 11914.0
+  }
+}

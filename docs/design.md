@@ -188,6 +188,12 @@ Found while taking the pictures; the pass over the pages (#218) brings them in l
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
   is the order of D3, kept.
 
+## What a script measures
+
+The workflow `design.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
+client and comments its findings, as a hint ([Q009](quality/Q009-design-detector.md)). Its rules with the verdict
+*useful* (contrast, tiny text, nested cards, line length) back D2, D3.2 and D4; taste stays with the reviewer.
+
 ## How the guide changes
 
 A value changes in `theme.ts` and in the tables above in the same PR; a new colour also in

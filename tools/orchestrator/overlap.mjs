@@ -23,8 +23,11 @@ export function filesOfTicket({ body, labels }) {
   return [...new Set(paths)].filter(counts);
 }
 
-/** Whether two lists have a file in common; a folder contains its files. */
-export function overlap(a, b) {
+/** The first file or folder of `a` that `b` has too, or null; a folder contains its files. */
+export function sharedFile(a, b) {
   const other = b.filter(counts);
-  return a.filter(counts).some((x) => other.some((y) => x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`)));
+  return a.filter(counts).find((x) => other.some((y) => x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`))) ?? null;
 }
+
+/** Whether two lists have a file in common; a folder contains its files. */
+export const overlap = (a, b) => sharedFile(a, b) !== null;

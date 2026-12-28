@@ -74,7 +74,8 @@ class LoginMetricsResourceTest {
   private static double value(String text, String series) {
     for (String line : text.split("\n")) {
       if (line.startsWith(series + " ")) {
-        return Double.parseDouble(line.substring(series.length() + 1).trim());
+        // An exemplar of the current trace may follow the value: "value # {span_id=..} ..".
+        return Double.parseDouble(line.substring(series.length() + 1).split(" # ")[0].trim());
       }
     }
     return 0;
