@@ -143,7 +143,8 @@ describe('TimetablesPage filters', () => {
     await choose('Форма на обучение', 'Задочно');
     await waitFor(() => expect(last(calls.sheets)).toEqual({ studyForm: 'PART_TIME' }));
     expect(last(calls.filters)).toEqual({ studyForm: 'PART_TIME' });
-    expect(screen.getByLabelText('Форма на обучение')).toHaveTextContent('Задочно');
+    // the closing menu keeps the label until its transition ends, so ask for the select itself
+    expect(screen.getByRole('combobox', { name: 'Форма на обучение' })).toHaveTextContent('Задочно');
   });
 
   it('sends a chosen faculty to /sheets and /filters and shows the narrowed values', async () => {
@@ -187,7 +188,7 @@ describe('TimetablesPage filters', () => {
     await choose('Катедра', 'Математика');
     await waitFor(() => expect(last(calls.filters)).toEqual({ department: 'Математика' }));
     await expectOptions('Факултет', ['Всички']);
-    expect(screen.getByLabelText('Катедра')).toHaveTextContent('Математика');
+    expect(screen.getByRole('combobox', { name: 'Катедра' })).toHaveTextContent('Математика');
     expect(await options('Катедра')).toEqual(['Всички', 'Математика']);
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
 
