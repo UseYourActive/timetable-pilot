@@ -1,0 +1,13 @@
+# Data source Loki (#314, ADR 0018): the logs of all services. Search one request with
+#   {service_name=~"timetable-.+"} | requestId = "<number>"
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      maxLines: 1000
