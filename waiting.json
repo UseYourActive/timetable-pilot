@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:06:05.855Z",
+  "at": "2026-12-28T12:07:45.766Z",
   "tickets": [
     {
       "issue": 105,
@@ -144,12 +144,12 @@
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
       "kind": "running",
-      "reason": "running: code-reviewer on PR #488",
+      "reason": "running: security-reviewer on PR #488",
       "also": [
-        "next: security-reviewer starts for a review"
+        "PR #488 is being changed"
       ],
-      "state": "[\"running\",null,null,488,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T12:06:05.855Z"
+      "state": "[\"running\",null,null,488,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T12:07:45.766Z"
     },
     {
       "issue": 323,
@@ -401,11 +401,11 @@
     {
       "issue": 480,
       "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
-      "kind": "no-free-place",
-      "reason": "no free place for its next run for a review",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"no-free-place\",null,null,496,null,null,null,null,null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"next\",null,null,496,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:07:45.766Z"
     },
     {
       "issue": 481,
@@ -424,15 +424,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[480,481],null,null,null]",
       "since": "2026-12-28T11:07:09.752Z"
-    },
-    {
-      "issue": 492,
-      "title": "Client: move the state resets out of effects and switch on react-hooks/set-state-in-effect",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T11:58:44.855Z"
     },
     {
       "issue": 493,
@@ -482,11 +473,11 @@
     {
       "issue": 501,
       "title": "Second look at everything built: planning rules and the solver",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T12:07:45.766Z"
     },
     {
       "issue": 502,
