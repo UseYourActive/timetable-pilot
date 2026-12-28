@@ -37,14 +37,15 @@ test('the link check fails for a missing page and for a missing heading in our o
   assert.deepEqual([...external], [['https://example.org/a', ['README.md']]]);
 });
 
-test('other sites fail only when they answer not found, and an outage is reported only', async () => {
-  const answers = { 'https://a.org': 200, 'https://b.org': 404, 'https://c.org': 503, 'https://d.org': 429, 'https://e.org': 410 };
+test('other sites fail only when they answer not found twice, and an outage is reported only', async () => {
+  const answers = { 'https://a.org': [200], 'https://b.org': [404], 'https://c.org': [503], 'https://d.org': [429], 'https://e.org': [410],
+    'https://g.org': [404, 200] };
   const get = async (url) => {
     if (url === 'https://f.org') throw Object.assign(new Error('fetch failed'), { cause: { code: 'ENOTFOUND' } });
-    return answers[url];
+    return answers[url].length > 1 ? answers[url].shift() : answers[url][0];
   };
-  const external = new Map(['a', 'b', 'c', 'd', 'e', 'f'].map((s) => [`https://${s}.org`, ['README.md']]));
-  const { broken, unreachable } = await checkExternal(external, get);
+  const external = new Map(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((s) => [`https://${s}.org`, ['README.md']]));
+  const { broken, unreachable } = await checkExternal(external, get, 1);
   assert.deepEqual(broken, ['README.md: https://b.org answers 404', 'README.md: https://e.org answers 410']);
   assert.deepEqual(unreachable, ['README.md: https://c.org answers 503', 'README.md: https://d.org answers 429', 'README.md: https://f.org answers ENOTFOUND']);
 });

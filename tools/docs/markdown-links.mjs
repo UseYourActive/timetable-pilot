@@ -114,20 +114,29 @@ export function check(files, read, isDir) {
   return { broken, external };
 }
 
+const gone = (status) => status === 404 || status === 410;
+
 /**
- * Asks each other site once. Only 404 and 410 are broken; everything else that fails is an outage of that site.
+ * Asks each other site; one that answers not found is asked once more after a pause, since some sites answer 404
+ * for a moment. Only 404 and 410 twice are broken; everything else that fails is an outage of that site.
  * @param {Map<string, string[]>} external addresses and the files that link them
+ * @param {number} pause milliseconds before a not found is asked again
  * @returns {Promise<{ broken: string[], unreachable: string[] }>}
  */
-export async function checkExternal(external, get = fetchStatus) {
+export async function checkExternal(external, get = fetchStatus, pause = 10000) {
   const broken = [];
   const unreachable = [];
   const queue = [...external.keys()];
+  const ask = (url) => get(url).catch((error) => String(error.cause?.code ?? error.name ?? error));
   const worker = async () => {
     for (let url = queue.shift(); url; url = queue.shift()) {
-      const status = await get(url).catch((error) => String(error.cause?.code ?? error.name ?? error));
+      let status = await ask(url);
+      if (gone(status)) {
+        await new Promise((resolve) => setTimeout(resolve, pause));
+        status = await ask(url);
+      }
       const where = `${external.get(url).join(', ')}: ${url}`;
-      if (status === 404 || status === 410) broken.push(`${where} answers ${status}`);
+      if (gone(status)) broken.push(`${where} answers ${status}`);
       else if (typeof status !== 'number' || status >= 400) unreachable.push(`${where} answers ${status}`);
     }
   };
