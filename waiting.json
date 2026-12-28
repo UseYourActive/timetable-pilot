@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:58:55.461Z",
+  "at": "2026-12-28T15:02:22.632Z",
   "tickets": [
     {
       "issue": 105,
@@ -148,11 +148,13 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,491,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T14:58:55.461Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #491",
+      "also": [
+        "PR #491 is being changed"
+      ],
+      "state": "[\"running\",null,null,491,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T15:02:22.632Z"
     },
     {
       "issue": 359,
