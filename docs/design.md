@@ -181,7 +181,8 @@ Taken with the sample data (`data/ai-sit.json`) at 1366 × 900 px and the theme 
 
 Found while taking the pictures; the pass over the pages (#218) brings them in line. Pictures of every page
 before and after, at 1280 and 390 px, are in [`design/pass-218/`](design/pass-218/)
-(`DESIGN_SCREENSHOTS=<dir> npm run design:scan` takes them).
+(`DESIGN_SCREENSHOTS=<dir> npm run design:scan` takes them); `states/` there shows the messages of failed and empty
+answers in their cards.
 
 Repaired by #218:
 - `ImportPage.tsx` `fontSize: 13` and `AvailabilityGrid.tsx` `fontSize: 12` are now `body2` and `caption` (D3.1).
