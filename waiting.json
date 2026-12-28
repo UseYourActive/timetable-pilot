@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:26:38.362Z",
+  "at": "2026-12-28T13:28:00.927Z",
   "tickets": [
     {
       "issue": 105,
@@ -214,7 +214,7 @@
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 11 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -241,7 +241,7 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 11 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -304,7 +304,7 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 11 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -593,13 +593,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #571",
-      "also": [
-        "PR #571 is being changed"
-      ],
-      "state": "[\"running\",null,null,571,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-28T13:23:32.072Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,571,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-28T13:28:00.927Z"
     },
     {
       "issue": 528,
@@ -722,7 +720,7 @@
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
+      "reason": "no free place: 11 PRs wait to be merged, as many as agents may work",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T13:26:38.362Z"
@@ -730,13 +728,11 @@
     {
       "issue": 542,
       "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #549",
-      "also": [
-        "PR #549 is being changed"
-      ],
-      "state": "[\"running\",null,null,549,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T13:23:32.072Z"
+      "kind": "pr",
+      "reason": "PR #549 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,549,null,null,null,null,null]",
+      "since": "2026-12-28T13:28:00.927Z"
     },
     {
       "issue": 543,
