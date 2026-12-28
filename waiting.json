@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:48:53.156Z",
+  "at": "2026-12-28T22:50:15.008Z",
   "tickets": [
     {
       "issue": 105,
@@ -456,11 +456,13 @@
     {
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,667,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T22:48:53.156Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #667",
+      "also": [
+        "PR #667 is being changed"
+      ],
+      "state": "[\"running\",null,null,667,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T22:50:15.008Z"
     },
     {
       "issue": 535,
@@ -816,11 +818,13 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T22:48:53.156Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T22:50:15.008Z"
     },
     {
       "issue": 588,
@@ -1042,12 +1046,12 @@
       "issue": 655,
       "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #664",
+      "reason": "running: code-reviewer on PR #664",
       "also": [
         "PR #664 is being changed"
       ],
-      "state": "[\"running\",null,null,664,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T22:48:53.156Z"
+      "state": "[\"running\",null,null,664,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T22:50:15.008Z"
     },
     {
       "issue": 666,
