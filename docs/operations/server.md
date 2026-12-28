@@ -84,7 +84,7 @@ which only the server mounts.
 
 | Volume | Limit | How it is kept |
 | --- | --- | --- |
-| `prometheus-data` | 512 MB | `--storage.tsdb.retention.size=512MB` (WAL included) and 15 days: the oldest blocks are deleted |
+| `prometheus-data` | 512 MiB | `--storage.tsdb.retention.size=512MB`, which Prometheus reads as 512 MiB (WAL included) and 15 days: the oldest blocks are deleted |
 | `loki-data` | 1 GB | 7 days of retention, and at most 1.5 KB/s of log lines on average (burst 2 MB): 7 × 86 400 s × 1.5 KB ≈ 0.9 GB; lines above the rate are refused |
 | `grafana-data` | 200 MB | no content of its own: dashboards and data sources come from the files; 56 MB after the first start |
 
