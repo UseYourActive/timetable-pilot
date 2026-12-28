@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:23:32.214Z",
+  "at": "2026-12-28T22:24:50.454Z",
   "tickets": [
     {
       "issue": 105,
@@ -85,11 +85,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "no-free-place",
-      "reason": "no free place: all 20 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #514: `compose.yaml`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T22:19:32.233Z"
+      "state": "[\"same-file\",null,\"compose.yaml\",null,514,null,null,null,null]",
+      "since": "2026-12-28T22:24:50.454Z"
     },
     {
       "issue": 319,
@@ -456,11 +456,11 @@
     {
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:24:50.454Z"
     },
     {
       "issue": 535,
@@ -813,31 +813,29 @@
     {
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:24:50.454Z"
     },
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to start",
+      "kind": "running",
+      "reason": "running: docs-keeper",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-28T22:24:50.454Z"
     },
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #644",
-      "also": [
-        "PR #644 is being changed"
-      ],
-      "state": "[\"running\",null,null,644,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T22:22:26.696Z"
+      "kind": "pr",
+      "reason": "PR #644 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,644,null,null,null,null,null]",
+      "since": "2026-12-28T22:24:50.454Z"
     },
     {
       "issue": 589,
@@ -963,11 +961,11 @@
     {
       "issue": 618,
       "title": "Approved PRs that hold the most waiting tickets land first and are repaired first",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:24:50.454Z"
     },
     {
       "issue": 620,
