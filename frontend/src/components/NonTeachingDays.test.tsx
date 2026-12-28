@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api/client';
 import { NO_CONNECTION } from '../lib/errors';
-import { calendarError, incomplete, NonTeachingDays } from './NonTeachingDays';
+import { calendarError, incomplete, NonTeachingDays, rowErrors, toDays } from './NonTeachingDays';
 
 function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
@@ -45,15 +45,21 @@ describe('NonTeachingDays', () => {
     expect(await screen.findByText(/Няма въведени неучебни дни\. Натиснете „Добави ден“/)).toBeInTheDocument();
   });
 
-  it('does not send a row without a name or first day and says which one', async () => {
+  it('marks a row without a name or first day at its fields and does not send it', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Коледа', firstDay: '2026-12-25' }]));
     const put = vi.spyOn(api, 'PUT');
     render(<NonTeachingDays />);
     await screen.findByLabelText('Име 1');
     fireEvent.click(screen.getByRole('button', { name: 'Добави ден' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
 
-    expect(await screen.findByText(/Ред 2 няма име или начална дата/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Име 1')).toBeValid();
+    expect(screen.getByLabelText('Име 2')).toBeInvalid();
+    expect(screen.getByLabelText('Име 2')).toHaveAccessibleDescription('Въведете име.');
+    expect(screen.getByLabelText('От 2')).toBeInvalid();
+    expect(screen.getByLabelText('От 2')).toHaveAccessibleDescription('Въведете начална дата.');
+    const save = screen.getByRole('button', { name: 'Запази неучебните дни' });
+    expect(save).toBeDisabled();
+    fireEvent.submit(save.closest('form')!);
     expect(put).not.toHaveBeenCalled();
   });
 
@@ -70,12 +76,105 @@ describe('NonTeachingDays', () => {
 
   it('keeps the Bulgarian detail of a refused list and replaces a bare status', () => {
     expect(calendarError('Не е записано.', new ApiError('„А“ и „Б“ се застъпват: 2026-12-25', 400))).toBe(
-      'Не е записано. „А“ и „Б“ се застъпват: 2026-12-25',
+      'Не е записано. „А“ и „Б“ се застъпват: 25.12.2026 г.',
     );
     expect(calendarError('Не е записано.', new ApiError('HTTP 400', 400))).toMatch(
       /^Не е записано\. Заявката не беше приета/,
     );
     expect(incomplete([{ name: 'Коледа', firstDay: '2026-12-25' }])).toBeUndefined();
     expect(incomplete([{ name: ' ', firstDay: '2026-12-25' }])).toMatch(/^Ред 1/);
+  });
+
+  it('shows the dates as ДД.ММ.ГГГГ and sends them as days of the calendar', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Ваканция', firstDay: '2026-12-21', lastDay: '2027-01-03' }]));
+    const put = vi
+      .spyOn(api, 'PUT')
+      .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)) as never);
+    render(<NonTeachingDays />);
+    expect(await screen.findByLabelText('От 1')).toHaveValue('21.12.2026');
+    expect(screen.getByLabelText('До 1')).toHaveValue('03.01.2027');
+    fireEvent.change(screen.getByLabelText('До 1'), { target: { value: '4.1.2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
+    expect(await screen.findByText('Неучебните дни са записани.')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith('/api/non-teaching-days', {
+      body: [{ name: 'Ваканция', firstDay: '2026-12-21', lastDay: '2027-01-04' }],
+    });
+    expect(screen.getByLabelText('До 1')).toHaveValue('04.01.2027');
+  });
+
+  it('marks a date that is not a day at its field and keeps the save off until it is right', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Коледа', firstDay: '2026-12-25' }]));
+    const put = vi.spyOn(api, 'PUT');
+    render(<NonTeachingDays />);
+    const from = await screen.findByLabelText('От 1');
+    const save = screen.getByRole('button', { name: 'Запази неучебните дни' });
+    expect(from).toHaveAccessibleDescription(/ДД\.ММ\.ГГГГ, например 25\.12\.2026/);
+
+    fireEvent.change(from, { target: { value: '31.02.2027' } });
+    expect(from).toBeInvalid();
+    expect(from).toHaveAccessibleDescription('Датата не е разпозната. Въведете я като 25.12.2026.');
+    expect(save).toBeDisabled();
+    fireEvent.submit(save.closest('form')!);
+    expect(put).not.toHaveBeenCalled();
+
+    fireEvent.change(from, { target: { value: '28.02.2027' } });
+    expect(from).toBeValid();
+    expect(save).toBeEnabled();
+  });
+
+  it('marks an end before the start', () => {
+    expect(rowErrors({ name: 'Ваканция', from: '21.12.2026', to: '20.12.2026' })).toEqual({
+      to: 'Краят е преди началото. Въведете по-късна дата.',
+    });
+    expect(rowErrors({ name: 'Ваканция', from: '21.12.2026', to: '21.12.2026' })).toEqual({});
+    expect(rowErrors({ name: 'Ваканция', from: '21.12.2026', to: 'утре' }).to).toMatch(/^Датата не е разпозната/);
+  });
+
+  it('shows a spinner in the save button and sends the list once while it is saved', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ name: 'Коледа', firstDay: '2026-12-25' }]));
+    const put = vi.spyOn(api, 'PUT').mockReturnValue(new Promise(() => undefined) as never);
+    render(<NonTeachingDays />);
+    await screen.findByLabelText('Име 1');
+    const save = screen.getByRole('button', { name: 'Запази неучебните дни' });
+    fireEvent.click(save);
+    expect(within(save).getByRole('progressbar', { name: 'Записване' })).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.submit(save.closest('form')!);
+    expect(put).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads the list again on request after a failure', async () => {
+    vi.spyOn(api, 'GET')
+      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')) as never)
+      .mockReturnValueOnce(answer([{ name: 'Коледа', firstDay: '2026-12-25' }]));
+    render(<NonTeachingDays />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Опитай отново' }));
+    expect(await screen.findByLabelText('Име 1')).toHaveValue('Коледа');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('asks for the holidays with Enter in the year, and not for a year that is wrong', async () => {
+    const get = vi.spyOn(api, 'GET').mockReturnValue(answer([]));
+    render(<NonTeachingDays />);
+    await screen.findByText(/Няма въведени неучебни дни/);
+    const year = screen.getByLabelText('Година');
+    fireEvent.change(year, { target: { value: '27' } });
+    expect(year).toBeInvalid();
+    expect(screen.getByRole('button', { name: 'Добави официалните празници' })).toBeDisabled();
+    fireEvent.keyDown(year, { key: 'Enter' });
+    expect(get).toHaveBeenCalledTimes(1);
+    fireEvent.change(year, { target: { value: '2027' } });
+    fireEvent.keyDown(year, { key: 'Enter' });
+    expect(await screen.findByText(/официалните празници за 2027/)).toBeInTheDocument();
+  });
+
+  it('reads the typed rows into days or a reason', () => {
+    expect(toDays([{ name: 'Коледа', from: '25.12.2026 г.', to: '' }])).toEqual({
+      days: [{ name: 'Коледа', firstDay: '2026-12-25', lastDay: undefined }],
+    });
+    expect(toDays([{ name: 'Коледа', from: '25.12.2026', to: 'утре' }])).toEqual({
+      error: expect.stringMatching(/^Ред 1 има дата/),
+    });
+    expect(toDays([{ name: '', from: '25.12.2026', to: '' }])).toEqual({ error: expect.stringMatching(/^Ред 1 няма име/) });
   });
 });

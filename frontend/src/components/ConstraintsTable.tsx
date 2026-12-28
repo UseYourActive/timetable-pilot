@@ -1,7 +1,6 @@
 import {
   Alert,
   Chip,
-  LinearProgress,
   Stack,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
   type ConstraintRule,
 } from "../api/client";
 import { describeError } from "../lib/errors";
+import { CardProgress } from "./CardProgress";
 
 const LEVELS: { level: ConstraintLevel; title: string; name: string }[] = [
   { level: "HARD", title: "Задължителни правила", name: "задължително" },
@@ -147,7 +147,7 @@ export function ConstraintsTable() {
       <Typography variant="h6" component="h2">
         Правила на планирането
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640 }}>
         Теглото е цената на едно нарушение спрямо другите правила от същото
         ниво: нарушено задължително правило прави разписа невалиден, а
         препоръчителните само намаляват качеството му. Нивата и теглата се
@@ -159,9 +159,7 @@ export function ConstraintsTable() {
           Правилата не могат да бъдат заредени. {error}
         </Alert>
       )}
-      {!rules && !error && (
-        <LinearProgress aria-label="Зареждане на правилата" />
-      )}
+      {!rules && !error && <CardProgress label="Зареждане на правилата" />}
       {rules?.length === 0 && (
         <Alert severity="info">
           Сървърът не върна правила. Проверете timetable.constraints в

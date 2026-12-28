@@ -20,6 +20,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
+import { withReadableDates } from '../lib/format';
 import type { MoveTarget, SheetEditing } from './SheetView';
 import { ViolationsList } from './ViolationsList';
 
@@ -63,9 +64,14 @@ export function snapStart(starts: number[], hour: number, hours: number): number
  * allowed (R1, R9, R12), so that reason is shown instead of the general sentence.
  */
 function describeRefusal(e: unknown): string {
-  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return e.message;
-  return describeError(e);
+  if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return withReadableDates(e.message);
+  return describeError(e, { 409: EDIT_CONFLICT });
 }
+
+/** Refused because the stored timetable is not the one on the screen: a newer version, or no longer a draft. */
+export const EDIT_CONFLICT =
+  'Междувременно друг потребител е променил или публикувал разписа. Обновете страницата, за да видите новото състояние, и опитайте отново.';
+const SOLVE_CONFLICT = 'Разписът още не е завършен успешно. Изчакайте края на генерирането и опитайте отново.';
 
 /** The worse hard rules of a preview: a save needs a confirmation then. */
 export function brokenHard(result: MoveResult | undefined): RuleChange[] {
@@ -101,6 +107,8 @@ export function useLessonEditor({
   /** Why the server refused the previewed place, when it did. */
   const [refused, setRefused] = useState<string>();
   const [message, setMessage] = useState<string>();
+  /** Whether the message belongs to the buttons of the held class or to the bar above it (design D8.1). */
+  const [aboutClass, setAboutClass] = useState(false);
   const [version, setVersion] = useState(run?.version);
   const [history, setHistory] = useState<SavedMove[]>([]);
 
@@ -131,7 +139,10 @@ export function useLessonEditor({
         .catch((e: unknown) => {
           if (!current) return;
           if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
-          else setError(describeError(e));
+          else {
+            setAboutClass(true);
+            setError(describeError(e, { 409: EDIT_CONFLICT }));
+          }
         })
         .finally(() => current && setChecking(false));
     }, PREVIEW_DELAY);
@@ -202,12 +213,13 @@ export function useLessonEditor({
 
   const call = async (action: EditAction, work: () => Promise<string>) => {
     setBusy(action);
+    setAboutClass(action !== 'undo' && action !== 'solve');
     setError(undefined);
     setMessage(undefined);
     try {
       setMessage(await work());
     } catch (e) {
-      setError(describeError(e));
+      setError(describeError(e, { 409: action === 'solve' ? SOLVE_CONFLICT : EDIT_CONFLICT }));
     } finally {
       setBusy(undefined);
     }
@@ -275,7 +287,7 @@ export function useLessonEditor({
       return 'Генерирането отново започна: закрепените занятия остават на местата си.';
     });
 
-  return { editing, selected, target, preview, checking, refused, busy, error, message, history, save, undo, pin, solveAgain, cancel, moveTo };
+  return { editing, selected, target, preview, checking, refused, busy, error, message, aboutClass, history, save, undo, pin, solveAgain, cancel, moveTo };
 }
 
 export type LessonEditorState = ReturnType<typeof useLessonEditor>;
@@ -296,7 +308,7 @@ function ChangeLine({ change }: { change: RuleChange }) {
   return (
     <Alert severity={severity}>
       {change.rule} {change.constraint} ({kind}) {verb}: {change.matchesBefore} → {change.matches} пъти.
-      {change.worse && change.examples.length > 0 && ` ${change.examples.slice(0, 3).join('; ')}`}
+      {change.worse && change.examples.length > 0 && ` ${withReadableDates(change.examples.slice(0, 3).join('; '))}`}
     </Alert>
   );
 }
@@ -307,7 +319,7 @@ function ChangeLine({ change }: { change: RuleChange }) {
  * rule gets broken.
  */
 export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: TimeGrid }) {
-  const { selected, target, preview, checking, refused, busy, error, message, history } = editor;
+  const { selected, target, preview, checking, refused, busy, error, message, aboutClass, history } = editor;
   /** The icon of a button: a small spinner while its own action runs (D6.4). */
   const icon = (action: EditAction, idle?: ReactNode) =>
     busy === action ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : idle;
@@ -320,6 +332,14 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
   // Only the starts the class may use (R1), and the one it has now.
   const starts = selected ? startHoursFor(grid, selected.hours) : [];
   const startOptions = place && !starts.includes(place.startHour) ? [...starts, place.startHour].sort((a, b) => a - b) : starts;
+
+  /** What the last action did, shown under the buttons it came from. */
+  const result = (
+    <>
+      {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
+      {message && <Alert severity="success">{message}</Alert>}
+    </>
+  );
 
   const save = () => {
     if (hard.length > 0) {
@@ -352,15 +372,14 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
             Генерирай отново
           </Button>
         </Stack>
-        {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
-        {message && <Alert severity="success">{message}</Alert>}
+        {!(aboutClass && selected) && result}
         {selected && place && (
           <Stack spacing={1}>
             <Typography>
               <b>{selected.subject}</b> ({selected.typeLabel}) — {selected.teacher}, зала {selected.room}; сега:{' '}
               {dayLabel(grid, selected.day)}, {hourLabel(grid, selected.startHour)}, {selected.hours} ч.
             </Typography>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} useFlexGap sx={{ flexWrap: 'wrap', alignItems: { md: 'center' } }}>
               <TextField
                 select
                 size="small"
@@ -409,6 +428,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
                 Запази преместването
               </Button>
             </Stack>
+            {aboutClass && result}
             {target && refused && (
               <Alert severity="error">Това място не е допустимо: {refused}</Alert>
             )}

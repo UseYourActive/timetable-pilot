@@ -94,11 +94,11 @@ export function parseSessionDocument(text: string): { doc?: ExamSessionInput; er
   try {
     value = JSON.parse(text);
   } catch {
-    return { error: 'Файлът не е във формат JSON.' };
+    return { error: 'Файлът не е във формат JSON. Изберете файла на сесията (.json) и опитайте отново.' };
   }
   const doc = value as Partial<ExamSessionInput> | null;
   if (!doc || typeof doc !== 'object' || !doc.session || !Array.isArray(doc.exams)) {
-    return { error: 'Във файла липсват настройките на сесията или изпитите.' };
+    return { error: 'Във файла липсват настройките на сесията или изпитите. Допълнете го или изберете друг файл.' };
   }
   return { doc: doc as ExamSessionInput };
 }

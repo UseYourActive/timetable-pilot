@@ -55,6 +55,11 @@ export function formatDate(iso: string): string {
   return `${d}.${m}.${y} г.`;
 }
 
+/** A sentence of the server with its ISO dates written as "25.01.2027 г." (design D7.4). */
+export function withReadableDates(text: string): string {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, formatDate);
+}
+
 /** The ISO date of one typed date (25.01.2027, 25.01.2027 г. or 2027-01-25), or undefined. */
 export function parseDate(text: string): string | undefined {
   if (/[,;]/.test(text)) return undefined;
