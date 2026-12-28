@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:59:16.336Z",
+  "at": "2026-12-28T23:01:07.982Z",
   "tickets": [
     {
       "issue": 105,
@@ -666,12 +666,12 @@
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
       "kind": "running",
-      "reason": "running: designer on PR #649",
+      "reason": "running: code-reviewer on PR #649",
       "also": [
         "PR #649 is being changed"
       ],
-      "state": "[\"running\",null,null,649,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T22:57:48.784Z"
+      "state": "[\"running\",null,null,649,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T23:01:07.982Z"
     },
     {
       "issue": 564,
