@@ -33,20 +33,29 @@ class OutboxEventRow {
   @Column(name = "handled_at")
   @Nullable OffsetDateTime handledAt;
 
+  @Column(name = "request_id", length = 64)
+  @Nullable String requestId;
+
   /** For Hibernate. */
   protected OutboxEventRow() {}
 
-  /** A new, pending event. */
-  OutboxEventRow(UUID id, String type, UUID timetableId, OffsetDateTime createdAt) {
+  /** A new, pending event under the request number of the run it announces (ticket #314). */
+  OutboxEventRow(
+      UUID id,
+      String type,
+      UUID timetableId,
+      OffsetDateTime createdAt,
+      @Nullable String requestId) {
     this.id = id;
     this.type = type;
     this.timetableId = timetableId;
     this.createdAt = createdAt;
     this.state = OutboxEvent.State.PENDING.name();
+    this.requestId = requestId;
   }
 
   OutboxEvent toEvent() {
     return new OutboxEvent(
-        id, type, timetableId, createdAt, OutboxEvent.State.valueOf(state), handledAt);
+        id, type, timetableId, createdAt, OutboxEvent.State.valueOf(state), handledAt, requestId);
   }
 }

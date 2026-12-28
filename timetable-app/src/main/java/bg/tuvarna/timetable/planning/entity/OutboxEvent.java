@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * @param createdAt when the event was written
  * @param state whether a reader has handled it
  * @param handledAt when it was handled, null while pending
+ * @param requestId the request number of the run (ticket #314), null when it had none
  */
 public record OutboxEvent(
     UUID id,
@@ -20,7 +21,8 @@ public record OutboxEvent(
     UUID timetableId,
     OffsetDateTime createdAt,
     State state,
-    @Nullable OffsetDateTime handledAt) {
+    @Nullable OffsetDateTime handledAt,
+    @Nullable String requestId) {
 
   /** A run finished with a solution; exporters react to it. */
   public static final String PLANNING_FINISHED = "planning-finished";

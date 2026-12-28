@@ -27,6 +27,10 @@
   <dependencies>
     <dependency>
       <groupId>bg.tuvarna.timetable</groupId>
+      <artifactId>timetable-requests</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>bg.tuvarna.timetable</groupId>
       <artifactId>timetable-api</artifactId>
     </dependency>
     <dependency>
@@ -59,6 +63,11 @@
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-smallrye-health</artifactId>
+    </dependency>
+    <!-- JSON logs in containers with the request number (ticket #314) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-logging-json</artifactId>
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>

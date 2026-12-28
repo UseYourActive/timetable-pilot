@@ -6,6 +6,7 @@ import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TimeGrid;
+import bg.tuvarna.timetable.requests.control.RequestNumberClientFilter;
 import io.quarkus.oidc.client.filter.OidcClientFilter;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -14,16 +15,18 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.util.List;
 import java.util.UUID;
+import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
  * The parts of the server's contract the exporters read (ADR 0009); the server never calls this
  * service. The sheets of a draft are for staff only (#26): every call carries a token of the
  * service account of the Keycloak client {@code timetable-export}, which has the realm role {@code
- * staff}.
+ * staff}, and the request number of the outbox event it works on (#314).
  */
 @RegisterRestClient(configKey = "server")
 @OidcClientFilter
+@RegisterProvider(RequestNumberClientFilter.class)
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 public interface ServerClient {

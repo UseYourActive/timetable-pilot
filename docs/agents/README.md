@@ -106,7 +106,7 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 | PR of a scheduled agent that fails for a day | Closed; the next run starts again |
 | Nothing merged for two days | A ticket for the owner with the likely causes |
 
-`caches.yml` keeps the caches of GitHub Actions below 8 GB (GitHub removes the oldest above 10 GB, and losing the Maven cache of `main` means HTTP 429 from Maven Central). It runs when a PR closes and at least every hour from the pulse: it removes the caches of closed PRs and, on `main`, older generations that nothing reads any more; the newest cache of each purpose always stays. The total is in the summary of each run, and a failure only warns.
+`caches.yml` keeps the caches of GitHub Actions below 8 GB (GitHub removes the oldest above 10 GB, and losing the Maven cache of `main` means HTTP 429 from Maven Central). It runs when a PR closes and at least every hour from the pulse: it removes the caches of closed PRs and, on `main`, older generations that nothing reads any more; the newest cache of each purpose always stays. The total is in the summary of each run, and a failure only warns. After each cleaning, `tools/orchestrator/cache-record.mjs` reads `/actions/cache/usage` and keeps the daily totals in a marked comment (`<!-- cache-usage-record -->`) on #328: one line per day with bytes, GB, count and whether it is below 8 GB (8 589 934 592 bytes); a day run more than once keeps its highest total. Only runs on `main` write it (a dispatch on `main` or a closed PR into `main`), never a local run or `--dry-run`. A failure of the record also only warns (#348).
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
@@ -343,9 +343,9 @@ finished in a day (#99).
   (6.1 min; verify 4.7, Sonar 0.9). In that verify `timetable-export` (ExportServiceTest 62 s) and `timetable-auth`
   (RolesResourceTest 85 s, with the Keycloak container) ran beside `timetable-app` on the same four cores:
   compiling `app` took 32 s and compiling its tests 34 s, and its tests 3.0 min. The job `backend-services` now
-  verifies `timetable-api`, `timetable-render`, `timetable-export` and `timetable-auth` (with the same coverage gate
+  verifies `timetable-api`, `timetable-render`, `timetable-requests`, `timetable-export` and `timetable-auth` (with the same coverage gate
   per module, and the Keycloak pull moved with them) and uploads their classes, test classes, surefire and JaCoCo
-  reports as `backend-services-build`. `backend` verifies `timetable-api`, `timetable-render` and `timetable-app`,
+  reports as `backend-services-build`. `backend` verifies `timetable-api`, `timetable-render`, `timetable-requests` and `timetable-app`,
   then waits for that artifact and the client coverage (`tools/ci/wait-artifact.sh`, which fails at once when the
   other job ended without it) and runs the same Sonar analysis over all modules. Every module is still verified, by
   exactly one of the two jobs (api and render, which the others need, by both); `ci-ok` waits for both, and the

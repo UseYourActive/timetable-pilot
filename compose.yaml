@@ -1,5 +1,5 @@
 # The whole system, each module in its own container (annotation, ADR 0009):
-#   ./mvnw -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
+#   ./mvnw -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
 #   docker compose up --build --wait
 # Then open http://localhost:8088 (CLIENT_PORT). Settings and their defaults are in .env.example.
 # Without a local build, Compose pulls the published images of TIMETABLE_VERSION.
@@ -184,7 +184,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    # Dashboards over Prometheus; the data source comes from monitoring/grafana/provisioning.
+    # Dashboards over Prometheus and Loki; the data sources come from monitoring/grafana/provisioning.
     # The administrator's password is not set here: compose.override.yaml gives a local default.
     profiles: [monitoring]
     image: grafana/grafana:13.4.1
@@ -205,6 +205,7 @@ services:
     mem_limit: 512m
     depends_on:
       prometheus: { condition: service_healthy }
+      loki: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 5s
@@ -213,8 +214,42 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  loki:
+    # Logs of the services (#314): one search for a request number shows the lines of every service.
+    # Kept 7 days, the ingestion limited (monitoring/loki/loki.yaml); only Grafana reads it.
+    profiles: [monitoring]
+    image: grafana/loki:3.5.0
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./monitoring/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+
+  collector:
+    # Reads the JSON lines of the services from the Docker log files (read-only) and sends them to Loki.
+    profiles: [monitoring]
+    image: otel/opentelemetry-collector-contrib:0.128.0
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    # The Docker log files belong to root.
+    user: "0:0"
+    volumes:
+      - ./monitoring/collector/collector.yaml:/etc/otelcol/collector.yaml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    mem_limit: 128m
+    depends_on:
+      loki: { condition: service_healthy }
+    restart: unless-stopped
+
 volumes:
   db-data:
   keycloak-data:
   prometheus-data:
   grafana-data:
+  loki-data:

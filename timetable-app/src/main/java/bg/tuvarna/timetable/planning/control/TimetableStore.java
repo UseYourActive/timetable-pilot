@@ -6,6 +6,7 @@ import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -72,7 +73,11 @@ public class TimetableStore {
           if (status == RunStatus.SOLVED) {
             events.persist(
                 new OutboxEventRow(
-                    UUID.randomUUID(), OutboxEvent.PLANNING_FINISHED, id, finishedAt));
+                    UUID.randomUUID(),
+                    OutboxEvent.PLANNING_FINISHED,
+                    id,
+                    finishedAt,
+                    RequestNumber.current()));
           }
         });
   }

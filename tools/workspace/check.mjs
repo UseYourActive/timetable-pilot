@@ -12,17 +12,18 @@ const PLAYBOOK_TEST = 'tools/docs/playbooks.test.mjs';
 const ROLES_TEST = 'tools/docs/roles.test.mjs';
 const WORKFLOWS_TEST = 'tools/github/workflows.test.mjs';
 
-/** The server modules of pom.xml; render and api are used by the modules after them. */
-export const SERVER_MODULES = ['timetable-api', 'timetable-render', 'timetable-app', 'timetable-export', 'timetable-auth', 'timetable-it'];
+/** The server modules of pom.xml; api, render and requests are used by the modules after them. */
+export const SERVER_MODULES = ['timetable-api', 'timetable-render', 'timetable-requests', 'timetable-app', 'timetable-export', 'timetable-auth', 'timetable-it'];
 /** The modules that compile against a module (pom.xml dependencies); timetable-it only runs integration tests. */
 const USED_BY = {
   'timetable-api': ['timetable-render', 'timetable-app', 'timetable-export'],
   'timetable-render': ['timetable-app', 'timetable-export'],
+  'timetable-requests': ['timetable-app', 'timetable-export', 'timetable-auth'],
   // timetable-it needs the export jar, which setup does not install, so it is built together with it.
   'timetable-it': ['timetable-export'],
 };
 /** Modules that others take from the local repository: a change installs them, so later checks see it. */
-const UPSTREAM = new Set(['timetable-api', 'timetable-render']);
+const UPSTREAM = new Set(['timetable-api', 'timetable-render', 'timetable-requests']);
 /** More test classes than this do not fit into the minute; the tests of users beyond it are left to CI. */
 export const MAX_TESTS = 25;
 
