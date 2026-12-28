@@ -402,13 +402,80 @@ describe('SearchPage', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
+  describe('the week of a teacher (#553)', () => {
+    const week = () => screen.findByRole('region', { name: 'Седмицата на преподавателя' });
+    const noWeek = () => expect(screen.queryByRole('region', { name: 'Седмицата на преподавателя' })).not.toBeInTheDocument();
+    const second = { ...sheet, key: 'sit-2-2', group: '2' };
+
+    it.each([
+      ['phone', true],
+      ['desktop', false],
+    ])('stands above the group sheets at %s width, a shared lecture once with its groups', async (_, narrow) => {
+      phone(narrow);
+      window.history.replaceState(null, '', '/?teacher=t1#search');
+      serve([sheet, second]);
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+      const list = await week();
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+      expect(list).toHaveTextContent('07:15 – 09:00 · Бази от данни (л.)');
+      expect(list).toHaveTextContent('СИТ, 2 курс: група 1, група 2');
+      expect(within(list).queryByText(/всички избрани филтри/)).not.toBeInTheDocument();
+      const heading = screen.getByRole('heading', { level: 2, name: 'Разписи по групи' });
+      expect(list.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const sheets = screen.getAllByRole('region', { name: /^Разпис Софтуерни/ });
+      expect(sheets).toHaveLength(2);
+      expect(heading.compareDocumentPosition(sheets[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('holds only the classes of the sheets found when another filter is chosen', async () => {
+      window.history.replaceState(null, '', '/?teacher=t1#search');
+      serve([sheet, second]);
+      server.routes.set(`GET /api/timetables/${RUN}/sheets`, (request) =>
+        json(new URL(request.url).searchParams.get('group') === '1' ? [sheet] : [sheet, second]),
+      );
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      expect(await week()).toHaveTextContent('група 2');
+
+      fireEvent.mouseDown(screen.getByLabelText('Група'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '1' }));
+      await screen.findByText(/всички избрани филтри/);
+      expect(await week()).toHaveTextContent('СИТ, 2 курс: група 1');
+      expect(await week()).not.toHaveTextContent('група 2');
+    });
+
+    it('is not shown without a teacher', async () => {
+      window.history.replaceState(null, '', '/?course=2#search');
+      serve();
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      expect(await screen.findByText('Намерен е 1 разпис.')).toBeInTheDocument();
+      noWeek();
+      expect(screen.queryByText('Разписи по групи')).not.toBeInTheDocument();
+    });
+
+    it('goes away after a lookup by faculty number', async () => {
+      window.history.replaceState(null, '', '/?teacher=t1#search');
+      serve();
+      server.routes.set('GET /api/students/1/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [sheet] }));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      await week();
+      fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '1' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+      expect(await screen.findByText(/за вашата подгрупа/)).toBeInTheDocument();
+      noWeek();
+      expect(screen.queryByText('Разписи по групи')).not.toBeInTheDocument();
+    });
+  });
+
   // jsdom cannot compute colours, so the contrast rules run only in a browser (axe-core README).
   it.each([
-    ['phone', true],
-    ['desktop', false],
-  ])('has no serious accessibility problems at %s width', async (_, narrow) => {
+    ['phone', 'a course', true, 'course=2'],
+    ['desktop', 'a course', false, 'course=2'],
+    ['phone', 'a teacher', true, 'teacher=t1'],
+    ['desktop', 'a teacher', false, 'teacher=t1'],
+  ])('has no serious accessibility problems at %s width with %s chosen', async (_width, _filter, narrow, search) => {
     phone(narrow);
-    window.history.replaceState(null, '', '/?course=2#search');
+    window.history.replaceState(null, '', `/?${search}#search`);
     serve();
     const { container } = render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
     await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7');

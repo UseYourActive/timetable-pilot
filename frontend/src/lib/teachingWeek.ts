@@ -8,7 +8,7 @@ import type { Schemas, Sheet, SheetEntry } from '../api/client';
 const DAY_MS = 86_400_000;
 
 /** The day keys of a sheet, Monday first. */
-const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
+export const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 
 type DayKey = (typeof DAYS)[number];
 

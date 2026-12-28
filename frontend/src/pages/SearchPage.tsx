@@ -29,6 +29,7 @@ import { CardProgress } from '../components/CardProgress';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
+import { TeacherWeek } from '../components/TeacherWeek';
 import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
@@ -248,6 +249,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   };
 
   const shown = student?.sheets ?? sheets;
+  // The sheets of the server hold only the classes of the chosen teacher; those of a student hold every teacher.
+  const teacherSheets = !student && query.teacher && sheets?.length ? sheets : undefined;
 
   // One message in the card that found the timetables, not one in the card of each of them.
   const calendarsMessage = calendarsError && !!shown?.length && (
@@ -396,6 +399,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           )}
         </Paper>
       )}
+      {teacherSheets && (
+        <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} />
+      )}
       {!student && teacherCalendar && (
         <Paper sx={{ p: 2 }}>
           <Typography variant="h6" component="h2">
@@ -403,6 +409,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           </Typography>
           <CalendarLinkPanel link={teacherCalendar} />
         </Paper>
+      )}
+      {teacherSheets && (
+        <Typography variant="h6" component="h2">
+          Разписи по групи
+        </Typography>
       )}
       {shown && shown.length > 0 && (
         <Typography
