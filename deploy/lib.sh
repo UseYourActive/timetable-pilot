@@ -3,8 +3,9 @@
 # Layout on the server:
 #   /etc/timetable/timetable.env        generated passwords and settings, root only (chmod 600)
 #   /etc/timetable/timetable-realm.json the realm with the generated client secrets and first administrator
-#   /opt/timetable/releases/<version>/  compose.yaml, deploy/ and keycloak/realm of one release tag
+#   /opt/timetable/releases/<version>/  compose.yaml, deploy/, keycloak/realm and the sample data/ of one release tag
 #   /opt/timetable/current              symlink to the running release
+#   /opt/timetable/sample               how far sample.sh got with the example (#353); "done=yes" once finished
 #   /var/backups/timetable/             daily dumps and the dump taken before every update
 set -euo pipefail
 
@@ -38,15 +39,19 @@ latest_release() {
 fetch_release() {
   local tag="$1" dir="$OPT_DIR/releases/$1"
   if [ -f "$dir/compose.yaml" ] && [ -z "${TIMETABLE_SOURCE_DIR:-}" ]; then echo "$dir"; return; fi
-  rm -rf "$dir.tmp"; mkdir -p "$dir.tmp/deploy" "$dir.tmp/keycloak/realm"
+  rm -rf "$dir.tmp"; mkdir -p "$dir.tmp/deploy" "$dir.tmp/keycloak/realm" "$dir.tmp/data/synthetic"
   if [ -n "${TIMETABLE_SOURCE_DIR:-}" ]; then
     cp "$TIMETABLE_SOURCE_DIR/compose.yaml" "$dir.tmp/"
     cp "$TIMETABLE_SOURCE_DIR"/deploy/* "$dir.tmp/deploy/"
     cp "$TIMETABLE_SOURCE_DIR/keycloak/realm/timetable-realm.json" "$dir.tmp/keycloak/realm/"
+    cp "$TIMETABLE_SOURCE_DIR/data/ai-sit.json" "$dir.tmp/data/"
+    cp "$TIMETABLE_SOURCE_DIR/data/synthetic/students.csv" "$dir.tmp/data/synthetic/"
+    cp "$TIMETABLE_SOURCE_DIR/data/synthetic/exam-session-regular.json" "$dir.tmp/data/synthetic/"
   else
     local raw="https://raw.githubusercontent.com/$TIMETABLE_REPO/$tag" f
     for f in compose.yaml deploy/compose.server.yaml deploy/lib.sh deploy/install.sh deploy/update.sh \
-             deploy/backup.sh deploy/restore.sh keycloak/realm/timetable-realm.json; do
+             deploy/backup.sh deploy/restore.sh deploy/sample.sh keycloak/realm/timetable-realm.json \
+             data/ai-sit.json data/synthetic/students.csv data/synthetic/exam-session-regular.json; do
       curl -fsSL "$raw/$f" -o "$dir.tmp/$f"
     done
   fi

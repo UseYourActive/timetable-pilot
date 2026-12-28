@@ -17,6 +17,8 @@ ENV SERVER_URL=http://server:8080
 ENV AUTH_URL=http://auth:8080
 # REAL_IP_FROM is the proxy whose X-Forwarded-For nginx believes; the server overlay sets the Docker network.
 ENV REAL_IP_FROM=127.0.0.1/32
+# EXAMPLE_NUMBERS are made-up faculty numbers of the example (#353), served as /example.json; empty: no note.
+ENV EXAMPLE_NUMBERS=""
 COPY frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /src/frontend/dist /usr/share/nginx/html
 EXPOSE 8080

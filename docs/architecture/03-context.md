@@ -1,6 +1,6 @@
 # 3. Context
 
-LikeC4 view: [Context](https://useyouractive.github.io/timetable-pilot/c4/view/index/) (`index` in [model.c4](model.c4)).
+LikeC4 view: [Context](https://useyouractive.github.io/timetable-pilot/c4/#/view/index/) (`index` in [model.c4](model.c4)).
 
 ```mermaid
 flowchart LR

@@ -24,6 +24,8 @@ jobs:
       container: ${{ steps.choose.outputs.container }}
       mutation: ${{ steps.choose.outputs.mutation }}
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
+      # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
+      alerts: ${{ steps.choose.outputs.alerts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
@@ -393,6 +395,11 @@ jobs:
       - run: npm run validate
       - name: Generated pages are up to date
         run: npm run generate && git diff --exit-code ../docs
+      # After generate, so that the generated pages exist (#100). Other sites fail the check only when they answer 404
+      # or 410; an outage, a time-out or a refusal of theirs is a warning.
+      - name: Links and headings of every markdown file, and the pages of other sites they link
+        working-directory: .
+        run: node tools/docs/markdown-links.mjs --external
       - run: npm run build
   security:
     needs: changes
@@ -481,9 +488,27 @@ jobs:
       - name: Remember that these files passed
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: 'mutation-passed-${{ needs.changes.outputs.mutation-inputs }}', path: mutation-passed.txt, retention-days: 7, overwrite: true }
+  alerts:
+    # The alert rules (#317): syntax and the unit tests with invented numbers, in the image Prometheus runs.
+    needs: changes
+    if: needs.changes.outputs.alerts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Prometheus configuration and alert rules are valid (promtool check config)
+        run: >-
+          docker run --rm -v "$PWD/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+          -v "$PWD/monitoring/prometheus/rules:/etc/prometheus/rules:ro" --entrypoint promtool
+          "$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' compose.yaml)" check config /etc/prometheus/prometheus.yml
+      - name: Every alert rule fires and stays quiet as its tests expect (promtool test rules)
+        run: >-
+          docker run --rm -v "$PWD/monitoring/prometheus/rules:/rules:ro" -w /rules --entrypoint promtool
+          "$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' compose.yaml)" test rules timetable.test.yml
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation]
+    needs: [changes, backend, backend-services, container, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

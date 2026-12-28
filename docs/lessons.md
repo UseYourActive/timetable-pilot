@@ -246,6 +246,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
 **Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
 
+### A shell script ended silently under pipefail ([#353](https://github.com/UseYourActive/timetable-pilot/issues/353), server-install.yml)
+`deploy/sample.sh` read its state with `sed … file | tail` in `x="$(state …)"`. On a new installation the file did not exist, so with `set -euo pipefail` the assignment failed and the script ended before it imported or logged anything. The same call inside `[ "$(state …)" = yes ]` survived, which hid the bug.
+**Rule:** a helper used in command substitutions never fails for an expected case (missing file, no match), and a script that must say what is missing has an `ERR` trap that names the line.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -309,6 +313,22 @@ A merge conflict in the ER diagram of `docs/architecture/database.md` was solved
 Migration V14 added the table `non_teaching_day`, but `docs/architecture/database.md` was not regenerated, so the docs check failed on the diff. The same seed also listed Unification Day (a Sunday) next to its moved day, and two tests expected only the moved day.
 #258 added the table `exam_calendar_file` to the diagram by hand: same content, other order, same failure.
 **Rule:** a migration commit runs `node tools/docs/generate.mjs` and commits its output; never edit the diagram by hand. A test that reads seeded data takes its expected values from the migration, not from memory.
+
+### A section written by hand into a generated index (2026-12-28, [#317](https://github.com/UseYourActive/timetable-pilot/issues/317), docs check)
+The ticket asked to update `docs/quality/README.md`, so a section was added at its end. The file is the index that `tools/docs/generate.mjs` writes for `docs/quality` and `docs/decisions`, so the docs check removed it and failed on the diff.
+**Rule:** both `README.md` indexes are generated; text for them goes into the intro of `index()` in `tools/docs/generate.mjs`, then run the script and commit its output.
+
+### A new CI job not listed in `CI_JOBS` (2026-12-28, [#317](https://github.com/UseYourActive/timetable-pilot/issues/317), tools check)
+The job `alerts` was added to the `needs` of `ci-ok`, but not to `CI_JOBS` in `tools/orchestrator/decide.mjs`, and `checks-watch.test.mjs` failed.
+**Rule:** a job added to `ci-ok` also goes into `CI_JOBS`.
+
+### One pass of a tag pattern and a check before a read ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), CodeQL)
+The link checker removed `<…>` from headings with one `replace`, which leaves `<script>` out of `<<b>script>`, and asked `existsSync`/`statSync` before `readFileSync`. CodeQL failed the PR with two high alerts, though the tool only reads the repository.
+**Rule:** strip a pattern until the text no longer changes, and read a file in `try`/`catch` instead of checking it first.
+
+### Another site answered 404 for a moment ([#100](https://github.com/UseYourActive/timetable-pilot/issues/100), docs check)
+smartscope.blog answered 404 to the docs job and 200 to the same request a few minutes later. A pause and a second try did not help: the article had been removed. Its origin answered 404 (seen with a query added, `?x=1`), and only CDN copies still in cache (header `age` of 19 hours) answered 200, so the answer depended on which edge was asked.
+**Rule:** a not found from another site counts only when it repeats after a pause. Before calling a 404 flaky, ask the page with a query added (`?x=1`): a 404 there means the page is gone, and the link is replaced, never ignored.
 
 ## Working on Windows
 
@@ -375,3 +395,7 @@ Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI wai
 ### Two thirds of the machine time repeated known results (2026-12-28)
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
+
+### Links to the architecture views opened the 404 page (#100)
+The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
+**Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.

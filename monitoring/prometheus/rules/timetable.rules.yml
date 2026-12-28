@@ -1,0 +1,135 @@
+# Alert rules of the application (#317). Every rule has the label `severity` (critical: users cannot work;
+# warning: they can, but it gets worse), a waiting time `for`, a one-line `summary` and `runbook_url`, the
+# heading of its instruction in docs/operations/alerts.md. The tests with invented numbers are in
+# timetable.test.yml next to this file: `promtool test rules monitoring/prometheus/rules/timetable.test.yml`.
+# The names contain no digits: the alert status (tools/monitoring/alert-status.mjs) shows only them.
+groups:
+  - name: services
+    rules:
+      # One rule per service, so that a stopped service raises exactly the alert that names it.
+      - alert: ServerDown
+        expr: up{job="server"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The planning server does not answer Prometheus; the web client cannot load or plan timetables.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#serverdown
+      - alert: ExportServiceDown
+        expr: up{job="export"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The export service does not answer; finished timetables get no HTML and iCal files.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#exportservicedown
+      - alert: AuthServiceDown
+        expr: up{job="auth"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The authentication service does not answer; nobody can log in.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#authservicedown
+
+  - name: answers
+    rules:
+      # More than 5 % of the answers of a service are server errors (5xx), with at least some traffic.
+      - alert: ManyServerErrors
+        expr: |
+          sum by (job) (rate(http_server_requests_seconds_count{outcome="SERVER_ERROR"}[5m]))
+            / sum by (job) (rate(http_server_requests_seconds_count[5m])) > 0.05
+          and sum by (job) (rate(http_server_requests_seconds_count[5m])) > 0.01
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: More than 5 % of the answers of a service are server errors.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#manyservererrors
+      # The mean answer of a service takes more than 2 s (Q005: the first sheets within 2 s); /q/ is left out.
+      - alert: SlowAnswers
+        expr: |
+          sum by (job) (rate(http_server_requests_seconds_sum{uri!~"/q/.*"}[5m]))
+            / sum by (job) (rate(http_server_requests_seconds_count{uri!~"/q/.*"}[5m])) > 2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: The answers of a service take more than 2 s on average.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#slowanswers
+
+  - name: planning
+    rules:
+      # The counter of failures appears with its first failure, which increase() alone does not see.
+      - alert: PlanningFails
+        expr: |
+          sum by (kind) (increase(timetable_planning_runs_total{event="failed"}[15m])) > 0
+          or (sum by (kind) (timetable_planning_runs_total{event="failed"})
+              unless sum by (kind) (timetable_planning_runs_total{event="failed"} offset 15m))
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: A planning run ended with an error in the last 15 minutes.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#planningfails
+      # Runs end at their time limit (60 s by default; the whole university is measured with 300 s, Q001).
+      # Too long: the mean run of the last 30 minutes took over 600 s, or a run is open and none started for 20 minutes.
+      - alert: PlanningTooLong
+        expr: |
+          sum by (kind) (rate(timetable_planning_duration_seconds_sum[30m]))
+            / sum by (kind) (rate(timetable_planning_duration_seconds_count[30m])) > 600
+          or
+          (
+            sum by (kind) (timetable_planning_runs_total{event="started"})
+              - (sum by (kind) (timetable_planning_runs_total{event=~"finished|failed"})
+                 or sum by (kind) (timetable_planning_runs_total{event="started"}) * 0)
+          ) > 0
+          and (sum by (kind) (timetable_planning_runs_total{event="started"})
+               - sum by (kind) (timetable_planning_runs_total{event="started"} offset 20m)) == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: Planning runs take far longer than their time limit, or a run does not end.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#planningtoolong
+
+  - name: export
+    rules:
+      # The poller looks every 2 s; an event older than 5 minutes is not being exported.
+      - alert: ExportEventsWaiting
+        expr: timetable_export_oldest_waiting_seconds > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: A finished run has waited more than 5 minutes for its export.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#exporteventswaiting
+
+  - name: login
+    rules:
+      # The limit of the auth service blocks one address after 20 failures (timetable.auth.limit.max-per-address);
+      # more than 20 failed or blocked attempts in 10 minutes over all users is more than mistyped passwords.
+      - alert: ManyFailedLogins
+        # The second part counts a counter that appeared in the window with its value already above the limit.
+        expr: |
+          sum(increase(timetable_login_total{outcome=~"failed|blocked"}[10m])) > 20
+          or (sum(timetable_login_total{outcome=~"failed|blocked"}) > 20
+              unless sum(timetable_login_total{outcome=~"failed|blocked"} offset 10m))
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: More than 20 logins failed or were blocked within 10 minutes.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#manyfailedlogins
+
+  - name: resources
+    rules:
+      # disk_free_bytes of the server (DiskSpace): the root of its container is the disk of Docker.
+      - alert: LittleDiskSpace
+        expr: disk_free_bytes{job="server"} / disk_total_bytes{job="server"} < 0.10
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Less than 10 % of the disk is free; the databases and Prometheus stop writing when it is full.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#littlediskspace
+      # The heap of a service is more than 90 % full for 10 minutes; only pools with a maximum count.
+      - alert: LittleMemory
+        expr: |
+          sum by (job) (jvm_memory_used_bytes{area="heap"})
+            / sum by (job) (jvm_memory_max_bytes{area="heap"} > 0) > 0.90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: A service has used more than 90 % of its memory for 10 minutes.
+          runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#littlememory

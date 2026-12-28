@@ -10,12 +10,15 @@ Plans weekly university timetables, and later exam schedules, from the teaching 
 
 ## What it does today
 
-- Imports the teaching load exported from the university's system
-- Plans every class to a time and a room, following 17 rules that are set in a configuration file
-- Explains each broken rule with examples
-- Shows timetables per group in the official layout, and exports them as HTML
+The five steps of the [documentation](https://useyouractive.github.io/timetable-pilot/), for weekly timetables and for exam sessions:
 
-In progress: exam schedules, login and roles, publishing, editing by hand, calendar files, and search by faculty number. The [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) show how far each one is.
+1. **Import:** reads the teaching load exported from the university's system
+2. **Plan:** places every class at a time and in a room, following 22 rules whose level and weight are set in a configuration file; exam sessions follow rules of their own
+3. **Explain:** lists each broken rule with its reason and examples
+4. **Correct:** staff move or pin classes in the grid and let the rest be planned again
+5. **Publish:** staff log in to publish; everybody sees published timetables in the official layout, finds their own by faculty number, and exports them as HTML or exam calendars as iCalendar files
+
+The [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) and the [project status](https://useyouractive.github.io/timetable-pilot/status) show what is still being built.
 
 ## Start it on your computer
 
@@ -92,7 +95,7 @@ Read more: [architecture](docs/architecture/README.md), [decisions](docs/decisio
 
 ## Contributing
 
-Ideas and bug reports are welcome as [tickets](https://github.com/UseYourActive/timetable-pilot/issues/new/choose). The working rules are in [AGENTS.md](AGENTS.md).
+Ideas and bug reports are welcome as [tickets](https://github.com/UseYourActive/timetable-pilot/issues/new/choose). How a change gets from ticket to merge is in [CONTRIBUTING.md](CONTRIBUTING.md), the working rules in [AGENTS.md](AGENTS.md), and what changed in each version in the [releases](https://github.com/UseYourActive/timetable-pilot/releases) and [CHANGELOG.md](CHANGELOG.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 

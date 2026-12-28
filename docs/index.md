@@ -29,7 +29,8 @@ Exam sessions go the same way, with [rules of their own](specs/exams/exam-planni
 | who writes the code | [Agents](agents/README.md) and what they [learned from mistakes](lessons.md) |
 | what is finished, being built and waiting for the owner | [Project status](status.md) |
 | what is not decided yet | [Open questions](open-questions.md) |
+| how to start it, contribute or report a security problem | [README](https://github.com/UseYourActive/timetable-pilot/blob/main/README.md), [contributing](https://github.com/UseYourActive/timetable-pilot/blob/main/CONTRIBUTING.md), [security policy](https://github.com/UseYourActive/timetable-pilot/blob/main/SECURITY.md) |
 
 ## How far it is
 
-The server can already do all five steps. Login, editing in the grid and the exam pages of the web client are still being built. The [project status](status.md) shows finished, current and next tickets, the milestones and what waits for the owner, refreshed every day. On GitHub, the [epics](https://github.com/UseYourActive/timetable-pilot/issues?q=is%3Aissue+label%3Aepic) describe each larger goal with everything that exists already, and the [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) show the progress.
+The server and the web client can do all five steps, for timetables and for exam sessions: staff log in to import, plan, correct and publish, and everybody finds a published timetable by faculty number or by filters. The [project status](status.md) shows finished, current and next tickets, the milestones and what waits for the owner, refreshed every day. On GitHub, the [epics](https://github.com/UseYourActive/timetable-pilot/issues?q=is%3Aissue+label%3Aepic) describe each larger goal with everything that exists already, and the [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) show the progress.

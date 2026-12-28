@@ -40,7 +40,7 @@ each memory limit, version and update separate, and the server (#318) can take o
 | Part | Image (pinned) | Task | Licence | Ticket |
 | --- | --- | --- | --- | --- |
 | Prometheus | `prom/prometheus:v3.17.0` | collects the numbers of the services every 15 s, keeps them 15 days (at most 1 GB) | Apache 2.0 | #311 |
-| Grafana | `grafana/grafana:13.4.1` | dashboards over all sources; data sources provisioned from `monitoring/grafana/provisioning` | AGPL 3.0 | #311, #313 |
+| Grafana | `grafana/grafana:13.4.1` | dashboards over all sources; data sources and the dashboards of `monitoring/grafana/dashboards` provisioned from `monitoring/grafana/provisioning` | AGPL 3.0 | #311, #313 |
 | Loki | `grafana/loki:3.5.0` | logs of the services with one request number, kept 7 days, ingestion limited | AGPL 3.0 | #314 |
 | Tempo | `grafana/tempo` | traces of a request through server, export, auth and database | AGPL 3.0 | #315 |
 | OpenTelemetry collector | `otel/opentelemetry-collector-contrib:0.128.0` | reads the JSON log lines of the services from the Docker log files and forwards them to Loki; receives traces over OTLP for Tempo (#315) | Apache 2.0 | #314, #315 |
@@ -91,6 +91,13 @@ the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 
 * The request number has one implementation for all three services, the plain library `timetable-requests`
   (`RequestNumber`, `RequestNumberFilter`; `META-INF/beans.xml` lets Quarkus install the filter): three copies
   would drift apart and failed the duplication limit of the quality gate.
+* Alerts (#317): Prometheus loads `monitoring/prometheus/rules/timetable.rules.yml` (mounted read-only at
+  `/etc/prometheus/rules`). Each rule has a severity, a waiting time and a `runbook_url` to its heading in
+  `docs/operations/alerts.md`; `timetable.test.yml` holds `promtool` unit tests with invented numbers, one in which
+  each rule fires and one in which it stays quiet. The CI job `alerts` runs `promtool check config` and
+  `promtool test rules` in the pinned Prometheus image when `monitoring/prometheus/` or the workflow changes. No
+  Alertmanager yet: nothing is sent; `tools/monitoring/alert-status.mjs` gives the names of the firing alerts only.
+  The server publishes `disk_free_bytes` and `disk_total_bytes` of its root for the disk alert.
 * The `container` job of CI starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
   every container healthy, `up{job="server"} == 1`, and the data source answering.
 

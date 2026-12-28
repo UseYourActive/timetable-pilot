@@ -11,7 +11,9 @@
   local (default), stack, or a base URL.
 .PARAMETER Monitoring
   Checks the Compose profile monitoring instead (#311): Prometheus reports up == 1 for the server, and
-  Grafana answers with its provisioned Prometheus data source working. Start it first with
+  Grafana answers with its provisioned Prometheus data source working and the three dashboards of #313
+  provisioned; then it plans the sample, waits for its export, logs in once and checks that every panel
+  of the dashboards has data and asks only for published metrics. Start it first with
   `docker compose --profile monitoring up -d --wait`.
 .EXAMPLE
   ./scripts/smoke.ps1 -Env local
@@ -25,30 +27,6 @@ param([string] $Env = 'local', [switch] $Persist, [switch] $Monitoring)
 . "$PSScriptRoot/_lib.ps1"
 Import-DotEnv
 
-if ($Monitoring) {
-  $prometheus = "http://localhost:$(if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' })"
-  $grafana = "http://localhost:$(if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' })"
-  # The first scrape comes up to one scrape interval (15 s) after the start.
-  $up = $null
-  foreach ($try in 1..30) {
-    $answer = Invoke-RestMethod "$prometheus/api/v1/query?query=$([uri]::EscapeDataString('up{job="server"}'))"
-    $up = @($answer.data.result | ForEach-Object { $_.value[1] })
-    if ($up.Count -eq 1 -and $up[0] -eq '1') { break }
-    Start-Sleep -Seconds 2
-  }
-  if ($up.Count -ne 1 -or $up[0] -ne '1') { throw "Prometheus reports up{job=`"server`"} = '$($up -join ',')', expected 1" }
-  Write-Step 'Prometheus: up{job="server"} == 1'
-  $user = if ($env:GRAFANA_ADMIN_USER) { $env:GRAFANA_ADMIN_USER } else { 'admin' }
-  $password = if ($env:GRAFANA_ADMIN_PASSWORD) { $env:GRAFANA_ADMIN_PASSWORD } else { 'admin' }
-  $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:$password"))
-  $headers = @{ Authorization = "Basic $basic" }
-  $source = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/prometheus"
-  if ($source.type -ne 'prometheus' -or $source.url -ne 'http://prometheus:9090') { throw "Unexpected data source: $($source | ConvertTo-Json -Compress)" }
-  $health = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/prometheus/health"
-  if ($health.status -ne 'OK') { throw "The Grafana data source is $($health.status): $($health.message)" }
-  Write-Step "Grafana: data source $($source.name) provisioned and $($health.status)"
-  return
-}
 
 $port = if ($env:QUARKUS_HTTP_PORT) { $env:QUARKUS_HTTP_PORT } else { '8095' }
 $clientPort = if ($env:CLIENT_PORT) { $env:CLIENT_PORT } else { '8088' }
@@ -104,6 +82,70 @@ function Test-Login([string] $keycloak) {
     # Input data is for staff (#26): -Persist imports and lists with this token.
     if ($user -eq 'staff.dev') { $script:StaffHeaders = @{ Authorization = "Bearer $($token.access_token)" } }
   }
+}
+
+if ($Monitoring) {
+  $prometheus = "http://localhost:$(if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' })"
+  $grafana = "http://localhost:$(if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' })"
+  # The first scrape comes up to one scrape interval (15 s) after the start.
+  $up = $null
+  foreach ($try in 1..30) {
+    $answer = Invoke-RestMethod "$prometheus/api/v1/query?query=$([uri]::EscapeDataString('up{job="server"}'))"
+    $up = @($answer.data.result | ForEach-Object { $_.value[1] })
+    if ($up.Count -eq 1 -and $up[0] -eq '1') { break }
+    Start-Sleep -Seconds 2
+  }
+  if ($up.Count -ne 1 -or $up[0] -ne '1') { throw "Prometheus reports up{job=`"server`"} = '$($up -join ',')', expected 1" }
+  Write-Step 'Prometheus: up{job="server"} == 1'
+  # The alert rules of #317 are loaded, and the status of the firing alerts holds names only.
+  $rules = Invoke-RestMethod "$prometheus/api/v1/rules?type=alert"
+  $alertRules = @($rules.data.groups | ForEach-Object { $_.rules })
+  if ($alertRules.Count -lt 11) { throw "Prometheus loaded $($alertRules.Count) alert rules, expected the 11 of monitoring/prometheus/rules" }
+  $alertStatus = node (Join-Path $script:Root 'tools/monitoring/alert-status.mjs') --prometheus $prometheus
+  if ($LASTEXITCODE -ne 0) { throw 'The alert status could not be read from Prometheus' }
+  Write-Step "Prometheus: $($alertRules.Count) alert rules loaded; status $alertStatus"
+  $user = if ($env:GRAFANA_ADMIN_USER) { $env:GRAFANA_ADMIN_USER } else { 'admin' }
+  $password = if ($env:GRAFANA_ADMIN_PASSWORD) { $env:GRAFANA_ADMIN_PASSWORD } else { 'admin' }
+  $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:$password"))
+  $headers = @{ Authorization = "Basic $basic" }
+  $source = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/prometheus"
+  if ($source.type -ne 'prometheus' -or $source.url -ne 'http://prometheus:9090') { throw "Unexpected data source: $($source | ConvertTo-Json -Compress)" }
+  $health = Invoke-RestMethod -Headers $headers "$grafana/api/datasources/uid/prometheus/health"
+  if ($health.status -ne 'OK') { throw "The Grafana data source is $($health.status): $($health.message)" }
+  Write-Step "Grafana: data source $($source.name) provisioned and $($health.status)"
+  # The dashboards of #313 are there without a click: provisioned from monitoring/grafana/dashboards.
+  foreach ($uid in 'timetable-overview', 'timetable-planning', 'timetable-export-login') {
+    $board = Invoke-RestMethod -Headers $headers "$grafana/api/dashboards/uid/$uid"
+    Write-Step "Grafana: dashboard '$($board.dashboard.title)' provisioned with $(@($board.dashboard.panels).Count) panels"
+  }
+  # Fill them: plan the sample, wait for its export, and log in once through the authentication service.
+  $keycloakPort = if ($env:KEYCLOAK_PORT) { $env:KEYCLOAK_PORT } else { '8180' }
+  Test-Login "http://localhost:$keycloakPort"
+  $client = "http://localhost:$clientPort"
+  $created = Invoke-RestMethod -Method Post -Uri "$client/api/datasets?name=monitoring-$([guid]::NewGuid())" `
+    -ContentType 'application/json; charset=utf-8' -InFile (Join-Path $script:Root 'data/ai-sit.json') -Headers $script:StaffHeaders
+  $run = Invoke-RestMethod -Method Post -Uri "$client/api/timetables" -ContentType 'application/json' `
+    -Body (@{ datasetId = $created.id; timeLimitSeconds = 10 } | ConvertTo-Json) -Headers $script:StaffHeaders
+  $calendars = @()
+  foreach ($try in 1..60) {
+    $status = Invoke-RestMethod "$client/api/timetables/$($run.id)" -Headers $script:StaffHeaders
+    if ($status.status -eq 'FAILED') { throw "Planning run $($run.id) failed" }
+    if ($status.status -eq 'SOLVED') { $calendars = @(Invoke-RestMethod "$client/api/timetables/$($run.id)/calendars" -Headers $script:StaffHeaders) }
+    if ($calendars.Count -gt 0) { break }
+    Start-Sleep -Seconds 2
+  }
+  if ($calendars.Count -eq 0) { throw "Timetable $($run.id) was not planned and exported in 120 s" }
+  Write-Step "Timetable $($run.id) planned ($($status.score)) and exported with $($calendars.Count) calendars"
+  # A wrong password: its outcome depends on Keycloak and the client secret, every outcome is counted.
+  try {
+    Invoke-RestMethod -Method Post -Uri "$client/auth/login" -ContentType 'application/json' `
+      -Body (@{ username = 'staff.dev'; password = 'wrong' } | ConvertTo-Json) | Out-Null
+  } catch { Write-Step "Login with a wrong password answered $([int] $_.Exception.Response.StatusCode)" }
+  # Two scrapes later every panel must show data, and no panel may ask for a name /q/metrics lacks.
+  Start-Sleep -Seconds 35
+  node (Join-Path $script:Root 'tools/monitoring/dashboards.mjs') --prometheus $prometheus --data
+  if ($LASTEXITCODE -ne 0) { throw 'A dashboard panel is empty, fails or asks for a metric that is not published' }
+  return
 }
 
 if ($Env -eq 'stack') {
