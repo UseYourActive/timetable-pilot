@@ -400,6 +400,10 @@ Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI wai
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
 
+### Every merge of main asked all reviewers again (2026-12-28)
+Reviews carried over only merges made by GitHub. A builder that merged `main` to resolve a conflict, mostly two lessons added at the end of the same section of this file, made all four reviews of #357 run again six times. In seven days 49 reviews repeated an approval after nothing but such a merge (18 M tokens). Of 34 merges by builders in 15 PRs, 20 had only joined Markdown or taken `main`'s files; `git show --remerge-diff` confirmed each.
+**Rule:** a check that asks for a review again looks at what changed in the PR, not whether the commit is new. A merge that only brings `main` changes nothing to review.
+
 ### Links to the architecture views opened the 404 page (#100)
 The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
 **Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.
