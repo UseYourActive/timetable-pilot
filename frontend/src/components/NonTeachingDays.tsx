@@ -167,9 +167,9 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
       </Typography>
       {state === 'loading' && <LinearProgress aria-label="Зареждане на неучебните дни" />}
       {ready && days.length === 0 && (
-        <Typography variant="body2">
+        <Alert severity="info">
           Няма въведени неучебни дни. Натиснете „Добави ден“ или добавете официалните празници за година.
-        </Typography>
+        </Alert>
       )}
       {ready && days.length > 0 && (
         <TableContainer sx={{ maxWidth: '100%', minWidth: 0, overflowX: 'auto' }}>

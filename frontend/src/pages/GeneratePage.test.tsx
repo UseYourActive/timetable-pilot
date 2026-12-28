@@ -121,4 +121,17 @@ describe('GeneratePage', () => {
     fireEvent.click(screen.getAllByRole('row')[2]);
     expect(onSelectRun).toHaveBeenCalledWith(OLD.id);
   });
+
+  it('shows a loading bar in the explanation while it comes', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    show({ runs: [NEW], selectedRun: NEW.id });
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на обяснението' })).toBeInTheDocument();
+  });
+
+  it('says in Bulgarian when the explanation could not be loaded', async () => {
+    vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));
+    show({ runs: [NEW], selectedRun: NEW.id });
+    expect(await screen.findByText(/^Обяснението не може да бъде заредено\./)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Зареждане на обяснението' })).not.toBeInTheDocument();
+  });
 });

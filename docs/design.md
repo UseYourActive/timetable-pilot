@@ -192,8 +192,11 @@ Repaired by #218:
 - Accordions and alerts no longer take the outline of a card (`theme.ts`), and the exam days are sections, not
   cards (detector rule `nested-cards`, D4.1); long hints are at most 640 px wide (`line-length`).
 
-Still open:
-- The date fields of `NonTeachingDays.tsx` are `type="date"` and show the format of the browser (D7.4).
+- The non-teaching days are typed as `ДД.ММ.ГГГГ`, not in the date field of the browser, and an empty list is an
+  info message (D7.4, D9.1).
+- The explanation of a run on Generate shows a loading bar and, when it fails, an error in Bulgarian (D8, D9.2).
+
+Kept on purpose:
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
   is the order of D3, kept.
 

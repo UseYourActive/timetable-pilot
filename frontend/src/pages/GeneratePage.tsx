@@ -58,6 +58,7 @@ export function GeneratePage({
   const [error, setError] = useState<string>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
   const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
+  const [violationsError, setViolationsError] = useState<string>();
   const [, setTick] = useState(0);
   const run = runs.find((r) => r.id === selectedRun);
   const chosenDataset = datasetId || datasets[0]?.id || '';
@@ -70,6 +71,7 @@ export function GeneratePage({
   useEffect(() => {
     setViolations(undefined);
     setSubstitutions(undefined);
+    setViolationsError(undefined);
     if (!run || run.status === 'FAILED') return;
     void api
       .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: run.id } } })
@@ -78,7 +80,10 @@ export function GeneratePage({
     void api
       .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: run.id } } })
       .then((r) => setViolations(unwrap(r)))
-      .catch(() => setViolations(undefined));
+      .catch((e: unknown) => {
+        setViolations(undefined);
+        setViolationsError(`Обяснението не може да бъде заредено. ${describeError(e)}`);
+      });
   }, [run?.id, run?.status, run?.score]);
 
   async function start() {
@@ -241,6 +246,10 @@ export function GeneratePage({
             Обяснение на оценката
           </Typography>
           {run.status === 'FAILED' && <Alert severity="error">{run.error}</Alert>}
+          {run.status !== 'FAILED' && !violations && !violationsError && (
+            <LinearProgress aria-label="Зареждане на обяснението" />
+          )}
+          {violationsError && <Alert severity="error">{violationsError}</Alert>}
           {violations && <ViolationsList violations={violations} />}
         </Paper>
       )}
