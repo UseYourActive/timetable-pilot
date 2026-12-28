@@ -23,7 +23,7 @@ const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
-export const CI_JOBS = ['changes', 'backend', 'container', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation'];
+export const CI_JOBS = ['changes', 'backend', 'backend-services', 'container', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation'];
 /** Besides the agents at work, so many PRs may wait for their checks before no new ticket is started. */
 const WAITING_PRS = 2;
 
@@ -135,6 +135,9 @@ export function beingChanged(pr, running) {
   return running.some((r) => (r.pr === pr.number || (issue !== null && r.issue === issue)) && !needed.includes(r.role));
 }
 
+/** A PR that needs no agent any more: it only waits for its turn to be merged. */
+const finished = (pr) => !pr.conflicting && pr.checks === 'success' && requiredReviews(pr.files).every((role) => pr.reviews[role] === 'success');
+
 function decidePr(pr, issue, mine, landing) {
   const run = (role, reason) => ({ type: 'run', role, issue: issue?.number ?? null, pr: pr.number, reason });
   const builder = issue ? roleOf(issue) : 'backend-developer';
@@ -223,6 +226,7 @@ export function decideAll(state) {
   const withPr = new Set();
   let inProgress = 0; // work that needs an agent now or soon
   let waiting = 0; // PRs that only wait for their checks
+  let toMerge = 0; // PRs that only wait for their turn to be merged
   let landing = false;
   for (const pr of [...state.prs].sort((a, b) => a.number - b.number)) {
     const number = issueOfBranch(pr.branch);
@@ -231,7 +235,8 @@ export function decideAll(state) {
     const issue = issues.get(number);
     if (issue && (blocked(issue) || waitsFor(issue))) continue; // its PR stays open, with all its work, until then
     const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
-    if (!hard && pr.checks === 'pending') waiting++;
+    if (!hard && finished(pr)) toMerge++;
+    else if (!hard && pr.checks === 'pending') waiting++;
     else if (!hard) inProgress++;
     if (issue && resting(issue)) continue;
     const mine = running.filter((r) => r.pr === pr.number || (number !== null && r.issue === number));
@@ -294,7 +299,8 @@ export function decideAll(state) {
     if (!files.length && inWork.some((x) => roleOf(x) === roleOf(i))) return false;
     return !taken.some((t) => overlap(files, t)) && !postponed.some((p) => priority(p) < priority(i) && overlap(files, filesOfTicket(p)));
   };
-  while (candidates.length && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
+  // Merging is one after the other. When as many PRs wait for it as agents may work, more would only become conflicts.
+  while (candidates.length && toMerge < slots && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
     if (!free(candidates[0])) {
       postponed.push(candidates.shift());
       continue;

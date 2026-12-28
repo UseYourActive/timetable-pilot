@@ -1,5 +1,6 @@
 // Pure helpers for the record that every agent run leaves on the data branch, and their summary.
 import { NO_CAPACITY } from './run-result.mjs';
+import { PHASES, PHASE_LABEL, timelineNumbers, timelineOf } from './timeline.mjs';
 
 export const DATA_BRANCH = 'agent-runs';
 /** Reasons that repeat work an earlier run began; every other reason is a first attempt. */
@@ -78,7 +79,7 @@ export function outcomeOf({ mode, result, changed, planOutcome, backupOutcome, u
  * `logs` are the texts of the plan's and the backup key's execution files, either may be empty.
  */
 export function recordOf({
-  role, issue, pr, reason, mode, runId, attempt, startedAt, finishedAt,
+  role, issue, pr, reason, mode, runId, attempt, startedAt, modelStartedAt, finishedAt,
   result, changed, planOutcome, backupOutcome, logs = [], rehearsal = false, key,
 }) {
   const used = logs.filter(Boolean).map(usageOf);
@@ -86,6 +87,7 @@ export function recordOf({
   const start = Date.parse(startedAt);
   const end = Date.parse(finishedAt);
   const { noCapacity, ...measured } = usage;
+  const outcome = outcomeOf({ mode, result, changed, planOutcome, backupOutcome, usage: { noCapacity }, rehearsal });
   return {
     role: role || null,
     issue: Number(issue) || null,
@@ -99,7 +101,9 @@ export function recordOf({
     finishedAt: Number.isFinite(end) ? new Date(end).toISOString() : null,
     durationMs: Number.isFinite(start) && Number.isFinite(end) ? end - start : measured.modelMs,
     ...measured,
-    result: outcomeOf({ mode, result, changed, planOutcome, backupOutcome, usage: { noCapacity }, rehearsal }),
+    // Time per phase, failed and repeated commands (timeline.mjs)
+    ...timelineNumbers(timelineOf({ logs: logs.filter(Boolean), startedAt, modelStartedAt, finishedAt, result: outcome })),
+    result: outcome,
   };
 }
 
@@ -132,6 +136,12 @@ export function summarise(records, { now = new Date(), days = 7 } = {}) {
     const results = {};
     for (const r of runs) results[r.result] = (results[r.result] ?? 0) + 1;
     const tokens = runs.map((r) => r.tokens?.total).filter(Number.isFinite);
+    const phases = Object.fromEntries(PHASES.map((p) => [p, runs.reduce((s, r) => s + (Number.isFinite(r.phasesMs?.[p]) ? r.phasesMs[p] : 0), 0)]));
+    const slowest = PHASES.reduce((best, p) => (phases[p] > (phases[best] ?? 0) ? p : best), null);
+    const counted = (field) => {
+      const values = runs.map((r) => r[field]).filter(Number.isFinite);
+      return values.length ? values.reduce((a, b) => a + b, 0) : null;
+    };
     return {
       role,
       runs: runs.length,
@@ -141,6 +151,10 @@ export function summarise(records, { now = new Date(), days = 7 } = {}) {
       rework: runs.filter((r) => r.reason === 'changes-requested').length,
       tokens: tokens.length ? tokens.reduce((a, b) => a + b, 0) : null,
       results,
+      phasesMs: slowest ? phases : null,
+      slowestPhase: slowest,
+      failedCommands: counted('failedCommands'),
+      repeatedCommands: counted('repeatedCommands'),
     };
   });
 }
@@ -148,18 +162,24 @@ export function summarise(records, { now = new Date(), days = 7 } = {}) {
 const minutes = (ms) => (ms === null ? '?' : `${(ms / 60_000).toFixed(1)} min`);
 const share = (x) => (x === null ? '-' : `${Math.round(x * 100)} %`);
 
+const slowestOf = (r) => {
+  if (!r.slowestPhase) return '?';
+  const total = Object.values(r.phasesMs).reduce((a, b) => a + b, 0);
+  return `${PHASE_LABEL[r.slowestPhase]} (${share(r.phasesMs[r.slowestPhase] / total)})`;
+};
+
 /** The summary as a Markdown table, ready for a PR. */
 export function formatSummary(rows, { days = 7 } = {}) {
   if (!rows.length) return `No agent runs recorded in the last ${days} days.`;
   const lines = [
     `Agent runs, last ${days} days`,
     '',
-    '| Role | Runs | Median duration | Finished at first attempt | Rework after review | Tokens | Results |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | --- |',
+    '| Role | Runs | Median duration | Finished at first attempt | Rework after review | Tokens | Results | Most time in | Failed commands | Repeated commands |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |',
   ];
   for (const r of rows) {
     const results = Object.entries(r.results).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k} ${v}`).join(', ');
-    lines.push(`| ${r.role} | ${r.runs} | ${minutes(r.medianDurationMs)} | ${share(r.firstAttemptFinished)} (${r.firstAttempts}) | ${r.rework} | ${r.tokens ?? '?'} | ${results} |`);
+    lines.push(`| ${r.role} | ${r.runs} | ${minutes(r.medianDurationMs)} | ${share(r.firstAttemptFinished)} (${r.firstAttempts}) | ${r.rework} | ${r.tokens ?? '?'} | ${results} | ${slowestOf(r)} | ${r.failedCommands ?? '?'} | ${r.repeatedCommands ?? '?'} |`);
   }
   return lines.join('\n');
 }

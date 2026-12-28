@@ -11,6 +11,7 @@ Short form of `template.docx`. When in doubt, read the place in `template.md`.
 - Bulgarian, third person singular, historical present („Системата проверява…“, „Разработва се…“), exact terms, one name per thing everywhere.
 - Foreign abbreviations are explained at first use and listed in appendix В.
 - Plain sentences that say something about this system. A paragraph that would fit any other thesis is deleted.
+- Spelling is checked by the build against the Bulgarian dictionary (Hunspell `bg_BG`). Correct the word; only a right name or term goes into `words.txt`, sorted. Style and grammar are not checked.
 
 ## Structure
 - Six chapters; their titles must equal the points of the approved assignment (question T2).
