@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # The example to try on the online version (#353): imports the sample data/ai-sit.json, plans it, publishes the
-# timetable and imports the made-up students of data/synthetic/students.csv (numbers 9921…, no names; questions P3
-# and D1 in docs/open-questions.md). Everything goes through the public API as the first administrator, never
-# into the database. install.sh runs it once; TIMETABLE_SAMPLE=0 in timetable.env leaves it out. By hand:
+# timetable, imports the made-up students of data/synthetic/students.csv (numbers 9921…, no names; questions P3
+# and D1 in docs/open-questions.md) and plans and publishes the exam schedule of the synthetic regular session
+# data/synthetic/exam-session-regular.json (#407; TIMETABLE_SAMPLE_EXAM_SECONDS, default 60). Everything goes
+# through the public API as the first administrator, never into the database. install.sh runs it once;
+# TIMETABLE_SAMPLE=0 in timetable.env leaves it out. By hand:
 #   sudo /opt/timetable/current/deploy/sample.sh
 # It never runs twice: when it has finished (/opt/timetable/sample: done) or the server already holds a dataset it
-# did not import, it stops without a change. A run that stopped half way goes on with the dataset it imported.
+# did not import, it stops without a change. A run that stopped half way goes on with the dataset and the exam
+# session it imported.
 # Exit 0 when the example is there or left out, 1 with the missing part named otherwise.
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 
@@ -13,6 +16,7 @@
 release_dir="$(dirname "$(dirname "$(readlink -f "$0")")")"
 SAMPLE_STATE="$OPT_DIR/sample"
 SAMPLE_NAME="Пример: ai-sit.json"
+SAMPLE_EXAM_NAME="Пример: изпитна сесия"
 
 # Never fails: on a new installation the state file does not exist yet (an error here under pipefail ended the
 # script silently before it imported anything).
@@ -106,6 +110,43 @@ if [ "$(state students)" != yes ]; then
   remember students yes
   log "made-up students imported"
 fi
+# 4. The example exam schedule (#407): the synthetic regular session, planned by the exam solver and published, so
+# the public tab "Изпити" is not empty. Built like step 2; a run that stopped goes on with the recorded session.
+exam_session="$(state exam_session)"
+if [ -z "$exam_session" ]; then
+  exam_session="$(api POST "/api/exam-sessions?name=$(jq -rn --arg n "$SAMPLE_EXAM_NAME" '$n|@uri')" \
+    -H 'Content-Type: application/json' --data-binary "@$release_dir/data/synthetic/exam-session-regular.json" \
+    | jq -r '.id')" \
+    || missing "timetable $timetable is published, but the exam session data/synthetic/exam-session-regular.json is not imported"
+  remember exam_session "$exam_session"
+  log "exam session imported as $exam_session"
+fi
+exam_schedule="$(state exam_schedule)"
+if [ -z "$exam_schedule" ]; then
+  body="$(jq -nc --arg s "$exam_session" --argjson t "${TIMETABLE_SAMPLE_EXAM_SECONDS:-60}" '{sessionId: $s, timeLimitSeconds: $t}')"
+  exam_schedule="$(api POST /api/exam-schedules -H 'Content-Type: application/json' -d "$body" | jq -r '.id')" \
+    || missing "exam session $exam_session is imported, but exam planning did not start, so no exam schedule is published"
+  log "planning exam schedule $exam_schedule"
+  for _ in $(seq 1 "${TIMETABLE_SAMPLE_WAIT:-120}"); do
+    status="$(api GET "/api/exam-schedules/$exam_schedule" | jq -r '.status')" || { login || true; status=""; }
+    [ "$status" = SOLVING ] || [ -z "$status" ] || break
+    sleep 5
+  done
+  login || missing "the administrator cannot log in again after planning exam schedule $exam_schedule"
+  run="$(api GET "/api/exam-schedules/$exam_schedule")" || missing "exam schedule $exam_schedule cannot be read"
+  if [ "$(jq -r '.status' <<<"$run")" != SOLVED ]; then
+    missing "exam schedule $exam_schedule of exam session $exam_session is $(jq -r '.status' <<<"$run"): $(jq -r '.error // "no reason given"' <<<"$run"); no exam schedule is published"
+  fi
+  log "exam schedule $exam_schedule solved: $(jq -r '.score // empty' <<<"$run"), $(jq -r '.unassigned // 0' <<<"$run") exam(s) without a place"
+  remember exam_schedule "$exam_schedule"
+fi
+if [ "$(state exam_published)" != yes ]; then
+  api POST "/api/exam-schedules/$exam_schedule/publish" >/dev/null \
+    || missing "exam schedule $exam_schedule is solved but not published"
+  remember exam_published yes
+  log "exam schedule $exam_schedule published"
+fi
+
 # The first student of every course of Софтуерни и интернет технологии, taught in Bulgarian.
 numbers="$(awk -F';' 'NR > 1 && $2 == "Софтуерни и интернет технологии" && $4 == "BULGARIAN" && !seen[$3]++ { print $1 }' \
   "$release_dir/data/synthetic/students.csv" | head -n 4 | paste -sd, -)"

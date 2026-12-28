@@ -66,7 +66,8 @@ is created and records any change in `docs/open-questions.md`.
   GitHub needs no key to the server; the server only reads public data.
 * `timetable-backup.timer` dumps both databases every day at 03:30 UTC into `/var/backups/timetable`, kept 14 days.
   Restoring is `deploy/restore.sh`, described in [docs/operations/restore.md](../operations/restore.md).
-* `release.yml` publishes every image for `linux/amd64` and `linux/arm64` under one tag.
+* `release.yml` publishes every image for `linux/amd64` and `linux/arm64` under one tag, with a proof of origin per
+  image and a list of its contents on the release; `latest` moves only after both exist (#333, `docs/operations/server.md`).
 
 ### Migrations only go forward
 
@@ -106,7 +107,8 @@ Visitors see published timetables without an account (ADR 0010). Whether the sam
 a public server was a question for the owner (P3 in `docs/open-questions.md`). The owner allowed it on 2026-12-28 with
 made-up students (D1), so since #353 the installation runs `deploy/sample.sh` once: through the public API as the first
 administrator it imports, plans and publishes the sample and imports the students of `data/synthetic/students.csv`
-(numbers starting with 9921, no names), and the start page says that both are examples. It never runs again and leaves
+(numbers starting with 9921, no names), and the start page says that both are examples. Since #407 it also plans
+and publishes the exam schedule of the synthetic session `data/synthetic/exam-session-regular.json`. It never runs again and leaves
 a server with data of its own alone; `TIMETABLE_SAMPLE=0` leaves it out, so the server starts empty
 (`docs/operations/server.md`).
 

@@ -13,6 +13,29 @@ The installation log is `/var/log/timetable-install.log`; the passwords and the 
   (`journalctl -u timetable-update`). A failed tag is written to `/opt/timetable/failed` and not tried again.
 - `timetable-backup.timer`, daily 03:30 UTC: dumps in `/var/backups/timetable`; restoring is in [restore.md](restore.md).
 
+## Origin and contents of a release (#333)
+`release.yml` signs every image it publishes (`server`, `export`, `auth`, `client`) with a proof of origin
+(`actions/attest-build-provenance`, bound to the digest of the image, not to its tag) and attaches a list of its
+contents in SPDX (`sbom-<image>.spdx.json`, made by Syft from the amd64 variant) to the GitHub release. The tag
+`latest` moves only after all four proofs and lists exist; if one fails, the release stops and the servers keep
+the previous version. Only the publishing job has the rights `id-token: write` and `attestations: write`.
+
+To check an image (needs the GitHub CLI and read access to the packages):
+
+```sh
+gh attestation verify oci://ghcr.io/useyouractive/timetable-pilot/server:<version> -R UseYourActive/timetable-pilot
+```
+
+It prints `Verification succeeded!` for an image of a release and exits with 1 for any other image, for example
+`gh attestation verify oci://docker.io/library/alpine:3.20 -R UseYourActive/timetable-pilot` (`HTTP 404`: no
+proof of this repository for that digest). Whether a new hole concerns us: download the lists with
+`gh release download <version> -p 'sbom-*.spdx.json'` and search them for the package, or run
+`grype sbom:sbom-server.spdx.json`.
+
+Both jobs of `release.yml` start with Harden-Runner in audit mode (#334, [ADR 0019](../decisions/0019-harden-runner.md)).
+Its job summary links to the public record of every host the job talked to; after a release, compare it with the
+table of addresses in ADR 0019 and report any other host as a security finding.
+
 ## Alerts
 With the Compose profile `monitoring`, Prometheus evaluates the alert rules of `monitoring/prometheus/rules`
 (#317): a service down, many errors, slow answers, planning that fails or takes too long, export events that wait,
@@ -50,7 +73,7 @@ ADR 0017: `docker compose -f compose.yaml up -d --wait` with own passwords in `.
 `cloudflared tunnel --url http://localhost:8088`. The printed `https://<random>.trycloudflare.com` address lasts
 while the command runs and changes on every start.
 
-## The example to try (#353)
+## The example to try (#353, #407)
 The owner allows publishing the sample of `data/` there, with made-up students only (questions P3 and D1 in
 [open-questions.md](../open-questions.md)). `deploy/install.sh` therefore runs `deploy/sample.sh` once, after the
 first start: as the first administrator, through the public API (`https://<domain>/auth/login`, then `/api/...`),
@@ -60,18 +83,30 @@ publishes the timetable, imports the made-up students of `data/synthetic/student
 serves them as `/example.json`, and the start page shows them in a note that the timetable and the students are
 examples; a click on a number puts it into the search field.
 
+Then (#407) it imports the synthetic regular session `data/synthetic/exam-session-regular.json` (11 exams of
+Софтуерни и интернет технологии, 25 January to 12 February 2027) as the exam session "Пример: изпитна сесия",
+plans it with the exam solver and publishes the exam schedule, so the public tab "Изпити" shows it without a login.
+It is published when the status is `SOLVED`, even if not fully feasible; the log names its score and the exams
+without a place.
+
 - **Leave it out:** `TIMETABLE_SAMPLE=0` in the cloud-init file (or in `timetable.env` before the installation)
   and the server starts empty.
 - **Once only:** `/opt/timetable/sample` notes how far it got (`dataset=`, `timetable=`, `published=yes`,
-  `students=yes`, `done=yes`). Updates and restarts never run it; a second start stops at `done=yes`, and on a
+  `students=yes`, `exam_session=`, `exam_schedule=`, `exam_published=yes`, `done=yes`). Updates and restarts never run it; a second start stops at `done=yes`, and on a
   server that already holds a dataset it did not import it changes nothing. A run that stopped half way goes on
-  with its own dataset instead of importing a second one.
+  with its own dataset and exam session instead of importing a second one.
+- **A server that finished the example before #407** has `done=yes` and gets no exam schedule by an update. To add
+  it, remove the line `done=yes` from `/opt/timetable/sample` and run `sudo /opt/timetable/current/deploy/sample.sh`:
+  the recorded steps are skipped and only the exam session is imported, planned and published.
 - **When planning fails** the installation still ends; the log names what is missing, such as
   `the example is not complete: dataset … is imported, but planning did not start, so no timetable is published`,
-  and how to try again: `sudo /opt/timetable/current/deploy/sample.sh`.
+  and how to try again: `sudo /opt/timetable/current/deploy/sample.sh`. The exam part says so likewise, for example
+  `the example is not complete: exam session … is imported, but exam planning did not start, so no exam schedule is
+  published`; the weekly timetable stays published.
 - **Remove the note** once real data is published: delete the `TIMETABLE_EXAMPLE_NUMBERS` line and run
   `sudo TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`.
-- **Planning time:** `TIMETABLE_SAMPLE_SECONDS` (default 60) and `TIMETABLE_SAMPLE_WAIT` (checks 5 s apart,
-  default 120) in the environment of the command.
+- **Planning time:** `TIMETABLE_SAMPLE_SECONDS` (weekly timetable, default 60), `TIMETABLE_SAMPLE_EXAM_SECONDS`
+  (exam schedule, default 60, from 1 to 3600) and `TIMETABLE_SAMPLE_WAIT` (checks 5 s apart, default 120, for each
+  of the two) in the environment of the command.
 
-`server-install.yml` tests all of this on every change to `deploy/`, the sample or the students.
+`server-install.yml` tests all of this on every change to `deploy/`, the sample, the students or the exam session.
