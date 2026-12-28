@@ -116,6 +116,8 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
     expect(await screen.findByText(/Въведете и двете дати/)).toBeInTheDocument();
+    expect(to).toBeInvalid();
+    expect(screen.getByRole('button', { name: 'Запази' })).toBeDisabled();
     expect(screen.queryByText('Записано.')).not.toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
   });

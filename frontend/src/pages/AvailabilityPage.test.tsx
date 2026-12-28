@@ -93,4 +93,19 @@ describe('AvailabilityPage', () => {
     expect(failure('Не е записано.', new TypeError('Failed to fetch'))).toMatch(/Сървърът не отговаря/);
     expect(failure('Не е записано.', new Error('HTTP 502'))).toMatch(/Сървърът не отговаря/);
   });
+
+  it('shows a spinner in Запази and saves once while the answer is on its way', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    const put = vi.spyOn(api, 'PUT').mockReturnValue(new Promise(() => undefined) as never);
+    render(<AvailabilityPage grid={DEFAULT_GRID} />);
+    fireEvent.mouseDown(await screen.findByLabelText('Преподавател'));
+    fireEvent.click(await within(await screen.findByRole('listbox')).findByText('ДОЦ А'));
+
+    const save = screen.getByRole('button', { name: 'Запази' });
+    fireEvent.click(save);
+    expect(within(save).getByRole('progressbar', { name: 'Записване' })).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(put).toHaveBeenCalledTimes(1);
+  });
 });

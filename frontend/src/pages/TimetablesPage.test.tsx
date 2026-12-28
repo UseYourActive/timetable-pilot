@@ -487,4 +487,15 @@ describe('TimetablesPage editing (#31)', () => {
     await loaded();
     expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
   });
+
+  it.each([true, false])('shows a loading bar, not that there is none, until the list has come (staff: %s)', (staff) => {
+    const props = { runs: [], onSelectRun: () => undefined, grid: DEFAULT_GRID, canPublish: staff };
+    const { rerender } = render(<TimetablesPage {...props} runsLoaded={false} />);
+    expect(screen.getByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    expect(screen.queryByText(/Няма генерирани|Все още няма/)).not.toBeInTheDocument();
+
+    rerender(<TimetablesPage {...props} runsLoaded />);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByText(staff ? /Няма генерирани разписи/ : /Все още няма публикувани разписи/)).toBeInTheDocument();
+  });
 });

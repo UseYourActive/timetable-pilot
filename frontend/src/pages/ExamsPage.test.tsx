@@ -94,4 +94,34 @@ describe('ExamsPage', () => {
     render(<ExamsPage staff={false} />);
     expect(await screen.findByText('Няма връзка със сървъра. Проверете мрежата и опитайте отново.')).toBeInTheDocument();
   });
+
+  it('shows staff a loading bar, not the hint to import, while the sessions load', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    render(<ExamsPage staff />);
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на изпитните сесии' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+  });
+
+  it('tells staff that the sessions could not be loaded, not to import again, and loads them on request', async () => {
+    const get = mockGet([]);
+    const working = get.getMockImplementation()!;
+    get.mockImplementation(((path: string) =>
+      path === '/api/exam-sessions'
+        ? Promise.resolve({ data: undefined, error: {}, response: new Response(null, { status: 500 }) })
+        : (working as (p: string) => unknown)(path)) as never);
+    render(<ExamsPage staff />);
+    expect(await screen.findByText(/Изпитните сесии не могат да бъдат заредени\. Сървърът не успя/)).toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+
+    get.mockImplementation(working);
+    fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled());
+  });
+
+  it('asks staff to import once the server answered without sessions', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([]));
+    render(<ExamsPage staff />);
+    expect(await screen.findByText('Първо импортирайте изпитна сесия.')).toBeInTheDocument();
+  });
 });

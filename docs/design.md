@@ -24,7 +24,8 @@ and `SheetView.test.tsx` proves that it renders the same under the theme as befo
 
 - **D1.1** A page has one purpose that its title says. *Example:* "Генериране на разпис (редовно и
   задочно обучение)". *Check:* does the first card start with a title that names the task?
-- **D1.2** Staff pages are shown only to the roles staff and admin; a visitor sees only "Разписи".
+- **D1.2** Staff pages are shown only to the roles staff and admin; a visitor sees only "Моят разпис",
+  "Разписи" and "Изпити".
   *Check:* is the tab inside `staff && ...` in `App.tsx`?
 
 ## D2. Colours
@@ -108,7 +109,7 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
 | `variant="contained"` (primary) | the one main action of a card | "Генерирай", "Запази", "Публикувай" |
 | `variant="outlined"` | a second action that is still frequent | "HTML експорт", "Покажи още" |
 | `variant="text"` (default) | small actions inside a table row or a message | "Спри", "Опитай отново" |
-| `color="error"` | an action that removes or withdraws; always with a confirmation dialog | "Откажи публикуването" |
+| `color="error"` | an action that removes or withdraws; always with a confirmation dialog | "Отмени публикуването" |
 
 - **D6.1** At most one contained button per card. *Check:* count them.
 - **D6.2** Order: the main action comes last in a row of fields, right after the fields it uses; in
@@ -188,7 +189,17 @@ Repaired by #218:
   640 px and one card per task (D4, D6.1, D7.4, D8.1, D9.2).
 - `ImportPage.tsx` has loading, empty and error states in Bulgarian, and its tables scroll inside their card at
   390 px (D5.4, D8.2, D9.1).
-- `AvailabilityPage.tsx` loads with a `LinearProgress` (D9.2).
+- The loading bar of every card lies over its top edge (`CardProgress.tsx`), so nothing moves (D9.2).
+- "Разписи" and "Изпити" say that there is nothing only after the server has answered, and their messages are in
+  the card they belong to (D8.1, D9.1, D9.2).
+- Every button that calls the server is disabled and shows a spinner of 16 px while it runs (D6.4).
+- A wrong date, a missing name or an end before the start is marked at its field in Settings, and the save stays
+  off until it is right (D7.3). "Генерирай" and the non-teaching days also answer Enter (D7.2).
+- Tables of more than 50 rows come in pages with "Покажи още" (`ShowMore.tsx`), also the exams of a schedule (D5.3).
+- Text columns and their heads align left, "Неразпределени" and "Седм." right (D5.2).
+- Cards are 3 steps apart and fields 2 steps on every page, the login card has `p: 2` (D4.1), and rows of fields
+  become one column below `md` (D10.1).
+- "Разписи" has a title, and the cards of "Моят разпис" use `h6` (D1.1, D3). Substitutions show Bulgarian dates (D7.4).
 - Accordions and alerts no longer take the outline of a card (`theme.ts`), and the exam days are sections, not
   cards (detector rule `nested-cards`, D4.1); long hints are at most 640 px wide (`line-length`).
 
@@ -198,7 +209,15 @@ Repaired by #218:
 
 Kept on purpose:
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
-  is the order of D3, kept.
+  is the order of D3, kept. The public search ("Моят разпис") has an `h5` above its cards, as a start page.
+- The non-teaching days (`NonTeachingDays.tsx`): the head of the column is the visible label of its fields and one
+  sentence above the table gives the date format (D7.1), because a label and a hint in each of about thirty rows
+  would double the height of the table. All rows are shown (D5.3), because the list is checked and saved as a whole.
+- The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
+- "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
+  reads at the field what is missing.
+- The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
+- "Вход", "Изход" and "HTML експорт" are nouns (D6.3): they are the usual names of these actions.
 
 ## What a script measures
 

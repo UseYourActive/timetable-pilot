@@ -171,6 +171,7 @@ describe('SearchPage', () => {
     render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
     fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
     expect(screen.getByText('Въведете факултетния си номер.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Факултетен номер')).toBeInvalid();
   });
 
   it('tells a visitor who tries too many numbers to wait', async () => {

@@ -62,4 +62,17 @@ describe('ExamScheduleView', () => {
     render(<ExamScheduleView exams={[]} />);
     expect(screen.getByText('В този график няма изпити.')).toBeInTheDocument();
   });
+
+  it('shows many exams 50 at a time and starts again with a new filter', () => {
+    const many = Array.from({ length: 70 }, (_, i) => ({
+      ...exams[0], id: `m${i}`, discipline: `Изпит ${i + 1}`, examiners: [i < 60 ? 'Иванов' : 'Петров'],
+    }));
+    render(<ExamScheduleView exams={many} />);
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(50);
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи още (20 оставащи)' }));
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(70);
+    choose('Преподавател', 'Иванов');
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(50);
+    expect(screen.getByRole('button', { name: 'Покажи още (10 оставащи)' })).toBeInTheDocument();
+  });
 });

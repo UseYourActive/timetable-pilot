@@ -262,7 +262,8 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
                       slotProps={{
                         htmlInput: {
                           'aria-label': `От ${i + 1}`,
-                          'aria-describedby': errors[i].from ? undefined : 'non-teaching-date-hint',
+                          // With an error MUI points to the helper text; undefined here would remove that.
+                          ...(errors[i].from ? {} : { 'aria-describedby': 'non-teaching-date-hint' }),
                         },
                       }}
                     />
@@ -278,7 +279,8 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
                       slotProps={{
                         htmlInput: {
                           'aria-label': `До ${i + 1}`,
-                          'aria-describedby': errors[i].to ? undefined : 'non-teaching-date-hint',
+                          // With an error MUI points to the helper text; undefined here would remove that.
+                          ...(errors[i].to ? {} : { 'aria-describedby': 'non-teaching-date-hint' }),
                         },
                       }}
                     />

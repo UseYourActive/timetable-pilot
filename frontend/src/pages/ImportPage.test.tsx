@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type DatasetSummary } from '../api/client';
 import { ImportPage } from './ImportPage';
@@ -69,5 +69,36 @@ describe('ImportPage', () => {
     render(<ImportPage datasets={[]} onImported={() => undefined} />);
     upload('{}');
     expect(await screen.findByText(/Данните не са импортирани\. Сървърът не прие файла/)).toBeInTheDocument();
+  });
+
+  it('shows a spinner in the upload button while the file is sent', async () => {
+    vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined) as never);
+    render(<ImportPage datasets={[]} onImported={() => undefined} />);
+    upload('{}');
+    const button = screen.getByText('Зарежда се…');
+    expect(within(button).getByRole('progressbar', { name: 'Импортиране' })).toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('shows the course projects 50 at a time, with the heads aligned like their text', async () => {
+    const projects = Array.from({ length: 120 }, (_, i) => ({
+      discipline: `Проект ${i + 1}`, teacherName: 'Иванов', specialty: 'СИТ', course: 2, group: '1', language: 'BULGARIAN',
+    }));
+    vi.spyOn(api, 'GET').mockReturnValue(
+      Promise.resolve({ data: projects, error: undefined, response: new Response() }) as never,
+    );
+    render(<ImportPage datasets={[dataset]} onImported={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /Курсови проекти/ }));
+
+    const table = await screen.findByRole('table', { name: 'Курсови проекти' });
+    expect(within(table).getAllByRole('row')).toHaveLength(51);
+    expect(within(table).getAllByRole('cell', { name: 'български' })).toHaveLength(50);
+    for (const cell of [...within(table).getAllByRole('columnheader'), ...within(table).getAllByRole('cell')]) {
+      expect(cell).not.toHaveStyle({ textAlign: 'right' });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи още (70 оставащи)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи още (20 оставащи)' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(121);
+    expect(screen.queryByRole('button', { name: /Покажи още/ })).not.toBeInTheDocument();
   });
 });

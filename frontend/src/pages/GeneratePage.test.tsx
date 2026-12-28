@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type DatasetSummary, type TimetableStatus } from '../api/client';
 import { GeneratePage } from './GeneratePage';
@@ -133,5 +133,26 @@ describe('GeneratePage', () => {
     show({ runs: [NEW], selectedRun: NEW.id });
     expect(await screen.findByText(/^Обяснението не може да бъде заредено\./)).toBeInTheDocument();
     expect(screen.queryByRole('progressbar', { name: 'Зареждане на обяснението' })).not.toBeInTheDocument();
+  });
+
+  it('shows a spinner in Генерирай and starts one run while the answer is on its way', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined) as never);
+    show();
+    const button = screen.getByRole('button', { name: 'Генерирай' });
+    fireEvent.click(button);
+    expect(within(button).getByRole('progressbar', { name: 'Стартиране' })).toBeInTheDocument();
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest('form')!);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a spinner in Спри while the run is stopped', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined) as never);
+    show({ runs: [{ ...NEW, status: 'SOLVING' } as TimetableStatus] });
+    const button = screen.getByRole('button', { name: 'Спри' });
+    fireEvent.click(button);
+    expect(within(button).getByRole('progressbar', { name: 'Спиране' })).toBeInTheDocument();
+    expect(button).toBeDisabled();
   });
 });
