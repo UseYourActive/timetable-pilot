@@ -1,0 +1,15 @@
+{
+  "job": "frontend",
+  "sha": "87652f5897a2d7fdff776ddb0910d2db18cf61c9",
+  "runId": "52325618448",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "client:frontend/src/pages/ExamsPage.test.tsx:ExamsPage > says under the list of schedules, not in the card above, why a run could not be stopped",
+      "name": "ExamsPage > says under the list of schedules, not in the card above, why a run could not be stopped",
+      "file": "frontend/src/pages/ExamsPage.test.tsx",
+      "line": 75,
+      "message": "expected \"vi.fn()\" to be called with arguments: [ { block: 'nearest' } ] Number of calls: 0"
+    }
+  ]
+}
