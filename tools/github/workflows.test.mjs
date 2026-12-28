@@ -484,10 +484,34 @@ test('the agents use the newest model without naming a version, and a failed dow
   assert.doesNotMatch(step, /exit 1/);
 });
 
-// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody.
+/** The curl commands of a file that follow redirects, but may leave HTTPS on the way. */
+export function insecureDownloads(text) {
+  return text.replace(/\\\r?\n\s*/g, ' ').split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .flatMap((line) => line.split(/&&|\|\||[;|]/))
+    .filter((command) => /\bcurl\s/.test(command) && /\s(?:-[a-zA-Z]*L[a-zA-Z]*|--location(?:-trusted)?)(?=\s|$)/.test(command))
+    .filter((command) => !/\s--proto[ =](['"]?)=https\1(?=\s|$)/.test(command))
+    .map((command) => command.trim());
+}
+
+// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody (#601):
+// a PR that changes nothing but .github/ leaves out the backend job (tools/ci/paths.mjs), which holds the quality gate.
 test('a download that follows redirects never leaves HTTPS', () => {
-  const action = read('.github/actions/agent/action.yml');
-  const downloads = action.split('\n').filter((line) => /curl .*-\w*L/.test(line));
-  assert.ok(downloads.length > 0);
-  for (const line of downloads) assert.match(line, /--proto '=https'/, line);
+  const files = readdirSync(new URL('../../.github/', import.meta.url), { recursive: true })
+    .map((f) => `.github/${f.replaceAll('\\', '/')}`).filter((f) => /\.(?:ya?ml|sh)$/.test(f));
+  for (const known of ['.github/actions/agent/action.yml', '.github/workflows/ci.yml', '.github/scripts/caddy-ports-free.sh']) {
+    assert.ok(files.includes(known), known);
+  }
+  assert.match(read('.github/actions/agent/action.yml'), /curl -fsSL --proto '=https' /);
+  for (const file of files) assert.deepEqual(insecureDownloads(read(file)), [], file);
+});
+
+test('the check of the downloads finds the line that made main red, in every spelling', () => {
+  const found = (text) => insecureDownloads(text).length;
+  assert.equal(found('if curl -fsSL --max-time 30 https://example.org/install.sh -o "$installer" \\\n  && timeout 120 bash "$installer"'), 1);
+  assert.equal(found('curl -fsS \\\n  --location https://example.org/a'), 1);
+  assert.equal(found("curl -L https://example.org/a && curl -L --proto '=https' https://example.org/b"), 1);
+  assert.equal(found("curl -fsSL \\\n  --proto '=https' https://example.org/a"), 0);
+  assert.equal(found('curl -fsSk https://localhost/q/health/ready'), 0, 'follows no redirect');
+  assert.equal(found('# curl -L https://example.org/a'), 0, 'a comment');
 });
