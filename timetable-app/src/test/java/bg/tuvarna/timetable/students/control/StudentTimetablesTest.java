@@ -30,6 +30,7 @@ import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.entity.Student;
 import bg.tuvarna.timetable.students.entity.StudentSheets;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -164,6 +165,39 @@ class StudentTimetablesTest {
         run(T0, new PublicationState(Publication.PUBLISHED, T0.plusDays(2), "x", null, null)),
         null);
 
+    assertThat(service.lookup("61362002").orElseThrow().timetableId()).isEqualTo(older.id());
+  }
+
+  @Test
+  void a_week_without_a_class_of_the_subgroup_is_left_out() {
+    store.groups.put("61362001", A);
+    store.groups.put("61362002", B);
+    LocalDate monday = LocalDate.of(2026, 8, 31);
+    Lesson both = lesson().teacher(T1).groups(A, B).in(HALL).hours(3).on(monday, 2).build();
+    Lesson onlyA =
+        lesson().teacher(T2).groups(A).in(LAB).hours(3).on(monday.plusWeeks(1), 2).build();
+    Lesson onlyB =
+        lesson().teacher(T2).groups(B).in(LAB).hours(3).on(monday.plusWeeks(2), 2).build();
+    published(T0, T0, solved(both, onlyA, onlyB));
+
+    assertThat(service.lookup("61362001").orElseThrow().sheets())
+        .extracting(Sheet::key)
+        .containsExactly(A.cohortKey() + "/1", A.cohortKey() + "/2");
+    assertThat(service.lookup("61362002").orElseThrow().sheets())
+        .extracting(Sheet::key)
+        .containsExactly(B.cohortKey() + "/1", B.cohortKey() + "/3");
+  }
+
+  @Test
+  void a_subgroup_without_any_class_is_answered_like_a_group_without_sheets() {
+    store.groups.put("61362002", B);
+    store.groups.put("61362003", OTHER);
+    Lesson unplacedB = new Lesson(lesson().groups(B).spec(), List.of(LAB));
+    published(T0, T0, solved(labA, unplacedB));
+
+    assertThat(service.lookup("61362002")).isEqualTo(service.lookup("61362003")).isEmpty();
+
+    TimetableRun older = published(T0, T0.minusDays(1), solved(lecture, labB));
     assertThat(service.lookup("61362002").orElseThrow().timetableId()).isEqualTo(older.id());
   }
 

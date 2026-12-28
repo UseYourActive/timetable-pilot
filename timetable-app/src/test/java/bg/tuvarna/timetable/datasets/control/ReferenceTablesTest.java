@@ -50,6 +50,12 @@ class ReferenceTablesTest {
   }
 
   @Test
+  void spaces_around_a_field_do_not_belong_to_it() {
+    assertThat(ReferenceTables.specialties("name;code;stream\nИме ; КОД ; VI\n"))
+        .containsExactly(new SpecialtyInfo("Име", "КОД", "VI", ""));
+  }
+
+  @Test
   void bad_tables_are_rejected() {
     assertThatThrownBy(() -> ReferenceTables.biweekly("h\nСИТ;две;ООП;LAB"))
         .isInstanceOf(IllegalArgumentException.class);

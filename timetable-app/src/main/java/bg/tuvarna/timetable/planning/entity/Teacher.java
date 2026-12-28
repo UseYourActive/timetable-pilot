@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.entity;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +15,7 @@ import java.util.Optional;
  * @param faculty faculty name (perfokarta {@code facultyName})
  * @param blocked weekly fixed commitments (R11), with the impossible hours staff entered
  * @param wishes unwanted and preferred hours staff entered (R16)
+ * @param absences one-off commitments on calendar dates; they block part-time classes only (R11)
  */
 public record Teacher(
     String id,
@@ -21,17 +23,19 @@ public record Teacher(
     String department,
     String faculty,
     List<BlockedTime> blocked,
-    List<AvailabilitySlot> wishes) {
+    List<AvailabilitySlot> wishes,
+    List<DatedAbsence> absences) {
 
   public Teacher {
     blocked = List.copyOf(blocked);
     wishes = wishes.stream().filter(wish -> wish.kind() != Availability.UNAVAILABLE).toList();
+    absences = List.copyOf(absences);
   }
 
   /** A teacher without entered wishes. */
   public Teacher(
       String id, String name, String department, String faculty, List<BlockedTime> blocked) {
-    this(id, name, department, faculty, blocked, List.of());
+    this(id, name, department, faculty, blocked, List.of(), List.of());
   }
 
   /**
@@ -47,17 +51,30 @@ public record Teacher(
         .map(AvailabilitySlot::asBlockedTime)
         .filter(block -> !all.contains(block))
         .forEach(all::add);
-    return new Teacher(id, name, department, faculty, all, slots);
+    return new Teacher(id, name, department, faculty, all, slots, absences);
+  }
+
+  /** The same teacher with those of the given absences that are theirs, instead of earlier ones. */
+  public Teacher withAbsences(List<DatedAbsence> all) {
+    List<DatedAbsence> own = all.stream().filter(a -> a.teacherId().equals(id)).toList();
+    return own.equals(absences)
+        ? this
+        : new Teacher(id, name, department, faculty, blocked, wishes, own);
   }
 
   /** A teacher without a known faculty and without entered wishes. */
   public Teacher(String id, String name, String department, List<BlockedTime> blocked) {
-    this(id, name, department, "", blocked, List.of());
+    this(id, name, department, "", blocked, List.of(), List.of());
   }
 
   /** True when a class at that time would clash with a fixed commitment. */
   public boolean isBlocked(DayOfWeek day, int startHour, int length) {
     return blocked.stream().anyMatch(b -> b.overlaps(day, startHour, length));
+  }
+
+  /** True when a part-time class on that date and hours would overlap a dated absence. */
+  public boolean isAbsent(LocalDate date, int startHour, int length) {
+    return absences.stream().anyMatch(a -> a.overlaps(date, startHour, length));
   }
 
   /** The wishes a class at that time ignores; empty when it keeps all of them (R16). */

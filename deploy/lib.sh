@@ -7,12 +7,14 @@
 #   /opt/timetable/current              symlink to the running release
 #   /opt/timetable/sample               how far sample.sh got with the example (#353); "done=yes" once finished
 #   /var/backups/timetable/             daily dumps and the dump taken before every update
+#   /var/lib/timetable/metrics/         backup.prom: when the last backup succeeded, read by node-exporter (#318)
 set -euo pipefail
 
 TIMETABLE_REPO="${TIMETABLE_REPO:-UseYourActive/timetable-pilot}"
 ETC_DIR="${TIMETABLE_ETC_DIR:-/etc/timetable}"
 OPT_DIR="${TIMETABLE_OPT_DIR:-/opt/timetable}"
 BACKUP_DIR="${TIMETABLE_BACKUP_DIR:-/var/backups/timetable}"
+METRICS_DIR="${TIMETABLE_METRICS_DIR:-/var/lib/timetable/metrics}"
 ENV_FILE="$ETC_DIR/timetable.env"
 STATE_FILE="$OPT_DIR/version"
 
@@ -22,11 +24,53 @@ die() { log "ERROR: $*"; exit 1; }
 # Reads one setting from timetable.env without sourcing the whole file into the shell.
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
 
-# docker compose for one release directory and one image version.
+# Settings that came after a server was installed (#318); written once, with the default, so an update of an older
+# installation finds them as a new installation would.
+ensure_settings() {
+  _add_setting() { grep -q "^$1=" "$ENV_FILE" || { printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; log "added $1 to $ENV_FILE"; }; }
+  _add_setting GRAFANA_ADMIN_PASSWORD "$(openssl rand -hex 24)"
+  _add_setting TIMETABLE_MONITORING 1
+  _add_setting TIMETABLE_MONITORING_MIN_MB "$MONITORING_MIN_MB"
+}
+
+# The written limit (#318, docs/operations/server.md): the application needs up to 1.5 GB, the monitoring at most
+# its limits of 1.3 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
+MONITORING_MIN_MB=3500
+
+# Whether the monitoring runs (#318): TIMETABLE_MONITORING=1 and at least TIMETABLE_MONITORING_MIN_MB of memory.
+# MONITORING_WHY says why not.
+monitoring_on() {
+  local need have
+  if [ "$(setting TIMETABLE_MONITORING)" = 0 ]; then MONITORING_WHY="TIMETABLE_MONITORING=0"; return 1; fi
+  need="$(setting TIMETABLE_MONITORING_MIN_MB)"; need="${need:-$MONITORING_MIN_MB}"
+  have=$(( $(sed -n 's/^MemTotal: *\([0-9]*\) kB$/\1/p' /proc/meminfo) / 1024 ))
+  if [ "$have" -lt "$need" ]; then MONITORING_WHY="$have MB of memory, less than the $need MB it needs"; return 1; fi
+  MONITORING_WHY=""
+}
+
+# docker compose for one release directory and one image version, with the profile monitoring when it is on.
 compose_in() {
-  local dir="$1" version="$2"; shift 2
+  local dir="$1" version="$2" profile=(); shift 2
+  if monitoring_on; then profile=(--profile monitoring); fi
   TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
-    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "$@"
+    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "${profile[@]}" "$@"
+}
+
+# The services of the profile monitoring, one per line, read from the Compose files of the release, so a service that
+# joins the profile later is covered without a list here. The same answer whether the monitoring is on or off.
+monitoring_services() {
+  compose_in "$1" "$2" --profile monitoring config --format json |
+    jq -r '.services | to_entries[] | select(.value.profiles // [] | index("monitoring")) | .key'
+}
+
+# Stops and removes the containers of the monitoring; its volumes stay for the day it is switched on again.
+# `up --remove-orphans` does not do it: a service of an inactive profile is no orphan.
+remove_monitoring() {
+  local names services=()
+  names="$(monitoring_services "$1" "$2")" || return 1
+  [ -n "$names" ] || return 0  # `rm` without a name would remove every container of the application
+  mapfile -t services <<<"$names"
+  compose_in "$1" "$2" --profile monitoring rm -sf "${services[@]}" >&2
 }
 
 # The tag of the newest release, read without any key (public repository).
@@ -47,6 +91,7 @@ fetch_release() {
     cp "$TIMETABLE_SOURCE_DIR/data/ai-sit.json" "$dir.tmp/data/"
     cp "$TIMETABLE_SOURCE_DIR/data/synthetic/students.csv" "$dir.tmp/data/synthetic/"
     cp "$TIMETABLE_SOURCE_DIR/data/synthetic/exam-session-regular.json" "$dir.tmp/data/synthetic/"
+    cp -r "$TIMETABLE_SOURCE_DIR/monitoring" "$dir.tmp/"
   else
     local raw="https://raw.githubusercontent.com/$TIMETABLE_REPO/$tag" f
     for f in compose.yaml deploy/compose.server.yaml deploy/lib.sh deploy/install.sh deploy/update.sh \
@@ -54,6 +99,9 @@ fetch_release() {
              data/ai-sit.json data/synthetic/students.csv data/synthetic/exam-session-regular.json; do
       curl -fsSL "$raw/$f" -o "$dir.tmp/$f"
     done
+    # The configuration of the monitoring (#318): a directory whose dashboards change, so from the archive of the tag.
+    curl -fsSL "https://codeload.github.com/$TIMETABLE_REPO/tar.gz/refs/tags/$tag" |
+      tar -xz -C "$dir.tmp" --strip-components=1 --wildcards '*/monitoring/*'
   fi
   chmod +x "$dir.tmp"/deploy/*.sh
   rm -rf "$dir"; mv "$dir.tmp" "$dir"

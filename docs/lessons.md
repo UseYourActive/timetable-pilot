@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### The mutation score changed without a change of the code (2026-12-28, [#118](https://github.com/UseYourActive/timetable-pilot/issues/118), run 52314070642)
+A branch with only thesis texts had 1312 to 1316 of 1651 planted faults detected from run to run; 1313 are 80 %, so `mutation` went red at random. PIT counts a fault as detected when the run of its tests exceeds the time limit, and on a slow runner that happened to seven faults that no test asserted.
+**Rule:** when the score moves and the Java code did not, compare the `mutations.xml` of two runs (artifacts `mutation-report-*`) and look for faults that are `TIMED_OUT` in one and `SURVIVED` in the other; give each an assertion. Never just start CI again. The seven have one now.
+
 ### A listener of the runner on 127.0.0.2:443 stopped Caddy's wildcard publish (2026-12-28, [#416](https://github.com/UseYourActive/timetable-pilot/issues/416))
 Some GitHub runners start an `outbound-proxy` on `127.0.0.2:443`. On Linux a wildcard bind (`0.0.0.0:443`, as Docker does for `"443:443"`) fails with `address already in use` while any socket listens on that port, even on another loopback address; `server-install.yml` went red at random.
 **Rule:** never assume a port is free on a runner because nothing of ours uses it; in CI publish on the addresses the steps need (`TIMETABLE_LISTEN`, `TIMETABLE_LISTEN_2`) and leave the runner's own processes alone. `.github/scripts/caddy-ports-free.sh` fails only for real conflicts and names every holder; `caddy-ports-free.test.sh` tests it. A condition that only some runners have is reproduced in the job (a stand-in listener on `127.0.0.2:443`), so every run covers it.
@@ -55,7 +59,11 @@ On #423 (2026-12-28, run 52249625727) the `planning-constraints-rest` shard pass
 
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
-**Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write` of the workflow token; the token of the agents gets HTTP 403.
+**Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write`: `caches.yml` takes it from a narrow token of the agent App (#465); the read-only token of the agents gets HTTP 403.
+
+### Another token meant another author (2026-12-28, [#465](https://github.com/UseYourActive/timetable-pilot/issues/465), found in review)
+#465 moved `caches.yml` from the job token to a token of the agent App. `cache-record.mjs` finds its comment by the author `github-actions[bot]`, so a comment created by the App would never have been found again: each run would have posted a new one and lost the earlier days. The test stayed green because its fake GitHub always answered with the old author.
+**Rule:** before changing the token of a step, search its script for `user.login` and names ending in `[bot]`. A fake GitHub takes the author from the token the workflow really passes.
 
 ### A re-run that could never succeed (2026-12-26, [#224](https://github.com/UseYourActive/timetable-pilot/issues/224))
 "Docs site" failed once on a passing Pages error. The automatic re-run of the failed job (`unstick.mjs`) uploaded a second artifact named `github-pages` into the same run, and `deploy-pages` refuses two artifacts of one name, so the re-run failed for certain.
@@ -196,6 +204,10 @@ the run is solving. Test such a window through the `onFinish` hook of the in-mem
 The monitoring smoke started the stack a second time with `TRACING_OFF=false`. Compose recreated `server`, `auth` and `export` with the new setting, but left `client` running; its nginx had looked up `server` once at start and sent the first request to the old address (`connect() failed (111)`, 502).
 **Rule:** a service that keeps the address of another (nginx `proxy_pass` with a fixed host) has `restart: true` on that `depends_on`, so Compose restarts it whenever it recreates the other.
 
+### A restore ended with "runs" and nobody could log in (2026-12-28, #118)
+`deploy/restore.sh` stops `server` and `auth`; on the next `up` the two containers can swap addresses. Compose does not recreate them, so `restart: true` does not restart the client, and its nginx keeps the old addresses: `/auth/login` and `/api` answered 404. The health check of `update.sh` passed, because the auth service answers `/q/health/ready` too.
+**Rule:** after stopping and starting `server` or `auth`, restart the client and check a login, not only a health address that more than one service answers.
+
 ### A trace id from Tempo found no log lines one time in sixteen (2026-12-28, #315)
 The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it leaves out leading zeros. The log lines in Loki carry all 32 hex characters (`0aee5f4d…`), so the exact match found nothing. Locally the id had no leading zero, and the smoke check passed.
 **Rule:** a trace id taken from Tempo is padded to 32 characters with zeros before it is compared with or searched for anywhere else.
@@ -284,6 +296,10 @@ The Q005 browser check called `page.goto('/#timetables')` once per run. From the
 `deploy/sample.sh` read its state with `sed … file | tail` in `x="$(state …)"`. On a new installation the file did not exist, so with `set -euo pipefail` the assignment failed and the script ended before it imported or logged anything. The same call inside `[ "$(state …)" = yes ]` survived, which hid the bug.
 **Rule:** a helper used in command substitutions never fails for an expected case (missing file, no match), and a script that must say what is missing has an `ERR` trap that names the line.
 
+### A fixed list of services missed the one `main` had just gained ([#318](https://github.com/UseYourActive/timetable-pilot/issues/318), found in review)
+`deploy/update.sh` removed the monitoring by five names, and `server-install.yml` looked for the same five. Meanwhile #315 added Tempo to the profile on `main`: the merge was clean, CI was green, and switching the monitoring off left Tempo running, with a volume without a limit.
+**Rule:** read the members of a Compose profile from `docker compose config`, never from a list, and let the check fail for a member it does not know. Test a switch on a running installation, not only on an empty one.
+
 ## Thesis
 
 ### The text said more than the code ([#125](https://github.com/UseYourActive/timetable-pilot/pull/125), found in review)
@@ -317,6 +333,8 @@ A builder created it with a token that may only read. On a public repository Git
 ### Two tickets waited for each other (#196 and #280, 2026-12-27)
 #196 was rejected eleven times for the total time of the checks, although its own jobs were fast enough: the rest belonged to #280. #280 could not start, because the PR of #196 changed the same files. Every review said "not blocked, #280 can still land".
 **Rule:** a criterion that needs another open ticket is `blocked`. A ticket answers only for what its own change can reach.
+The rule alone did not help: each agent sees only its own ticket, and the reviews kept saying the same thing in other words and numbers.
+**Rule:** the orchestrator finds such circles and repeated rejections itself and hands them to the ticket writer (`tools/orchestrator/circles.mjs`, "Tickets that wait for each other" in `docs/agents/README.md`). Compare what rejections say without their numbers and commands; those change with every run even when the reason stays.
 
 ### A rate limit of Maven Central turned a PR red (#231)
 The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
@@ -326,6 +344,10 @@ Four tries within 7 s were still not enough on #170: the same job failed with `4
 The Maven wrapper has the same weakness: it fetches Maven itself into `~/.m2/wrapper` (in no cache) and stops after 3 tries in 3 s, which failed the `install` job of #170. That job now runs `./mvnw -v` first with waits of 15, 45 and 90 s.
 
 ## Documentation
+
+### The Lessons page was cut off and the build stayed green (2026-12-28, [#604](https://github.com/UseYourActive/timetable-pilot/issues/604))
+VitePress makes a Vue template of every page, and Vue evaluates `{{ … }}` in inline code too. An expression of GitHub Actions in this file threw an error there; Vue only logs that in production, so the page ended at that line and the build exited with 0.
+**Rule:** a build that logs an error must fail. `{{ … }}` is safe in inline code and code blocks, never in normal text. Prevented by `v-pre` on inline code (`site/links.mjs`, tested by `tools/docs/site-links.test.mjs`) and by `throwUnhandledErrorInProduction` in `site/.vitepress/theme/index.ts`, which ends the build in the `docs` job.
 
 ### The site was full of dead links and nobody looked
 All five main links of the home page led to a 404: `README.md` files become folder pages on the site, but the links kept the old name. The build was green, because its own check does not see this. The owner found it.
@@ -413,6 +435,18 @@ To show "ten green in a row", the e2e job ran as a matrix of ten attempts on one
 ### Text from a pull request almost became a trusted ticket (#327 review)
 `unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.
 **Rule:** a workflow that writes tickets, comments or files with a write token puts no free text of a run of a pull request into them: only values from the event, fixed lists, paths checked against `main`, and hashes. Leave out runs of forks as well.
+
+### A hidden comment of anybody could have stopped a hand-over (#322 review)
+The orchestrator read its own marks (`<!-- handed-over: … -->`) from every comment of a ticket. The repository is public and the keys can be guessed, so a stranger could have planted a mark that nobody sees, and the circle would never have reached the ticket writer.
+**Rule:** a script that reads its state back from marked comments accepts only those of its own account, and only where it writes the mark itself. Test it with the same mark from another user.
+
+### Issues of strangers could have started an agent through a label of the bot (#322 review)
+The blocked step trusted `agent:blocked`, because only the bot and maintainers can set labels. Then the bot began to set it by itself on tickets that wait for each other, and anybody can open two issues that say so. The runs would have failed without end and kept real blocked tickets waiting.
+**Rule:** when a script starts to set a label that starts an agent, it checks the author of the issue first, and so does the step that reads the label.
+
+### An old rejection would have blocked a corrected ticket again (#322 review)
+After the decision of the ticket writer there is no new commit yet, so the last rejection still looked valid, and a ticket number mentioned anywhere in a review counted as a reason to wait.
+**Rule:** a review says something only about the ticket as it was when it was written; ignore those older than the last decision. Read a reason from the field that holds it, not from the whole text.
 
 ### Finished work kept new work from starting (2026-12-28)
 Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.

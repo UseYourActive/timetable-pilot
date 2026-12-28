@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.planning.control;
 
 import ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
@@ -61,6 +62,7 @@ public final class ProblemBuilder {
    * @param specs the weekly (full-time) classes
    * @param partTimeSpecs the part-time classes
    * @param period the dates staff chose for part-time study
+   * @param absences the teachers' one-off commitments; part-time classes avoid them (R11)
    * @param teachers every teacher (with fixed commitments)
    * @param rooms the room catalog
    * @param weights constraint levels and weights
@@ -69,13 +71,16 @@ public final class ProblemBuilder {
       List<LessonSpec> specs,
       List<LessonSpec> partTimeSpecs,
       PartTimePeriod period,
+      List<DatedAbsence> absences,
       Collection<Teacher> teachers,
       List<Room> rooms,
       ConstraintWeightOverrides<HardSoftScore> weights) {
     Timetable weekly =
         build(
-            java.util.stream.Stream.concat(specs.stream(), partTimeSpecs.stream()).toList(),
-            teachers,
+            java.util.stream.Stream.concat(specs.stream(), partTimeSpecs.stream())
+                .map(spec -> spec.withTeacher(spec.teacher().withAbsences(absences)))
+                .toList(),
+            teachers.stream().map(teacher -> teacher.withAbsences(absences)).toList(),
             rooms,
             weights);
     java.util.Set<String> partTimeIds =

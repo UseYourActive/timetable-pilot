@@ -16,7 +16,7 @@ The failing logs, the progress notes and the earlier fix commits: they show what
 2. Reproduce the failure with the smallest possible test or command. When it is about the timetable itself, look at it with the MCP tool `timetable` (`plan_sample`, `explain_result`, `show_sheet`); when it is about stored data, read the workspace database with the MCP tool `database`; confirm the fix with `node tools/workspace/check.mjs`.
 3. Fix the cause. When the earlier approach is wrong, revert it and take another.
 4. Look in `docs/lessons.md` for a known cause first. When the cause could happen again elsewhere, add it there with the rule that follows.
-5. If the ticket is impossible as written, explain why and narrow its scope within the annotation.
+5. Leave the scope of the ticket as it is. If it is impossible as written, return `blocked` with the evidence you found.
 
 ## Finished when
 The reproduction passes, the failing check is green, and the cause with its evidence is in the progress notes.

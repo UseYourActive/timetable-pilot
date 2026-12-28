@@ -5,10 +5,7 @@ on:
     branches: [main]
   schedule:
     - cron: '33 2 * * 6'
-permissions:
-  contents: read
-  security-events: write
-  actions: read
+permissions: {}
 concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -17,6 +14,12 @@ jobs:
     name: codeql (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # On the job, not the workflow (#465): the upload of the results needs security-events: write, which Scorecard
+    # accepts only on a job of a workflow that uploads SARIF (TokenPermissionsID).
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     strategy:
       fail-fast: false
       matrix:

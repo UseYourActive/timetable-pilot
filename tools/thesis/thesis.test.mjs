@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check, estimatePages, MIN_PAGES, outlinePages, stripComments, templateSentences } from "./check.mjs";
+import { check, estimatePages, MIN_PAGES, outlinePages, SOURCE_CODE_PAGES, stripComments, templateSentences } from "./check.mjs";
 import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
 import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
@@ -380,4 +380,34 @@ test("every listing of the thesis that is copied from the code finds its file an
   for (const section of sections) {
     for (const block of section.blocks.filter((b) => b.type === "listing" && b.include)) assert.ok(block.code.length > 0, `${section.file}:${block.line}`);
   }
+});
+
+test("check: appendix А of the source code has at most 30 pages", () => {
+  const code = Array.from({ length: 800 }, (_, i) => `int x${i} = ${i};`).join("\n");
+  const appendix = (lines) => parseSection(`---\nsection: 'А'\nsources: []\n---\n# Изходен код\n\nЛистинг @lst:a.\n\nListing: Код {#lst:a}\n\`\`\`java\n${lines}\n\`\`\`\n`, "chapters/А-source-code.md");
+  const long = appendix(code);
+  assert.ok(estimatePages(long) > SOURCE_CODE_PAGES);
+  assert.ok(messages(run([long])).some((m) => /^chapters\/А-source-code\.md:1: error: appendix А is about [\d.]+ pages, at most 30 are allowed$/.test(m)));
+  assert.ok(!messages(run([appendix("int x = 1;")])).some((m) => m.includes("appendix А")));
+});
+
+test("the appendix А of the thesis, with its listings copied from the code, stays within 30 pages", () => {
+  const sections = resolveListings(readSections(join(thesis, "chapters"), join(thesis, "chapters")), (path) => readFileSync(join(thesis, "..", path), "utf8"));
+  const appendix = sections.find((s) => s.section === "А");
+  assert.ok(appendix, "thesis/chapters has a section 'А'");
+  assert.ok(appendix.blocks.filter((b) => b.type === "listing").length >= 5);
+  assert.ok(estimatePages(appendix) <= SOURCE_CODE_PAGES, `about ${estimatePages(appendix).toFixed(1)} pages`);
+});
+
+test("objects of an appendix are numbered by its letter, not by the last chapter", () => {
+  const chapter = parseSection("---\nsection: '4.3'\n---\n## Алгоритми\n\nListing: Едно {#lst:one}\n```java\nint a;\n```\n", "chapters/4.3.md");
+  const appendix = parseSection("---\nsection: 'А'\n---\n# Изходен код\n\nListing: Две {#lst:two}\n```java\nint b;\n```\n\nListing: Три {#lst:three}\n```java\nint c;\n```\n", "chapters/А.md");
+  const template = loadTemplate(templateBuffer);
+  const { buffer } = buildDocx({ template, sections: [chapter, appendix], sources: new Map(), cover: {}, readImage: () => null });
+  const document = readZip(buffer).get("word/document.xml").toString("utf8");
+  assert.ok(document.includes("SEQ Листинг \\r 2 \\* ARABIC"));
+  const text = [...document.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+  assert.ok(text.includes("Листинг А.1"), "first listing of the appendix");
+  assert.ok(text.includes("Листинг А.2"));
+  assert.ok(text.includes("Листинг 4.1"));
 });

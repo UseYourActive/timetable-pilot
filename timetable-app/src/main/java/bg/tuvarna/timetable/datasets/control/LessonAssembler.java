@@ -24,6 +24,8 @@ import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -47,6 +49,8 @@ import org.jspecify.annotations.Nullable;
  *   <li>Course projects are listed separately.
  *   <li>Part-time rows are grouped the same way into part-time classes (R9): one 3-hour session per
  *       week of the row's range (open question R9a), for part-time groups of their own.
+ *   <li>A perfokarta whose id was already read is skipped with a warning; the first one counts.
+ *       Entries with the same teacher id are one teacher.
  * </ul>
  */
 public final class LessonAssembler {
@@ -81,8 +85,8 @@ public final class LessonAssembler {
 
   public ImportResult assemble(PerfokartaExport export) {
     Run run = new Run();
-    for (PkTeacher pkTeacher : nonNull(export.getTeachers())) {
-      run.teacher(pkTeacher);
+    for (List<PkTeacher> entries : byTeacher(nonNull(export.getTeachers()))) {
+      run.teacher(entries);
     }
     int index = 0;
     for (SportClassInput sport : nonNull(export.getSportClasses())) {
@@ -91,7 +95,25 @@ public final class LessonAssembler {
     return run.result();
   }
 
+  /**
+   * The entries of each teacher, in the order of the export. A teacher who works for two
+   * departments is there twice when their files are put together.
+   */
+  private static Collection<List<PkTeacher>> byTeacher(List<PkTeacher> entries) {
+    Map<Object, List<PkTeacher>> byId = new LinkedHashMap<>();
+    for (PkTeacher entry : entries) {
+      String id = text(entry.getTeacherId());
+      // An entry without an id is a teacher of its own.
+      Object key = id.isBlank() ? new Object() : id;
+      byId.computeIfAbsent(key, k -> new ArrayList<>()).add(entry);
+    }
+    return byId.values();
+  }
+
   // ------------------------------------------------------------------ one import
+
+  /** A perfokarta with the year it belongs to. */
+  private record Card(PkYear year, Perfokarta perfokarta) {}
 
   /** Mutable state of one assembly. */
   private final class Run {
@@ -101,6 +123,10 @@ public final class LessonAssembler {
     private final List<CourseProjectItem> projects = new ArrayList<>();
     private final List<DatedAbsence> absences = new ArrayList<>();
     private final Set<String> warnings = new LinkedHashSet<>();
+
+    /** The perfokartas read so far: id and the teacher whose classes they became. */
+    private final Map<String, String> teacherByCard = new HashMap<>();
+
     private int perfokartas;
     private int rows;
     private int fullTimeRows;
@@ -110,34 +136,34 @@ public final class LessonAssembler {
     private String academicYear = "";
     private String semester = "";
 
-    void teacher(PkTeacher pkTeacher) {
+    /** Reads one teacher from every entry of the export with this teacher id. */
+    void teacher(List<PkTeacher> entries) {
+      PkTeacher pkTeacher = entries.getFirst();
       String name = text(pkTeacher.getTeacherName());
+      List<Card> cards = newCards(entries, name);
       List<BlockedTime> blocked = new ArrayList<>();
-      List<PkYear> years = nonNull(pkTeacher.getYears());
-      for (PkYear year : years) {
-        for (Perfokarta perfokarta : nonNull(year.getPerfokartas())) {
-          for (PkMembership membership : nonNull(perfokarta.getAdditionalMemberships())) {
-            memberships++;
-            Optional<BlockedTime> block = Memberships.weeklyBlock(membership);
-            List<DatedAbsence> dated =
-                Memberships.datedAbsences(text(pkTeacher.getTeacherId()), membership);
-            if (block.isPresent()) {
-              if (!blocked.contains(block.get())) {
-                blocked.add(block.get());
-              }
-            } else if (!dated.isEmpty()) {
-              dated.stream().filter(a -> !absences.contains(a)).forEach(absences::add);
-            } else {
-              warnings.add(
-                  "Заетост без седмичен ден/час не блокира седмицата: "
-                      + name
-                      + " – "
-                      + text(membership.getSyvet())
-                      + " "
-                      + text(membership.getDayOfTheWeek())
-                      + " "
-                      + text(membership.getDuration()));
+      for (Card card : cards) {
+        for (PkMembership membership : nonNull(card.perfokarta().getAdditionalMemberships())) {
+          memberships++;
+          Optional<BlockedTime> block = Memberships.weeklyBlock(membership);
+          List<DatedAbsence> dated =
+              Memberships.datedAbsences(text(pkTeacher.getTeacherId()), membership);
+          if (block.isPresent()) {
+            if (!blocked.contains(block.get())) {
+              blocked.add(block.get());
             }
+          } else if (!dated.isEmpty()) {
+            dated.stream().filter(a -> !absences.contains(a)).forEach(absences::add);
+          } else {
+            warnings.add(
+                "Заетост без седмичен ден/час не блокира седмицата: "
+                    + name
+                    + " – "
+                    + text(membership.getSyvet())
+                    + " "
+                    + text(membership.getDayOfTheWeek())
+                    + " "
+                    + text(membership.getDuration()));
           }
         }
       }
@@ -149,11 +175,36 @@ public final class LessonAssembler {
               text(pkTeacher.getFacultyName()),
               blocked);
       teachers.add(teacher);
-      for (PkYear year : years) {
-        for (Perfokarta perfokarta : nonNull(year.getPerfokartas())) {
-          perfokarta(teacher, year, perfokarta);
+      for (Card card : cards) {
+        perfokarta(teacher, card.year(), card.perfokarta());
+      }
+    }
+
+    /**
+     * The perfokartas of these entries whose id was not read before. The class ids are made from
+     * the perfokarta id and the solver needs them unique, so a repeated one is only reported.
+     */
+    private List<Card> newCards(List<PkTeacher> entries, String teacherName) {
+      List<Card> cards = new ArrayList<>();
+      for (PkTeacher entry : entries) {
+        for (PkYear year : nonNull(entry.getYears())) {
+          for (Perfokarta perfokarta : nonNull(year.getPerfokartas())) {
+            String id = text(perfokarta.getId());
+            String readFor = id.isBlank() ? null : teacherByCard.putIfAbsent(id, teacherName);
+            if (readFor == null) {
+              cards.add(new Card(year, perfokarta));
+            } else {
+              warnings.add(
+                  "Повторена перфокарта "
+                      + id
+                      + " на "
+                      + readFor
+                      + ": във файла е повече от веднъж, взета е само първата.");
+            }
+          }
         }
       }
+      return cards;
     }
 
     private void perfokarta(Teacher teacher, PkYear year, Perfokarta perfokarta) {
