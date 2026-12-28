@@ -416,3 +416,11 @@ test('the agents use the newest model without naming a version, and a failed dow
   const step = action.slice(action.indexOf('- id: newest'), action.indexOf('- id: run'));
   assert.doesNotMatch(step, /exit 1/);
 });
+
+// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody.
+test('a download that follows redirects never leaves HTTPS', () => {
+  const action = read('.github/actions/agent/action.yml');
+  const downloads = action.split('\n').filter((line) => /curl .*-\w*L/.test(line));
+  assert.ok(downloads.length > 0);
+  for (const line of downloads) assert.match(line, /--proto '=https'/, line);
+});
