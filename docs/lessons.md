@@ -241,6 +241,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 `replace(/<!--[\s\S]*?--!?>/g, …)` kept a comment that is never closed, so `<!--` and its text stayed in the template check.
 **Rule:** remove comments by scanning the text once from left to right (`stripComments` in `tools/thesis/check.mjs`); a comment without an end runs to the end of the text. Test that no `<!--` is left.
 
+### A comment right after a paragraph was printed ([#361](https://github.com/UseYourActive/timetable-pilot/issues/361), found in the PDF)
+The parser skipped a comment only where a block began, so `<!-- /requirements:withdrawn -->` directly below the last line of 3.1 became part of that paragraph.
+**Rule:** a line that starts with `<!--` ends a paragraph and a list item (`tools/thesis/sections.mjs`), and the check fails on any `<!--` left in printed text. Test a comment after a paragraph, a list and a table without an empty line between.
+
 ### The diagram check passed overlapping labels and icon visibility ([#110](https://github.com/UseYourActive/timetable-pilot/issues/110), found in review)
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
