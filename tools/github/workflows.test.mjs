@@ -515,3 +515,45 @@ test('the check of the downloads finds the line that made main red, in every spe
   assert.equal(found('curl -fsSk https://localhost/q/health/ready'), 0, 'follows no redirect');
   assert.equal(found('# curl -L https://example.org/a'), 0, 'a comment');
 });
+
+/**
+ * The steps of a workflow or action that keep a machine only to wait for GitHub (#624): a shell loop with `sleep` that
+ * calls GitHub, or a command of gh that watches. Named by `name`, else by `id`, else by the first line.
+ */
+export function waitingSteps(yaml) {
+  const code = yaml.split('\n').map((line) => line.replace(/(^|\s)#.*$/, '')).join('\n');
+  return code.split(/^ {4,6}- (?=[\w-]+:)/m).slice(1).filter((step) => {
+    const loop = step.match(/(?:^|[\s;(])(?:while|until|for)\s[\s\S]*\bdone\b/)?.[0] ?? '';
+    const asks = /\bgh\s+[a-z]|api\.github\.com|GITHUB_API_URL|github\.api_url/.test(loop);
+    return (asks && /\bsleep\s/.test(loop)) || /\bgh\s+run\s+watch\b|\bgh\s+pr\s+checks\b[^\n]*--watch\b/.test(step);
+  }).map((step) => (step.match(/^\s*name: *(.+)$/m) ?? step.match(/^\s*id: *(.+)$/m) ?? step.match(/^(.*)$/m))[1].trim());
+}
+
+/** Steps that may ask GitHub in a loop, as `<file>: <step>`, each with its reason. A job that only waits is none. */
+const MAY_WAIT = {
+  'workflows/pulse.yml: Next pulse': 'waits only after a refused start, until the requests of the hour are renewed; giving up would stop the automation',
+};
+
+test('waitingSteps finds a step that asks GitHub in a loop with sleep, and no other loop', () => {
+  const step = (...run) => ['jobs:', '  watch:', '    steps:', '      - name: Look', '        run: |', ...run.map((l) => `          ${l}`), '      - run: echo end', ''].join('\n');
+  // The loop of first-failure.yml before #624, with the loop over the runs inside
+  assert.deepEqual(waitingSteps(step('while sleep 45; do # often', '  runs=$(gh api "repos/x/actions/runs") || continue', '  for run in $runs; do', '    echo "$run"', '  done', 'done')), ['Look']);
+  assert.deepEqual(waitingSteps(step('for i in 1 2; do', '  for j in a b; do echo $j; done', '  sleep 20', '  gh run view 1', 'done')), ['Look'], 'after an inner loop');
+  assert.deepEqual(waitingSteps(step('until curl -fsS "$GITHUB_API_URL/repos/x" | grep -q done; do sleep 5; done')), ['Look'], 'without gh');
+  assert.deepEqual(waitingSteps(step('gh run watch 12')), ['Look']);
+  assert.deepEqual(waitingSteps('runs:\n  steps:\n    - id: wait\n      run: while sleep 9; do gh api x; done\n'), ['wait'], 'an action');
+  assert.deepEqual(waitingSteps(step('for i in 1 2; do curl -fsS https://localhost/ready && break; sleep 5; done')), [], 'waits for its own server');
+  assert.deepEqual(waitingSteps(step('for pr in 1 2; do gh pr view $pr; done')), [], 'does not wait');
+  assert.deepEqual(waitingSteps(step('sleep 25', 'gh api x')), [], 'no loop');
+  assert.deepEqual(waitingSteps(step('# while sleep 5; do gh api x; done', 'echo a')), [], 'a comment');
+});
+
+test('no workflow keeps a machine to wait for other runs, except with a reason (#624)', () => {
+  const actions = readdirSync(ACTION_DIR, { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.ya?ml$/.test(f));
+  const files = [...allWorkflows().map((f) => `workflows/${f}`), ...actions.map((f) => `actions/${f}`)];
+  assert.ok(files.length > 20, 'the workflows were read');
+  assert.ok(!files.includes('workflows/first-failure.yml'));
+  const found = files.flatMap((f) => waitingSteps(read(`.github/${f}`)).map((step) => `${f}: ${step}`));
+  assert.deepEqual(found.sort(), Object.keys(MAY_WAIT).sort());
+  for (const [step, reason] of Object.entries(MAY_WAIT)) assert.ok(reason.length > 20, step);
+});

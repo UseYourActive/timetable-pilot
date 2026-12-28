@@ -16,6 +16,14 @@ test('a run started from a fork is skipped before the app key is used', () => {
   assert.ok(job.indexOf('if:') < job.indexOf('AGENT_APP_PRIVATE_KEY'));
 });
 
+test('the orchestrator starts after every workflow that judges a pull request, and after an agent (#624)', () => {
+  const [, names, types] = yaml.match(/^ {2}workflow_run:\n {4}workflows: \[([^\]]+)\]\n {4}types: \[([^\]]+)\]/m);
+  assert.deepEqual(names.split(',').map((n) => n.trim()).sort(), ['Agent', 'CI', 'CodeQL', 'Gate guard']);
+  assert.equal(types, 'completed');
+  // A wrong name is no error for GitHub, the start just never comes
+  assert.match(readFileSync('.github/workflows/codeql.yml', 'utf8'), /^name: CodeQL$/m);
+});
+
 test('only main is checked out and run, never the code of the triggering run', () => {
   assert.doesNotMatch(job, /actions\/checkout@/);
   assert.match(job, /git fetch -q --depth 1 "\$GITHUB_SERVER_URL\/\$GITHUB_REPOSITORY" main\n\s+git checkout -q FETCH_HEAD/);
