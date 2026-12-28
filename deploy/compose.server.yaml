@@ -102,6 +102,61 @@ services:
     restart: unless-stopped
     mem_limit: 128m
 
+  # ---- Monitoring (#318, ADR 0017 and 0018): the profile `monitoring` of compose.yaml, started by compose_in of
+  # deploy/lib.sh unless TIMETABLE_MONITORING=0 or the machine has less memory than TIMETABLE_MONITORING_MIN_MB.
+  # No port of it is public: Grafana listens on 127.0.0.1:3000 of the server only (open it through an SSH tunnel,
+  # docs/operations/server.md), the others on no port at all. Every container has a memory limit, and the storage
+  # of each is bounded (the written limits are in docs/operations/server.md and checked by server-install.yml).
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      # The hard limit: the oldest blocks are deleted once the data (WAL included) reaches it.
+      - --storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-512MB}
+    volumes:
+      - ./monitoring/prometheus/server:/etc/prometheus/scrape.d:ro
+    ports: !reset []
+    mem_limit: 256m
+
+  loki:
+    # 7 days of lines (loki.yaml) at no more than 1.5 KB/s on average: at most about 0.9 GB, plus one burst of 2 MB.
+    # Lines above the rate are refused, so on a busy day the newest lines are missing, never the disk.
+    command:
+      - -config.file=/etc/loki/loki.yaml
+      - -distributor.ingestion-rate-limit-mb=0.0015
+      - -distributor.ingestion-burst-size-mb=2
+    mem_limit: 192m
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+    ports: !override
+      - "127.0.0.1:3000:3000"
+    mem_limit: 256m
+
+  collector:
+    mem_limit: 128m
+
+  node-exporter:
+    # Disk, memory and processor of the machine, and the age of the last backup (textfile of deploy/backup.sh).
+    # It reads the host's /proc, /sys and / read-only and listens only inside the Docker network.
+    profiles: [monitoring]
+    image: prom/node-exporter:v1.9.1
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.textfile.directory=/textfile
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($$|/)
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+      - ${TIMETABLE_METRICS_DIR:-/var/lib/timetable/metrics}:/textfile:ro
+    mem_limit: 48m
+    restart: unless-stopped
+
 configs:
   caddyfile:
     content: |
