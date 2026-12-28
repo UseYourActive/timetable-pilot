@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:50:50.700Z",
+  "at": "2026-12-28T13:53:03.615Z",
   "tickets": [
     {
       "issue": 105,
@@ -577,11 +577,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "pr",
-      "reason": "PR #571 waits for its checks",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,571,null,null,null,null,null]",
-      "since": "2026-12-28T13:38:47.057Z"
+      "state": "[\"next\",null,null,571,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-28T13:53:03.615Z"
     },
     {
       "issue": 528,
@@ -1005,6 +1005,60 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[579],null,null,null]",
       "since": "2026-12-28T13:43:30.701Z"
+    },
+    {
+      "issue": 581,
+      "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
+      "kind": "no-free-place",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:53:03.615Z"
+    },
+    {
+      "issue": 582,
+      "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
+      "kind": "same-file",
+      "reason": "same file as PR #488: `tools/orchestrator/run-result.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/orchestrator/run-result.mjs\",488,null,null,null,null,null]",
+      "since": "2026-12-28T13:53:03.615Z"
+    },
+    {
+      "issue": 583,
+      "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
+      "kind": "same-file",
+      "reason": "same file as PR #488: `tools/orchestrator/run-result.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/orchestrator/run-result.mjs\",488,null,null,null,null,null]",
+      "since": "2026-12-28T13:53:03.615Z"
+    },
+    {
+      "issue": 584,
+      "title": "AGENTS.md and five roles contradict the prompt on pushing, blocked tickets and problems found outside",
+      "kind": "no-free-place",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:53:03.615Z"
+    },
+    {
+      "issue": 585,
+      "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
+      "kind": "no-free-place",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:53:03.615Z"
+    },
+    {
+      "issue": 586,
+      "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
+      "kind": "no-free-place",
+      "reason": "no free place: 12 PRs wait to be merged, as many as agents may work",
+      "also": [],
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:53:03.615Z"
     }
   ]
 }
