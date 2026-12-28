@@ -128,7 +128,7 @@ The monitoring measured on the agent workspace, 2026-12-28, two minutes after th
 | Stack | Idle after start | Peak while planning |
 | --- | --- | --- |
 | without monitoring (table above) | 1.19 GB | 1.30 GB |
-| with monitoring | 1.57 GB | 1.68 GB |
+| with monitoring (sum of the two measurements; the CI run measures them together) | 1.57 GB | 1.68 GB |
 
 So the monitoring takes about 0.4 GB, which a 4 GB machine has to spare and a 2 GB machine does not: below
 3500 MB it is left out. `server-install.yml` measures both on every run (steps "Memory with monitoring" and "Memory
