@@ -25,12 +25,16 @@ export function siteLink(href, page, exists = (path) => existsSync(`../${path}`)
   return target.endsWith('/README.md') ? `${path.replace(/README\.md$/, '') || './'}${hash ?? ''}` : href;
 }
 
-/** For markdown.config of VitePress. */
-export function repositoryLinks(md) {
-  md.core.ruler.push('repository-links', (state) => {
+/**
+ * For markdown.config of VitePress: rewrites the links, and keeps Vue from evaluating double braces in inline code.
+ * VitePress itself protects only code blocks.
+ */
+export function repositoryPages(md) {
+  md.core.ruler.push('repository-pages', (state) => {
     for (const block of state.tokens) {
       for (const token of block.children ?? []) {
         if (token.type === 'link_open') token.attrSet('href', siteLink(token.attrGet('href'), state.env.relativePath));
+        if (token.type === 'code_inline') token.attrSet('v-pre', '');
       }
     }
   });

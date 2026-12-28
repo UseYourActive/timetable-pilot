@@ -1,26 +1,34 @@
 @startuml
 ' Фиг. 3.x Пътят на едно събитие: от края на решаването до файловете на експорта.
-' латиница: outbox_event planning-finished PENDING HANDLED SKIP LOCKED FOR UPDATE PlanningFinished GET sheets time-grid settings export_file calendar_file CDI TimetableStore OutboxClaimer HtmlExporter CalendarExporter ExportDispatcher server db export
+' латиница: outbox_event planning-finished exam-planning-finished ExamPlanningFinished ExamCalendarExporter exam_calendar_file exam-schedules exams exam-sessions PENDING HANDLED SKIP LOCKED FOR UPDATE PlanningFinished GET sheets time-grid settings export_file calendar_file CDI TimetableStore OutboxClaimer HtmlExporter CalendarExporter ExportDispatcher server db export
 !include style.iuml
 participant "server" as S
 database "db" as D
 participant "export" as P
-participant "Диспечер\nна експорта" as H
-participant "Календарен\nекспорт" as Cal
-S -> D : разпис и\nPENDING събитие\n(една транзакция)
+participant "Диспечер" as H
+participant "Седмичен\nкалендар" as Cal
+participant "Изпитен\nкалендар" as Ex
+S -> D : резултат,\nсъбитие\nPENDING
 loop на всеки 2 s
-  P -> D : FOR UPDATE\nSKIP LOCKED
+  P -> D : FOR UPDATE\nSKIP\nLOCKED
   D --> P : събитие
 end
-P -> H : PlanningFinished
-H -> S : GET sheets
-H -> D : export_file
-P -> Cal : PlanningFinished
-Cal -> S : GET sheets
-Cal -> D : calendar_file
-note over P, Cal
-  Редът на двамата наблюдатели
-  не е определен; този е пример.
-end note
+alt седмичен разпис
+  P -> H : PlanningFinished
+  H -> S : GET sheets
+  H -> D : export_file
+  P -> Cal : PlanningFinished
+  Cal -> S : GET sheets
+  Cal -> D : calendar_file
+else изпитен график
+  P -> Ex : ExamPlanningFinished
+  Ex -> S : GET exams
+  Ex -> D : exam_calendar_file
+end
 P -> D : HANDLED
+note over D, Cal
+  Редът на „Диспечер“ и
+  „Седмичен календар“ не е
+  определен; този е пример.
+end note
 @enduml

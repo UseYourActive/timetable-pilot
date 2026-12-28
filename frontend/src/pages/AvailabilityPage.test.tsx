@@ -16,7 +16,7 @@ describe('AvailabilityPage', () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([entered, { teacher: 'ГЛ АС Б', slots: [] }]));
     const put = vi
       .spyOn(api, 'PUT')
-      .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)) as never);
+      .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)));
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
 
     const input = await screen.findByLabelText('Преподавател');
@@ -40,7 +40,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('shows a progress indicator while the teachers load', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
 
     expect(screen.getByRole('progressbar', { name: 'Зареждане на преподавателите' })).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('AvailabilityPage', () => {
   it('says in Bulgarian that loading failed and loads again on request', async () => {
     const get = vi
       .spyOn(api, 'GET')
-      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')) as never)
+      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')))
       .mockReturnValueOnce(answer([{ teacher: 'ДОЦ А', slots: [] }]));
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
 

@@ -87,6 +87,10 @@ export function ExamsPage({ staff }: Props) {
   }, [solving, refresh]);
 
   const run = runs?.find((r) => r.id === selected) ?? runs?.[0];
+  // The run object is new on every poll; the details are read again only when one of these changes.
+  const runId = run?.id;
+  const runStatus = run?.status;
+  const runScore = run?.score;
   const sessionOf = (id: string) => sessions?.find((s) => s.id === id);
   const chosenSession = sessionId || sessions?.[0]?.id || '';
 
@@ -94,8 +98,8 @@ export function ExamsPage({ staff }: Props) {
     setExams(undefined);
     setViolations(undefined);
     setDetailError(undefined);
-    if (!run || run.status === 'FAILED') return;
-    const path = { examScheduleId: run.id };
+    if (!runId || runStatus === 'FAILED') return;
+    const path = { examScheduleId: runId };
     api
       .GET('/api/exam-schedules/{examScheduleId}/exams', { params: { path } })
       .then((r) => setExams(unwrap(r)))
@@ -106,7 +110,7 @@ export function ExamsPage({ staff }: Props) {
         .then((r) => setViolations(unwrap(r)))
         .catch((e: unknown) => setDetailError(`Нарушените правила не могат да бъдат заредени. ${describeError(e)}`));
     }
-  }, [run?.id, run?.status, run?.score, staff]);
+  }, [runId, runStatus, runScore, staff]);
 
   async function start() {
     if (starting || !chosenSession) return;

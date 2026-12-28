@@ -62,10 +62,10 @@ describe('ExamsPage', () => {
 
   it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
     // A promise, as newer browsers return it: an effect that passes it on breaks the page.
-    const scroll = vi.fn(() => Promise.resolve());
+    const scroll = vi.fn<() => unknown>(() => Promise.resolve());
     Element.prototype.scrollIntoView = scroll;
     mockGet([{ ...draft, status: 'SOLVING' }]);
-    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) } as never);
+    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) });
     render(<ExamsPage staff />);
     const button = await screen.findByRole('button', { name: 'Спри' });
     fireEvent.click(button);
@@ -113,7 +113,7 @@ describe('ExamsPage', () => {
   });
 
   it('shows staff a loading bar, not the hint to import, while the sessions load', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     render(<ExamsPage staff />);
     expect(screen.getByRole('progressbar', { name: 'Зареждане на изпитните сесии' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();

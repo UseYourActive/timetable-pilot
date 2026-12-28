@@ -29,8 +29,9 @@ and step, read its error, reproduce it locally, fix the cause. Never weaken a ch
 | `backend`, unit and component tests | A failing test; `@QuarkusTest` tests run only here, not with `-Pfast` | `./mvnw -B -ntp -o -pl timetable-app test -Dtest=<Name>Test` |
 | `backend`, coverage gate | Line or branch coverage under 90 % (`jacoco.line.minimum` in `timetable-app/pom.xml`) | add tests for the new branches; report in the artifact `backend-reports` |
 | `backend`, SonarQube quality gate | New issues, duplication or coverage on new code | the `sonarqube` tools, below |
+| `backend`, SonarQube quality gate, only on `main` | A finding in `.github/`: a PR with only such files leaves out `backend` (#601). Later commits fail too, so look for the oldest red run | `node --test tools/github/workflows.test.mjs`; the open findings of `main` with the `sonarqube` tools |
 | `container` | The image does not start, or a library with a known fix | `./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true` |
-| `frontend` | Contract changed but `frontend/src/api/schema.d.ts` not regenerated; type error; test | `cd frontend && npm run gen && npm run typecheck && npm test` |
+| `frontend` | Contract changed but `frontend/src/api/schema.d.ts` not regenerated; type error; a finding or warning of ESLint; test | `cd frontend && npm run gen && npm run typecheck && npm run lint && npm test` |
 | `tools` | A `tools/*/*.test.mjs` test, or actionlint on a workflow | `node --test tools/*/*.test.mjs` |
 | any test job, step "Test summary" | Never red: it exits 0, so the result of the job stays the one of its tests | `node --test tools/ci/test-report.test.mjs` |
 | `docs` | `docs/architecture/database.md` or an ADR index not regenerated; invalid `docs/architecture/model.c4` | `node tools/docs/generate.mjs && git diff --exit-code docs`; the model: `cd site && npm ci --ignore-scripts && npm run validate` |

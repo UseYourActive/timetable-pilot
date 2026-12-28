@@ -56,6 +56,24 @@ public final class Fixtures {
     }
   }
 
+  /** The sample with its first teacher added a second time at the end (ticket #542). */
+  public static PerfokartaExport sampleWithFirstTeacherTwice() {
+    PerfokartaExport export = sampleExport();
+    List<PkTeacher> teachers = new ArrayList<>(export.getTeachers());
+    teachers.add(sampleExport().getTeachers().getFirst());
+    export.setTeachers(teachers);
+    return export;
+  }
+
+  /** {@link #sampleWithFirstTeacherTwice()} as JSON. */
+  public static String sampleWithFirstTeacherTwiceJson() {
+    try {
+      return mapper().writeValueAsString(sampleWithFirstTeacherTwice());
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   /**
    * A one-teacher export in which subgroup 1а of course 1 has 16 full-term labs of 2 hours: 32
    * hours a week, over the R6 limit of 30.
