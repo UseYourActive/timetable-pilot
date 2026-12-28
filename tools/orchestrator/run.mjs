@@ -271,6 +271,7 @@ async function handOverStuck(state, reasons) {
 // Agents use the same limit of requests; the rest is left to them. The next pulse looks again.
 const { remaining, reset } = (await api('/rate_limit')).resources.core;
 const enough = remaining > 700;
+console.log(`Requests to GitHub left this hour: ${remaining}`);
 if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are left until ${new Date(reset * 1000).toISOString()}; waiting`);
 
 // After a merge main has changed, and after a train was given up the next one can start, so look again right away.
