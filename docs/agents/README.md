@@ -219,7 +219,7 @@ Times on 28 December 2026, in minutes, without the wait for a runner:
 | slowest `mutation-shard` | 5.4 (5.3 to 7.7, 17 PR runs) | unchanged |
 | `backend` | 5.0 (4.3 to 9.0, same 17 PR runs) | unchanged |
 
-The mutation shards keep a server change above 5 minutes: `changes` 0.2, the slowest shard 5.4, `mutation` 0.2 and `ci-ok` 0.1 make a median of about 6.1. Every shard needs 2 to 3 minutes before its first planted fault (setup, build, coverage of all tests), and the slow ones then test their faults for 1.4 to 2.4 more. `backend` comes second, with about 5.3 in all: its SonarQube analysis needs the finished tests, so the two cannot overlap. When the mutation tests are left out (see "Reused results"), as in most runs on `main`, `backend` is the longest.
+The mutation shards keep a server change above 5 minutes: `changes` 0.2, the slowest shard 5.4, `mutation` 0.2 and `ci-ok` 0.1 make a median of about 6.1. Every shard needs 2 to 3 minutes before its first planted fault (setup, build, coverage of all tests), and the slow ones then test their faults for 1.4 to 2.4 more. `backend` comes second, with about 5.3 in all: its SonarQube analysis needs the finished tests, so the two cannot overlap. When the mutation tests are left out (see "Reused results"), as in the three runs on `main` above, `backend` is the longest.
 
 The [times of the pipelines](../pipelines.md) show the current times of each job, measured daily (see [below](#times-of-the-pipelines)). How the jobs got their present form, with the measurements of single runs, is in the [history of the CI measurements](ci-history.md).
 

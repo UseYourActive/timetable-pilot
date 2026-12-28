@@ -259,6 +259,8 @@ finished in a day (#99).
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
   | 52399748541 | `container` | 0.30 | 1.47 | 0.53 | 1.10 (`-Persist`) | 0 | 0.03 | 3.65 |
   | 52399748541 | `monitoring` | 0.32 | 1.18 | 0.28 + 0.45 (profile) | 0.88 | – | 0.18 | 3.52 |
+  | 52403706803 | `container` | 0.53 | 1.68 | 0.63 | 1.23 (`-Persist`) | 0 | 0.05 | 4.35 |
+  | 52403706803 | `monitoring` | 0.33 | 1.08 | 0.33 + 0.45 (profile) | 0.87 | – | 0.20 | 3.48 |
 
   The mutation shards are now the longest part of a server change, not `backend`. The three runs on `main` above do not
   show it, because `main` leaves the shards out when the same files have passed (`tools/ci/reuse.mjs`). In the 17 green
