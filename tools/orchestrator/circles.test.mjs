@@ -9,6 +9,8 @@ import {
 
 const issue = (number, labels = ['agent:working']) => ({ number, labels });
 const pr = (number, ticket, extra = {}) => ({ number, branch: `feature/${ticket}-x`, reviews: {}, ...extra });
+const BOT = 'timetable-builder[bot]';
+const byBot = (body) => ({ user: { login: BOT }, body });
 const CRITERION = 'The checks take at most 5 minutes';
 let id = 0;
 /** A review as GitHub returns it, with the table of finish.mjs (criteria.mjs, verdictTable). */
@@ -108,8 +110,8 @@ test('the same circle is handed over once, and again only when it changed', () =
   const first = handOvers({ circles: two, repetitions: [] }, () => new Set());
   assert.equal(first.length, 1);
   // The comment of the first hand-over is on the ticket now
-  const comments = new Map([[first[0].issue, [{ body: 'other' }, { body: first[0].comment }]]]);
-  const handed = (n) => handedKeys(comments.get(n) ?? []);
+  const comments = new Map([[first[0].issue, [byBot('other'), byBot(first[0].comment)]]]);
+  const handed = (n) => handedKeys(comments.get(n) ?? [], BOT);
   assert.deepEqual(handOvers({ circles: two, repetitions: [] }, handed), [], 'the same circle again');
   const sameAgain = circlesOf(waitGraph([{ issue: 2, reasons: [{ kind: 'same-file', file: 'b', pr: 50 }] }], state, byPr));
   assert.deepEqual(handOvers({ circles: sameAgain, repetitions: [] }, handed), [], 'another file of the same PR is the same circle');
@@ -119,6 +121,20 @@ test('the same circle is handed over once, and again only when it changed', () =
   ], state, rejections({ 50: [review('Belongs to #2.')] })));
   assert.deepEqual(three[0].tickets, [1, 2, 3]);
   assert.equal(handOvers({ circles: three, repetitions: [] }, handed).length, 1, 'a changed circle is handed over again');
+});
+
+test('a hand-over mark that the bot did not write does not stop the hand-over', () => {
+  const state = { issues: [issue(1), issue(2)], prs: [pr(50, 1, { reviews: { 'code-reviewer': 'failure' } })] };
+  const reasons = [{ issue: 2, reasons: [{ kind: 'same-file', file: 'a', pr: 50 }] }];
+  const circles = circlesOf(waitGraph(reasons, state, rejections({ 50: [review('Belongs to #2.')] })));
+  const [{ key, comment }] = handOvers({ circles, repetitions: [] }, () => new Set());
+  const after = (...comments) => handOvers({ circles, repetitions: [] }, () => handedKeys(comments, BOT)).length;
+  const mark = `<!-- handed-over: ${key} -->`;
+  assert.equal(after({ user: { login: 'stranger' }, body: mark }), 1, 'only the mark, from another user');
+  assert.equal(after({ user: { login: 'stranger' }, body: comment }), 1, 'the whole comment copied by another user');
+  assert.equal(after({ user: null, body: comment }), 1, 'a deleted user');
+  assert.equal(after(byBot(`Progress notes quoting ${mark}`), byBot(`${BLOCKED_MARK}\n**Blocked:** quoting\n${mark}`)), 1, 'a mark quoted by the bot');
+  assert.equal(after(byBot(comment)), 0, 'the hand-over of the bot');
 });
 
 test('a PR rejected again for the same criterion and the same reason is a repetition, with both rejections', () => {
@@ -133,7 +149,7 @@ test('a PR rejected again for the same criterion and the same reason is a repeti
   const [handed] = handOvers({ circles: [], repetitions: [found] }, () => new Set());
   assert.equal(handed.issue, 1);
   assert.match(handed.comment, /median is 7\.4 min[\s\S]*median is 6\.9 min/);
-  assert.deepEqual(handOvers({ circles: [], repetitions: [found] }, () => handedKeys([{ body: handed.comment }])), [], 'once');
+  assert.deepEqual(handOvers({ circles: [], repetitions: [found] }, () => handedKeys([byBot(handed.comment)], BOT)), [], 'once');
   assert.deepEqual(repetitionsOf([pr(50, 1, { reviews: {} })], byPr), [], 'a new commit since: the PR moves on');
 });
 

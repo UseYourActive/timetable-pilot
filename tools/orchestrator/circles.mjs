@@ -6,7 +6,7 @@ import { BLOCKED_MARK } from './run-result.mjs';
 import { normalize } from './criteria.mjs';
 
 /** The mark of a hand-over; its key says what was handed over, so the same finding is handed over once. */
-export const HANDED_MARK = /<!-- handed-over: (\S+) -->/g;
+const HANDED_MARK = new RegExp(`^${BLOCKED_MARK}\\r?\\n<!-- handed-over: (\\S+) -->`);
 /**
  * Two reasons of a rejection are the same when they share at least this part of their words (likeness). On PR 279 the
  * same reason scored 0.35 to 0.50 in seven of ten pairs; the new reason "the timing holds, the table lacks a row" after
@@ -175,8 +175,12 @@ export function repetitionsOf(prs, reviewsByPr) {
   return found;
 }
 
-/** The keys already handed over, from the comments of a ticket. */
-export const handedKeys = (comments) => new Set(comments.flatMap((c) => [...(c.body ?? '').matchAll(HANDED_MARK)].map((m) => m[1])));
+/**
+ * The keys already handed over, from the comments of a ticket. Everybody can comment on a public ticket and the keys can
+ * be guessed, so only the hand-overs of the bot itself count, and only the mark at their start, not one in a quoted text.
+ */
+export const handedKeys = (comments, bot) => new Set(comments.filter((c) => c.user?.login === bot)
+  .map((c) => HANDED_MARK.exec(c.body ?? '')?.[1]).filter(Boolean));
 
 /** The ticket of a circle that gets the hand-over: one whose PR is rejected for another ticket, else the oldest. */
 export function ticketOfCircle(circle) {

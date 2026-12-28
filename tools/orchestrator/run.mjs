@@ -236,7 +236,7 @@ async function handOverStuck(state, reasons) {
   const circles = circlesOf(waitGraph(reasons, state, reviewsByPr));
   const repetitions = repetitionsOf(state.prs, reviewsByPr);
   const tickets = [...new Set([...circles.flatMap((c) => c.tickets), ...repetitions.map((r) => r.issue)])].filter(Boolean);
-  const handed = new Map(await Promise.all(tickets.map(async (n) => [n, handedKeys(await all(`/{repo}/issues/${n}/comments`))])));
+  const handed = new Map(await Promise.all(tickets.map(async (n) => [n, handedKeys(await all(`/{repo}/issues/${n}/comments`), bot)])));
   const blocked = new Set(state.issues.filter((i) => i.labels.includes(LABEL.blocked)).map((i) => i.number));
   for (const h of handOvers({ circles, repetitions }, (n) => handed.get(n) ?? new Set())) {
     // A blocked ticket is with the ticket writer already; after its decision the finding is handed over.
