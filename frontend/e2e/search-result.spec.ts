@@ -35,12 +35,24 @@ async function answerAsServer(page: Page) {
     }
     if (path === `/api/timetables/${RUN.id}/calendars`) return json(200, []);
     const number = /^\/api\/students\/(.+)\/timetable$/.exec(path)?.[1];
-    if (number === '429') return json(429, { title: 'too many' });
-    if (number && number in STUDENTS)
-      return json(200, { timetableId: RUN.id, subgroup: 'а', sheets: [SHEETS[STUDENTS[number]]] });
+    if (number) {
+      // The wait shows the page without the message of the lookup before.
+      return new Promise((done) => setTimeout(done, 300)).then(() => {
+        if (number === '429') return json(429, { title: 'too many' });
+        if (number in STUDENTS)
+          return json(200, { timetableId: RUN.id, subgroup: 'а', sheets: [SHEETS[STUDENTS[number]]] });
+        return json(404, { title: 'unknown number' });
+      });
+    }
     return json(404, { title: 'not in the answers of this test' });
   });
 }
+
+/** The lookups that fail, with the message each leaves in the card of the number. */
+const FAILURES = [
+  ['404', /Няма публикуван разпис за този факултетен номер/],
+  ['429', /Твърде много опити/],
+] as const;
 
 const count = (page: Page) => page.getByRole('status');
 const courseFilter = (page: Page) => page.getByRole('combobox', { name: 'Курс' });
@@ -90,10 +102,7 @@ for (const [width, height] of [
       await expectResultInView(page, '99210002');
     });
 
-    for (const [number, message] of [
-      ['404', /Няма публикуван разпис за този факултетен номер/],
-      ['429', /Твърде много опити/],
-    ] as const) {
+    for (const [number, message] of FAILURES) {
       test(`an answer ${number} keeps the scroll position`, async ({ page }) => {
         await page.getByLabel('Факултетен номер').fill(number);
         // Not at the top, so a jump in either direction shows.
@@ -143,6 +152,46 @@ for (const [width, height] of [
         await expect(courseFilter(page)).toBeFocused();
         expect(await scrollY(page)).toBe(before);
       });
+    }
+  });
+}
+
+// The message of a failed lookup makes the page longer, so it also counts as content that goes away.
+// On the wide screen the page scrolls without a timetable only when the window is low.
+for (const [width, height] of [
+  [360, 740],
+  [390, 850],
+  [1366, 500],
+]) {
+  test.describe(`${width} × ${height}, one failed lookup after another`, () => {
+    test.use({ viewport: { width, height } });
+
+    for (const afterFound of [false, true]) {
+      for (const [number, message] of FAILURES) {
+        test(`404, then ${number}${afterFound ? ', after a found timetable' : ''} keeps the scroll position`, async ({ page }) => {
+          await answerAsServer(page);
+          await page.goto('/#search');
+          await expect(courseFilter(page)).toBeVisible();
+          if (afterFound) {
+            await lookUp(page, '99210001');
+            await expectResultInView(page, '99210001');
+            // At the top nothing has to be held, so the first failure leaves the page at its own height.
+            await page.evaluate(() => window.scrollTo(0, 0));
+          }
+          await lookUp(page, '404');
+          await expect(page.getByText(FAILURES[0][1])).toBeVisible();
+
+          const field = page.getByLabel('Факултетен номер');
+          await field.fill(number);
+          const before = await scrollTo(page, field);
+          await field.press('Enter');
+          // While the answer is on its way the old message is gone and the page is at its shortest.
+          await expect(page.getByText(FAILURES[0][1])).toHaveCount(0);
+          expect(await scrollY(page)).toBe(before);
+          await expect(page.getByText(message)).toBeInViewport({ ratio: 1 });
+          expect(await scrollY(page)).toBe(before);
+        });
+      }
     }
   });
 }

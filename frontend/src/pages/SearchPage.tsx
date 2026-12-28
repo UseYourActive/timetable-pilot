@@ -200,19 +200,19 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
     : undefined;
 
-  // Without the old result the page can be too short for its scroll position, and the browser would move it (#552).
-  // So the page keeps the height down to the lower edge of the screen, until the next lookup brings its result into view.
-  const removeStudent = () => {
+  // Without the old result or message the page can be too short for its scroll position, and the browser would move it
+  // (#552). So call this before either is removed: the page keeps the height down to the lower edge of the screen,
+  // until the next lookup brings its result into view.
+  const holdPage = () =>
     setMinHeight(
       pageRef.current && window.scrollY > 0
         ? Math.ceil(window.innerHeight - pageRef.current.getBoundingClientRect().top)
         : undefined,
     );
-    setStudent(undefined);
-  };
 
   const choose = (patch: SheetQuery) => {
-    removeStudent();
+    holdPage();
+    setStudent(undefined);
     setNumberError(undefined);
     setQuery((q) => ({ ...q, ...patch }));
   };
@@ -225,6 +225,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       return;
     }
     setLooking(true);
+    holdPage();
     setNumberError(undefined);
     try {
       const found = unwrap(
@@ -233,7 +234,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       setMinHeight(undefined);
       setStudent({ timetableId: found.timetableId, sheets: found.sheets });
     } catch (e) {
-      removeStudent();
+      // Again, because the user can have scrolled while the answer was on its way.
+      holdPage();
+      setStudent(undefined);
       setNumberError(
         e instanceof ApiError && e.status === 404
           ? NOT_FOUND_NUMBER
