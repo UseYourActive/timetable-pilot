@@ -186,7 +186,7 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 ## Length of CI
 PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be finished in a day.
 
-**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container` and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does. A document that a test reads, such as `docs/architecture/access.md`, counts as code; `tools/ci/ci.test.mjs` finds these files. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. All other jobs always run. On `main` and manual runs every job is chosen.
+**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container`, `monitoring` and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does, and `monitoring` exactly when `container` does. A document that a test reads, such as `docs/architecture/access.md`, counts as code; `tools/ci/ci.test.mjs` finds these files. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. All other jobs always run. On `main` and manual runs every job is chosen.
 
 **The gate.** `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said that it was not needed.
 
@@ -196,7 +196,8 @@ PRs are merged after a common test on the newest `main`, so the slowest check se
 
 **What limits the time.** For a server change these are the longest jobs, `backend` and `container`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
 - `backend-services` verifies the export and authentication modules beside `backend`, which then waits for their build and for the client coverage of the `frontend` job before the SonarQube analysis.
-- `container` does in the background what needs no Maven build (`tools/ci/background.sh`).
+- `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run.
+- `monitoring` checks the Compose profile `monitoring` beside `container`, on a machine of its own with a second Maven build.
 - The short jobs wait for `changes`, so that it gets the first free runner.
 
 The [times of the pipelines](../pipelines.md) show the current times of each job, measured daily (see [below](#times-of-the-pipelines)). How the jobs got their present form, with the measurements of single runs, is in the [history of the CI measurements](ci-history.md).

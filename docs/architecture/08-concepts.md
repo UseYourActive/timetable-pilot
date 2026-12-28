@@ -83,4 +83,4 @@ description and data source of every panel, and every metric name against the na
 (`--metrics <file or URL>`, or `--prometheus <URL>` for all names Prometheus scraped) together with the
 meters of the table above, which appear only at their first event; `--data` also requires a series for every
 query. Its tests are in `tools/monitoring/dashboards.test.mjs`; `scripts/smoke.ps1 -Monitoring` in the
-`container` job plans the sample, waits for its export, logs in once and runs it with `--data`.
+`monitoring` job plans the sample, waits for its export, logs in once and runs it with `--data`.
