@@ -106,10 +106,11 @@ class DatasetsResourceTest {
         .asString()
         .contains(first.getTeacherName());
 
+    String dataset = twice.path("id");
     String run =
         given()
             .contentType(ContentType.JSON)
-            .body(Map.of("datasetId", twice.path("id"), "timeLimitSeconds", 2))
+            .body(Map.of("datasetId", dataset, "timeLimitSeconds", 2))
             .post("/api/timetables")
             .then()
             .statusCode(202)
