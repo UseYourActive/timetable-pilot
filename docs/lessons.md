@@ -162,6 +162,13 @@ R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lesso
 **Rule:** `Timetable` always holds the fact (the default when nothing is set), and every test of such a rule gives
 the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
+### An ended run still answered with its live solution ([#423](https://github.com/UseYourActive/timetable-pilot/issues/423))
+`TimetableService.finish` stores the end of a run and only then drops the live best solution. A read in between saw
+status SOLVED but got the live solution with its score; under the slow coverage run of PIT the test hit that window
+and the mutation shard stopped with "tests did not pass without mutation".
+**Rule:** a read that depends on the end of a run asks the stored status first and uses the live solution only while
+the run is solving. Test such a window through the `onFinish` hook of the in-memory store, not by timing.
+
 ## Application
 
 ### One class copied into three services failed the quality gate (2026-12-28, #314)
