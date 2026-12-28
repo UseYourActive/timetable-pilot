@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:37:36.569Z",
+  "at": "2026-12-28T12:39:50.831Z",
   "tickets": [
     {
       "issue": 105,
@@ -78,13 +78,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #512",
-      "also": [
-        "PR #512 is being changed"
-      ],
-      "state": "[\"running\",null,null,512,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T12:23:20.743Z"
+      "kind": "pr",
+      "reason": "PR #512 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 252,
@@ -217,11 +215,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 396,
@@ -244,11 +242,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 418,
@@ -307,11 +305,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:30:42.875Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 447,
@@ -352,11 +350,13 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,473,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #473",
+      "also": [
+        "PR #473 is being changed"
+      ],
+      "state": "[\"running\",null,null,473,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 466,
@@ -435,11 +435,11 @@
     {
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "pr",
-      "reason": "PR #525 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,525,null,null,null,null,null]",
-      "since": "2026-12-28T12:20:30.785Z"
+      "state": "[\"next\",null,null,525,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 498,
@@ -633,11 +633,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 528,
@@ -669,20 +669,20 @@
     {
       "issue": 531,
       "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T12:39:50.831Z"
     },
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T12:39:50.831Z"
     }
   ]
 }
