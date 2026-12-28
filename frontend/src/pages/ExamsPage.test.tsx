@@ -60,6 +60,22 @@ describe('ExamsPage', () => {
     );
   });
 
+  it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    mockGet([{ ...draft, status: 'SOLVING' }]);
+    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) } as never);
+    render(<ExamsPage staff />);
+    const button = await screen.findByRole('button', { name: 'Спри' });
+    fireEvent.click(button);
+    const message = await screen.findByText(/^Изпитният график не беше спрян\. Сървърът не успя/);
+    expect(screen.getByText('Изпитни графици').closest('.MuiPaper-root')).toContainElement(message);
+    expect(button.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
   it('publishes a solved draft after a confirmation', async () => {
     mockGet([draft]);
     const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, publication: 'PUBLISHED' }));

@@ -84,7 +84,11 @@ describe('GeneratePage', () => {
     const solving = { ...NEW, status: 'SOLVING', score: undefined } as TimetableStatus;
     show({ runs: [solving], selectedRun: solving.id, onChanged });
     fireEvent.click(screen.getByRole('button', { name: 'Спри' }));
-    expect(await screen.findByText('Разписът не беше спрян. Не е намерено. Обновете страницата.')).toBeInTheDocument();
+    const message = await screen.findByText('Разписът не беше спрян. Не е намерено. Обновете страницата.');
+    const button = screen.getByRole('button', { name: 'Спри' });
+    // In the card of the runs, under the button that caused it (design D8.1).
+    expect(screen.getByText('Генерирани разписи').closest('.MuiPaper-root')).toContainElement(message);
+    expect(button.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(onChanged).not.toHaveBeenCalled();
   });
 

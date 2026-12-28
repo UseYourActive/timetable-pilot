@@ -225,6 +225,12 @@ describe('LessonEditor', () => {
       button === 'Закрепи' ? EDIT_CONFLICT : 'Разписът още не е завършен успешно. Изчакайте края на генерирането и опитайте отново.',
     );
     expect(alert).not.toHaveTextContent(/409|версия/);
+    // Under the button that caused it (design D8.1).
+    expect(screen.getByRole('button', { name: button }).compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const classButton = screen.getByRole('button', { name: 'Закрепи' });
+    expect(classButton.compareDocumentPosition(alert)).toBe(
+      button === 'Закрепи' ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING,
+    );
   });
 
   it('says that somebody else changed the timetable when the preview of a move meets a conflict', async () => {

@@ -107,6 +107,8 @@ export function useLessonEditor({
   /** Why the server refused the previewed place, when it did. */
   const [refused, setRefused] = useState<string>();
   const [message, setMessage] = useState<string>();
+  /** Whether the message belongs to the buttons of the held class or to the bar above it (design D8.1). */
+  const [aboutClass, setAboutClass] = useState(false);
   const [version, setVersion] = useState(run?.version);
   const [history, setHistory] = useState<SavedMove[]>([]);
 
@@ -137,7 +139,10 @@ export function useLessonEditor({
         .catch((e: unknown) => {
           if (!current) return;
           if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
-          else setError(describeError(e, { 409: EDIT_CONFLICT }));
+          else {
+            setAboutClass(true);
+            setError(describeError(e, { 409: EDIT_CONFLICT }));
+          }
         })
         .finally(() => current && setChecking(false));
     }, PREVIEW_DELAY);
@@ -208,6 +213,7 @@ export function useLessonEditor({
 
   const call = async (action: EditAction, work: () => Promise<string>) => {
     setBusy(action);
+    setAboutClass(action !== 'undo' && action !== 'solve');
     setError(undefined);
     setMessage(undefined);
     try {
@@ -281,7 +287,7 @@ export function useLessonEditor({
       return 'Генерирането отново започна: закрепените занятия остават на местата си.';
     });
 
-  return { editing, selected, target, preview, checking, refused, busy, error, message, history, save, undo, pin, solveAgain, cancel, moveTo };
+  return { editing, selected, target, preview, checking, refused, busy, error, message, aboutClass, history, save, undo, pin, solveAgain, cancel, moveTo };
 }
 
 export type LessonEditorState = ReturnType<typeof useLessonEditor>;
@@ -313,7 +319,7 @@ function ChangeLine({ change }: { change: RuleChange }) {
  * rule gets broken.
  */
 export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: TimeGrid }) {
-  const { selected, target, preview, checking, refused, busy, error, message, history } = editor;
+  const { selected, target, preview, checking, refused, busy, error, message, aboutClass, history } = editor;
   /** The icon of a button: a small spinner while its own action runs (D6.4). */
   const icon = (action: EditAction, idle?: ReactNode) =>
     busy === action ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : idle;
@@ -326,6 +332,14 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
   // Only the starts the class may use (R1), and the one it has now.
   const starts = selected ? startHoursFor(grid, selected.hours) : [];
   const startOptions = place && !starts.includes(place.startHour) ? [...starts, place.startHour].sort((a, b) => a - b) : starts;
+
+  /** What the last action did, shown under the buttons it came from. */
+  const result = (
+    <>
+      {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
+      {message && <Alert severity="success">{message}</Alert>}
+    </>
+  );
 
   const save = () => {
     if (hard.length > 0) {
@@ -358,8 +372,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
             Генерирай отново
           </Button>
         </Stack>
-        {error && <Alert severity="error">Промяната не е възможна. {error}</Alert>}
-        {message && <Alert severity="success">{message}</Alert>}
+        {!(aboutClass && selected) && result}
         {selected && place && (
           <Stack spacing={1}>
             <Typography>
@@ -415,6 +428,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
                 Запази преместването
               </Button>
             </Stack>
+            {aboutClass && result}
             {target && refused && (
               <Alert severity="error">Това място не е допустимо: {refused}</Alert>
             )}

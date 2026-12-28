@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type ConstraintViolation, type Schemas } from '../api/client';
+import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
 import { ExamScheduleView } from '../components/ExamScheduleView';
 import { ExamSessionForm } from '../components/ExamSessionForm';
@@ -52,6 +53,7 @@ export function ExamsPage({ staff }: Props) {
   const [sessionId, setSessionId] = useState('');
   const [seconds, setSeconds] = useState(60);
   const [startError, setStartError] = useState<string>();
+  const [stopError, setStopError] = useState<string>();
   const [starting, setStarting] = useState(false);
   const [exams, setExams] = useState<ScheduledExam[]>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
@@ -126,12 +128,12 @@ export function ExamsPage({ staff }: Props) {
   }
 
   async function stop(id: string) {
-    setStartError(undefined);
+    setStopError(undefined);
     setStopping(id);
     try {
       unwrap(await api.POST('/api/exam-schedules/{examScheduleId}/stop', { params: { path: { examScheduleId: id } } }));
     } catch (e) {
-      setStartError(`Изпитният график не беше спрян. ${describeError(e)}`);
+      setStopError(`Изпитният график не беше спрян. ${describeError(e)}`);
     }
     await refresh();
     setStopping(undefined);
@@ -305,6 +307,7 @@ export function ExamsPage({ staff }: Props) {
           </TableContainer>
         )}
         {more}
+        {stopError && <ActionError>{stopError}</ActionError>}
       </Paper>
 
       {run && (

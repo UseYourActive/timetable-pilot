@@ -41,7 +41,6 @@ export function LoginPage({ expired, onLoggedIn, onCancel }: Props) {
             Вход за служители
           </Typography>
           {expired && <Alert severity="warning">Сесията изтече. Влезте отново, за да продължите.</Alert>}
-          {error && <Alert severity="error">{error}</Alert>}
           <TextField
             label="Потребителско име"
             value={username}
@@ -66,6 +65,7 @@ export function LoginPage({ expired, onLoggedIn, onCancel }: Props) {
           >
             {busy ? 'Влизане…' : 'Вход'}
           </Button>
+          {error && <Alert severity="error">{error}</Alert>}
           <Button onClick={onCancel}>Към публикуваните разписи</Button>
         </Stack>
       </form>

@@ -228,7 +228,7 @@ describe('SearchPage', () => {
     render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
 
     const days = await screen.findByRole('region', { name: /група 1 по дни/ });
-    expect(within(days).getByRole('heading', { name: 'понеделник' })).toBeInTheDocument();
+    expect(within(days).getByRole('heading', { name: 'Понеделник' })).toBeInTheDocument();
     expect(within(days).getByText('07:15 – 09:00 · Бази от данни (л.)')).toBeInTheDocument();
     expect(within(days).getByText('Няма занятия')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();

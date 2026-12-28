@@ -195,6 +195,9 @@ Repaired by #218:
 - The messages of "Разписи", "Изпити" and "Моят разпис" are in the card they belong to, none lies on the page
   between the cards: a run that still generates, a failed load, a search without a match, no published timetable,
   the note about the example (D8.1).
+- An error lies under the button that caused it: a failed "Спри" in the card of the runs ("Генериране", "Изпити"),
+  scrolled into view when the list is long (`ActionError.tsx`), a failed "Закрепи" under the buttons of the class,
+  a refused login under "Вход" (D8.1).
 - A failed load of the substitutions on "Генериране" and of the calendar addresses on "Моят разпис" is an error
   message, not a missing card or link, and every load error names what could not be loaded (D8.1, D8.2).
 - Every button that calls the server is disabled and shows a spinner of 16 px while it runs (D6.4).

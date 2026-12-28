@@ -27,6 +27,7 @@ import {
   type Schemas,
   type TimetableStatus,
 } from '../api/client';
+import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
 import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
@@ -69,6 +70,7 @@ export function GeneratePage({
   const [datasetId, setDatasetId] = useState<string>('');
   const [seconds, setSeconds] = useState(60);
   const [error, setError] = useState<string>();
+  const [stopError, setStopError] = useState<string>();
   const [violations, setViolations] = useState<ConstraintViolation[]>();
   const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
   const [substitutionsError, setSubstitutionsError] = useState<string>();
@@ -128,13 +130,13 @@ export function GeneratePage({
   }
 
   async function stop(id: string) {
-    setError(undefined);
+    setStopError(undefined);
     setStopping(id);
     try {
       unwrap(await api.POST('/api/timetables/{timetableId}/stop', { params: { path: { timetableId: id } } }));
       onChanged();
     } catch (e) {
-      setError(`Разписът не беше спрян. ${describeError(e)}`);
+      setStopError(`Разписът не беше спрян. ${describeError(e)}`);
     } finally {
       setStopping(undefined);
     }
@@ -278,6 +280,7 @@ export function GeneratePage({
             </Table>
           </TableContainer>
           {more}
+          {stopError && <ActionError>{stopError}</ActionError>}
         </Paper>
       )}
 
