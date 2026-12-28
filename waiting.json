@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:39:50.831Z",
+  "at": "2026-12-28T12:42:18.046Z",
   "tickets": [
     {
       "issue": 105,
@@ -123,11 +123,11 @@
     {
       "issue": 318,
       "title": "Monitoring as part of the server installation",
-      "kind": "pr",
-      "reason": "PR #495 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,495,null,null,null,null,null]",
-      "since": "2026-12-28T12:23:20.743Z"
+      "state": "[\"next\",null,null,495,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 319,
@@ -159,13 +159,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #491",
-      "also": [
-        "PR #491 is being changed"
-      ],
-      "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T12:26:02.914Z"
+      "kind": "pr",
+      "reason": "PR #491 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,491,null,null,null,null,null]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 359,
@@ -215,11 +213,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 396,
@@ -242,11 +240,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 418,
@@ -305,11 +303,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 447,
@@ -350,13 +348,11 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #473",
-      "also": [
-        "PR #473 is being changed"
-      ],
-      "state": "[\"running\",null,null,473,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "kind": "pr",
+      "reason": "PR #473 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,473,null,null,null,null,null]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 466,
@@ -435,11 +431,13 @@
     {
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,525,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #525",
+      "also": [
+        "PR #525 is being changed"
+      ],
+      "state": "[\"running\",null,null,525,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T12:42:18.046Z"
     },
     {
       "issue": 498,
