@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:17:23.289Z",
+  "at": "2026-12-28T17:18:42.273Z",
   "tickets": [
     {
       "issue": 105,
@@ -627,11 +627,13 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,628,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #628",
+      "also": [
+        "PR #628 is being changed"
+      ],
+      "state": "[\"running\",null,null,628,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T17:18:42.273Z"
     },
     {
       "issue": 558,
@@ -771,13 +773,11 @@
     {
       "issue": 574,
       "title": "Tests for the projector, PC and size of part-time classes in the import",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #646",
-      "also": [
-        "PR #646 is being changed"
-      ],
-      "state": "[\"running\",null,null,646,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "kind": "pr",
+      "reason": "PR #646 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,646,null,null,null,null,null]",
+      "since": "2026-12-28T17:18:42.273Z"
     },
     {
       "issue": 576,
@@ -892,11 +892,13 @@
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,648,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #648",
+      "also": [
+        "PR #648 is being changed"
+      ],
+      "state": "[\"running\",null,null,648,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T17:18:42.273Z"
     },
     {
       "issue": 592,
@@ -973,13 +975,11 @@
     {
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #645",
-      "also": [
-        "PR #645 is being changed"
-      ],
-      "state": "[\"running\",null,null,645,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "kind": "pr",
+      "reason": "PR #645 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,645,null,null,null,null,null]",
+      "since": "2026-12-28T17:18:42.273Z"
     },
     {
       "issue": 606,
@@ -1083,11 +1083,11 @@
     {
       "issue": 650,
       "title": "Setup of the workspace installs the client packages again when the lockfile changed",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T17:18:42.273Z"
     }
   ]
 }
