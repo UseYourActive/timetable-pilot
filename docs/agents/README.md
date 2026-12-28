@@ -394,8 +394,9 @@ finished in a day (#99).
   | 52241690016 (before, `main`) | 0.17 | 0.22 | 2.85 | 1.45 (+0.78 trivy before it) | 0.87 | 0.77 | 0.78 | 0.05 | 8.02 |
   | 52251120648 (after, PR) | 0.17 | 0.38 | 2.68 | 0.27 | 0.65 | 0.43 | 0.78 | 0.03 | 5.52 |
   | 52252433782 (after, PR) | 0.1 | 0.33 | 2.68 | 0.3 | 0.68 | 0.43 | 0.78 | 0.05 | 5.42 |
+  | 52259391450 (after, PR) | 0.07 | 0.33 | 2.83 | 0.28 | 0.7 | 0.45 | 0.78 | 0.05 | 5.55 |
 
-  The third run of the PR is named in its description. The fixed part after
+  Median of the job: 7.98 min before, 5.52 min after (target at most 6.5). The fixed part after
   `verify` (stack, `-Persist`, monitoring, about 3 min) keeps the job above 4 minutes; #432 moves the monitoring
   checks into a job of their own to reach 4 minutes and 5 minutes to `ci-ok`.
 
