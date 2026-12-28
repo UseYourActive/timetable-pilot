@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, exportUrl, type FilterOptions, type Sheet, type TimetableStatus } from '../api/client';
+import { api, exportQuery, type FilterOptions, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import { TimetablesPage } from './TimetablesPage';
 
@@ -50,6 +50,7 @@ type Query = Record<string, unknown>;
 interface Calls {
   sheets: Query[];
   filters: Query[];
+  exports: Query[];
 }
 
 function answer(data: unknown) {
@@ -63,10 +64,15 @@ function failure(status: number) {
 function mockGet(
   filters: (query: Query) => FilterOptions | 'fail' = () => all,
   sheets: (query: Query) => 'ok' | 'fail' | 'offline' = () => 'ok',
+  exported: () => Promise<never> = () => answer('<html>разпис</html>'),
 ): Calls {
-  const calls: Calls = { sheets: [], filters: [] };
-  vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { query?: Query } }) => {
+  const calls: Calls = { sheets: [], filters: [], exports: [] };
+  vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { query?: Query; path?: Query }; parseAs?: string }) => {
     const query = { ...(init.params.query ?? {}) };
+    if (path.endsWith('/export')) {
+      calls.exports.push({ path, ...init.params.path, query, parseAs: init.parseAs });
+      return exported();
+    }
     if (path.endsWith('/filters')) {
       calls.filters.push(query);
       const options = filters(query);
@@ -214,22 +220,34 @@ describe('TimetablesPage filters', () => {
     expect(screen.getByText(/1 разписа/)).toBeInTheDocument();
   });
 
-  it('puts the new filters into the HTML export link only when they are chosen', async () => {
-    mockGet();
+  it('sends the chosen filters only with the HTML export request', async () => {
+    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as never);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    const calls = mockGet();
     show();
     await loaded();
-    const link = () => screen.getByRole('link', { name: /HTML експорт/ }).getAttribute('href') ?? '';
-    expect(link()).toBe(`/api/timetables/${RUN}/export`);
+    fireEvent.click(screen.getByRole('button', { name: /HTML експорт/ }));
+    await waitFor(() => expect(calls.exports).toHaveLength(1));
+    expect(calls.exports[0]).toEqual({
+      path: '/api/timetables/{timetableId}/export',
+      timetableId: RUN,
+      query: {},
+      parseAs: 'text',
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: /HTML експорт/ })).toBeEnabled());
 
     await choose('Форма на обучение', 'Редовно');
     await choose('Учебна година', '2026/2027');
     await choose('Катедра', 'Математика');
     await choose('Факултет', 'Корабостроителен факултет');
-    const params = new URL(link(), 'http://localhost').searchParams;
-    expect(params.get('studyForm')).toBe('FULL_TIME');
-    expect(params.get('academicYear')).toBe('2026/2027');
-    expect(params.get('department')).toBe('Математика');
-    expect(params.get('faculty')).toBe('Корабостроителен факултет');
+    fireEvent.click(screen.getByRole('button', { name: /HTML експорт/ }));
+    await waitFor(() => expect(calls.exports).toHaveLength(2));
+    expect(calls.exports[1].query).toEqual({
+      studyForm: 'FULL_TIME',
+      academicYear: '2026/2027',
+      department: 'Математика',
+      faculty: 'Корабостроителен факултет',
+    });
   });
 
   it('names every filter in the hint line', async () => {
@@ -315,12 +333,134 @@ describe('TimetablesPage teacher, loading and errors', () => {
   });
 });
 
-describe('exportUrl', () => {
+describe('exportQuery', () => {
   it('copies the new filters and leaves out empty ones', () => {
-    expect(exportUrl(RUN, {})).toBe(`/api/timetables/${RUN}/export`);
-    expect(exportUrl(RUN, { studyForm: 'PART_TIME', academicYear: undefined, department: '', faculty: 'ФИТА' })).toBe(
-      `/api/timetables/${RUN}/export?studyForm=PART_TIME&faculty=%D0%A4%D0%98%D0%A2%D0%90`,
-    );
+    expect(exportQuery({})).toEqual({});
+    expect(exportQuery({ studyForm: 'PART_TIME', academicYear: undefined, department: '', faculty: 'ФИТА' })).toEqual({
+      studyForm: 'PART_TIME',
+      faculty: 'ФИТА',
+    });
+  });
+});
+
+describe('TimetablesPage HTML export (#356)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const button = () => screen.getByRole('button', { name: /HTML експорт/ });
+
+  function mockTab() {
+    const tab = {
+      location: { href: '' },
+      close: vi.fn(),
+      document: document.implementation.createHTMLDocument(''),
+    };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      blobs.push(blob as Blob);
+      return 'blob:http://localhost/export-1';
+    });
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    return { tab, open, blobs, revoke };
+  }
+
+  it('opens a new tab in the click and sets its location to a blob URL of the HTML', async () => {
+    const { tab, open, blobs } = mockTab();
+    mockGet();
+    show();
+    await loaded();
+    fireEvent.click(button());
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    await waitFor(() => expect(tab.location.href).toBe('blob:http://localhost/export-1'));
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].type).toMatch(/^text\/html/);
+    expect(await blobs[0].text()).toBe('<html>разпис</html>');
+    expect(tab.close).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('disables the button while the export loads and enables it again afterwards', async () => {
+    mockTab();
+    let finish: (value: never) => void = () => undefined;
+    mockGet(undefined, undefined, () => new Promise<never>((resolve) => (finish = resolve)));
+    show();
+    await loaded();
+    expect(button()).toBeEnabled();
+    fireEvent.click(button());
+    await waitFor(() => expect(button()).toBeDisabled());
+    finish(answer('<html></html>'));
+    await waitFor(() => expect(button()).toBeEnabled());
+  });
+
+  it('shows a spinner in the button and a loading text in the new tab while the export loads', async () => {
+    const { tab } = mockTab();
+    let finish: (value: never) => void = () => undefined;
+    mockGet(undefined, undefined, () => new Promise<never>((resolve) => (finish = resolve)));
+    show();
+    await loaded();
+    expect(screen.queryByLabelText('Експортиране')).not.toBeInTheDocument();
+    fireEvent.click(button());
+    expect(await screen.findByLabelText('Експортиране')).toBeInTheDocument();
+    expect(tab.document.title).toBe('Зареждане на експорта…');
+    expect(tab.document.body.textContent).toBe('Зареждане на експорта…');
+    finish(answer('<html></html>'));
+    await waitFor(() => expect(screen.queryByLabelText('Експортиране')).not.toBeInTheDocument());
+    expect(tab.location.href).toBe('blob:http://localhost/export-1');
+  });
+
+  it('still exports when the new tab cannot be written into', async () => {
+    const tab = {
+      location: { href: '' },
+      close: vi.fn(),
+      get document(): Document {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    };
+    vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/export-1');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    mockGet();
+    show();
+    await loaded();
+    fireEvent.click(button());
+    await waitFor(() => expect(tab.location.href).toBe('blob:http://localhost/export-1'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [401, () => failure(401)],
+    [403, () => failure(403)],
+    [404, () => failure(404)],
+    ['network', () => Promise.reject(new TypeError('Failed to fetch')) as never],
+  ])('closes the tab and shows an alert on %s, keeping the sheets', async (_, outcome) => {
+    const { tab, blobs } = mockTab();
+    mockGet(undefined, undefined, outcome as () => Promise<never>);
+    show();
+    await loaded();
+    fireEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Експортът не може да бъде зареден.');
+    expect(tab.close).toHaveBeenCalled();
+    expect(blobs).toHaveLength(0);
+    expect(tab.location.href).toBe('');
+    expect(button()).toBeEnabled();
+    expect(screen.getByText(/1 разписа/)).toBeInTheDocument();
+  });
+
+  it('revokes the blob URL after the tab has had time to load it', async () => {
+    const { tab, revoke } = mockTab();
+    mockGet();
+    show();
+    await loaded();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(button());
+      await waitFor(() => expect(tab.location.href).toBe('blob:http://localhost/export-1'));
+      expect(revoke).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60_000);
+      expect(revoke).toHaveBeenCalledWith('blob:http://localhost/export-1');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
