@@ -168,7 +168,7 @@ On 2026-12-27 four branches (PR 267, #114, #259, #31) each lost a job that was c
 
 ### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
 `npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
-**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; a tool outside it gets a small `package.json` and lock file of its own and `npm ci --prefix <dir> --ignore-scripts` (as `tools/agent-eval/cli`), because Scorecard reports `npm install -g <name>@<version>` as not pinned by hash (#466).
 
 ### A green PR turned `main` red, because the quality gate had not run on it (2026-12-28, [#601](https://github.com/UseYourActive/timetable-pilot/issues/601))
 PR #485 added `curl -fsSL` to `.github/actions/agent/action.yml`. A PR that changes only `.github/` (without `ci.yml`), docs or tools leaves out the `backend` job (`tools/ci/paths.mjs`), and with it the SonarQube gate, which does read `.github/`. On `main` everything runs: githubactions:S6506 (a redirect may leave HTTPS) lowered the security rating of the new code to C, and every run on `main` failed until the line was fixed, whatever the newer commits changed.
@@ -306,6 +306,10 @@ The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it lea
 ### One class copied into three services failed the quality gate (2026-12-28, #314)
 `RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
 **Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
+
+### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
+A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
+**Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
 
 ### An effect on mount took back the first click (#331, run 52321560554)
 `useShowMore` set the number of rows back in an effect on its key. The effect also ran after the first drawing, so on a busy runner a click on „Покажи още“ came before it and was lost: `ImportPage.test.tsx` failed once, and a quick user would have lost the click too.

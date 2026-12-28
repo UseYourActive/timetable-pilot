@@ -1,0 +1,49 @@
+name: Repair
+run-name: Repair${{ inputs.problem && ' · with a description' || '' }}
+# The button for the owner's phone: Actions → Repair → Run workflow. It says what is wrong, starts everything again,
+# checks that it works, and sends an agent after the cause when it does not (tools/orchestrator/repair.mjs).
+on:
+  workflow_dispatch:
+    inputs:
+      problem:
+        description: What is wrong? May stay empty. With a text, an agent looks for the cause
+        type: string
+        default: ''
+permissions: {}
+concurrency:
+  group: repair
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # normally two minutes; an hour when no requests to GitHub are left
+    permissions:
+      contents: read
+      actions: read
+    env:
+      READ_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: first
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: read
+      - name: Wait until GitHub answers again
+        run: node tools/orchestrator/repair.mjs wait
+        env:
+          APP_TOKEN: ${{ steps.first.outputs.token }}
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app # a new one: a token lasts an hour, and the step before may take as long
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: write
+          permission-issues: write
+      - name: Repair
+        run: node tools/orchestrator/repair.mjs
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          AGENTS_ENABLED: ${{ vars.AGENTS_ENABLED }}
+          PROBLEM: ${{ inputs.problem }}

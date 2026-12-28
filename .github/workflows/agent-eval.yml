@@ -50,12 +50,12 @@ jobs:
           plan=$(node tools/agent-eval/eval.mjs plan --mode "$MODE" --changed ../changed.txt)
           echo "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "tasks=$(jq -r .tasks <<< "$plan")" >> "$GITHUB_OUTPUT"
-      # The native package of the platform holds the binary; no install scripts are run
+      # The native package of the platform holds the binary; no install scripts are run. The lock file of main pins it by hash (#466)
       - name: Install the agent command line
         if: steps.plan.outputs.tasks != ''
         run: |
-          npm install -g --ignore-scripts @anthropic-ai/claude-code-linux-x64@2.1.345
-          bin="$(npm root -g)/@anthropic-ai/claude-code-linux-x64/claude"
+          npm ci --prefix main/tools/agent-eval/cli --ignore-scripts
+          bin="$PWD/main/tools/agent-eval/cli/node_modules/@anthropic-ai/claude-code-linux-x64/claude"
           chmod +x "$bin"
           mkdir -p "$RUNNER_TEMP/bin"
           ln -sf "$bin" "$RUNNER_TEMP/bin/claude"
