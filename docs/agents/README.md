@@ -518,3 +518,65 @@ Merging waits for CI, so its times are measured every day instead of by hand. `c
 The page [times of the pipelines](../pipelines.md), next to the status page, shows the last 30 days: per job the median and 95th percentile of run and waiting time against its budget, the time until `ci-ok` and a chart per day for each. `tools/docs/pipelines.mjs` writes it while the site is built; the file is not committed, and without the day files it says that the numbers are missing.
 
 Each job has a budget in minutes in `tools/orchestrator/ci-budgets.json`, `ci-ok` one for the whole run. When the median of the last seven days (at least five with numbers) is above it, the script opens one ticket with the label `slow-job`; no second one while that one is open or was closed less than a week ago. The improver reads `node tools/orchestrator/ci-times.mjs --summary 7` (`--json` for all fields).
+
+### What fills the machines and what holds the tickets
+`ci-times.mjs` sees only `ci.yml`. For any stretch of time and all workflows, `node tools/orchestrator/machines.mjs --from 2026-12-28T09:30Z --to 2026-12-28T11:15Z` (`--json` for all fields; needs `GH_TOKEN` and `GITHUB_REPOSITORY`) prints jobs, machine minutes and their share per workflow and job, busy machines and waiting jobs (average over time and maximum), machine minutes per merged PR, and the tickets that waited for a file, per PR, from the last `waiting.json` before the end. It only reads.
+
+- A job counts with its part inside the stretch. Skipped jobs and jobs cancelled in the queue have no machine minutes; a cancelled job counts what it ran. A matrix is one line.
+- It reads the runs created from three hours before the stretch on. A run that is older, or repeated later than that, is missing.
+- With more than 600 runs to read it reads an even sample over workflows and results, says so and multiplies the numbers. The maxima are then estimates and can lie above the 20 machines there are.
+- It prints how many requests it used; the stretch below took 623 and half a minute.
+
+**Before the changes of #611** (2026-12-28, 09:30-11:15 UTC; 600 of 723 runs read, multiplied by 1.21): 918 jobs with 1825 machine minutes, 17.4 busy machines on average (24 at most, estimated), 24.5 waiting jobs on average (113 at most, estimated), 122 machine minutes for each of the 15 merged PRs. Read once in full, the same stretch gave 912 jobs, 1852 minutes, 17.6 busy machines (20 at most), 24.0 waiting jobs (108 at most) and 123 minutes per merged PR; no share differed from the sample by more than 1 percentage point.
+
+| Workflow | Job | Jobs | Minutes | Share |
+| --- | --- | ---: | ---: | ---: |
+| ci.yml | mutation-shard | 102 | 408 | 22.3 % |
+| agent.yml | run | 84 | 263 | 14.4 % |
+| ci.yml | container | 25 | 181 | 9.9 % |
+| codeql.yml | codeql | 113 | 167 | 9.2 % |
+| ci.yml | e2e | 41 | 133 | 7.3 % |
+| server-install.yml | install | 11 | 133 | 7.3 % |
+| ci.yml | backend | 25 | 118 | 6.5 % |
+| first-failure.yml | watch | 19 | 80 | 4.4 % |
+| ci.yml | backend-services | 24 | 53 | 2.9 % |
+| orchestrator.yml | decide | 60 | 49 | 2.7 % |
+| ci.yml | ui-speed | 34 | 34 | 1.9 % |
+| ci.yml | frontend | 34 | 30 | 1.6 % |
+| ci.yml | docs | 31 | 26 | 1.4 % |
+| design.yml | design | 7 | 23 | 1.3 % |
+| ci.yml | tools | 33 | 22 | 1.2 % |
+| ci.yml | security | 31 | 19 | 1.1 % |
+| ci.yml | thesis | 33 | 19 | 1.0 % |
+| pages.yml | publish | 8 | 15 | 0.8 % |
+| benchmark.yml | benchmark | 4 | 10 | 0.6 % |
+| dependabot-updates | Dependabot | 5 | 10 | 0.5 % |
+| ci.yml | ci-ok | 40 | 7 | 0.4 % |
+| unreliable-tests.yml | compare | 36 | 6 | 0.3 % |
+| ci.yml | changes | 40 | 6 | 0.3 % |
+| gate-guard.yml | judge | 30 | 3 | 0.2 % |
+| ci.yml | alerts | 13 | 3 | 0.2 % |
+| caches.yml | clean | 12 | 2 | 0.1 % |
+| ticket-upkeep.yml | upkeep | 1 | 2 | 0.1 % |
+| pulse.yml | beat | 6 | 2 | 0.1 % |
+| ci.yml | mutation | 7 | 1 | 0.1 % |
+| scorecard.yml | analyse | 1 | 1 | 0.0 % |
+| unstick.yml | look | 2 | 1 | 0.0 % |
+| scheduled-agents.yml | start | 4 | 0 | 0.0 % |
+
+At the end of the stretch 16 tickets waited for a file: 4 for PR #491, 3 for PR #485, 1 each for PR #484 and PR #473, and 7 for tickets without a PR yet.
+
+Compared with the numbers put together by hand in #611, no share differs by more than 3 percentage points:
+
+| Share of machine minutes | #611 | Command |
+| --- | ---: | ---: |
+| mutation tests | 21 % | 22.3 % |
+| agents | 15 % | 14.4 % |
+| `container` | 10 % | 9.9 % |
+| CodeQL | 9 % | 9.2 % |
+| `server-install.yml` | 7 % | 7.3 % |
+| browser tests (`e2e`) | 7 % | 7.3 % |
+| `backend` | 7 % | 6.5 % |
+| `first-failure.yml` | 4 % | 4.4 % |
+
+Two other numbers differ. #611 names up to 82 waiting jobs: the command looks at every moment, so it also sees short peaks; looks every five minutes find at most 73 in the same jobs. How #611 counted is not recorded. Its 50 tickets that wait for a file, 20 of them for PR #491, are from 15:00 UTC and not from the end of the stretch; with `--to 2026-12-28T15:00Z` the command gives the same 50 and 20.
