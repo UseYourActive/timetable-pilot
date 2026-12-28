@@ -1,0 +1,24 @@
+# Data source Tempo (#315, ADR 0018): the traces of server, export and auth. From a span, "Logs for this
+# span" opens the log lines of the same trace in Loki; from a log line, its trace_id opens the trace.
+apiVersion: 1
+
+datasources:
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    editable: false
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        filterByTraceID: true
+        filterBySpanID: false
+        customQuery: true
+        query: '{service_name=~"timetable-.+"} | trace_id = "$${__trace.traceId}"'
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true

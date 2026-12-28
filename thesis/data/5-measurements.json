@@ -1,0 +1,105 @@
+{
+  "about": "Measurements of chapter 5. Every block names the file and the command it comes from; tools/thesis/results.mjs draws the charts of chapter 5 from this file and from the benchmark runs in thesis/data/5-benchmark-sample-*.json.",
+  "university": {
+    "source": "docs/quality/Q001-solver-quality.md, section 'R6 limits per specialty, whole university, 300 s, seeds 0-2' (#220, 2026-12-26)",
+    "command": "SampleSolveRun 300 data/umo/zimen-export.json with -Dseed=<n>; old limit with -Ddaily-hours.limits='Корабоводене;4;6'",
+    "machine": "4 CPUs, Linux",
+    "limitSeconds": 300,
+    "classes": 2437,
+    "hardMatches": "r6 is the score of R6 (max-daily-hours) and r6Matches its matches, both from Q001 #220. R6 costs one hard point per hour above the limit; every other hard rule costs one point per match at the weights of SampleSolveRun (ONE_HARD, weight 1), so the hard matches of a run are r6 - hard + r6Matches (results.mjs hardMatches). Seed 0 with the list gives 24, the count of #89.",
+    "runs": [
+      { "seed": 0, "variant": "old", "hard": -45, "soft": -17553, "r6": -30, "r6Matches": 12 },
+      { "seed": 0, "variant": "list", "hard": -28, "soft": -17439, "r6": -17, "r6Matches": 13 },
+      { "seed": 1, "variant": "old", "hard": -42, "soft": -18722, "r6": -30, "r6Matches": 13 },
+      { "seed": 1, "variant": "list", "hard": -28, "soft": -17455, "r6": -17, "r6Matches": 13 },
+      { "seed": 2, "variant": "old", "hard": -44, "soft": -18216, "r6": -30, "r6Matches": 12 },
+      { "seed": 2, "variant": "list", "hard": -29, "soft": -17138, "r6": -18, "r6Matches": 14 }
+    ],
+    "repeat": {
+      "source": "docs/quality/Q001-solver-quality.md, section 'vs official' (#89, 2026-12-28)",
+      "seed": 0,
+      "variant": "list",
+      "hard": -28,
+      "soft": -17439
+    }
+  },
+  "official": {
+    "source": "docs/quality/Q001-solver-quality.md, section 'vs official: the planning office's timetable scored with our rules' (#89, 2026-12-28)",
+    "command": "cd timetable-app; java -Dseed=0 -cp \"target/test-classes:target/classes:target/quarkus-app/lib/main/*\" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300",
+    "rules": [
+      { "rule": "class-start", "spec": "R1", "level": "hard", "official": 83, "generated": 0 },
+      { "rule": "lunch-break", "spec": "R5", "level": "hard", "official": 17, "generated": 0 },
+      { "rule": "max-daily-hours", "spec": "R6", "level": "hard", "official": 98, "generated": 13 },
+      { "rule": "room-conflict", "spec": "R10", "level": "hard", "official": 554, "generated": 5 },
+      { "rule": "teacher-conflict", "spec": "R10", "level": "hard", "official": 871, "generated": 3 },
+      { "rule": "student-group-conflict", "spec": "R10", "level": "hard", "official": 19, "generated": 3 },
+      { "rule": "room-type", "spec": "R12", "level": "hard", "official": 290, "generated": 0 },
+      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 318, "generated": 364 },
+      { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 88 },
+      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 132, "generated": 396 },
+      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 173, "generated": 985 }
+    ],
+    "totals": { "official": { "hard": -2023, "soft": -7346 }, "generated": { "hard": -28, "soft": -17439 } },
+    "gapHours": { "teacher": { "official": 302, "generated": 1365 }, "subgroup": { "official": 342, "generated": 3517 } }
+  },
+  "exams": {
+    "source": "docs/quality/Q006-exam-solver-quality.md, Status (OfficialExamSessionRun)",
+    "regular": { "sittings": 438, "limitSeconds": 60, "hard": 0, "soft": -340, "daysApart": [0, 0, 0, 0, 41, 64, 72, 390] },
+    "partTime": { "exams": 1072, "limitSeconds": 60, "hard": 0, "soft": -24, "daysApart": [0, 3, 0, 0, 0, 0, 196, 4633] }
+  },
+  "load": {
+    "source": "docs/quality/load/2026-12-28.md (#320)",
+    "command": "node tools/load/load.mjs --users 400",
+    "machine": "4 × AMD EPYC 9V45, 15.6 GB, Linux 7.0.0-1024-azure, k6 1.4.2 on the same machine",
+    "limitMs": 2000,
+    "scenarios": [
+      { "name": "search", "label": "търсене", "requests": 10258, "perSecond": 39.0, "medianMs": 640, "p95Ms": 4123, "errors": 0 },
+      { "name": "read", "label": "четене на лист", "requests": 5619, "perSecond": 21.4, "medianMs": 264, "p95Ms": 4051, "errors": 0 },
+      { "name": "calendar", "label": "календар", "requests": 3009, "perSecond": 11.4, "medianMs": 131, "p95Ms": 1855, "errors": 0 },
+      { "name": "login", "label": "вход", "requests": 233, "perSecond": 0.9, "medianMs": 70, "p95Ms": 101, "errors": 0 },
+      { "name": "planning", "label": "планиране", "requests": 173, "perSecond": 0.7, "medianMs": 33, "p95Ms": 648, "errors": 0 }
+    ]
+  },
+  "view": {
+    "source": "docs/quality/Q005-ui-speed.md, Status (frontend/e2e/q005-speed.spec.ts)",
+    "limitMs": 2000,
+    "runs": 10,
+    "minMs": 128,
+    "medianMs": 134,
+    "maxMs": 146,
+    "slowed": [
+      { "label": "200 ms на лист в основната нишка", "medianMs": 2134 },
+      { "label": "цикъл 250 ms в SheetView", "medianMs": 2637 }
+    ]
+  },
+  "coverage": {
+    "source": "GitHub Actions CI run 52256369600 on main, commit 6b6c13c, 2026-12-28: artifact backend-reports (target/site/jacoco/jacoco.csv of each module, sums of LINE and BRANCH counters) and artifact client-coverage (lcov.info, sums of LF/LH and BRF/BRH)",
+    "command": "gh run download 52256369600 -n backend-reports -n client-coverage",
+    "machine": "GitHub Actions ubuntu-latest runner",
+    "gate": { "lines": 90, "branches": 90, "note": "JaCoCo BUNDLE rule of every module pom.xml (jacoco.line.minimum, jacoco.branch.minimum); timetable-auth has 85 for branches; the client (frontend/vite.config.ts) has no threshold, its lcov.info goes to SonarQube" },
+    "modules": [
+      { "name": "timetable-app", "label": "сървър (app)", "lines": [5007, 5123], "branches": [1917, 2067] },
+      { "name": "timetable-auth", "label": "удостоверяване (auth)", "lines": [285, 302], "branches": [102, 111] },
+      { "name": "timetable-export", "label": "износ (export)", "lines": [401, 407], "branches": [97, 106] },
+      { "name": "timetable-render", "label": "изобразяване (render)", "lines": [110, 110], "branches": [49, 50] },
+      { "name": "timetable-requests", "label": "заявки (requests)", "lines": [30, 30], "branches": [12, 12] },
+      { "name": "frontend", "label": "клиент (Vitest)", "lines": [1152, 1254], "branches": [1084, 1241] }
+    ]
+  },
+  "mutation": {
+    "source": "GitHub Actions Nightly run 52183575643 on main, commit 3e5756e, 2026-12-27: artifact mutation-report (timetable-app/target/pit-reports/mutations.xml, counted by package of mutatedClass); PIT summary in the log: Generated 1559 mutations Killed 1251 (80%), no coverage 177, test strength 91%",
+    "command": "./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export verify",
+    "machine": "GitHub Actions ubuntu-latest runner",
+    "gate": 80,
+    "packages": [
+      { "name": "planning.control.constraints", "killed": 127, "timedOut": 0, "survived": 3, "noCoverage": 0 },
+      { "name": "planning.control", "killed": 306, "timedOut": 9, "survived": 42, "noCoverage": 93 },
+      { "name": "exams.control.constraints", "killed": 99, "timedOut": 0, "survived": 19, "noCoverage": 0 },
+      { "name": "exams.control", "killed": 233, "timedOut": 7, "survived": 22, "noCoverage": 28 },
+      { "name": "datasets.control", "killed": 231, "timedOut": 0, "survived": 22, "noCoverage": 12 },
+      { "name": "students.control", "killed": 49, "timedOut": 0, "survived": 0, "noCoverage": 3 },
+      { "name": "export.control", "killed": 187, "timedOut": 3, "survived": 23, "noCoverage": 20 },
+      { "name": "settings.control", "killed": 0, "timedOut": 0, "survived": 0, "noCoverage": 21 }
+    ]
+  }
+}

@@ -31,7 +31,8 @@ updates:
     groups:
       actions: { patterns: ['*'] }
   - package-ecosystem: docker
-    directory: /timetable-app/src/main/docker
+    # Base images are pinned by digest (#467); Dependabot moves tag and digest together in every Dockerfile.
+    directories: [/frontend, /timetable-app/src/main/docker, /timetable-auth/src/main/docker, /timetable-export/src/main/docker]
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 } # a new release waits a week, so a hijacked one is usually pulled first (zizmor dependabot-cooldown)
     ignore: # Java 21 is fixed by the thesis annotation (ADR 0006)

@@ -1,0 +1,35 @@
+{
+  "about": "State of 2026-12-27 around 15:00 UTC, rebuilt from PR 279 (its branch and files) and the lesson 'Two tickets waited for each other': the PR of #196 had changes requested again, all agents were at work, and #280 could not start because that PR changed its files.",
+  "state": {
+    "enabled": true,
+    "now": "2026-12-27T15:00:00Z",
+    "slots": 3,
+    "running": [
+      { "role": "backend-developer", "issue": 114, "pr": null },
+      { "role": "frontend-developer", "issue": 31, "pr": null },
+      { "role": "code-reviewer", "issue": 259, "pr": 270 }
+    ],
+    "closedIssues": [159],
+    "issues": [
+      { "number": 31, "title": "Exam schedule page", "labels": ["agent:working", "role:frontend-developer"], "body": "## Where to look\n- `frontend/src/pages/ExamsPage.tsx`", "epic": true, "milestone": 2, "updatedAt": "2026-12-27T14:40:00Z", "trusted": true },
+      { "number": 114, "title": "Import of rooms", "labels": ["agent:working"], "body": "## Where to look\n- `timetable-app/src/main/java/bg/tuvarna/timetable/rooms`", "epic": true, "milestone": 2, "updatedAt": "2026-12-27T14:30:00Z", "trusted": true },
+      { "number": 159, "title": "Epic: faster pipelines", "labels": ["epic"], "body": "", "epic": false, "milestone": null, "updatedAt": "2026-12-26T10:00:00Z", "trusted": true },
+      { "number": 196, "title": "Shorten the backend checks of a pull request", "labels": ["agent:working", "role:devops-engineer"], "body": "## Where to look\n- `.github/workflows/ci.yml`\n- `tools/ci/changes.mjs`\n- `tools/ci/wait-artifact.sh`", "epic": true, "milestone": null, "updatedAt": "2026-12-27T14:20:00Z", "trusted": true },
+      { "number": 259, "title": "Rooms of an exam", "labels": ["agent:working"], "body": "## Where to look\n- `timetable-app/src/main/java/bg/tuvarna/timetable/exams`", "epic": true, "milestone": 2, "updatedAt": "2026-12-27T14:50:00Z", "trusted": true },
+      { "number": 280, "title": "Shorten the container job of a pull request by running its independent steps in the background", "labels": ["agent:ready", "role:devops-engineer"], "body": "## Where to look\n- `.github/workflows/ci.yml`\n- `tools/ci/changes.mjs`\n\n## Docs to update\n- `docs/agents/README.md`", "epic": true, "milestone": null, "updatedAt": "2026-12-27T09:00:00Z", "trusted": true }
+    ],
+    "prs": [
+      {
+        "number": 279, "branch": "feature/196-shorten-the-backend-checks-of-a-pull-req", "checks": "success", "conflicting": false, "behind": false,
+        "sameFailureCount": 0, "createdAt": "2026-12-27T08:00:00Z", "updatedAt": "2026-12-27T14:20:00Z",
+        "reviews": { "code-reviewer": "failure", "security-reviewer": "success" },
+        "files": [".github/workflows/ci.yml", "docs/agents/README.md", "docs/lessons.md", "frontend/src/setupTests.ts", "frontend/vite.config.ts", "tools/ci/changes.mjs", "tools/ci/ci.test.mjs", "tools/ci/wait-artifact.sh", "tools/github/workflows.test.mjs", "tools/orchestrator/decide.mjs"]
+      },
+      {
+        "number": 270, "branch": "feature/259-rooms-of-an-exam", "checks": "success", "conflicting": false, "behind": false,
+        "sameFailureCount": 0, "createdAt": "2026-12-27T11:00:00Z", "updatedAt": "2026-12-27T14:50:00Z", "reviews": {},
+        "files": ["timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java"]
+      }
+    ]
+  }
+}

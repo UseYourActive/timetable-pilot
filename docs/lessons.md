@@ -33,6 +33,7 @@ Through psql, the tool's text reached meta-commands (`\connect` to the owner, `\
 ### The plugin pre-fetch outlasted its job and the shard was cancelled without a reason (2026-12-28, [#292](https://github.com/UseYourActive/timetable-pilot/issues/292))
 On run 52058397999 (PR of #259) the `datasets-rest` shard met HTTP 429 for `maven-dependency-plugin:3.8.1` at about 04:52, 04:59 and 05:07 and was cancelled at 30 minutes, still in `tools/ci/maven-plugins.sh`: the script counted tries, not time, and each try spent about seven minutes in Maven's own retries. A cancelled job shows no cause and agents cannot re-run it.
 **Rule:** a step that waits for an outside service has a time budget below its job's limit. The script now stops after `MAVEN_BUDGET` (1200 s) with "could not be resolved within 1200 s", and `tools/ci/ci.test.mjs` checks that every job that runs it has `timeout-minutes` of at least budget / 60 + 10.
+On PR #280 (run 52251120648) the test of that budget failed once: the first try started in the same millisecond as the script, so the time left equalled the whole budget, the comparison `left < try` was false, and the try that the budget ended was taken for an ordinary timeout and tried again. A boundary compared with `<` instead of `<=` hides until the clock does not move; the script compares with `-le` now, and a test with a stopped `date` repeats the case every time.
 
 ### A cache key that ignored what the jobs fetch (2026-12-28, [#304](https://github.com/UseYourActive/timetable-pilot/issues/304))
 On 2026-12-27 four branches (PR 267, #114, #259, #31) each lost a job that was cancelled at 30 minutes inside `tools/ci/maven-plugins.sh`, always on HTTP 429 for `maven-dependency-plugin:3.8.1`; run 52206713764 (PR #212) showed it again on 2026-12-28. The cause was the key, not Central alone: setup-java keyed the cache on the hash of the `pom.xml` files only and never replaces an entry whose key exists, so main's entries (`setup-java-Linux-x64-maven-c5604f4a…` and `…-8e216b40…`) were saved on 2026-12-26, before the script existed, and every job of every PR downloaded that plugin again.
@@ -132,6 +133,10 @@ CodeQL flagged `xml.replace(/<!--[\s\S]*?-->/g, '')` as an incomplete sanitizati
 CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same path in `tools/ci/unreliable.mjs` as a file system race (js/file-system-race): the file may change between the check and the read.
 **Rule:** do not check a path before reading it; list folders with `readdirSync(path, { withFileTypes: true })`, read, and treat a failed read as "not there". For a check alone, one `statSync(path, { throwIfNoEntry: false })`.
 
+### A budget on the wall clock got an extra try (2026-12-28, [#439](https://github.com/UseYourActive/timetable-pilot/issues/439), [#411](https://github.com/UseYourActive/timetable-pilot/issues/411))
+`tools/ci/maven-plugins.sh` measured its budget with `date +%s%3N`. On runs 52235275783 and 52250229034 the wall clock of the fresh runner went back about 0.7-0.9 s while `timeout` ended try 1, so the script still saw budget left and started try 2; the test `a try that outlasts the budget is ended ...` failed and passed on the same commit.
+**Rule:** a time budget that is compared with what `timeout` or `sleep` do is measured on a monotonic clock (`/proc/uptime` in bash, `performance.now()` or `process.hrtime` in Node), never on the wall clock. A test of such a budget puts a fake `date` that steps back first on `PATH`.
+
 ### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
 The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
 **Rule:** name test files or a glob, never a directory, as the argument of `node --test`, in docs and in ticket criteria: `node --test "tools/thesis/*.test.mjs"`. `tools/docs/node-test.mjs` reports the directory form in the Markdown files of `docs/`, `agents/`, `thesis/` and in `AGENTS.md`.
@@ -186,6 +191,14 @@ and the mutation shard stopped with "tests did not pass without mutation".
 the run is solving. Test such a window through the `onFinish` hook of the in-memory store, not by timing.
 
 ## Application
+
+### The client answered 502 after Compose recreated the server (2026-12-28, #315)
+The monitoring smoke started the stack a second time with `TRACING_OFF=false`. Compose recreated `server`, `auth` and `export` with the new setting, but left `client` running; its nginx had looked up `server` once at start and sent the first request to the old address (`connect() failed (111)`, 502).
+**Rule:** a service that keeps the address of another (nginx `proxy_pass` with a fixed host) has `restart: true` on that `depends_on`, so Compose restarts it whenever it recreates the other.
+
+### A trace id from Tempo found no log lines one time in sixteen (2026-12-28, #315)
+The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it leaves out leading zeros. The log lines in Loki carry all 32 hex characters (`0aee5f4d…`), so the exact match found nothing. Locally the id had no leading zero, and the smoke check passed.
+**Rule:** a trace id taken from Tempo is padded to 32 characters with zeros before it is compared with or searched for anywhere else.
 
 ### One class copied into three services failed the quality gate (2026-12-28, #314)
 `RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
@@ -426,3 +439,11 @@ The mutation tests ran for every commit whose files could not be proven unrelate
 ### Links to the architecture views opened the 404 page (#100)
 The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
 **Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.
+
+### The PR description never got the measurement (#280 review)
+A criterion asked for step times "in the PR description". Two runs put them into the result `summary`, but the orchestrator writes the summary into the body only when it opens the PR (`tools/orchestrator/finish.mjs`, `openPr`); for an open PR it replaces just the criteria table. The body kept its first text, and its proof cell claimed a table that was not there.
+**Rule:** what must appear in an open PR's description goes into the proof of its criterion (the cell is one line: no pipes or line breaks needed), and a proof never claims text it cannot see in `gh pr view --json body`.
+
+### The newest model was asked for, but an older one answered (2026-12-28)
+The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.
+**Rule:** when something should always be the newest, check in the records of the runs what was really used, not what was asked for.

@@ -60,7 +60,11 @@ model {
     }
     collector = container 'Log collector' {
       technology 'OpenTelemetry Collector'
-      description 'Compose profile monitoring (ADR 0018): reads the Docker log files of the services, sends JSON lines to Loki'
+      description 'Compose profile monitoring (ADR 0018): reads the Docker log files of the services, sends JSON lines to Loki; passes the traces of the services on to Tempo'
+    }
+    tempo = container 'Tempo' {
+      technology 'Grafana Tempo 2'
+      description 'Compose profile monitoring (ADR 0018): traces of server, export and auth, kept 3 days; a trace links to its log lines in Loki'
     }
   }
 
@@ -93,6 +97,11 @@ model {
   timetable.grafana -> timetable.prometheus 'Queries numbers (PromQL)'
   timetable.grafana -> timetable.loki 'Queries log lines (LogQL)'
   timetable.collector -> timetable.loki 'Sends log lines (OTLP over HTTP)'
+  timetable.server -> timetable.collector 'Sends traces (OTLP over gRPC)'
+  timetable.export -> timetable.collector 'Sends traces (OTLP over gRPC)'
+  timetable.auth -> timetable.collector 'Sends traces (OTLP over gRPC)'
+  timetable.collector -> timetable.tempo 'Sends traces (OTLP over gRPC)'
+  timetable.grafana -> timetable.tempo 'Queries traces (TraceQL)'
   calendar -> timetable.server.sheets 'Subscribes to iCalendar files (GET /api/calendars/{key})'
 }
 
@@ -143,6 +152,10 @@ deployment {
     node collectorC 'collector' {
       technology 'otel/opentelemetry-collector-contrib, reads /var/lib/docker/containers read-only, 128 MiB limit'
       instanceOf timetable.collector
+    }
+    node tempoC 'tempo' {
+      technology 'grafana/tempo, named volume tempo-data, 256 MiB limit'
+      instanceOf timetable.tempo
     }
   }
 }

@@ -1,7 +1,7 @@
 // The orchestrator's brain: a pure function from GitHub state to the next actions.
 // No network and no LLM here, so every rule is unit-tested (decide.test.mjs).
 
-import { filesOfTicket, overlap } from './overlap.mjs';
+import { filesOfTicket, overlap, sharedFile } from './overlap.mjs';
 import { decideLanding } from './train.mjs';
 
 export const LABEL = {
@@ -198,18 +198,42 @@ function pausedByCrash(crash, now) {
  *   mainRed (the newest finished run of CI on main failed: nothing lands but its repair)
  * @returns {object[]} everything that can happen now, most important first
  */
-export function decideAll(state) {
-  if (!state.enabled) return [];
+export const decideAll = (state) => decideWithReasons(state).actions;
+
+/**
+ * The decision and why each open ticket is or is not being worked on (waiting.mjs words it). The reasons are noted
+ * where the decision is made, so they cannot differ from it.
+ * @returns {{ actions: object[], reasons: { issue: number, reasons: object[] }[] }} one entry per open ticket that is
+ *   not an epic; its first reason is the one that counts, the others hold as well
+ */
+export function decideWithReasons(state) {
+  if (!state.enabled) return { actions: [], reasons: [] };
   const running = state.running ?? [];
   const slots = state.slots ?? 1;
   const actions = [];
   const started = [];
+  const notes = new Map();
+  const note = (number, reason) => {
+    if (number === null || number === undefined) return;
+    notes.set(number, [...(notes.get(number) ?? []), reason]);
+  };
+  /** Adds the action and says whether it was added, or why not: 'full' (no free place) or 'crash' (pauses). */
   const add = (action) => {
     if (action.type === 'run') {
-      if (running.length + started.length >= slots || pausedByCrash(state.crashes?.get(workOf(action)), state.now)) return;
+      if (running.length + started.length >= slots) return 'full';
+      if (pausedByCrash(state.crashes?.get(workOf(action)), state.now)) return 'crash';
       started.push(action);
     }
     actions.push(action);
+    return 'added';
+  };
+  const crashUntil = (action) => {
+    const crash = state.crashes.get(workOf(action));
+    return crash.last + Math.min(CRASH_PAUSE_MINUTES * 2 ** (crash.count - 1), LONGEST_CRASH_PAUSE_MINUTES) * 60_000;
+  };
+  const noteMissed = (action, result) => {
+    if (result === 'full') note(action.issue, { kind: 'no-free-place', slots, work: action.reason, pr: action.pr });
+    if (result === 'crash') note(action.issue, { kind: 'resting', cause: 'crash', until: crashUntil(action) });
   };
   const busy = (issue) => [...running, ...started].some((r) => r.issue === issue.number);
   const resting = (issue) =>
@@ -239,14 +263,21 @@ export function decideAll(state) {
     if (!hard && finished(pr)) toMerge++;
     else if (!hard && pr.checks === 'pending') waiting++;
     else if (!hard) inProgress++;
-    if (issue && resting(issue)) continue;
+    if (issue && resting(issue)) {
+      note(issue.number, { kind: 'resting', cause: 'limit', until: issue.updatedAt + RETRY_WAITING_MINUTES * 60_000 });
+      continue;
+    }
     const mine = running.filter((r) => r.pr === pr.number || (number !== null && r.issue === number));
     const next = decidePr(pr, issue, mine);
     if (next.approved) approved.push({ number: pr.number, sha: pr.sha, behind: pr.behind, issue: issue?.number ?? null });
     testing ||= Boolean(next.testing);
     const lastTouched = Math.max(pr.updatedAt, issue?.updatedAt ?? 0);
-    if (hard && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) continue;
-    next.actions.forEach(add);
+    if (hard && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) {
+      note(number, { kind: 'pr', pr: pr.number, state: 'pauses', until: lastTouched + HARD_PR_PAUSE_HOURS * 3_600_000 });
+      continue;
+    }
+    for (const action of next.actions) noteMissed(action, add(action));
+    if (!next.actions.length) note(number, { kind: 'pr', pr: pr.number, state: next.approved ? 'approved' : pr.checks === 'pending' ? 'checks' : 'working' });
   }
 
   // Landing comes first: it needs no agent, and it frees the files that other tickets wait for.
@@ -260,10 +291,15 @@ export function decideAll(state) {
   );
   inProgress += unfinished.filter((i) => !isIdea(i)).length;
   for (const issue of unfinished) {
-    if (busy(issue) || resting(issue)) continue;
+    if (busy(issue)) continue;
+    if (resting(issue)) {
+      note(issue.number, { kind: 'resting', cause: 'limit', until: issue.updatedAt + RETRY_WAITING_MINUTES * 60_000 });
+      continue;
+    }
     const role = roleOf(issue);
     const reason = { 'idea-judge': 'judge', 'ticket-writer': 'idea' }[role];
-    add(reason ? { type: 'run', role, issue: issue.number, pr: null, reason } : firstRun(issue, 'resume'));
+    const action = reason ? { type: 'run', role, issue: issue.number, pr: null, reason } : firstRun(issue, 'resume');
+    noteMissed(action, add(action));
   }
 
   // 3. Judge proposed ideas, and turn accepted or human ones into tickets. One at a time, so that the ticket
@@ -272,13 +308,15 @@ export function decideAll(state) {
   let thinking = [...running, ...started].some((r) => r.role === 'idea-judge' || r.role === 'ticket-writer');
   const stuck = open.find((i) => blocked(i) && !busy(i) && !resting(i));
   if (stuck && !thinking) {
-    add({ type: 'run', role: 'ticket-writer', issue: stuck.number, pr: null, reason: 'blocked' });
+    const action = { type: 'run', role: 'ticket-writer', issue: stuck.number, pr: null, reason: 'blocked' };
+    noteMissed(action, add(action));
     thinking = started.some((r) => r.role === 'ticket-writer');
   }
   const idea = open.find((i) => i.labels.includes(LABEL.proposed) && i.trusted) ?? open.find((i) => i.labels.includes(LABEL.idea) && i.trusted);
   if (idea && !thinking && !busy(idea) && !resting(idea)) {
     const judge = idea.labels.includes(LABEL.proposed);
-    add({ type: 'run', role: judge ? 'idea-judge' : 'ticket-writer', issue: idea.number, pr: null, reason: judge ? 'judge' : 'idea' });
+    const action = { type: 'run', role: judge ? 'idea-judge' : 'ticket-writer', issue: idea.number, pr: null, reason: judge ? 'judge' : 'idea' };
+    noteMissed(action, add(action));
   }
 
   // 4. Start new tickets while there is room. Tickets that rest (out of tokens) keep their place, so a reached
@@ -291,10 +329,11 @@ export function decideAll(state) {
   const isSecurity = (i) => i.labels.includes(LABEL.security);
   let repairing = open.some((i) => isSecurity(i) && (withPr.has(i.number) || unfinished.includes(i) || busy(i)));
   // Files that somebody is changing. A PR that is stuck for more than a day does not hold them any longer.
-  const taken = [
-    ...state.prs.filter((p) => !(state.now - p.createdAt > HARD_PR_AFTER_HOURS * 3_600_000)).map((p) => p.files),
-    ...open.filter((i) => !withPr.has(i.number) && !isIdea(i) && (unfinished.includes(i) || busy(i))).map(filesOfTicket),
+  const held = [
+    ...state.prs.filter((p) => !(state.now - p.createdAt > HARD_PR_AFTER_HOURS * 3_600_000)).map((p) => ({ files: p.files, pr: p.number })),
+    ...open.filter((i) => !withPr.has(i.number) && !isIdea(i) && (unfinished.includes(i) || busy(i))).map((i) => ({ files: filesOfTicket(i), issue: i.number })),
   ];
+  const taken = held.map((h) => h.files);
   const inWork = open.filter((i) => !isIdea(i) && (withPr.has(i.number) || unfinished.includes(i) || busy(i)));
   const postponed = [];
   // A postponed ticket also holds its files against less urgent ones, so that they cannot pass it again and again.
@@ -307,6 +346,7 @@ export function decideAll(state) {
   // When as many PRs wait to be merged as agents may work, more would only become conflicts.
   while (candidates.length && toMerge < slots && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
     if (!free(candidates[0])) {
+      note(candidates[0].number, whyNotFree(candidates[0]));
       postponed.push(candidates.shift());
       continue;
     }
@@ -315,12 +355,51 @@ export function decideAll(state) {
     const next = (repairing ? undefined : urgent.find(isSecurity)) ?? urgent.find((i) => !roles.has(roleOf(i))) ?? candidates[0];
     if (isSecurity(next)) repairing = true;
     taken.push(filesOfTicket(next));
+    held.push({ files: filesOfTicket(next), issue: next.number });
     inWork.push(next);
     candidates.splice(candidates.indexOf(next), 1);
     inProgress++;
-    add(firstRun(next, 'start'));
+    const action = firstRun(next, 'start');
+    noteMissed(action, add(action));
   }
-  return actions;
+
+  // Why the free candidates that are left did not start: the first limit of the loop above that holds.
+  const limit = toMerge >= slots ? { limit: 'to-merge', count: toMerge }
+    : inProgress >= slots ? { limit: 'in-progress', count: inProgress }
+      : inProgress + waiting >= slots + WAITING_PRS ? { limit: 'waiting-prs', count: waiting }
+        : { limit: 'agents', count: running.length + started.length };
+  for (const i of candidates) note(i.number, free(i) ? { kind: 'no-free-place', slots, ...limit } : whyNotFree(i));
+  return { actions, reasons: reasonsOf() };
+
+  /** Which file and which PR or ticket keep a postponed ticket from starting. */
+  function whyNotFree(i) {
+    const files = filesOfTicket(i);
+    if (!files.length) return { kind: 'same-kind', role: roleOf(i) };
+    for (const h of held) {
+      const file = sharedFile(files, h.files);
+      if (file) return { kind: 'same-file', file, ...(h.pr ? { pr: h.pr } : { issue: h.issue }) };
+    }
+    const before = postponed.find((p) => priority(p) < priority(i) && overlap(files, filesOfTicket(p)));
+    return before ? { kind: 'same-file', file: sharedFile(files, filesOfTicket(before)), issue: before.number, earlier: true } : { kind: 'same-kind', role: roleOf(i) };
+  }
+
+  function reasonsOf() {
+    return state.issues.filter((i) => !i.labels.includes('epic')).sort((a, b) => a.number - b.number).map((i) => {
+      const reasons = [];
+      const agent = running.find((r) => r.issue === i.number);
+      if (agent) reasons.push({ kind: 'running', role: agent.role, pr: agent.pr });
+      const action = actions.find((a) => a.issue === i.number || a.members?.some((m) => m.issue === i.number));
+      if (action) reasons.push({ kind: 'next', action: action.type, role: action.role ?? null, work: action.reason ?? null, pr: action.pr ?? null });
+      if (blocked(i)) reasons.push({ kind: 'blocked' });
+      const open = dependencies(i.body).filter((d) => !state.closedIssues.has(d));
+      if (open.length) reasons.push({ kind: 'waits-for', issues: open });
+      if (i.labels.includes('needs-owner')) reasons.push({ kind: 'needs-owner' });
+      reasons.push(...(notes.get(i.number) ?? []));
+      if (i.labels.includes(LABEL.ready) && i.epic === false) reasons.push({ kind: 'no-epic' });
+      if (!reasons.length) reasons.push(isIdea(i) ? { kind: 'idea' } : { kind: 'not-ready' });
+      return { issue: i.number, reasons };
+    });
+  }
 }
 
 /** The most important next step, or null when there is nothing to do. */

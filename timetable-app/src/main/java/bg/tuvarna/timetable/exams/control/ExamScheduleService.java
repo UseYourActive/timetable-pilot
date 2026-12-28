@@ -15,9 +15,11 @@ import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
+import bg.tuvarna.timetable.requests.entity.TraceParent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.opentelemetry.context.Context;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -151,6 +153,8 @@ public class ExamScheduleService {
     live.put(id, problem.get());
     // The solver's threads log and write the outbox event under the request's number (#314).
     String number = RequestNumber.current();
+    // ... and in the trace of that request (ticket #315); no span inside the solver loop.
+    Context trace = Context.current();
     LOG.infof(
         "Exam schedule %s started for session %s: %d exams, limit %d s",
         id, sessionId, problem.get().getExams().size(), limit);
@@ -160,10 +164,11 @@ public class ExamScheduleService {
         .withProblemId(id)
         .withProblem(problem.get())
         .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
-        .withFinalBestSolutionEventConsumer(
-            event -> RequestNumber.within(number, () -> finish(id, event.solution())))
-        .withExceptionHandler(
-            (problemId, error) -> RequestNumber.within(number, () -> fail(id, error)))
+        .withFinalBestSolutionEventConsumer(event ->
+            RequestNumber.within(
+                number, () -> TraceParent.within(trace, () -> finish(id, event.solution()))))
+        .withExceptionHandler((problemId, error) ->
+            RequestNumber.within(number, () -> TraceParent.within(trace, () -> fail(id, error))))
         .withConfigOverride(
             new SolverConfigOverride<ExamSchedule>()
                 .withTerminationSpentLimit(Duration.ofSeconds(limit)))
