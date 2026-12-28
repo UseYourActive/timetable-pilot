@@ -80,6 +80,10 @@ export function GeneratePage({
   const { visible, more } = useShowMore(runs.length);
   const [, setTick] = useState(0);
   const run = runs.find((r) => r.id === selectedRun);
+  // The run object is new on every poll; the details are read again only when one of these changes.
+  const runId = run?.id;
+  const runStatus = run?.status;
+  const runScore = run?.score;
   const chosenDataset = datasetId || datasets[0]?.id || '';
 
   useEffect(() => {
@@ -92,17 +96,17 @@ export function GeneratePage({
     setSubstitutions(undefined);
     setSubstitutionsError(undefined);
     setViolationsError(undefined);
-    if (!run || run.status === 'FAILED') return;
+    if (!runId || runStatus === 'FAILED') return;
     let current = true;
     void api
-      .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: run.id } } })
+      .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: runId } } })
       .then((r) => current && setSubstitutions(unwrap(r)))
       .catch(
         (e: unknown) =>
           current && setSubstitutionsError(`Заместванията не могат да бъдат заредени. ${describeError(e)}`),
       );
     void api
-      .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: run.id } } })
+      .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: runId } } })
       .then((r) => current && setViolations(unwrap(r)))
       .catch(
         (e: unknown) => current && setViolationsError(`Обяснението не може да бъде заредено. ${describeError(e)}`),
@@ -110,7 +114,7 @@ export function GeneratePage({
     return () => {
       current = false;
     };
-  }, [run?.id, run?.status, run?.score]);
+  }, [runId, runStatus, runScore]);
 
   async function start() {
     if (starting) return;

@@ -13,6 +13,7 @@ import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.requests.entity.TraceParent;
@@ -101,10 +102,12 @@ public class ExamScheduleService {
     if (session.lastDay().isBefore(session.firstDay())) {
       throw new IllegalArgumentException("session.lastDay е преди session.firstDay");
     }
-    ExamSchedule problem = exams.problem(input, rooms.rooms());
+    List<Room> catalog = rooms.rooms();
+    ExamSchedule problem = exams.problem(input, catalog);
     if (problem.getSlots().isEmpty()) {
       throw new IllegalArgumentException("session: няма изпитни дни между firstDay и lastDay");
     }
+    ExamProblemBuilder.requireKnownNames(input, catalog);
     String display =
         name == null || name.isBlank()
             ? session.kind() + " " + session.studyForm() + " " + DAY.format(session.firstDay())

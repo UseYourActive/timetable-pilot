@@ -1,7 +1,8 @@
 import { Box } from '@mui/material';
-import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
-import type { Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
+import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
 import { entryLines, hourParts } from '../lib/format';
+import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 
 /**
  * One stylesheet for every sheet: plain table elements render fast even for the whole university
@@ -88,13 +89,13 @@ export interface SheetEditing {
 const DRAG_TYPE = 'text/plain';
 
 function place(event: { target: EventTarget }): { day: string; startHour: number } | undefined {
-  const cell = (event.target as HTMLElement).closest?.('td[data-day]') as HTMLElement | null;
+  const cell = (event.target as HTMLElement).closest?.<HTMLElement>('td[data-day]');
   if (!cell) return undefined;
   return { day: cell.dataset.day ?? '', startHour: Number(cell.dataset.hour) };
 }
 
 function entryOf(sheet: Sheet, event: { target: EventTarget }): SheetEntry | undefined {
-  const element = (event.target as HTMLElement).closest?.('[data-entry]') as HTMLElement | null;
+  const element = (event.target as HTMLElement).closest?.<HTMLElement>('[data-entry]');
   return element ? sheet.entries[Number(element.dataset.entry)] : undefined;
 }
 
@@ -151,15 +152,81 @@ function handlers(sheet: Sheet, editing: SheetEditing) {
   };
 }
 
+type SheetDay = Schemas['SheetDay'];
+
+/** A day of the grid; in week mode a day without classes is one row with a text. */
+interface GridDay extends SheetDay {
+  text?: string;
+}
+
+/**
+ * A cell with only its classes of the week. Classes of other weeks may have made it wider (odd and
+ * even weeks share one cell), so it shrinks to the hours still taken; the rest become empty cells.
+ */
+function weekCells(cell: SheetCell, entries: SheetEntry[], week: TeachingWeek): SheetCell[] {
+  const kept = cell.entries.filter((index) => runsIn(entries[index], week));
+  const cellEnd = cell.startHour + cell.colSpan;
+  const classes = kept.map((index) => entries[index]);
+  const start = Math.max(cell.startHour, Math.min(cellEnd, ...classes.map((e) => e.startHour)));
+  const end = Math.min(cellEnd, Math.max(start, ...classes.map((e) => e.startHour + e.hours)));
+  const empty = (from: number, to: number): SheetCell[] =>
+    Array.from({ length: to - from }, (_, i) => ({
+      startHour: from + i, colSpan: 1, rowSpan: cell.rowSpan, entries: [], shaded: false,
+    }));
+  if (kept.length === 0) return empty(cell.startHour, cellEnd);
+  return [
+    ...empty(cell.startHour, start),
+    {
+      startHour: start,
+      colSpan: end - start,
+      rowSpan: cell.rowSpan,
+      entries: kept,
+      // As SheetLayout of the server: grey when every class of the cell runs in even weeks.
+      shaded: classes.every((e) => e.parity === 'EVEN'),
+    },
+    ...empty(end, cellEnd),
+  ];
+}
+
+/** The days of the grid in one teaching week; a part-time sheet keeps its own dated days. */
+function gridDays(sheet: Sheet, week?: TeachingWeek): GridDay[] {
+  if (!week || isPartTime(sheet)) return sheet.days;
+  return sheet.days.map((day) => {
+    const label = datedLabel(day.label, day.day, week);
+    const holiday = holidayText(day.day, week);
+    if (holiday !== undefined) return { ...day, label, text: holiday, holiday: true };
+    const rows = day.rows.map((row) => ({
+      ...row,
+      cells: row.cells.flatMap((cell) => weekCells(cell, sheet.entries, week)),
+    }));
+    const free = rows.every((row) => row.cells.every((cell) => cell.entries.length === 0));
+    return { ...day, label, rows, text: free ? 'Няма занятия' : undefined };
+  });
+}
+
 /**
  * One timetable sheet in the official layout (docs/reference/example-timetable.png): the same
- * grid the HTML export renders, from the layout the API computes.
+ * grid the HTML export renders, from the layout the API computes. With `week`, a weekly sheet shows
+ * only the classes of that teaching week under dated days, and nothing can be moved.
  */
-export function SheetView({ sheet, grid, editing }: { sheet: Sheet; grid: TimeGrid; editing?: SheetEditing }) {
+export function SheetView({
+  sheet,
+  grid,
+  editing: moving,
+  week,
+}: {
+  sheet: Sheet;
+  grid: TimeGrid;
+  editing?: SheetEditing;
+  week?: TeachingWeek;
+}) {
+  const editing = week ? undefined : moving;
+  // Once per sheet and week, not on every render (Q005).
+  const days = useMemo(() => gridDays(sheet, week), [sheet, week]);
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   // A part-time sheet (R9) has dated rows, the part-time column labels (break 13:15–14:00) and,
   // as on the official part-time sheets, no stream cell.
-  const partTime = sheet.days.some((day) => day.date);
+  const partTime = isPartTime(sheet);
   const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
   const labels = partTime ? ['курс', 'спец.', 'група'] : ['курс', 'поток', 'спец.', 'група'];
   // The place a held class goes to is marked only on the sheets that hold the class; a sheet of
@@ -228,19 +295,30 @@ export function SheetView({ sheet, grid, editing }: { sheet: Sheet; grid: TimeGr
               );
             })}
           </tr>
-          {sheet.days.map((day) =>
-            day.rows.map((row, r) => (
-              <tr key={`${day.day}-${row.subgroup}`} className={r === 0 ? 'day-start' : undefined}>
-                {r === 0 && (
-                  <td rowSpan={day.rows.length} className="day" style={{ height: 56 * day.rows.length }}>
-                    {day.label}
-                  </td>
-                )}
-                {row.cells.map((cell) => (
-                  <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} editing={editing} target={target} />
-                ))}
+          {days.map((day) =>
+            day.text !== undefined ? (
+              <tr key={day.day} className="day-start">
+                <td className="day" style={{ height: 56 }}>
+                  {day.label}
+                </td>
+                <td colSpan={hours.length} className={day.holiday ? 'shaded' : undefined}>
+                  {day.text}
+                </td>
               </tr>
-            )),
+            ) : (
+              day.rows.map((row, r) => (
+                <tr key={`${day.day}-${row.subgroup}`} className={r === 0 ? 'day-start' : undefined}>
+                  {r === 0 && (
+                    <td rowSpan={day.rows.length} className="day" style={{ height: 56 * day.rows.length }}>
+                      {day.label}
+                    </td>
+                  )}
+                  {row.cells.map((cell) => (
+                    <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} editing={editing} target={target} />
+                  ))}
+                </tr>
+              ))
+            ),
           )}
         </tbody>
       </table>

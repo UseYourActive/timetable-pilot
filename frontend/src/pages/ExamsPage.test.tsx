@@ -62,17 +62,18 @@ describe('ExamsPage', () => {
 
   it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
     // A promise, as newer browsers return it: an effect that passes it on breaks the page.
-    const scroll = vi.fn(() => Promise.resolve());
+    const scroll = vi.fn<() => unknown>(() => Promise.resolve());
     Element.prototype.scrollIntoView = scroll;
     mockGet([{ ...draft, status: 'SOLVING' }]);
-    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) } as never);
+    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) });
     render(<ExamsPage staff />);
     const button = await screen.findByRole('button', { name: 'Спри' });
     fireEvent.click(button);
     const message = await screen.findByText(/^Изпитният график не беше спрян\. Сървърът не успя/);
     expect(screen.getByText('Изпитни графици').closest('.MuiPaper-root')).toContainElement(message);
     expect(button.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    // The alert scrolls in an effect, which may run after the text is already in the page.
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest' }));
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
     await waitFor(() => expect(button).toBeEnabled());
   });
@@ -113,7 +114,7 @@ describe('ExamsPage', () => {
   });
 
   it('shows staff a loading bar, not the hint to import, while the sessions load', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     render(<ExamsPage staff />);
     expect(screen.getByRole('progressbar', { name: 'Зареждане на изпитните сесии' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();

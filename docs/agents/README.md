@@ -46,7 +46,9 @@ flowchart TD
 | `retrospective` | Work finished before tickets existed |
 
 ## Working in parallel
-Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. The API contract, the settings file, the list of checks (`ci.yml`) and documents are shared, because tickets change different places in them. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
+Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. The API contract, the settings file, the list of checks (`ci.yml`) and documents are shared, because tickets change different places in them; so are two test files that rarely conflict (see below). So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
+
+Whether waiting is right is measured, not guessed: `node tools/orchestrator/conflicts.mjs 175` takes the newest merged PRs, finds every two that were open at the same time and changed a common file, and merges their last commits with `git merge-tree`, which changes no branch and no file. On 2026-12-28, 316 of 864 pairs had a common file and 125 of them conflict. Of the 80 pairs with a file that made tickets wait, 41 conflict in it, small changes as often as big ones, so code files stay exclusive. A test file is shared when at least 5 pairs had it in common and at most 30 % of them conflict: `tools/ci/ci.test.mjs` (2 of 11) and `tools/github/workflows.test.mjs` (2 of 7). The list `SHARED` in `overlap.mjs` never changes by itself; the command measures and a PR decides. The numbers are an estimate, because the last commit of a PR often already contains `main` with the other PR.
 
 The repair of a PR starts with its first failed check (`first-failure.yml`, one run for all PRs). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile. Approved PRs that wait for their turn to be merged take no place either, until as many of them wait as agents may work.
 
@@ -56,8 +58,19 @@ Approved PRs land together (`train.mjs`). The orchestrator merges up to eight of
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
 
+### A later review of the same PR
+A reviewer that reviewed the PR before is told the commit it saw: `prepare.mjs` finds the last review of the same role by the agents' bot (`lastReview` in `run-result.mjs`; a review starts with `**<role>:`), and `buildPrompt` names its commit. The code, security and thesis reviewers and the UI tester then work in this order:
+
+1. Check each point of the earlier review.
+2. Read what changed since that commit. Merges from `main` are in that range too, so only files that are also in `git diff origin/main...HEAD` belong to the PR.
+3. Judge whether the change affects the rest.
+
+An earlier approval is no proof, and any confirmed problem still rejects, also in a file that did not change. The code reviewer still confirms or rejects every criterion. When the commit is no longer in the history, because the branch was rewritten, the whole PR is reviewed as if for the first time. The designer has its own rule for new findings (see [Design](#design)).
+
 ## New ideas
 Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
+
+The idea agent rests until 2027-01-15, a week after the thesis is handed in, so that the open tickets are finished first (decision of the owner, 2026-12-29). It starts again by itself the day after; the date is in `scheduled-agents.yml`.
 
 ## The thesis text
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
@@ -75,6 +88,7 @@ GitHub shows fields beside the text of a ticket, and its filters and lists are o
 | Labels | The ticket writer and the scripts: one `type:`, one `role:`, one priority, as in [Labels](#labels). | Ideas, epics, history and finished updates have no role or priority: nobody works on them any more. |
 | Development (the pull request) | The PR of a builder says `Closes #n`, which GitHub shows under Development. For a finished ticket without such a link the upkeep adds one comment: the merged PR found by its branch `feature/<n>-…` or its title `(#n)`, the update a `[deps]` ticket analysed, or the reason there is none: the idea was handed on to the tickets its closing comment names after a hand-over word ("Turned into #89", "a duplicate of #270", or the list after "Split into two tickets:"; tickets mentioned in passing do not count), its comments name none, it became no ticket, it was closed as not planned, or the work was done before tickets existed. GitHub has no interface to add a PR to Development afterwards, so the comment shows it. References from other repositories are left out. | Epics: their tickets have the PRs. |
 | Blocked by, blocking (dependencies) | The upkeep (`tools/orchestrator/blocked-by.mjs`, after `fields.mjs`), from the line `Depends on: #1, #2` of each open ticket, read with `dependencies()` of the orchestrator. The line stays the source: the orchestrator waits for the tickets it names and never reads the field. For a ticket with the line the field is made equal to it, so a ticket added to the line is added, one taken out of it is removed, and a second run sends no change. A ticket without the line is left as it is, also when its line was deleted. A line that names the ticket itself, a number that is no ticket (missing, or a pull request) or an epic gives a warning in the summary of the run instead of a relation; name the tickets of the epic instead. | Tickets without the line, and closed tickets. |
+| Not before (a date) | Nobody: GitHub has no field for it. The line `Not before: 2027-01-01T00:00Z` (or a date alone, `Not before: 2027-01-01`, which means 00:00 UTC; a time without a zone is UTC) in the text of a ticket, read with `notBefore()` of the orchestrator, case-insensitive like `Depends on:`; of two lines the later date counts. Until that moment the orchestrator starts no builder, reviewer or debugger on the ticket or its PR, and does not start it as new work; only the ticket writer of a blocked ticket still runs, so that a wrong date can be corrected. The status page shows `waits until <date>`. A line that is no date (also a day that does not exist, or a text over 100 characters) holds nothing and gives a warning in the summary of the orchestrator's run that names the ticket and the line, shortened, at most three per ticket. Use it for work that waits for time (a measurement over days, a release), not for another ticket. | Tickets that wait for no date. |
 | Assignee | Nobody. | Always: roles, not accounts, do the work, and the label `role:` names it. Only a ticket for the owner (`needs-owner`) is assigned. |
 | Projects | Nobody. | Always: a board of a personal account needs a personal key; the [status page](#the-status-page) shows the same. |
 | Priority field | Nobody. | Always: the labels P0 to P3 say it. |
@@ -112,6 +126,9 @@ A run that crashes before its agent starts cannot put its ticket to rest. The or
 
 A ticket PR that fails for more than a day is still not given up. It pauses for three hours between attempts, and other tickets go on meanwhile.
 
+### The button for the owner
+[Is everything running?](../health.md) asks GitHub from the browser and shows whether the clock, the orchestrator, `main` and the agents work; it needs no workflow, so it also works when all stand still. Its button opens the workflow `repair.yml`: `repair.mjs` starts everything again, checks the result, and sends the debugger after the cause when that did not help or the owner describes a problem. Both use the same rules (`health.mjs`). The workflow reads with the job token and waits when the App has no requests left.
+
 ## Blocked tickets
 Some tickets cannot be finished as they are written: a criterion contradicts another one or a check, needs something no run can do, or waits for something that cannot happen. Started again and again, such a ticket only uses up the plan. So a builder or a reviewer may return `blocked` instead (`SCHEMAS` in `run-result.mjs`) with four parts: the **criterion**, word for word; the **reason** why nobody can meet it as written; the **proof**, a command with its output, a file and line, or a failing test that another agent can repeat; and a **proposal**. The rule in the prompt: say `blocked` only when you know the goal cannot be reached as written; difficult, slow or not yet working means go on trying.
 
@@ -120,8 +137,8 @@ The way of a blocked ticket:
 1. `finish.mjs` checks the report with `blockedOf()`. Without a proof (or another part) it is no block: a comment says so and the run counts as unfinished work, as with `done: false`. A reviewer then gives no verdict and its review runs again.
 2. With all four parts the report becomes a comment on the ticket, marked `<!-- agent-blocked -->`, and the ticket gets `agent:blocked`. Its commits stay on the branch, an open PR stays open, and the progress notes stay on the ticket.
 3. The orchestrator (`decide.mjs`) starts no builder and no reviewer on a blocked ticket, also not on its PR. It starts the ticket writer once, with the task `blocked`; one that ends without an answer lets the ticket rest 30 minutes and tries again.
-4. The ticket writer checks the proof and answers in `decision` with one of four answers (`agents/roles/ticket-writer.md`, "Blocked tickets"): **correct** the criterion, **split** the work, add a **dependency** (`Depends on: #n`), or say why it is **possible** after all. It never weakens a requirement of `docs/annotation.md`, a test or a threshold.
-5. `finish.mjs` writes the decision on the ticket, removes `agent:blocked` and sets `agent:working`. The ticket continues on its own branch and PR with its earlier work: `prepare.mjs` takes the branch that already exists for the ticket (`branchOf()`), even when the ticket writer changed the title. A ticket that now depends on an open one waits, branch and PR included, until that is closed.
+4. The ticket writer checks the proof and answers in `decision` with one of four answers (`agents/roles/ticket-writer.md`, "Blocked tickets"): **correct** the criterion, **split** the work, add a **dependency** (`Depends on: #n`, or `Not before: <date>` when the ticket waits for a date, not for another ticket), or say why it is **possible** after all. It never weakens a requirement of `docs/annotation.md`, a test or a threshold.
+5. `finish.mjs` writes the decision on the ticket, removes `agent:blocked` and sets `agent:working`. The ticket continues on its own branch and PR with its earlier work: `prepare.mjs` takes the branch that already exists for the ticket (`branchOf()`), even when the ticket writer changed the title. A ticket that now depends on an open one waits, branch and PR included, until that is closed; one with a `Not before:` line in the future waits the same way until that moment (see [Fields of a ticket](#fields-of-a-ticket)).
 
 No number of attempts is counted or limited anywhere: whether a goal can be reached is decided from what the agent knows, never from how often it was tried. A difficult ticket that is possible is tried as often as needed (`decide.test.mjs`, "a ticket with many unfinished runs still starts").
 
@@ -284,7 +301,7 @@ The roles in `agents/roles/` stay short, because they are read in every run. The
 | `exporter.md` | An output format of a solved timetable |
 | `failed-ci.md` | Red checks on a PR |
 
-Each has the sections Steps, Commands, Example (a real change in this repository), Known mistakes and Check, in that order, and fewer than 150 lines. `tools/docs/playbooks.test.mjs` (CI job `tools`) fails when a playbook names a file or folder that does not exist, is too long, misses a section, or is not listed in `AGENTS.md` exactly once. A path counts when it is in backticks and has a slash, or is the target of a relative link; write paths from the repository root. A path that git ignores, such as the generated `frontend/src/api/schema.d.ts`, counts as existing, so the test gives the same result in a fresh CI checkout. `node tools/workspace/check.mjs` runs that test when a playbook or `AGENTS.md` changes.
+Each has the sections Steps, Commands, Example (a real change in this repository), Known mistakes and Check, in that order, and fewer than 150 lines. `tools/docs/playbooks.test.mjs` (CI job `tools`) fails when a playbook names a file or folder that does not exist, is too long, misses a section, or is not listed in `AGENTS.md` exactly once. It also fails when a `curl` in a playbook calls an operation with the rule `staff` or `published` in the [access table](../architecture/access.md) without `-H "Authorization: Bearer $(cat .run/staff-token)"`; a command that continues with `\` counts as one. A path counts when it is in backticks and has a slash, or is the target of a relative link; write paths from the repository root. A path that git ignores, such as the generated `frontend/src/api/schema.d.ts`, counts as existing, so the test gives the same result in a fresh CI checkout. `node tools/workspace/check.mjs` runs that test when a playbook or `AGENTS.md` changes.
 
 A playbook holds only what is particular to this repository: where a thing is registered, which files belong together, which mistake was made here before. General advice about Java, React or testing stays out.
 
@@ -306,7 +323,7 @@ Setup steps: [setup](setup.md).
 The [status page](../status.md) of the site shows the finished, current and next tickets, the progress of each milestone, what waits for the owner (`needs-owner`), and for the last six weeks the merged PRs, the median time from the first agent run on a ticket to the merge of its PR, and the repeated attempts (runs with a reason from `FOLLOW_UPS` in `run-record.mjs`, read from the data branch). `tools/docs/status.mjs` writes it while the site is built (`npm run generate` in `site`) from the GitHub API and the run records; the file is not committed. The pulse starts `pages.yml` once a day, so the page is fresh without a commit to `main`. Without a token, as in CI, or when GitHub does not answer, the page says that the numbers are missing and the site is built all the same.
 
 ### Why each open ticket waits
-The orchestrator notes, while it decides, why each open ticket that is not an epic is or is not being worked on (`decideWithReasons` in `decide.mjs`; `decideAll` returns the same actions as before): running, next, a PR that waits for its checks or its merge, waits for ticket X (`Depends on:`), same file as PR Y or ticket X (with the file), no free place (and which limit holds), plan limit or a stop until about a time, a paused PR or a crash pause until about a time, needs the owner, no epic, blocked, not ready, or an idea waiting for its turn. A ticket appears once; its first reason counts, and the others that hold as well follow as "also". `waiting.mjs` words them and remembers since when the first reason holds. Each run of the orchestrator writes the table to its summary and to `waiting.json` on the data branch `agent-runs`, when it changed or every 10 minutes. The status page shows that table: the browser loads the newest `waiting.json` (`site/.vitepress/theme/WaitingTickets.vue`), so the page is as fresh as the last decision, at most about 15 minutes while the pulse runs; when the decision is older than 30 minutes the page says so, as the pulse or the orchestrator has stopped. Without JavaScript the table of the last build of the site stays. `fixtures/decision-2026-12-27.json` rebuilds 2026-12-27, when #280 waited for a file of the PR of #196 (`waiting.test.mjs`).
+The orchestrator notes, while it decides, why each open ticket that is not an epic is or is not being worked on (`decideWithReasons` in `decide.mjs`; `decideAll` returns the same actions as before): running, next, a PR that waits for its checks or its merge, waits for ticket X (`Depends on:`), waits until a date (`Not before:`), same file as PR Y or ticket X (with the file), no free place (and which limit holds), plan limit or a stop until about a time, a paused PR or a crash pause until about a time, needs the owner, no epic, blocked, not ready, or an idea waiting for its turn. A ticket appears once; its first reason counts, and the others that hold as well follow as "also". `waiting.mjs` words them and remembers since when the first reason holds. Each run of the orchestrator writes the table to its summary and to `waiting.json` on the data branch `agent-runs`, when it changed or every 10 minutes. The status page shows that table: the browser loads the newest `waiting.json` (`site/.vitepress/theme/WaitingTickets.vue`), so the page is as fresh as the last decision, at most about 15 minutes while the pulse runs; when the decision is older than 30 minutes the page says so, as the pulse or the orchestrator has stopped. Without JavaScript the table of the last build of the site stays. `fixtures/decision-2026-12-27.json` rebuilds 2026-12-27, when #280 waited for a file of the PR of #196 (`waiting.test.mjs`).
 
 ## The work of the agents
 The page [work of the agents](work.md) shows the last 30 days of the [run records](#measuring-the-runs), calculated with `summarise()` of `run-record.mjs`, so its table per role equals `node tools/orchestrator/run-stats.mjs 30 --json`. Four charts, each with a table: runs per day (with their results, time, tokens, the runs stopped by the plan limit), tokens per day with the share of each role, the most agents at work at the same time per day against the ten allowed, and the time from the first run of a ticket to the merge of its PR, with its reviews, the reviews that asked for changes and the reasons of repeated runs. Dashed lines mark the days on which `main` changed the roles (`agents/roles/`, `agents/playbooks/`) or the tools (`agents/mcp/`) of the agents. The size of the plan's limit is not published, so its share is shown as the share of the tokens and as the runs that stopped at the limit.
@@ -319,3 +336,65 @@ Merging waits for CI, so its times are measured every day instead of by hand. `c
 The page [times of the pipelines](../pipelines.md), next to the status page, shows the last 30 days: per job the median and 95th percentile of run and waiting time against its budget, the time until `ci-ok` and a chart per day for each. `tools/docs/pipelines.mjs` writes it while the site is built; the file is not committed, and without the day files it says that the numbers are missing.
 
 Each job has a budget in minutes in `tools/orchestrator/ci-budgets.json`, `ci-ok` one for the whole run. When the median of the last seven days (at least five with numbers) is above it, the script opens one ticket with the label `slow-job`; no second one while that one is open or was closed less than a week ago. The improver reads `node tools/orchestrator/ci-times.mjs --summary 7` (`--json` for all fields).
+
+### What fills the machines and what holds the tickets
+`ci-times.mjs` sees only `ci.yml`. For any stretch of time and all workflows, `node tools/orchestrator/machines.mjs --from 2026-12-28T09:30Z --to 2026-12-28T11:15Z` (`--json` for all fields; needs `GH_TOKEN` and `GITHUB_REPOSITORY`) prints jobs, machine minutes and their share per workflow and job, busy machines and waiting jobs (average over time and maximum), machine minutes per merged PR, and the tickets that waited for a file, per PR, from the last `waiting.json` before the end. It only reads.
+
+- A job counts with its part inside the stretch. Skipped jobs and jobs cancelled in the queue have no machine minutes; a cancelled job counts what it ran. A matrix is one line. When only some jobs of a run are repeated, GitHub lists the others again under the new attempt; such a copy counts once.
+- It reads the runs created from three hours before the stretch on. A run that is older, or repeated later than that, is missing.
+- With more than 600 runs to read it reads an even sample over workflows and results, says so and multiplies the numbers. The maxima are then estimates and can lie above the 20 machines there are.
+- It prints how many requests it used; the stretch below took 623 and half a minute.
+
+**Before the changes of #611** (2026-12-28, 09:30-11:15 UTC; 600 of 723 runs read, multiplied by 1.21): 918 jobs with 1825 machine minutes, 17.4 busy machines on average (24 at most, estimated), 24.5 waiting jobs on average (113 at most, estimated), 122 machine minutes for each of the 15 merged PRs. Read once in full, the same stretch gave 912 jobs, 1852 minutes, 17.6 busy machines (20 at most), 24.0 waiting jobs (108 at most) and 123 minutes per merged PR; no share differed from the sample by more than 1 percentage point.
+
+| Workflow | Job | Jobs | Minutes | Share |
+| --- | --- | ---: | ---: | ---: |
+| ci.yml | mutation-shard | 102 | 408 | 22.3 % |
+| agent.yml | run | 84 | 263 | 14.4 % |
+| ci.yml | container | 25 | 181 | 9.9 % |
+| codeql.yml | codeql | 113 | 167 | 9.2 % |
+| ci.yml | e2e | 41 | 133 | 7.3 % |
+| server-install.yml | install | 11 | 133 | 7.3 % |
+| ci.yml | backend | 25 | 118 | 6.5 % |
+| first-failure.yml | watch | 19 | 80 | 4.4 % |
+| ci.yml | backend-services | 24 | 53 | 2.9 % |
+| orchestrator.yml | decide | 60 | 49 | 2.7 % |
+| ci.yml | ui-speed | 34 | 34 | 1.9 % |
+| ci.yml | frontend | 34 | 30 | 1.6 % |
+| ci.yml | docs | 31 | 26 | 1.4 % |
+| design.yml | design | 7 | 23 | 1.3 % |
+| ci.yml | tools | 33 | 22 | 1.2 % |
+| ci.yml | security | 31 | 19 | 1.1 % |
+| ci.yml | thesis | 33 | 19 | 1.0 % |
+| pages.yml | publish | 8 | 15 | 0.8 % |
+| benchmark.yml | benchmark | 4 | 10 | 0.6 % |
+| dependabot-updates | Dependabot | 5 | 10 | 0.5 % |
+| ci.yml | ci-ok | 40 | 7 | 0.4 % |
+| unreliable-tests.yml | compare | 36 | 6 | 0.3 % |
+| ci.yml | changes | 40 | 6 | 0.3 % |
+| gate-guard.yml | judge | 30 | 3 | 0.2 % |
+| ci.yml | alerts | 13 | 3 | 0.2 % |
+| caches.yml | clean | 12 | 2 | 0.1 % |
+| ticket-upkeep.yml | upkeep | 1 | 2 | 0.1 % |
+| pulse.yml | beat | 6 | 2 | 0.1 % |
+| ci.yml | mutation | 7 | 1 | 0.1 % |
+| scorecard.yml | analyse | 1 | 1 | 0.0 % |
+| unstick.yml | look | 2 | 1 | 0.0 % |
+| scheduled-agents.yml | start | 4 | 0 | 0.0 % |
+
+At the end of the stretch 16 tickets waited for a file: 4 for PR #491, 3 for PR #485, 1 each for PR #484 and PR #473, and 7 for tickets without a PR yet.
+
+Compared with the numbers put together by hand in #611, no share differs by more than 3 percentage points:
+
+| Share of machine minutes | #611 | Command |
+| --- | ---: | ---: |
+| mutation tests | 21 % | 22.3 % |
+| agents | 15 % | 14.4 % |
+| `container` | 10 % | 9.9 % |
+| CodeQL | 9 % | 9.2 % |
+| `server-install.yml` | 7 % | 7.3 % |
+| browser tests (`e2e`) | 7 % | 7.3 % |
+| `backend` | 7 % | 6.5 % |
+| `first-failure.yml` | 4 % | 4.4 % |
+
+Two other numbers differ. #611 names up to 82 waiting jobs: the command looks at every moment, so it also sees short peaks; looks every five minutes find at most 73 in the same jobs. How #611 counted is not recorded. Its 50 tickets that wait for a file, 20 of them for PR #491, are from 15:00 UTC and not from the end of the stretch; with `--to 2026-12-28T15:00Z` the command gives the same 50 and 20.

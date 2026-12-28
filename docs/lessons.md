@@ -6,6 +6,10 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### A shard went red before its first step, because an action could not be downloaded (2026-12-28, [#532](https://github.com/UseYourActive/timetable-pilot/issues/532), run 52297822935)
+One of the fourteen mutation shards failed after five minutes in "Prepare all required actions": `codeload.github.com` timed out three times (100 s each) for `actions/setup-java`, so not one mutation ran, and `mutation` and `ci-ok` were red after it. The other thirteen got the same actions within three seconds in the same quarter of an hour.
+**Rule:** for a red `mutation`, open the red `mutation-shard` job first. `Failed to download archive ... after 3 attempts` with no step after it is GitHub's network, no finding about the tests; a new commit runs it again, since agents cannot re-run jobs.
+
 ### The mutation score changed without a change of the code (2026-12-28, [#118](https://github.com/UseYourActive/timetable-pilot/issues/118), run 52314070642)
 A branch with only thesis texts had 1312 to 1316 of 1651 planted faults detected from run to run; 1313 are 80 %, so `mutation` went red at random. PIT counts a fault as detected when the run of its tests exceeds the time limit, and on a slow runner that happened to seven faults that no test asserted.
 **Rule:** when the score moves and the Java code did not, compare the `mutations.xml` of two runs (artifacts `mutation-report-*`) and look for faults that are `TIMED_OUT` in one and `SURVIVED` in the other; give each an assertion. Never just start CI again. The seven have one now.
@@ -107,7 +111,11 @@ The criterion "the SonarQube tools show none of them on the PR" cannot be checke
 
 ### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
 `npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
-**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; a tool outside it gets a small `package.json` and lock file of its own and `npm ci --prefix <dir> --ignore-scripts` (as `tools/agent-eval/cli`), because Scorecard reports `npm install -g <name>@<version>` as not pinned by hash (#466).
+
+### A green PR turned `main` red, because the quality gate had not run on it (2026-12-28, [#601](https://github.com/UseYourActive/timetable-pilot/issues/601))
+PR #485 added `curl -fsSL` to `.github/actions/agent/action.yml`. A PR that changes only `.github/` (without `ci.yml`), docs or tools leaves out the `backend` job (`tools/ci/paths.mjs`), and with it the SonarQube gate, which does read `.github/`. On `main` everything runs: githubactions:S6506 (a redirect may leave HTTPS) lowered the security rating of the new code to C, and every run on `main` failed until the line was fixed, whatever the newer commits changed.
+**Rule:** a `curl` that follows redirects gets `--proto '=https'`; `tools/github/workflows.test.mjs` checks all of `.github/` in the `tools` job, which runs on every PR. When the gate fails on `main`, ask it for its failed condition and the open findings first: the newest commit is often not the one that caused it.
 
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
@@ -200,6 +208,10 @@ the run is solving. Test such a window through the `onFinish` hook of the in-mem
 
 ## Application
 
+### Two saves at once stored both lists (2026-12-28, [#536](https://github.com/UseYourActive/timetable-pilot/issues/536), found in review)
+`CalendarStore.replace` deleted all rows and inserted the new ones. In PostgreSQL the delete of a second transaction does not see rows that the first inserts meanwhile, so both lists stayed, and every later read refused the overlapping days with 400. Tables with a primary key answered 500 instead.
+**Rule:** delete and insert, or read and then insert, is not safe for two transactions at once: take `SaveLock` first, and save what belongs together in one transaction. Test it with two threads (`SimultaneousSaves`).
+
 ### The client answered 502 after Compose recreated the server (2026-12-28, #315)
 The monitoring smoke started the stack a second time with `TRACING_OFF=false`. Compose recreated `server`, `auth` and `export` with the new setting, but left `client` running; its nginx had looked up `server` once at start and sent the first request to the old address (`connect() failed (111)`, 502).
 **Rule:** a service that keeps the address of another (nginx `proxy_pass` with a fixed host) has `restart: true` on that `depends_on`, so Compose restarts it whenever it recreates the other.
@@ -207,6 +219,7 @@ The monitoring smoke started the stack a second time with `TRACING_OFF=false`. C
 ### A restore ended with "runs" and nobody could log in (2026-12-28, #118)
 `deploy/restore.sh` stops `server` and `auth`; on the next `up` the two containers can swap addresses. Compose does not recreate them, so `restart: true` does not restart the client, and its nginx keeps the old addresses: `/auth/login` and `/api` answered 404. The health check of `update.sh` passed, because the auth service answers `/q/health/ready` too.
 **Rule:** after stopping and starting `server` or `auth`, restart the client and check a login, not only a health address that more than one service answers.
+Since #605 `deploy/update.sh` restarts the client itself after every `up`, and its health check asks one address of each service that the other answers with 404.
 
 ### A trace id from Tempo found no log lines one time in sixteen (2026-12-28, #315)
 The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it leaves out leading zeros. The log lines in Loki carry all 32 hex characters (`0aee5f4d…`), so the exact match found nothing. Locally the id had no leading zero, and the smoke check passed.
@@ -279,6 +292,14 @@ the old copy from `target/classes` before running tests locally.
 ### A `fireEvent` inside `waitFor` failed the quality gate (#228)
 A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
 **Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
+
+### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
+A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
+**Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
+
+### An effect on mount took back the first click (#331, run 52321560554)
+`useShowMore` set the number of rows back in an effect on its key. The effect also ran after the first drawing, so on a busy runner a click on „Покажи още“ came before it and was lost: `ImportPage.test.tsx` failed once, and a quick user would have lost the click too.
+**Rule:** state that starts again with a new key is compared and set while rendering (`ShowMore.tsx`), not in an effect. When a test fails only now and then, look for the race in the component before you change the test; a click in a `useLayoutEffect` repeats it every time (`ShowMore.test.tsx`).
 
 ### A set compared in order failed now and then (#183, from #47)
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
@@ -466,6 +487,10 @@ The commit after that failed `tools` for a real reason: CI tests the merge with 
 Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
 **Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
 
+### Text of any issue could stall the orchestrator (#401 review)
+A regex that strips markup at the end of a line (``/[`*_]+$/``) tries again from every position, so its time grows with the square of the length: one line of 65,000 `*` took 4 s, three such issues over 30 s, and anybody can open an issue.
+**Rule:** the orchestrator reads the text of every open issue, trusted or not. Limit the length before a `replace` or a regex with a repeated part before `$`, shorten what goes into the log and the summary, and test with a line of 65,000 characters.
+
 ### Two thirds of the machine time repeated known results (2026-12-28)
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
@@ -482,6 +507,10 @@ A criterion asked for step times "in the PR description". Two runs put them into
 `useEffect(() => ref.current?.scrollIntoView(...), [])` passed its test, because jsdom has no `scrollIntoView`. The Chromium of Playwright returns a value from it, React took that for a cleanup function, and the page went blank with `destroy is not a function`.
 **Rule:** an effect that calls a browser function has braces and returns nothing, and the mock of such a function returns what the browser returns. Look at a new effect once in the real browser.
 
+### The page jumped when a result went away ([#552](https://github.com/UseYourActive/timetable-pilot/issues/552), found by the UI test)
+A filter or a failed lookup after a found timetable removed the result, the page became shorter than its scroll position, and the browser moved it. The browser tests tried both only on a fresh page, and the case "after a lookup" ran only in jsdom, which has no layout. The repair held the page only when the result went away: a second failed lookup in a row still moved it, because the old message was cleared before the request.
+**Rule:** test "the page does not move" in a real browser, scrolled down, while the answer loads and after it, and from every state that the feature itself leaves behind: a result and an error message. Hold the height before the first thing that is removed.
+
 ### The newest model was asked for, but an older one answered (2026-12-28)
 The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.
 **Rule:** when something should always be the newest, check in the records of the runs what was really used, not what was asked for.
@@ -489,3 +518,7 @@ The agents name their model without a version, which was meant to follow each ne
 ### The repair of a red main waited for the PRs that waited for it (2026-12-28)
 From 11:28 to 15:00 UTC nothing landed in a train. One line of a change failed the SonarQube gate, which reads such files only on `main`. Its repair ticket (#601) came after three hours and then could not start: as many approved PRs waited to be merged as agents may work, and they waited for a green `main`.
 **Rule:** the repair of a red `main` starts before everything else and waits for no limit (`MAIN_REPAIR` in `decide.mjs`). When something stops all others, check that its own way out does not wait for them.
+
+### Standstill twice: no requests to GitHub were left, and the pulse died of it (2026-12-28)
+The App of the agents has 5,000 requests an hour for everything. The orchestrator took most of them: six for every open PR in each of its steps, so about 180 with 28 PRs, and all closed tickets as well. From 15:35 to 16:35 UTC it failed for this reason. Since #473 `first-failure.yml` also asked about every running CI three times a minute with the App's token. At 17:20 the limit was reached again, the orchestrator failed, and the last step of the pulse, which starts the next one, failed as well. The hourly schedule meant for this case came only every three to six hours.
+**Rule:** what grows with the number of PRs or tickets is read in one question (`pulls.mjs`), and every run of the orchestrator writes how many requests are left. Whatever asks GitHub again and again uses the job token, which has a limit of its own. A step that keeps the automation alive tries again until the limit is renewed. Moving work to another token also moves its requests.

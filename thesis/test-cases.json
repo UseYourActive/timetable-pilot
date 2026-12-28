@@ -175,9 +175,9 @@
       ],
       "kind": "функционален, компонентен",
       "preconditions": "Решен разпис; Keycloak с тестови потребители.",
-      "input": "Анулиране, публикуване; заявки без вход и със служител.",
-      "steps": "`PublicationResourceTest` и `AccessTest.without_login_only_published_timetables_are_visible`.",
-      "expected": "Анулираният разпис изчезва от списъка, но се пази; непубликуван разпис дава 401 без вход; публикуван — 200 със същото съдържание.",
+      "input": "Анулиране и публикуване от всяко състояние; заявки без вход и със служител.",
+      "steps": "`PublicationResourceTest` (`wrong_steps_are_409_and_change_nothing`, `a_run_that_is_still_solving_or_has_failed_cannot_be_published`) и `AccessTest.without_login_only_published_timetables_are_visible`.",
+      "expected": "Публикуваният разпис се анулира, изчезва от списъка, но се пази; анулиране на чернова, на анулиран, на генериращ се и на неуспешен разпис дава 409 без промяна; непубликуван разпис дава 401 без вход; публикуван — 200 със същото съдържание.",
       "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
       "status": "изпълнено",
       "evidence": [
@@ -192,10 +192,10 @@
         "ФИ-08"
       ],
       "kind": "функционален, единичен",
-      "preconditions": "Таблицата на теглата по подразбиране.",
-      "input": "Ново тегло, ниво „меко“ и „изключено“; непознато правило.",
-      "steps": "`ConstraintWeightsTest.a_rule_can_be_reweighted_softened_or_switched_off`, `ExamConstraintWeightsTest.level_off_switches_the_rule_off`, `ConstraintsResourceTest`.",
-      "expected": "Изключено правило не наказва; непознато правило и тегло ≤ 0 се отказват.",
+      "preconditions": "Нивата и теглата по подразбиране; конфигурация `timetable.constraints`.",
+      "input": "Ново тегло, ниво „препоръчително“ и „изключено“; непознато правило; тегло 0.",
+      "steps": "`ConstraintWeightsTest.a_rule_can_be_reweighted_softened_or_switched_off`, `configuration_maps_to_settings`, `unknown_rules_and_non_positive_weights_are_rejected`; `ExamConstraintWeightsTest.level_off_switches_the_rule_off`; `ConstraintsResourceTest`.",
+      "expected": "Изключено правило има тегло 0 в оценката; непознато правило и тегло под 1 дават `IllegalArgumentException`; `GET /api/constraints` показва зададеното тегло.",
       "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
       "status": "изпълнено",
       "evidence": [
@@ -248,14 +248,15 @@
         "ФИ-12"
       ],
       "kind": "функционален, ConstraintVerifier",
-      "preconditions": "Въведена заетост и желания на преподавател.",
-      "input": "Занятие в зает час; занятие в нежелан час.",
-      "steps": "`PortedConstraintsTest.lesson_in_busy_slot_penalizes`, `ConstraintWeightsTest.teacher_availability_is_hard_and_wishes_soft_and_both_configurable`, `ViolationExplainerTest.the_explanation_names_the_ignored_wishes`.",
-      "expected": "Заетостта е задължително нарушение; нежеланият час — препоръчително с теглото на правилото.",
+      "preconditions": "Невъзможни, нежелани и предпочитани часове на преподавател, както ги въвежда изгледът „Преподаватели“.",
+      "input": "Занятие в зает час; занятие в нежелан час и извън предпочитаните; преподавател без отбелязани часове.",
+      "steps": "`PortedConstraintsTest.lesson_in_busy_slot_penalizes`, `PlanningRulesTest` (`class_wholly_in_unwanted_hours_penalizes_both_hours`, `class_partly_outside_preferred_hours_penalizes_the_hours_outside`, `teacher_without_entries_is_planned_as_before`), `ConstraintWeightsTest.teacher_availability_is_hard_and_wishes_soft_and_both_configurable`, `ViolationExplainerTest.the_explanation_names_the_ignored_wishes`.",
+      "expected": "Заетостта е задължително нарушение; всеки нежелан час и всеки час извън предпочитаните — препоръчително с теглото на правилото; без отбелязани часове — 0.",
       "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java",
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ConstraintWeightsTest.java",
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java"
       ]
@@ -358,15 +359,17 @@
         "ФИ-20"
       ],
       "kind": "функционален, компонентен",
-      "preconditions": "Публикуван разпис; синтетичен списък на студентите.",
+      "preconditions": "Публикуван разпис и публикувани изпитни графици; синтетичен списък на студентите.",
       "input": "Познат номер; непознат и грешен номер; номер на чернова.",
-      "steps": "`StudentsResourceTest`, `StudentTimetablesTest`.",
-      "expected": "Листът на собствената подгрупа; за непознат номер — нищо; черновата никога не се показва.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "steps": "`StudentsResourceTest`, `StudentTimetablesTest`; за изпитите `StudentExamsResourceTest`, `StudentExamLookupTest`.",
+      "expected": "Листът на собствената подгрупа и изпитите на групата и подгрупата; за непознат номер и за чернова — един и същ отговор 404 без данни.",
+      "actual": "Тестовете минават в CI: за занятията в изпълнение 52256369600 на commit 6b6c13c, а за изпитите в изпълнение 52286714776 на commit 5035d8f (задачата `backend`). Изгледът „Моят разпис“ показва занятията; изпитите се получават през програмния интерфейс.",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java",
-        "timetable-app/src/test/java/bg/tuvarna/timetable/students/control/StudentTimetablesTest.java"
+        "timetable-app/src/test/java/bg/tuvarna/timetable/students/control/StudentTimetablesTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentExamsResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/students/control/StudentExamLookupTest.java"
       ]
     },
     {
@@ -700,7 +703,7 @@
       "component": "planning"
     },
     "ФИ-08": {
-      "decision": "Тегла в настройките",
+      "decision": "Тегла в конфигурацията на сървъра",
       "component": "settings"
     },
     "ФИ-09": {

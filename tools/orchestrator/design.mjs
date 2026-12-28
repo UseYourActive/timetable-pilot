@@ -1,12 +1,11 @@
 // The verdict of the designer (agents/roles/designer.md): only a broken rule of docs/design.md rejects a page, and a
 // later review of the same PR adds no demands for parts that did not change. Pure, so every rule is unit-tested.
+import { lastReview } from './run-result.mjs';
 
 /** Marks the comment with the mockup on a ticket, so the frontend developer and a later run find it. */
 export const MOCKUP_MARK = '<!-- design-mockup -->';
 /** The widths a page is judged at: desktop and phone (the phone width is the one of the UI tester). */
 export const WIDTHS = [1440, 390];
-/** The review the designer leaves on a PR starts with this, so the next review finds it. */
-export const REVIEW_START = '**designer:';
 
 /** The rule numbers of the design guide, such as "D7.2". */
 export const rulesOf = (guide) => new Set([...guide.matchAll(/\*\*(D\d+\.\d+)\*\*/g)].map((m) => m[1]));
@@ -51,14 +50,10 @@ export function judgeDesign(result, ctx) {
 }
 
 /**
- * The last design review of a PR by the agents, from GitHub's list of reviews (oldest first): its commit and text.
+ * The last design review of a PR by the agents (lastReview in run-result.mjs): its commit and text.
  * A later review checks the points of this one, and judges new things only in the files changed since its commit.
  */
-export function lastDesignReview(reviews, bot) {
-  const own = reviews.filter((r) => r.user?.login === bot && (r.body ?? '').startsWith(REVIEW_START));
-  const last = own.at(-1);
-  return last ? { commit: last.commit_id, body: last.body } : null;
-}
+export const lastDesignReview = (reviews, bot) => lastReview(reviews, bot, 'designer');
 
 /** The newest mockup on a ticket, from its comments (oldest first). */
 export function mockupOf(comments, bot) {

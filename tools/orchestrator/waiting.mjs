@@ -30,6 +30,7 @@ export function describe(r) {
     case 'next': return r.action === 'run' ? `next: ${r.role} starts ${WORK[r.work] ?? r.work}` : `next: ${r.action}${r.pr ? ` of PR ${ref(r.pr)}` : ''}`;
     case 'blocked': return 'blocked: waits for the ticket writer to correct it';
     case 'waits-for': return `waits for ticket ${r.issues.map(ref).join(', ')}`;
+    case 'not-before': return `waits until ${new Date(r.until).toISOString().slice(0, 16).replace('T', ' ')} UTC (line \`Not before:\`)`;
     case 'needs-owner': return 'needs the owner';
     case 'same-file': return `same file as ${r.pr ? `PR ${ref(r.pr)}` : `ticket ${ref(r.issue)}`}: \`${r.file}\``;
     case 'same-kind': return `no files named, and a ${r.role} is already at work`;

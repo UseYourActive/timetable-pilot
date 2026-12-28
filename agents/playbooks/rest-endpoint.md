@@ -35,7 +35,8 @@ the JAX-RS interfaces, the Java DTOs and the TypeScript client are all generated
 find timetable-api -name SettingsApi.java                # the generated interface
 ./mvnw -B -ntp -o -q -Pfast -pl timetable-app test -Dtest=SettingsResourceTest
 (cd frontend && npm run -s gen && npx tsc --noEmit -p tsconfig.json)
-curl -s localhost:8095/api/settings | jq .                # the running server (old code until restarted)
+# The running server (old code until restarted); staff and published paths want the token of the setup
+curl -s -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/settings | jq .
 ```
 The served contract is the file itself (`mp.openapi.scan.disable=true`), at
 `http://localhost:8095/q/openapi` and in Swagger UI at `/q/swagger-ui`.
@@ -72,4 +73,4 @@ An HTML response: `exportHtml` in
 ## Check
 `node tools/workspace/check.mjs`: with `timetable-api/` changed it builds both server modules,
 regenerates the client, type-checks it and runs all client tests. Then call the endpoint with
-`curl` after `node tools/workspace/setup.mjs --stop` and `node tools/workspace/setup.mjs`.
+`curl` and the token as above, after `node tools/workspace/setup.mjs --stop` and `node tools/workspace/setup.mjs`.

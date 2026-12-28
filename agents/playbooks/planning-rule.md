@@ -35,12 +35,15 @@ Timefold constraint, its level or its weight. Decision records: [ADR 0008](../..
 # Only the rule tests and the provider checks (about 25 s)
 ./mvnw -B -ntp -o -q -Pfast -pl timetable-app test -Dtest=PlanningRulesTest,TimetableConstraintProviderTest
 # Score on the sample: the server from the setup already holds the dataset
-DATASET=$(curl -s localhost:8095/api/datasets | jq -r '.[0].id')
-RUN=$(curl -s -X POST localhost:8095/api/timetables -H 'Content-Type: application/json' \
-  -d "{\"datasetId\":\"$DATASET\",\"timeLimitSeconds\":60}" | jq -r .id)
-until curl -s localhost:8095/api/timetables/$RUN | jq -e '.status == "SOLVED"' >/dev/null; do sleep 5; done
-curl -s localhost:8095/api/timetables/$RUN | jq '{status, score}'   # status and score
+DATASET=$(curl -s -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/datasets | jq -r '.[0].id')
+RUN=$(curl -s -X POST -H "Authorization: Bearer $(cat .run/staff-token)" -H 'Content-Type: application/json' \
+  -d "{\"datasetId\":\"$DATASET\",\"timeLimitSeconds\":60}" localhost:8095/api/timetables | jq -r .id)
+END=$((SECONDS + 180))   # the loop ends when the run is SOLVED or FAILED, or after 3 minutes
+until curl -s -m 10 -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/timetables/$RUN | jq -e '.status != "SOLVING"' >/dev/null || [ $SECONDS -ge $END ]; do sleep 5; done
+curl -s -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/timetables/$RUN | jq '{status, score}'
 ```
+The API wants the token that the setup writes to `.run/staff-token`; run the commands from the root of
+the repository. `FAILED`, or still `SOLVING` after the loop, is no score: read `.run/backend.log`.
 The server runs the code it was started with. To score a changed rule, stop and start it again with
 `node tools/workspace/setup.mjs --stop` and `node tools/workspace/setup.mjs`. Run the comparison on
 `main` first, then on the branch, on the same machine and with the same limit, and with no build

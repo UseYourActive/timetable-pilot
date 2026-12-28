@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { decide, LABEL } from './decide.mjs';
 import {
-  afterBuild, analysisOf, buildPrompt, dispatchInputs, followUpIssues, forgotten, modeOf, needsBackup, proposals, resultOf, slug, withoutAttribution,
+  afterBuild, analysisOf, buildPrompt, dispatchInputs, followUpIssues, forgotten, lastReview, modeOf, needsBackup, proposals, resultOf, REVIEWERS, slug,
+  withoutAttribution,
 } from './run-result.mjs';
 
 const here = (file) => new URL(file, import.meta.url);
@@ -187,5 +191,89 @@ test('the ticket writer is told never to weaken the annotation, a test or a thre
 test('builders and reviewers know that waiting for another open ticket is blocked', () => {
   for (const run of [{ role: 'backend-developer', reason: 'start' }, { role: 'code-reviewer', reason: 'review-needed', pr: 1 }]) {
     assert.match(buildPrompt(run), /only after another open ticket is done is `blocked`/);
+  }
+});
+
+const BOT = 'timetable-builder[bot]';
+const OTHERS = REVIEWERS.filter((r) => r !== 'designer');
+const review = (role, commit, login = BOT, verdict = 'approved') => ({ user: { login }, commit_id: commit, body: `**${role}: ${verdict}**\n\nText` });
+
+test('each reviewer learns the commit of its last review, and none in a first review', () => {
+  assert.equal(REVIEWERS.length, 5);
+  for (const role of REVIEWERS) {
+    const later = buildPrompt({ role, reason: 'review-needed', pr: 9, since: 'abc1234' });
+    assert.match(later, /reviewed this PR before, at commit abc1234/, role);
+    for (const since of [undefined, null]) {
+      const first = buildPrompt({ role, reason: 'review-needed', pr: 9, since });
+      assert.doesNotMatch(first, /reviewed this PR before|undefined|null|earlier review/, role);
+    }
+  }
+  assert.doesNotMatch(buildPrompt({ role: 'backend-developer', reason: 'start', since: 'abc1234' }), /abc1234/);
+});
+
+test('a later review starts with the earlier points and the change, and may still reject for anything', () => {
+  for (const role of OTHERS) {
+    const text = buildPrompt({ role, reason: 'review-needed', pr: 9, since: 'abc1234' });
+    assert.ok(text.includes(`starts with \`**${role}:\``), role);
+    assert.match(text, /check each point of your earlier review first, then read what changed since \(`git diff abc1234\.\.HEAD`\)/);
+    assert.match(text, /only files that are also in `git diff --name-only origin\/main\.\.\.HEAD` belong to the pull request/);
+    assert.match(text, /An earlier approval is no proof\. Any problem you confirm still rejects, also in a file that did not change/);
+    assert.match(text, /Review PR #9: `git diff origin\/main\.\.\.HEAD`/);
+  }
+});
+
+test('the code reviewer judges every criterion in a later review too', () => {
+  const text = buildPrompt({ role: 'code-reviewer', reason: 'review-needed', pr: 9, since: 'abc1234' });
+  assert.match(text, /confirm or reject every acceptance criterion of the ticket, copied word for word/);
+  assert.match(text, /An approval counts only when every criterion is confirmed/);
+});
+
+test('the last review of a role is never that of another role or of a foreign account', () => {
+  const reviews = [
+    review('code-reviewer', 'a1'), review('security-reviewer', 'a1'), review('code-reviewer', 'b2', BOT, 'changes requested'),
+    review('ui-tester', 'c3'), review('code-reviewer', 'd4', 'stranger'), review('thesis-reviewer', 'd4', 'stranger'),
+    { user: { login: BOT }, commit_id: 'e5', body: '' }, { user: { login: BOT }, commit_id: 'e5', body: null },
+    { user: null, commit_id: 'e5', body: '**ui-tester: approved**' },
+    { user: { login: BOT }, commit_id: 'f6', body: 'As the **code-reviewer: approved** said' },
+  ];
+  const commits = Object.fromEntries(REVIEWERS.map((role) => [role, lastReview(reviews, BOT, role)?.commit ?? null]));
+  assert.deepEqual(commits, { 'code-reviewer': 'b2', 'security-reviewer': 'a1', 'ui-tester': 'c3', 'thesis-reviewer': null, designer: null });
+  assert.equal(lastReview(reviews, BOT, 'code-reviewer').body, '**code-reviewer: changes requested**\n\nText');
+  for (const role of REVIEWERS) assert.equal(lastReview([], BOT, role), null);
+});
+
+test('when the earlier commit left the history, the whole pull request is reviewed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'since-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', ...args], { cwd: dir, encoding: 'utf8', stdio: 'pipe' }).trim();
+  const commit = (text) => {
+    git('commit', '-q', '--allow-empty', '-m', text);
+    return git('rev-parse', 'HEAD');
+  };
+  // Runs the check exactly as the prompt of each role words it
+  const inHistory = (role, since) => {
+    const text = buildPrompt({ role, reason: 'review-needed', pr: 9, since });
+    const check = /If `git ([^`]+)` fails, that commit is no longer in the history: review the whole pull request/.exec(text);
+    assert.ok(check, role);
+    try {
+      git(...check[1].split(' '));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  try {
+    git('init', '-q', '-b', 'main');
+    commit('base');
+    const kept = commit('kept');
+    const rewritten = commit('rewritten');
+    git('reset', '-q', '--hard', kept);
+    commit('new');
+    for (const role of OTHERS) {
+      assert.equal(inHistory(role, kept), true);
+      assert.equal(inHistory(role, rewritten), false);
+      assert.equal(inHistory(role, 'f'.repeat(40)), false);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

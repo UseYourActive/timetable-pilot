@@ -38,7 +38,7 @@ const published: TimetableStatus = {
   createdAt: '2026-12-01T10:00:00Z',
   publication: 'PUBLISHED',
   publishedAt: '2026-12-02T10:00:00Z',
-} as TimetableStatus;
+};
 
 const sheet = {
   key: 'sit-2-1',
@@ -113,7 +113,7 @@ function phone(matches: boolean) {
     addListener: () => undefined,
     removeListener: () => undefined,
     dispatchEvent: () => false,
-  })) as typeof window.matchMedia;
+  }));
 }
 
 describe('SearchPage', () => {
@@ -187,6 +187,88 @@ describe('SearchPage', () => {
     expect(await screen.findByText(/Твърде много опити/)).toBeInTheDocument();
   });
 
+  describe('after a lookup by faculty number (#552)', () => {
+    /** jsdom has no scrollIntoView. Newer browsers return a promise, which React must not take for a cleanup function. */
+    const scroll = vi.fn();
+    beforeEach(() => {
+      scroll.mockReset().mockResolvedValue(undefined);
+      Element.prototype.scrollIntoView = scroll;
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+
+    const lookUp = (number: string) => {
+      const field = screen.getByLabelText('Факултетен номер');
+      field.focus();
+      fireEvent.change(field, { target: { value: number } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    };
+    const found = (sheets: unknown[]) => () => json({ timetableId: RUN, subgroup: 'а', sheets });
+
+    it('announces the count, focuses it and brings it to the top of the screen', async () => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', found([sheet]));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      lookUp('1');
+
+      const count = await screen.findByRole('status');
+      expect(count).toHaveTextContent('Намерен е 1 разпис за вашата подгрупа.');
+      await waitFor(() => expect(count).toHaveFocus());
+      // No `behavior: 'smooth'`: the page jumps, also for a user who asked for reduced motion.
+      expect(scroll.mock.calls).toEqual([[{ block: 'start' }]]);
+      expect(scroll.mock.contexts).toEqual([count]);
+    });
+
+    it('brings the result of each of two lookups into view, also when the text stays the same', async () => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', found([sheet]));
+      server.routes.set('GET /api/students/2/timetable', found([{ ...sheet, key: 'sit-2-2', group: '2' }]));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      lookUp('1');
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+
+      lookUp('2');
+      expect(await screen.findByRole('region', { name: /2 курс група 2$/ })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+      expect(scroll).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      [404, NOT_FOUND_NUMBER],
+      [429, /Твърде много опити/],
+    ])('stays where it is after an answer %i and says why in the card of the number', async (status, message) => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', () => json({ status }, status));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      lookUp('1');
+
+      expect(numberCard()).toContainElement(await screen.findByText(message));
+      expect(screen.getByLabelText('Факултетен номер')).toHaveFocus();
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['before a lookup', false],
+      ['after a lookup', true],
+    ])('does not move when a filter is chosen %s', async (_, afterLookup) => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', found([sheet]));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      if (afterLookup) {
+        lookUp('1');
+        await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+        scroll.mockClear();
+      }
+
+      fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
+      const count = await screen.findByText('Намерен е 1 разпис.');
+      expect(count).not.toHaveFocus();
+      expect(scroll).not.toHaveBeenCalled();
+    });
+  });
+
   it('opens a shared link with its filters and asks the server for them', async () => {
     window.history.replaceState(null, '', '/?specialty=Софтуерни+и+интернет+технологии&course=2&group=1#search');
     serve();
@@ -243,7 +325,7 @@ describe('SearchPage', () => {
   });
 
   it('only searches published timetables and says when there is none', () => {
-    render(<SearchPage runs={[{ ...published, publication: 'DRAFT' } as TimetableStatus]} grid={DEFAULT_GRID} />);
+    render(<SearchPage runs={[{ ...published, publication: 'DRAFT' }]} grid={DEFAULT_GRID} />);
     expect(numberCard()).toContainElement(
       screen.getByText('Все още няма публикуван разпис. Проверете отново по-късно.'),
     );

@@ -69,10 +69,22 @@ interface Props {
   /** Why the list of timetables could not be loaded, if it could not. */
   loadError?: string;
   onChanged?: () => void;
+  /** Reads the list of timetables again; rejects when that fails, so the editor can say so. */
+  onReload?: () => Promise<void>;
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
-export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectRun, grid, canPublish = false, loadError, onChanged = () => undefined }: Props) {
+export function TimetablesPage({
+  runs,
+  runsLoaded = true,
+  selectedRun,
+  onSelectRun,
+  grid,
+  canPublish = false,
+  loadError,
+  onChanged = () => undefined,
+  onReload = () => Promise.resolve(),
+}: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
@@ -86,6 +98,8 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
   const [visible, setVisible] = useState(PAGE);
   const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
   const runId = run?.id;
+  // A run without a score is still being solved; the sheets are read again once it has one.
+  const unscored = run?.score === undefined || run?.score === null;
   // Read the sheets again after a change by hand.
   const [reload, setReload] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -122,6 +136,10 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
     onSaved: () => {
       setReload((n) => n + 1);
       onChanged();
+    },
+    onReload: () => {
+      setReload((n) => n + 1);
+      return onReload();
     },
     onSolving: (started) => {
       onChanged();
@@ -170,7 +188,7 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
     return () => {
       current = false;
     };
-  }, [runId, query, run?.status, run?.score === undefined || run?.score === null, reload]);
+  }, [runId, query, run?.status, unscored, reload]);
 
   const teacher = useMemo(
     () =>

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Sheet, SheetEntry } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
+import type { TeachingWeek } from '../lib/teachingWeek';
 import { classTime, DayView, sheetDays } from './DayView';
 
 const entry = (patch: Partial<SheetEntry>): SheetEntry =>
@@ -43,13 +44,74 @@ describe('DayView', () => {
   });
 
   it('starts the name of a weekday with a capital letter', () => {
-    render(<DayView sheet={{ ...partTime, days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }] } as unknown as Sheet} grid={DEFAULT_GRID} />);
+    render(<DayView sheet={{ ...partTime, days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }] }} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(/^Понеделник$/);
   });
 
   it('names the language of a group that is not taught in Bulgarian, as the grid does', () => {
-    render(<DayView sheet={{ ...partTime, language: 'ENGLISH' } as Sheet} grid={DEFAULT_GRID} />);
+    render(<DayView sheet={{ ...partTime, language: 'ENGLISH' }} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('СИТ (ENGLISH), 1 курс, група 1');
     expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\) по дни/ })).toBeInTheDocument();
+  });
+});
+
+describe('DayView in one teaching week', () => {
+  const all = Array.from({ length: 15 }, (_, i) => i + 1);
+  const weekly = {
+    ...partTime,
+    notes: [],
+    entries: [
+      entry({ lessonId: 'short', subject: 'Физика', weekNumbers: all.slice(0, 7) }),
+      entry({ lessonId: 'full', subject: 'Химия', startHour: 3, weekNumbers: all }),
+      entry({ lessonId: 'odd', subject: 'Логика', day: 'TUESDAY', weekNumbers: all.filter((w) => w % 2 === 1) }),
+      entry({ lessonId: 'even', subject: 'Статистика', day: 'TUESDAY', weekNumbers: all.filter((w) => w % 2 === 0) }),
+    ],
+    days: [
+      { day: 'MONDAY', label: 'понеделник', rows: [] },
+      { day: 'TUESDAY', label: 'вторник', rows: [] },
+      { day: 'WEDNESDAY', label: 'сряда', rows: [] },
+    ],
+  } as unknown as Sheet;
+  const week = (number: number, holidays: Record<string, string> = {}): TeachingWeek => ({
+    number,
+    dates: { MONDAY: '2026-10-12', TUESDAY: '2026-10-13', WEDNESDAY: '2026-10-14' },
+    holidays,
+  });
+  const show = (w: TeachingWeek) => render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={w} />);
+
+  it('leaves out a class that has ended before the week', () => {
+    show(week(9));
+    expect(screen.queryByText(/Физика/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Химия/)).toBeInTheDocument();
+  });
+
+  it('shows the classes of even weeks in an even week, of odd weeks in an odd one', () => {
+    const { rerender } = show(week(4));
+    expect(screen.queryByText(/Логика/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Статистика/)).toBeInTheDocument();
+    rerender(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(5)} />);
+    expect(screen.getByText(/Логика/)).toBeInTheDocument();
+    expect(screen.queryByText(/Статистика/)).not.toBeInTheDocument();
+  });
+
+  it('puts the date into each day label and says when a day is free', () => {
+    show(week(4));
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual([
+      'Понеделник, 12.10', 'Вторник, 13.10', 'Сряда, 14.10',
+    ]);
+    expect(screen.getAllByText('Няма занятия')).toHaveLength(1);
+  });
+
+  it('names the holiday instead of the classes', () => {
+    show(week(4, { MONDAY: 'Съединение' }));
+    expect(screen.getByText('Неучебен ден: Съединение')).toBeInTheDocument();
+    expect(screen.queryByText(/Химия/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Статистика/)).toBeInTheDocument();
+  });
+
+  it('renders a part-time sheet the same with and without a week', () => {
+    const plain = render(<DayView sheet={partTime} grid={DEFAULT_GRID} />).container.innerHTML;
+    const w = { number: 4, dates: { SATURDAY: '2026-10-17' }, holidays: { SATURDAY: 'Празник' } };
+    expect(render(<DayView sheet={partTime} grid={DEFAULT_GRID} week={w} />).container.innerHTML).toBe(plain);
   });
 });

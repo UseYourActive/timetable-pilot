@@ -110,6 +110,44 @@ export function dependencies(body) {
   );
 }
 
+const NOT_BEFORE = /^not before:(.*)$/gim;
+const ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/i;
+/** Anybody can open an issue: a longer text is no date and is not searched, and a warning quotes no more than this. */
+const LONGEST_LINE = 100;
+/** Unreadable lines reported per ticket; the next ones show when these are corrected. */
+const REPORTED_LINES = 3;
+
+/** The time in ms of one date or date-time of a `Not before:` line, or null. A date alone is 00:00 UTC, a time without zone UTC. */
+function instant(text) {
+  const trimmed = text.trim();
+  if (trimmed.length > LONGEST_LINE) return null; // before the replace, whose time grows with the square of the length
+  const value = trimmed.replace(/^[`*_]+|[`*_]+$/g, '').trim();
+  if (!ISO.test(value)) return null;
+  const day = Date.parse(value.slice(0, 10)); // Date.parse makes 3 March of 31 February
+  if (Number.isNaN(day) || new Date(day).toISOString().slice(0, 10) !== value.slice(0, 10)) return null;
+  const zoned = value.length > 10 && !/(Z|[+-]\d{2}:\d{2})$/i.test(value) ? `${value}Z` : value;
+  const ms = Date.parse(zoned);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/**
+ * When the ticket may start, from its lines "Not before: 2027-01-01T00:00Z" (or a date: 00:00 UTC): the latest of
+ * them in ms, or null without a readable one.
+ */
+export function notBefore(body) {
+  const times = [...(body ?? '').matchAll(NOT_BEFORE)].map((line) => instant(line[1])).filter((ms) => ms !== null);
+  return times.length ? Math.max(...times) : null;
+}
+
+/** The first `Not before:` lines that cannot be read, shortened; they hold nothing and are reported in the summary of the run. */
+export function unreadableNotBefore(body) {
+  return [...(body ?? '').matchAll(NOT_BEFORE)]
+    .filter((line) => instant(line[1]) === null)
+    .slice(0, REPORTED_LINES)
+    .map((line) => line[0].trim())
+    .map((line) => (line.length > LONGEST_LINE ? `${line.slice(0, LONGEST_LINE)}…` : line));
+}
+
 function priority(issue) {
   const label = issue.labels.find((l) => /^P\d$/.test(l));
   return label ? Number(label[1]) : 2;
@@ -205,8 +243,9 @@ export const decideAll = (state) => decideWithReasons(state).actions;
 /**
  * The decision and why each open ticket is or is not being worked on (waiting.mjs words it). The reasons are noted
  * where the decision is made, so they cannot differ from it.
- * @returns {{ actions: object[], reasons: { issue: number, reasons: object[] }[] }} one entry per open ticket that is
- *   not an epic; its first reason is the one that counts, the others hold as well
+ * @returns {{ actions: object[], reasons: { issue: number, reasons: object[] }[], warnings: string[] }} reasons: one
+ *   entry per open ticket that is not an epic; its first reason is the one that counts, the others hold as well.
+ *   warnings: lines of tickets that cannot be read, for the summary of the run (missing when switched off)
  */
 export function decideWithReasons(state) {
   if (!state.enabled) return { actions: [], reasons: [] };
@@ -245,6 +284,8 @@ export function decideWithReasons(state) {
   // A blocked ticket waits for the ticket writer's decision (step 3); a ticket whose new dependency is open waits for it.
   const blocked = (issue) => issue.labels.includes(LABEL.blocked);
   const waitsFor = (issue) => !dependencies(issue.body).every((d) => state.closedIssues.has(d));
+  // A ticket that waits for a date: nothing but the ticket writer of a blocked ticket starts before it (to correct it).
+  const early = (issue) => (notBefore(issue.body) ?? -Infinity) > state.now;
 
   // 1. Finish what is started: PRs first, oldest first.
   // A PR that is still not done after a day is a hard one. It is never given up, but between two attempts
@@ -260,7 +301,7 @@ export function decideWithReasons(state) {
     if (number === null && !pr.branch.startsWith('maintenance/')) continue;
     withPr.add(number ?? pr.branch);
     const issue = issues.get(number);
-    if (issue && (blocked(issue) || waitsFor(issue))) continue; // its PR stays open, with all its work, until then
+    if (issue && (blocked(issue) || waitsFor(issue) || early(issue))) continue; // its PR stays open, with all its work, until then
     const hard = state.now - pr.createdAt > HARD_PR_AFTER_HOURS * 3_600_000;
     if (!hard && finished(pr)) toMerge++;
     else if (!hard && pr.checks === 'pending') waiting++;
@@ -289,7 +330,7 @@ export function decideWithReasons(state) {
   const open = [...state.issues].sort(byUrgency);
   const isIdea = (i) => i.labels.includes(LABEL.idea) || i.labels.includes(LABEL.proposed);
   const unfinished = open.filter(
-    (i) => !withPr.has(i.number) && !blocked(i) && !waitsFor(i) && (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
+    (i) => !withPr.has(i.number) && !blocked(i) && !waitsFor(i) && !early(i) && (i.labels.includes(LABEL.working) || i.labels.includes(LABEL.waiting)),
   );
   inProgress += unfinished.filter((i) => !isIdea(i)).length;
   for (const issue of unfinished) {
@@ -326,7 +367,7 @@ export function decideWithReasons(state) {
   // limit does not start one ticket after another. Different kinds of work first: they rarely touch the same files.
   const candidates = open.filter(
     (i) => i.labels.includes(LABEL.ready) && i.epic !== false && // without an epic an agent would not see the bigger picture
-      !withPr.has(i.number) && !unfinished.includes(i) && !busy(i) && !blocked(i) && !waitsFor(i),
+      !withPr.has(i.number) && !unfinished.includes(i) && !busy(i) && !blocked(i) && !waitsFor(i) && !early(i),
   );
   // One security ticket does not wait for a free kind of agent. Only one, because their repairs often touch the same files.
   const isSecurity = (i) => i.labels.includes(LABEL.security);
@@ -383,7 +424,8 @@ export function decideWithReasons(state) {
       : inProgress + waiting >= slots + WAITING_PRS ? { limit: 'waiting-prs', count: waiting }
         : { limit: 'agents', count: running.length + started.length };
   for (const i of candidates) note(i.number, free(i) ? { kind: 'no-free-place', slots, ...limit } : whyNotFree(i));
-  return { actions, reasons: reasonsOf() };
+  const warnings = state.issues.flatMap((i) => unreadableNotBefore(i.body).map((line) => `#${i.number}: "${line}" is no date (2027-01-01 or 2027-01-01T00:00Z), so it does not hold the ticket`));
+  return { actions, reasons: reasonsOf(), warnings };
 
   /** Which file and which PR or ticket keep a postponed ticket from starting. */
   function whyNotFree(i) {
@@ -407,6 +449,7 @@ export function decideWithReasons(state) {
       if (blocked(i)) reasons.push({ kind: 'blocked' });
       const open = dependencies(i.body).filter((d) => !state.closedIssues.has(d));
       if (open.length) reasons.push({ kind: 'waits-for', issues: open });
+      if (early(i)) reasons.push({ kind: 'not-before', until: notBefore(i.body) });
       if (i.labels.includes('needs-owner')) reasons.push({ kind: 'needs-owner' });
       reasons.push(...(notes.get(i.number) ?? []));
       if (i.labels.includes(LABEL.ready) && i.epic === false) reasons.push({ kind: 'no-epic' });

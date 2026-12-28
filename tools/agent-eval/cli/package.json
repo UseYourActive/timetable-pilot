@@ -1,0 +1,9 @@
+{
+  "name": "timetable-agent-eval-cli",
+  "description": "The agent command line of .github/workflows/agent-eval.yml. The lock file holds its hash, so npm ci installs only this content (#466).",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/claude-code-linux-x64": "2.1.354"
+  }
+}
