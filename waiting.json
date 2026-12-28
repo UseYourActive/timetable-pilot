@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:58:44.855Z",
+  "at": "2026-12-28T12:03:22.395Z",
   "tickets": [
     {
       "issue": 105,
@@ -76,11 +76,13 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,512,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "kind": "running",
+      "reason": "running: designer on PR #512",
+      "also": [
+        "PR #512 is being changed"
+      ],
+      "state": "[\"running\",null,null,512,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 252,
@@ -141,11 +143,13 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "pr",
-      "reason": "PR #488 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,488,null,null,null,null,null]",
-      "since": "2026-12-28T11:45:21.045Z"
+      "kind": "no-free-place",
+      "reason": "no free place for its next run for a review",
+      "also": [
+        "no free place for its next run for a review"
+      ],
+      "state": "[\"no-free-place\",null,null,488,null,null,null,null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 323,
@@ -215,11 +219,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 396,
@@ -233,22 +237,20 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #484",
-      "also": [
-        "PR #484 is being changed"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "kind": "pr",
+      "reason": "PR #484 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 418,
@@ -298,20 +300,20 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "same-file",
-      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 10 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 447,
@@ -361,11 +363,13 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "pr",
-      "reason": "PR #473 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,473,null,null,null,null,null]",
-      "since": "2026-12-28T11:45:21.045Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #473",
+      "also": [
+        "PR #473 is being changed"
+      ],
+      "state": "[\"running\",null,null,473,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 466,
@@ -375,15 +379,6 @@
       "also": [],
       "state": "[\"same-file\",null,\".github/workflows/agent-eval.yml\",473,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 467,
-      "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "pr",
-      "reason": "PR #469 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,469,null,null,null,null,null]",
-      "since": "2026-12-28T11:35:02.882Z"
     },
     {
       "issue": 470,
@@ -408,11 +403,11 @@
     {
       "issue": 480,
       "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
-      "kind": "pr",
-      "reason": "PR #496 waits for its checks",
+      "kind": "no-free-place",
+      "reason": "no free place for its next run for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,496,null,null,null,null,null]",
-      "since": "2026-12-28T11:21:30.875Z"
+      "state": "[\"no-free-place\",null,null,496,null,null,null,null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 481,
@@ -462,11 +457,11 @@
     {
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:58:44.855Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T12:03:22.395Z"
     },
     {
       "issue": 498,
@@ -602,6 +597,15 @@
       "also": [],
       "state": "[\"same-file\",null,\".github/workflows/release.yml\",473,null,null,null,null,null]",
       "since": "2026-12-28T11:47:57.188Z"
+    },
+    {
+      "issue": 517,
+      "title": "fix(docs): the Lessons page of the site stops at an expression in double braces",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T12:03:22.395Z"
     }
   ]
 }
