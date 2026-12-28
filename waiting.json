@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T16:51:29.077Z",
+  "at": "2026-12-28T16:52:43.644Z",
   "tickets": [
     {
       "issue": 105,
@@ -86,10 +86,10 @@
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
       "kind": "same-file",
-      "reason": "same file as ticket #605: `compose.yaml`",
+      "reason": "same file as ticket #514: `compose.yaml`",
       "also": [],
-      "state": "[\"same-file\",null,\"compose.yaml\",null,605,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"compose.yaml\",null,514,null,null,null,null]",
+      "since": "2026-12-28T16:52:43.644Z"
     },
     {
       "issue": 319,
@@ -322,10 +322,10 @@
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
       "kind": "same-file",
-      "reason": "same file as ticket #605: `deploy/lib.sh`",
+      "reason": "same file as PR #645: `deploy/lib.sh`",
       "also": [],
-      "state": "[\"same-file\",null,\"deploy/lib.sh\",null,605,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"deploy/lib.sh\",645,null,null,null,null,null]",
+      "since": "2026-12-28T16:52:43.644Z"
     },
     {
       "issue": 481,
@@ -362,6 +362,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",628,null,null,null,null,null]",
       "since": "2026-12-28T16:51:29.077Z"
+    },
+    {
+      "issue": 499,
+      "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
+      "kind": "waits-for",
+      "reason": "waits for ticket #498",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[498],null,null,null]",
+      "since": "2026-12-28T11:26:50.896Z"
     },
     {
       "issue": 499,
@@ -636,13 +645,11 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #628",
-      "also": [
-        "PR #628 is being changed"
-      ],
-      "state": "[\"running\",null,null,628,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T16:45:42.451Z"
+      "kind": "pr",
+      "reason": "PR #628 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,628,null,null,null,null,null]",
+      "since": "2026-12-28T16:52:43.644Z"
     },
     {
       "issue": 558,
@@ -854,13 +861,11 @@
     {
       "issue": 582,
       "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #639",
-      "also": [
-        "PR #639 is approved and waits to be merged"
-      ],
-      "state": "[\"running\",null,null,639,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "kind": "pr",
+      "reason": "PR #639 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,639,null,null,null,null,null]",
+      "since": "2026-12-28T16:52:43.644Z"
     },
     {
       "issue": 583,
@@ -912,11 +917,11 @@
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T16:52:43.644Z"
     },
     {
       "issue": 592,
@@ -1004,7 +1009,9 @@
       "title": "Server: login and the API work after a restore without restarting the client by hand",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #645 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-28T16:40:50.142Z"
     },
@@ -1066,10 +1073,10 @@
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "same-file",
-      "reason": "same file as ticket #605: `.github/workflows/server-install.yml`",
+      "reason": "same file as PR #645: `.github/workflows/server-install.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",null,605,null,null,null,null]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",645,null,null,null,null,null]",
+      "since": "2026-12-28T16:52:43.644Z"
     },
     {
       "issue": 624,
