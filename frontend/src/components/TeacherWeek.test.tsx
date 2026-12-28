@@ -41,6 +41,15 @@ describe('TeacherWeek', () => {
     expect(even).toHaveTextContent('зала 420 НУК · четна седм. · СИТ, 2 курс: група 1 (подгрупа а)');
   });
 
+  it('gives a weekly class the weekly hours when the server sends its date as null', () => {
+    const nullDates = JSON.parse(
+      JSON.stringify({ ...weekly, entries: weekly.entries.map((e) => ({ ...e, date: null })), days: weekly.days.map((d) => ({ ...d, date: null })) }),
+    ) as Sheet;
+    render(<TeacherWeek sheets={[nullDates]} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Понеделник');
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('13:30 – 15:00 · Логика (л.)');
+  });
+
   it('shows part-time classes after the weekly ones, with the hours of the part-time grid', () => {
     render(<TeacherWeek sheets={[partTime, weekly]} grid={DEFAULT_GRID} />);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Понеделник', '03.10.2026 г.']);

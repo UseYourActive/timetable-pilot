@@ -38,7 +38,7 @@ export const TeacherWeek = memo(function TeacherWeek({ sheets, grid, narrowed = 
             {day.classes.map(({ entry, groups }) => (
               <ListItem key={entry.lessonId} disableGutters divider>
                 <ListItemText
-                  primary={`${classTime(entry, hoursOf(grid, day.date !== undefined))} · ${entry.subject} (${entry.typeLabel})`}
+                  primary={`${classTime(entry, hoursOf(grid, !!day.date))} · ${entry.subject} (${entry.typeLabel})`}
                   secondary={[entry.room && `зала ${entry.room}`, entry.weeks, groups.join('; ')].filter(Boolean).join(' · ')}
                   sx={{ overflowWrap: 'anywhere' }}
                 />

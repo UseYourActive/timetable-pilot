@@ -62,7 +62,7 @@ export function teacherDays(sheets: readonly Sheet[]): TeacherDay[] {
     for (const entry of sheet.entries) {
       let joined = lessons.get(entry.lessonId);
       if (!joined) {
-        const day = sheet.days.find((d) => d.day === entry.day && d.date === entry.date);
+        const day = sheet.days.find((d) => d.day === entry.day && (d.date ?? '') === (entry.date ?? ''));
         joined = { entry, label: day?.label ?? '', attending: new Map() };
         lessons.set(entry.lessonId, joined);
       }
@@ -73,7 +73,8 @@ export function teacherDays(sheets: readonly Sheet[]): TeacherDay[] {
   const days = new Map<string, TeacherDay>();
   for (const { entry, label, attending } of [...lessons.values()].sort(inOrder)) {
     const key = entry.date ?? entry.day;
-    const day = days.get(key) ?? { key, label, date: entry.date, classes: [] };
+    // The server writes a missing date as null, whatever the contract says.
+    const day = days.get(key) ?? { key, label, date: entry.date ?? undefined, classes: [] };
     day.classes.push({ entry, groups: groupLabels(attending) });
     days.set(key, day);
   }
