@@ -497,3 +497,7 @@ The agents name their model without a version, which was meant to follow each ne
 ### The repair of a red main waited for the PRs that waited for it (2026-12-28)
 From 11:28 to 15:00 UTC nothing landed in a train. One line of a change failed the SonarQube gate, which reads such files only on `main`. Its repair ticket (#601) came after three hours and then could not start: as many approved PRs waited to be merged as agents may work, and they waited for a green `main`.
 **Rule:** the repair of a red `main` starts before everything else and waits for no limit (`MAIN_REPAIR` in `decide.mjs`). When something stops all others, check that its own way out does not wait for them.
+
+### A test read the work of an effect before the effect had run (#563)
+`ExamsPage.test.tsx` waited for the error message and then expected at once that the page had scrolled to it. The scroll happens in a `useEffect`, which React may run just after the text is in the page. The test failed on a PR that did not touch it (5 of 18 runs with three running side by side), and `backend` failed with it, because the coverage of the client was missing.
+**Rule:** what an effect does (scroll, focus) is asserted inside `waitFor`, also right after a `findBy`. To see whether a test depends on timing, run it many times with a few copies side by side.

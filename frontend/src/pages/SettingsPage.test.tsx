@@ -275,7 +275,7 @@ describe('SettingsPage', () => {
       fail(new TypeError('Failed to fetch'));
       await waitFor(() => expect(retry()).toBeEnabled());
       expect(screen.getByText(/не са обновени/)).toBeInTheDocument();
-      expect(retry()).toHaveFocus();
+      await waitFor(() => expect(retry()).toHaveFocus());
 
       // The second one succeeds: the warning goes and the focus moves to the new free days.
       let reply: (v: unknown) => void = () => undefined;
