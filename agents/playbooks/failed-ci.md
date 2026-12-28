@@ -30,7 +30,7 @@ and step, read its error, reproduce it locally, fix the cause. Never weaken a ch
 | `backend`, coverage gate | Line or branch coverage under 90 % (`jacoco.line.minimum` in `timetable-app/pom.xml`) | add tests for the new branches; report in the artifact `backend-reports` |
 | `backend`, SonarQube quality gate | New issues, duplication or coverage on new code | the `sonarqube` tools, below |
 | `container` | The image does not start, or a library with a known fix | `./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true` |
-| `frontend` | Contract changed but `frontend/src/api/schema.d.ts` not regenerated; type error; test | `cd frontend && npm run gen && npm run typecheck && npm test` |
+| `frontend` | Contract changed but `frontend/src/api/schema.d.ts` not regenerated; type error; a finding or warning of ESLint; test | `cd frontend && npm run gen && npm run typecheck && npm run lint && npm test` |
 | `tools` | A `tools/*/*.test.mjs` test, or actionlint on a workflow | `node --test tools/*/*.test.mjs` |
 | any test job, step "Test summary" | Never red: it exits 0, so the result of the job stays the one of its tests | `node --test tools/ci/test-report.test.mjs` |
 | `docs` | `docs/architecture/database.md` or an ADR index not regenerated; invalid `docs/architecture/model.c4` | `node tools/docs/generate.mjs && git diff --exit-code docs`; the model: `cd site && npm ci --ignore-scripts && npm run validate` |
