@@ -15,24 +15,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
-    # Only the right for caches (actions: write), to see which pull requests are open and to keep the daily
-    # total of the caches in a marked comment on #328 (issues: write, #348). They come from a narrow token of the
-    # agent App (#465); the job token only reads, so Scorecard finds no write right of GITHUB_TOKEN (TokenPermissionsID).
+    # The job token reads and keeps the daily total of the caches in a marked comment on #328 (issues: write, #348, a
+    # right that Scorecard does not count). Removing caches (actions: write) and seeing which pull requests are open
+    # use a narrow token of the agent App (#465), so Scorecard finds no write right of GITHUB_TOKEN (TokenPermissionsID).
     permissions:
+      actions: read
       contents: read
+      issues: write
     steps:
+      # The scripts of main, never those of the closed branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           permission-actions: write
-          permission-contents: read
-          permission-issues: write
           permission-pull-requests: read
-      # The script of main, never the one of the closed branch.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: main, persist-credentials: false }
       - run: node tools/orchestrator/caches.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+      # With the job token: cache-record.mjs finds its comment by the author github-actions[bot].
+      - if: ${{ !cancelled() }} # also when the cleaning did not work
+        run: node tools/orchestrator/cache-record.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
