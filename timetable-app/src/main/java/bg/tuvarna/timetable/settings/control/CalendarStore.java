@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.settings.control;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import bg.tuvarna.timetable.settings.entity.SettingsChanged;
@@ -18,11 +19,8 @@ import org.jspecify.annotations.Nullable;
 public class CalendarStore {
 
   private final NonTeachingDayRepository repository;
+  private final SaveLock lock;
   private final @Nullable Event<SettingsChanged> changed;
-
-  public CalendarStore(NonTeachingDayRepository repository) {
-    this(repository, null);
-  }
 
   /**
    * @param changed fired after a replace: the free days of the part-time period, and so the
@@ -30,8 +28,11 @@ public class CalendarStore {
    */
   @Inject
   public CalendarStore(
-      NonTeachingDayRepository repository, @Nullable Event<SettingsChanged> changed) {
+      NonTeachingDayRepository repository,
+      SaveLock lock,
+      @Nullable Event<SettingsChanged> changed) {
     this.repository = repository;
+    this.lock = lock;
     this.changed = changed;
   }
 
@@ -48,6 +49,7 @@ public class CalendarStore {
   @Transactional
   public AcademicCalendar replace(List<NonTeachingDay> days) {
     AcademicCalendar calendar = new AcademicCalendar(days);
+    lock.take(SaveLock.Saved.CALENDAR);
     repository.deleteAll();
     repository.flush();
     calendar
