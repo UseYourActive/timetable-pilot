@@ -10,6 +10,9 @@
 # when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
 # script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
 # fails this step with a reason instead of getting the job cancelled.
+# This script is part of the Maven cache key (`cache-dependency-path` of setup-java in ci.yml, #304): changing it,
+# say to fetch another plugin or version, gives a new key, so the first job on main saves a new cache that went
+# through it. Without that, main kept an entry saved before the script existed and every PR fetched its plugins.
 # MVNW, MAVEN_WAITS (seconds between the tries) and MAVEN_TRY (most seconds of one try, default the whole budget)
 # exist for tools/ci/ci.test.mjs.
 set -u
