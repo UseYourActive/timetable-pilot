@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:51:11.514Z",
+  "at": "2026-12-28T22:52:13.911Z",
   "tickets": [
     {
       "issue": 105,
@@ -211,13 +211,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #665",
-      "also": [
-        "PR #665 is being changed"
-      ],
-      "state": "[\"running\",null,null,665,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T22:51:11.514Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,665,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T22:52:13.911Z"
     },
     {
       "issue": 435,
@@ -566,11 +564,13 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,652,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T22:51:11.514Z"
+      "kind": "running",
+      "reason": "running: designer on PR #652",
+      "also": [
+        "PR #652 is being changed"
+      ],
+      "state": "[\"running\",null,null,652,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T22:52:13.911Z"
     },
     {
       "issue": 553,
@@ -845,11 +845,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "pr",
-      "reason": "PR #641 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
-      "since": "2026-12-28T22:47:47.388Z"
+      "state": "[\"next\",null,null,641,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:52:13.911Z"
     },
     {
       "issue": 591,
