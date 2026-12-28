@@ -352,3 +352,17 @@ test('a ticket with many unfinished runs still starts: no attempt is counted or 
   const hard = pr({ checks: 'failure', createdAt: NOW - 30 * 24 * 3_600_000, updatedAt: old, sameFailureCount: 1000 });
   assert.equal(decide(state({ issues: [issue(7, ['agent:working'], { updatedAt: old })], prs: [hard] })).reason, 'checks-failed');
 });
+
+// 2026-12-28: seven approved PRs waited to be merged and kept every new ticket from starting
+test('an approved PR that waits to be merged takes no place, but not more of them than agents may pile up', () => {
+  const needed = requiredReviews(['src/a.ts']);
+  const approved = (n, extra = {}) => pr({
+    number: 100 + n, branch: `feature/${20 + n}-x`, files: [`src/p${n}.ts`], reviews: Object.fromEntries(needed.map((r) => [r, 'success'])), ...extra,
+  });
+  const started = (prs) => decideAll(state({ slots: 3, issues: [issue(1)], prs })).filter((a) => a.reason === 'start').map((a) => a.issue);
+  assert.deepEqual(started([approved(1), approved(2)]), [1]);
+  assert.deepEqual(started([approved(1), approved(2), approved(3)]), []);
+  // Those that still need an agent keep their place
+  assert.deepEqual(started([1, 2, 3].map((n) => approved(n, { reviews: {} }))), []);
+  assert.deepEqual(started([1, 2, 3].map((n) => approved(n, { conflicting: true }))), []);
+});
