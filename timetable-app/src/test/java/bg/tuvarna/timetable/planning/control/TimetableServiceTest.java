@@ -264,6 +264,33 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_assignments_without_a_score_give_the_same_sheets_as_the_solution() {
+    TimetableRun run = service.start(DATASET, 1).orElseThrow();
+    awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
+
+    Timetable assigned = service.assignments(run.id()).orElseThrow();
+    Timetable solved = service.solution(run.id()).orElseThrow();
+
+    assertThat(assigned.getScore()).as("no score calculation").isNull();
+    assertThat(solved.getScore()).isNotNull();
+    assertThat(assigned.getLessons()).allMatch(lesson -> lesson.isAssigned());
+    assertThat(SheetCache.of(assigned, SAMPLE)).isEqualTo(SheetCache.of(solved, SAMPLE));
+    assertThat(service.assignments(UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void the_assignments_of_a_solving_run_are_its_live_best_solution() {
+    TimetableRun run = service.start(DATASET, null).orElseThrow();
+
+    // Not built from the stored assignments: a run that is solving has none yet.
+    assertThat(store.solutions).doesNotContainKey(run.id());
+    assertThat(service.assignments(run.id()).orElseThrow().getLessons()).hasSize(CLASSES);
+
+    service.stop(run.id());
+    awaitEnd(run.id(), END);
+  }
+
+  @Test
   void a_stored_run_without_a_solution_is_the_unsolved_problem() {
     TimetableRun run = stored(RunStatus.FAILED);
 
