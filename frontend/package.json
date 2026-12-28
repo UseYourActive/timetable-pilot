@@ -16,7 +16,8 @@
     "coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "e2e:browser": "playwright install --with-deps chromium",
-    "e2e:stack": "playwright test -c playwright.stack.config.ts"
+    "e2e:stack": "playwright test -c playwright.stack.config.ts",
+    "design:scan": "node ../tools/design/scan.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -38,6 +39,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "^4.14.1",
+    "impeccable": "4.13.21",
     "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "~5.9.3",
