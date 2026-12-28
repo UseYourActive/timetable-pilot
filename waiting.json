@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:42:18.046Z",
+  "at": "2026-12-28T12:44:29.481Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,13 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T12:37:36.569Z"
+      "kind": "pr",
+      "reason": "PR #486 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
     },
     {
       "issue": 119,
@@ -123,11 +121,13 @@
     {
       "issue": 318,
       "title": "Monitoring as part of the server installation",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,495,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:42:18.046Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #495",
+      "also": [
+        "PR #495 is being changed"
+      ],
+      "state": "[\"running\",null,null,495,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T12:44:29.481Z"
     },
     {
       "issue": 319,
@@ -458,15 +458,6 @@
       "since": "2026-12-28T11:26:50.896Z"
     },
     {
-      "issue": 502,
-      "title": "Second look at everything built: server, database and security",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T12:37:36.569Z"
-    },
-    {
       "issue": 503,
       "title": "Second look at everything built: server, database and security",
       "kind": "idea",
@@ -681,6 +672,114 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-28T12:39:50.831Z"
+    },
+    {
+      "issue": 533,
+      "title": "HTML export and calendars keep the old place of a class after a move by hand",
+      "kind": "same-file",
+      "reason": "same file as ticket #531: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,531,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 534,
+      "title": "A published exam schedule loses exam dates when staff change the academic calendar",
+      "kind": "same-file",
+      "reason": "same file as ticket #532: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,532,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 535,
+      "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
+      "kind": "same-file",
+      "reason": "same file as ticket #531: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,531,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 536,
+      "title": "Two saves at the same time break the academic calendar or answer 500",
+      "kind": "same-file",
+      "reason": "same file as PR #525: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java\",525,null,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 537,
+      "title": "Publishing two drafts of the same data at the same time leaves both published",
+      "kind": "same-file",
+      "reason": "same file as ticket #532: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",null,532,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 538,
+      "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/App.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 539,
+      "title": "Exams that end after 20:00 are accepted when they run past midnight",
+      "kind": "same-file",
+      "reason": "same file as ticket #532: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java\",null,532,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 540,
+      "title": "A mistyped year in a period can use up the memory of the server",
+      "kind": "same-file",
+      "reason": "same file as ticket #532: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,532,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 541,
+      "title": "A failed export is never tried again, so a timetable stays without calendars",
+      "kind": "same-file",
+      "reason": "same file as ticket #535: `tools/docs/generate.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/docs/generate.mjs\",null,535,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 542,
+      "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 543,
+      "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
+      "kind": "waits-for",
+      "reason": "waits for ticket #533",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[533],null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
+    },
+    {
+      "issue": 544,
+      "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
+      "kind": "same-file",
+      "reason": "same file as PR #513: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",513,null,null,null,null,null]",
+      "since": "2026-12-28T12:44:29.481Z"
     }
   ]
 }
