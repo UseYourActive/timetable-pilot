@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:24:50.454Z",
+  "at": "2026-12-28T22:26:13.644Z",
   "tickets": [
     {
       "issue": 105,
@@ -311,12 +311,12 @@
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
       "kind": "running",
-      "reason": "running: designer on PR #651",
+      "reason": "running: ui-tester on PR #651",
       "also": [
         "PR #651 is being changed"
       ],
-      "state": "[\"running\",null,null,651,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T22:22:26.696Z"
+      "state": "[\"running\",null,null,651,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T22:26:13.644Z"
     },
     {
       "issue": 483,
@@ -611,13 +611,11 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #628",
-      "also": [
-        "PR #628 is being changed"
-      ],
-      "state": "[\"running\",null,null,628,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "kind": "pr",
+      "reason": "PR #628 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,628,null,null,null,null,null]",
+      "since": "2026-12-28T22:26:13.644Z"
     },
     {
       "issue": 558,
@@ -668,12 +666,12 @@
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
       "kind": "running",
-      "reason": "running: designer on PR #649",
+      "reason": "running: frontend-developer on PR #649",
       "also": [
         "PR #649 is being changed"
       ],
-      "state": "[\"running\",null,null,649,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T22:22:26.696Z"
+      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T22:26:13.644Z"
     },
     {
       "issue": 564,
@@ -1007,10 +1005,10 @@
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
       "kind": "same-file",
-      "reason": "same file as PR #654: `.github/workflows/first-failure.yml`",
+      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/first-failure.yml\",654,null,null,null,null,null]",
-      "since": "2026-12-28T22:22:26.696Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T22:26:13.644Z"
     },
     {
       "issue": 625,
@@ -1049,13 +1047,13 @@
       "since": "2026-12-28T17:08:22.641Z"
     },
     {
-      "issue": 650,
-      "title": "Setup of the workspace installs the client packages again when the lockfile changed",
+      "issue": 655,
+      "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
       "kind": "running",
-      "reason": "running: ticket-writer",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:26:13.644Z"
     }
   ]
 }
