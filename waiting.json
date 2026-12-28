@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:24:37.443Z",
+  "at": "2026-12-28T13:26:38.362Z",
   "tickets": [
     {
       "issue": 105,
@@ -213,11 +213,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:26:38.362Z"
     },
     {
       "issue": 396,
@@ -240,11 +240,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:26:38.362Z"
     },
     {
       "issue": 418,
@@ -303,11 +303,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:26:38.362Z"
     },
     {
       "issue": 447,
@@ -631,13 +631,11 @@
     {
       "issue": 531,
       "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #548",
-      "also": [
-        "PR #548 is being changed"
-      ],
-      "state": "[\"running\",null,null,548,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T13:22:11.933Z"
+      "kind": "pr",
+      "reason": "PR #548 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,548,null,null,null,null,null]",
+      "since": "2026-12-28T13:26:38.362Z"
     },
     {
       "issue": 532,
@@ -723,11 +721,11 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "same-file",
-      "reason": "same file as ticket #535: `tools/docs/generate.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: 10 PRs wait to be merged, as many as agents may work",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/docs/generate.mjs\",null,535,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
+      "since": "2026-12-28T13:26:38.362Z"
     },
     {
       "issue": 542,
