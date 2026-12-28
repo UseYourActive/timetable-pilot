@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:05:17.063Z",
+  "at": "2026-12-28T23:06:15.175Z",
   "tickets": [
     {
       "issue": 105,
@@ -996,13 +996,11 @@
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #670",
-      "also": [
-        "PR #670 is being changed"
-      ],
-      "state": "[\"running\",null,null,670,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T23:02:47.008Z"
+      "kind": "pr",
+      "reason": "PR #670 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,670,null,null,null,null,null]",
+      "since": "2026-12-28T23:06:15.175Z"
     },
     {
       "issue": 625,
