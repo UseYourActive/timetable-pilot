@@ -54,7 +54,7 @@ jobs:
         id: sample
         continue-on-error: true
         working-directory: frontend
-        run: npx playwright test -c playwright.stack.config.ts --project main-path
+        run: npm run e2e:stack -- --project main-path
       - name: Scan every page at desktop and phone width
         id: scan
         continue-on-error: true
