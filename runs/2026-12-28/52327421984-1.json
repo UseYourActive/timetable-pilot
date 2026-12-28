@@ -1,0 +1,29 @@
+{
+  "role": "security-reviewer",
+  "issue": 331,
+  "pr": 491,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 52327421984,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T15:35:52.000Z",
+  "finishedAt": "2026-12-28T15:36:04.735Z",
+  "durationMs": 12735,
+  "turns": null,
+  "modelMs": null,
+  "tokens": null,
+  "costUsd": null,
+  "model": null,
+  "phasesMs": {
+    "preparation": 2000,
+    "reading": null,
+    "changing": null,
+    "checking": null,
+    "handingIn": null
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": true,
+  "result": "crashed"
+}
