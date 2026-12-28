@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:21:00.258Z",
+  "at": "2026-12-28T13:22:11.933Z",
   "tickets": [
     {
       "issue": 105,
@@ -640,11 +640,13 @@
     {
       "issue": 531,
       "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,548,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T13:21:00.258Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #548",
+      "also": [
+        "PR #548 is being changed"
+      ],
+      "state": "[\"running\",null,null,548,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T13:22:11.933Z"
     },
     {
       "issue": 532,
@@ -741,11 +743,11 @@
     {
       "issue": 542,
       "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
-      "kind": "pr",
-      "reason": "PR #549 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,549,null,null,null,null,null]",
-      "since": "2026-12-28T12:55:01.686Z"
+      "state": "[\"next\",null,null,549,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T13:22:11.933Z"
     },
     {
       "issue": 543,
