@@ -9,8 +9,7 @@ final class NonTeachingDays {
   private NonTeachingDays() {}
 
   /** One DTO per day, in the given order; a single day has no {@code lastDay}. */
-  static List<NonTeachingDay> dtos(
-      List<bg.tuvarna.timetable.settings.entity.NonTeachingDay> days) {
+  static List<NonTeachingDay> dtos(List<bg.tuvarna.timetable.settings.entity.NonTeachingDay> days) {
     return days.stream()
         .map(day ->
             new NonTeachingDay()
