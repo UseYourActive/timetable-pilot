@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:03:27.974Z",
+  "at": "2026-12-28T13:08:09.931Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "pr",
-      "reason": "PR #486 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"next\",null,null,486,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T13:08:09.931Z"
     },
     {
       "issue": 119,
@@ -76,13 +76,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "running",
-      "reason": "running: designer on PR #512",
-      "also": [
-        "PR #512 is being changed"
-      ],
-      "state": "[\"running\",null,null,512,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T12:56:31.531Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,512,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T13:08:09.931Z"
     },
     {
       "issue": 252,
