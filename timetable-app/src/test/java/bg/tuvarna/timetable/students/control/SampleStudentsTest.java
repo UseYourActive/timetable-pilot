@@ -35,7 +35,8 @@ class SampleStudentsTest {
   }
 
   @Test
-  void the_file_is_what_the_script_writes_and_the_script_always_writes_the_same() throws IOException {
+  void the_file_is_what_the_script_writes_and_the_script_always_writes_the_same()
+      throws IOException {
     assertThat(SampleStudents.csv()).isEqualTo(SampleStudents.csv());
     assertThat(file())
         .as("run SampleStudents (test scope) and commit data/synthetic/students.csv")
@@ -62,15 +63,14 @@ class SampleStudentsTest {
     Set<String> specialties =
         groups.stream().map(StudentGroup::specialty).collect(Collectors.toSet());
     assertThat(lines())
-        .allSatisfy(
-            l -> {
-              String[] cells = l.split(";", -1);
-              assertThat(cells).hasSize(5);
-              assertThat(specialties).contains(cells[1]);
-              assertThat(cells[2]).matches("[0-9]");
-              assertThat(cells[3]).isIn("BULGARIAN", "ENGLISH");
-              assertThat(cells[4]).matches("[0-9]+[а-я]");
-            });
+        .allSatisfy(l -> {
+          String[] cells = l.split(";", -1);
+          assertThat(cells).hasSize(5);
+          assertThat(specialties).contains(cells[1]);
+          assertThat(cells[2]).matches("[0-9]");
+          assertThat(cells[3]).isIn("BULGARIAN", "ENGLISH");
+          assertThat(cells[4]).matches("[0-9]+[а-я]");
+        });
     String text = file();
     for (Teacher t : sample.teachers()) {
       assertThat(text).doesNotContain(t.name());
@@ -82,8 +82,7 @@ class SampleStudentsTest {
     List<Student> students = StudentList.parse(SampleStudents.csv(), groups);
     assertThat(students.stream().map(s -> s.group().specialty()).distinct().count())
         .isGreaterThan(1);
-    assertThat(students.stream().map(s -> s.group().course()).distinct().count())
-        .isGreaterThan(1);
+    assertThat(students.stream().map(s -> s.group().course()).distinct().count()).isGreaterThan(1);
     assertThat(students.stream().map(s -> s.group().cohortKey()).distinct().count())
         .isGreaterThan(2);
     assertThat(students.stream().map(Student::group).distinct().count()).isEqualTo(groups.size());

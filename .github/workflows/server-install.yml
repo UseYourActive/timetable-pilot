@@ -109,7 +109,7 @@ jobs:
           grep -q 'the example is left out' third.log
           # A restart of the server and an update.
           sudo docker restart timetable-server-1 >/dev/null
-          for i in $(seq 1 60); do curl -fsSk https://localhost/q/health/ready >/dev/null 2>&1 && break; sleep 5; done
+          for _ in $(seq 1 60); do curl -fsSk https://localhost/q/health/ready >/dev/null 2>&1 && break; sleep 5; done
           sudo TIMETABLE_FORCE=1 TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 \
             /opt/timetable/current/deploy/update.sh v1.0.0
           snapshot > after.json
@@ -201,7 +201,7 @@ jobs:
           test "$(curl -fsSk https://localhost/example.json | jq -r .facultyNumbers)" = ''
           # Started again, it goes on with the dataset it imported instead of importing a second one.
           sudo TIMETABLE_INSECURE_TLS=1 /opt/timetable/current/deploy/sample.sh 2>&1 | tee again.log
-          ! grep -q 'sample imported' again.log
+          if grep -q 'sample imported' again.log; then echo 'the sample was imported twice'; exit 1; fi
           curl -fsSk https://localhost/api/timetables | jq -e 'map(select(.publication == "PUBLISHED")) | length == 1'
       - name: With the setting switched off the server starts empty (#353)
         run: |

@@ -15,9 +15,9 @@ import java.util.TreeSet;
  * the sample, always with the same result: {@code SampleStudents [file]}, by default {@code
  * data/synthetic/students.csv}. {@code SampleStudentsTest} fails when the file is not its output.
  *
- * <p>Every weekly subgroup of {@code data/ai-sit.json}, sorted, gets {@link #PER_SUBGROUP}
- * students numbered {@code 9921} followed by four digits from 0001 on. No name or other data is
- * written: only the five fields of the format.
+ * <p>Every weekly subgroup of {@code data/ai-sit.json}, sorted, gets {@link #PER_SUBGROUP} students
+ * numbered {@code 9921} followed by four digits from 0001 on. No name or other data is written:
+ * only the five fields of the format.
  */
 public final class SampleStudents {
 
