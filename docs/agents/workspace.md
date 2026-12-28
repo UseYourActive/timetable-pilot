@@ -21,7 +21,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 
 | Changed | Checks |
 | --- | --- |
-| Java in any server module (`timetable-render`, `-app`, `-export`, `-auth`, `-it`) | Spotless and compile with Error Prone and NullAway of that module and of the modules that compile against it (render: app and export; `timetable-it` with export, whose jar setup does not install); the class's own `<Name>Test` (or the changed test), `ArchitectureTest` of each module for production code, `AccessRulesTest` when a `boundary` class of the app changes, then the tests of the classes that use a changed class directly (they name it and share its package or import it), at most 25 test classes in all; offline |
+| Java in any server module (`timetable-render`, `-requests`, `-app`, `-export`, `-auth`, `-it`) | Spotless and compile with Error Prone and NullAway of that module and of the modules that compile against it (render: app and export; requests: app, export and auth; `timetable-it` with export, whose jar setup does not install); the class's own `<Name>Test` (or the changed test), `ArchitectureTest` of each module for production code, `AccessRulesTest` when a `boundary` class of the app changes, then the tests of the classes that use a changed class directly (they name it and share its package or import it), at most 25 test classes in all; offline |
 | Other files of a server module (migrations, resources) | Spotless and compile of that module and its users |
 | `timetable-api/` | api, render, app and export installed, `AccessRulesTest`, then the client from the contract, the type check and all client tests |
 | A `pom.xml` | The modules of that pom (all for the root pom), online |

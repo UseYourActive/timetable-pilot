@@ -35,8 +35,10 @@ flowchart LR
 | `loki` | settings in `monitoring/loki` | Keeps the JSON log lines of the services 7 days; search by request number; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | `collector` | settings in `monitoring/collector` | Reads the Docker log files of the services and sends the JSON lines to Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 
-Two modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
-DTOs) and `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service).
+Three modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
+DTOs), `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service) and
+`timetable-requests` (`RequestNumber` and `RequestNumberFilter`, the request number of the server, the export service and
+the authentication service, found by Quarkus through its `META-INF/beans.xml`).
 `timetable-it` holds the integration tests.
 
 ## Level 2: server

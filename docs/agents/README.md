@@ -335,9 +335,9 @@ finished in a day (#99).
   (6.1 min; verify 4.7, Sonar 0.9). In that verify `timetable-export` (ExportServiceTest 62 s) and `timetable-auth`
   (RolesResourceTest 85 s, with the Keycloak container) ran beside `timetable-app` on the same four cores:
   compiling `app` took 32 s and compiling its tests 34 s, and its tests 3.0 min. The job `backend-services` now
-  verifies `timetable-api`, `timetable-render`, `timetable-export` and `timetable-auth` (with the same coverage gate
+  verifies `timetable-api`, `timetable-render`, `timetable-requests`, `timetable-export` and `timetable-auth` (with the same coverage gate
   per module, and the Keycloak pull moved with them) and uploads their classes, test classes, surefire and JaCoCo
-  reports as `backend-services-build`. `backend` verifies `timetable-api`, `timetable-render` and `timetable-app`,
+  reports as `backend-services-build`. `backend` verifies `timetable-api`, `timetable-render`, `timetable-requests` and `timetable-app`,
   then waits for that artifact and the client coverage (`tools/ci/wait-artifact.sh`, which fails at once when the
   other job ended without it) and runs the same Sonar analysis over all modules. Every module is still verified, by
   exactly one of the two jobs (api and render, which the others need, by both); `ci-ok` waits for both, and the

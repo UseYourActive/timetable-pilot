@@ -88,6 +88,9 @@ the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 
   drops every other line and sends them to Loki over OTLP: `service.name` becomes the label `service_name`,
   the number the structured metadata `requestId`. Loki (`monitoring/loki/loki.yaml`) keeps 7 days and limits
   the ingestion; it publishes no port, only Grafana reads it (data source uid `loki`).
+* The request number has one implementation for all three services, the plain library `timetable-requests`
+  (`RequestNumber`, `RequestNumberFilter`; `META-INF/beans.xml` lets Quarkus install the filter): three copies
+  would drift apart and failed the duplication limit of the quality gate.
 * The `container` job of CI starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
   every container healthy, `up{job="server"} == 1`, and the data source answering.
 
