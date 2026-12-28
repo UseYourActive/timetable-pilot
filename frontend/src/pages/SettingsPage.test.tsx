@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { addMissing } from '../components/NonTeachingDays';
@@ -66,6 +66,8 @@ describe('SettingsPage', () => {
     get.mockImplementation(((path: string) => answer(path === '/api/settings' ? settings : [])) as never);
     fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
     await waitFor(() => expect(screen.getByLabelText('Първи учебен ден на семестъра')).toHaveValue('14.09.2026'));
+    expect(screen.getByLabelText('Задочно обучение: от')).toHaveValue('31.08.2026');
+    expect(screen.getByLabelText('до')).toHaveValue('19.09.2026');
     expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
   });
 
@@ -172,6 +174,109 @@ describe('SettingsPage', () => {
         },
         { name: 'Великден', firstDay: '2027-05-02', lastDay: undefined },
       ],
+    });
+  });
+
+  describe('after the non-teaching days are saved', () => {
+    const fields = [
+      ['Първи учебен ден на семестъра', '14.09.2026', '21.09.2026'],
+      ['Задочно обучение: от', '31.08.2026', '01.09.2026'],
+      ['до', '19.09.2026', 'утре'],
+    ];
+
+    /** The page with its settings loaded; the saved days are answered as they were sent. */
+    async function openPage() {
+      const get = mockGet();
+      vi.spyOn(api, 'PUT').mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)));
+      render(<SettingsPage />);
+      await screen.findByLabelText('Име 1');
+      for (const [label, stored] of fields) {
+        await waitFor(() => expect(screen.getByLabelText(label)).toHaveValue(stored));
+      }
+      return get;
+    }
+
+    /** From now on /api/settings gives this answer, everything else an empty list. */
+    function answerSettings(get: ReturnType<typeof mockGet>, reply: () => unknown) {
+      get.mockImplementation(((path: string) => (path === '/api/settings' ? reply() : answer([]))) as never);
+    }
+
+    const typeDates = () => {
+      for (const [label, , typed] of fields) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value: typed } });
+      }
+    };
+    const expectTyped = () => {
+      for (const [label, , typed] of fields) expect(screen.getByLabelText(label)).toHaveValue(typed);
+    };
+    const saveDays = () => fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
+
+    it('keeps the unsaved text of all three date fields and shows the new free days', async () => {
+      const get = await openPage();
+      answerSettings(get, () => answer({ ...settings, partTimeHolidays: ['2026-09-08'] }));
+      typeDates();
+      saveDays();
+
+      expect(await screen.findByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
+      expect(screen.queryByText(/07\.09\.2026 г\./)).not.toBeInTheDocument();
+      expectTyped();
+    });
+
+    it('keeps the fields and the success message when the free days cannot be read, and reads them on request', async () => {
+      const get = await openPage();
+      answerSettings(get, () => Promise.reject(new TypeError('Failed to fetch')));
+      typeDates();
+      saveDays();
+
+      const warning = await screen.findByText(/свободните дни в задочния период не са обновени\. Няма връзка/);
+      expect(warning.closest('[role="alert"]')).not.toBeNull();
+      expect(screen.getByText('Неучебните дни са записани.')).toBeInTheDocument();
+      expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
+      expectTyped();
+      for (const [label] of fields) expect(screen.getByLabelText(label)).toBeEnabled();
+
+      answerSettings(get, () => answer({ ...settings, partTimeHolidays: ['2026-09-08'] }));
+      fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+      expect(await screen.findByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
+      expect(screen.queryByText(/не са обновени/)).not.toBeInTheDocument();
+      expectTyped();
+    });
+
+    it('fills the fields when the first load had failed', async () => {
+      const get = mockGet();
+      answerSettings(get, () => Promise.reject(new TypeError('Failed to fetch')));
+      vi.spyOn(api, 'PUT').mockReturnValue(answer([]));
+      render(<SettingsPage />);
+      await screen.findByText(/Настройките не могат да бъдат заредени/);
+      await screen.findByText(/Няма въведени неучебни дни/);
+
+      answerSettings(get, () => answer(settings));
+      saveDays();
+      for (const [label, stored] of fields) {
+        await waitFor(() => expect(screen.getByLabelText(label)).toHaveValue(stored));
+      }
+      expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
+    });
+
+    it('ignores the older answer when the first load ends after the refresh', async () => {
+      const get = mockGet();
+      let first: (v: unknown) => void = () => undefined;
+      answerSettings(get, () => new Promise((r) => (first = r)));
+      vi.spyOn(api, 'PUT').mockReturnValue(answer([]));
+      render(<SettingsPage />);
+      await screen.findByText(/Няма въведени неучебни дни/);
+      const answerFirst = first;
+
+      answerSettings(get, () => answer({ ...settings, partTimeHolidays: ['2026-09-08'] }));
+      saveDays();
+      await screen.findByText(/в задочния период: 08\.09\.2026 г\./);
+      typeDates();
+      await act(async () => {
+        answerFirst({ data: settings, error: undefined, response: new Response() });
+        await Promise.resolve();
+      });
+      expect(screen.getByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
+      expectTyped();
     });
   });
 

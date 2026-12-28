@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { CardProgress } from '../components/CardProgress';
 import { ConstraintsTable } from '../components/ConstraintsTable';
@@ -30,19 +30,38 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
+  const [refreshError, setRefreshError] = useState('');
+  const filled = useRef(false);
+  const lastRequest = useRef(0);
+
+  /**
+   * Reads the settings. Only the first answer fills the fields; a later one, after the non-teaching days
+   * were saved, brings the new free days and leaves what is typed. An answer that a newer request has
+   * overtaken is ignored.
+   */
   const load = useCallback(() => {
-    setState((current) => (current === 'ready' ? current : 'loading'));
+    const request = ++lastRequest.current;
+    setRefreshError('');
+    if (!filled.current) setState('loading');
     api
       .GET('/api/settings')
       .then((r) => {
+        if (request !== lastRequest.current) return;
         const s = unwrap(r);
         setSettings(s);
+        if (filled.current) return;
+        filled.current = true;
         setDate(fieldDate(s.termStartDate));
         setPartTimeStart(fieldDate(s.partTimeStartDate));
         setPartTimeEnd(fieldDate(s.partTimeEndDate));
         setState('ready');
       })
       .catch((e: unknown) => {
+        if (request !== lastRequest.current) return;
+        if (filled.current) {
+          setRefreshError(describeError(e));
+          return;
+        }
         setLoadError(describeError(e));
         setState('failed');
       });
@@ -80,6 +99,7 @@ export function SettingsPage() {
         }),
       );
       setSettings(s);
+      setRefreshError('');
       setMessage({ ok: true, text: 'Записано.' });
     } catch (err) {
       setMessage({ ok: false, text: `Не е записано. ${describeError(err)}` });
@@ -148,6 +168,18 @@ export function SettingsPage() {
           <Typography variant="body2" color="text.secondary">
             Занятия понеделник–събота; неделите и неучебните дни са свободни{holidays}.
           </Typography>
+          {refreshError && (
+            <Alert
+              severity="warning"
+              action={
+                <Button color="inherit" onClick={load}>
+                  Опитай отново
+                </Button>
+              }
+            >
+              Неучебните дни са записани, но свободните дни в задочния период не са обновени. {refreshError}
+            </Alert>
+          )}
           <Box>
             <Button
               type="submit"
