@@ -2,6 +2,7 @@
 // No network and no LLM here, so every rule is unit-tested (decide.test.mjs).
 
 import { filesOfTicket, overlap } from './overlap.mjs';
+import { decideLanding } from './train.mjs';
 
 export const LABEL = {
   idea: 'idea',
@@ -125,8 +126,8 @@ function byUrgency(a, b) {
 }
 
 /**
- * The next steps of one PR. `mine` are the agents working on it now; `landing` is true when another PR is
- * already on its way into main, because only one at a time can be tested on top of the newest main.
+ * The next steps of one PR. `mine` are the agents working on it now. `approved`: it can land (train.mjs decides how);
+ * `testing`: it is approved and its checks run, so it is being tested on top of the newest main.
  */
 /** Whether a builder is at work on the PR, so that nothing else happens to it. */
 export function beingChanged(pr, running) {
@@ -138,7 +139,7 @@ export function beingChanged(pr, running) {
 /** A PR that needs no agent any more: it only waits for its turn to be merged. */
 const finished = (pr) => !pr.conflicting && pr.checks === 'success' && requiredReviews(pr.files).every((role) => pr.reviews[role] === 'success');
 
-function decidePr(pr, issue, mine, landing) {
+function decidePr(pr, issue, mine) {
   const run = (role, reason) => ({ type: 'run', role, issue: issue?.number ?? null, pr: pr.number, reason });
   const builder = issue ? roleOf(issue) : 'backend-developer';
   const needed = requiredReviews(pr.files);
@@ -146,7 +147,7 @@ function decidePr(pr, issue, mine, landing) {
   const rework = (role, reason) => ({ actions: mine.length ? [] : [run(role, reason)] });
   if (mine.some((r) => !needed.includes(r.role))) return { actions: [] }; // a builder is changing it
   if (pr.conflicting) return rework(builder, 'merge-conflict');
-  if (pr.checks === 'pending') return { actions: [], lands: approved };
+  if (pr.checks === 'pending') return { actions: [], testing: approved };
   if (pr.checks === 'failure') {
     const stuck = pr.sameFailureCount >= SAME_FAILURE_BEFORE_DEBUGGER;
     return rework(stuck ? 'debugger' : builder, 'checks-failed');
@@ -156,9 +157,7 @@ function decidePr(pr, issue, mine, landing) {
     const missing = needed.filter((role) => pr.reviews[role] !== 'success' && !mine.some((r) => r.role === role));
     return { actions: missing.map((role) => run(role, 'review-needed')) };
   }
-  if (landing) return { actions: [] };
-  if (pr.behind) return { actions: [{ type: 'update-branch', pr: pr.number }], lands: true };
-  return { actions: [{ type: 'merge', pr: pr.number, issue: issue?.number ?? null }], lands: true };
+  return { actions: [], approved: true };
 }
 
 const CRASHED = ['failure', 'timed_out', 'startup_failure'];
@@ -195,7 +194,7 @@ function pausedByCrash(crash, now) {
 
 /**
  * @param {object} state enabled, now (ms), issues, prs, closedIssues (Set), running (agents at work:
- *   { role, issue, pr }), slots (how many agents may work at the same time), crashes (from crashesOf)
+ *   { role, issue, pr }), slots (how many agents may work at the same time), crashes (from crashesOf), train (train.mjs)
  * @returns {object[]} everything that can happen now, most important first
  */
 export function decideAll(state) {
@@ -227,7 +226,8 @@ export function decideAll(state) {
   let inProgress = 0; // work that needs an agent now or soon
   let waiting = 0; // PRs that only wait for their checks
   let toMerge = 0; // PRs that only wait for their turn to be merged
-  let landing = false;
+  const approved = [];
+  let testing = false;
   for (const pr of [...state.prs].sort((a, b) => a.number - b.number)) {
     const number = issueOfBranch(pr.branch);
     if (number === null && !pr.branch.startsWith('maintenance/')) continue;
@@ -240,12 +240,16 @@ export function decideAll(state) {
     else if (!hard) inProgress++;
     if (issue && resting(issue)) continue;
     const mine = running.filter((r) => r.pr === pr.number || (number !== null && r.issue === number));
-    const next = decidePr(pr, issue, mine, landing);
-    if (next.lands) landing = true;
+    const next = decidePr(pr, issue, mine);
+    if (next.approved) approved.push({ number: pr.number, sha: pr.sha, behind: pr.behind, issue: issue?.number ?? null });
+    testing ||= Boolean(next.testing);
     const lastTouched = Math.max(pr.updatedAt, issue?.updatedAt ?? 0);
     if (hard && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) continue;
     next.actions.forEach(add);
   }
+
+  // Landing comes first: it needs no agent, and it frees the files that other tickets wait for.
+  actions.unshift(...decideLanding(approved, state.train ?? null, testing));
 
   // 2. Resume tickets that were interrupted before they had a PR.
   const open = [...state.issues].sort(byUrgency);
@@ -299,7 +303,7 @@ export function decideAll(state) {
     if (!files.length && inWork.some((x) => roleOf(x) === roleOf(i))) return false;
     return !taken.some((t) => overlap(files, t)) && !postponed.some((p) => priority(p) < priority(i) && overlap(files, filesOfTicket(p)));
   };
-  // Merging is one after the other. When as many PRs wait for it as agents may work, more would only become conflicts.
+  // When as many PRs wait to be merged as agents may work, more would only become conflicts.
   while (candidates.length && toMerge < slots && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
     if (!free(candidates[0])) {
       postponed.push(candidates.shift());

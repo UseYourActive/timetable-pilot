@@ -48,9 +48,9 @@ flowchart TD
 ## Working in parallel
 Several agents work at the same time (variable `AGENTS_PARALLEL`), each on its own ticket and branch. A ticket starts only when nobody else is changing its files: `overlap.mjs` compares the files named in its section "Where to look" with those of the open PRs and of the tickets in work. Chapters of the thesis are written one after the other. The API contract, the settings file, the list of checks (`ci.yml`) and documents are shared, because tickets change different places in them. So a ticket must name the files it will change; one that names none does not run next to work of the same role. The files are a forecast: when two PRs still meet, the second one is brought up to date, tested again and repaired before it is merged. GitHub allows 5,000 requests an hour, shared by the orchestrator and all agents. The orchestrator therefore reads little about PRs that an agent is changing, and pauses when fewer than 700 are left. All reviews of a PR run together.
 
-The repair of a PR starts with its first failed check (`first-failure.yml`). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile. Approved PRs that wait for their turn to be merged take no place either, until as many of them wait as agents may work.
+The repair of a PR starts with its first failed check (`first-failure.yml`, one run for all PRs). Checks that fail later are written to `.agent/checks.md` every minute, which the agent reads before each commit. PRs that only wait for their checks take no place: up to two more tickets start meanwhile. Approved PRs that wait for their turn to be merged take no place either, until as many of them wait as agents may work.
 
-Merging is one after the other: the next approved PR gets the newest `main`, is tested again, and is merged. Its reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
+Approved PRs land together (`train.mjs`). The orchestrator merges up to eight of them into a branch `landing/*` and opens a draft PR for it, so all checks test them together on the newest `main`, once. When they are green, each PR is merged on its own, in the same order, and the draft is closed. Only the tested commits are merged: when `main` or one of the PRs gets another commit, the train is given up and a new one starts. A PR that conflicts with an earlier one stays out. When the train fails, the oldest PR gets the newest `main` and is tested alone, so it is merged or goes back to its builder, and the others start again together. A single approved PR needs no train: it gets the newest `main`, is tested again, and is merged. Reviews stay valid, because nothing in the PR itself has changed. When the plan's limit is reached, the waiting tickets keep their places, so no further tickets are started.
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
 
@@ -152,7 +152,7 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 - Only text from people with write access, and from the agents, counts as instructions.
 
 ## Length of CI
-PRs merge one after the other, each tested on the newest `main`, so the slowest check sets how many tickets can be
+PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be
 finished in a day (#99).
 - The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `container` and
   `mutation` run. Each of them lists only the paths that cannot affect it (documents, the thesis, the site, agent

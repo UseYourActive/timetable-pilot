@@ -300,3 +300,7 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 ### Finished work kept new work from starting (2026-12-28)
 Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.
 **Rule:** a limit for agents counts only what needs an agent. When a queue has its own limit, count it separately.
+
+### The agents waited for machines, not for tokens (2026-12-28)
+Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
+**Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
