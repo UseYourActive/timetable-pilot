@@ -4,6 +4,7 @@ import { keepPulse } from './pulse.mjs';
 import { beingChanged, CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
+import { TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -48,7 +49,7 @@ async function readPr(number, running) {
   const sha = pr.head.sha;
   const files = changed.map((f) => f.filename);
   const common = {
-    number, files,
+    number, files, sha,
     branch: pr.head.ref,
     conflicting: pr.mergeable_state === 'dirty',
     createdAt: Date.parse(pr.created_at),
@@ -69,6 +70,20 @@ async function readPr(number, running) {
     behind: compare.behind_by > 0,
     sameFailureCount: checks === 'failure' ? await sameFailureCount(number, sha) : 0,
   };
+}
+
+/** The open merge train (train.mjs). Only a draft PR of the app itself counts, because its text decides what is merged. */
+async function readTrain(pulls) {
+  const pr = pulls.find((p) => p.draft && p.head.ref.startsWith(TRAIN_BRANCH) && p.user.login === bot
+    && p.head.repo?.full_name === process.env.GITHUB_REPOSITORY);
+  if (!pr) return null;
+  const { sha, ref } = pr.head;
+  const [runs, statuses, compare] = await Promise.all([
+    all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'),
+    all(`/{repo}/commits/${sha}/statuses`),
+    api(`/{repo}/compare/main...${sha}`),
+  ]);
+  return { number: pr.number, branch: ref, members: trainMembers(pr.body), checks: gateState(runs, statuses), onMain: compare.behind_by === 0 };
 }
 
 async function readState() {
@@ -98,7 +113,57 @@ async function readState() {
     })),
     closedIssues: new Set(closed.filter((i) => !i.pull_request).map((i) => i.number)),
     prs: await Promise.all(own.map((p) => readPr(p.number, running))),
+    train: await readTrain(pulls),
   };
+}
+
+/** Merges a PR and closes its ticket. With `sha`, GitHub refuses when the branch has another commit by now. */
+async function merge({ pr, issue, sha }) {
+  const body = { merge_method: 'squash', commit_message: issue ? `Closes #${issue}` : '', ...(sha ? { sha } : {}) };
+  // Right after another merge GitHub still works out whether this one fits, and answers 405 until then
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await api(`/{repo}/pulls/${pr}/merge`, { method: 'PUT', body });
+      break;
+    } catch (error) {
+      if (!sha || attempt === 6 || !/: 405 /.test(error.message)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+  }
+  if (!issue) return;
+  await setLabels(issue, { remove: [LABEL.working, LABEL.waiting] });
+  // The reviewers confirmed every criterion, so they are ticked; the rest of the text stays as it is.
+  const ticket = await api(`/{repo}/issues/${issue}`);
+  const ticked = tickCriteria(ticket.body);
+  const patch = { state: 'closed', state_reason: 'completed', ...(ticked === ticket.body ? {} : { body: ticked }) };
+  await api(`/{repo}/issues/${issue}`, { method: 'PATCH', body: patch });
+}
+
+/** Merges the approved PRs into a new branch and opens its draft PR, whose checks test them together. */
+async function startTrain(members) {
+  // A run that was stopped halfway leaves a branch without a PR
+  for (const ref of await api(`/{repo}/git/matching-refs/heads/${TRAIN_BRANCH}`)) await api(`/{repo}/git/${ref.ref}`, { method: 'DELETE', allow: [404, 422] });
+  const { sha } = (await api('/{repo}/git/ref/heads/main')).object;
+  const branch = `${TRAIN_BRANCH}${Date.now()}`;
+  await api('/{repo}/git/refs', { method: 'POST', body: { ref: `refs/heads/${branch}`, sha } });
+  const joined = [];
+  for (const m of members) {
+    try {
+      await api('/{repo}/merges', { method: 'POST', body: { base: branch, head: m.sha, commit_message: `Test #${m.number} together with others` } });
+      joined.push(m);
+    } catch (error) {
+      // It conflicts with one before it. It stays out; when those have landed, its builder solves the conflict.
+      if (!/: 409 /.test(error.message)) throw error;
+      console.log(`#${m.number} conflicts with another PR of the train`);
+    }
+  }
+  const title = `Test together: ${joined.map((m) => `#${m.number}`).join(', ')}`;
+  return api('/{repo}/pulls', { method: 'POST', body: { title, head: branch, base: 'main', draft: true, body: trainText(joined) } });
+}
+
+async function dropTrain({ pr, branch }) {
+  await api(`/{repo}/pulls/${pr}`, { method: 'PATCH', body: { state: 'closed' } });
+  await api(`/{repo}/git/refs/heads/${branch}`, { method: 'DELETE', allow: [404, 422] });
 }
 
 async function carryOut(action) {
@@ -117,18 +182,17 @@ async function carryOut(action) {
     }
     case 'update-branch':
       return api(`/{repo}/pulls/${action.pr}/update-branch`, { method: 'PUT', body: {} });
-    case 'merge': {
-      await api(`/{repo}/pulls/${action.pr}/merge`, { method: 'PUT', body: { merge_method: 'squash', commit_message: action.issue ? `Closes #${action.issue}` : '' } });
-      if (action.issue) {
-        await setLabels(action.issue, { remove: [LABEL.working, LABEL.waiting] });
-        // The reviewers confirmed every criterion, so they are ticked; the rest of the text stays as it is.
-        const { body } = await api(`/{repo}/issues/${action.issue}`);
-        const ticked = tickCriteria(body);
-        const patch = { state: 'closed', state_reason: 'completed', ...(ticked === body ? {} : { body: ticked }) };
-        await api(`/{repo}/issues/${action.issue}`, { method: 'PATCH', body: patch });
-      }
-      return undefined;
-    }
+    case 'merge':
+      return merge(action);
+    case 'start-train':
+      return startTrain(action.members);
+    case 'merge-train':
+      // In the order in which they were put together, so that each fits like it did there. When one fails, main has
+      // moved on, the train counts as outdated and the rest gets a new one.
+      for (const m of action.members) await merge({ pr: m.number, issue: m.issue, sha: m.sha });
+      return dropTrain(action);
+    case 'drop-train':
+      return dropTrain(action);
     default:
       throw new Error(`Unknown action ${action.type}`);
   }
@@ -139,7 +203,7 @@ const { remaining, reset } = (await api('/rate_limit')).resources.core;
 const enough = remaining > 700;
 if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are left until ${new Date(reset * 1000).toISOString()}; waiting`);
 
-// After a merge main has changed, so look again right away.
+// After a merge main has changed, and after a train was given up the next one can start, so look again right away.
 for (let step = 0; enough && step < 5; step++) {
   const state = await readState();
   const actions = decideAll(state);
@@ -150,18 +214,18 @@ for (let step = 0; enough && step < 5; step++) {
     if (!dryRun && step === 0) await api('/{repo}/actions/workflows/ticket-upkeep.yml/dispatches', { method: 'POST', body: { ref: 'main' } });
   }
   if (!actions.length) console.log('Nothing to do');
-  let merged = false;
+  let again = false;
   for (const action of actions) {
     console.log(JSON.stringify(action));
     if (dryRun) continue;
     try {
       await carryOut(action);
-      merged ||= action.type === 'merge';
+      again ||= ['merge', 'merge-train', 'drop-train'].includes(action.type);
     } catch (error) { // one ticket must not stop the others
       console.log(`::error::${error.message}`);
       process.exitCode = 1;
     }
   }
-  if (!merged) break;
+  if (!again) break;
 }
 if (!dryRun) await keepPulse();

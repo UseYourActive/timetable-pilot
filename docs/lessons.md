@@ -312,3 +312,7 @@ Seven approved PRs waited to be merged, one after the other and about 30 minutes
 ### A step timeout cut the wait for a queued job (#327, run 52197712206)
 The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
 **Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
+
+### The agents waited for machines, not for tokens (2026-12-28)
+Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
+**Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
