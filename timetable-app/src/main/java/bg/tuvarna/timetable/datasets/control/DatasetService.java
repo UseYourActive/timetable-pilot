@@ -22,11 +22,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jboss.logging.Logger;
 import org.jspecify.annotations.Nullable;
 
 /** Imports perfokarta exports and turns stored ones into weekly classes. */
 @ApplicationScoped
 public class DatasetService {
+
+  private static final Logger LOG = Logger.getLogger(DatasetService.class);
 
   private final DatasetStore store;
   private final RoomCatalog rooms;
@@ -70,6 +73,7 @@ public class DatasetService {
     if (export.getTeachers() == null || export.getTeachers().isEmpty()) {
       throw new IllegalArgumentException("Документът не съдържа преподаватели (teachers).");
     }
+    LOG.infof("Import started: %d teachers", export.getTeachers().size());
     ImportResult result = assemble(export);
     OffsetDateTime now = OffsetDateTime.now(clock);
     String displayName =
@@ -80,6 +84,7 @@ public class DatasetService {
         new DatasetInfo(UUID.randomUUID(), displayName, now, result.counts(), result.warnings());
     store.save(info, write(export));
     cache.put(info.id(), result);
+    LOG.infof("Import %s finished: %s", info.id(), result.counts());
     return info;
   }
 

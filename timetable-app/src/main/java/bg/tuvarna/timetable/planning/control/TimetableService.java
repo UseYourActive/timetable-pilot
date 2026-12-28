@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.commons.entity.RequestNumber;
 import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
@@ -160,13 +161,21 @@ public class TimetableService {
     store.create(run);
     live.put(id, problem.get());
     boolean resolve = source != null;
+    // The solver calls back on its own threads: they log and write the outbox event under the
+    // number of the request that started the run (ticket #314).
+    String number = RequestNumber.current();
+    LOG.infof(
+        "Timetable %s started for dataset %s: %d classes, limit %d s%s",
+        id, datasetId, lessons, limit, resolve ? ", re-solve of " + source : "");
     solverManager
         .solveBuilder()
         .withProblemId(id)
         .withProblem(problem.get())
         .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
-        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution(), resolve))
-        .withExceptionHandler((problemId, error) -> fail(id, error))
+        .withFinalBestSolutionEventConsumer(
+            event -> RequestNumber.within(number, () -> finish(id, event.solution(), resolve)))
+        .withExceptionHandler(
+            (problemId, error) -> RequestNumber.within(number, () -> fail(id, error)))
         .withConfigOverride(
             new SolverConfigOverride().withTerminationSpentLimit(Duration.ofSeconds(limit)))
         .run();

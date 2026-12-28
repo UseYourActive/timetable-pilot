@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.exams.control;
 
+import bg.tuvarna.timetable.commons.entity.RequestNumber;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -93,7 +94,11 @@ public class ExamStore {
           if (status == RunStatus.SOLVED) {
             events.persist(
                 new ExamEventRow(
-                    UUID.randomUUID(), ExamEventRow.EXAM_PLANNING_FINISHED, id, finishedAt));
+                    UUID.randomUUID(),
+                    ExamEventRow.EXAM_PLANNING_FINISHED,
+                    id,
+                    finishedAt,
+                    RequestNumber.current()));
           }
         });
   }

@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.commons.entity.RequestNumber;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -72,7 +73,11 @@ public class TimetableStore {
           if (status == RunStatus.SOLVED) {
             events.persist(
                 new OutboxEventRow(
-                    UUID.randomUUID(), OutboxEvent.PLANNING_FINISHED, id, finishedAt));
+                    UUID.randomUUID(),
+                    OutboxEvent.PLANNING_FINISHED,
+                    id,
+                    finishedAt,
+                    RequestNumber.current()));
           }
         });
   }

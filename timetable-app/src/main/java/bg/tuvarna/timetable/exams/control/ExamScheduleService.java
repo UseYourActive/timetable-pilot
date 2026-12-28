@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.exams.control;
 
+import bg.tuvarna.timetable.commons.entity.RequestNumber;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
@@ -144,13 +145,20 @@ public class ExamScheduleService {
             .withProgress(null, unassigned(problem.get()));
     store.create(run);
     live.put(id, problem.get());
+    // The solver's threads log and write the outbox event under the request's number (#314).
+    String number = RequestNumber.current();
+    LOG.infof(
+        "Exam schedule %s started for session %s: %d exams, limit %d s",
+        id, sessionId, problem.get().getExams().size(), limit);
     solverManager
         .solveBuilder()
         .withProblemId(id)
         .withProblem(problem.get())
         .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
-        .withFinalBestSolutionEventConsumer(event -> finish(id, event.solution()))
-        .withExceptionHandler((problemId, error) -> fail(id, error))
+        .withFinalBestSolutionEventConsumer(
+            event -> RequestNumber.within(number, () -> finish(id, event.solution())))
+        .withExceptionHandler(
+            (problemId, error) -> RequestNumber.within(number, () -> fail(id, error)))
         .withConfigOverride(
             new SolverConfigOverride<ExamSchedule>()
                 .withTerminationSpentLimit(Duration.ofSeconds(limit)))
