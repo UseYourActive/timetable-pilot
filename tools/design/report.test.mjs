@@ -39,6 +39,14 @@ test('the comment starts with the marker, lists switched-on rules and only count
   assert.match(md, /nothing here blocks the pull request/);
 });
 
+test('a backslash before a pipe in a finding cannot end the table cell', () => {
+  const md = comment({
+    results: [{ page: 'Импорт', role: 'planner', viewport: 'phone', findings: [{ antipattern: 'odd-rule', name: 'a\\| b' }] }],
+    verdicts: {},
+  });
+  assert.ok(md.includes('a\\\\\\| b'), 'the backslash and the pipe are both escaped');
+});
+
 test('a clean scan says so', () => {
   const md = comment({ results: [{ page: 'Импорт', role: 'planner', viewport: 'phone', findings: [] }], verdicts: {} });
   assert.match(md, /No rule that is switched on found anything\./);

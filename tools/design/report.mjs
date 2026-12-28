@@ -6,7 +6,7 @@ import { VERDICTS } from './rules.mjs';
 export const MARKER = '<!-- design-scan -->';
 
 /** Keeps a finding's text on one line of a table cell. */
-const cell = (text) => String(text ?? '').replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim();
+const cell = (text) => String(text ?? '').replace(/\s+/g, ' ').replace(/[\\|]/g, '\\$&').trim();
 
 /**
  * One row per rule: how often it fired, on which pages and widths, an example, and its verdict.
