@@ -248,9 +248,9 @@ export function charts(m, samples) {
   });
   const mu = m.mutation;
   files['5-mutation'] = barsSvg({
-    title: 'Мутационно тестване (PIT): дял на уловените мутанти по пакет, %',
+    title: 'Мутационно тестване (PIT): дял на убитите мутанти по пакет, %',
     rows: mu.packages.map((x) => `${x.name.replace('.control', '').replace('.', ' / ')} (${mutants(x)})`),
-    series: ['уловени'],
+    series: ['убити'],
     values: mu.packages.map((x) => [percent(x.killed + x.timedOut, mutants(x))]),
     limit: mu.gate,
     max: 100,
