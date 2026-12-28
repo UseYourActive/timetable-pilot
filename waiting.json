@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:25:13.502Z",
+  "at": "2026-12-28T14:26:05.337Z",
   "tickets": [
     {
       "issue": 105,
@@ -720,10 +720,10 @@
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
+      "reason": "same file as PR #512: `frontend/src/components/DayView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T13:16:43.164Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T14:26:05.337Z"
     },
     {
       "issue": 555,
@@ -1142,11 +1142,11 @@
     {
       "issue": 603,
       "title": "fix(deploy): restore.sh and update.sh restart the client, so login works after a restore",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T14:25:13.502Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T14:26:05.337Z"
     },
     {
       "issue": 604,
