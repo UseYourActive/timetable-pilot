@@ -115,7 +115,8 @@ public class StudentTimetables {
 
   /**
    * The sheets of the student's group in the newest published timetable that has the group,
-   * narrowed to the subgroup. Drafts and cancelled timetables are never used.
+   * narrowed to the subgroup; a sheet without a class of the subgroup is left out, and a timetable
+   * without any counts as one without the group. Drafts and cancelled timetables are never used.
    *
    * @return empty for an unknown or malformed number and for a number without a published timetable
    *     alike
@@ -166,6 +167,7 @@ public class StudentTimetables {
         all.get().stream()
             .filter(sheet -> matches(sheet, group))
             .map(sheet -> SheetBuilder.forSubgroup(sheet, group.subgroup()))
+            .filter(sheet -> !sheet.entries().isEmpty())
             .toList();
     return sheets.isEmpty() ? Optional.empty() : Optional.of(sheets);
   }
