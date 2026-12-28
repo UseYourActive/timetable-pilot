@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:43:23.215Z",
+  "at": "2026-12-28T22:44:34.551Z",
   "tickets": [
     {
       "issue": 105,
@@ -635,10 +635,10 @@
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
       "kind": "same-file",
-      "reason": "same file as PR #633: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as PR #649: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",633,null,null,null,null,null]",
-      "since": "2026-12-28T15:35:20.001Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",649,null,null,null,null,null]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 561,
@@ -661,13 +661,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #649",
-      "also": [
-        "PR #649 is being changed"
-      ],
-      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T22:38:12.815Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,649,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 564,
@@ -700,10 +698,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as PR #633: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as PR #649: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",633,null,null,null,null,null]",
-      "since": "2026-12-28T15:35:20.001Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",649,null,null,null,null,null]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 568,
@@ -763,10 +761,10 @@
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
       "kind": "same-file",
-      "reason": "same file as PR #633: `frontend/src/pages/ExamsPage.test.tsx`",
+      "reason": "same file as PR #649: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",633,null,null,null,null,null]",
-      "since": "2026-12-28T15:35:20.001Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",649,null,null,null,null,null]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 577,
@@ -807,13 +805,11 @@
     {
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #662",
-      "also": [
-        "PR #662 is being changed"
-      ],
-      "state": "[\"running\",null,null,662,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T22:38:12.815Z"
+      "kind": "pr",
+      "reason": "PR #662 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,662,null,null,null,null,null]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 586,
@@ -845,11 +841,13 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,641,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T22:43:23.215Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #641",
+      "also": [
+        "PR #641 is being changed"
+      ],
+      "state": "[\"running\",null,null,641,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 591,
@@ -1043,13 +1041,11 @@
     {
       "issue": 655,
       "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #664",
-      "also": [
-        "PR #664 is being changed"
-      ],
-      "state": "[\"running\",null,null,664,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "kind": "pr",
+      "reason": "PR #664 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,664,null,null,null,null,null]",
+      "since": "2026-12-28T22:44:34.551Z"
     },
     {
       "issue": 666,
