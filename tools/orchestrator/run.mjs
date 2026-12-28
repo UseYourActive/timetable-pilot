@@ -4,7 +4,7 @@ import { keepPulse } from './pulse.mjs';
 import { beingChanged, CI_JOBS, crashesOf, decideAll, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
-import { TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
+import { mainIsRed, TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -86,6 +86,12 @@ async function readTrain(pulls) {
   return { number: pr.number, branch: ref, members: trainMembers(pr.body), checks: gateState(runs, statuses), onMain: compare.behind_by === 0 };
 }
 
+/** Whether main is red: the newest finished run of CI on main failed. A run that is still going counts for nothing yet. */
+async function readMainRed() {
+  const { workflow_runs: [newest] } = await api('/{repo}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=1');
+  return mainIsRed(newest);
+}
+
 async function readState() {
   const [openIssues, closed, pulls, active, finished] = await Promise.all([
     all('/{repo}/issues?state=open'),
@@ -114,6 +120,7 @@ async function readState() {
     closedIssues: new Set(closed.filter((i) => !i.pull_request).map((i) => i.number)),
     prs: await Promise.all(own.map((p) => readPr(p.number, running))),
     train: await readTrain(pulls),
+    mainRed: await readMainRed(),
   };
 }
 

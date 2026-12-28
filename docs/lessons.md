@@ -6,6 +6,14 @@ What went wrong in this project, why, and what to do differently. Read the headi
 
 ## Agents and automation
 
+### The Sonar step gave up while the frontend job was still queued (2026-12-28, [#82](https://github.com/UseYourActive/timetable-pilot/issues/82), run 52212681132)
+All jobs were created at 02:58, but the thirteen mutation shards took the runners first: `frontend` started at 03:13 and `backend-services` at 03:14. The backend job's wait for their artifacts (`tools/ci/wait-artifact.sh`, step limit 5 min) began at 03:07 and ended at 03:13 with the step's timeout, so `backend` was red and Sonar never ran, while every check of the change passed.
+**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. A lasting fix belongs to the wait, not to the change.
+
+### A workflow trial that the agents could not start (2026-12-28, [#334](https://github.com/UseYourActive/timetable-pilot/issues/334))
+The ticket asked to start `release.yml` by hand to record its connections; `gh workflow run release.yml --ref <branch>` answered HTTP 403 "Resource not accessible by integration". The agents' token cannot dispatch workflows, and no release had run its image job yet, so there was nothing to record.
+**Rule:** a ticket that needs a workflow run gets its evidence from the logs of earlier runs (`gh run view <id> --log`) and from the sources of the steps, and names the first real run that confirms it. Do not plan on `workflow_dispatch` or `gh run rerun` from an agent.
+
 ### A harmless `|| true` in ci.yml failed the gate guard (2026-12-27, [#196](https://github.com/UseYourActive/timetable-pilot/issues/196))
 A background pre-pull of the Keycloak image was written `(docker pull ... || true) &`. The gate guard (`tools/guard/guard.mjs`) counts every `|| true`, `continue-on-error: true` and `if: false` in `ci.yml` and fails when there are more than on `main`, whatever the step does.
 **Rule:** never write those three in `ci.yml`. A job started with `&` already cannot fail its step; a step whose failure must not count gets its exit code written down and judged later. Check with the guard function on the diff before you push.
@@ -23,6 +31,10 @@ On run 52058397999 (PR of #259) the `datasets-rest` shard met HTTP 429 for `mave
 **Rule:** a step that waits for an outside service has a time budget below its job's limit. The script now stops after `MAVEN_BUDGET` (1200 s) with "could not be resolved within 1200 s", and `tools/ci/ci.test.mjs` checks that every job that runs it has `timeout-minutes` of at least budget / 60 + 10.
 On PR #280 (run 52251120648) the test of that budget failed once: the first try started in the same millisecond as the script, so the time left equalled the whole budget, the comparison `left < try` was false, and the try that the budget ended was taken for an ordinary timeout and tried again. A boundary compared with `<` instead of `<=` hides until the clock does not move; the script compares with `-le` now, and a test with a stopped `date` repeats the case every time.
 
+### A cache key that ignored what the jobs fetch (2026-12-28, [#304](https://github.com/UseYourActive/timetable-pilot/issues/304))
+On 2026-12-27 four branches (PR 267, #114, #259, #31) each lost a job that was cancelled at 30 minutes inside `tools/ci/maven-plugins.sh`, always on HTTP 429 for `maven-dependency-plugin:3.8.1`; run 52206713764 (PR #212) showed it again on 2026-12-28. The cause was the key, not Central alone: setup-java keyed the cache on the hash of the `pom.xml` files only and never replaces an entry whose key exists, so main's entries (`setup-java-Linux-x64-maven-c5604f4a…` and `…-8e216b40…`) were saved on 2026-12-26, before the script existed, and every job of every PR downloaded that plugin again.
+**Rule:** a cache key covers every file that decides what goes into the cache, not only the build files. Every job of `ci.yml` with `cache: maven` (`backend`, `container`, `mutation-shard` and, since #357, `e2e`) lists `**/pom.xml` and `tools/ci/maven-plugins.sh` in `cache-dependency-path` (tested in `tools/ci/ci.test.mjs`); a new file that decides what is fetched joins that list.
+
 ### A half Maven cache that made every mutation shard download (2026-12-26, [#170](https://github.com/UseYourActive/timetable-pilot/issues/170))
 The mutation shards of PR 229 got HTTP 429 for `spotless-maven-plugin` twice. Not bad luck: the `install` job of `server-install.yml` ran `package` only and saved `~/.m2` under setup-java's key first; GitHub prefers the PR's entry over main's, so nine shards restored a cache without the spotless and PIT plugins and fetched them from Central at once. Taking a new commit only hid it once.
 **Rule:** when a failure repeats, find out what a cache hit restored. A job that runs `package` only restores the Maven cache and never saves it (`actions/cache/restore`); `.mvn/maven.config` retries a rate limit 8 times. Prevented by `tools/github/workflows.test.mjs`.
@@ -34,6 +46,8 @@ On PR 279 (#196, run 52070793006) the same happened to one of thirteen shards, a
 The same happened on #31 (2026-12-27, commit 4d26542) to the `exams-service` shard: three tries at 08:06, 08:14 and 08:22 each ended with `maven-dependency-plugin:3.8.1 ... could not be resolved`, and the job was cancelled at 30 minutes; the change was frontend only. This is the fourth branch in one day, so the pre-fetch with three tries does not fit into a 30-minute job when Central limits for long; a follow-up should cache the plugins on `main` or let the shard jobs share one pre-fetched `~/.m2`.
 On #314 (2026-12-28, run 52219263317) a shard passed `maven-plugins.sh` and then failed on 429 for the poms of `timetable-app`'s dependencies (flyway, timefold, quarkus-flyway). The PR's Maven cache had been saved by `backend-services`, which builds export and auth only and finishes before `backend`; a new pom hash (the new module `timetable-requests`) let it take the key first, so every app job fetched the app's dependencies from Central. `-ntp` hides those downloads, so the passing shards looked clean.
 **Rule:** only a job that verifies `timetable-app` saves the Maven cache; `backend-services` restores only (tested in `tools/github/workflows.test.mjs`). Run `gh cache list --key <key>` and look for "Cache saved with the key" in the logs to see who saved it.
+On #423 (2026-12-28, run 52249625727) the `planning-constraints-rest` shard passed `maven-plugins.sh` and then failed in PIT on 429 for the pom of `pitest-junit5-plugin:1.2.3`. `dependency:resolve-plugins` leaves out the dependencies a plugin declares in the pom (checked locally: its list names `pitest-maven` and its own jars, not the JUnit 5 provider), and `-ntp` hid that the other shards downloaded it too.
+**Rule:** a plugin dependency declared in the pom is fetched by the pre-fetch explicitly (`dependency:get` in `tools/ci/maven-plugins.sh`, tested in `tools/ci/ci.test.mjs`); a step that passed the pre-fetch and still met 429 names an artifact the pre-fetch missed.
 
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
@@ -160,6 +174,13 @@ R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lesso
 `penalizesBy(0)` passes whatever the rule does, and a solution without the fact loses the rule.
 **Rule:** `Timetable` always holds the fact (the default when nothing is set), and every test of such a rule gives
 the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
+
+### An ended run still answered with its live solution ([#423](https://github.com/UseYourActive/timetable-pilot/issues/423))
+`TimetableService.finish` stores the end of a run and only then drops the live best solution. A read in between saw
+status SOLVED but got the live solution with its score; under the slow coverage run of PIT the test hit that window
+and the mutation shard stopped with "tests did not pass without mutation".
+**Rule:** a read that depends on the end of a run asks the stored status first and uses the live solution only while
+the run is solving. Test such a window through the `onFinish` hook of the in-memory store, not by timing.
 
 ## Application
 
@@ -361,6 +382,18 @@ The publish dialog showed `e.message` as it was ("Failed to fetch", "HTTP 500"),
 The public page matched a sheet's calendar by its display name. The calendar export gives the Bulgarian and English groups of a specialty, and every week of a part-time cohort, the same name, so `find` returned one calendar for all of them. The tests had one calendar per name and passed either way. Also, a list that starts as `[]` made the page say "nothing published" while it was still loading.
 **Rule:** match server objects by their key, never by a label, and test with two objects that share the label. Keep "not loaded yet" apart from "empty".
 
+### Nobody could import through the client container (#82)
+The client's nginx passed `Host $host` (no port) and `X-Forwarded-Proto`, so the server, which trusts forwarded headers, rebuilt the origin as `http://localhost` and refused every browser POST from `http://localhost:8088` with "403 CORS Rejected - Invalid origin". The smoke checks use curl, which sends no `Origin`, and the client's unit tests mock the server, so only a browser against the containers saw it.
+**Rule:** a proxy in front of the server passes `Host $http_host` and `X-Forwarded-Port`; a change of the proxy or of the CORS settings is checked by the browser tests (`npm run e2e:stack` in `frontend`, CI job `e2e`), not by curl alone.
+
+### axe measured a button in the middle of its colour fade (#82, run 52233237497)
+On Настройки the button „Запази“ turns enabled once the date has loaded, and MUI fades its background and text colours for 250 ms. The accessibility test waited only for the loading bars to go, so axe sometimes read #cbcfd6 on #536788 (3.66:1) and reported a contrast problem that the finished page does not have.
+**Rule:** before an axe scan, wait for the data and also until every finite animation has ended (`document.getAnimations()`, leaving out endless ones). Never wait a fixed time.
+
+### Ten copies of a job at once met HTTP 429, not a test failure (#82, runs 52240522655 and 52242186870)
+To show "ten green in a row", the e2e job ran as a matrix of ten attempts on one commit. With all ten at once (and again with `max-parallel: 4`) one attempt failed in "Build the modules" on HTTP 429 from Maven Central for a Quarkus deployment pom; its tests never ran. With `max-parallel: 2` (run 52244400118) all ten passed, 3 min 2 s to 4 min 24 s each.
+**Rule:** a temporary repeat matrix of a job that builds with Maven runs with `fail-fast: false` and `max-parallel: 2`, and is reverted only after every attempt has finished (a new push cancels the run).
+
 ### Text from a pull request almost became a trusted ticket (#327 review)
 `unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.
 **Rule:** a workflow that writes tickets, comments or files with a write token puts no free text of a run of a pull request into them: only values from the event, fixed lists, paths checked against `main`, and hashes. Leave out runs of forks as well.
@@ -372,6 +405,12 @@ Seven approved PRs waited to be merged, one after the other and about 30 minutes
 ### A step timeout cut the wait for a queued job (#327, run 52197712206)
 The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
 **Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
+
+### SonarCloud refused the report, not the code (#304, run 52251662879)
+The backend job of #304 failed although `verify` ended with BUILD SUCCESS: the Sonar step analysed everything and then logged `Failed to upload report - HTTP code 502`. The change touched only `ci.yml`, a test and docs; every other job passed.
+**Rule:** before touching code for a red `backend` job, read the end of its log. A 5xx from SonarCloud after a successful build is an outage, not a finding; a new commit runs the check again, since agents cannot re-run jobs.
+On the next commit (run 52255241753) `backend` passed and `container` failed instead: `TimetableServiceIT.initializationError`, because Docker Hub answered `Status 403: ... Request blocked` for `testcontainers/ryuk:0.14.0`. The same job had passed on the commit before, with the same files. A 403 or 429 from a registry in a Testcontainers start is the runner's address, not the test.
+The commit after that failed `tools` for a real reason: CI tests the merge with `main`, and `main` had meanwhile gained the `e2e` job (#357) with `cache: maven` in flow style and no `cache-dependency-path`; the new test named it. A test over a list of jobs guards the jobs that come later too, so merge `main` before reading such a failure as flaky.
 
 ### The agents waited for machines, not for tokens (2026-12-28)
 Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.

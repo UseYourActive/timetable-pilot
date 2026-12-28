@@ -315,6 +315,27 @@ public class TimetableService {
     return problem;
   }
 
+  /**
+   * The best solution of a run so far (while solving) or its stored assignments, without
+   * calculating the score: what the sheets need (ticket #423). Violations, moves and the editor use
+   * {@link #solution(UUID)}. The live solution counts only while the stored run is solving: its end
+   * is stored before the live solution is dropped, and the sheets of an ended run are kept.
+   */
+  public Optional<Timetable> assignments(UUID id) {
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isEmpty()) {
+      return Optional.empty();
+    }
+    Timetable best = live.get(id);
+    if (best != null && run.get().status() == RunStatus.SOLVING) {
+      return Optional.of(best);
+    }
+    Optional<Timetable> problem = problem(run.get().datasetId());
+    problem.ifPresent(timetable ->
+        store.solutionJson(id).ifPresent(json -> Assignments.apply(timetable, read(json))));
+    return problem;
+  }
+
   /** The constraints a run's solution breaks, hard ones first. */
   public Optional<List<ViolationSummary>> violations(UUID id) {
     return solution(id)

@@ -20,6 +20,9 @@ jobs:
     outputs:
       new: ${{ steps.version.outputs.new }}
     steps:
+      # Records the outbound connections of the job, without blocking (#334, docs/decisions/0019-harden-runner.md).
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with: { egress-policy: audit }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - id: version
@@ -46,6 +49,9 @@ jobs:
       attestations: write
     timeout-minutes: 45
     steps:
+      # Records the outbound connections of the job, without blocking (#334, docs/decisions/0019-harden-runner.md).
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with: { egress-policy: audit }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -111,7 +117,7 @@ jobs:
           push-to-registry: true
       # A list of contents (SPDX SBOM) per image, attached to the release below (#333).
       - name: List the contents of server
-        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.digests.outputs.registry }}/server@${{ steps.digests.outputs.server }}
           format: spdx-json
@@ -119,7 +125,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: List the contents of export
-        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.digests.outputs.registry }}/export@${{ steps.digests.outputs.export }}
           format: spdx-json
@@ -127,7 +133,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: List the contents of auth
-        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.digests.outputs.registry }}/auth@${{ steps.digests.outputs.auth }}
           format: spdx-json
@@ -135,7 +141,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: List the contents of client
-        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.digests.outputs.registry }}/client@${{ steps.digests.outputs.client }}
           format: spdx-json

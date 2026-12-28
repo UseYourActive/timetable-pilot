@@ -22,3 +22,4 @@ One record per decision (MADR).
 | 0016 | [UML diagrams of the thesis: PlantUML with one shared style](0016-thesis-uml-diagrams.md) | accepted |
 | 0017 | [Free hosting on one small Linux server that updates itself](0017-free-hosting-on-one-server.md) | proposed |
 | 0018 | [Monitoring: Prometheus, Loki, Tempo, an OpenTelemetry collector and Grafana in our own containers](0018-monitoring-stack.md) | accepted |
+| 0019 | [Harden-Runner records the connections of the release workflow](0019-harden-runner.md) | accepted |

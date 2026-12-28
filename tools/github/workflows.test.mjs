@@ -309,3 +309,101 @@ test('a release attests each image by digest and attaches its contents before la
   assert.doesNotMatch(image, /continue-on-error/, 'a failed attestation stops the release');
   assert.match(image, /id: digests/);
 });
+
+// #334, ADR 0019: Harden-Runner only records the connections of each release job. It gets no input that would hand
+// StepSecurity a secret or an OIDC token (api-key, policy, use-policy-store, secure-registry, a token other than the
+// job's own, which it uses only to download its agent from github.com), and it never blocks, so the release works as before.
+test('every release job starts with Harden-Runner in audit mode, pinned, without secrets for its maker', () => {
+  const release = read('.github/workflows/release.yml');
+  const all = jobs(release);
+  assert.deepEqual([...all.keys()], ['version', 'image']);
+  for (const [name, job] of all) {
+    const steps = job.split(/^ {4}steps:\n/m)[1] ?? '';
+    const first = steps.match(/^ {6}- [\s\S]*?(?=^ {6}- |(?![\s\S]))/m)?.[0] ?? '';
+    assert.match(first, /uses: step-security\/harden-runner@[0-9a-f]{40} # v2\.\d+\.\d+\n/, `${name} starts with Harden-Runner`);
+    assert.match(first, /with: \{ egress-policy: audit \}/, `${name} only records`);
+    assert.doesNotMatch(first, /api-key|[\s{,]policy:|use-policy-store|secure-registry|token:|secrets\.|allowed-endpoints|disable-telemetry/, name);
+    assert.equal(job.split('step-security/harden-runner@').length, 2, `${name} starts Harden-Runner once`);
+  }
+  assert.doesNotMatch(release, /harden-runner[\s\S]*egress-policy: block/, 'nothing is blocked during the trial');
+});
+
+// #332: a moved tag or branch could change what a workflow runs without a change in this repository, so every action
+// and reused workflow from elsewhere is pinned by a full commit, with the version (or branch) in a comment for people.
+/** The `uses:` references of a workflow or action file that are not pinned by a commit with a comment naming its version. */
+export function unpinned(yaml) {
+  return [...yaml.matchAll(/^\s*(?:- )?uses:\s*(\S+)(.*)$/gm)]
+    .map((m) => [m[1].replace(/^['"]|['"]$/g, ''), m[2]])
+    .filter(([ref]) => !ref.startsWith('./'))
+    .filter(([ref, rest]) => (ref.startsWith('docker://') ? !/@sha256:[0-9a-f]{64}$/.test(ref) : !/@[0-9a-f]{40}$/.test(ref) || !/^\s+# \S/.test(rest)))
+    .map(([ref]) => ref);
+}
+
+const WORKFLOW_DIR = new URL('../../.github/workflows/', import.meta.url);
+const ACTION_DIR = new URL('../../.github/actions/', import.meta.url);
+const allWorkflows = () => readdirSync(WORKFLOW_DIR).filter((f) => /\.ya?ml$/.test(f));
+
+test('unpinned finds tags, branches, short hashes and pins without a version comment', () => {
+  const sha = 'a'.repeat(40);
+  const yaml = [
+    `      - uses: actions/checkout@${sha} # v7.0.1`,
+    '      - uses: ./.github/actions/thesis',
+    '      - uses: actions/checkout@v7',
+    '        uses: org/x@main',
+    `      - uses: org/y@${sha.slice(0, 12)} # v1`,
+    `      - uses: org/z@${sha}`,
+    `      - uses: docker://alpine@sha256:${'b'.repeat(64)}`,
+    '      - uses: docker://alpine:3',
+  ].join('\n');
+  assert.deepEqual(unpinned(yaml), ['actions/checkout@v7', 'org/x@main', 'org/y@aaaaaaaaaaaa', `org/z@${sha}`, 'docker://alpine:3']);
+});
+
+test('every action and reused workflow is pinned by a full commit with its version in a comment (trivy-action: a commit of master)', () => {
+  const files = [
+    ...allWorkflows().map((f) => `.github/workflows/${f}`),
+    ...readdirSync(ACTION_DIR).map((d) => `.github/actions/${d}/action.yml`).filter((f) => existsSync(new URL(`../../${f}`, import.meta.url))),
+  ];
+  assert.ok(files.length > 20, 'the workflows were read');
+  for (const f of files) assert.deepEqual(unpinned(read(f)), [], f);
+});
+
+test('every workflow sets its rights at the top, so no job gets the default rights of the repository', () => {
+  for (const f of allWorkflows()) assert.match(read(`.github/workflows/${f}`), /^permissions:(?: \{\}|\n {2}[\w-]+: (?:read|write|none)\b)/m, f);
+});
+
+test('Scorecard runs weekly on main with read rights and the upload of its results only, and publishes nothing', () => {
+  const yaml = read('.github/workflows/scorecard.yml');
+  assert.match(yaml, /^ {2}schedule:\n {4}- cron: '[\d ]+\* \* \d'$/m, 'weekly');
+  assert.match(yaml, /^permissions: \{\}$/m);
+  const job = jobs(yaml).get('analyse');
+  assert.match(job, /if: github\.ref == 'refs\/heads\/main'/);
+  const rights = job.match(/ {4}permissions:\n((?: {6}.*\n)+)/)[1].trim().split('\n').map((l) => l.replace(/#.*/, '').trim());
+  assert.deepEqual(rights.sort(), ['actions: read', 'contents: read', 'security-events: write']);
+  assert.match(job, /publish_results: false/);
+  assert.match(job, /uses: ossf\/scorecard-action@[0-9a-f]{40} /);
+  assert.match(job, /uses: github\/codeql-action\/upload-sarif@[0-9a-f]{40} /);
+});
+
+test('every PR gets the dependency review against main and zizmor, and zizmor must stop the trial workflow', () => {
+  const ci = jobs(read('.github/workflows/ci.yml'));
+  const security = ci.get('security');
+  assert.match(security, / {4}permissions:\n {6}contents: read\b[^\n]*\n {4}steps:/, 'the security job may only read');
+  const review = security.slice(security.indexOf('dependency-review-action') - 200);
+  assert.match(review, /if: github\.event_name == 'pull_request'/);
+  const config = read(review.match(/config-file: \.\/(\S+)/)[1]);
+  assert.match(config, /^fail-on-severity: high$/m);
+  assert.match(config, /^allow-licenses:$/m);
+  assert.doesNotMatch(config, /^ {2}- (?:A?GPL-\d\.\d(?:-only|-or-later)?|SSPL-1\.0)$/m, 'no strong copyleft without an exception');
+  const tools = ci.get('tools');
+  assert.match(tools, /uses: zizmorcore\/zizmor-action@[0-9a-f]{40} # v[\d.]+\n {8}with:\n(?: {10}.*\n)*? {10}min-severity: medium\n(?: {10}.*\n)*? {10}advanced-security: false/);
+  const fixture = 'tools/github/fixtures/unsafe-pr-title.yml';
+  assert.match(read(fixture), /run: .*\$\{\{ github\.event\.pull_request\.title \}\}/, 'the trial puts the PR title into a shell command');
+  assert.match(tools, new RegExp(`if docker run [^\\n]*ghcr\\.io/zizmorcore/zizmor:[\\d.]+@sha256:[0-9a-f]{64}[\\s\\S]*?${fixture.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}; then\\n[^\\n]*exit 1`));
+});
+
+test('every finding accepted in the zizmor config has its reason above it', () => {
+  const lines = read('.github/zizmor.yml').split('\n');
+  const rules = lines.map((l, i) => [l, i]).filter(([l]) => /^ {2}[\w-]+:$/.test(l));
+  assert.ok(rules.length >= 2, 'the accepted rules were read');
+  for (const [rule, i] of rules) assert.match(lines[i - 1], /^ {2}# \S/, `${rule.trim()} has a reason`);
+});

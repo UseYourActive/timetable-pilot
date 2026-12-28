@@ -1,4 +1,4 @@
-import { Alert, Chip, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Alert, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import type { Schemas } from '../api/client';
 
 type SubstitutionNeed = Schemas['SubstitutionNeed'];
@@ -14,36 +14,39 @@ export function SubstitutionsTable({ needs }: { needs: SubstitutionNeed[] }) {
   if (needs.length === 0) {
     return <Alert severity="success">Няма отсъствия с дати.</Alert>;
   }
+  // The table scrolls inside its card on a narrow screen instead of widening the page (WCAG 1.4.10).
   return (
-    <Table size="small">
-      <TableHead>
-        <TableRow>
-          {['Дата', 'Седм.', 'Преподавател', 'Отсъствие', 'Занятие', 'Час', 'Зала', 'Групи', ''].map((h) => (
-            <TableCell key={h}>{h}</TableCell>
-          ))}
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {needs.map((n, i) => (
-          <TableRow key={i}>
-            <TableCell>
-              {n.date} ({n.dayLabel})
-            </TableCell>
-            <TableCell>{n.week || '—'}</TableCell>
-            <TableCell>{n.teacherName}</TableCell>
-            <TableCell>
-              {n.from}–{n.to} {n.reason}
-            </TableCell>
-            <TableCell>{n.subject ? `${n.typeLabel} ${n.subject}` : '—'}</TableCell>
-            <TableCell>{n.start ? `${n.start}–${n.end}` : '—'}</TableCell>
-            <TableCell>{n.room ?? '—'}</TableCell>
-            <TableCell>{n.groups.join('; ')}</TableCell>
-            <TableCell>
-              <Chip size="small" color={STATUS[n.status].color} label={STATUS[n.status].label} />
-            </TableCell>
+    <TableContainer>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            {['Дата', 'Седм.', 'Преподавател', 'Отсъствие', 'Занятие', 'Час', 'Зала', 'Групи', ''].map((h) => (
+              <TableCell key={h}>{h}</TableCell>
+            ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHead>
+        <TableBody>
+          {needs.map((n, i) => (
+            <TableRow key={i}>
+              <TableCell>
+                {n.date} ({n.dayLabel})
+              </TableCell>
+              <TableCell>{n.week || '—'}</TableCell>
+              <TableCell>{n.teacherName}</TableCell>
+              <TableCell>
+                {n.from}–{n.to} {n.reason}
+              </TableCell>
+              <TableCell>{n.subject ? `${n.typeLabel} ${n.subject}` : '—'}</TableCell>
+              <TableCell>{n.start ? `${n.start}–${n.end}` : '—'}</TableCell>
+              <TableCell>{n.room ?? '—'}</TableCell>
+              <TableCell>{n.groups.join('; ')}</TableCell>
+              <TableCell>
+                <Chip size="small" color={STATUS[n.status].color} label={STATUS[n.status].label} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 }

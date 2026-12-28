@@ -31,11 +31,11 @@ import bg.tuvarna.timetable.api.model.TimetableChanges;
 import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
-import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
+import bg.tuvarna.timetable.planning.control.SheetCache;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
@@ -44,10 +44,8 @@ import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Substitution;
-import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
-import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
@@ -62,8 +60,6 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -79,12 +75,17 @@ public class TimetablesResource implements TimetablesApi {
       java.time.format.DateTimeFormatter.ofPattern("HH:mm");
 
   private final TimetableService timetables;
+  private final SheetCache sheets;
   private final ExportFileStore exportFiles;
   private final SecurityIdentity identity;
 
   public TimetablesResource(
-      TimetableService timetables, ExportFileStore exportFiles, SecurityIdentity identity) {
+      TimetableService timetables,
+      SheetCache sheets,
+      ExportFileStore exportFiles,
+      SecurityIdentity identity) {
     this.timetables = timetables;
+    this.sheets = sheets;
     this.exportFiles = exportFiles;
     this.identity = identity;
   }
@@ -143,19 +144,17 @@ public class TimetablesResource implements TimetablesApi {
   @Override
   @RolesAllowed({STAFF, ADMIN})
   public TimetableStatus publishTimetable(UUID timetableId) {
-    return timetables
-        .publish(timetableId, user())
-        .map(TimetablesResource::status)
-        .orElseThrow(() -> notFound(timetableId));
+    var published = timetables.publish(timetableId, user());
+    sheets.drop(timetableId);
+    return published.map(TimetablesResource::status).orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
   @RolesAllowed({STAFF, ADMIN})
   public TimetableStatus cancelTimetable(UUID timetableId) {
-    return timetables
-        .cancel(timetableId, user())
-        .map(TimetablesResource::status)
-        .orElseThrow(() -> notFound(timetableId));
+    var cancelled = timetables.cancel(timetableId, user());
+    sheets.drop(timetableId);
+    return cancelled.map(TimetablesResource::status).orElseThrow(() -> notFound(timetableId));
   }
 
   @Override
@@ -347,13 +346,11 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String academicYear,
       @Nullable String department,
       @Nullable String faculty) {
-    visible(timetableId);
-    Timetable timetable = solution(timetableId);
-    Map<String, Teacher> teachers = teachers(timetable);
+    SheetCache.Sheets all = all(visible(timetableId));
     var values =
         SheetBuilder.values(
             SheetBuilder.filter(
-                SheetBuilder.build(timetable, List.of()),
+                all.plain(),
                 new SheetFilter(
                     teacher,
                     specialty,
@@ -364,8 +361,8 @@ public class TimetablesResource implements TimetablesApi {
                     academicYear,
                     department,
                     faculty),
-                teachers),
-            teachers);
+                all.teachers()),
+            all.teachers());
     return new FilterOptions()
         .teachers(
             values.teachers().entrySet().stream()
@@ -394,9 +391,8 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String academicYear,
       @Nullable String department,
       @Nullable String faculty) {
-    visible(timetableId);
     return sheets(
-            timetableId,
+            visible(timetableId),
             new SheetFilter(
                 teacher, specialty, course, group, q, studyForm, academicYear, department, faculty))
         .stream()
@@ -417,7 +413,7 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String academicYear,
       @Nullable String department,
       @Nullable String faculty) {
-    visible(timetableId);
+    TimetableRun run = visible(timetableId);
     SheetFilter filter =
         new SheetFilter(
             teacher, specialty, course, group, q, studyForm, academicYear, department, faculty);
@@ -428,29 +424,19 @@ public class TimetablesResource implements TimetablesApi {
       }
     }
     return HtmlRenderer.render(
-        sheets(timetableId, filter).stream().map(TimetablesResource::sheet).toList(),
+        sheets(run, filter).stream().map(TimetablesResource::sheet).toList(),
         new GridResource().getTimeGrid());
   }
 
-  private List<bg.tuvarna.timetable.export.entity.Sheet> sheets(UUID id, SheetFilter filter) {
-    Timetable timetable = solution(id);
-    var dataset = timetables.dataset(id);
-    return SheetBuilder.filter(
-        SheetBuilder.build(
-            timetable,
-            dataset.map(ImportResult::courseProjects).orElse(List.of()),
-            dataset.map(ImportResult::specialties).orElse(List.of())),
-        filter,
-        teachers(timetable));
+  private List<bg.tuvarna.timetable.export.entity.Sheet> sheets(
+      TimetableRun run, SheetFilter filter) {
+    SheetCache.Sheets all = all(run);
+    return SheetBuilder.filter(all.sheets(), filter, all.teachers());
   }
 
-  /** The teachers of the timetable by id, for the department and faculty filters. */
-  private static Map<String, Teacher> teachers(Timetable timetable) {
-    Map<String, Teacher> teachers = new TreeMap<>();
-    for (Lesson lesson : timetable.getLessons()) {
-      teachers.putIfAbsent(lesson.getTeacher().id(), lesson.getTeacher());
-    }
-    return teachers;
+  /** Every sheet of a visible run, from memory once built (ticket #423). */
+  private SheetCache.Sheets all(TimetableRun run) {
+    return sheets.sheets(run).orElseThrow(() -> notFound(run.id()));
   }
 
   // ------------------------------------------------------------------ access
@@ -489,10 +475,6 @@ public class TimetablesResource implements TimetablesApi {
       throw identity.isAnonymous() ? new UnauthorizedException(why) : new ForbiddenException(why);
     }
     return run.get();
-  }
-
-  private Timetable solution(UUID id) {
-    return timetables.solution(id).orElseThrow(() -> notFound(id));
   }
 
   // ------------------------------------------------------------------ mapping
