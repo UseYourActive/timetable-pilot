@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:31:14.608Z",
+  "at": "2026-12-28T22:35:09.764Z",
   "tickets": [
     {
       "issue": 105,
@@ -14,10 +14,10 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "waits-for",
-      "reason": "waits for ticket #588, #589, #590, #591",
+      "reason": "waits for ticket #588, #589, #590, #591, #666",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[588,589,590,591],null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "state": "[\"waits-for\",null,null,null,null,[588,589,590,591,666],null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 120,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #664: `tools/workspace/setup.mjs`",
+      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/setup.mjs\",664,null,null,null,null,null]",
-      "since": "2026-12-28T22:31:14.608Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 270,
@@ -104,10 +104,10 @@
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "same-file",
-      "reason": "same file as PR #659: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #665: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",659,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 359,
@@ -158,10 +158,10 @@
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "reason": "same file as PR #665: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 396,
@@ -176,19 +176,19 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "reason": "same file as PR #665: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "reason": "same file as PR #665: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 429,
@@ -211,11 +211,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #665 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 435,
@@ -239,10 +239,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 447,
@@ -266,10 +266,10 @@
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #656: `tools/orchestrator/gh.mjs`",
+      "reason": "same file as PR #640: `.github/dependabot.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/gh.mjs\",656,null,null,null,null,null]",
-      "since": "2026-12-28T22:27:22.347Z"
+      "state": "[\"same-file\",null,\".github/dependabot.yml\",640,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 457,
@@ -356,10 +356,10 @@
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
+      "reason": "same file as ticket #624: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,624,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 516,
@@ -446,19 +446,19 @@
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
       "kind": "same-file",
-      "reason": "same file as PR #628: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #665: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",628,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #667 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:24:50.454Z"
+      "state": "[\"pr\",\"checks\",null,667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 535,
@@ -482,10 +482,10 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as ticket #534: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #667: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",null,534,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 538,
@@ -500,19 +500,19 @@
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
       "kind": "same-file",
-      "reason": "same file as ticket #534: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java`",
+      "reason": "same file as PR #667: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java\",null,534,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
       "kind": "same-file",
-      "reason": "same file as PR #642: `timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java`",
+      "reason": "same file as PR #667: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java\",642,null,null,null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 541,
@@ -545,10 +545,10 @@
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
       "kind": "same-file",
-      "reason": "same file as ticket #534: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #667: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,534,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 551,
@@ -562,11 +562,13 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,652,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T22:31:14.608Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #652",
+      "also": [
+        "PR #652 is being changed"
+      ],
+      "state": "[\"running\",null,null,652,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 553,
@@ -644,10 +646,10 @@
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
       "kind": "same-file",
-      "reason": "same file as ticket #534: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #667: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,534,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 562,
@@ -661,13 +663,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #649",
-      "also": [
-        "PR #649 is being changed"
-      ],
-      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T22:26:13.644Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
+      "also": [],
+      "state": "[\"next\",null,null,649,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 564,
@@ -736,10 +736,10 @@
       "issue": 572,
       "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
       "kind": "same-file",
-      "reason": "same file as PR #628: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #667: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",628,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java\",667,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 573,
@@ -781,19 +781,19 @@
       "issue": 578,
       "title": "CI: run the browser tests (e2e) only when something they test has changed",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #665: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 580,
@@ -807,22 +807,20 @@
     {
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
-      "kind": "pr",
-      "reason": "PR #662 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,662,null,null,null,null,null]",
-      "since": "2026-12-28T22:29:36.150Z"
+      "state": "[\"next\",null,null,662,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T22:29:36.150Z"
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 588,
@@ -845,11 +843,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "pr",
-      "reason": "PR #641 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"next\",null,null,641,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 591,
@@ -953,11 +951,13 @@
     {
       "issue": 618,
       "title": "Approved PRs that hold the most waiting tickets land first and are repaired first",
-      "kind": "pr",
-      "reason": "PR #659 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,659,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #659",
+      "also": [
+        "PR #659 is being changed"
+      ],
+      "state": "[\"running\",null,null,659,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 620,
@@ -981,28 +981,28 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as PR #659: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #665: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",659,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "same-file",
-      "reason": "same file as PR #645: `.github/workflows/server-install.yml`",
+      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",645,null,null,null,null,null]",
-      "since": "2026-12-28T16:52:43.644Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T22:26:13.644Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 625,
@@ -1026,46 +1026,48 @@
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
+      "reason": "same file as PR #665: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 655,
       "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
-      "kind": "pr",
-      "reason": "PR #664 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,664,null,null,null,null,null]",
-      "since": "2026-12-28T22:31:14.608Z"
-    },
-    {
-      "issue": 660,
-      "title": "Thesis 4.4 and appendix Б: explanation of the score from before #531",
       "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T22:29:36.150Z"
+      "reason": "running: backend-developer on PR #664",
+      "also": [
+        "PR #664 is being changed"
+      ],
+      "state": "[\"running\",null,null,664,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:35:09.764Z"
     },
     {
       "issue": 661,
       "title": "docs/lessons.md: the rule of #191 says double braces in inline code fail the site build, which is no longer so",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T22:35:09.764Z"
+    },
+    {
+      "issue": 666,
+      "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
+      "kind": "waits-for",
+      "reason": "waits for ticket #589, #590",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[589,590],null,null,null]",
+      "since": "2026-12-28T22:35:09.764Z"
     }
   ]
 }
