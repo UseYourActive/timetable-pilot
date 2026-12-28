@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:55:11.538Z",
+  "at": "2026-12-28T23:57:22.766Z",
   "tickets": [
     {
       "issue": 105,
@@ -184,11 +184,11 @@
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "pr",
-      "reason": "PR #694 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,694,null,null,null,null,null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "state": "[\"next\",null,null,694,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:57:22.766Z"
     },
     {
       "issue": 429,
@@ -717,11 +717,13 @@
     {
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,696,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:55:11.538Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #696",
+      "also": [
+        "PR #696 is being changed"
+      ],
+      "state": "[\"running\",null,null,696,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T23:57:22.766Z"
     },
     {
       "issue": 578,
@@ -771,11 +773,13 @@
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,648,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:55:11.538Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #648",
+      "also": [
+        "next: thesis-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,648,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T23:57:22.766Z"
     },
     {
       "issue": 592,
