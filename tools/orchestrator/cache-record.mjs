@@ -48,6 +48,16 @@ export function update(body, now, bytes, count) {
   return [...HEAD, ...rows].join('\n') + '\n';
 }
 
+/**
+ * Whether this run may write the record: only in GitHub Actions on main (a dispatch on main, or a pull request
+ * into main that closed, for which caches.yml checks out main) and never with `--dry-run`. A local run or a
+ * dispatch on another branch writes nothing.
+ */
+export function mayRecord(argv = process.argv, env = process.env) {
+  if (argv.includes('--dry-run') || env.GITHUB_ACTIONS !== 'true') return false;
+  return env.GITHUB_REF === 'refs/heads/main' || (env.GITHUB_EVENT_NAME === 'pull_request' && env.GITHUB_BASE_REF === 'main');
+}
+
 /** Reads the usage and writes it into the marked comment on #328, creating the comment the first time. */
 export async function record(now = new Date(), log = console.log) {
   try {

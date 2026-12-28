@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { days, LIMIT_BYTES, line, MARKER, record, update } from './cache-record.mjs';
+import { days, LIMIT_BYTES, line, MARKER, mayRecord, record, update } from './cache-record.mjs';
 
 const DAY1 = new Date('2026-12-28T04:20:00Z');
 const DAY1_LATER = new Date('2026-12-28T21:05:00Z');
@@ -80,5 +80,17 @@ test('the recording creates the marked comment once and then updates it', async 
 
 test('caches.yml may write the comment, and caches.mjs records after the cleaning even when it failed', () => {
   assert.match(readFileSync('.github/workflows/caches.yml', 'utf8'), /issues: write/);
-  assert.match(readFileSync('tools/orchestrator/caches.mjs', 'utf8'), /\.catch\([^\n]*\n\s*\.then\(\(\) => \(process\.argv\.includes\('--dry-run'\) \? undefined : record\(\)\)\)/);
+  assert.match(readFileSync('tools/orchestrator/caches.mjs', 'utf8'), /\.catch\([^\n]*\n\s*\.then\(\(\) => \(mayRecord\(\) \? record\(\)/);
+});
+
+test('the record is written only from main and never with --dry-run', () => {
+  const node = ['node', 'caches.mjs'];
+  const dispatch = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main' };
+  const closed = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/5/merge', GITHUB_BASE_REF: 'main' };
+  assert.equal(mayRecord(node, dispatch), true);
+  assert.equal(mayRecord(node, closed), true);
+  assert.equal(mayRecord([...node, '--dry-run'], dispatch), false);
+  assert.equal(mayRecord(node, { ...dispatch, GITHUB_REF: 'refs/heads/feature/348-x' }), false);
+  assert.equal(mayRecord(node, { ...closed, GITHUB_BASE_REF: 'release' }), false);
+  assert.equal(mayRecord(node, { GITHUB_REF: 'refs/heads/main' }), false, 'a local run writes nothing');
 });
