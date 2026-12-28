@@ -89,3 +89,12 @@ export function annotations({ results, crash = null, verdicts = VERDICTS }) {
   }
   return out;
 }
+
+// `node tools/design/report.mjs --crash "<why>"`: the report when the scan itself never started (design.yml).
+if (process.argv[1] && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const crash = process.argv[process.argv.indexOf('--crash') + 1] ?? 'unknown';
+  mkdirSync('design-scan', { recursive: true });
+  writeFileSync('design-scan/report.md', comment({ results: [], crash }));
+  for (const line of annotations({ results: [], crash })) console.log(line);
+}

@@ -15,3 +15,4 @@ The other limits and the instruction of every alert are in [`docs/operations/ale
 | Q005 | [Timetable view speed](Q005-ui-speed.md) | accepted |
 | Q006 | [Exam solver quality](Q006-exam-solver-quality.md) | accepted |
 | Q007 | [Own SonarQube quality gate and rules](Q007-sonarqube-rules.md) | accepted |
+| Q008 | [Design check of the rendered pages](Q008-design-detector.md) | accepted (hint only) |

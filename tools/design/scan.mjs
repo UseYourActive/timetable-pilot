@@ -81,6 +81,13 @@ export function detect(port, target) {
   });
 }
 
+/** Chromium of the pinned Playwright (or PLAYWRIGHT_CHROMIUM) with its DevTools port open on localhost only. */
+export function launch(port) {
+  const { chromium } = require('playwright');
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM || undefined;
+  return chromium.launch({ executablePath, args: [`--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1'] });
+}
+
 /** Waits until the page has its data and nothing moves any more (the same wait as the accessibility test). */
 export async function settle(page) {
   await page.getByRole('progressbar', { name: /^Зареждане|се зареждат/ }).first().waitFor({ state: 'detached', timeout: 30_000 }).catch(() => undefined);
@@ -113,9 +120,7 @@ async function login(page, base, token) {
  * @param {{ base: string, port?: number, token?: string, log?: (line: string) => void }} options
  */
 export async function scan({ base, port = 9333, token, log = console.error }) {
-  const { chromium } = require('playwright');
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM || undefined;
-  const browser = await chromium.launch({ executablePath, args: [`--remote-debugging-port=${port}`] });
+  const browser = await launch(port);
   const results = [];
   try {
     for (const viewport of VIEWPORTS) {
