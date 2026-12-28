@@ -114,3 +114,29 @@ test('k6 keeps one sub-metric per scenario, which the report reads', () => {
   assert.match(script, /'med'/);
   assert.match(script, /'p\(95\)'/);
 });
+
+// Evaluates scenarios.js outside k6: its two k6 imports are replaced by stubs, __ENV is the given profile.
+async function k6Options(env) {
+  const source = readFileSync(new URL('scenarios.js', import.meta.url), 'utf8')
+    .replace("import http from 'k6/http';", 'const http = {};')
+    .replace("import { check, sleep } from 'k6';", 'const check = () => true; const sleep = () => {};');
+  globalThis.__ENV = env;
+  try {
+    const module = await import(`data:text/javascript;base64,${Buffer.from(`${source}\n// ${Math.random()}`).toString('base64')}`);
+    return module.options;
+  } finally {
+    delete globalThis.__ENV;
+  }
+}
+
+test('a smoke run fails on any failed check of a scenario, so a renamed field of an answer turns CI red', async () => {
+  const { thresholds, scenarios } = await k6Options({ PROFILE: 'smoke' });
+  for (const name of SCENARIOS) {
+    assert.equal(scenarios[name].exec, name);
+    assert.deepEqual(thresholds[`checks{scenario:${name}}`], ['rate==1'], name);
+    assert.deepEqual(thresholds[`http_req_failed{scenario:${name}}`], ['rate==0'], name);
+  }
+  const ramp = await k6Options({ PROFILE: 'ramp', USERS: '40', STEP: '30s' });
+  assert.deepEqual(ramp.thresholds['http_req_failed{scenario:read}'], ['rate<0.01']);
+  assert.equal(ramp.scenarios.search.executor, 'ramping-vus');
+});

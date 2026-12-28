@@ -46,10 +46,12 @@ const scenarios = {
 const thresholds = {};
 for (const name of SCENARIOS) {
   // Thresholds on the scenario tag make k6 keep a sub-metric per scenario for the report. The limits are those of
-  // Q008; a smoke run fails on any error, so a changed contract turns the CI job red.
+  // Q008; a smoke run fails on any error and on any failed check, so a changed contract turns the CI job red, also
+  // when only a field of an answer changed and the status stayed 200 (k6 exits 0 on failed checks without this).
   thresholds[`http_reqs{scenario:${name}}`] = ['count>0'];
   thresholds[`http_req_duration{scenario:${name}}`] = name === 'planning' ? ['p(95)<5000'] : ['p(95)<2000'];
   thresholds[`http_req_failed{scenario:${name}}`] = [PROFILE === 'smoke' ? 'rate==0' : 'rate<0.01'];
+  if (PROFILE === 'smoke') thresholds[`checks{scenario:${name}}`] = ['rate==1'];
 }
 
 export const options = {
@@ -94,7 +96,9 @@ function think() {
 
 export function search(data) {
   const filters = http.get(`${BASE}/api/timetables/${data.id}/filters`);
-  check(filters, { 'search: filter values 200': (r) => r.status === 200 });
+  check(filters, {
+    'search: filter values 200': (r) => r.status === 200 && Array.isArray((json(r) || {}).groups) && Array.isArray(json(r).specialties),
+  });
   const group = pick(data.groups);
   const specialty = data.specialties.length ? `&specialty=${encodeURIComponent(pick(data.specialties))}` : '';
   const sheets = http.get(`${BASE}/api/timetables/${data.id}/sheets?group=${encodeURIComponent(group)}${specialty}`);
@@ -141,10 +145,11 @@ export function planning(data) {
   if (!token) return;
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const source = json(http.get(`${BASE}/api/timetables/${data.id}`, { headers }));
+  check(source, { 'planning: dataset of the timetable': (t) => Boolean(t && t.datasetId) });
   const body = JSON.stringify({ datasetId: source && source.datasetId, timeLimitSeconds: Number(__ENV.PLAN_SECONDS || 10) });
   const started = http.post(`${BASE}/api/timetables`, body, { headers });
-  check(started, { 'planning: started 202': (r) => r.status === 202 });
   const run = json(started);
+  check(started, { 'planning: started 202': (r) => r.status === 202 && Boolean(run && run.id) });
   if (!run || !run.id) return;
   let state = run.status;
   for (let i = 0; i < 90 && !['SOLVED', 'FAILED'].includes(state); i++) {
