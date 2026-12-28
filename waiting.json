@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:07:09.752Z",
+  "at": "2026-12-28T11:10:20.456Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,20 +13,20 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "same-file",
-      "reason": "same file as ticket #118: `thesis/sources.md`",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,118,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: thesis-writer",
+      "kind": "pr",
+      "reason": "PR #486 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 119,
@@ -139,11 +139,11 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #488 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T11:07:09.752Z"
+      "state": "[\"pr\",\"checks\",null,488,null,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 323,
@@ -248,10 +248,10 @@
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
       "kind": "same-file",
-      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #485: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",485,null,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 429,
@@ -275,10 +275,10 @@
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
       "kind": "same-file",
-      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #485: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",485,null,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 435,
@@ -329,19 +329,19 @@
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
       "kind": "same-file",
-      "reason": "same file as ticket #118: `thesis/sources.md`",
+      "reason": "same file as ticket #117: `thesis/sources.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,118,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,117,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #473: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #485: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",473,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",485,null,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 457,
@@ -402,11 +402,11 @@
     {
       "issue": 476,
       "title": "My exams by faculty number",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T11:07:09.752Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 477,
@@ -429,11 +429,11 @@
     {
       "issue": 480,
       "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:07:09.752Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:10:20.456Z"
     },
     {
       "issue": 481,
@@ -452,6 +452,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[480,481],null,null,null]",
       "since": "2026-12-28T11:07:09.752Z"
+    },
+    {
+      "issue": 487,
+      "title": "README: Docker Compose build misses timetable-auth, and released images cannot be pulled",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:10:20.456Z"
     }
   ]
 }
