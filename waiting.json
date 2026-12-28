@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:23:20.743Z",
+  "at": "2026-12-28T12:24:35.749Z",
   "tickets": [
     {
       "issue": 105,
@@ -165,14 +165,14 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #491",
       "also": [
-        "no free place for its next run for a review",
+        "next: ui-tester starts for a review",
         "no free place for its next run for a review"
       ],
-      "state": "[\"next\",null,null,491,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:23:20.743Z"
+      "state": "[\"running\",null,null,491,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T12:24:35.749Z"
     },
     {
       "issue": 359,
@@ -240,13 +240,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #484",
-      "also": [
-        "PR #484 is approved and waits to be merged"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "kind": "pr",
+      "reason": "PR #484 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T12:24:35.749Z"
     },
     {
       "issue": 411,
