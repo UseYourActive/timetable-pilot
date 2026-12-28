@@ -114,6 +114,21 @@ test('a ticket with a PR says what the PR waits for', () => {
   assert.equal(at(old), 'PR #50 is older than a day and pauses until about 14:00 UTC');
 });
 
+test('an approved PR says how many tickets wait for its files', () => {
+  const waitingFor = (count, extra = {}) => {
+    const held = Array.from({ length: count }, (_, i) => issue(600 + i, ['agent:ready'], { body: '## Where to look\n- `src/held.ts`' }));
+    const prs = [pr({ number: 491, files: ['src/held.ts'], reviews: { 'code-reviewer': 'success' }, ...extra }),
+      pr({ number: 480, branch: 'feature/6-x', reviews: { 'code-reviewer': 'success' }, checks: 'pending' })];
+    // PR #480 is tested alone, so nothing lands in this decision
+    const s = state({ issues: [issue(6, ['agent:working']), issue(7, ['agent:working']), ...held], prs });
+    return waitingRecord(decideWithReasons(s).reasons, { now: NOW }).tickets.find((t) => t.issue === 7).reason;
+  };
+  assert.equal(waitingFor(20), 'PR #491 is approved and waits to be merged; 20 tickets wait for its files');
+  assert.equal(waitingFor(1), 'PR #491 is approved and waits to be merged; 1 ticket waits for its files');
+  assert.equal(waitingFor(0), 'PR #491 is approved and waits to be merged; no ticket waits for its files');
+  assert.equal(waitingFor(20, { createdAt: NOW - 25 * 60 * MIN }), 'PR #491 is approved and waits to be merged; no ticket waits for its files', 'an old PR holds no files');
+});
+
 test('a ticket with several reasons appears once, with the first as its reason and the others as well', () => {
   const s = state({
     issues: [issue(1, ['agent:ready', 'agent:blocked', 'needs-owner'], { body: 'Depends on: #9' }), issue(9, ['agent:working'])],

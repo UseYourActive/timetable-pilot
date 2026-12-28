@@ -23,6 +23,8 @@ const LIMITS = {
   'waiting-prs': (r) => `${r.count} PRs wait for their checks`,
 };
 
+const holding = (n) => (n ? `${n} ${n === 1 ? 'ticket waits' : 'tickets wait'} for its files` : 'no ticket waits for its files');
+
 /** One reason in words. */
 export function describe(r) {
   switch (r.kind) {
@@ -37,7 +39,7 @@ export function describe(r) {
     case 'no-free-place': return r.limit ? `no free place: ${LIMITS[r.limit](r)}` : `no free place for its next run ${WORK[r.work] ?? r.work}`;
     case 'resting': return r.cause === 'crash' ? `pauses after a crashed run until about ${clock(r.until)}` : `plan limit or a stop: rests until about ${clock(r.until)}`;
     case 'pr': return r.state === 'pauses' ? `PR ${ref(r.pr)} is older than a day and pauses until about ${clock(r.until)}` : {
-      checks: `PR ${ref(r.pr)} waits for its checks`, approved: `PR ${ref(r.pr)} is approved and waits to be merged`,
+      checks: `PR ${ref(r.pr)} waits for its checks`, approved: `PR ${ref(r.pr)} is approved and waits to be merged; ${holding(r.holds)}`,
       working: `PR ${ref(r.pr)} is being changed`,
     }[r.state];
     case 'no-epic': return 'no epic yet: ticket upkeep gives it one';

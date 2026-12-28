@@ -465,3 +465,90 @@ test('the repair is recognised by the title that unstick gives it', async () => 
   const title = readFileSync(new URL('./unstick.mjs', import.meta.url), 'utf8').match(/failureTitle = \(name\) => `([^`]+)`/)[1];
   assert.equal(title.replace('${name}', 'CI'), MAIN_REPAIR);
 });
+
+// The order of the PRs (#618): how many waiting tickets each one holds
+const DAY = 24 * 3_600_000;
+const LATER = 10 * DAY;
+const REVIEWED = { 'code-reviewer': 'success' };
+/** PR #n of ticket #n+1000, which changes src/pr<n>.ts. */
+const holder = (n, extra = {}) => pr({
+  number: n, sha: String(n).padStart(40, '0'), branch: `feature/${n + 1000}-x`, files: [`src/pr${n}.ts`], reviews: REVIEWED,
+  behind: true, createdAt: LATER - 3_600_000, updatedAt: LATER - 3_600_000, ...extra,
+});
+const ticketOf = (n, extra = {}) => issue(n + 1000, ['agent:working'], extra);
+let nextTicket = 2000;
+/** `count` tickets that could start if PR #n did not change their file. */
+const waitFor = (n, count, labels = ['agent:ready'], extra = {}) => Array.from({ length: count }, () =>
+  issue(nextTicket++, labels, { body: `## Where to look\n- \`src/pr${n}.ts\``, ...extra }));
+const landing = (prs, tickets, extra = {}) =>
+  decideAll(state({ now: LATER, prs, issues: [...prs.map((p) => ticketOf(p.number)), ...tickets], ...extra }))[0];
+const trainOf = (...args) => landing(...args).members.map((m) => m.number);
+
+test('of two approved PRs the one that holds more tickets is first in the train, also when it is younger', () => {
+  assert.deepEqual(trainOf([holder(50), holder(60)], [...waitFor(50, 1), ...waitFor(60, 2)]), [60, 50]);
+  assert.deepEqual(trainOf([holder(50), holder(60)], [...waitFor(50, 2), ...waitFor(60, 1)]), [50, 60]);
+});
+
+test('with equal numbers the older PR goes first', () => {
+  assert.deepEqual(trainOf([holder(60), holder(50)], []), [50, 60]);
+  assert.deepEqual(trainOf([holder(60), holder(50)], [...waitFor(50, 2), ...waitFor(60, 2)]), [50, 60]);
+});
+
+test('of nine approved PRs the train leaves out the one that holds the fewest tickets, the youngest of those', () => {
+  const nine = [51, 52, 53, 54, 55, 56, 57, 58, 59];
+  // 53 and 56 hold one ticket each, all others two
+  const tickets = nine.flatMap((n) => waitFor(n, n === 53 || n === 56 ? 1 : 2));
+  assert.deepEqual(trainOf(nine.map((n) => holder(n)), tickets), [51, 52, 54, 55, 57, 58, 59, 53]);
+});
+
+test('the numbers of 2026-12-28: PR #491 held 20 of 50 waiting tickets and goes before all older ones', () => {
+  const held = { 455: 0, 462: 9, 470: 3, 478: 12, 491: 20, 495: 6 };
+  const numbers = Object.keys(held).map(Number);
+  const tickets = numbers.flatMap((n) => waitFor(n, held[n]));
+  assert.equal(tickets.length, 50);
+  assert.deepEqual(trainOf(numbers.map((n) => holder(n)), tickets), [491, 478, 462, 495, 470, 455]);
+});
+
+test('with one free place the PR that holds more tickets gets its repair or review first', () => {
+  const started = (extra) => {
+    const prs = [holder(50, extra), holder(60, extra)];
+    return decideAll(state({ now: LATER, slots: 1, prs, issues: [...prs.map((p) => ticketOf(p.number)), ...waitFor(50, 1), ...waitFor(60, 2)] }))
+      .filter((a) => a.type === 'run').map((a) => [a.role, a.pr, a.reason]);
+  };
+  assert.deepEqual(started({ conflicting: true }), [['backend-developer', 60, 'merge-conflict']]);
+  assert.deepEqual(started({ checks: 'failure' }), [['backend-developer', 60, 'checks-failed']]);
+  assert.deepEqual(started({ reviews: {} }), [['code-reviewer', 60, 'review-needed']]);
+});
+
+test('a ticket that could not start anyway does not count for the PR that has its file', () => {
+  const order = (labels, extra, more = {}) => trainOf([holder(50), holder(60)], [...waitFor(60, 1, labels, extra)], more);
+  const file = '## Where to look\n- `src/pr60.ts`\n\n';
+  assert.deepEqual(order(['agent:ready'], {}), [60, 50], 'one that could start counts');
+  assert.deepEqual(order(['agent:ready', 'agent:blocked'], {}), [50, 60], 'blocked');
+  assert.deepEqual(order(['agent:ready'], { body: `${file}Depends on: #9` }), [50, 60], 'open dependency');
+  assert.deepEqual(order(['agent:ready'], { body: `${file}Depends on: #9` }, { closedIssues: new Set([9]) }), [60, 50], 'closed dependency');
+  assert.deepEqual(order(['agent:ready'], { epic: false }), [50, 60], 'no epic');
+  assert.deepEqual(order(['agent:ready'], { body: `${file}Not before: 2027-01-01` }), [50, 60], 'waits for a date');
+  assert.deepEqual(order([], {}), [50, 60], 'not ready');
+  const [own] = waitFor(60, 1);
+  const third = holder(70, { branch: `feature/${own.number}-x`, checks: 'pending', reviews: {} });
+  const prs = [holder(50), holder(60), third];
+  assert.deepEqual(landing(prs, [own]).members.map((m) => m.number), [50, 60], 'has its own PR');
+});
+
+test('a PR older than 24 hours goes before younger ones, whatever they hold, the oldest first', () => {
+  const old = { createdAt: LATER - DAY - 1 };
+  const tickets = [...waitFor(50, 5), ...waitFor(61, 3)];
+  assert.deepEqual(trainOf([holder(50), holder(60, old), holder(61, old)], tickets), [60, 61, 50]);
+  assert.deepEqual(trainOf([holder(50), holder(60, { createdAt: LATER - DAY + 1 })], tickets), [50, 60], 'not yet a day old');
+});
+
+test('the repair of a red main goes before old PRs and before those that hold many tickets', () => {
+  const prs = [holder(50, { createdAt: LATER - 2 * DAY }), holder(60), holder(70)];
+  const issues = [ticketOf(50), ticketOf(60), ticketOf(70, { title: MAIN_REPAIR }), ...waitFor(60, 5)];
+  const first = (extra, change = {}) => decideAll(state({ now: LATER, slots: 1, issues, prs: prs.map((p) => ({ ...p, ...change })), ...extra }))[0];
+  assert.deepEqual(first({ mainRed: true }), { type: 'update-branch', pr: 70 });
+  assert.deepEqual(first({ mainRed: true }, { behind: false }), { type: 'merge', pr: 70, issue: 1070 });
+  assert.equal(first({ mainRed: true }, { conflicting: true }).pr, 70, 'its repair gets the only free place');
+  assert.deepEqual(first({}).members.map((m) => m.number), [50, 60, 70], 'main is green: like any other');
+});
