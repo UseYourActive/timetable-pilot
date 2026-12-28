@@ -470,18 +470,16 @@
     },
     {
       "id": "ТС-26",
-      "title": "Обяснение на оценката",
+      "title": "Сбор на приносите в обяснението на разписа",
       "requirements": [
-        "ФИ-28",
-        "ФИ-29",
-        "НФИ-09"
+        "ФИ-28"
       ],
       "kind": "функционален, единичен",
       "preconditions": "Решен разпис или график.",
       "input": "Разпис с нарушения; премествания; изпитен график.",
       "steps": "`ViolationExplainerTest.lists_hard_violations_first_with_readable_examples`, `ExamExplainerTest.hard_rules_come_first_with_their_exams`.",
-      "expected": "Всяко нарушено правило с ниво, оценка и примери; задължителните първи; сборът на приносите е оценката.",
-      "actual": "Подредбата и примерите се проверяват и минават в CI. Сборът на приносите не се сравнява с оценката в отделен тест.",
+      "expected": "Сборът от приносите в списъка е равен на оценката на разписа.",
+      "actual": "Обяснението изброява нарушените правила с приноса им и минава в CI, но няма тест, който сравнява сбора на приносите с оценката на разписа.",
       "status": "частично",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java",
@@ -631,6 +629,26 @@
       "evidence": [
         "timetable-api/src/main/openapi/openapi.yaml",
         "scripts/run.ps1"
+      ]
+    },
+    {
+      "id": "ТС-35",
+      "title": "Обяснение на нарушените правила",
+      "requirements": [
+        "ФИ-29",
+        "НФИ-09"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Решен разпис или изпитен график с нарушения.",
+      "input": "Разпис с конфликт, ден над лимита и пренебрегнато желание; изпитен график с поправителен изпит без групи.",
+      "steps": "`ViolationExplainerTest.lists_hard_violations_first_with_readable_examples`, `a_day_over_its_limit_names_the_limit_that_applied`; `ExamExplainerTest.hard_rules_come_first_with_their_exams`, `a_good_schedule_has_nothing_to_explain`.",
+      "expected": "За всяко нарушено правило: правило, ниво, оценка и примерни занятия или изпити; задължителните са първи.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamExplainerTest.java",
+        "docs/quality/Q002-explainability.md"
       ]
     }
   ],
