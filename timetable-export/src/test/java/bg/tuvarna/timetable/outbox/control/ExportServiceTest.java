@@ -148,7 +148,8 @@ class ExportServiceTest {
 
     assertThat(poller.poll()).isEqualTo(1);
 
-    assertThat(counting.numbers()).singleElement().asString().hasSize(36);
+    assertThat(counting.numbers()).hasSize(1);
+    assertThat(counting.numbers().get(0)).hasSize(36);
   }
 
   @Test
