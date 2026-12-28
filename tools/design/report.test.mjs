@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { MARKER, annotations, byRule, comment } from './report.mjs';
@@ -84,4 +85,13 @@ test('the workflow scans only pull requests that change the client, and never fa
   assert.match(yaml, /continue-on-error: true/);
   assert.match(yaml, /<!-- design-scan -->/, 'updates its one comment');
   assert.match(yaml, /npm run design:scan/);
+});
+
+test('a fresh checkout holds no scan output, so the fallback report for a scan that never started can run', () => {
+  const yaml = readFileSync(new URL('../../.github/workflows/design.yml', import.meta.url), 'utf8');
+  assert.match(yaml, /hashFiles\('design-scan\/report\.md'\) == ''/, 'the fallback runs only without a report');
+  const tracked = execFileSync('git', ['ls-files', 'design-scan'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+  assert.equal(tracked.trim(), '', 'design-scan/ is output of a run and must not be committed');
+  const ignored = readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8');
+  assert.match(ignored, /^design-scan\/$/m);
 });
