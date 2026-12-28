@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:50:34.797Z",
+  "at": "2026-12-28T11:51:37.919Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,13 +13,11 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #500",
-      "also": [
-        "PR #500 is being changed"
-      ],
-      "state": "[\"running\",null,null,500,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T11:47:57.188Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,500,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T11:51:37.919Z"
     },
     {
       "issue": 118,
@@ -218,7 +216,7 @@
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "no-free-place",
-      "reason": "no free place: 8 PRs wait for their checks",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -247,7 +245,7 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "no-free-place",
-      "reason": "no free place: 8 PRs wait for their checks",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -301,7 +299,7 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "no-free-place",
-      "reason": "no free place: 8 PRs wait for their checks",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -310,7 +308,7 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "no-free-place",
-      "reason": "no free place: 8 PRs wait for their checks",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -336,11 +334,11 @@
     {
       "issue": 455,
       "title": "Thesis: the tables of 4.5 and 3.4.6 fit the page without broken words",
-      "kind": "pr",
-      "reason": "PR #515 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,515,null,null,null,null,null]",
-      "since": "2026-12-28T11:45:21.045Z"
+      "state": "[\"next\",null,null,515,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T11:51:37.919Z"
     },
     {
       "issue": 456,
@@ -474,7 +472,7 @@
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
       "kind": "no-free-place",
-      "reason": "no free place: 8 PRs wait for their checks",
+      "reason": "no free place: 7 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:37:26.679Z"
