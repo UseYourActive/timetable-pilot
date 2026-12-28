@@ -80,9 +80,10 @@ test('a planner imports, plans, reads, publishes and exports a timetable', async
 
   await test.step('export it as HTML', async () => {
     const opened = page.waitForEvent('popup');
-    await page.getByRole('link', { name: 'HTML експорт' }).click();
+    // The button opens a tab at once and loads the export into it as a blob: URL with the login token (#373).
+    await page.getByRole('button', { name: 'HTML експорт' }).click();
     const exported = await opened;
-    await exported.waitForLoadState();
+    await expect(exported).toHaveURL(/^blob:/);
     await expect(exported).toHaveTitle('Разпис на учебните занятия');
     await expect(exported.locator('section.sheet table').first()).toBeVisible();
     await expect(exported.locator('body')).toContainText(teacher);
