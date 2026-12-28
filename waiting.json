@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:24:17.222Z",
+  "at": "2026-12-28T23:26:56.782Z",
   "tickets": [
     {
       "issue": 105,
@@ -50,10 +50,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 252,
@@ -86,10 +86,10 @@
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
       "kind": "same-file",
-      "reason": "same file as ticket #514: `compose.yaml`",
+      "reason": "same file as ticket #474: `deploy/compose.server.yaml`",
       "also": [],
-      "state": "[\"same-file\",null,\"compose.yaml\",null,514,null,null,null,null]",
-      "since": "2026-12-28T22:24:50.454Z"
+      "state": "[\"same-file\",null,\"deploy/compose.server.yaml\",null,474,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 319,
@@ -232,10 +232,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 446,
@@ -331,10 +331,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #683: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",683,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 499,
@@ -348,20 +348,20 @@
     {
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
-      "kind": "running",
-      "reason": "running: docs-keeper",
+      "kind": "pr",
+      "reason": "PR #690 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,690,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 516,
       "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
-      "kind": "pr",
-      "reason": "PR #681 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,681,null,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"next\",null,null,681,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 518,
@@ -430,19 +430,19 @@
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
       "kind": "same-file",
-      "reason": "same file as ticket #535: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,535,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
       "kind": "same-file",
-      "reason": "same file as PR #665: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 534,
@@ -456,11 +456,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #689 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 536,
@@ -475,19 +475,19 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #667: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",667,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
       "kind": "same-file",
-      "reason": "same file as PR #686: `frontend/src/App.tsx`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",686,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 539,
@@ -510,11 +510,11 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "same-file",
-      "reason": "same file as ticket #535: `tools/docs/generate.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/docs/generate.mjs\",null,535,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 543,
@@ -601,28 +601,28 @@
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "same-file",
-      "reason": "same file as PR #651: `frontend/src/components/SheetView.tsx`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",651,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
-      "kind": "pr",
-      "reason": "PR #683 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,683,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"next\",null,null,683,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
       "kind": "same-file",
-      "reason": "same file as ticket #576: `frontend/src/pages/ExamsPage.tsx`",
+      "reason": "same file as PR #688: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.tsx\",null,576,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",688,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 561,
@@ -682,10 +682,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as ticket #576: `frontend/src/pages/GeneratePage.test.tsx`",
+      "reason": "same file as PR #688: `frontend/src/pages/ExamsPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.test.tsx\",null,576,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.test.tsx\",688,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 568,
@@ -718,10 +718,10 @@
       "issue": 572,
       "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
       "kind": "same-file",
-      "reason": "same file as PR #667: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java`",
+      "reason": "same file as PR #689: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java\",667,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java\",689,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 573,
@@ -744,11 +744,11 @@
     {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #688 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"pr\",\"checks\",null,688,null,null,null,null,null]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 577,
@@ -798,11 +798,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:26:56.782Z"
     },
     {
       "issue": 588,
@@ -1041,11 +1041,11 @@
     {
       "issue": 684,
       "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T23:24:17.222Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T23:26:56.782Z"
     }
   ]
 }
