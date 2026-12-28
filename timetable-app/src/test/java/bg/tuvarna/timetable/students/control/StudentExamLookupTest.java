@@ -303,7 +303,7 @@ class StudentExamLookupTest {
     final Map<String, StudentGroup> groups = new HashMap<>();
 
     MemoryStudents() {
-      super(null);
+      super(null, null);
     }
 
     @Override
