@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -108,5 +108,138 @@ describe('AvailabilityPage', () => {
     expect(save).toBeDisabled();
     fireEvent.click(save);
     expect(put).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with unsaved hours (#565)', () => {
+    const FREE = 'вторник, 3. час: свободно';
+    const PAINTED = 'вторник, 3. час: Невъзможно';
+    const cell = (name: string) => screen.getByRole('gridcell', { name });
+    const teacher = () => screen.getByLabelText<HTMLInputElement>('Преподавател');
+    const press = (name: string) =>
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    async function pick(name: string) {
+      act(() => teacher().focus());
+      fireEvent.mouseDown(teacher());
+      fireEvent.click(within(await screen.findByRole('listbox')).getByText(name));
+    }
+
+    /** ДОЦ А is chosen, with two stored hours; answers the spy of the save. */
+    async function open() {
+      const slots = [
+        { day: 'MONDAY', hour: 1, kind: 'UNWANTED' },
+        { day: 'FRIDAY', hour: 2, kind: 'PREFERRED' },
+      ];
+      vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots }, { teacher: 'ГЛ АС Б', slots: [] }]));
+      const put = vi
+        .spyOn(api, 'PUT')
+        .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)));
+      render(<AvailabilityPage grid={DEFAULT_GRID} />);
+      await screen.findByLabelText('Преподавател');
+      await pick('ДОЦ А');
+      return put;
+    }
+
+    it('says so, asks before another teacher, and „Остани“ keeps teacher, hours and focus', async () => {
+      const put = await open();
+      expect(screen.queryByText('Има незаписани промени')).not.toBeInTheDocument();
+      fireEvent.mouseDown(cell(FREE));
+      expect(screen.getByText('Има незаписани промени')).toBeInTheDocument();
+
+      await pick('ГЛ АС Б');
+      expect(screen.getByRole('dialog', { name: 'Има незаписани промени' })).toBeInTheDocument();
+      press('Остани');
+      await closed();
+
+      expect(teacher()).toHaveValue('ДОЦ А');
+      expect(teacher()).toHaveFocus();
+      expect(cell(PAINTED)).toBeInTheDocument();
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it('takes the focus into the dialog, and Esc stays like „Остани“', async () => {
+      await open();
+      fireEvent.mouseDown(cell(FREE));
+      await pick('ГЛ АС Б');
+      const dialog = screen.getByRole('dialog');
+      expect(document.activeElement?.contains(dialog)).toBe(true);
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      await closed();
+      expect(teacher()).toHaveFocus();
+      expect(cell(PAINTED)).toBeInTheDocument();
+    });
+
+    it('stores the hours with „Запиши“ and then changes the teacher', async () => {
+      const put = await open();
+      fireEvent.mouseDown(cell(FREE));
+      await pick('ГЛ АС Б');
+      press('Запиши');
+      await closed();
+
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(put.mock.calls[0][1]).toMatchObject({ body: { teacher: 'ДОЦ А' } });
+      expect(teacher()).toHaveValue('ГЛ АС Б');
+      expect(cell(FREE)).toBeInTheDocument();
+      expect(screen.getByText('Записано за ДОЦ А.')).toBeInTheDocument();
+
+      await pick('ДОЦ А');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(cell(PAINTED)).toBeInTheDocument();
+    });
+
+    it('stays with the hours and the error when „Запиши“ fails', async () => {
+      const put = await open();
+      put.mockRejectedValue(new TypeError('Failed to fetch'));
+      fireEvent.mouseDown(cell(FREE));
+      await pick('ГЛ АС Б');
+      press('Запиши');
+      await closed();
+
+      expect(screen.getByText(/^Не е записано\./)).toBeInTheDocument();
+      expect(teacher()).toHaveValue('ДОЦ А');
+      expect(cell(PAINTED)).toBeInTheDocument();
+      expect(screen.getByText('Има незаписани промени')).toBeInTheDocument();
+    });
+
+    it('changes without a request with „Откажи промените“', async () => {
+      const put = await open();
+      fireEvent.mouseDown(cell(FREE));
+      await pick('ГЛ АС Б');
+      press('Откажи промените');
+      await closed();
+      expect(teacher()).toHaveValue('ГЛ АС Б');
+
+      await pick('ДОЦ А');
+      expect(cell(FREE)).toBeInTheDocument();
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it('counts hours painted and put back, in another order, as unchanged', async () => {
+      await open();
+      fireEvent.mouseDown(cell(FREE));
+      fireEvent.mouseDown(cell('понеделник, 1. час: Нежелано'));
+      fireEvent.click(screen.getByRole('button', { name: 'Изчисти' }));
+      fireEvent.mouseDown(cell(PAINTED));
+      expect(screen.getByText('Има незаписани промени')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Нежелано' }));
+      fireEvent.mouseDown(cell('понеделник, 1. час: Невъзможно'));
+      expect(screen.queryByText('Има незаписани промени')).not.toBeInTheDocument();
+
+      await pick('ГЛ АС Б');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(teacher()).toHaveValue('ГЛ АС Б');
+    });
+
+    it('lets the browser ask when the window is closed, only while hours are unsaved', async () => {
+      await open();
+      const close = () => fireEvent(window, new Event('beforeunload', { cancelable: true }));
+      expect(close()).toBe(true);
+      fireEvent.mouseDown(cell(FREE));
+      expect(close()).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+      await screen.findByText('Записано.');
+      expect(close()).toBe(true);
+    });
   });
 });
