@@ -33,7 +33,7 @@ for wait in $waits 0; do
   left=$(( budget_ms - $(spent) ))
   [ "$left" -gt 0 ] || out_of_budget $((try - 1))
   by_budget=1
-  [ "$left" -lt "$try_ms" ] || { left=$try_ms; by_budget=0; }
+  [ "$left" -le "$try_ms" ] || { left=$try_ms; by_budget=0; }
   limit=$(awk -v m="$left" 'BEGIN { printf "%.3f", m / 1000 }')
   log=$(timeout -k 5 "$limit" "$mvnw" -B -ntp -U -Pmutation -pl "$modules" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins spotless:check -q 2>&1)
   status=$?
