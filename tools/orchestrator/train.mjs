@@ -24,7 +24,8 @@ export function trainMembers(text) {
 
 /**
  * What happens with the approved PRs.
- * @param {{ number, sha, behind, issue }[]} approved green and reviewed, oldest first
+ * @param {{ number, sha, behind, issue, repairs }[]} approved green and reviewed, oldest first; `repairs`: its ticket is the
+ *   one that makes a red main green again
  * @param {{ number, branch, members: { number, sha }[], checks, onMain: boolean } | null} train the open one; `onMain`: it
  *   still contains the newest main
  * @param {boolean} testing an approved PR is being tested alone on the newest main at the moment
@@ -39,7 +40,10 @@ export function decideLanding(approved, train, testing, mainRed = false) {
   if (mainRed) {
     // Nothing lands on a red main: a train would fail for main's fault and blame its oldest PR. The only exception is
     // the repair: a PR that already contains the newest main and is green on top of it makes main green again.
-    const repair = approved.find((a) => !a.behind);
+    // The PR of the repair ticket goes first, and is brought up to date when main has moved since.
+    const own = approved.find((a) => a.repairs);
+    if (own?.behind) return testing ? [] : [{ type: 'update-branch', pr: own.number }];
+    const repair = own ?? approved.find((a) => !a.behind);
     return repair ? [{ type: 'merge', pr: repair.number, issue: repair.issue }] : [];
   }
   if (train) {

@@ -142,6 +142,7 @@ export function PublicationActions({ run, canPublish, onChanged, exam = false }:
               )}
             </DialogContent>
             <DialogActions>
+              {/* design D6.2 exception: "Назад", because "Отказ" next to "Отмени публикуването" could mean either. */}
               <Button onClick={() => setAsking(undefined)} disabled={busy}>
                 Назад
               </Button>

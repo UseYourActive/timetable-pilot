@@ -23,8 +23,8 @@ public final class TeacherConflict extends ExamConstraint {
     return ExamStreams.placed(factory)
         .join(
             ExamStreams.placed(factory),
-            Joiners.lessThan(Exam::getId),
             Joiners.equal(exam -> exam.assignedSlot().date()),
+            Joiners.lessThan(Exam::getId),
             Joiners.filtering((first, second) ->
                 !first.getSitting().equals(second.getSitting())
                     && first.sharesExaminerWith(second)

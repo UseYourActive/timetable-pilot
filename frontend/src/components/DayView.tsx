@@ -43,8 +43,8 @@ export const DayView = memo(function DayView({ sheet, grid }: { sheet: Sheet; gr
       </Typography>
       {days.map((day) => (
         <Box key={day.key} sx={{ mt: 1 }}>
-          <Typography variant="subtitle2" component="h4" sx={{ textTransform: 'capitalize' }}>
-            {day.label}
+          <Typography variant="subtitle2" component="h4">
+            {day.label.charAt(0).toUpperCase() + day.label.slice(1)}
           </Typography>
           {day.entries.length === 0 ? (
             <Typography variant="body2" color="text.secondary">

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
-import { MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
+import { EDIT_CONFLICT, MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
 import { SheetView } from './SheetView';
 
 const run = {
@@ -210,13 +210,37 @@ describe('LessonEditor', () => {
     expect(calls.find((c) => c.path === '/api/timetables')?.body).toEqual({ datasetId: run.datasetId, fromTimetableId: run.id });
   });
 
-  it('shows the error of the server when a move is refused', async () => {
+  it.each(['Закрепи', 'Генерирай отново'])('explains a conflict after „%s“ without a code (design D8.2)', async (button) => {
+    vi.spyOn(api, 'POST').mockImplementation((() =>
+      Promise.resolve({
+        data: undefined,
+        error: { detail: 'Разписът е променен от друг потребител (версия 0, текуща 1); заредете го отново' },
+        response: new Response(null, { status: 409 }),
+      })) as never);
+    render(<Harness />);
+    fireEvent.click(lesson());
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    const alert = await screen.findByText(/^Промяната не е възможна\./);
+    expect(alert).toHaveTextContent(
+      button === 'Закрепи' ? EDIT_CONFLICT : 'Разписът още не е завършен успешно. Изчакайте края на генерирането и опитайте отново.',
+    );
+    expect(alert).not.toHaveTextContent(/409|версия/);
+    // Under the button that caused it (design D8.1).
+    expect(screen.getByRole('button', { name: button }).compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const classButton = screen.getByRole('button', { name: 'Закрепи' });
+    expect(classButton.compareDocumentPosition(alert)).toBe(
+      button === 'Закрепи' ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
+  it('says that somebody else changed the timetable when the preview of a move meets a conflict', async () => {
     vi.spyOn(api, 'POST').mockImplementation((() =>
       Promise.resolve({ data: undefined, error: { detail: 'Някой друг промени разписа.' }, response: new Response(null, { status: 409 }) })) as never);
     render(<Harness />);
     fireEvent.keyDown(lesson(), { key: 'Enter' });
     fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
-    expect(await screen.findByText(/Промяната не е възможна\. .*код 409/)).toBeInTheDocument();
+    expect(await screen.findByText(`Промяната не е възможна. ${EDIT_CONFLICT}`)).toBeInTheDocument();
+    expect(screen.queryByText(/код|409/)).toBeNull();
   });
 
   it('offers only the start hours the class may use (R1)', async () => {

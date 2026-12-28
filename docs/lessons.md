@@ -447,3 +447,15 @@ The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub 
 ### The PR description never got the measurement (#280 review)
 A criterion asked for step times "in the PR description". Two runs put them into the result `summary`, but the orchestrator writes the summary into the body only when it opens the PR (`tools/orchestrator/finish.mjs`, `openPr`); for an open PR it replaces just the criteria table. The body kept its first text, and its proof cell claimed a table that was not there.
 **Rule:** what must appear in an open PR's description goes into the proof of its criterion (the cell is one line: no pipes or line breaks needed), and a proof never claims text it cannot see in `gh pr view --json body`.
+
+### An effect in one line crashed the page only in the real browser (#218 review)
+`useEffect(() => ref.current?.scrollIntoView(...), [])` passed its test, because jsdom has no `scrollIntoView`. The Chromium of Playwright returns a value from it, React took that for a cleanup function, and the page went blank with `destroy is not a function`.
+**Rule:** an effect that calls a browser function has braces and returns nothing, and the mock of such a function returns what the browser returns. Look at a new effect once in the real browser.
+
+### The newest model was asked for, but an older one answered (2026-12-28)
+The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.
+**Rule:** when something should always be the newest, check in the records of the runs what was really used, not what was asked for.
+
+### The repair of a red main waited for the PRs that waited for it (2026-12-28)
+From 11:28 to 15:00 UTC nothing landed in a train. One line of a change failed the SonarQube gate, which reads such files only on `main`. Its repair ticket (#601) came after three hours and then could not start: as many approved PRs waited to be merged as agents may work, and they waited for a green `main`.
+**Rule:** the repair of a red `main` starts before everything else and waits for no limit (`MAIN_REPAIR` in `decide.mjs`). When something stops all others, check that its own way out does not wait for them.

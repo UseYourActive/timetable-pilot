@@ -1,4 +1,4 @@
-import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { AvailabilitySlot, TimeGrid } from '../api/client';
 import { colors } from '../theme';
@@ -139,11 +139,10 @@ export function AvailabilityGrid({
                         border: `1px solid ${colors.divider}`,
                         textAlign: 'center',
                         cursor: 'pointer',
-                        fontSize: 12,
                         background: kind ? COLORS[kind] : undefined,
                       }}
                     >
-                      {kind ? KIND_LABELS[kind] : ''}
+                      {kind ? <Typography variant="caption">{KIND_LABELS[kind]}</Typography> : ''}
                     </td>
                   );
                 })}
