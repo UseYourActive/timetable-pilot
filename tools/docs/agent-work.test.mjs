@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { summarise } from '../orchestrator/run-record.mjs';
-import { barChart, main, mostAtOnce, PARALLEL_LIMIT, workNumbers, workPage } from './agent-work.mjs';
+import { barChart, main, mostAtOnce, PARALLEL_LIMIT, rolesJson, workNumbers, workPage } from './agent-work.mjs';
 
 const NOW = new Date('2026-12-28T12:00:00Z');
 const run = (role, start, minutes, extra = {}) => {
@@ -140,4 +140,17 @@ test('a failing GitHub call leaves only its part out', async () => {
 test('a chart escapes its texts', () => {
   const svg = barChart({ title: 'a <b> {{ x }}', desc: 'd', labels: ['1'], values: [3] });
   assert.match(svg, /a &lt;b&gt; &#123;&#123; x &#125;&#125;/);
+});
+
+test('--json gives the table per role of run-stats.mjs', async () => {
+  const json = await rolesJson({ now: NOW, load: async () => RECORDS });
+  assert.equal(json, JSON.stringify(summarise(RECORDS, { now: NOW, days: 30 }), null, 2));
+});
+
+test('a failed read of the records never prints the token', async (t) => {
+  const warnings = [];
+  t.mock.method(console, 'warn', (m) => warnings.push(m));
+  const out = join(mkdtempSync(join(tmpdir(), 'work-')), 'work.md');
+  await main({ out, token: '', now: NOW, load: async () => { throw new Error('git -c http.extraheader=AUTHORIZATION: basic c2VjcmV0 fetch failed'); } });
+  assert.doesNotMatch(warnings.join('\n'), /c2VjcmV0/);
 });

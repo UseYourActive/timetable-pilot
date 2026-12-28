@@ -304,11 +304,22 @@ export async function main({
     const [pulls, changes] = await Promise.all([optional('Pull requests', pullsOf), optional('Changes', () => changesOf(since))]);
     page = workPage(workNumbers({ records, pulls, changes, now, days }));
   } catch (error) {
-    console.warn(`Agent work page without numbers: ${error.message}`);
+    // A failed git command repeats its arguments, the header with the token among them
+    console.warn(`Agent work page without numbers: ${String(error.stderr || error.message).replace(/(authorization:\s*\w+\s+)\S+/gi, '$1***').trim()}`);
     page = workPage(null);
   }
   writeFileSync(out, page);
   return page;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+/** `--json` prints the table per role of the page, to compare with `run-stats.mjs 30 --json`; it writes no file. */
+export async function rolesJson({ now = new Date(), days = 30, load } = {}) {
+  const read = load ?? (async (options) => (await import('../orchestrator/run-store.mjs')).loadRecords(options));
+  const records = await read({ token: process.env.GH_TOKEN, since: new Date(now.getTime() - days * DAY).toISOString().slice(0, 10) });
+  return JSON.stringify(workNumbers({ records, now, days }).roles, null, 2);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv.includes('--json')) console.log(await rolesJson());
+  else await main();
+}
