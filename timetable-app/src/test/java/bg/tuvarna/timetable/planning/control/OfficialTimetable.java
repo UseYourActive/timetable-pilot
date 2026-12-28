@@ -26,13 +26,13 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A class is matched by its id {@code <perfokartaId>/r<rowIndex>}: {@link
  * bg.tuvarna.timetable.datasets.control.LessonAssembler} names a class after the first row of its
- * draft, so a union stream or a merged lecture takes the placement of its first row and the
- * {@code _official} of its other rows is ignored. The row index counts every row of the
- * perfokarta, also those the assembler skips (projects, unknown activities).
+ * draft, so a union stream or a merged lecture takes the placement of its first row and the {@code
+ * _official} of its other rows is ignored. The row index counts every row of the perfokarta, also
+ * those the assembler skips (projects, unknown activities).
  *
  * <p>A class whose room text does not resolve to exactly one catalog room keeps its official
- * timeslot and has no room ({@code noRoom}): the time rules ({@code SharedStreams.PLACED} needs only
- * the timeslot) still count it, the room rules leave it out. Sport classes have no {@code
+ * timeslot and has no room ({@code noRoom}): the time rules ({@code SharedStreams.PLACED} needs
+ * only the timeslot) still count it, the room rules leave it out. Sport classes have no {@code
  * _official} and stay unplaced ({@code noOfficial}). An official length other than the length of
  * the class is only counted ({@code lengthDiffers}); the class keeps its own length.
  */

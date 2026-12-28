@@ -32,13 +32,13 @@ class OfficialTimetableTest {
   /** A lab row; {@code official} is the JSON of its {@code _official}, or null for none. */
   private static String row(String group, int union, String official) {
     return """
-        {"discipline": {"id": "d1", "name": "Програмиране"},
-         "kurs": {"int": 1},
-         "specialnost": {"id": "s1", "name": "%s"},
-         "activity": {"name": "LAB_UPRAJNENIQ"},
-         "group": "%s", "room": "", "multimediaPC": "не", "multimediaLaptop": "не",
-         "unionNumber": %d, "weeks": "1-15", "studyForm": {"code": 1}%s}
-        """
+    {"discipline": {"id": "d1", "name": "Програмиране"},
+     "kurs": {"int": 1},
+     "specialnost": {"id": "s1", "name": "%s"},
+     "activity": {"name": "LAB_UPRAJNENIQ"},
+     "group": "%s", "room": "", "multimediaPC": "не", "multimediaLaptop": "не",
+     "unionNumber": %d, "weeks": "1-15", "studyForm": {"code": 1}%s}
+    """
         .formatted(SPECIALTY, group, union, official == null ? "" : ", \"_official\": " + official);
   }
 
@@ -49,19 +49,17 @@ class OfficialTimetableTest {
 
   private static String teacher(String id, String pkId, List<String> rows) {
     return """
-        {"teacherId": "%s", "teacherName": "Преподавател %s", "departmentName": "СИТ",
-         "years": [{"year": 2026, "perfokartas": [
-           {"id": "%s", "semesterType": "ZIMEN", "studyForm": {"code": 1},
-            "language": "BULGARIAN", "rows": [%s]}]}]}
-        """
+    {"teacherId": "%s", "teacherName": "Преподавател %s", "departmentName": "СИТ",
+     "years": [{"year": 2026, "perfokartas": [
+       {"id": "%s", "semesterType": "ZIMEN", "studyForm": {"code": 1},
+        "language": "BULGARIAN", "rows": [%s]}]}]}
+    """
         .formatted(id, id, pkId, String.join(",", rows));
   }
 
   private static JsonNode export(List<String> teachers, boolean sport) throws Exception {
     String sportClasses =
-        sport
-            ? "[{\"specialty\": \"" + SPECIALTY + "\", \"course\": 1, \"group\": \"1\"}]"
-            : "[]";
+        sport ? "[{\"specialty\": \"" + SPECIALTY + "\", \"course\": 1, \"group\": \"1\"}]" : "[]";
     return Fixtures.mapper()
         .readTree(
             "{\"teachers\": ["
@@ -178,8 +176,7 @@ class OfficialTimetableTest {
 
     assertThat(lessons.get("sport/0").getTimeslot()).isNull();
     assertThat(lessons.get("pk1/r8").getTimeslot()).isNull();
-    assertThat(result.counts())
-        .isEqualTo(new OfficialTimetable.Counts(3, 2, 2, 2, 1));
+    assertThat(result.counts()).isEqualTo(new OfficialTimetable.Counts(3, 2, 2, 2, 1));
     assertThat(result.counts().total()).isEqualTo(lessons.size());
   }
 
@@ -248,8 +245,7 @@ class OfficialTimetableTest {
   }
 
   @Test
-  void with_seconds_the_runner_lists_official_generated_and_difference_per_rule()
-      throws Exception {
+  void with_seconds_the_runner_lists_official_generated_and_difference_per_rule() throws Exception {
     JsonNode raw = cases();
     List<Long> asked = new ArrayList<>();
     OfficialScoreRun.Solve same =

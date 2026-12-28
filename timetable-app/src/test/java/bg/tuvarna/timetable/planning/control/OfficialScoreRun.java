@@ -34,8 +34,8 @@ import org.jspecify.annotations.Nullable;
  * default) with our rules and, when {@code seconds > 0}, solves the same problem for that long and
  * prints both side by side: per rule, and the gap hours of teachers and subgroups.
  *
- * <p>The weights and R6 limits are those of {@link SampleSolveRun}; {@code -Dseed=<long>} fixes
- * the seed of the solve.
+ * <p>The weights and R6 limits are those of {@link SampleSolveRun}; {@code -Dseed=<long>} fixes the
+ * seed of the solve.
  */
 final class OfficialScoreRun {
 
@@ -127,7 +127,8 @@ final class OfficialScoreRun {
     return generated == null
         ? String.format("%-29s %8d", name, official)
         : String.format(
-            "%-29s %8d %12s %8d %12s %+8d", name, official, "", generated, "", generated - official);
+            "%-29s %8d %12s %8d %12s %+8d",
+            name, official, "", generated, "", generated - official);
   }
 
   /** One line per rule: matches and score of the official and the generated timetable. */
@@ -138,8 +139,7 @@ final class OfficialScoreRun {
     Map<String, ConstraintAnalysis<HardSoftScore>> was = byName(official);
     Map<String, ConstraintAnalysis<HardSoftScore>> now =
         generated == null ? Map.of() : byName(generated);
-    String header =
-        String.format("%-24s %-4s %8s %12s", "rule", "spec", "official", "score");
+    String header = String.format("%-24s %-4s %8s %12s", "rule", "spec", "official", "score");
     out.println(
         generated == null
             ? header
