@@ -9,10 +9,10 @@ name: Server installation
 # without it goes into the job summary, and the switch and too little memory leave it out.
 on:
   pull_request:
-    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/workflows/server-install.yml]
+    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
   push:
     branches: [main]
-    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/workflows/server-install.yml]
+    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -101,10 +101,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
       - name: The monitoring runs beside the application and watches the machine (#318)
         run: |
-          names="$(sudo docker ps --format '{{.Names}}')"
-          for s in prometheus loki grafana collector node-exporter; do
-            grep -qx "timetable-$s-1" <<<"$names" || { echo "$s does not run"; exit 1; }
-          done
+          sudo .github/scripts/monitoring-containers.sh on
           prom() { sudo docker exec timetable-prometheus-1 wget -qO- "http://127.0.0.1:9090/api/v1/$1"; }
           jobs='[.data.activeTargets[] | select(.health == "up") | .labels.job] | sort == ["auth", "export", "node", "prometheus", "server"]'
           for _ in $(seq 1 24); do prom targets | jq -e "$jobs" >/dev/null && break; sleep 5; done
@@ -119,12 +116,13 @@ jobs:
           curl -fsS http://127.0.0.1:3000/api/health
           test "$(curl -s -o /dev/null -w '%{http_code}' -u admin:admin http://127.0.0.1:3000/api/search)" = 401
           curl -fsS -K - http://127.0.0.1:3000/api/search <<<"user = \"admin:$pw\"" | jq -e 'length >= 3'
-      - name: No path of the public address leads to Grafana, Prometheus or Loki (#318)
+      - name: No path of the public address leads to Grafana, Prometheus, Loki or Tempo (#318)
         run: |
           for path in /grafana/ /grafana/login /login /api/health /api/search /api/datasources /prometheus/ /graph \
-                      '/api/v1/query?query=up' /api/v1/targets /-/ready /metrics /federate /loki/api/v1/labels /ready; do
+                      '/api/v1/query?query=up' /api/v1/targets /-/ready /metrics /federate /loki/api/v1/labels /ready \
+                      /tempo/ /api/traces/1 /api/echo /status/config; do
             body="$(curl -sk "https://localhost$path")"
-            if grep -qiE 'grafana|prometheus|loki|"status": *"success"' <<<"$body"; then
+            if grep -qiE 'grafana|prometheus|loki|\btempo\b|"status": *"success"' <<<"$body"; then
               echo "$path answers from the monitoring:"; head -c 300 <<<"$body"; exit 1
             fi
           done
@@ -169,11 +167,26 @@ jobs:
           for line in 'retention_enabled: true' 'retention_period: 1w' 'ingestion_rate_mb: 0.0015' 'ingestion_burst_size_mb: 2'; do
             grep -qF "$line" <<<"$config" || { echo "loki: $line is missing"; exit 1; }
           done
-          # What each volume holds now, against its limit in MB.
-          for v in prometheus-data:512 loki-data:1024 grafana-data:200; do
-            used="$(sudo du -sm "$(sudo docker volume inspect -f '{{.Mountpoint}}' "timetable_${v%%:*}")" | cut -f1)"
-            echo "${v%%:*}: $used MB of ${v##*:} MB"
-            test "$used" -le "${v##*:}"
+          # Tempo: 3 days at no more than 3 KB/s, so at most about 0.8 GB. The file has a second, unused block_retention.
+          config="$(sudo docker exec timetable-tempo-1 wget -qO- http://127.0.0.1:3200/status/config)"
+          sed -n '/^compactor:/,/^[a-z]/p' <<<"$config" | grep -qF 'block_retention: 72h0m0s' || { echo 'tempo: 72h is missing'; exit 1; }
+          for line in 'rate_strategy: local' 'rate_limit_bytes: 3000' 'burst_size_bytes: 2000000'; do
+            grep -qF "$line" <<<"$config" || { echo "tempo: $line is missing"; exit 1; }
+          done
+          # What each volume of the monitoring holds now, against its limit in MB. The volumes come from the containers,
+          # so one without a written limit fails here.
+          declare -A limit=([prometheus-data]=512 [loki-data]=1024 [tempo-data]=1024 [grafana-data]=200)
+          volumes="$(sudo bash -c '. /opt/timetable/current/deploy/lib.sh
+            for s in $(monitoring_services "$OPT_DIR/current" check); do
+              docker inspect -f "{{range .Mounts}}{{if eq .Type \"volume\"}}{{println .Name}}{{end}}{{end}}" "timetable-$s-1"
+            done' | sed '/^$/d')"
+          test "$(wc -l <<<"$volumes")" -ge 4
+          for volume in $volumes; do
+            max="${limit[${volume#timetable_}]:-}"
+            test -n "$max" || { echo "$volume has no written limit"; exit 1; }
+            used="$(sudo du -sm "$(sudo docker volume inspect -f '{{.Mountpoint}}' "$volume")" | cut -f1)"
+            echo "$volume: $used MB of $max MB"
+            test "$used" -le "$max"
           done
       - name: A run that stopped after the exam session was imported goes on with it (#407)
         run: |
@@ -245,8 +258,8 @@ jobs:
           echo "open: $open"
           test "$open" = "22 80 443 " || { echo "expected exactly 22, 80 and 443"; exit 1; }
           # A plain TCP connect: nothing may accept a connection on the internal ports.
-          # #318: Grafana (3000), Prometheus (9090), Loki (3100) and node-exporter (9100) neither.
-          for p in 5432 8080 8180 8088 9000 3000 9090 3100 9100; do ! timeout 3 bash -c "exec 3<>/dev/tcp/$ip/$p" 2>/dev/null || { echo "$p answers"; exit 1; }; done
+          # #318: Grafana (3000), Prometheus (9090), Loki (3100), Tempo (3200, 4317) and node-exporter (9100) neither.
+          for p in 5432 8080 8180 8088 9000 3000 9090 3100 3200 4317 9100; do ! timeout 3 bash -c "exec 3<>/dev/tcp/$ip/$p" 2>/dev/null || { echo "$p answers"; exit 1; }; done
       - name: Secrets are generated on the server; no default and no development user
         run: |
           env_file=/etc/timetable/timetable.env
@@ -311,18 +324,38 @@ jobs:
           # #312: the internal numbers of the server are not public.
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/q/metrics)" = 404
           # #318: the monitoring went through the update and the return, and watches the old version again.
-          for s in prometheus loki grafana collector node-exporter; do
-            test "$(sudo docker inspect -f '{{.State.Running}}' "timetable-$s-1")" = true || { echo "$s stopped"; exit 1; }
-          done
+          sudo .github/scripts/monitoring-containers.sh on
           curl -fsS http://127.0.0.1:3000/api/health
           up='up{job="server"} == 1'
           prom() { sudo docker exec timetable-prometheus-1 wget -qO- "http://127.0.0.1:9090/api/v1/query?query=$(jq -rn --arg q "$1" '$q|@uri')"; }
           for _ in $(seq 1 12); do prom "$up" | jq -e '.data.result | length == 1' >/dev/null && break; sleep 5; done
           prom "$up" | jq -e '.data.result | length == 1'
+      - name: The monitoring of a running server is switched off, on again, and left out with too little memory (#318)
+        run: |
+          set -o pipefail
+          env_file=/etc/timetable/timetable.env
+          update() {
+            sudo TIMETABLE_FORCE=1 TIMETABLE_SOURCE_DIR="$PWD" TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 \
+              /opt/timetable/current/deploy/update.sh v1.0.0 2>&1 | tee switch.log
+            curl -fsSk https://localhost/q/health/ready
+          }
+          sudo .github/scripts/monitoring-containers.sh on
+          sudo sed -i 's/^TIMETABLE_MONITORING=.*/TIMETABLE_MONITORING=0/' $env_file
+          update
+          grep -q 'without monitoring: TIMETABLE_MONITORING=0' switch.log
+          sudo .github/scripts/monitoring-containers.sh off
+          sudo sed -i 's/^TIMETABLE_MONITORING=.*/TIMETABLE_MONITORING=1/' $env_file
+          update
+          grep -q ' with monitoring' switch.log
+          sudo .github/scripts/monitoring-containers.sh on
+          sudo sed -i 's/^TIMETABLE_MONITORING_MIN_MB=.*/TIMETABLE_MONITORING_MIN_MB=1000000/' $env_file
+          update
+          grep -qE 'without monitoring: [0-9]+ MB of memory, less than the 1000000 MB it needs' switch.log
+          sudo .github/scripts/monitoring-containers.sh off
       - name: When planning fails the installation still ends well and says what is missing (#353)
         run: |
           purge() {
-            sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" down -v'
+            sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" --profile monitoring down -v'
             sudo rm -rf /etc/timetable /opt/timetable /var/backups/timetable
           }
           purge
@@ -336,9 +369,7 @@ jobs:
           grep -q 'installed v1.0.0 at https://localhost' install.log
           curl -fsSk https://localhost/q/health/ready
           grep -q 'without monitoring: TIMETABLE_MONITORING=0' install.log
-          if sudo docker ps --format '{{.Names}}' | grep -E 'timetable-(prometheus|loki|grafana|collector|node-exporter)-1'; then
-            echo 'the monitoring runs although it is switched off'; exit 1
-          fi
+          sudo .github/scripts/monitoring-containers.sh off
           test "$(curl -fsSk https://localhost/api/timetables)" = '[]'
           test "$(curl -fsSk https://localhost/example.json | jq -r .facultyNumbers)" = ''
           # Started again, it goes on with the dataset it imported instead of importing a second one.
@@ -349,7 +380,7 @@ jobs:
         run: sudo --preserve-env=GITHUB_STEP_SUMMARY .github/scripts/memory-in-use.sh "without monitoring, after planning the example"
       - name: When exam planning fails the installation still ends well and the weekly timetable stays published (#407)
         run: |
-          sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" down -v'
+          sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" --profile monitoring down -v'
           sudo rm -rf /etc/timetable /opt/timetable /var/backups/timetable
           # A time limit of 0 s is below the minimum of 1 of the exam API, as an exam planning that cannot start.
           set -o pipefail
@@ -364,7 +395,7 @@ jobs:
           test "$(curl -fsSk https://localhost/api/exam-schedules)" = '[]'
       - name: With the setting switched off the server starts empty (#353)
         run: |
-          sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" down -v'
+          sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" --profile monitoring down -v'
           sudo rm -rf /etc/timetable /opt/timetable /var/backups/timetable
           set -o pipefail
           # #318: on a "machine" with less memory than the monitoring needs (the limit set far above the runner's).
@@ -373,9 +404,7 @@ jobs:
             TIMETABLE_LISTEN="$TIMETABLE_LISTEN" TIMETABLE_LISTEN_2="$TIMETABLE_LISTEN_2" bash deploy/install.sh 2>&1 | tee empty.log
           grep -q 'TIMETABLE_SAMPLE=0: the server stays without the example' empty.log
           grep -qE 'without monitoring: [0-9]+ MB of memory, less than the 1000000 MB it needs' empty.log
-          if sudo docker ps --format '{{.Names}}' | grep -E 'timetable-(prometheus|loki|grafana|collector|node-exporter)-1'; then
-            echo 'the monitoring runs on a machine with too little memory'; exit 1
-          fi
+          sudo .github/scripts/monitoring-containers.sh off
           curl -fsSk https://localhost/q/health/ready
           env_file=/etc/timetable/timetable.env
           admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"

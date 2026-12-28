@@ -128,6 +128,15 @@ services:
       - -distributor.ingestion-burst-size-mb=2
     mem_limit: 192m
 
+  tempo:
+    # 3 days of traces (tempo.yaml) at no more than 3 KB/s on average: at most about 0.8 GB, plus one burst of 2 MB
+    # and the blocks being compacted. Spans above the rate are refused. Without TRACING_OFF=false none arrive.
+    command:
+      - -config.file=/etc/tempo/tempo.yaml
+      - -distributor.ingestion-rate-limit-bytes=3000
+      - -distributor.ingestion-burst-size-bytes=2000000
+    mem_limit: 256m
+
   grafana:
     environment:
       GF_SECURITY_ADMIN_USER: admin

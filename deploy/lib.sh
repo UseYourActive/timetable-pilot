@@ -33,8 +33,8 @@ ensure_settings() {
   _add_setting TIMETABLE_MONITORING_MIN_MB "$MONITORING_MIN_MB"
 }
 
-# The written limit (#318, docs/operations/server.md): the application needs 1.3 GB at peak, the monitoring at most
-# its limits of 1 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
+# The written limit (#318, docs/operations/server.md): the application needs up to 1.5 GB, the monitoring at most
+# its limits of 1.3 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
 MONITORING_MIN_MB=3500
 
 # Whether the monitoring runs (#318): TIMETABLE_MONITORING=1 and at least TIMETABLE_MONITORING_MIN_MB of memory.
@@ -56,8 +56,22 @@ compose_in() {
     --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "${profile[@]}" "$@"
 }
 
-# The containers of the profile monitoring.
-MONITORING_SERVICES=(prometheus loki grafana collector node-exporter)
+# The services of the profile monitoring, one per line, read from the Compose files of the release, so a service that
+# joins the profile later is covered without a list here. The same answer whether the monitoring is on or off.
+monitoring_services() {
+  compose_in "$1" "$2" --profile monitoring config --format json |
+    jq -r '.services | to_entries[] | select(.value.profiles // [] | index("monitoring")) | .key'
+}
+
+# Stops and removes the containers of the monitoring; its volumes stay for the day it is switched on again.
+# `up --remove-orphans` does not do it: a service of an inactive profile is no orphan.
+remove_monitoring() {
+  local names services=()
+  names="$(monitoring_services "$1" "$2")" || return 1
+  [ -n "$names" ] || return 0  # `rm` without a name would remove every container of the application
+  mapfile -t services <<<"$names"
+  compose_in "$1" "$2" --profile monitoring rm -sf "${services[@]}" >&2
+}
 
 # The tag of the newest release, read without any key (public repository).
 latest_release() {

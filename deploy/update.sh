@@ -41,7 +41,7 @@ if monitoring_on; then
   log "with monitoring"
 else
   log "without monitoring: $MONITORING_WHY"
-  compose_in "$new_dir" "$(image_version "$target")" --profile monitoring rm -sf "${MONITORING_SERVICES[@]}" >/dev/null 2>&1 || true
+  remove_monitoring "$new_dir" "$(image_version "$target")" || log "the monitoring could not be removed; see the lines above"
 fi
 if compose_in "$new_dir" "$(image_version "$target")" up -d --wait --wait-timeout "${TIMETABLE_WAIT_TIMEOUT:-600}" --remove-orphans \
    && healthy; then
