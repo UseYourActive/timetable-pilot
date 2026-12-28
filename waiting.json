@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:27:22.347Z",
+  "at": "2026-12-28T22:28:21.636Z",
   "tickets": [
     {
       "issue": 105,
@@ -104,10 +104,10 @@
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "same-file",
-      "reason": "same file as ticket #618: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #659: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",null,618,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",659,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 359,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #658: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",658,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 365,
@@ -310,13 +310,11 @@
     {
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #651",
-      "also": [
-        "PR #651 is being changed"
-      ],
-      "state": "[\"running\",null,null,651,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T22:26:13.644Z"
+      "kind": "pr",
+      "reason": "PR #651 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,651,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 483,
@@ -820,11 +818,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T22:24:50.454Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 588,
@@ -847,13 +845,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #641",
-      "also": [
-        "PR #641 is being changed"
-      ],
-      "state": "[\"running\",null,null,641,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T22:22:26.696Z"
+      "kind": "pr",
+      "reason": "PR #641 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 591,
@@ -959,11 +955,11 @@
     {
       "issue": 618,
       "title": "Approved PRs that hold the most waiting tickets land first and are repaired first",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #659 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T22:24:50.454Z"
+      "state": "[\"pr\",\"checks\",null,659,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 620,
@@ -987,10 +983,10 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #659: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T22:19:32.233Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",659,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     },
     {
       "issue": 623,
@@ -1054,6 +1050,24 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-28T22:26:13.644Z"
+    },
+    {
+      "issue": 660,
+      "title": "Thesis 4.4 and appendix Б: explanation of the score from before #531",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T22:28:21.636Z"
+    },
+    {
+      "issue": 661,
+      "title": "docs/lessons.md: the rule of #191 says double braces in inline code fail the site build, which is no longer so",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T22:28:21.636Z"
     }
   ]
 }
