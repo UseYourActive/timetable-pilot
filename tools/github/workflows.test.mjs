@@ -398,7 +398,7 @@ test('every PR gets the dependency review against main and zizmor, and zizmor mu
   assert.match(tools, /uses: zizmorcore\/zizmor-action@[0-9a-f]{40} # v[\d.]+\n {8}with:\n(?: {10}.*\n)*? {10}min-severity: medium\n(?: {10}.*\n)*? {10}advanced-security: false/);
   const fixture = 'tools/github/fixtures/unsafe-pr-title.yml';
   assert.match(read(fixture), /run: .*\$\{\{ github\.event\.pull_request\.title \}\}/, 'the trial puts the PR title into a shell command');
-  assert.match(tools, new RegExp(`if docker run [^\\n]*ghcr\\.io/zizmorcore/zizmor:[\\d.]+@sha256:[0-9a-f]{64}[\\s\\S]*?${fixture.replace(/[./]/g, '\\$&')}; then\\n[^\\n]*exit 1`));
+  assert.match(tools, new RegExp(`if docker run [^\\n]*ghcr\\.io/zizmorcore/zizmor:[\\d.]+@sha256:[0-9a-f]{64}[\\s\\S]*?${fixture.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}; then\\n[^\\n]*exit 1`));
 });
 
 test('every finding accepted in the zizmor config has its reason above it', () => {
