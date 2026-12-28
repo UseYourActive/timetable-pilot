@@ -18,7 +18,14 @@ The text of the thesis, in Bulgarian, and everything needed to turn it into the 
 | `out/` | The built `thesis.docx` and `thesis.pdf` (not committed) |
 
 Build: `node tools/thesis/build.mjs --pdf` (the PDF needs LibreOffice and `python3-uno`). CI builds it for every PR
-that changes `thesis/` and offers it as the artifact `thesis`. The markup is in [`rules.md`](rules.md#markup),
+that changes `thesis/` and offers it as the artifact `thesis`. The version of `main` is on the
+[thesis page](https://useyouractive.github.io/timetable-pilot/thesis) of the site: the PDF always at
+<https://useyouractive.github.io/timetable-pilot/thesis/thesis.pdf> and the Word file at `…/thesis/thesis.docx`, with the
+date and commit, the estimated pages against the minimum of 120, the figures against the outline and the parts not yet
+written (`tools/docs/thesis.mjs`, with the numbers of `thesisState` in `tools/thesis/check.mjs`). The site is published
+again after every change of `thesis/` or `tools/thesis/` on `main`; when the PDF cannot be built, the rest of the site is
+still published and the page says that the file is missing. Both workflows build with the same steps,
+[`.github/actions/thesis`](../.github/actions/thesis/action.yml). The markup is in [`rules.md`](rules.md#markup),
 the reasons in [ADR 0013](../docs/decisions/0013-thesis-build.md). Rendered pages of the template and of the sample text:
 [`docs/thesis-build/`](../docs/thesis-build/).
 
