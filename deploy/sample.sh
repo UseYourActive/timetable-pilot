@@ -19,7 +19,7 @@ remember() { echo "$1=$2" >> "$SAMPLE_STATE"; }
 missing() { log "the example is not complete: $*"; log "run again: sudo $OPT_DIR/current/deploy/sample.sh"; exit 1; }
 
 if [ "$(setting TIMETABLE_SAMPLE)" = 0 ]; then log "TIMETABLE_SAMPLE=0: the server stays without the example"; exit 0; fi
-if [ "$(state done)" = yes ]; then log "the example was imported before; nothing to do"; exit 0; fi
+if [ "$(state "done")" = yes ]; then log "the example was imported before; nothing to do"; exit 0; fi
 
 domain="$(setting TIMETABLE_DOMAIN)"
 curl_opts=(-sS --max-time 60 --resolve "$domain:443:127.0.0.1")
@@ -57,7 +57,7 @@ if [ -z "$dataset" ]; then
   existing="$(api GET /api/datasets | jq 'length')" || missing "the datasets cannot be read"
   if [ "$existing" -gt 0 ]; then
     log "the server holds $existing dataset(s) already; the example is left out"
-    remember done yes
+    remember "done" yes
     exit 0
   fi
   dataset="$(api POST "/api/datasets?name=$(jq -rn --arg n "$SAMPLE_NAME" '$n|@uri')" -H 'Content-Type: application/json' \
@@ -109,5 +109,5 @@ echo "TIMETABLE_EXAMPLE_NUMBERS=$numbers" >> "$ENV_FILE"
 version="$(cat "$STATE_FILE")"
 compose_in "$OPT_DIR/current" "${version#v}" up -d --no-deps --wait client >/dev/null 2>&1 \
   || missing "the client did not restart with the note about the example"
-remember done yes
+remember "done" yes
 log "the example is published at $base; faculty numbers to try: $numbers"
