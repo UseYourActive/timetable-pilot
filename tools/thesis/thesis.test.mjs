@@ -406,7 +406,7 @@ test("objects of an appendix are numbered by its letter, not by the last chapter
   const { buffer } = buildDocx({ template, sections: [chapter, appendix], sources: new Map(), cover: {}, readImage: () => null });
   const document = readZip(buffer).get("word/document.xml").toString("utf8");
   assert.ok(document.includes("SEQ Листинг \\r 2 \\* ARABIC"));
-  const text = document.replace(/<w:instrText[^>]*>[^<]*<\/w:instrText>/g, "").replace(/<[^>]+>/g, "");
+  const text = [...document.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
   assert.ok(text.includes("Листинг А.1"), "first listing of the appendix");
   assert.ok(text.includes("Листинг А.2"));
   assert.ok(text.includes("Листинг 4.1"));
