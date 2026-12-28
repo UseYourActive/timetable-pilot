@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { days, LIMIT_BYTES, line, MARKER, record, update } from './cache-record.mjs';
+
+const DAY1 = new Date('2026-12-28T04:20:00Z');
+const DAY1_LATER = new Date('2026-12-28T21:05:00Z');
+const DAY2 = new Date('2026-12-29T00:10:00Z');
+
+test('the record starts with the marker and has one line with date, bytes, GB, count and the verdict', () => {
+  const text = update('', DAY1, 3690327674, 26);
+  assert.ok(text.startsWith(`${MARKER}\n## Total of the caches, once a day (#348)\n`));
+  assert.match(text, /8589934592 bytes/);
+  assert.ok(text.endsWith('| 2026-12-28 | 3690327674 | 3.44 | 26 | yes |\n'));
+  assert.deepEqual(days(text), [{ date: '2026-12-28', bytes: 3690327674, count: 26 }]);
+});
+
+test('a day at or above 8 GB is marked as not below', () => {
+  assert.equal(line('2026-12-28', LIMIT_BYTES, 160), '| 2026-12-28 | 8589934592 | 8.00 | 160 | **no** |');
+  assert.equal(line('2026-12-28', LIMIT_BYTES - 1, 160), '| 2026-12-28 | 8589934591 | 8.00 | 160 | yes |');
+});
+
+test('a new day adds a line and keeps the old ones', () => {
+  const first = update('', DAY1, 3690327674, 26);
+  const second = update(first, DAY2, 4000000000, 30);
+  assert.deepEqual(days(second), [
+    { date: '2026-12-28', bytes: 3690327674, count: 26 },
+    { date: '2026-12-29', bytes: 4000000000, count: 30 },
+  ]);
+  assert.equal(second.split(MARKER).length, 2, 'one marker only');
+});
+
+test('the same day twice keeps one line with the higher total', () => {
+  const first = update('', DAY1, 5000000000, 40);
+  assert.deepEqual(days(update(first, DAY1_LATER, 3000000000, 20)), [{ date: '2026-12-28', bytes: 5000000000, count: 40 }]);
+  assert.deepEqual(days(update(first, DAY1_LATER, 9000000000, 90)), [{ date: '2026-12-28', bytes: 9000000000, count: 90 }]);
+});
+
+test('updating twice with the same reading changes nothing', () => {
+  const first = update('', DAY1, 3690327674, 26);
+  assert.equal(update(first, DAY1_LATER, 3690327674, 26), first);
+});
+
+test('a failure of the recording only warns and never throws', async () => {
+  const saved = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('network down'); };
+  const logs = [];
+  try {
+    await record(DAY1, (l) => logs.push(l));
+  } finally {
+    globalThis.fetch = saved;
+  }
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /^::warning::Recording the total of the caches failed: .*network down/);
+});
+
+test('the recording creates the marked comment once and then updates it', async () => {
+  const saved = globalThis.fetch;
+  const calls = [];
+  let comments = [];
+  globalThis.fetch = async (url, { method, body }) => {
+    calls.push({ method, url });
+    const json = (data) => ({ ok: true, status: 200, json: async () => data });
+    if (url.endsWith('/actions/cache/usage')) return json({ active_caches_size_in_bytes: 3690327674, active_caches_count: 26 });
+    if (method === 'GET' && url.includes('/issues/328/comments')) return json(comments);
+    if (method === 'POST') { comments = [{ id: 7, user: { login: 'github-actions[bot]' }, body: JSON.parse(body).body }]; return json({}); }
+    if (method === 'PATCH') { comments[0].body = JSON.parse(body).body; return json({}); }
+    throw new Error(`unexpected ${method} ${url}`);
+  };
+  try {
+    await record(DAY1, () => {});
+    await record(DAY2, () => {});
+  } finally {
+    globalThis.fetch = saved;
+  }
+  assert.deepEqual(calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.url.replace(/^.*\/repos\/[^/]+\/[^/]+/, '')}`),
+    ['POST /issues/328/comments', 'PATCH /issues/comments/7']);
+  assert.deepEqual(days(comments[0].body).map((d) => d.date), ['2026-12-28', '2026-12-29']);
+});
+
+test('caches.yml may write the comment, and caches.mjs records after the cleaning even when it failed', () => {
+  assert.match(readFileSync('.github/workflows/caches.yml', 'utf8'), /issues: write/);
+  assert.match(readFileSync('tools/orchestrator/caches.mjs', 'utf8'), /\.catch\([^\n]*\n\s*\.then\(\(\) => \(process\.argv\.includes\('--dry-run'\) \? undefined : record\(\)\)\)/);
+});
