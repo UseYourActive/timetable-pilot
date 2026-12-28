@@ -26,12 +26,14 @@ export function ExamScheduleView({ exams }: Props) {
   );
   // The first exams by date, whole days first; the last day shown may be cut (D5.3).
   const shown = useMemo(() => {
+    const result: typeof days = [];
     let left = visible;
-    return days.flatMap((d) => {
-      const part = d.exams.slice(0, Math.max(0, left));
+    for (const day of days) {
+      const part = day.exams.slice(0, Math.max(0, left));
       left -= part.length;
-      return part.length > 0 ? [{ ...d, exams: part }] : [];
-    });
+      if (part.length > 0) result.push({ ...day, exams: part });
+    }
+    return result;
   }, [days, visible]);
 
   if (exams.length === 0) {

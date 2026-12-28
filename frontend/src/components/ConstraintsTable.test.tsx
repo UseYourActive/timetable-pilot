@@ -153,7 +153,7 @@ describe("ConstraintsTable", () => {
         data: undefined,
         error: { detail: "Internal server error, see log for details" },
         response: new Response(null, { status: 500 }),
-      }) as never,
+      }),
     );
     const { unmount } = render(<ConstraintsTable />);
     const alert = await screen.findByRole("alert");
@@ -164,7 +164,7 @@ describe("ConstraintsTable", () => {
     unmount();
 
     vi.spyOn(api, "GET").mockReturnValue(
-      Promise.reject(new TypeError("Failed to fetch")) as never,
+      Promise.reject(new TypeError("Failed to fetch")),
     );
     render(<ConstraintsTable />);
     const offline = await screen.findByRole("alert");
@@ -173,7 +173,7 @@ describe("ConstraintsTable", () => {
   });
 
   it("shows progress while the rules load", () => {
-    vi.spyOn(api, "GET").mockReturnValue(new Promise(() => {}) as never);
+    vi.spyOn(api, "GET").mockReturnValue(new Promise(() => {}));
     render(<ConstraintsTable />);
     expect(
       screen.getByRole("progressbar", { name: "Зареждане на правилата" }),
