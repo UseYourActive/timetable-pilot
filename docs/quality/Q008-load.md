@@ -53,4 +53,7 @@ no gate for every pull request: runners differ too much in speed.
 
 ## Results
 
-[2026-12-28](load/2026-12-28.md), 4 cores and 16 GB: see the report for the numbers and the first bottleneck.
+[2026-12-28](load/2026-12-28.md), 4 cores and 16 GB, up to 400 readers: no request failed, but the 95th percentile of
+search (4.1 s at 39 requests/s) and reading (4.1 s at 21 requests/s) crossed the 2 s. The first bottleneck was the CPU
+of the machine at 99.6 % (`system_cpu_usage`, k6 included), with the server process at 69.4 % and its heap at 83.7 %.
+Calendar files (stored in advance) stayed at 1.9 s, login at 0.1 s.
