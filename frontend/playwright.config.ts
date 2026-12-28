@@ -8,6 +8,7 @@ const PORT = 4179;
  * the /api and /auth calls itself, so the measured time belongs to the page alone (Q005).
  * Locally a browser of the system can be used with PLAYWRIGHT_CHROMIUM=/usr/bin/chromium when
  * `npm run e2e:browser` (playwright install) does not support the operating system.
+ * The main path against the whole Compose stack (#82) has its own playwright.stack.config.ts (`npm run e2e:stack`).
  */
 export default defineConfig({
   testDir: 'e2e',
