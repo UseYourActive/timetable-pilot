@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:13:58.456Z",
+  "at": "2026-12-28T14:15:43.207Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "pr",
-      "reason": "PR #486 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
-      "since": "2026-12-28T14:06:44.166Z"
+      "state": "[\"next\",null,null,486,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T14:15:43.207Z"
     },
     {
       "issue": 119,
@@ -530,13 +530,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #571",
-      "also": [
-        "waits for ticket #595"
-      ],
-      "state": "[\"running\",null,null,571,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T14:07:36.177Z"
+      "kind": "waits-for",
+      "reason": "waits for ticket #595",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[595],null,null,null]",
+      "since": "2026-12-28T14:15:43.207Z"
     },
     {
       "issue": 528,
