@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T16:40:50.142Z",
+  "at": "2026-12-28T16:41:56.088Z",
   "tickets": [
     {
       "issue": 105,
@@ -113,12 +113,12 @@
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
       "kind": "running",
-      "reason": "running: designer on PR #491",
+      "reason": "running: ui-tester on PR #491",
       "also": [
         "PR #491 is being changed"
       ],
-      "state": "[\"running\",null,null,491,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 359,
@@ -186,11 +186,13 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,484,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #484",
+      "also": [
+        "PR #484 is being changed"
+      ],
+      "state": "[\"running\",null,null,484,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 411,
@@ -286,10 +288,10 @@
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "reason": "same file as PR #639: `.github/workflows/agent.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\".github/workflows/agent.yml\",639,null,null,null,null,null]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 457,
@@ -474,11 +476,13 @@
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,545,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #545",
+      "also": [
+        "PR #545 is being changed"
+      ],
+      "state": "[\"running\",null,null,545,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 533,
@@ -876,7 +880,9 @@
       "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #639 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-28T16:40:50.142Z"
     },
@@ -884,10 +890,10 @@
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
       "kind": "same-file",
-      "reason": "same file as ticket #582: `tools/orchestrator/prepare.mjs`",
+      "reason": "same file as PR #639: `tools/orchestrator/prepare.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/prepare.mjs\",null,582,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/prepare.mjs\",639,null,null,null,null,null]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 584,
@@ -937,13 +943,11 @@
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #636",
-      "also": [
-        "PR #636 is being changed"
-      ],
-      "state": "[\"running\",null,null,636,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,636,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 590,
@@ -1074,13 +1078,11 @@
     {
       "issue": 617,
       "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #634",
-      "also": [
-        "PR #634 is being changed"
-      ],
-      "state": "[\"running\",null,null,634,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "kind": "pr",
+      "reason": "PR #634 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,634,null,null,null,null,null]",
+      "since": "2026-12-28T16:41:56.088Z"
     },
     {
       "issue": 618,
@@ -1155,15 +1157,6 @@
       "since": "2026-12-28T15:15:58.104Z"
     },
     {
-      "issue": 631,
-      "title": "CI: a PR that changes only .github/ is merged without the SonarQube gate that then judges it on main",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
-    },
-    {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "same-file",
@@ -1171,6 +1164,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
       "since": "2026-12-28T16:38:56.412Z"
+    },
+    {
+      "issue": 638,
+      "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
+      "kind": "same-file",
+      "reason": "same file as PR #630: `tools/github/workflows.test.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",630,null,null,null,null,null]",
+      "since": "2026-12-28T16:41:56.088Z"
     }
   ]
 }
