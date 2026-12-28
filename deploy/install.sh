@@ -2,7 +2,8 @@
 # First installation on an empty Ubuntu server (#170, ADR 0017). deploy/cloud-init.yaml runs it; by hand:
 #   sudo TIMETABLE_DOMAIN=timetable.example.org bash install.sh
 # It installs Docker, creates every password on the server, opens 80 and 443, sets up the hourly update and
-# the daily backup as systemd timers, and starts the newest release (or TIMETABLE_RELEASE).
+# the daily backup as systemd timers, starts the newest release (or TIMETABLE_RELEASE) and, unless TIMETABLE_SAMPLE=0,
+# publishes the example with made-up students (deploy/sample.sh).
 # Running it again keeps the passwords and only installs what is missing.
 set -euo pipefail
 here="$(dirname "$(readlink -f "$0")")"
@@ -50,6 +51,9 @@ EXPORT_CLIENT_SECRET=$(secret)
 # The first administrator of the timetable realm; log in with it and give staff their roles.
 TIMETABLE_ADMIN_USER=${TIMETABLE_ADMIN_USER:-administrator}
 TIMETABLE_ADMIN_PASSWORD=$(secret)
+# 1: the installation imports, plans and publishes the sample with made-up students once (deploy/sample.sh, #353).
+# 0: the server starts empty. Remove TIMETABLE_EXAMPLE_NUMBERS (written by sample.sh) to hide the note on the page.
+TIMETABLE_SAMPLE=${TIMETABLE_SAMPLE:-1}
 EOF
   umask 022
   log "passwords created in $ENV_FILE"
@@ -114,6 +118,8 @@ release="${TIMETABLE_RELEASE:-}"
 [ -n "$release" ] && [ "$release" != null ] || die "no release of $TIMETABLE_REPO is published yet"
 dir="$(fetch_release "$release")"
 "$dir/deploy/update.sh" "$release"
+# The example to try (#353). Without it the installation is still complete: sample.sh names what is missing.
+"$dir/deploy/sample.sh" || log "installed without the complete example; the lines above say what is missing"
 
 if [ -d /run/systemd/system ]; then
   systemctl daemon-reload

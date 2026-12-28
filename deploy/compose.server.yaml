@@ -62,6 +62,9 @@ services:
       # Same range as the auth service's trusted proxies; Docker gives a Compose network an address from it unless
       # the server already has many networks (then 192.168.x: change it here).
       REAL_IP_FROM: 172.16.0.0/12
+      # The made-up faculty numbers of the example (#353), written by deploy/sample.sh once it is published; the
+      # page shows them in a note that students and timetable are examples. Empty: no note.
+      EXAMPLE_NUMBERS: ${TIMETABLE_EXAMPLE_NUMBERS:-}
     mem_limit: 64m
 
   proxy:

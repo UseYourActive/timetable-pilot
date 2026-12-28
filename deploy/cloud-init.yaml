@@ -1,6 +1,6 @@
 #cloud-config
 # Paste this as "user data" (cloud-init) when the server is created (#170, ADR 0017, docs/operations/server.md).
-# Change only TIMETABLE_DOMAIN: the name whose DNS record points at the server (a free one such as
+# Change TIMETABLE_DOMAIN (and TIMETABLE_SAMPLE if wanted): the name whose DNS record points at the server (a free one such as
 # <name>.duckdns.org works). Everything else, passwords included, is created on the server itself.
 package_update: true
 packages: [ca-certificates, curl, jq, openssl]
@@ -10,6 +10,8 @@ write_files:
     content: |
       TIMETABLE_DOMAIN=timetable.example.org
       TIMETABLE_REPO=UseYourActive/timetable-pilot
+      # 0 leaves out the example (the sample with made-up students, deploy/sample.sh): the server starts empty.
+      TIMETABLE_SAMPLE=1
 runcmd:
   - |
     set -eu

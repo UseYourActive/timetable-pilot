@@ -43,6 +43,28 @@ ADR 0017: `docker compose -f compose.yaml up -d --wait` with own passwords in `.
 `cloudflared tunnel --url http://localhost:8088`. The printed `https://<random>.trycloudflare.com` address lasts
 while the command runs and changes on every start.
 
-## Sample data
-The server starts empty. The owner allows publishing the sample of `data/` there, with made-up students only
-(questions P3 and D1 in [open-questions.md](../open-questions.md)). Until an installation does it by itself, import it by hand.
+## The example to try (#353)
+The owner allows publishing the sample of `data/` there, with made-up students only (questions P3 and D1 in
+[open-questions.md](../open-questions.md)). `deploy/install.sh` therefore runs `deploy/sample.sh` once, after the
+first start: as the first administrator, through the public API (`https://<domain>/auth/login`, then `/api/...`),
+it imports `data/ai-sit.json` (251 weekly classes) as the dataset "Пример: ai-sit.json", plans it for 60 s,
+publishes the timetable, imports the made-up students of `data/synthetic/students.csv` and writes
+`TIMETABLE_EXAMPLE_NUMBERS` (four of their numbers) into `/etc/timetable/timetable.env`. The client container
+serves them as `/example.json`, and the start page shows them in a note that the timetable and the students are
+examples; a click on a number puts it into the search field.
+
+- **Leave it out:** `TIMETABLE_SAMPLE=0` in the cloud-init file (or in `timetable.env` before the installation)
+  and the server starts empty.
+- **Once only:** `/opt/timetable/sample` notes how far it got (`dataset=`, `timetable=`, `published=yes`,
+  `students=yes`, `done=yes`). Updates and restarts never run it; a second start stops at `done=yes`, and on a
+  server that already holds a dataset it did not import it changes nothing. A run that stopped half way goes on
+  with its own dataset instead of importing a second one.
+- **When planning fails** the installation still ends; the log names what is missing, such as
+  `the example is not complete: dataset … is imported, but planning did not start, so no timetable is published`,
+  and how to try again: `sudo /opt/timetable/current/deploy/sample.sh`.
+- **Remove the note** once real data is published: delete the `TIMETABLE_EXAMPLE_NUMBERS` line and run
+  `sudo TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`.
+- **Planning time:** `TIMETABLE_SAMPLE_SECONDS` (default 60) and `TIMETABLE_SAMPLE_WAIT` (checks 5 s apart,
+  default 120) in the environment of the command.
+
+`server-install.yml` tests all of this on every change to `deploy/`, the sample or the students.

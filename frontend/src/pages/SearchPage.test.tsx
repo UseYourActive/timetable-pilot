@@ -135,6 +135,29 @@ describe('SearchPage', () => {
     expect(await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7')).toBeInTheDocument();
   });
 
+  it('says that the timetable and the students are examples and gives numbers to try (#353)', async () => {
+    serve();
+    server.routes.set('GET /example.json', () => json({ facultyNumbers: '99210001,99210002' }));
+    server.routes.set('GET /api/students/99210002/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [sheet] }));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+
+    const note = await screen.findByRole('note', { name: 'Примерен разпис' });
+    expect(note).toHaveTextContent(/студентите и факултетните им номера са измислени/);
+    fireEvent.click(within(note).getByRole('button', { name: '99210002' }));
+    expect(screen.getByLabelText('Факултетен номер')).toHaveValue('99210002');
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    expect(await screen.findByRole('region', { name: /Разпис Софтуерни и интернет технологии 2 курс група 1/ })).toBeInTheDocument();
+  });
+
+  it('shows no note about an example on a server without one', async () => {
+    serve();
+    server.routes.set('GET /example.json', () => json({ facultyNumbers: '' }));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    await waitFor(() => expect(calls('/example.json')).toHaveLength(1));
+    await screen.findByText('Или по специалност, курс и група');
+    expect(screen.queryByRole('note', { name: 'Примерен разпис' })).not.toBeInTheDocument();
+  });
+
   it('says clearly when no timetable has the faculty number', async () => {
     serve();
     render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
