@@ -215,7 +215,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Heap memory used",
-      "description": "How much Java heap does each service use against its limit?",
+      "description": "How much Java heap does each service use, against the largest heap pool it may grow to?",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -258,7 +258,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (job) (jvm_memory_max_bytes{area=\"heap\"})",
+          "expr": "max by (job) (jvm_memory_max_bytes{area=\"heap\"})",
           "legendFormat": "{{job}} max",
           "range": true,
           "instant": false
