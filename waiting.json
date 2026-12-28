@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:11:54.179Z",
+  "at": "2026-12-28T17:14:14.257Z",
   "tickets": [
     {
       "issue": 105,
@@ -149,10 +149,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #642: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
+      "reason": "same file as PR #649: `frontend/src/pages/SettingsPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",642,null,null,null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SettingsPage.tsx\",649,null,null,null,null,null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 388,
@@ -492,13 +492,11 @@
     {
       "issue": 536,
       "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #642",
-      "also": [
-        "PR #642 is being changed"
-      ],
-      "state": "[\"running\",null,null,642,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "kind": "pr",
+      "reason": "PR #642 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,642,null,null,null,null,null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 537,
@@ -630,12 +628,12 @@
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
       "kind": "running",
-      "reason": "running: designer on PR #628",
+      "reason": "running: ui-tester on PR #628",
       "also": [
         "PR #628 is being changed"
       ],
-      "state": "[\"running\",null,null,628,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"running\",null,null,628,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 558,
@@ -685,20 +683,20 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #649 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"pr\",\"checks\",null,649,null,null,null,null,null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 564,
       "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
       "kind": "same-file",
-      "reason": "same file as PR #642: `timetable-app/src/main/java/bg/tuvarna/timetable/settings/boundary/SettingsResource.java`",
+      "reason": "same file as PR #649: `frontend/src/pages/SettingsPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/settings/boundary/SettingsResource.java\",642,null,null,null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SettingsPage.tsx\",649,null,null,null,null,null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 565,
@@ -775,11 +773,11 @@
     {
       "issue": 574,
       "title": "Tests for the projector, PC and size of part-time classes in the import",
-      "kind": "pr",
-      "reason": "PR #646 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,646,null,null,null,null,null]",
-      "since": "2026-12-28T16:59:36.243Z"
+      "state": "[\"next\",null,null,646,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 576,
@@ -874,20 +872,20 @@
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "next",
-      "reason": "next: thesis-reviewer starts for a review",
+      "kind": "pr",
+      "reason": "PR #636 is approved and waits to be merged",
       "also": [],
-      "state": "[\"next\",null,null,636,null,null,null,\"thesis-reviewer\",\"run\"]",
-      "since": "2026-12-28T17:11:54.179Z"
+      "state": "[\"pr\",\"approved\",null,636,null,null,null,null,null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "pr",
-      "reason": "PR #641 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
-      "since": "2026-12-28T17:04:49.394Z"
+      "state": "[\"next\",null,null,641,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 591,
@@ -973,11 +971,13 @@
     {
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,645,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T17:11:54.179Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #645",
+      "also": [
+        "PR #645 is being changed"
+      ],
+      "state": "[\"running\",null,null,645,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T17:14:14.257Z"
     },
     {
       "issue": 606,
