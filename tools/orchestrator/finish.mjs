@@ -1,6 +1,7 @@
 // After an agent run: open the PR, record the review or save the progress. Always runs.
 import { existsSync, readFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
+import { createIssue } from './fields.mjs';
 import { LABEL } from './decide.mjs';
 import { afterBuild, blockedOf, decisionComment, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
@@ -155,7 +156,7 @@ if (isBlocked) {
   } else await rest();
 } else if (mode === 'ideas') {
   const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
-  for (const body of proposals(result?.ideas ?? [], titles)) await api('/{repo}/issues', { method: 'POST', body });
+  for (const body of proposals(result?.ideas ?? [], titles)) await createIssue(body);
 } else if (mode === 'judge') {
   if (result) {
     await api(`/{repo}/issues/${issue}/comments`, { method: 'POST', body: { body: `**${result.accept ? 'Accepted' : 'Rejected'}**\n\n${result.reason}` } });
@@ -190,7 +191,7 @@ if (isBlocked) {
   if (next.rest) await rest();
   if (result?.followUps?.length) {
     const titles = new Set((await all('/{repo}/issues?state=all')).map((i) => i.title));
-    for (const body of followUpIssues(result.followUps, titles, issue)) await api('/{repo}/issues', { method: 'POST', body });
+    for (const body of followUpIssues(result.followUps, titles, issue)) await createIssue(body);
   }
 }
 // Should an agent have created a ticket itself, it has no labels; as an idea it reaches the ticket writer.

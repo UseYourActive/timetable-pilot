@@ -3,6 +3,7 @@
 // Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/unstick.mjs [--dry-run]
 import { crashesOf } from './decide.mjs';
 import { all, api, setLabels } from './gh.mjs';
+import { createIssue } from './fields.mjs';
 
 const HOUR = 3_600_000;
 const ANALYSES_PER_DAY = 3;
@@ -176,18 +177,12 @@ async function carryOut(x) {
       return comment(x.pr, `Analysis: #${x.issue} (needs-changes)`);
     }
     case 'ticket':
-      return api('/{repo}/issues', {
-        method: 'POST',
-        body: {
-          title: x.title, labels: ['type:bug', 'P0', `role:${x.role}`, 'agent:ready'],
-          body: `## Goal\n${x.text}\n\n## Acceptance criteria\n- [ ] The cause is written on this ticket\n- [ ] The workflow succeeds again\n- [ ] A test or check would catch the same cause earlier, where that is possible`,
-        },
+      return createIssue({
+        title: x.title, labels: ['type:bug', 'P0', `role:${x.role}`, 'agent:ready'],
+        body: `## Goal\n${x.text}\n\n## Acceptance criteria\n- [ ] The cause is written on this ticket\n- [ ] The workflow succeeds again\n- [ ] A test or check would catch the same cause earlier, where that is possible`,
       });
     case 'owner':
-      return api('/{repo}/issues', {
-        method: 'POST',
-        body: { title: x.title, labels: ['needs-owner', 'P0'], assignees: [process.env.GITHUB_REPOSITORY.split('/')[0]], body: x.text },
-      });
+      return createIssue({ title: x.title, labels: ['needs-owner', 'P0'], assignees: [process.env.GITHUB_REPOSITORY.split('/')[0]], body: x.text });
     default:
       throw new Error(`Unknown remedy ${x.type}`);
   }
