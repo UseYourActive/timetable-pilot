@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T16:38:56.412Z",
+  "at": "2026-12-28T16:40:50.142Z",
   "tickets": [
     {
       "issue": 105,
@@ -186,11 +186,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "pr",
-      "reason": "PR #484 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,484,null,null,null,null,null]",
-      "since": "2026-12-28T15:30:16.096Z"
+      "state": "[\"next\",null,null,484,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 411,
@@ -303,11 +303,11 @@
     {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 470,
@@ -474,11 +474,11 @@
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "pr",
-      "reason": "PR #545 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,545,null,null,null,null,null]",
-      "since": "2026-12-28T13:47:00.285Z"
+      "state": "[\"next\",null,null,545,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 533,
@@ -510,11 +510,11 @@
     {
       "issue": 536,
       "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 537,
@@ -809,13 +809,11 @@
     {
       "issue": 575,
       "title": "Calendar test that tells the weekly hours from the part-time hours",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #619",
-      "also": [
-        "PR #619 is being changed"
-      ],
-      "state": "[\"running\",null,null,619,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "kind": "pr",
+      "reason": "PR #619 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,619,null,null,null,null,null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 576,
@@ -876,11 +874,11 @@
     {
       "issue": 582,
       "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 583,
@@ -1058,11 +1056,11 @@
     {
       "issue": 605,
       "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 606,
@@ -1077,12 +1075,12 @@
       "issue": 617,
       "title": "A command that shows what fills the machines and what holds the tickets, over all workflows",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #634",
+      "reason": "running: code-reviewer on PR #634",
       "also": [
         "PR #634 is being changed"
       ],
-      "state": "[\"running\",null,null,634,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"running\",null,null,634,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 618,
@@ -1096,13 +1094,11 @@
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #633",
-      "also": [
-        "PR #633 is being changed"
-      ],
-      "state": "[\"running\",null,null,633,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "kind": "pr",
+      "reason": "PR #633 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,633,null,null,null,null,null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 621,
@@ -1126,10 +1122,10 @@
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "same-file",
-      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #605: `.github/workflows/server-install.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",null,605,null,null,null,null]",
+      "since": "2026-12-28T16:40:50.142Z"
     },
     {
       "issue": 624,
