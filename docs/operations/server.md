@@ -44,5 +44,5 @@ ADR 0017: `docker compose -f compose.yaml up -d --wait` with own passwords in `.
 while the command runs and changes on every start.
 
 ## Sample data
-The server starts empty. Whether the sample of `data/` may be published there is question P3 in
-[open-questions.md](../open-questions.md).
+The server starts empty. The owner allows publishing the sample of `data/` there, with made-up students only
+(questions P3 and D1 in [open-questions.md](../open-questions.md)). Until an installation does it by itself, import it by hand.
