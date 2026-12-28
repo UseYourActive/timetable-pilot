@@ -38,7 +38,7 @@ const published: TimetableStatus = {
   createdAt: '2026-12-01T10:00:00Z',
   publication: 'PUBLISHED',
   publishedAt: '2026-12-02T10:00:00Z',
-} as TimetableStatus;
+};
 
 const sheet = {
   key: 'sit-2-1',
@@ -109,7 +109,7 @@ function phone(matches: boolean) {
     addListener: () => undefined,
     removeListener: () => undefined,
     dispatchEvent: () => false,
-  })) as typeof window.matchMedia;
+  }));
 }
 
 describe('SearchPage', () => {
@@ -238,7 +238,7 @@ describe('SearchPage', () => {
   });
 
   it('only searches published timetables and says when there is none', () => {
-    render(<SearchPage runs={[{ ...published, publication: 'DRAFT' } as TimetableStatus]} grid={DEFAULT_GRID} />);
+    render(<SearchPage runs={[{ ...published, publication: 'DRAFT' }]} grid={DEFAULT_GRID} />);
     expect(screen.getByText('Все още няма публикуван разпис. Проверете отново по-късно.')).toBeInTheDocument();
     expect(server.calls).toHaveLength(0);
   });

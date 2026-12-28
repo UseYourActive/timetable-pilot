@@ -1,0 +1,34 @@
+// Linter of the client (#331): typed TypeScript rules, React hooks and accessibility.
+// Rules about format and taste are left out; a rule switched off here names its reason.
+import js from '@eslint/js';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  // Generated from the contracts by `npm run gen`; the only files left out, besides build output.
+  { ignores: ['src/api/schema.d.ts', 'src/api/auth.d.ts', 'dist/', 'coverage/', 'reports/', 'playwright-report/', 'test-results/'] },
+  js.configs.recommended,
+  tseslint.configs.recommendedTypeChecked,
+  reactHooks.configs.flat['recommended-latest'],
+  jsxA11y.flatConfigs.recommended,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    rules: {
+      // Switched off: 15 effects reset their state before they load the next item (the pattern the playbook
+      // client-page.md describes). Moving each reset out of its effect changes every page with data; that
+      // repair is a ticket of its own, after which the rule is switched on again.
+      'react-hooks/set-state-in-effect': 'off',
+      // Not off, only adjusted: a parameter that a mock must take and a field left out with `...rest`
+      // start with `_` or are rest siblings, which TypeScript already allows.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
+    },
+  },
+  {
+    files: ['eslint.config.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+);

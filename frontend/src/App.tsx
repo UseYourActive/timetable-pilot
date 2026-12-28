@@ -59,7 +59,7 @@ export function App() {
   // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).
   useEffect(() => {
     if (session.status === 'loading') void renew();
-  }, []);
+  }, [session.status]);
 
   const ready = session.status === 'visitor' || session.status === 'signed-in';
   const refresh = useCallback(async () => {

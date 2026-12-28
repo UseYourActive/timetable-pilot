@@ -88,7 +88,7 @@ describe('SettingsPage', () => {
     const put = vi
       .spyOn(api, 'PUT')
       .mockImplementation(((path: string, init: { body: unknown }) =>
-        answer(path === '/api/non-teaching-days' ? init.body : settings)) as never);
+        answer(path === '/api/non-teaching-days' ? init.body : settings)));
     render(<SettingsPage />);
 
     expect(await screen.findByLabelText('Име 2')).toHaveValue('Ден на Независимостта');

@@ -13,7 +13,7 @@ describe('NonTeachingDays', () => {
 
   it('shows a progress bar and allows no save while the list loads', async () => {
     let resolve: (v: unknown) => void = () => undefined;
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise((r) => (resolve = r)) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise((r) => (resolve = r)));
     render(<NonTeachingDays />);
 
     expect(screen.getByRole('progressbar', { name: 'Зареждане на неучебните дни' })).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('NonTeachingDays', () => {
   });
 
   it('after a failed load says so in Bulgarian and never saves an empty list', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(Promise.reject(new TypeError('Failed to fetch')) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(Promise.reject(new TypeError('Failed to fetch')));
     const put = vi.spyOn(api, 'PUT');
     render(<NonTeachingDays />);
 

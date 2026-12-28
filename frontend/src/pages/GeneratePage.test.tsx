@@ -46,7 +46,7 @@ describe('GeneratePage', () => {
     vi.spyOn(api, 'POST').mockResolvedValue({
       error: { detail: 'Internal Server Error' },
       response: new Response(null, { status: 500 }),
-    } as never);
+    });
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -66,11 +66,11 @@ describe('GeneratePage', () => {
   });
 
   it('says in Bulgarian why a run could not be stopped', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     vi.spyOn(api, 'POST').mockResolvedValue({
       error: { detail: 'Not Found' },
       response: new Response(null, { status: 404 }),
-    } as never);
+    });
     const onChanged = vi.fn();
     const solving = { ...NEW, status: 'SOLVING', score: undefined } as TimetableStatus;
     show({ runs: [solving], selectedRun: solving.id, onChanged });
@@ -100,7 +100,7 @@ describe('GeneratePage', () => {
   });
 
   it('offers every run as a radio that the keyboard reaches and that chooses the run once', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     const onSelectRun = show({ runs: [NEW, OLD], selectedRun: NEW.id });
     const radios = screen.getAllByRole('radio');
     expect(radios).toHaveLength(2);
@@ -116,7 +116,7 @@ describe('GeneratePage', () => {
   });
 
   it('still chooses a run by a click on its row', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     const onSelectRun = show({ runs: [NEW, OLD], selectedRun: NEW.id });
     fireEvent.click(screen.getAllByRole('row')[2]);
     expect(onSelectRun).toHaveBeenCalledWith(OLD.id);

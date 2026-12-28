@@ -61,7 +61,7 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
 export function exportQuery(query: SheetQuery): SheetQuery {
   return Object.fromEntries(
     Object.entries(query).filter(([, value]) => value !== undefined && value !== ''),
-  ) as SheetQuery;
+  );
 }
 
 /**

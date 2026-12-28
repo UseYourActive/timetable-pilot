@@ -65,7 +65,7 @@ describe('LoginPage', () => {
         data: { accessToken: 'a.b.c', expiresIn: 300, roles: ['staff'] },
         error: undefined,
         response: new Response(),
-      }) as never,
+      }),
     );
     const onLoggedIn = vi.fn();
     render(<LoginPage onLoggedIn={onLoggedIn} onCancel={vi.fn()} />);

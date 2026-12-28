@@ -44,7 +44,7 @@ const all: FilterOptions = {
   academicYears: ['2026/2027'],
   departments: ['Софтуерни и интернет технологии', 'Математика'],
   faculties: ['Факултет по изчислителна техника и автоматизация', 'Корабостроителен факултет'],
-} as FilterOptions;
+};
 
 type Query = Record<string, unknown>;
 interface Calls {
@@ -434,7 +434,7 @@ describe('TimetablesPage HTML export (#356)', () => {
     ['network', () => Promise.reject(new TypeError('Failed to fetch')) as never],
   ])('closes the tab and shows an alert on %s, keeping the sheets', async (_, outcome) => {
     const { tab, blobs } = mockTab();
-    mockGet(undefined, undefined, outcome as () => Promise<never>);
+    mockGet(undefined, undefined, outcome);
     show();
     await loaded();
     fireEvent.click(button());
@@ -479,7 +479,7 @@ describe('TimetablesPage editing (#31)', () => {
 
   it('keeps a published timetable and the visitor view read-only', async () => {
     mockGet();
-    const { unmount } = page({ ...run, publication: 'PUBLISHED' } as TimetableStatus, true);
+    const { unmount } = page({ ...run, publication: 'PUBLISHED' }, true);
     await loaded();
     expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
     unmount();

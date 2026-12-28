@@ -60,6 +60,10 @@ export function GeneratePage({
   const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
   const [, setTick] = useState(0);
   const run = runs.find((r) => r.id === selectedRun);
+  // The run object is new on every poll; the details are read again only when one of these changes.
+  const runId = run?.id;
+  const runStatus = run?.status;
+  const runScore = run?.score;
   const chosenDataset = datasetId || datasets[0]?.id || '';
 
   useEffect(() => {
@@ -70,16 +74,16 @@ export function GeneratePage({
   useEffect(() => {
     setViolations(undefined);
     setSubstitutions(undefined);
-    if (!run || run.status === 'FAILED') return;
+    if (!runId || runStatus === 'FAILED') return;
     void api
-      .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: run.id } } })
+      .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: runId } } })
       .then((r) => setSubstitutions(unwrap(r)))
       .catch(() => setSubstitutions(undefined));
     void api
-      .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: run.id } } })
+      .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: runId } } })
       .then((r) => setViolations(unwrap(r)))
       .catch(() => setViolations(undefined));
-  }, [run?.id, run?.status, run?.score]);
+  }, [runId, runStatus, runScore]);
 
   async function start() {
     setError(undefined);
