@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 import bg.tuvarna.timetable.commons.boundary.Roles;
 import bg.tuvarna.timetable.commons.boundary.Tokens;
@@ -108,7 +109,8 @@ class TermResourceTest {
         .body("nonTeachingDays.size()", equalTo(2))
         .body("nonTeachingDays[0].name", equalTo("Съединение"))
         .body("nonTeachingDays[0].firstDay", equalTo("2026-09-22"))
-        .body("nonTeachingDays[0]", not(hasKey("lastDay")))
+        // As in GET /api/non-teaching-days: a single day carries no last day (null).
+        .body("nonTeachingDays[0].lastDay", nullValue())
         .body("nonTeachingDays[1].name", equalTo("Коледа"))
         .body("nonTeachingDays[1].firstDay", equalTo("2026-12-24"))
         .body("nonTeachingDays[1].lastDay", equalTo("2027-01-01"));
