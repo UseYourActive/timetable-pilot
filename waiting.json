@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:57:48.784Z",
+  "at": "2026-12-28T22:59:16.336Z",
   "tickets": [
     {
       "issue": 105,
@@ -564,11 +564,13 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,652,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T22:57:48.784Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #652",
+      "also": [
+        "PR #652 is being changed"
+      ],
+      "state": "[\"running\",null,null,652,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T22:59:16.336Z"
     },
     {
       "issue": 553,
