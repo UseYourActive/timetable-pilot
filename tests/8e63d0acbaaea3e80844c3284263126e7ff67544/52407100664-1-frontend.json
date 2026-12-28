@@ -1,0 +1,22 @@
+{
+  "job": "frontend",
+  "sha": "8e63d0acbaaea3e80844c3284263126e7ff67544",
+  "runId": "52407100664",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "client:frontend/src/pages/TimetablesPage.test.tsx:TimetablesPage shows only the sheets of the chosen timetable (#559) > does not say that nothing was found while another timetable or filter loads after an empty answer",
+      "name": "TimetablesPage shows only the sheets of the chosen timetable (#559) > does not say that nothing was found while another timetable or filter loads after an empty answer",
+      "file": "frontend/src/pages/TimetablesPage.test.tsx",
+      "line": 621,
+      "message": "expected [ { …(2) }, { …(2) }, { …(2) } ] to have a length of 2 but got 3 Ignored nodes: comments, script, style <html>"
+    },
+    {
+      "id": "client:frontend/src/pages/TimetablesPage.test.tsx:TimetablesPage shows only the sheets of the chosen timetable (#559) > keeps the former sheets while a filter of the same timetable loads",
+      "name": "TimetablesPage shows only the sheets of the chosen timetable (#559) > keeps the former sheets while a filter of the same timetable loads",
+      "file": "frontend/src/pages/TimetablesPage.test.tsx",
+      "line": 638,
+      "message": "Unable to find an element with the text: /Специалност на втория/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible. Ignored nodes: comments, script, style <body"
+    }
+  ]
+}
