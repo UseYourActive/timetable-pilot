@@ -101,6 +101,10 @@ The criterion "the SonarQube tools show none of them on the PR" cannot be checke
 `npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
 **Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
 
+### A green PR turned `main` red, because the quality gate had not run on it (2026-12-28, [#601](https://github.com/UseYourActive/timetable-pilot/issues/601))
+PR #485 added `curl -fsSL` to `.github/actions/agent/action.yml`. A PR that changes only `.github/` (without `ci.yml`), docs or tools leaves out the `backend` job (`tools/ci/paths.mjs`), and with it the SonarQube gate, which does read `.github/`. On `main` everything runs: githubactions:S6506 (a redirect may leave HTTPS) lowered the security rating of the new code to C, and every run on `main` failed until the line was fixed, whatever the newer commits changed.
+**Rule:** a `curl` that follows redirects gets `--proto '=https'`; `tools/github/workflows.test.mjs` checks all of `.github/` in the `tools` job, which runs on every PR. When the gate fails on `main`, ask it for its failed condition and the open findings first: the newest commit is often not the one that caused it.
+
 ### Changing the gate guard blocks its own PR ([#75](https://github.com/UseYourActive/timetable-pilot/pull/75))
 The guard always runs the version on `main`, so a dependency update of its action could never pass.
 **Rule:** `gate-guard.yml` uses no actions, only plain Git.
