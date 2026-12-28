@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:23:32.072Z",
+  "at": "2026-12-28T13:24:37.443Z",
   "tickets": [
     {
       "issue": 105,
@@ -642,13 +642,11 @@
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #545",
-      "also": [
-        "PR #545 is being changed"
-      ],
-      "state": "[\"running\",null,null,545,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T13:18:38.033Z"
+      "kind": "pr",
+      "reason": "PR #545 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,545,null,null,null,null,null]",
+      "since": "2026-12-28T13:24:37.443Z"
     },
     {
       "issue": 533,
