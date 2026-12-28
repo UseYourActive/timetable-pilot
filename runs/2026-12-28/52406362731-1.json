@@ -1,0 +1,35 @@
+{
+  "role": "debugger",
+  "issue": 388,
+  "pr": null,
+  "reason": "start",
+  "mode": "build",
+  "runId": 52406362731,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T23:14:53.000Z",
+  "finishedAt": "2026-12-28T23:18:16.189Z",
+  "durationMs": 203189,
+  "turns": 12,
+  "modelMs": 160290,
+  "tokens": {
+    "input": 16,
+    "output": 13578,
+    "cacheRead": 426133,
+    "cacheWrite": 70582,
+    "total": 510309
+  },
+  "costUsd": 0.9217205999999999,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 12000,
+    "reading": 24498,
+    "changing": 0,
+    "checking": 93076,
+    "handingIn": 17430
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
