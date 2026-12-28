@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:03:07.052Z",
+  "at": "2026-12-28T17:04:49.394Z",
   "tickets": [
     {
       "issue": 105,
@@ -841,13 +841,11 @@
     {
       "issue": 581,
       "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #629",
-      "also": [
-        "PR #629 is approved and waits to be merged"
-      ],
-      "state": "[\"running\",null,null,629,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T16:59:36.243Z"
+      "kind": "pr",
+      "reason": "PR #629 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,629,null,null,null,null,null]",
+      "since": "2026-12-28T17:04:49.394Z"
     },
     {
       "issue": 582,
@@ -879,35 +877,29 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #644",
-      "also": [
-        "PR #644 is being changed"
-      ],
-      "state": "[\"running\",null,null,644,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T17:03:07.052Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,644,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T17:04:49.394Z"
     },
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #636",
-      "also": [
-        "PR #636 is being changed"
-      ],
-      "state": "[\"running\",null,null,636,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T17:03:07.052Z"
+      "kind": "pr",
+      "reason": "PR #636 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,636,null,null,null,null,null]",
+      "since": "2026-12-28T17:04:49.394Z"
     },
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #641",
-      "also": [
-        "PR #641 is being changed"
-      ],
-      "state": "[\"running\",null,null,641,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T17:03:07.052Z"
+      "kind": "pr",
+      "reason": "PR #641 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
+      "since": "2026-12-28T17:04:49.394Z"
     },
     {
       "issue": 591,
