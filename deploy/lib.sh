@@ -46,11 +46,12 @@ fetch_release() {
     cp "$TIMETABLE_SOURCE_DIR/keycloak/realm/timetable-realm.json" "$dir.tmp/keycloak/realm/"
     cp "$TIMETABLE_SOURCE_DIR/data/ai-sit.json" "$dir.tmp/data/"
     cp "$TIMETABLE_SOURCE_DIR/data/synthetic/students.csv" "$dir.tmp/data/synthetic/"
+    cp "$TIMETABLE_SOURCE_DIR/data/synthetic/exam-session-regular.json" "$dir.tmp/data/synthetic/"
   else
     local raw="https://raw.githubusercontent.com/$TIMETABLE_REPO/$tag" f
     for f in compose.yaml deploy/compose.server.yaml deploy/lib.sh deploy/install.sh deploy/update.sh \
              deploy/backup.sh deploy/restore.sh deploy/sample.sh keycloak/realm/timetable-realm.json \
-             data/ai-sit.json data/synthetic/students.csv; do
+             data/ai-sit.json data/synthetic/students.csv data/synthetic/exam-session-regular.json; do
       curl -fsSL "$raw/$f" -o "$dir.tmp/$f"
     done
   fi

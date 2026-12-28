@@ -273,3 +273,57 @@ test('CodeQL scans every language with security-extended from its config, and ev
     assert.match(above ?? '', /^\s*#/, `exclusion without a reason: ${line.trim()}`);
   });
 });
+
+// #333: every released image has a proof of origin bound to its digest and a list of contents on the release, and
+// latest moves only after every proof exists. Only the publishing job may sign.
+test('a release attests each image by digest and attaches its contents before latest moves, with the rights in one job', () => {
+  const release = read('.github/workflows/release.yml');
+  const all = jobs(release);
+  const image = all.get('image');
+  assert.match(release, /^permissions: \{\}$/m, 'no rights by default');
+  for (const [name, job] of all) {
+    const signs = /id-token: write/.test(job) || /attestations: write/.test(job);
+    assert.equal(signs, name === 'image', `only the publishing job may sign, not ${name}`);
+  }
+  assert.match(image, /id-token: write/);
+  assert.match(image, /attestations: write/);
+  assert.match(all.get('version'), /if \[ -z "\$version" \]; then echo "No version yet"; exit 0; fi/);
+  assert.match(image, /if: needs\.version\.outputs\.new != ''/, 'without a new version nothing is published');
+  const push = image.indexOf('--push server export auth client');
+  const latest = image.indexOf(':latest');
+  const create = image.indexOf('gh release create');
+  assert.ok(push > 0 && latest > push && create > latest, 'push, then latest, then the release');
+  assert.equal(image.split(':latest').length, 2, 'latest is set in one place only');
+  for (const service of ['server', 'export', 'auth', 'client']) {
+    const attest = image.match(new RegExp(
+      `uses: actions/attest-build-provenance@[0-9a-f]{40} # v\\S+\\n\\s+with:\\n\\s+subject-name: \\$\\{\\{ steps\\.digests\\.outputs\\.registry \\}\\}/${service}\\n` +
+        `\\s+subject-digest: \\$\\{\\{ steps\\.digests\\.outputs\\.${service} \\}\\}\\n\\s+push-to-registry: true`));
+    assert.ok(attest, `${service} is attested by its digest`);
+    assert.ok(push < attest.index && attest.index < latest, `${service} is attested after the push and before latest moves`);
+    const sbom = image.indexOf(`output-file: sbom-${service}.spdx.json`);
+    assert.ok(push < sbom && sbom < latest, `the contents of ${service} are listed before latest moves`);
+    assert.match(image, new RegExp(`image: \\$\\{\\{ steps\\.digests\\.outputs\\.registry \\}\\}/${service}@\\$\\{\\{ steps\\.digests\\.outputs\\.${service} \\}\\}`));
+    assert.match(image.slice(create), new RegExp(`sbom-${service}\\.spdx\\.json`), `the release carries the contents of ${service}`);
+    assert.match(image, new RegExp(`echo "\\$service=\\$digest" >> "\\$GITHUB_OUTPUT"`));
+  }
+  assert.doesNotMatch(image, /continue-on-error/, 'a failed attestation stops the release');
+  assert.match(image, /id: digests/);
+});
+
+// #334, ADR 0019: Harden-Runner only records the connections of each release job. It gets no input that would hand
+// StepSecurity a secret or an OIDC token (api-key, policy, use-policy-store, secure-registry, a token other than the
+// job's own, which it uses only to download its agent from github.com), and it never blocks, so the release works as before.
+test('every release job starts with Harden-Runner in audit mode, pinned, without secrets for its maker', () => {
+  const release = read('.github/workflows/release.yml');
+  const all = jobs(release);
+  assert.deepEqual([...all.keys()], ['version', 'image']);
+  for (const [name, job] of all) {
+    const steps = job.split(/^ {4}steps:\n/m)[1] ?? '';
+    const first = steps.match(/^ {6}- [\s\S]*?(?=^ {6}- |(?![\s\S]))/m)?.[0] ?? '';
+    assert.match(first, /uses: step-security\/harden-runner@[0-9a-f]{40} # v2\.\d+\.\d+\n/, `${name} starts with Harden-Runner`);
+    assert.match(first, /with: \{ egress-policy: audit \}/, `${name} only records`);
+    assert.doesNotMatch(first, /api-key|[\s{,]policy:|use-policy-store|secure-registry|token:|secrets\.|allowed-endpoints|disable-telemetry/, name);
+    assert.equal(job.split('step-security/harden-runner@').length, 2, `${name} starts Harden-Runner once`);
+  }
+  assert.doesNotMatch(release, /harden-runner[\s\S]*egress-policy: block/, 'nothing is blocked during the trial');
+});

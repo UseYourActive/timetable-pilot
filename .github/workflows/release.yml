@@ -20,6 +20,9 @@ jobs:
     outputs:
       new: ${{ steps.version.outputs.new }}
     steps:
+      # Records the outbound connections of the job, without blocking (#334, docs/decisions/0019-harden-runner.md).
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with: { egress-policy: audit }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - id: version
@@ -36,12 +39,19 @@ jobs:
     needs: version
     if: needs.version.outputs.new != ''
     runs-on: ubuntu-latest
+    # Only this job, which publishes, gets the rights to sign (#333): id-token for the Sigstore certificate and
+    # attestations to store the proof of origin; the version job keeps contents: read.
     permissions:
       contents: write
       packages: write
       pull-requests: read # the merged pull requests for the notes
+      id-token: write
+      attestations: write
     timeout-minutes: 45
     steps:
+      # Records the outbound connections of the job, without blocking (#334, docs/decisions/0019-harden-runner.md).
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with: { egress-policy: audit }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -60,7 +70,10 @@ jobs:
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with: { platforms: arm64 }
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build and push every image (server, export, auth, client) for amd64 and arm64, with the version and latest
+      # The version tag first; latest moves only after every image has its proof of origin and its list of contents
+      # (#333), so a failed attestation stops the release while the servers keep the previous one.
+      - name: Build and push every image (server, export, auth, client) for amd64 and arm64, with the version
+        id: digests
         env:
           TIMETABLE_VERSION: ${{ needs.version.outputs.new }}
         run: |
@@ -69,9 +82,80 @@ jobs:
           # compose.yaml names and builds each image; bake builds both platforms and pushes one manifest list.
           IMAGE_REGISTRY="$registry" TIMETABLE_VERSION="$version" docker buildx bake -f compose.yaml \
             --set '*.platform=linux/amd64,linux/arm64' --push server export auth client
+          echo "registry=$registry" >> "$GITHUB_OUTPUT"
+          for service in server export auth client; do
+            docker buildx imagetools inspect "$registry/$service:$version" | grep -q 'linux/arm64'
+            # The digest of the manifest list, which the tag names; the proof is bound to it, not to the tag.
+            digest=$(docker buildx imagetools inspect "$registry/$service:$version" --format '{{json .Manifest}}' | jq -r .digest)
+            [[ "$digest" == sha256:* ]] || { echo "no digest for $service: $digest"; exit 1; }
+            echo "$service=$digest" >> "$GITHUB_OUTPUT"
+          done
+      # Proof of origin for each image (#333): checked with `gh attestation verify oci://<image>:<version> -R <repo>`.
+      - name: Attest the origin of server
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.digests.outputs.registry }}/server
+          subject-digest: ${{ steps.digests.outputs.server }}
+          push-to-registry: true
+      - name: Attest the origin of export
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.digests.outputs.registry }}/export
+          subject-digest: ${{ steps.digests.outputs.export }}
+          push-to-registry: true
+      - name: Attest the origin of auth
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.digests.outputs.registry }}/auth
+          subject-digest: ${{ steps.digests.outputs.auth }}
+          push-to-registry: true
+      - name: Attest the origin of client
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.digests.outputs.registry }}/client
+          subject-digest: ${{ steps.digests.outputs.client }}
+          push-to-registry: true
+      # A list of contents (SPDX SBOM) per image, attached to the release below (#333).
+      - name: List the contents of server
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+          image: ${{ steps.digests.outputs.registry }}/server@${{ steps.digests.outputs.server }}
+          format: spdx-json
+          output-file: sbom-server.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: List the contents of export
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+          image: ${{ steps.digests.outputs.registry }}/export@${{ steps.digests.outputs.export }}
+          format: spdx-json
+          output-file: sbom-export.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: List the contents of auth
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+          image: ${{ steps.digests.outputs.registry }}/auth@${{ steps.digests.outputs.auth }}
+          format: spdx-json
+          output-file: sbom-auth.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: List the contents of client
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+          image: ${{ steps.digests.outputs.registry }}/client@${{ steps.digests.outputs.client }}
+          format: spdx-json
+          output-file: sbom-client.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Move latest to the attested images
+        env:
+          TIMETABLE_VERSION: ${{ needs.version.outputs.new }}
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${TIMETABLE_VERSION#v}"
           for service in server export auth client; do
             docker buildx imagetools create -t "$registry/$service:latest" "$registry/$service:$version"
-            docker buildx imagetools inspect "$registry/$service:$version" | grep -q 'linux/arm64'
           done
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -79,4 +163,5 @@ jobs:
         run: |
           node tools/release/version.mjs notes.md
           { echo; node tools/release/notes.mjs; } >> notes.md
-          gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
+          gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md \
+            sbom-server.spdx.json sbom-export.spdx.json sbom-auth.spdx.json sbom-client.spdx.json

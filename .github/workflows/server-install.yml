@@ -2,7 +2,8 @@ name: Server installation
 # #170, ADR 0017: the installation of deploy/ on an empty Ubuntu machine (the runner) up to a healthy system over
 # HTTPS, then the checks of the ticket: only 22, 80 and 443 open, no default password and no development user,
 # a backup restored, and an update to a broken image that ends with the old version running. #353: the example
-# (sample, plan, publish, made-up students) after the installation, once only, and a server without it.
+# (sample, plan, publish, made-up students) after the installation, once only, and a server without it. #407: the
+# example exam schedule of data/synthetic/exam-session-regular.json in the same steps.
 on:
   pull_request:
     paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, .github/workflows/server-install.yml]
@@ -87,6 +88,38 @@ jobs:
           curl -fsSk "https://localhost/api/students/$first/timetable" | jq -e --slurpfile runs runs.json \
             '(.sheets | length > 0) and .timetableId == ($runs[0] | map(select(.publication == "PUBLISHED"))[0].id)'
           sudo grep -qx 'done=yes' /opt/timetable/sample
+      - name: The example exam schedule is published and readable without a login (#407)
+        run: |
+          curl -fsSk https://localhost/api/exam-schedules | tee exams.json | jq -e \
+            'length == 1 and (.[0] | .publication == "PUBLISHED" and .status == "SOLVED" and .exams == 11)'
+          id="$(jq -r '.[0].id' exams.json)"
+          curl -fsSk "https://localhost/api/exam-schedules/$id/exams" | jq -e 'length == 11'
+          # The exam lines are noted before the end of the run.
+          sudo cat /opt/timetable/sample
+          line() { sudo grep -n "^$1" /opt/timetable/sample | head -n 1 | cut -d: -f1; }
+          done_at="$(line 'done=yes')"
+          for key in 'exam_session=.' 'exam_schedule=.' 'exam_published=yes'; do
+            at="$(line "$key")"
+            test -n "$at" || { echo "$key is missing"; exit 1; }
+            test "$at" -lt "$done_at" || { echo "$key comes after done=yes"; exit 1; }
+          done
+      - name: A run that stopped after the exam session was imported goes on with it (#407)
+        run: |
+          env_file=/etc/timetable/timetable.env
+          admin="$(sudo sed -n 's/^TIMETABLE_ADMIN_USER=//p' $env_file)"
+          admin_secret="$(sudo sed -n 's/^TIMETABLE_ADMIN_PASSWORD=//p' $env_file)"
+          token() { jq -nc --arg username "$admin" --arg password "$admin_secret" '{$username, $password}' |
+            curl -fsSk -H 'Content-Type: application/json' -d @- https://localhost/auth/login | jq -r .accessToken; }
+          sudo sed -i -e '/^exam_schedule=/d' -e '/^exam_published=/d' -e '/^done=/d' /opt/timetable/sample
+          set -o pipefail
+          sudo TIMETABLE_INSECURE_TLS=1 TIMETABLE_SAMPLE_EXAM_SECONDS=10 /opt/timetable/current/deploy/sample.sh 2>&1 |
+            tee resumed.log
+          if grep -q 'exam session imported' resumed.log; then echo 'the exam session was imported twice'; exit 1; fi
+          grep -q 'exam schedule .* published' resumed.log
+          curl -fsSk -H "Authorization: Bearer $(token)" https://localhost/api/exam-sessions | jq -e 'length == 1'
+          curl -fsSk https://localhost/api/exam-schedules | jq -e \
+            'length == 1 and (.[0] | .publication == "PUBLISHED" and .status == "SOLVED" and .exams == 11)'
+          sudo grep -qx 'done=yes' /opt/timetable/sample
       - name: A second start, a restart and an update neither repeat the example nor change what staff entered (#353)
         run: |
           env_file=/etc/timetable/timetable.env
@@ -99,6 +132,9 @@ jobs:
             curl -fsSk -H "Authorization: Bearer $t" https://localhost/api/datasets | jq -S 'map({id, name, lessons})'
             curl -fsSk -H "Authorization: Bearer $t" 'https://localhost/api/timetables?includeCancelled=true' |
               jq -S 'map({id, datasetId, publication, version})'
+            curl -fsSk -H "Authorization: Bearer $t" https://localhost/api/exam-sessions | jq -S 'map({id, name, exams})'
+            curl -fsSk -H "Authorization: Bearer $t" 'https://localhost/api/exam-schedules?includeCancelled=true' |
+              jq -S 'map({id, sessionId, publication})'
           }
           # What staff entered: a second import of their own.
           curl -fsSk -H "Authorization: Bearer $(token)" -H 'Content-Type: application/json' \
@@ -113,6 +149,8 @@ jobs:
           sudo sed -i '/^dataset=/d' /opt/timetable/sample
           sudo TIMETABLE_INSECURE_TLS=1 /opt/timetable/current/deploy/sample.sh 2>&1 | tee third.log
           grep -q 'the example is left out' third.log
+          # #407: the "left out" path ends before the exam step.
+          if grep -q 'exam session imported' third.log; then echo 'an exam session was imported'; exit 1; fi
           # A restart of the server and an update.
           sudo docker restart timetable-server-1 >/dev/null
           for _ in $(seq 1 60); do curl -fsSk https://localhost/q/health/ready >/dev/null 2>&1 && break; sleep 5; done
@@ -121,6 +159,10 @@ jobs:
           snapshot > after.json
           diff before.json after.json
           test -n "$(curl -fsSk https://localhost/example.json | jq -r .facultyNumbers)"
+          # #407: still exactly one exam session and one published exam schedule.
+          curl -fsSk -H "Authorization: Bearer $(token)" https://localhost/api/exam-sessions | jq -e 'length == 1'
+          curl -fsSk https://localhost/api/exam-schedules |
+            jq -e 'length == 1 and .[0].publication == "PUBLISHED" and .[0].exams == 11'
       - name: Only 22, 80 and 443 are open from outside
         run: |
           ip="$(hostname -I | awk '{print $1}')"
@@ -209,6 +251,20 @@ jobs:
           sudo TIMETABLE_INSECURE_TLS=1 /opt/timetable/current/deploy/sample.sh 2>&1 | tee again.log
           if grep -q 'sample imported' again.log; then echo 'the sample was imported twice'; exit 1; fi
           curl -fsSk https://localhost/api/timetables | jq -e 'map(select(.publication == "PUBLISHED")) | length == 1'
+      - name: When exam planning fails the installation still ends well and the weekly timetable stays published (#407)
+        run: |
+          sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" down -v'
+          sudo rm -rf /etc/timetable /opt/timetable /var/backups/timetable
+          # A time limit of 0 s is below the minimum of 1 of the exam API, as an exam planning that cannot start.
+          set -o pipefail
+          sudo env TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR="$PWD" \
+            TIMETABLE_SAMPLE_EXAM_SECONDS=0 TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local \
+            bash deploy/install.sh 2>&1 | tee exam-failed.log
+          grep -q 'the example is not complete: exam session .* is imported, but exam planning did not start' exam-failed.log
+          grep -q 'installed v1.0.0 at https://localhost' exam-failed.log
+          curl -fsSk https://localhost/q/health/ready
+          curl -fsSk https://localhost/api/timetables | jq -e 'map(select(.publication == "PUBLISHED")) | length == 1'
+          test "$(curl -fsSk https://localhost/api/exam-schedules)" = '[]'
       - name: With the setting switched off the server starts empty (#353)
         run: |
           sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" down -v'
@@ -224,6 +280,7 @@ jobs:
             curl -fsSk -H 'Content-Type: application/json' -d @- https://localhost/auth/login | jq -r .accessToken)"
           test "$(curl -fsSk -H "Authorization: Bearer $t" https://localhost/api/datasets)" = '[]'
           test "$(curl -fsSk https://localhost/api/timetables)" = '[]'
+          test "$(curl -fsSk https://localhost/api/exam-schedules)" = '[]'
           test "$(curl -fsSk https://localhost/example.json | jq -r .facultyNumbers)" = ''
       - name: Memory in use
         if: always()

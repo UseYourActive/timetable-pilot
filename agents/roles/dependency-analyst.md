@@ -17,7 +17,7 @@ One Dependabot update explained to somebody who has not read any release notes, 
    - `patchNotes`: the changes that matter, each starting with the version that brought it. Cover features, fixes, deprecations, removals and security. Summarise long lists; name the most important ones.
    - `breaks`: what stops working **in this project**, with file paths. General breaking changes that do not affect us belong in `patchNotes`.
    - `usedHere`: where and how we use it.
-   - `changes`: exact edits needed, with file paths.
+   - `changes`: exact edits needed, with file paths. A Maven or wrapper update that changes `distributionUrl` must list the new `distributionSha512Sum` (and `distributionSha256Sum`, while that line exists) for `.mvn/wrapper/maven-wrapper.properties`: Dependabot is not known to update it, and `./mvnw` refuses the download until it matches (see the Build row of `docs/blueprint.md`).
    - `adopt`: new features we could use, with the benefit and the place in our code. Set `worthIt` only when it clearly helps the thesis, removes code or fixes a security problem; it then becomes an idea ticket. When you reject an update but recommend a smaller one, such as a security patch, put that here with `worthIt`.
 3. `verdict`: `safe` when no edits are needed and CI covers the use; `needs-changes` when edits are needed; `reject` when it conflicts with the annotation or an accepted ADR, or costs more than it brings.
 4. `security`: true when the update fixes a known vulnerability in a version we use. It then goes before all other work.
