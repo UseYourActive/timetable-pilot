@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:52:13.911Z",
+  "at": "2026-12-28T22:54:05.805Z",
   "tickets": [
     {
       "issue": 105,
@@ -211,11 +211,13 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,665,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T22:52:13.911Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #665",
+      "also": [
+        "PR #665 is being changed"
+      ],
+      "state": "[\"running\",null,null,665,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T22:54:05.805Z"
     },
     {
       "issue": 435,
@@ -454,13 +456,11 @@
     {
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #667",
-      "also": [
-        "PR #667 is being changed"
-      ],
-      "state": "[\"running\",null,null,667,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T22:50:15.008Z"
+      "kind": "pr",
+      "reason": "PR #667 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,667,null,null,null,null,null]",
+      "since": "2026-12-28T22:54:05.805Z"
     },
     {
       "issue": 535,
@@ -845,11 +845,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
+      "kind": "pr",
+      "reason": "PR #641 is approved and waits to be merged",
       "also": [],
-      "state": "[\"next\",null,null,641,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T22:52:13.911Z"
+      "state": "[\"pr\",\"approved\",null,641,null,null,null,null,null]",
+      "since": "2026-12-28T22:54:05.805Z"
     },
     {
       "issue": 591,
