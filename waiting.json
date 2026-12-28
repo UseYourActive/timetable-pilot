@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:12:31.652Z",
+  "at": "2026-12-28T11:14:29.404Z",
   "tickets": [
     {
       "issue": 105,
@@ -70,10 +70,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as ticket #218: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #491: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,218,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T11:14:29.404Z"
     },
     {
       "issue": 218,
@@ -88,10 +88,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as ticket #331: `frontend/package.json`",
+      "reason": "same file as PR #491: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",null,331,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",491,null,null,null,null,null]",
+      "since": "2026-12-28T11:14:29.404Z"
     },
     {
       "issue": 270,
@@ -159,11 +159,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #491 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"pr\",\"checks\",null,491,null,null,null,null,null]",
+      "since": "2026-12-28T11:14:29.404Z"
     },
     {
       "issue": 359,
@@ -187,10 +187,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as ticket #331: `frontend/package.json`",
+      "reason": "same file as PR #491: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",null,331,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T11:14:29.404Z"
     },
     {
       "issue": 365,
@@ -205,10 +205,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as ticket #218: `frontend/src/pages/ImportPage.tsx`",
+      "reason": "same file as PR #491: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,218,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",491,null,null,null,null,null]",
+      "since": "2026-12-28T11:14:29.404Z"
     },
     {
       "issue": 388,
@@ -231,11 +231,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "pr",
-      "reason": "PR #484 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
-      "since": "2026-12-28T11:07:09.752Z"
+      "state": "[\"next\",null,null,484,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:14:29.404Z"
     },
     {
       "issue": 411,
@@ -472,6 +472,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:12:31.652Z"
+    },
+    {
+      "issue": 492,
+      "title": "Client: move the state resets out of effects and switch on react-hooks/set-state-in-effect",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T11:14:29.404Z"
     }
   ]
 }
