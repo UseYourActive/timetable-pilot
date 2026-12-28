@@ -9,6 +9,7 @@ import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiti
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 import { mainIsRed, TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
+import { circlesOf, handedKeys, handOvers, repetitionsOf, reviewOf, waitGraph } from './circles.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -222,6 +223,32 @@ async function carryOut(action) {
   }
 }
 
+/**
+ * Tickets that wait for each other, and PRs rejected again for the same reason, go to the ticket writer (circles.mjs).
+ * Only PRs that an agent rejected on their newest commit are read, so a quiet day costs no request.
+ */
+async function handOverStuck(state, reasons) {
+  const rejected = state.prs.filter((p) => Object.values(p.reviews ?? {}).includes('failure'));
+  const reviewsByPr = new Map(await Promise.all(rejected.map(async (p) => {
+    const reviews = (await all(`/{repo}/pulls/${p.number}/reviews`)).filter((r) => !bot || r.user?.login === bot);
+    return [p.number, reviews.map((r) => reviewOf(r, p.number)).filter(Boolean)];
+  })));
+  const circles = circlesOf(waitGraph(reasons, state, reviewsByPr));
+  const repetitions = repetitionsOf(state.prs, reviewsByPr);
+  const tickets = [...new Set([...circles.flatMap((c) => c.tickets), ...repetitions.map((r) => r.issue)])].filter(Boolean);
+  const handed = new Map(await Promise.all(tickets.map(async (n) => [n, handedKeys(await all(`/{repo}/issues/${n}/comments`))])));
+  const blocked = new Set(state.issues.filter((i) => i.labels.includes(LABEL.blocked)).map((i) => i.number));
+  for (const h of handOvers({ circles, repetitions }, (n) => handed.get(n) ?? new Set())) {
+    // A blocked ticket is with the ticket writer already; after its decision the finding is handed over.
+    if (blocked.has(h.issue)) continue;
+    console.log(`To the ticket writer: #${h.issue} (${h.key})`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## To the ticket writer: #${h.issue}\n\n${h.comment}\n`);
+    if (dryRun) continue;
+    await api(`/{repo}/issues/${h.issue}/comments`, { method: 'POST', body: { body: h.comment } });
+    await setLabels(h.issue, { add: [LABEL.blocked], remove: [LABEL.working, LABEL.waiting] });
+  }
+}
+
 // Agents use the same limit of requests; the rest is left to them. The next pulse looks again.
 const { remaining, reset } = (await api('/rate_limit')).resources.core;
 const enough = remaining > 700;
@@ -255,4 +282,5 @@ for (let step = 0; enough && step < 5; step++) {
   if (!again) break;
 }
 if (latest?.state.enabled) await recordReasons(latest.state, latest.reasons);
+if (latest?.state.enabled) await handOverStuck(latest.state, latest.reasons).catch((error) => console.log(`::warning::Waiting tickets not checked: ${error.message}`));
 if (!dryRun) await keepPulse();
