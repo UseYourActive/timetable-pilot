@@ -100,7 +100,7 @@ const BLUE = '#2f5d8a', LIGHT = '#9fb7d1', RED = '#c0392b';
 export function barsSvg({ title, rows, series, values, unit = '', note, limit, max }) {
   const left = 190, width = 380, bh = 14, gapIn = 2, gapOut = 12, top = 52;
   const top0 = Math.max(...values.flat().map(Math.abs), limit ?? 0);
-  const scale = max ?? niceMax(top0);
+  const { max: scale, step } = niceAxis(max ?? top0);
   const groupH = series.length * (bh + gapIn) - gapIn;
   const parts = [text(320, 14, title, { size: 12, weight: 'bold' })];
   series.forEach((s, i) => {
@@ -108,6 +108,13 @@ export function barsSvg({ title, rows, series, values, unit = '', note, limit, m
     parts.push(`<rect x="${x}" y="28" width="14" height="12" fill="${[BLUE, LIGHT, RED][i]}"/>`);
     parts.push(text(x + 20, 34, s, { anchor: 'start', size: 11 }));
   });
+  const axisY = top + rows.length * (groupH + gapOut) - gapOut + 6;
+  for (let v = 0; v <= scale; v += step) {
+    const x = left + (v / scale) * width;
+    parts.push(`<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${axisY}" stroke="#ddd" stroke-width="0.8"/>`);
+    parts.push(text(x, axisY + 10, `${Math.round(v)}`, { size: 10 }));
+  }
+  const labels = [];
   rows.forEach((label, r) => {
     const y0 = top + r * (groupH + gapOut);
     parts.push(text(left - 8, y0 + groupH / 2, label, { anchor: 'end', size: 11 }));
@@ -116,30 +123,36 @@ export function barsSvg({ title, rows, series, values, unit = '', note, limit, m
       const w = (Math.abs(v) / scale) * width;
       const y = y0 + s * (bh + gapIn);
       parts.push(`<rect x="${left}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${[BLUE, LIGHT, RED][s]}"/>`);
-      parts.push(text(left + w + 4, y + bh / 2, `${v}${unit}`, { anchor: 'start', size: 10 }));
+      const value = `${String(v).replace('.', ',')}${unit}`;
+      labels.push(`<rect x="${(left + w + 2).toFixed(1)}" y="${y + 1}" width="${value.length * 6 + 4}" height="${bh - 2}" fill="#fff"/>`);
+      labels.push(text(left + w + 4, y + bh / 2, value, { anchor: 'start', size: 10 }));
     });
   });
-  const axisY = top + rows.length * (groupH + gapOut) - gapOut + 6;
-  for (let i = 0; i <= 4; i++) {
-    const v = (scale / 4) * i, x = left + (v / scale) * width;
-    parts.push(`<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${axisY}" stroke="#ddd" stroke-width="0.8"/>`);
-    parts.push(text(x, axisY + 10, `${Math.round(v)}`, { size: 10 }));
-  }
   if (limit !== undefined) {
     const x = left + (limit / scale) * width;
     parts.push(`<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${axisY}" stroke="${RED}" stroke-width="1.5" stroke-dasharray="5,3"/>`);
   }
+  // values last, on a white box, so that a grid or limit line never runs through a number
+  parts.push(...labels);
   parts.push(text(320, axisY + 30, note, { size: 10, fill: '#555' }));
   return svg(640, axisY + 44, parts.join('\n'));
 }
 
-function niceMax(v) {
-  const p = 10 ** Math.floor(Math.log10(v || 1));
-  for (const m of [1, 2, 2.5, 4, 5, 10]) if (m * p >= v) return m * p;
-  return 10 * p;
+/** Axis end and grid step: the step is 1, 2 or 5 times a power of ten, at most five steps, so every label is a round number. */
+export function niceAxis(v) {
+  const top = Math.max(v, 1);
+  for (let p = 1; ; p *= 10) {
+    for (const m of [1, 2, 5]) {
+      const step = m * p, n = Math.ceil(top / step);
+      if (n <= 5) return { max: n * step, step };
+    }
+  }
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+/** Share in per cent with one decimal. */
+export const percent = (part, whole) => Math.round((part / whole) * 1000) / 10;
+const mutants = (p) => p.killed + p.timedOut + p.survived + p.noCoverage;
 const spread = (a) => Math.max(...a) - Math.min(...a);
 
 /** The two benchmark files of the sample (`benchmark.mjs run --out`): runs with seed, hard and soft. */
@@ -165,7 +178,7 @@ export function charts(m, samples) {
   const uSeeds = [...new Set(u.runs.map((r) => r.seed))];
   const pick = (seed, variant, k) => u.runs.find((r) => r.seed === seed && r.variant === variant)[k];
   files['5-university-hard'] = barsSvg({
-    title: `Целият университет (${u.classes} занятия, ${u.limitSeconds} s): нарушения на задължителни правила`,
+    title: `Целият университет (${u.classes} занятия, ${u.limitSeconds} s): задължителна оценка (по модул)`,
     rows: uSeeds.map((s) => `зърно ${s}`),
     series: ['граница 6 ч. (предишна)', 'списък по специалности'],
     values: uSeeds.map((s) => [pick(s, 'old', 'hard'), pick(s, 'list', 'hard')]),
@@ -222,6 +235,26 @@ export function charts(m, samples) {
     values: [[v.medianMs], ...v.slowed.map((s) => [s.medianMs])],
     limit: v.limitMs,
     note: `${OWN}; Q005, frontend/e2e/q005-speed.spec.ts; прекъснатата линия е границата от 2 s`,
+  });
+  const c = m.coverage;
+  files['5-coverage'] = barsSvg({
+    title: 'Покритие на кода от автоматичните тестове, %',
+    rows: c.modules.map((x) => x.label),
+    series: ['редове', 'разклонения'],
+    values: c.modules.map((x) => [percent(...x.lines), percent(...x.branches)]),
+    limit: c.gate.lines,
+    max: 100,
+    note: `${OWN}; JaCoCo и Vitest, CI 52256369600 от 28.12.2026 г.; линията е прагът на JaCoCo (${c.gate.lines} %)`,
+  });
+  const mu = m.mutation;
+  files['5-mutation'] = barsSvg({
+    title: 'Мутационно тестване (PIT): дял на уловените мутанти по пакет, %',
+    rows: mu.packages.map((x) => `${x.name.replace('.control', '').replace('.', ' / ')} (${mutants(x)})`),
+    series: ['уловени'],
+    values: mu.packages.map((x) => [percent(x.killed + x.timedOut, mutants(x))]),
+    limit: mu.gate,
+    max: 100,
+    note: `${OWN}; нощно изпълнение 52183575643; пакети *.control, в скоби броят мутанти`,
   });
   return files;
 }

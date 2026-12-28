@@ -70,5 +70,35 @@
       { "label": "200 ms на лист в основната нишка", "medianMs": 2134 },
       { "label": "цикъл 250 ms в SheetView", "medianMs": 2637 }
     ]
+  },
+  "coverage": {
+    "source": "GitHub Actions CI run 52256369600 on main, commit 6b6c13c, 2026-12-28: artifact backend-reports (target/site/jacoco/jacoco.csv of each module, sums of LINE and BRANCH counters) and artifact client-coverage (lcov.info, sums of LF/LH and BRF/BRH)",
+    "command": "gh run download 52256369600 -n backend-reports -n client-coverage",
+    "machine": "GitHub Actions ubuntu-latest runner",
+    "gate": { "lines": 90, "branches": 90, "note": "JaCoCo BUNDLE rule of every module pom.xml (jacoco.line.minimum, jacoco.branch.minimum); timetable-auth has 85 for branches; the client (frontend/vite.config.ts) has no threshold, its lcov.info goes to SonarQube" },
+    "modules": [
+      { "name": "timetable-app", "label": "сървър (app)", "lines": [5007, 5123], "branches": [1917, 2067] },
+      { "name": "timetable-auth", "label": "удостоверяване (auth)", "lines": [285, 302], "branches": [102, 111] },
+      { "name": "timetable-export", "label": "износ (export)", "lines": [401, 407], "branches": [97, 106] },
+      { "name": "timetable-render", "label": "изобразяване (render)", "lines": [110, 110], "branches": [49, 50] },
+      { "name": "timetable-requests", "label": "заявки (requests)", "lines": [30, 30], "branches": [12, 12] },
+      { "name": "frontend", "label": "клиент (Vitest)", "lines": [1152, 1254], "branches": [1084, 1241] }
+    ]
+  },
+  "mutation": {
+    "source": "GitHub Actions Nightly run 52183575643 on main, commit 3e5756e, 2026-12-27: artifact mutation-report (timetable-app/target/pit-reports/mutations.xml, counted by package of mutatedClass); PIT summary in the log: Generated 1559 mutations Killed 1251 (80%), no coverage 177, test strength 91%",
+    "command": "./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export verify",
+    "machine": "GitHub Actions ubuntu-latest runner",
+    "gate": 80,
+    "packages": [
+      { "name": "planning.control.constraints", "killed": 127, "timedOut": 0, "survived": 3, "noCoverage": 0 },
+      { "name": "planning.control", "killed": 306, "timedOut": 9, "survived": 42, "noCoverage": 93 },
+      { "name": "exams.control.constraints", "killed": 99, "timedOut": 0, "survived": 19, "noCoverage": 0 },
+      { "name": "exams.control", "killed": 233, "timedOut": 7, "survived": 22, "noCoverage": 28 },
+      { "name": "datasets.control", "killed": 231, "timedOut": 0, "survived": 22, "noCoverage": 12 },
+      { "name": "students.control", "killed": 49, "timedOut": 0, "survived": 0, "noCoverage": 3 },
+      { "name": "export.control", "killed": 187, "timedOut": 3, "survived": 23, "noCoverage": 20 },
+      { "name": "settings.control", "killed": 0, "timedOut": 0, "survived": 0, "noCoverage": 21 }
+    ]
   }
 }

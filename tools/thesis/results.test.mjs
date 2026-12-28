@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateCases, requirementStatus, renderCases, fillResults } from './results.mjs';
+import { validateCases, requirementStatus, renderCases, fillResults, niceAxis, percent } from './results.mjs';
 
 const reqs = {
   functional: [{ id: 'ФИ-01' }, { id: 'ФИ-02' }, { id: 'ФИ-03', withdrawn: 'merged' }],
@@ -46,4 +46,20 @@ test('the traceability table lists every active requirement once', () => {
   const { text, found } = fillResults('a\n<!-- results:trace -->\nold\n<!-- /results:trace -->\n', blocks);
   assert.deepEqual(found, ['trace']);
   assert.ok(text.includes('| ФИ-02 |') && !text.includes('old'));
+});
+
+test('axis steps are round numbers, so a grid line never sits at 12.5 labelled 13', () => {
+  assert.deepEqual(niceAxis(45), { max: 50, step: 10 });
+  assert.deepEqual(niceAxis(100), { max: 100, step: 20 });
+  assert.deepEqual(niceAxis(4123), { max: 5000, step: 1000 });
+  assert.deepEqual(niceAxis(3), { max: 3, step: 1 });
+  for (const v of [1, 7, 29, 45, 256, 871, 1900, 3517, 18722]) {
+    const { max, step } = niceAxis(v);
+    assert.ok(max >= v && max / step <= 5 && Number.isInteger(step), `${v}: ${max}/${step}`);
+  }
+});
+
+test('percent keeps one decimal', () => {
+  assert.equal(percent(1251, 1559), 80.2);
+  assert.equal(percent(30, 30), 100);
 });
