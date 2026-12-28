@@ -2,7 +2,7 @@
 section: 'А'
 title: Изходен код
 pages: 12
-sources: [timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/PlanningConstraint.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/constraints/RoomConflict.java, timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Lesson.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Timetable.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/boundary/OutboxPoller.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java, docs/decisions/0008-constraints-as-strategies.md, docs/decisions/0009-export-service-and-event.md, timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java]
+sources: [timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/PlanningConstraint.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/constraints/RoomConflict.java, timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Lesson.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Timetable.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/boundary/OutboxPoller.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java, docs/architecture/access.md, docs/decisions/0008-constraints-as-strategies.md, docs/decisions/0009-export-service-and-event.md, timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java]
 ---
 
 # Изходен код
@@ -57,10 +57,10 @@ Listing: Вземането на едно събитие, `OutboxClaimer.java` {
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="public Optional<Record> handleNext()" to="return Optional.of(event);"
 ```
 
-Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql).
+Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
 
-Listing: Заявките към таблицата на събитията, `OutboxClaimer.java` {#lst:app-claim-sql}
-```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="static final String CLAIM =" to="where state = 'PENDING' and event_type in (?1, ?2)\""
+Listing: Заявката, която заключва най-старото чакащо събитие, `OutboxClaimer.java` {#lst:app-claim-sql}
+```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="static final String CLAIM =" to="for update skip locked"
 ```
 
 Периодичната задача от @lst:app-poller проверява за чакащи събития на всеки две секунди по подразбиране и обработва всички, които намери. Настройката `concurrentExecution = SKIP` не позволява две проверки едновременно в един екземпляр. Преди проверката се записва колко дълго е чакало най-старото събитие; по тази стойност се задейства предупреждение, когато експортът изостава.
@@ -71,7 +71,7 @@ Listing: Периодичната проверка за събития, `OutboxP
 
 ## Контрол на достъпа
 
-Ролите се проверяват на две нива. Операциите, които променят данни, са разрешени само за ролите `staff` и `admin` чрез анотацията `@RolesAllowed` (@lst:app-roles). Операциите за четене са отворени за всички с `@PermitAll`, но методът от @lst:app-visible решава кой разпис може да се види: служителят вижда всеки разпис, а посетителят само публикуван. Непубликуван разпис връща код 401 на анонимен посетител и 403 на влязъл потребител без роля на служител, а несъществуващ разпис връща 404 само на служител. Така посетителят не може да разбере кои непубликувани разписи съществуват.
+Ролите се проверяват на две нива. Операциите, които променят данни, са разрешени само за ролите `staff` и `admin` чрез анотацията `@RolesAllowed` (@lst:app-roles). Четенето на данните за планирането – набори данни, зали, наличност на преподавателите, настройки, нарушения, промени и замествания на седмичния разпис – е разрешено само за същите две роли. Операциите, които четат самите разписи и изпитни графици, са отворени за всички с `@PermitAll`, но при разписите методът от @lst:app-visible решава кой разпис може да се види: служителят вижда всеки разпис, а посетителят само публикуван; изпитните графици имат същата проверка. Непубликуван разпис връща код 401 на анонимен посетител и 403 на влязъл потребител без роля на служител, а несъществуващ разпис връща 404 само на служител. Така посетителят не може да разбере кои непубликувани разписи съществуват.
 
 Listing: Стартирането на планиране е само за служители, `TimetablesResource.java` {#lst:app-roles}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java from="@RolesAllowed({STAFF, ADMIN})" to="public TimetableStatus startTimetable(GenerateRequest request) {"
