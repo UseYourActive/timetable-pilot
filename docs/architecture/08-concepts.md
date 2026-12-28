@@ -21,5 +21,30 @@ flowchart LR
 | Errors | Exceptions mapped to RFC 9457 problem responses (`ProblemMappers`, `Problems`) | Component tests | — |
 | Explanation | Timefold score analysis turned into texts per rule and class | [Q002](../quality/Q002-explainability.md) | [ADR 0001](../decisions/0001-timefold-1x-for-open-score-analysis.md) |
 | Time grid | Academic hours and the official sheet layout, shared through `timetable-render` | [spec](../spec.md), [example](../reference/example-timetable.png) | [ADR 0015](../decisions/0015-part-time-dated-timeslots.md) |
-| Health and metrics | SmallRye Health (`/q/health/ready`, used by every Compose health check), Micrometer with Prometheus; the Compose profile `monitoring` adds Prometheus, which scrapes `/q/metrics` over the Docker network, and Grafana with its data source provisioned from `monitoring/` | Compose `--wait`, `scripts/smoke.ps1 -Monitoring` in the `container` job | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| Health and metrics | SmallRye Health (`/q/health/ready`, used by every Compose health check), Micrometer with Prometheus on `/q/metrics` in server, export and authentication service; the Compose profile `monitoring` adds Prometheus, which scrapes `/q/metrics` over the Docker network, and Grafana with its data source provisioned from `monitoring/`; the client's proxy lets only `/q/health/ready` through, every other `/q/` path answers 404 | Compose `--wait`, `smoke.ps1 -Env stack`, `scripts/smoke.ps1 -Monitoring` in the `container` job, server installation, [metrics](#metrics) | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| Logs and request number | Every request gets a number at the entrance (`RequestNumberFilter` of the library `timetable-requests`, the same in every service; header `X-Request-Id`, kept from the caller only when it is 8 to 64 letters, digits, `.`, `-` or `_`, else created); it is in the log context (`requestId`), on every answer including errors, in the solver threads of a run, in the column `outbox_event.request_id`, in the export of that event and in its calls to the server. Containers log JSON (`quarkus-logging-json`, field `service`), dev and test text; the profile `monitoring` adds Loki (7 days, limited ingestion) and an OpenTelemetry collector that reads the Docker log files. Grafana: `{service_name=~"timetable-.+"} \| requestId = "<number>"`. Never bodies, passwords or tokens | `RequestNumberFilterTest`, `ExportServiceTest`, `SessionResourceTest` (text and JSON) | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | Testing | Unit tests for `control` and `entity`, component tests for endpoints, ConstraintVerifier for rules, integration tests in `timetable-it`, mutation tests | CI | [blueprint](../blueprint.md) |
+
+## Metrics
+
+Every service records the numbers of its own work through one small class in `control` (#312), on top of the
+JVM and HTTP numbers Micrometer brings. Prometheus reads them inside the Docker network; from outside `/q/metrics`
+answers 404. A label never carries a name, an address, a user name or an id, only one of the fixed values below,
+so every metric has at most the listed number of series. Names are as Prometheus shows them.
+
+| Service | Name | Type | Labels (values) | Series | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| server | `timetable_planning_runs_total` | counter | `kind` (timetable, exams), `event` (started, finished, stopped, failed) | 8 | Planning runs; a stopped run counts once however often it is asked to stop, and also as finished when it ends with its best result |
+| server | `timetable_planning_duration_seconds` | timer | `kind` (timetable, exams), `outcome` (finished, failed) | 4 | Time from start to end of a run; runs started before a restart have none |
+| server | `timetable_planning_score` | gauge | `kind` (timetable, exams), `level` (hard, medium, soft) | 6 | Score of the last finished run per level; 0 is best. Both solvers score hard and soft today, so `medium` appears only for a three-level score |
+| server | `timetable_import_total` | counter | `outcome` (accepted, rejected) | 2 | Imports of a perfokarta export; rejected is a whole document refused |
+| server | `timetable_import_duration_seconds` | timer | `outcome` (accepted, rejected) | 2 | Time to read and store an import |
+| server | `timetable_import_rejected_rows_total` | counter | — | 1 | Warnings of stored imports: rows skipped or read with an assumption, and impossible input |
+| export | `timetable_export_duration_seconds` | timer | `format` (html, ical, exam-ical), `outcome` (succeeded, failed) | 6 | Time to build and store the files of one format for one run |
+| export | `timetable_export_failures_total` | counter | `format` (html, ical, exam-ical) | 3 | Exports that failed and were rolled back |
+| export | `timetable_export_oldest_waiting_seconds` | gauge | — | 1 | Age of the oldest pending outbox event when the poller last looked (every 2 s); 0 when none waits |
+| auth | `timetable_login_total` | counter | `outcome` (succeeded, failed, blocked, unavailable) | 4 | Login attempts; blocked is refused by the failed-login limit, unavailable means Keycloak did not answer |
+
+The `format` values are the exporters of the code; a new exporter adds its own value. The component tests
+`PlanningMetricsResourceTest`, `ExportServiceTest` and `LoginMetricsResourceTest` read `/q/metrics` after an action
+and check that only these labels appear.

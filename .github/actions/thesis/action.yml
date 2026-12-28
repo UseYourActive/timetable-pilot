@@ -1,0 +1,29 @@
+name: Build the thesis
+description: The one description of how thesis.docx and thesis.pdf are built and checked, for ci.yml and pages.yml (ADR 0013). Needs the checkout and Node.
+runs:
+  using: composite
+  steps:
+    - name: LibreOffice, fonts with the widths of Times New Roman and Cambria, and Hunspell with the Bulgarian dictionary
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils hunspell hunspell-bg
+    - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
+      id: plantuml
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: tools/thesis/.cache
+        key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
+        restore-keys: plantuml-
+    - name: Render the diagrams and check size, colour and language (ADR 0016)
+      shell: bash
+      run: node tools/thesis/diagrams.mjs
+    - name: Keep the PlantUML jar; pull requests only read it (#328)
+      if: github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: tools/thesis/.cache
+        key: ${{ steps.plantuml.outputs.cache-primary-key }}
+    - name: Build the Word file and the PDF, then check the rules
+      shell: bash
+      run: node tools/thesis/build.mjs --pdf

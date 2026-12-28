@@ -188,6 +188,7 @@ class SessionResourceTest {
     String renewedAccess;
     String renewedRefresh;
     String log;
+    String json;
     try (LogCapture capture = new LogCapture()) {
       login(KeycloakResource.GUESSED_USER, "a-wrong-password-123").then().statusCode(401);
       Response session = login(ADMIN, ADMIN_PASSWORD);
@@ -203,8 +204,21 @@ class SessionResourceTest {
           .statusCode(204);
       assertThat(capture.count()).as("the service logs the login").isPositive();
       log = capture.text();
+      json = capture.json();
     }
 
+    assertThat(json).as("the JSON lines of the containers").contains("\"requestId\"");
+    for (String written : List.of(log, json)) {
+      assertThat(written)
+          .contains(ADMIN)
+          .doesNotContain(ADMIN_PASSWORD)
+          .doesNotContain("a-wrong-password-123")
+          .doesNotContain(access)
+          .doesNotContain(refresh)
+          .doesNotContain(renewedAccess)
+          .doesNotContain(renewedRefresh)
+          .doesNotContain(access.substring(access.lastIndexOf('.') + 1));
+    }
     assertThat(log)
         .contains(ADMIN)
         .doesNotContain(ADMIN_PASSWORD)

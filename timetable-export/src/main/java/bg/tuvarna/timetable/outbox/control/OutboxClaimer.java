@@ -2,15 +2,18 @@ package bg.tuvarna.timetable.outbox.control;
 
 import bg.tuvarna.timetable.outbox.entity.ExamPlanningFinished;
 import bg.tuvarna.timetable.outbox.entity.PlanningFinished;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jboss.logging.Logger;
 
 /**
  * Claims one pending {@code planning-finished} or {@code exam-planning-finished} event at a time
@@ -22,13 +25,19 @@ import java.util.UUID;
 @ApplicationScoped
 public class OutboxClaimer {
 
+  private static final Logger LOG = Logger.getLogger(OutboxClaimer.class);
+
   static final String CLAIM =
-      "select id, event_type, timetable_id, exam_schedule_id from outbox_event"
+      "select id, event_type, timetable_id, exam_schedule_id, request_id from outbox_event"
           + " where state = 'PENDING' and event_type in (?1, ?2)"
           + " order by created_at limit 1 for update skip locked";
 
   static final String MARK_HANDLED =
       "update outbox_event set state = 'HANDLED', handled_at = ?1 where id = ?2";
+
+  static final String OLDEST =
+      "select extract(epoch from now() - min(created_at)) from outbox_event"
+          + " where state = 'PENDING' and event_type in (?1, ?2)";
 
   private final EntityManager em;
   private final Event<PlanningFinished> finished;
@@ -41,6 +50,19 @@ public class OutboxClaimer {
     this.em = em;
     this.finished = finished;
     this.examFinished = examFinished;
+  }
+
+  /** How long the oldest event that still waits for an export has waited; empty when none waits. */
+  @Transactional
+  public Optional<Duration> oldestWaiting() {
+    Object seconds =
+        em.createNativeQuery(OLDEST)
+            .setParameter(1, PlanningFinished.TYPE)
+            .setParameter(2, ExamPlanningFinished.TYPE)
+            .getSingleResult();
+    return seconds instanceof Number age
+        ? Optional.of(Duration.ofSeconds(age.longValue()))
+        : Optional.empty();
   }
 
   /**
@@ -63,20 +85,30 @@ public class OutboxClaimer {
     }
     Object[] row = rows.get(0);
     UUID eventId = (UUID) row[0];
-    Record event;
-    if (ExamPlanningFinished.TYPE.equals(row[1])) {
-      ExamPlanningFinished exam = new ExamPlanningFinished(eventId, (UUID) row[3]);
-      examFinished.fire(exam);
-      event = exam;
-    } else {
-      PlanningFinished weekly = new PlanningFinished(eventId, (UUID) row[2]);
-      finished.fire(weekly);
-      event = weekly;
-    }
+    // The export runs under the number of the request that started the planning (ticket #314).
+    Record event =
+        RequestNumber.within(
+            row[4] == null ? RequestNumber.create() : row[4].toString(), () -> handle(row));
     em.createNativeQuery(MARK_HANDLED)
         .setParameter(1, OffsetDateTime.now(ZoneOffset.UTC))
         .setParameter(2, eventId)
         .executeUpdate();
     return Optional.of(event);
+  }
+
+  private Record handle(Object[] row) {
+    UUID eventId = (UUID) row[0];
+    if (ExamPlanningFinished.TYPE.equals(row[1])) {
+      ExamPlanningFinished exam = new ExamPlanningFinished(eventId, (UUID) row[3]);
+      LOG.infof("Export of exam schedule %s started (event %s)", exam.examScheduleId(), eventId);
+      examFinished.fire(exam);
+      LOG.infof("Export of exam schedule %s finished", exam.examScheduleId());
+      return exam;
+    }
+    PlanningFinished weekly = new PlanningFinished(eventId, (UUID) row[2]);
+    LOG.infof("Export of timetable %s started (event %s)", weekly.timetableId(), eventId);
+    finished.fire(weekly);
+    LOG.infof("Export of timetable %s finished", weekly.timetableId());
+    return weekly;
   }
 }

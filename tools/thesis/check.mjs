@@ -90,6 +90,16 @@ function lineOf(section, index) {
   return section.text.slice(0, index).split("\n").length;
 }
 
+/** All text of a block that is printed, without the code of a listing. */
+const blockText = (block) => [block.text, block.caption, ...(block.rows ?? []).flat()].filter(Boolean).join("\n");
+
+/** The line of the first comment opener at or after the start of a block, or the start of the block. */
+function commentLine(section, block) {
+  const lines = section.text.split("\n");
+  const at = lines.findIndex((line, index) => index >= block.line - 1 && line.includes("<!--"));
+  return at === -1 ? block.line : at + 1;
+}
+
 /** Last change of a path in seconds: now when it has uncommitted changes, otherwise its last commit. */
 export function gitLastChange(path) {
   try {
@@ -169,6 +179,11 @@ export function check({ sections, sources, outline, template, exists, lastChange
     for (const match of section.text.matchAll(MARK)) {
       add(file, lineOf(section, match.index), final ? "error" : "warning", "mark [АВТОР: …] is left");
     }
+    // HTML comments that would be printed: everything but the code of a listing reaches the document.
+    for (const block of section.blocks) {
+      if (block.type === "listing" || !blockText(block).includes("<!--")) continue;
+      add(file, commentLine(section, block), "error", "an HTML comment is left in the text; put it on a line of its own");
+    }
     // Sources of the repository that changed after the section.
     const written = lastChange(file);
     for (const path of meta.sources ?? []) {
@@ -179,18 +194,37 @@ export function check({ sections, sources, outline, template, exists, lastChange
     if (!cited.has(source.key)) add(source.file, source.line, "warning", `source ${source.key} is never cited`);
   }
   // Figures against the outline, for parts that are written. A chapter without parts counts itself.
-  const parts = outlineParts(outline);
-  for (const part of parts) {
-    if (parts.some((p) => p.section.startsWith(`${part.section}.`))) continue; // its parts are counted
-    const own = sections.filter((s) => s.section === part.section || s.section.startsWith(`${part.section}.`));
-    if (!isWritten(part.section, sections)) {
+  const state = thesisState({ sections, outline });
+  for (const part of state.parts) {
+    if (!part.written) {
       if (final) add("outline.md", 1, "error", `${part.section} ${part.title} is not written`);
       continue;
     }
-    const figures = own.flatMap((s) => s.blocks).filter((b) => b.type === "figure").length;
-    if (figures < part.figures) add(own[0].file, 1, final ? "error" : "warning", `${figures} figures, the outline plans at least ${part.figures}`);
+    if (part.figures < part.plannedFigures) add(part.file, 1, final ? "error" : "warning", `${part.figures} figures, the outline plans at least ${part.plannedFigures}`);
   }
-  const pages = sections.filter((s) => /^\d/.test(s.section ?? "")).reduce((sum, s) => sum + estimatePages(s), 0);
-  if (final && pages < minPages) add("outline.md", 1, "error", `about ${Math.floor(pages)} pages in the chapters, at least ${minPages} are required`);
+  if (final && state.pages < minPages) add("outline.md", 1, "error", `about ${Math.floor(state.pages)} pages in the chapters, at least ${minPages} are required`);
   return findings;
+}
+
+/**
+ * The state of the thesis against the outline, the numbers of the check: estimated pages of the chapters, and per
+ * part of the outline without subparts whether it is written, its estimated pages and its figures against the plan.
+ */
+export function thesisState({ sections, outline }) {
+  const all = outlineParts(outline);
+  const parts = all.filter((part) => !all.some((p) => p.section.startsWith(`${part.section}.`))).map((part) => {
+    const own = sections.filter((s) => s.section === part.section || s.section.startsWith(`${part.section}.`));
+    return {
+      section: part.section,
+      title: part.title,
+      written: isWritten(part.section, sections),
+      file: own[0]?.file ?? null,
+      plannedPages: part.pages,
+      pages: own.reduce((sum, s) => sum + estimatePages(s), 0),
+      plannedFigures: part.figures,
+      figures: own.flatMap((s) => s.blocks).filter((b) => b.type === "figure").length,
+    };
+  });
+  const pages = sections.filter((s) => /^\d/.test(s.section ?? "")).reduce((sum, s) => sum + estimatePages(s), 0);
+  return { pages, minPages: MIN_PAGES, parts };
 }

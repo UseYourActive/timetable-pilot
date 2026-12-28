@@ -4,6 +4,7 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -93,7 +94,11 @@ public class ExamStore {
           if (status == RunStatus.SOLVED) {
             events.persist(
                 new ExamEventRow(
-                    UUID.randomUUID(), ExamEventRow.EXAM_PLANNING_FINISHED, id, finishedAt));
+                    UUID.randomUUID(),
+                    ExamEventRow.EXAM_PLANNING_FINISHED,
+                    id,
+                    finishedAt,
+                    RequestNumber.current()));
           }
         });
   }

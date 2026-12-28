@@ -14,6 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.io.UncheckedIOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -22,11 +23,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jboss.logging.Logger;
 import org.jspecify.annotations.Nullable;
 
 /** Imports perfokarta exports and turns stored ones into weekly classes. */
 @ApplicationScoped
 public class DatasetService {
+
+  private static final Logger LOG = Logger.getLogger(DatasetService.class);
 
   private final DatasetStore store;
   private final RoomCatalog rooms;
@@ -34,6 +38,7 @@ public class DatasetService {
   private final DailyHours dailyHours;
   private final ObjectMapper mapper;
   private final Clock clock;
+  private final ImportMetrics metrics;
   private final Map<UUID, ImportResult> cache = new ConcurrentHashMap<>();
 
   @Inject
@@ -42,8 +47,9 @@ public class DatasetService {
       RoomCatalog rooms,
       ImportConfig config,
       DailyHours dailyHours,
-      ObjectMapper mapper) {
-    this(store, rooms, config, dailyHours, mapper, Clock.systemUTC());
+      ObjectMapper mapper,
+      ImportMetrics metrics) {
+    this(store, rooms, config, dailyHours, mapper, Clock.systemUTC(), metrics);
   }
 
   DatasetService(
@@ -52,13 +58,15 @@ public class DatasetService {
       ImportConfig config,
       DailyHours dailyHours,
       ObjectMapper mapper,
-      Clock clock) {
+      Clock clock,
+      ImportMetrics metrics) {
     this.store = store;
     this.rooms = rooms;
     this.config = config;
     this.dailyHours = dailyHours;
     this.mapper = mapper;
     this.clock = clock;
+    this.metrics = metrics;
   }
 
   /**
@@ -67,9 +75,22 @@ public class DatasetService {
    * @throws IllegalArgumentException when the document has no teachers
    */
   public DatasetInfo importExport(PerfokartaExport export, @Nullable String name) {
+    long start = System.nanoTime();
+    try {
+      DatasetInfo info = store(export, name);
+      metrics.accepted(Duration.ofNanos(System.nanoTime() - start), info.warnings().size());
+      return info;
+    } catch (RuntimeException e) {
+      metrics.rejected(Duration.ofNanos(System.nanoTime() - start));
+      throw e;
+    }
+  }
+
+  private DatasetInfo store(PerfokartaExport export, @Nullable String name) {
     if (export.getTeachers() == null || export.getTeachers().isEmpty()) {
       throw new IllegalArgumentException("Документът не съдържа преподаватели (teachers).");
     }
+    LOG.infof("Import started: %d teachers", export.getTeachers().size());
     ImportResult result = assemble(export);
     OffsetDateTime now = OffsetDateTime.now(clock);
     String displayName =
@@ -80,6 +101,7 @@ public class DatasetService {
         new DatasetInfo(UUID.randomUUID(), displayName, now, result.counts(), result.warnings());
     store.save(info, write(export));
     cache.put(info.id(), result);
+    LOG.infof("Import %s finished: %s", info.id(), result.counts());
     return info;
   }
 

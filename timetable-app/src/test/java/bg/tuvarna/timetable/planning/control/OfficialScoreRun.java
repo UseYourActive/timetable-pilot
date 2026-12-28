@@ -1,0 +1,236 @@
+package bg.tuvarna.timetable.planning.control;
+
+import ai.timefold.solver.core.api.score.analysis.ConstraintAnalysis;
+import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.SolverFactory;
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.datasets.control.LessonAssembler;
+import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.entity.CalendarDay;
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.Timetable;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Manual evaluation (not a test, #89): {@code java ... OfficialScoreRun [seconds] [export.json]}.
+ * Scores the official timetable ({@code _official} of {@code data/umo/zimen-export.json} by
+ * default) with our rules and, when {@code seconds > 0}, solves the same problem for that long and
+ * prints both side by side: per rule, and the gap hours of teachers and subgroups.
+ *
+ * <p>The weights and R6 limits are those of {@link SampleSolveRun}; {@code -Dseed=<long>} fixes the
+ * seed of the solve.
+ */
+final class OfficialScoreRun {
+
+  static final String DEFAULT_EXPORT = "data/umo/zimen-export.json";
+
+  /** Solves a problem for a number of seconds. */
+  @FunctionalInterface
+  interface Solve {
+    Timetable solve(Timetable problem, long seconds);
+  }
+
+  /** The gap hours of a timetable, counted with {@link DayLoad#gapHours}, not with weights. */
+  record Gaps(int teacherHours, int groupHours) {}
+
+  private OfficialScoreRun() {}
+
+  public static void main(String[] args) throws IOException {
+    long seconds = Long.parseLong(args.length > 0 ? args[0] : "0");
+    Path file = args.length > 1 ? Path.of(args[1]) : Fixtures.locateFile(DEFAULT_EXPORT);
+    JsonNode raw = Fixtures.mapper().readTree(file.toFile());
+    run(raw, seconds, OfficialScoreRun::solve, System.out);
+  }
+
+  /**
+   * Scores the official timetable of {@code raw} and, when {@code seconds > 0}, a solved one.
+   *
+   * @return false when the export has no official placements ("no official data")
+   */
+  static boolean run(JsonNode raw, long seconds, Solve solve, PrintStream out) throws IOException {
+    Map<String, OfficialTimetable.Official> official = OfficialTimetable.read(raw);
+    if (official.isEmpty()) {
+      out.println("no official data");
+      return false;
+    }
+    PerfokartaExport export = Fixtures.mapper().treeToValue(raw, PerfokartaExport.class);
+    List<Room> rooms = Fixtures.rooms();
+    ImportResult result = new LessonAssembler(Fixtures.settings(), rooms).assemble(export);
+    DailyHoursLimits limits =
+        SampleSolveRun.dailyHoursLimits(System.getProperty(SampleSolveRun.LIMITS_PROPERTY));
+    OfficialTimetable.Result placed =
+        OfficialTimetable.build(SampleSolveRun.problem(result, limits), official, rooms);
+    ScoreAnalysis<HardSoftScore> officialScore = analyze(placed.timetable());
+    OfficialTimetable.Counts counts = placed.counts();
+    out.println(
+        "OFFICIAL "
+            + officialScore.score()
+            + ": "
+            + counts.total()
+            + " classes, placed "
+            + counts.placed()
+            + ", time without room (noRoom) "
+            + counts.noRoom()
+            + ", unplaced: noOfficial "
+            + counts.noOfficial()
+            + ", badSlot "
+            + counts.badSlot()
+            + "; other official length (lengthDiffers) "
+            + counts.lengthDiffers());
+    Timetable generated = null;
+    ScoreAnalysis<HardSoftScore> generatedScore = null;
+    if (seconds > 0) {
+      generated = solve.solve(SampleSolveRun.problem(result, limits), seconds);
+      generatedScore = analyze(generated);
+      out.println(
+          "GENERATED "
+              + generatedScore.score()
+              + " after "
+              + seconds
+              + " s, unplaced "
+              + generated.getLessons().stream().filter(l -> !l.isAssigned()).count());
+    }
+    table(officialScore, generatedScore, out);
+    Gaps officialGaps = gaps(placed.timetable());
+    Gaps generatedGaps = generated == null ? null : gaps(generated);
+    out.println(
+        gapLine(
+            "teacher gap hours",
+            officialGaps.teacherHours(),
+            generatedGaps == null ? null : generatedGaps.teacherHours()));
+    out.println(
+        gapLine(
+            "group gap hours",
+            officialGaps.groupHours(),
+            generatedGaps == null ? null : generatedGaps.groupHours()));
+    return true;
+  }
+
+  private static String gapLine(String name, int official, @Nullable Integer generated) {
+    return generated == null
+        ? String.format("%-29s %8d", name, official)
+        : String.format(
+            "%-29s %8d %12s %8d %12s %+8d",
+            name, official, "", generated, "", generated - official);
+  }
+
+  /** One line per rule: matches and score of the official and the generated timetable. */
+  static void table(
+      ScoreAnalysis<HardSoftScore> official,
+      @Nullable ScoreAnalysis<HardSoftScore> generated,
+      PrintStream out) {
+    Map<String, ConstraintAnalysis<HardSoftScore>> was = byName(official);
+    Map<String, ConstraintAnalysis<HardSoftScore>> now =
+        generated == null ? Map.of() : byName(generated);
+    String header = String.format("%-24s %-4s %8s %12s", "rule", "spec", "official", "score");
+    out.println(
+        generated == null
+            ? header
+            : header + String.format(" %8s %12s %8s %12s", "generated", "score", "diff", "score"));
+    for (Rule rule : Rule.values()) {
+      ConstraintAnalysis<HardSoftScore> o = was.get(rule.id());
+      ConstraintAnalysis<HardSoftScore> g = now.get(rule.id());
+      out.println(
+          row(
+              rule.id(),
+              rule.specRule(),
+              o == null ? 0 : o.matchCount(),
+              o == null ? HardSoftScore.ZERO : o.score(),
+              generated == null ? null : g == null ? HardSoftScore.ZERO : g.score(),
+              generated == null ? null : g == null ? 0 : g.matchCount()));
+    }
+  }
+
+  private static String row(
+      String name,
+      String spec,
+      int officialMatches,
+      @Nullable HardSoftScore officialScore,
+      @Nullable HardSoftScore generatedScore,
+      @Nullable Integer generatedMatches) {
+    String o = officialScore == null ? "" : officialScore.toShortString();
+    if (generatedMatches == null) {
+      return String.format("%-24s %-4s %8d %12s", name, spec, officialMatches, o);
+    }
+    String g = generatedScore == null ? "" : generatedScore.toShortString();
+    String d =
+        officialScore == null || generatedScore == null
+            ? ""
+            : generatedScore.subtract(officialScore).toShortString();
+    return String.format(
+        "%-24s %-4s %8d %12s %8d %12s %+8d %12s",
+        name, spec, officialMatches, o, generatedMatches, g, generatedMatches - officialMatches, d);
+  }
+
+  /**
+   * Total idle hours per teacher and day and per subgroup and day, over the classes with a
+   * timeslot, as R13 counts them.
+   */
+  static Gaps gaps(Timetable timetable) {
+    List<Lesson> timed =
+        timetable.getLessons().stream().filter(l -> l.getTimeslot() != null).toList();
+    Map<List<Object>, List<Lesson>> teacherDays =
+        timed.stream()
+            .collect(
+                Collectors.groupingBy(
+                    l -> List.<Object>of(l.getTeacher().id(), l.getCalendarDay()),
+                    LinkedHashMap::new,
+                    Collectors.toList()));
+    Map<List<Object>, List<Lesson>> groupDays = new LinkedHashMap<>();
+    for (Lesson lesson : timed) {
+      CalendarDay day = lesson.getCalendarDay();
+      lesson
+          .getGroups()
+          .forEach(group ->
+              groupDays.computeIfAbsent(List.of(group, day), k -> new ArrayList<>()).add(lesson));
+    }
+    return new Gaps(sum(teacherDays), sum(groupDays));
+  }
+
+  private static int sum(Map<List<Object>, List<Lesson>> days) {
+    return days.values().stream().mapToInt(DayLoad::gapHours).sum();
+  }
+
+  private static Map<String, ConstraintAnalysis<HardSoftScore>> byName(
+      ScoreAnalysis<HardSoftScore> analysis) {
+    return analysis.constraintAnalyses().stream()
+        .collect(
+            Collectors.toMap(
+                c -> c.constraintRef().constraintName(), Function.identity(), (a, b) -> a));
+  }
+
+  /** Scores a timetable as it is; creating the factory builds no solver. */
+  static ScoreAnalysis<HardSoftScore> analyze(Timetable timetable) {
+    SolverFactory<Timetable> factory =
+        SolverFactory.create(SampleSolveRun.solverConfig(Duration.ofSeconds(1), null, null));
+    return SolutionManager.<Timetable, HardSoftScore>create(factory).analyze(timetable);
+  }
+
+  private static Timetable solve(Timetable problem, long seconds) {
+    String seed = System.getProperty("seed");
+    SolverFactory<Timetable> factory =
+        SolverFactory.create(
+            SampleSolveRun.solverConfig(
+                Duration.ofSeconds(seconds),
+                seed == null || seed.isBlank() ? null : Long.parseLong(seed.trim()),
+                null));
+    return factory.buildSolver().solve(problem);
+  }
+}

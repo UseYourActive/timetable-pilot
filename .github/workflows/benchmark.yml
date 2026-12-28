@@ -1,0 +1,91 @@
+name: Benchmark
+# Solver benchmark (#52, Q001): solves the sample with seeds 0, 1 and 2 and 60,000 local-search steps each, for
+# main and for the pull request, one after the other on the same runner, and keeps one comment on the pull
+# request up to date. The step limit makes the scores repeatable on any runner; only the times depend on it.
+on:
+  pull_request:
+    paths:
+      - timetable-app/src/main/java/bg/tuvarna/timetable/planning/**
+      - timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/**
+      - timetable-app/src/main/resources/solverConfig.xml
+      - timetable-app/src/main/resources/application.properties
+      - timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SolverBenchmark.java
+      - timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SampleSolveRun.java
+      - timetable-app/pom.xml
+      - pom.xml
+      - data/ai-sit.json
+      - tools/benchmark/**
+      - .github/workflows/benchmark.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    # Two builds at once (about a minute with the Maven cache of CI), then 2 x 3 seeds of about 17 s each.
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # the one benchmark comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only, like server-install.yml: this job compiles without `verify`, so saving ~/.m2 under the key of
+      # ci.yml would leave out the plugins that the verify jobs need (#170).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - name: Build main and the pull request at the same time
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          # Maven itself comes from Central into ~/.m2/wrapper; fetch it once, with waits when Central answers 429.
+          for wait in 15 45 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
+          node tools/benchmark/benchmark.mjs build --repo "$RUNNER_TEMP/base" > "$RUNNER_TEMP/base-build.log" 2>&1 &
+          base=$!
+          node tools/benchmark/benchmark.mjs build
+          wait "$base" || { cat "$RUNNER_TEMP/base-build.log"; exit 1; }
+      - name: Solve the sample with main, then with the pull request
+        run: |
+          node tools/benchmark/benchmark.mjs run --no-build --repo "$RUNNER_TEMP/base" --label main --out "$RUNNER_TEMP/base.json"
+          node tools/benchmark/benchmark.mjs run --no-build --label branch --out "$RUNNER_TEMP/head.json"
+      - name: Comparison into the job summary
+        env:
+          BASE_REF: main
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          node tools/benchmark/benchmark.mjs compare "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json" > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: One comment on the pull request, updated on every push
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- solver-benchmark -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/report.md" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$RUNNER_TEMP/report.md" > /dev/null
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: benchmark
+          path: |
+            ${{ runner.temp }}/base.json
+            ${{ runner.temp }}/head.json
+            ${{ runner.temp }}/report.md
+          if-no-files-found: ignore

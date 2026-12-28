@@ -185,3 +185,94 @@ test('the upkeep fills the fields after the epics, and every script creates tick
     assert.match(code, /createIssue\(/, file);
   }
 });
+
+const ENV = { GITHUB_REPOSITORY: 'owner/repo', GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '42' };
+const NOW = new Date('2026-12-28T10:00:00Z');
+const OWNER_TICKET = { number: 77, body: `${fields.TYPE_RIGHT}\nold text`, labels: [{ name: 'needs-owner' }] };
+/** A fake GitHub: the PATCH of a type answers `typeStatus` (or succeeds), the list of needs-owner tickets is `open`. */
+const github = ({ typeStatus, open = [] } = {}) => {
+  const calls = [];
+  const call = async (path, options = {}) => {
+    calls.push([path, options]);
+    if (options.body?.type && typeStatus) throw new Error(`PATCH ${path}: ${typeStatus} {"message":"Resource not accessible by integration"}`);
+    if (path.includes('labels=needs-owner')) return open;
+    if (path === '/{repo}/issues' && options.method === 'POST') return { number: 90 };
+    return {};
+  };
+  return { call, calls };
+};
+const upkeep = (issues, fake, extra = {}) => fields.fill({ issues, numbers: new Map([['M0 Foundation', 1]]) },
+  { call: fake.call, env: ENV, now: NOW, pause: async () => {}, ...extra });
+const ownerCalls = (calls) => calls.filter(([path]) => path.includes('needs-owner') || path === '/{repo}/issues' || path.startsWith('/{repo}/issues/77'));
+
+test('the decision about the owner ticket: create, update, close or none', () => {
+  const refused = { number: 1, status: 403, message: 'no' };
+  assert.equal(fields.typeRight({ refused, setCount: 0, openTicket: null }), 'create');
+  assert.equal(fields.typeRight({ refused, setCount: 0, openTicket: OWNER_TICKET }), 'update');
+  assert.equal(fields.typeRight({ refused: null, setCount: 2, openTicket: OWNER_TICKET }), 'close');
+  assert.equal(fields.typeRight({ refused: null, setCount: 2, openTicket: null }), 'none');
+  assert.equal(fields.typeRight({ refused: null, setCount: 0, openTicket: OWNER_TICKET }), 'none');
+});
+
+test('a refused type (403) without an open owner ticket creates exactly one, for the owner, with what to do', async () => {
+  const fake = github({ typeStatus: 403, open: [{ number: 5, body: 'another owner ticket' }] });
+  const lines = await upkeep([issue(303), issue(304)], fake);
+  const posts = fake.calls.filter(([path, o]) => path === '/{repo}/issues' && o.method === 'POST');
+  assert.equal(posts.length, 1);
+  const { body } = posts[0][1];
+  assert.equal(body.title, 'Grant the upkeep app the right to set the type of tickets');
+  assert.deepEqual([body.labels, body.assignees], [['needs-owner', 'P1'], ['owner']]);
+  for (const text of [fields.TYPE_RIGHT, '#303', 'HTTP 403 Resource not accessible by integration', 'Issues: Read and write', '2026-12-28',
+    'https://github.com/owner/repo/actions/runs/42']) assert.ok(body.body.includes(text), text);
+  assert.ok(lines.includes('Owner ticket: #90 created'), lines.join('\n'));
+});
+
+for (const status of [404, 422]) {
+  test(`a refused type (${status}) while the owner ticket is open only adds a comment with the status and date`, async () => {
+    const fake = github({ typeStatus: status, open: [OWNER_TICKET] });
+    const lines = await upkeep([issue(1)], fake);
+    const writes = ownerCalls(fake.calls).filter(([, o]) => o.method);
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0][0], '/{repo}/issues/77/comments');
+    assert.match(writes[0][1].body.body, new RegExp(`#1: HTTP ${status} [\\s\\S]*2026-12-28`));
+    assert.ok(lines.includes('Owner ticket: #77 updated'));
+  });
+}
+
+test('a run that sets a type closes the open owner ticket with a comment naming the ticket', async () => {
+  const fake = github({ open: [OWNER_TICKET] });
+  const lines = await upkeep([issue(1, { milestone: 'M0 Foundation' }), issue(2, { milestone: 'M0 Foundation' })], fake);
+  const writes = ownerCalls(fake.calls).filter(([, o]) => o.method);
+  assert.equal(writes.length, 2);
+  assert.equal(writes[0][0], '/{repo}/issues/77/comments');
+  assert.match(writes[0][1].body.body, /type of #1\b/);
+  assert.deepEqual(writes[1], ['/{repo}/issues/77', { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } }]);
+  assert.ok(lines.includes('Owner ticket: #77 closed'));
+});
+
+test('nothing to set and nothing refused: no call for the owner ticket', async () => {
+  const fake = github({ open: [OWNER_TICKET] });
+  const lines = await upkeep([issue(1, { type: 'Task', milestone: 'M0 Foundation' })], fake);
+  assert.deepEqual(fake.calls, []);
+  assert.ok(!lines.some((l) => l.startsWith('Owner ticket')));
+});
+
+test('a PATCH answered with 500 fails the run and creates no owner ticket', async () => {
+  const fake = github({ typeStatus: 500 });
+  await assert.rejects(upkeep([issue(1)], fake), /500/);
+  assert.deepEqual(ownerCalls(fake.calls), []);
+});
+
+test('a dry run sends no POST or PATCH for the owner ticket and says what it would do', async () => {
+  for (const [open, done, line] of [[[], { type: [], refused: { number: 1, status: 403, message: 'no' } }, 'would create'],
+    [[OWNER_TICKET], { type: [], refused: { number: 1, status: 422, message: 'no' } }, 'would update'],
+    [[OWNER_TICKET], { type: [{ number: 1, name: 'Task' }] }, 'would close']]) {
+    const fake = github({ open });
+    assert.equal(await fields.reportTypeRight(done, { call: fake.call, dryRun: true, env: ENV, now: NOW }), `Owner ticket: ${line}`);
+    assert.deepEqual(fake.calls.filter(([, o]) => o.method), []);
+  }
+  const fake = github({ open: [OWNER_TICKET] });
+  const lines = await upkeep([issue(1)], fake, { dryRun: true });
+  assert.deepEqual(fake.calls.filter(([, o]) => o.method), []);
+  assert.ok(lines.includes('Owner ticket: would close'), lines.join('\n'));
+});

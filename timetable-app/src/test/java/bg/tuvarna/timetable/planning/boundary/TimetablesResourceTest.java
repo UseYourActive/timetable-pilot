@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -46,6 +47,9 @@ class TimetablesResourceTest {
 
   private static final int TIME_LIMIT_SECONDS = 20;
 
+  /** The number the planner's browser sends with the start of the run (ticket #314). */
+  private static final String REQUEST_NUMBER = "planning-run-0001";
+
   @Inject TimetableStore store;
   @Inject ExportFileStore exportFiles;
 
@@ -70,10 +74,12 @@ class TimetablesResourceTest {
     timetableId =
         given()
             .contentType(ContentType.JSON)
+            .header(RequestNumber.HEADER, REQUEST_NUMBER)
             .body(Map.of("datasetId", datasetId, "timeLimitSeconds", TIME_LIMIT_SECONDS))
             .post("/api/timetables")
             .then()
             .statusCode(202)
+            .header(RequestNumber.HEADER, REQUEST_NUMBER)
             .body("status", equalTo("SOLVING"))
             .body("lessons", greaterThan(200))
             .body("timeLimitSeconds", equalTo(TIME_LIMIT_SECONDS))
@@ -113,6 +119,15 @@ class TimetablesResourceTest {
         .singleElement()
         .extracting(OutboxEvent::type)
         .isEqualTo(OutboxEvent.PLANNING_FINISHED);
+  }
+
+  @Test
+  @Order(1)
+  void the_event_carries_the_number_of_the_request_that_started_the_run() {
+    assertThat(store.events(UUID.fromString(timetableId)))
+        .singleElement()
+        .extracting(OutboxEvent::requestId)
+        .isEqualTo(REQUEST_NUMBER);
   }
 
   @Test

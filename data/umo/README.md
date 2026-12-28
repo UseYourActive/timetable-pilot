@@ -26,7 +26,9 @@ Built by `tools/umo/build_export.py`. Realistic input for the solver: ~470 teach
 - **Rooms are not pinned:** the planner may put a class in any free room of the right kind (hall,
   seminar room, lab) and size. `--pin-rooms` builds a version that keeps the printed rooms.
 - **Kept for comparison:** each row carries `_official` (day, start hour, hours and room on the
-  real sheet); the importer ignores it.
+  real sheet); the importer ignores it. The manual run `OfficialScoreRun` (test sources,
+  `planning/control`, #89) reads it to score the official timetable with our rules; results in
+  `docs/quality/Q001-solver-quality.md` under "vs official".
 - **Not known:** multimedia needs, departments, teachers' commitments; all left empty.
 
 Import it with `./scripts/run.ps1 -Dataset data/umo/zimen-export.json -TimeLimitSeconds 600`.

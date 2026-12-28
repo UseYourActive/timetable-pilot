@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.outbox.control;
 
+import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
@@ -14,7 +15,9 @@ import bg.tuvarna.timetable.export.control.CountingExporter;
 import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
 import bg.tuvarna.timetable.export.control.RejectedFormatExporter;
 import bg.tuvarna.timetable.export.control.ServerClient;
+import bg.tuvarna.timetable.export.control.ThrowingExporter;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.InjectMock;
@@ -37,11 +40,16 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.logmanager.ExtLogRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -92,6 +100,61 @@ class ExportServiceTest {
             new String(resource("export-before-move.html").readAllBytes(), StandardCharsets.UTF_8));
     assertThat(state(eventId)).isEqualTo("HANDLED");
     assertThat(poller.poll()).isZero();
+  }
+
+  @Test
+  void the_export_logs_under_the_request_number_of_the_outbox_event() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    pendingEvent(timetableId, "planning-run-0042");
+    List<ExtLogRecord> lines = new CopyOnWriteArrayList<>();
+    Handler capture =
+        new Handler() {
+          @Override
+          public void publish(LogRecord record) {
+            if (record instanceof ExtLogRecord ext
+                && ext.getLoggerName().startsWith("bg.tuvarna")) {
+              // The log context is read lazily; keep the one of the logging thread.
+              ext.copyMdc();
+              lines.add(ext);
+            }
+          }
+
+          @Override
+          public void flush() {}
+
+          @Override
+          public void close() {}
+        };
+    Logger root = Logger.getLogger("");
+    root.addHandler(capture);
+    try {
+      assertThat(poller.poll()).isEqualTo(1);
+    } finally {
+      root.removeHandler(capture);
+    }
+
+    assertThat(lines)
+        .extracting(ExtLogRecord::getFormattedMessage)
+        .anyMatch(line -> line.startsWith("Export of timetable " + timetableId + " started"))
+        .anyMatch(line -> line.startsWith("Export of timetable " + timetableId + " finished"))
+        .anyMatch(line -> line.startsWith("Exporter " + ThrowingExporter.class.getName()));
+    assertThat(lines)
+        .allSatisfy(line ->
+            assertThat(line.getMdc(RequestNumber.MDC_KEY))
+                .as(line.getFormattedMessage())
+                .isEqualTo("planning-run-0042"));
+    assertThat(counting.numbers()).containsExactly("planning-run-0042");
+    assertThat(RequestNumber.current()).as("the poller's thread forgets the number").isNull();
+  }
+
+  @Test
+  void an_event_without_a_number_is_exported_under_a_new_one() throws Exception {
+    pendingEvent(UUID.randomUUID());
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(counting.numbers()).hasSize(1);
+    assertThat(counting.numbers().get(0)).hasSize(36);
   }
 
   @Test
@@ -520,15 +583,83 @@ class ExportServiceTest {
     return count;
   }
 
+  @Test
+  void the_metrics_show_the_duration_and_the_failures_of_the_exports() throws Exception {
+    String before = metrics();
+    pendingEvent(UUID.randomUUID());
+
+    poller.poll();
+
+    String after = metrics();
+    String html = "timetable_export_duration_seconds_count{format=\"html\",outcome=\"succeeded\"}";
+    String broken = "timetable_export_failures_total{format=\"broken\"}";
+    String brokenTime =
+        "timetable_export_duration_seconds_count{format=\"broken\",outcome=\"failed\"}";
+    String ical = "timetable_export_duration_seconds_count{format=\"ical\",outcome=\"succeeded\"}";
+    assertThat(value(after, html) - value(before, html)).isEqualTo(1);
+    assertThat(value(after, ical) - value(before, ical)).isEqualTo(1);
+    assertThat(value(after, broken) - value(before, broken)).isEqualTo(1);
+    assertThat(value(after, brokenTime) - value(before, brokenTime)).isEqualTo(1);
+    java.util.regex.Matcher labels =
+        java.util.regex.Pattern.compile(
+                "^timetable_\\w+\\{([^}]*)}", java.util.regex.Pattern.MULTILINE)
+            .matcher(after);
+    while (labels.find()) {
+      for (String pair : labels.group(1).split(",")) {
+        assertThat(pair.substring(0, pair.indexOf('='))).isIn("format", "outcome");
+      }
+    }
+  }
+
+  @Test
+  void the_metrics_show_the_age_of_the_oldest_waiting_event() throws Exception {
+    pendingEvent(UUID.randomUUID(), OffsetDateTime.now(ZoneOffset.UTC).minusHours(1));
+
+    poller.poll();
+
+    String oldest = "timetable_export_oldest_waiting_seconds";
+    assertThat(value(metrics(), oldest)).isBetween(3600.0, 3700.0);
+    poller.poll();
+    assertThat(value(metrics(), oldest)).isZero();
+  }
+
+  private static String metrics() {
+    return given().get("/q/metrics").then().statusCode(200).extract().asString();
+  }
+
+  /** The value of a line of the Prometheus text, 0 when it is not there yet. */
+  private static double value(String text, String series) {
+    for (String line : text.split("\n")) {
+      if (line.startsWith(series + " ")) {
+        return Double.parseDouble(line.substring(series.length() + 1).trim());
+      }
+    }
+    return 0;
+  }
+
   private UUID pendingEvent(UUID timetableId) throws Exception {
+    return pendingEvent(timetableId, OffsetDateTime.now(ZoneOffset.UTC), null);
+  }
+
+  private UUID pendingEvent(UUID timetableId, String requestNumber) throws Exception {
+    return pendingEvent(timetableId, OffsetDateTime.now(ZoneOffset.UTC), requestNumber);
+  }
+
+  private UUID pendingEvent(UUID timetableId, OffsetDateTime createdAt) throws Exception {
+    return pendingEvent(timetableId, createdAt, null);
+  }
+
+  private UUID pendingEvent(UUID timetableId, OffsetDateTime createdAt, String requestNumber)
+      throws Exception {
     UUID id = UUID.randomUUID();
     tx.begin();
     em.createNativeQuery(
-            "insert into outbox_event (id, event_type, timetable_id, created_at, state)"
-                + " values (?1, 'planning-finished', ?2, ?3, 'PENDING')")
+            "insert into outbox_event (id, event_type, timetable_id, created_at, state, request_id)"
+                + " values (?1, 'planning-finished', ?2, ?3, 'PENDING', ?4)")
         .setParameter(1, id)
         .setParameter(2, timetableId)
-        .setParameter(3, OffsetDateTime.now(ZoneOffset.UTC))
+        .setParameter(3, createdAt)
+        .setParameter(4, requestNumber)
         .executeUpdate();
     tx.commit();
     return id;

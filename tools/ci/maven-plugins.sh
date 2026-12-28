@@ -10,7 +10,7 @@
 set -u
 mvnw="${MVNW:-./mvnw}"
 waits="${MAVEN_WAITS:-60 120 240}"
-modules='timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth'
+modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth'
 try=1
 for wait in $waits 0; do
   if log=$("$mvnw" -B -ntp -U -Pmutation -pl "$modules" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins spotless:check -q 2>&1); then

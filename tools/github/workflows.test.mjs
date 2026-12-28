@@ -130,8 +130,8 @@ test('the backend and backend-services jobs together verify every backend module
   assert.equal(verify.length, 2, 'the verify commands of backend and backend-services were found (#196)');
   const verified = verify.flatMap((c) => c.modules);
   assert.deepEqual(backend.filter((m) => !verified.includes(m)), []);
-  // Only api and render, which the others need, are verified twice; every other module once, by one job.
-  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render']);
+  // Only api, render and requests, which the others need, are verified twice; every other module once, by one job.
+  assert.deepEqual(verified.filter((m, i) => verified.indexOf(m) !== i).sort(), ['timetable-api', 'timetable-render', 'timetable-requests']);
 });
 
 test('a release publishes the image of every backend service that compose.yaml builds', () => {
@@ -188,10 +188,43 @@ test('every job of a pull request or main that saves the Maven cache runs verify
   }
 });
 
+// #314: backend-services builds export and auth only and finishes first, so its ~/.m2 took the key of the pom hash;
+// every mutation shard of the PR then fetched the dependencies of timetable-app from Central and one met HTTP 429.
+test('every job of a pull request or main that saves the Maven cache builds timetable-app', () => {
+  const dir = new URL('../../.github/workflows/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
+    const yaml = read(`.github/workflows/${file}`);
+    if (!/^ {2}(pull_request|push):/m.test(yaml)) continue;
+    for (const [name, job] of jobs(yaml)) {
+      if (!/cache: maven/.test(job)) continue;
+      const builds = mavenCommands(job).some((c) => /\bverify\b/.test(c.line) && (c.modules.length === 0 || c.modules.includes('timetable-app')));
+      assert.ok(builds, `${file} job ${name} saves the Maven cache without building timetable-app`);
+    }
+  }
+});
+
 test('jobs splits a workflow at its jobs', () => {
   const yaml = 'on: push\njobs:\n  a:\n    steps:\n      - run: x\n  b-c:\n    steps: []\n';
   assert.deepEqual([...jobs(yaml).keys()], ['a', 'b-c']);
   assert.match(jobs(yaml).get('a'), /run: x/);
+});
+
+// #212: the newest thesis.pdf of main is on the site. ci.yml and pages.yml build it with the same steps, a change of
+// the thesis alone publishes the site again, and a thesis that cannot be built does not stop the rest of the site.
+test('the site builds the thesis with the steps of ci.yml, after every change of the thesis, without depending on it', () => {
+  const action = read('.github/actions/thesis/action.yml');
+  assert.match(action, /node tools\/thesis\/diagrams\.mjs/);
+  assert.match(action, /node tools\/thesis\/build\.mjs --pdf/);
+  const ci = jobs(read('.github/workflows/ci.yml')).get('thesis');
+  assert.match(ci, /uses: \.\/\.github\/actions\/thesis/);
+  assert.doesNotMatch(ci, /build\.mjs/, 'ci.yml has a second description of the build');
+  const pages = read('.github/workflows/pages.yml');
+  const paths = pages.match(/paths: \[([^\]]*)\]/)[1];
+  for (const path of ['thesis/**', 'tools/thesis/**', '.github/actions/thesis/**']) assert.ok(paths.includes(`'${path}'`), `pages.yml starts for ${path}`);
+  const step = pages.match(/- name: Build the thesis\n((?: {8}.*\n)+)/)?.[1] ?? '';
+  assert.match(step, /uses: \.\/\.github\/actions\/thesis/);
+  assert.match(step, /continue-on-error: true/);
+  assert.ok(pages.indexOf('./.github/actions/thesis') < pages.indexOf('npm run generate'), 'the page is generated after the thesis is built');
 });
 
 // #329: CodeQL reads its rules and excluded paths from a file of our own; every exclusion says why.

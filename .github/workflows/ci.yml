@@ -55,14 +55,22 @@ jobs:
           # A background job does not fail the step; if the pull fails, testcontainers pulls the image itself.
           docker pull -q "$image" > "$RUNNER_TEMP/keycloak-pull.log" 2>&1 < /dev/null &
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: '21', cache: maven }
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only (#314): this job builds no timetable-app and finishes first, so its ~/.m2 took the key of the
+      # pom hash before the backend job; the mutation shards of the PR then fetched the app's dependencies from
+      # Central at once and one met HTTP 429. The jobs that build timetable-app save the cache.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate of the export and authentication services
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-export,timetable-auth verify
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-export,timetable-auth verify
       - name: Test summary (never changes the result of the job, #327)
         if: always()
-        run: node tools/ci/test-report.mjs --job backend-services timetable-export/target/surefire-reports timetable-auth/target/surefire-reports
+        run: node tools/ci/test-report.mjs --job backend-services timetable-requests/target/surefire-reports timetable-export/target/surefire-reports timetable-auth/target/surefire-reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: test-results-backend-services, path: test-results.json, if-no-files-found: ignore }
@@ -109,7 +117,7 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Static checks, unit and component tests, coverage gate
         # timetable-export and timetable-auth are verified by the backend-services job (#196).
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app verify
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app verify
       - name: Test summary (never changes the result of the job, #327)
         if: always()
         run: node tools/ci/test-report.mjs --job backend timetable-api/target/surefire-reports timetable-render/target/surefire-reports timetable-app/target/surefire-reports
@@ -135,7 +143,7 @@ jobs:
       - name: SonarQube quality gate (backend and client)
         if: env.SONAR_TOKEN != ''
         run: >
-          ./mvnw -B -ntp -Psonar -pl .,timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth,frontend org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          ./mvnw -B -ntp -Psonar -pl .,timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth,frontend org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
           -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -150,6 +158,7 @@ jobs:
             timetable-export/target/site/jacoco
             timetable-auth/target/site/jacoco
             timetable-render/target/site/jacoco
+            timetable-requests/target/site/jacoco
           if-no-files-found: ignore
   container:
     needs: changes
@@ -355,31 +364,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.changes.outputs.thesis == 'true'
         with: { node-version: '24' }
-      - name: LibreOffice, fonts with the widths of Times New Roman and Cambria, and Hunspell with the Bulgarian dictionary
+      - name: Build and check the thesis, the same steps as the site (pages.yml)
         if: steps.changes.outputs.thesis == 'true'
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui python3-uno fonts-liberation fonts-crosextra-caladea poppler-utils hunspell hunspell-bg
-      - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
-        id: plantuml
-        if: steps.changes.outputs.thesis == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tools/thesis/.cache
-          key: plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}
-          restore-keys: plantuml-
-      - name: Render the diagrams and check size, colour and language (ADR 0016)
-        if: steps.changes.outputs.thesis == 'true'
-        run: node tools/thesis/diagrams.mjs
-      - name: Keep the PlantUML jar; pull requests only read it (#328)
-        if: steps.changes.outputs.thesis == 'true' && github.event_name != 'pull_request' && steps.plantuml.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tools/thesis/.cache
-          key: ${{ steps.plantuml.outputs.cache-primary-key }}
-      - name: Build the Word file and the PDF, then check the rules
-        if: steps.changes.outputs.thesis == 'true'
-        run: node tools/thesis/build.mjs --pdf
+        uses: ./.github/actions/thesis
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.changes.outputs.thesis == 'true'
         with:
@@ -464,7 +451,7 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Mutation tests of some classes (the threshold applies to the sum)
         # The command of nightly.yml plus the shard; tools/github/workflows.test.mjs compares them.
-        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-app,timetable-export verify -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=${{ matrix.classes }}' '-Dpit.excluded=${{ matrix.excluded }}' -Dpit.mutation.threshold=0
+        run: ./mvnw -B -ntp -Pmutation -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export verify -Pfast -Dmaven.test.skip.exec=true '-Dpit.classes=${{ matrix.classes }}' '-Dpit.excluded=${{ matrix.excluded }}' -Dpit.mutation.threshold=0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'mutation-report-${{ matrix.shard }}', path: timetable-app/target/pit-reports, if-no-files-found: ignore }

@@ -9,7 +9,7 @@ mcp: context7, likec4, sonarqube, timetable, database
 You run every day. The one cause that costs the agents most is fixed, and the numbers show it.
 
 ## Read first
-`node .control/tools/orchestrator/run-stats.mjs` (the last 7 days per role; `14` for two weeks, `--json` for all fields), then the run logs only to find causes.
+`node .control/tools/orchestrator/run-stats.mjs` (the last 7 days per role; `14` for two weeks, `--json` for all fields), and `node .control/tools/orchestrator/ci-times.mjs --summary 7` (median and 95th percentile of run and waiting time per CI job against its budget), then the run logs only to find causes.
 
 ## How you work
 1. Study the runs since your last merged PR: repeated failures, rework after review, tickets that waited, time or tokens wasted.

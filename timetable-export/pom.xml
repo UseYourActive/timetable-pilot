@@ -22,6 +22,10 @@
   <dependencies>
     <dependency>
       <groupId>bg.tuvarna.timetable</groupId>
+      <artifactId>timetable-requests</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>bg.tuvarna.timetable</groupId>
       <artifactId>timetable-api</artifactId>
     </dependency>
     <dependency>
@@ -50,6 +54,16 @@
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-smallrye-health</artifactId>
     </dependency>
+    <!-- JSON logs in containers with the request number (ticket #314) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-logging-json</artifactId>
+    </dependency>
+    <dependency>
+      <!-- Numbers for Prometheus on /q/metrics (#312); the proxy of the client keeps them internal. -->
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
+    </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-jdbc-postgresql</artifactId>
@@ -77,6 +91,11 @@
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-junit5-mockito</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

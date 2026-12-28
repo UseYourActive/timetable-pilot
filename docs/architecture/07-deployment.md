@@ -20,6 +20,8 @@ flowchart TB
     keycloak --> keycloakDb[(keycloak-db<br/>PostgreSQL 17<br/>volume keycloak-data)]
     prometheus[prometheus<br/>profile monitoring<br/>volume prometheus-data] -->|/q/metrics| server
     grafana[grafana<br/>profile monitoring<br/>volume grafana-data] --> prometheus
+    grafana --> loki[loki<br/>profile monitoring<br/>volume loki-data]
+    collector[collector<br/>profile monitoring<br/>Docker log files read-only] --> loki
   end
   user -->|127.0.0.1:3000| grafana
 ```
@@ -34,12 +36,14 @@ flowchart TB
 | `keycloak-db` | `postgres:17-alpine` | — | — | named volume `keycloak-data` |
 | `db` | `postgres:17-alpine` | — | — | named volume `db-data` |
 | `prometheus` | `prom/prometheus` (profile `monitoring`) | `PROMETHEUS_PORT`, 9090 on 127.0.0.1 | — | `monitoring/prometheus/prometheus.yml`, `PROMETHEUS_RETENTION`, named volume `prometheus-data` |
-| `grafana` | `grafana/grafana` (profile `monitoring`) | `GRAFANA_PORT`, 3000 on 127.0.0.1 | `prometheus` healthy | `monitoring/grafana/provisioning`, `GRAFANA_ADMIN_PASSWORD` (local default in `compose.override.yaml`), named volume `grafana-data` |
+| `grafana` | `grafana/grafana` (profile `monitoring`) | `GRAFANA_PORT`, 3000 on 127.0.0.1 | `prometheus`, `loki` healthy | `monitoring/grafana/provisioning`, `GRAFANA_ADMIN_PASSWORD` (local default in `compose.override.yaml`), named volume `grafana-data` |
+| `loki` | `grafana/loki` (profile `monitoring`) | — | — | `monitoring/loki/loki.yaml` (7 days, ingestion limits), named volume `loki-data` |
+| `collector` | `otel/opentelemetry-collector-contrib` (profile `monitoring`) | — | `loki` healthy | `monitoring/collector/collector.yaml`, `/var/lib/docker/containers` read-only |
 
 The images of `server`, `export`, `auth` and `client` are published to the GitHub container registry
 (`IMAGE_REGISTRY`, `TIMETABLE_VERSION`); without a local build Compose pulls them. Every service has a health check,
 so `--wait` returns only when the system answers. `compose.override.yaml` adds the development users and is for local
-work only. The defaults of all settings are in `.env.example`. Prometheus and Grafana start only with
+work only. The defaults of all settings are in `.env.example`. Prometheus, Grafana, Loki and the collector start only with
 `docker compose --profile monitoring up -d --wait` ([ADR 0018](../decisions/0018-monitoring-stack.md)).
 
 For development, `scripts/up.ps1` and `scripts/run.ps1` start the server with Quarkus Dev Services instead

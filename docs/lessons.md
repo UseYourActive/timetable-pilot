@@ -30,6 +30,8 @@ Even the four tries can fail: on PR 267 (2026-12-27) the cache lacked `maven-dep
 On #259 (2026-12-27) one shard (`datasets-rest`) still met 429 for `maven-dependency-plugin:3.8.1`: each try spent about seven minutes in Maven's own retries before the script's wait, so three tries reached the 30-minute job timeout and the shard was cancelled while the other eight passed. A new commit is the only way to run it again, because agents may not re-run jobs (HTTP 403).
 On PR 279 (#196, run 52070793006) the same happened to one of thirteen shards, and the cache was not the cause: all thirteen restored the same key (`setup-java-Linux-x64-maven-8e216b40…`), twelve resolved the plugins on try 1 within 15 s, and one met 429 on every try for 30 minutes. Central rate-limits a runner, not a cache. Look at the other jobs of the same run before changing the cache or the script.
 The same happened on #31 (2026-12-27, commit 4d26542) to the `exams-service` shard: three tries at 08:06, 08:14 and 08:22 each ended with `maven-dependency-plugin:3.8.1 ... could not be resolved`, and the job was cancelled at 30 minutes; the change was frontend only. This is the fourth branch in one day, so the pre-fetch with three tries does not fit into a 30-minute job when Central limits for long; a follow-up should cache the plugins on `main` or let the shard jobs share one pre-fetched `~/.m2`.
+On #314 (2026-12-28, run 52219263317) a shard passed `maven-plugins.sh` and then failed on 429 for the poms of `timetable-app`'s dependencies (flyway, timefold, quarkus-flyway). The PR's Maven cache had been saved by `backend-services`, which builds export and auth only and finishes before `backend`; a new pom hash (the new module `timetable-requests`) let it take the key first, so every app job fetched the app's dependencies from Central. `-ntp` hides those downloads, so the passing shards looked clean.
+**Rule:** only a job that verifies `timetable-app` saves the Maven cache; `backend-services` restores only (tested in `tools/github/workflows.test.mjs`). Run `gh cache list --key <key>` and look for "Cache saved with the key" in the logs to see who saved it.
 
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
@@ -111,6 +113,10 @@ CodeQL flagged `xml.replace(/<!--[\s\S]*?-->/g, '')` as an incomplete sanitizati
 CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same path in `tools/ci/unreliable.mjs` as a file system race (js/file-system-race): the file may change between the check and the read.
 **Rule:** do not check a path before reading it; list folders with `readdirSync(path, { withFileTypes: true })`, read, and treat a failed read as "not there". For a check alone, one `statSync(path, { throwIfNoEntry: false })`.
 
+### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
+The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
+**Rule:** name test files or a glob, never a directory, as the argument of `node --test`, in docs and in ticket criteria: `node --test "tools/thesis/*.test.mjs"`. `tools/docs/node-test.mjs` reports the directory form in the Markdown files of `docs/`, `agents/`, `thesis/` and in `AGENTS.md`.
+
 ## Data and domain
 
 ### Rules that were wider than the real ones ([9db26f8](https://github.com/UseYourActive/timetable-pilot/commit/9db26f8), [8886656](https://github.com/UseYourActive/timetable-pilot/commit/8886656))
@@ -154,6 +160,10 @@ R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lesso
 the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
+
+### One class copied into three services failed the quality gate (2026-12-28, #314)
+`RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
+**Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
 
 ### A solver test with a quality bound failed when it ran concurrently (2026-12-27, #196)
 `ReSolveTest.without_changes_solving_again_moves_almost_nothing` ran with `@Execution(CONCURRENT)` next to the Quarkus tests. Its first solve has only 3 s, and under that CPU load it stopped short of its best, so the second solve improved it and moved 3 of 30 classes where at most 1 is allowed (run 52083901760).
@@ -223,6 +233,10 @@ A page test opened a select and pressed Escape inside a `waitFor` callback, so t
 `PartTimePeriod.holidays()` is a `Set.copyOf`, whose iteration order changes between runs. `containsExactly` on it passed on main and failed on a branch with the same code.
 **Rule:** a `Set` is asserted with `containsExactlyInAnyOrder` (or `isEqualTo(Set.of(...))`); `containsExactly` only for lists whose order is part of the rule.
 
+### Metrics tested only through /q/metrics dropped the mutation score (#312)
+`PlanningMetrics` and `ImportMetrics` were checked by `@QuarkusTest` tests that scrape `/q/metrics`. PIT does not run those, and the services use `unregistered()` numbers, so 21 of 24 mutants of the two classes survived and the sum fell to 79%.
+**Rule:** a new `control` class gets a plain unit test (for metrics: a `SimpleMeterRegistry`, asserting counts, durations and gauge values), even when a component test already covers it end to end.
+
 ### Ten speed runs measured one page load (#50)
 The Q005 browser check called `page.goto('/#timetables')` once per run. From the second call on the address differed only in the hash, so the page was not loaded again and all ten runs returned the same 196 ms.
 **Rule:** a measurement that repeats a page load starts each run from a new document (`about:blank` first, or `page.reload()`), and a spread of exactly zero is read as a broken measurement, not as a fast page.
@@ -240,6 +254,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 ### A removed comment left a comment behind ([#156](https://github.com/UseYourActive/timetable-pilot/issues/156), found by CodeQL)
 `replace(/<!--[\s\S]*?--!?>/g, …)` kept a comment that is never closed, so `<!--` and its text stayed in the template check.
 **Rule:** remove comments by scanning the text once from left to right (`stripComments` in `tools/thesis/check.mjs`); a comment without an end runs to the end of the text. Test that no `<!--` is left.
+
+### A comment right after a paragraph was printed ([#361](https://github.com/UseYourActive/timetable-pilot/issues/361), found in the PDF)
+The parser skipped a comment only where a block began, so `<!-- /requirements:withdrawn -->` directly below the last line of 3.1 became part of that paragraph.
+**Rule:** a line that starts with `<!--` ends a paragraph and a list item (`tools/thesis/sections.mjs`), and the check fails on any `<!--` left in printed text. Test a comment after a paragraph, a list and a table without an empty line between.
 
 ### The diagram check passed overlapping labels and icon visibility ([#110](https://github.com/UseYourActive/timetable-pilot/issues/110), found in review)
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.

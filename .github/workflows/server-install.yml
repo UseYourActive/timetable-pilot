@@ -37,7 +37,7 @@ jobs:
           # Maven itself comes from Central into ~/.m2/wrapper, which no cache holds; Central answers HTTP 429 at
           # times, and the wrapper gives up after 3 s. Fetch it first, waiting longer between the tries.
           for wait in 15 45 90 0; do ./mvnw -B -v >/dev/null && break; test "$wait" -gt 0 || exit 1; sleep "$wait"; done
-          ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
+          ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
           TIMETABLE_VERSION=1.0.0 docker compose -f compose.yaml build server export auth client
           for s in export auth client; do docker tag "local/$s:1.0.0" "local/$s:1.0.1"; done
           # A server that never becomes healthy, as a release with a broken image would.
@@ -63,6 +63,8 @@ jobs:
       - name: Everything over HTTPS on one address
         run: |
           curl -fsSk https://localhost/q/health/ready
+          # #312: the internal numbers of the server are not public.
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/q/metrics)" = 404
           curl -fsSk https://localhost/ | grep -qi '<html'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
       - name: Only 22, 80 and 443 are open from outside
@@ -131,6 +133,8 @@ jobs:
           test "$(cat /opt/timetable/version)" = v1.0.0
           test "$(sudo docker inspect -f '{{.Config.Image}}' timetable-server-1)" = local/server:1.0.0
           curl -fsSk https://localhost/q/health/ready
+          # #312: the internal numbers of the server are not public.
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/q/metrics)" = 404
       - name: Memory in use
         if: always()
         run: sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true

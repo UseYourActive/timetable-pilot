@@ -15,6 +15,14 @@ characteristic: Functional suitability, performance efficiency
 | Response | A complete timetable |
 | Measure | 0 hard violations. Whole university: fewer hard violations than the previous release at the same time limit |
 
+## Measurement on every pull request
+
+The workflow `Benchmark` (`.github/workflows/benchmark.yml`, #52) runs on pull requests that change planning code, the solver configuration, the weights in `application.properties` or the sample. It builds `main` and the branch, then solves the sample (`data/ai-sit.json`, 251 weekly classes) with `node tools/benchmark/benchmark.mjs run` for `main` and then for the branch on the same runner: seeds 0, 1 and 2, 60,000 local-search steps each, the weights of `application.properties` of each side. One comment on the pull request, updated on every push, lists hard and soft per seed, the median, the time and the score calculations per second; the job summary has the same table.
+
+Why steps and not time: a time limit gives a different number of steps on a busy shared runner, so the scores of two runs differ even with the same code. With a step limit and a fixed seed the score is the same on every machine (`SolverBenchmarkTest`); only the time varies, and times are compared only inside one job. 60,000 steps take about 17 s per seed on a 4-core machine and reach 0 hard with every seed (3,000 steps leave -24 hard, 40,000 steps -5), so both sides fit into the 5 minutes of the job. A safety limit of 60 s per run marks a run that ends by time as not repeatable.
+
+The verdict follows the rule of the R6 measurement below: worse is a lower median hard, or a median soft below the median soft of `main` minus its spread between seeds; better is the same the other way round. Changed weights are listed, because they change what a soft point means. The job reports and does not fail: a worse result is visible before the merge and needs its reason in the pull request.
+
 ## Status
 
 Sample: 0 hard after 60 s (2026-12-13). Whole university: -51 hard after 5 minutes (2026-12-13), of which 30 come from groups whose official load is above 30 hours a week.
@@ -42,3 +50,34 @@ Part-time planning between dates (#46, 2026-12-26), sample, server from `tools/w
 | Min-max spread | hard -45..-42 (3), soft -18722..-17553 (1169), R6 -30..-30 (0) | hard -29..-28 (1), soft -17455..-17138 (317), R6 -18..-17 (1) |
 
 Verdict: **not worse**. The rule: the median soft with the list (-17439) must be at least the median soft with the old limit minus its spread (-18216 - 1169 = -19385), and the median hard with the list (-28) not lower than with the old limit (-44). Both hold; the list is in fact better on both sides, by 16 hard (13 of them R6) and 777 soft. The 3 % soft loss of the single 180 s run of #21 was noise. The R6 examples printed for the list runs are listed programmes still above their 7 hours on one day, for example "Корабоводене 4к. 1а – четвъртък: 9 ч., граница 7 ч." and "ЕОК 1к. 1а – четвъртък: 8 ч., граница 7 ч."; the 7-hour limits do not cost quality, so no change of R6 follows from this measurement.
+
+### vs official: the planning office's timetable scored with our rules
+
+#89, 2026-12-28. `OfficialScoreRun 300` with `-Dseed=0` on `data/umo/zimen-export.json` (winter 2026/2027, 2437 weekly classes, no part-time lessons, the weights and R6 limits of `SampleSolveRun`), 4 CPUs, Linux. The official timetable is the `_official` of every row, put onto the classes of the import (`OfficialTimetable`, test sources) and scored with `SolutionManager.analyze`, without solving. The generated one is a 300 s solve of the same problem; it repeats seed 0 of #220 exactly (-28hard/-17439soft). Repeat with `cd timetable-app; java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300` (`0` scores the official timetable only, in about 2 s).
+
+Official classes: 2228 placed with time and room; 111 with the official time but no room (room text empty, unknown or more than one catalog room; they count for the time rules, not for the room rules); 98 unplaced without `_official` (the sport classes); 0 with a day or start hour off the grid; 100 whose official length differs from ours (they keep our length).
+
+| Rule | Spec | Official: matches / score | Generated: matches / score | Generated - official (matches) |
+| --- | --- | --- | --- | --- |
+| class-start | R1 | 83 / -83hard | 0 / 0 | -83 |
+| lunch-break | R5 | 17 / -17hard | 0 / 0 | -17 |
+| max-daily-hours | R6 | 98 / -189hard | 13 / -17hard | -85 |
+| room-conflict | R10 | 554 / -554hard | 5 / -5hard | -549 |
+| teacher-conflict | R10 | 871 / -871hard | 3 / -3hard | -868 |
+| student-group-conflict | R10 | 19 / -19hard | 3 / -3hard | -16 |
+| room-type | R12 | 290 / -290hard | 0 / 0 | -290 |
+| lectures-only-day | R7 | 318 / -6360soft | 364 / -7280soft | +46 |
+| sport-last | R8 | 0 / 0 | 88 / -1760soft | +88 |
+| teacher-gaps | R13 | 132 / -302soft | 396 / -1365soft | +264 |
+| student-gaps | R13 | 173 / -684soft | 985 / -7034soft | +812 |
+| **Total** | | **-2023hard / -7346soft** | **-28hard / -17439soft** | |
+| Teacher gap hours | R13 | 302 | 1365 | +1063 |
+| Subgroup gap hours | R13 | 342 | 3517 | +3175 |
+
+Every other rule has 0 matches on both sides. Gap hours are counted with `DayLoad.gapHours` per teacher and day and per subgroup and day over the classes with a time, independent of weights.
+
+Reading: the generated timetable keeps the hard rules far better (-28 against -2023), the official one has far fewer gaps (342 against 3517 subgroup gap hours). Caveats:
+
+- Most official hard violations are a difference of model, not of quality. In 475 teacher time slots the official sheet holds rows of the same subject in the same room together that our import keeps as separate classes (for example the labs of 1а and 1б at once, without a union number), which gives teacher and room conflicts. The 290 room-type matches are official rooms of another kind than the class needs (no pinning of rooms in the generated run, see `data/umo/README.md`). The 83 class-start and 17 lunch-break matches are official start hours our grid does not allow, partly the 100 classes with another length.
+- The official gaps are low partly because of the same joining: a class that overlaps another of the same group or teacher adds no gap. The 98 sport classes are missing from the official side, so R8 cannot match there and their gaps are not counted.
+- The generated soft score is dominated by R7 and R13; a 300 s run on 2437 classes has not converged, so the gap difference is an upper bound for this time limit, not for the solver.

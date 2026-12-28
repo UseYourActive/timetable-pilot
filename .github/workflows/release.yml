@@ -50,7 +50,7 @@ jobs:
           path: ~/.m2/repository
           key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
-      - run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth package -DskipTests
+      - run: ./mvnw -B -ntp -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ github.token }}' }
       # Images for x86 and ARM (#170): free ARM servers (ADR 0017) pull the arm64 variant of the same tag.
