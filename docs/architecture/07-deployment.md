@@ -30,7 +30,7 @@ flowchart TB
 
 | Service | Image | Port on the computer | Waits for | Settings |
 | --- | --- | --- | --- | --- |
-| `client` | `…/client` (`frontend/Dockerfile`) | `CLIENT_PORT`, 8088 | `server`, `auth` healthy | `SERVER_URL`, `AUTH_URL` |
+| `client` | `…/client` (`frontend/Dockerfile`) | `CLIENT_PORT`, 8088 | `server`, `auth` healthy; restarts when Compose recreates them (nginx keeps their address) | `SERVER_URL`, `AUTH_URL` |
 | `server` | `…/server` (`timetable-app`) | — | `db`, `keycloak` healthy | datasource, `QUARKUS_OIDC_AUTH_SERVER_URL` |
 | `export` | `…/export` (`timetable-export`) | — | `server` healthy (its migrations create the tables) | datasource, server URL, `EXPORT_CLIENT_SECRET` |
 | `auth` | `…/auth` (`timetable-auth`) | — | `keycloak` healthy | `AUTH_CLIENT_SECRET`, `AUTH_COOKIE_SECURE` |
