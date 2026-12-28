@@ -63,7 +63,15 @@ function Test-Api([string] $url) {
   if ($health.status -ne 'UP') { throw "Health is $($health.status)" }
   $grid = Invoke-RestMethod "$url/api/time-grid"
   if ($grid.hours.Count -ne 13) { throw "Expected 13 academic hours, got $($grid.hours.Count)" }
-  Invoke-WebRequest "$url/q/openapi" -UseBasicParsing | Out-Null
+  if ($Env -eq 'stack') {
+    # Through the client only the readiness check is public (#312); metrics and contract stay internal.
+    foreach ($path in '/q/metrics', '/q/openapi') {
+      $code = try { (Invoke-WebRequest "$url$path" -UseBasicParsing).StatusCode } catch { [int] $_.Exception.Response.StatusCode }
+      if ($code -ne 404) { throw "$path answers $code through the client, expected 404" }
+    }
+  } else {
+    Invoke-WebRequest "$url/q/openapi" -UseBasicParsing | Out-Null
+  }
 }
 
 function ConvertFrom-Jwt([string] $token) {

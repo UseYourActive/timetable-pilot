@@ -29,9 +29,15 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
   }
 
-  location /q/ {
+  # Only the readiness check is public (#312). Metrics, OpenAPI and the other /q/ paths are internal:
+  # Prometheus reads them inside the Docker network, never through this proxy.
+  location = /q/health/ready {
     proxy_pass ${SERVER_URL};
     proxy_set_header Host $host;
+  }
+
+  location /q/ {
+    return 404;
   }
 
   # The client is a single page: unknown paths load index.html.

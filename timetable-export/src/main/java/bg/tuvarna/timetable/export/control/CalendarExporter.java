@@ -39,17 +39,23 @@ public class CalendarExporter {
 
   private final ServerClient server;
   private final CalendarFileWriter writer;
+  private final ExportMetrics metrics;
 
-  public CalendarExporter(@RestClient ServerClient server, CalendarFileWriter writer) {
+  public CalendarExporter(
+      @RestClient ServerClient server, CalendarFileWriter writer, ExportMetrics metrics) {
     this.server = server;
     this.writer = writer;
+    this.metrics = metrics;
   }
 
   /** Builds and stores the calendars of the finished run. */
   public void onPlanningFinished(@Observes PlanningFinished event) {
     try {
-      QuarkusTransaction.requiringNew()
-          .run(() -> writer.replace(event.timetableId(), files(event.timetableId())));
+      metrics.record(
+          "ical",
+          () ->
+              QuarkusTransaction.requiringNew()
+                  .run(() -> writer.replace(event.timetableId(), files(event.timetableId()))));
     } catch (RuntimeException e) {
       LOG.errorf(e, "Calendar export failed for timetable %s", event.timetableId());
     }

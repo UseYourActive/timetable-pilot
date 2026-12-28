@@ -11,6 +11,17 @@ scrape_configs:
     static_configs:
       - targets: ["server:8080"]
 
+  # The export and the authentication service record their own numbers too (#312).
+  - job_name: export
+    metrics_path: /q/metrics
+    static_configs:
+      - targets: ["export:8080"]
+
+  - job_name: auth
+    metrics_path: /q/metrics
+    static_configs:
+      - targets: ["auth:8080"]
+
   # Prometheus itself, so its own memory and the size of its data can be read.
   - job_name: prometheus
     static_configs:

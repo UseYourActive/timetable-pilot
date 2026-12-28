@@ -59,6 +59,7 @@ public class TimetableService {
   private final SettingsStore settings;
   private final DailyHours dailyHours;
   private final AvailabilityStore availability;
+  private final PlanningMetrics metrics;
   private final Clock clock = Clock.systemUTC();
 
   /** Best solution of each run that is still solving. */
@@ -74,11 +75,13 @@ public class TimetableService {
       SettingsStore settings,
       DailyHours dailyHours,
       AvailabilityStore availability,
+      PlanningMetrics metrics,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.settings = settings;
     this.dailyHours = dailyHours;
     this.availability = availability;
+    this.metrics = metrics;
     this.solverManager = solverManager;
     // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
     this.solutionManager = SolutionManager.create(solverManager);
@@ -159,6 +162,7 @@ public class TimetableService {
     }
     store.create(run);
     live.put(id, problem.get());
+    metrics.started(PlanningMetrics.Kind.TIMETABLE, id);
     boolean resolve = source != null;
     solverManager
         .solveBuilder()
@@ -217,6 +221,7 @@ public class TimetableService {
     if (run.isPresent() && run.get().status() == RunStatus.SOLVING) {
       boolean resolve = run.get().sourceTimetableId() != null;
       boolean waiting = solverManager.getSolverStatus(id) == SolverStatus.SOLVING_SCHEDULED;
+      metrics.stopped(PlanningMetrics.Kind.TIMETABLE, id);
       solverManager.terminateEarly(id);
       if (waiting) {
         Optional.ofNullable(live.get(id)).ifPresent(best -> finish(id, best, resolve));
@@ -474,6 +479,7 @@ public class TimetableService {
           mapper.writeValueAsString(Assignments.of(solution)),
           null,
           moved);
+      metrics.finished(PlanningMetrics.Kind.TIMETABLE, id, solution.getScore());
       LOG.infof("Timetable %s solved: %s, moved %s", id, score, moved);
     } catch (JsonProcessingException | RuntimeException e) {
       fail(id, e);
@@ -488,6 +494,7 @@ public class TimetableService {
       return;
     }
     LOG.errorf(error, "Timetable %s failed", id);
+    metrics.failed(PlanningMetrics.Kind.TIMETABLE, id);
     live.remove(id);
     store.finish(
         id,

@@ -14,6 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.io.UncheckedIOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -34,6 +35,7 @@ public class DatasetService {
   private final DailyHours dailyHours;
   private final ObjectMapper mapper;
   private final Clock clock;
+  private final ImportMetrics metrics;
   private final Map<UUID, ImportResult> cache = new ConcurrentHashMap<>();
 
   @Inject
@@ -42,8 +44,9 @@ public class DatasetService {
       RoomCatalog rooms,
       ImportConfig config,
       DailyHours dailyHours,
-      ObjectMapper mapper) {
-    this(store, rooms, config, dailyHours, mapper, Clock.systemUTC());
+      ObjectMapper mapper,
+      ImportMetrics metrics) {
+    this(store, rooms, config, dailyHours, mapper, Clock.systemUTC(), metrics);
   }
 
   DatasetService(
@@ -52,13 +55,15 @@ public class DatasetService {
       ImportConfig config,
       DailyHours dailyHours,
       ObjectMapper mapper,
-      Clock clock) {
+      Clock clock,
+      ImportMetrics metrics) {
     this.store = store;
     this.rooms = rooms;
     this.config = config;
     this.dailyHours = dailyHours;
     this.mapper = mapper;
     this.clock = clock;
+    this.metrics = metrics;
   }
 
   /**
@@ -67,6 +72,18 @@ public class DatasetService {
    * @throws IllegalArgumentException when the document has no teachers
    */
   public DatasetInfo importExport(PerfokartaExport export, @Nullable String name) {
+    long start = System.nanoTime();
+    try {
+      DatasetInfo info = store(export, name);
+      metrics.accepted(Duration.ofNanos(System.nanoTime() - start), info.warnings().size());
+      return info;
+    } catch (RuntimeException e) {
+      metrics.rejected(Duration.ofNanos(System.nanoTime() - start));
+      throw e;
+    }
+  }
+
+  private DatasetInfo store(PerfokartaExport export, @Nullable String name) {
     if (export.getTeachers() == null || export.getTeachers().isEmpty()) {
       throw new IllegalArgumentException("Документът не съдържа преподаватели (teachers).");
     }
