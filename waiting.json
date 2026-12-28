@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T17:18:42.273Z",
+  "at": "2026-12-28T22:19:32.233Z",
   "tickets": [
     {
       "issue": 105,
@@ -85,11 +85,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "same-file",
-      "reason": "same file as ticket #514: `compose.yaml`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"compose.yaml\",null,514,null,null,null,null]",
-      "since": "2026-12-28T16:52:43.644Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 319,
@@ -103,11 +103,11 @@
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
-      "kind": "same-file",
-      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 359,
@@ -166,20 +166,11 @@
     {
       "issue": 396,
       "title": "Read three days of cache totals on main and post them on #328",
-      "kind": "waits-for",
-      "reason": "waits for ticket #401",
+      "kind": "not-before",
+      "reason": "waits until 2027-01-01 00:00 UTC (line `Not before:`)",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[401],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 401,
-      "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "pr",
-      "reason": "PR #484 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,484,null,null,null,null,null]",
-      "since": "2026-12-28T16:51:29.077Z"
+      "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 411,
@@ -220,11 +211,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "no-free-place",
+      "reason": "no free place for its next run to continue",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 435,
@@ -292,13 +283,11 @@
     {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #640",
-      "also": [
-        "PR #640 is being changed"
-      ],
-      "state": "[\"running\",null,null,640,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,640,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 470,
@@ -321,11 +310,11 @@
     {
       "issue": 481,
       "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "pr",
-      "reason": "PR #651 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,651,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"next\",null,null,651,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 483,
@@ -447,20 +436,11 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "same-file",
-      "reason": "same file as ticket #535: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,535,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
-    },
-    {
-      "issue": 532,
-      "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "pr",
-      "reason": "PR #545 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,545,null,null,null,null,null]",
-      "since": "2026-12-28T17:03:07.052Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 533,
@@ -474,11 +454,11 @@
     {
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
-      "kind": "same-file",
-      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",545,null,null,null,null,null]",
-      "since": "2026-12-28T12:45:40.913Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 535,
@@ -501,11 +481,11 @@
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "same-file",
-      "reason": "same file as PR #545: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",545,null,null,null,null,null]",
-      "since": "2026-12-28T12:45:40.913Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 538,
@@ -519,11 +499,11 @@
     {
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
-      "kind": "same-file",
-      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilder.java\",545,null,null,null,null,null]",
-      "since": "2026-12-28T12:45:40.913Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 540,
@@ -537,11 +517,11 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "same-file",
-      "reason": "same file as ticket #535: `tools/docs/generate.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/docs/generate.mjs\",null,535,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 543,
@@ -564,11 +544,11 @@
     {
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
-      "kind": "waits-for",
-      "reason": "waits for ticket #532",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[532],null,null,null]",
-      "since": "2026-12-28T13:00:37.162Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 551,
@@ -582,11 +562,13 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "pr",
-      "reason": "PR #652 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [
+        "no free place for its next run for a review"
+      ],
+      "state": "[\"next\",null,null,652,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 553,
@@ -627,13 +609,11 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #628",
-      "also": [
-        "PR #628 is being changed"
-      ],
-      "state": "[\"running\",null,null,628,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T17:18:42.273Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,628,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 558,
@@ -665,29 +645,29 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "same-file",
-      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",545,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "same-file",
-      "reason": "same file as ticket #569: `frontend/src/pages/ImportPage.tsx`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,569,null,null,null,null]",
-      "since": "2026-12-28T15:10:12.327Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "pr",
-      "reason": "PR #649 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,649,null,null,null,null,null]",
-      "since": "2026-12-28T17:14:14.257Z"
+      "state": "[\"next\",null,null,649,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 564,
@@ -825,49 +805,31 @@
       "since": "2026-12-28T13:43:30.701Z"
     },
     {
-      "issue": 581,
-      "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
-      "kind": "pr",
-      "reason": "PR #629 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,629,null,null,null,null,null]",
-      "since": "2026-12-28T17:04:49.394Z"
-    },
-    {
-      "issue": 582,
-      "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
-      "kind": "pr",
-      "reason": "PR #639 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,639,null,null,null,null,null]",
-      "since": "2026-12-28T16:52:43.644Z"
-    },
-    {
       "issue": 583,
       "title": "Give agents the newest review of each role and the aim of the epic instead of the whole history",
-      "kind": "same-file",
-      "reason": "same file as PR #639: `tools/orchestrator/prepare.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/prepare.mjs\",639,null,null,null,null,null]",
-      "since": "2026-12-28T16:41:56.088Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "same-file",
-      "reason": "same file as PR #629: `tools/docs/playbooks.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/docs/playbooks.mjs\",629,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "pr",
-      "reason": "PR #644 waits for its checks",
+      "kind": "next",
+      "reason": "next: thesis-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,644,null,null,null,null,null]",
-      "since": "2026-12-28T17:10:29.742Z"
+      "state": "[\"next\",null,null,644,null,null,null,\"thesis-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 589,
@@ -881,24 +843,20 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #641",
-      "also": [
-        "PR #641 is being changed"
-      ],
-      "state": "[\"running\",null,null,641,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,641,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #648",
-      "also": [
-        "PR #648 is being changed"
-      ],
-      "state": "[\"running\",null,null,648,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T17:18:42.273Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,648,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 592,
@@ -993,20 +951,20 @@
     {
       "issue": 618,
       "title": "Approved PRs that hold the most waiting tickets land first and are repaired first",
-      "kind": "same-file",
-      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
+      "kind": "no-free-place",
+      "reason": "no free place: all 20 places for agents are taken",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "pr",
-      "reason": "PR #633 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,633,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"next\",null,null,633,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 621,
@@ -1021,10 +979,10 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as ticket #432: `tools/github/workflows.test.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
-      "since": "2026-12-28T17:08:22.641Z"
+      "state": "[\"same-file\",null,\"tools/github/workflows.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     },
     {
       "issue": 623,
@@ -1083,11 +1041,13 @@
     {
       "issue": 650,
       "title": "Setup of the workspace installs the client packages again when the lockfile changed",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T17:18:42.273Z"
+      "kind": "no-free-place",
+      "reason": "no free place for its next run for the ticket writer",
+      "also": [
+        "no free place for its next run for the ticket writer"
+      ],
+      "state": "[\"no-free-place\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T22:19:32.233Z"
     }
   ]
 }
