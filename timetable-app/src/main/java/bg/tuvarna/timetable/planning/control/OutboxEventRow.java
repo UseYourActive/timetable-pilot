@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.requests.entity.TraceParent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -36,6 +37,10 @@ class OutboxEventRow {
   @Column(name = "request_id", length = 64)
   @Nullable String requestId;
 
+  /** The trace of the run (ticket #315), continued by the export service; null with tracing off. */
+  @Column(name = "trace_parent", length = TraceParent.MAX_LENGTH)
+  @Nullable String traceParent;
+
   /** For Hibernate. */
   protected OutboxEventRow() {}
 
@@ -52,6 +57,7 @@ class OutboxEventRow {
     this.createdAt = createdAt;
     this.state = OutboxEvent.State.PENDING.name();
     this.requestId = requestId;
+    this.traceParent = TraceParent.current();
   }
 
   OutboxEvent toEvent() {

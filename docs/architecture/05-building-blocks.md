@@ -19,6 +19,11 @@ flowchart LR
   grafana[grafana<br/>Grafana, profile monitoring] -->|queries| prometheus
   grafana -->|queries logs| loki[loki<br/>Loki 3, profile monitoring]
   collector[collector<br/>OpenTelemetry Collector, profile monitoring] -->|JSON log lines| loki
+  server -->|traces| collector
+  export -->|traces| collector
+  auth -->|traces| collector
+  collector -->|traces| tempo[tempo<br/>Tempo 2, profile monitoring]
+  grafana -->|queries traces| tempo
 ```
 
 | Compose service | Maven or npm module | Task | Decision |
@@ -33,7 +38,8 @@ flowchart LR
 | `prometheus` | settings in `monitoring/prometheus` | Collects the numbers of the server; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | `grafana` | data source in `monitoring/grafana/provisioning` | Dashboards over Prometheus, log search over Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | `loki` | settings in `monitoring/loki` | Keeps the JSON log lines of the services 7 days; search by request number; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
-| `collector` | settings in `monitoring/collector` | Reads the Docker log files of the services and sends the JSON lines to Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `collector` | settings in `monitoring/collector` | Reads the Docker log files of the services and sends the JSON lines to Loki; passes the traces of `server`, `export` and `auth` on to Tempo; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `tempo` | settings in `monitoring/tempo` | Keeps the traces of the services 3 days; a trace links to its log lines in Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 
 Three modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
 DTOs), `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service) and
