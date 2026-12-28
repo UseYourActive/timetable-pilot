@@ -3,7 +3,7 @@
 // an answer "not found" (404, 410) counts as broken, an outage, a time-out or a refusal of that site is only reported.
 // Usage: node tools/docs/markdown-links.mjs [--external]
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { posix } from 'node:path';
 
 /** Links to files of this repository on GitHub are checked like relative links. */
@@ -37,9 +37,12 @@ export function links(text) {
 
 /** GitHub's anchor of a heading: lower case, punctuation removed, spaces as hyphens. */
 export function slug(heading) {
-  return heading.trim().toLowerCase()
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
+  let text = heading.trim().toLowerCase().replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
+  for (let before = ''; before !== text;) {
+    before = text;
+    text = text.replace(/<[^>]*>/g, '');
+  }
+  return text
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
     .replace(/ /g, '-');
 }
@@ -151,8 +154,14 @@ export function markdownFiles() {
 }
 
 if (process.argv[1]?.endsWith('markdown-links.mjs')) {
-  const read = (path) => (existsSync(path) && statSync(path).isFile() ? readFileSync(path, 'utf8') : null);
-  const isDir = (path) => existsSync(path) && statSync(path).isDirectory();
+  const read = (path) => {
+    try {
+      return readFileSync(path, 'utf8');
+    } catch {
+      return null; // missing, or a directory
+    }
+  };
+  const isDir = (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
   const files = markdownFiles();
   const { broken, external } = check(files, read, isDir);
   if (process.argv.includes('--external')) {

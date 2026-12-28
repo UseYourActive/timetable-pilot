@@ -9,6 +9,7 @@ test('headings get the anchors of GitHub', () => {
   assert.equal(slug('Moving a class by hand (F2, F15)'), 'moving-a-class-by-hand-f2-f15');
   assert.equal(slug('1. A ticket first'), '1-a-ticket-first');
   assert.equal(slug('Проверка на [връзки](x.md)'), 'проверка-на-връзки');
+  assert.equal(slug('Tags <b>left</b> out, even nested <<b>script>'), 'tags-left-out-even-nested-script');
   assert.deepEqual([...anchors('# A\n## B\n## B\n```\n# not a heading\n```\n<a id="x"></a>')], ['a', 'b', 'b-1', 'x']);
 });
 
