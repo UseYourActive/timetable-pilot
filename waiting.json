@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:47:09.356Z",
+  "at": "2026-12-28T12:48:16.157Z",
   "tickets": [
     {
       "issue": 105,
@@ -140,12 +140,12 @@
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #488",
+      "reason": "running: code-reviewer on PR #488",
       "also": [
         "PR #488 is being changed"
       ],
-      "state": "[\"running\",null,null,488,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"running\",null,null,488,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T12:48:16.157Z"
     },
     {
       "issue": 323,
@@ -620,11 +620,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to continue",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T12:48:16.157Z"
     },
     {
       "issue": 528,
