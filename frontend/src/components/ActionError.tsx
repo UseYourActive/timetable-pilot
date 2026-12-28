@@ -7,7 +7,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
  */
 export function ActionError({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), []);
+  // Braces: newer browsers return a promise from scrollIntoView, which React would take for a cleanup function.
+  useEffect(() => {
+    void ref.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
   return (
     <Alert ref={ref} severity="error" sx={{ mt: 2 }}>
       {children}

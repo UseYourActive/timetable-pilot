@@ -61,7 +61,8 @@ describe('ExamsPage', () => {
   });
 
   it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
-    const scroll = vi.fn();
+    // A promise, as newer browsers return it: an effect that passes it on breaks the page.
+    const scroll = vi.fn(() => Promise.resolve());
     Element.prototype.scrollIntoView = scroll;
     mockGet([{ ...draft, status: 'SOLVING' }]);
     vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) } as never);
