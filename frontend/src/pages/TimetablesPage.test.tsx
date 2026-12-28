@@ -120,7 +120,7 @@ async function choose(label: string, option: string) {
 }
 
 async function loaded() {
-  await screen.findByText(/1 разписа/);
+  await screen.findByText(/^1 разпис —/);
 }
 
 describe('TimetablesPage filters', () => {
@@ -217,7 +217,7 @@ describe('TimetablesPage filters', () => {
     await loaded();
     await choose('Група', '2');
     expect(await screen.findByRole('alert')).toHaveTextContent('Филтрите не могат да бъдат обновени.');
-    expect(screen.getByText(/1 разписа/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
   });
 
   it('sends the chosen filters only with the HTML export request', async () => {
@@ -481,7 +481,7 @@ describe('TimetablesPage HTML export (#356)', () => {
     expect(blobs).toHaveLength(0);
     expect(tab.location.href).toBe('');
     expect(button()).toBeEnabled();
-    expect(screen.getByText(/1 разписа/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
   });
 
   it('revokes the blob URL after the tab has had time to load it', async () => {

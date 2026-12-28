@@ -268,6 +268,10 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
             options={teachers}
             getOptionLabel={(t) => t.name}
             isOptionEqualToValue={(a, b) => a.id === b.id}
+            clearText="Изчисти"
+            openText="Отвори"
+            closeText="Затвори"
+            noOptionsText="Няма преподаватели"
             value={teacher}
             onChange={(_, t) => {
               setChosenTeacher(t ?? undefined);
