@@ -407,3 +407,12 @@ test('every finding accepted in the zizmor config has its reason above it', () =
   assert.ok(rules.length >= 2, 'the accepted rules were read');
   for (const [rule, i] of rules) assert.match(lines[i - 1], /^ {2}# \S/, `${rule.trim()} has a reason`);
 });
+
+test('the agents use the newest model without naming a version, and a failed download does not stop them', () => {
+  const action = read('.github/actions/agent/action.yml');
+  assert.match(action, /--model \$\{\{ inputs\.model \|\| '[a-z]+' \}\}/, 'a name without a number');
+  assert.match(action, /install-newest\.sh[\s\S]*" latest /);
+  assert.match(action, /path_to_\w+: \$\{\{ steps\.newest\.outputs\.program \}\}/, 'empty when the download failed');
+  const step = action.slice(action.indexOf('- id: newest'), action.indexOf('- id: run'));
+  assert.doesNotMatch(step, /exit 1/);
+});
