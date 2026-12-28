@@ -24,6 +24,9 @@ runs:
       with:
         path: tools/thesis/.cache
         key: ${{ steps.plantuml.outputs.cache-primary-key }}
+    - name: Every requirement has a test case or a reason, and the tables of chapter 5 are up to date (#116)
+      shell: bash
+      run: node tools/thesis/results.mjs
     - name: Build the Word file and the PDF, then check the rules
       shell: bash
       run: node tools/thesis/build.mjs --pdf
