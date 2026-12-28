@@ -380,8 +380,13 @@ finished in a day (#99).
   and fails with its log when it failed or did not end within 900 s (`tools/ci/background.test.mjs`). Reusing the
   images of `TimetableServiceIT` for `server` and `export` was left out: they come from the same Dockerfile and
   files, so Docker's layer cache already makes their build in Compose a matter of seconds.
-  The new times come from the runs of the PR; the fixed part after `verify` (stack, `-Persist`, monitoring, about
-  3 min) and `verify` itself (about 2.5 min with the images pulled) keep the job above 4 minutes, see the ticket.
+  New times, expected from the parts above: setup and plugin pre-fetch 0.4, `verify` about 2.5 (Postgres, Keycloak,
+  ryuk and the base image already pulled), the stack up about 0.5-0.6 (only `server`, `export` and `auth` are built;
+  the trivy scans, 0.75-0.85 before, run beside it), `-Persist` 0.8-0.9 and the monitoring steps about 1.3 (their
+  images pulled), so about 5.5-5.8 min in all instead of 7.9; the target of #280 is a median of at most 6.5 min.
+  The measured times are those of the three runs of #280's PR, named in its description. The fixed part after
+  `verify` (stack, `-Persist`, monitoring, about 3 min) keeps the job above 4 minutes; #432 moves the monitoring
+  checks into a job of their own to reach 4 minutes and 5 minutes to `ci-ok`.
 
 ## Running out of tokens
 Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
