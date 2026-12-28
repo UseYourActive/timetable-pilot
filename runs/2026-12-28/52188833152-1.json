@@ -1,0 +1,25 @@
+{
+  "role": "backend-developer",
+  "issue": 312,
+  "pr": 347,
+  "reason": "checks-failed",
+  "mode": "build",
+  "runId": 52188833152,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-27T23:34:27.000Z",
+  "finishedAt": "2026-12-28T00:07:12.905Z",
+  "durationMs": 1965905,
+  "turns": 34,
+  "modelMs": 1929958,
+  "tokens": {
+    "input": 62,
+    "output": 11509,
+    "cacheRead": 1446232,
+    "cacheWrite": 44047,
+    "total": 1501850
+  },
+  "costUsd": 0.8722888000000002,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
