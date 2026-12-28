@@ -229,7 +229,7 @@ jobs:
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Build the modules of the images (verify, so the saved Maven cache holds its plugins)
-        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
       - name: Client packages and the browser
         working-directory: frontend
         run: npm ci --ignore-scripts && npm run e2e:browser
