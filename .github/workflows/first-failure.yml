@@ -16,9 +16,11 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    # No right for the job token; reading runs and starting the orchestrator use a narrow token of the agent App (#465),
+    # The job token only reads. It has its own limit of requests: asking all the time with the token of the agent App used up
+    # the 5,000 an hour that the orchestrator and all agents share. Only the start of the orchestrator uses the App (#465),
     # so Scorecard finds no write right of GITHUB_TOKEN (TokenPermissionsID).
-    permissions: {}
+    permissions:
+      actions: read
     steps:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
@@ -27,10 +29,11 @@ jobs:
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           permission-actions: write
       - env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           seen=" "
-          while sleep 20; do
+          while sleep 45; do # the job token has 1,000 requests an hour, and each round needs one per running CI
             # A short fault of the network must not end the watching
             runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&per_page=50" --jq '.workflow_runs[] | select(.status != "completed") | .id') || continue
             if [ -z "$runs" ]; then echo "No CI of a pull request is running"; exit 0; fi
@@ -39,6 +42,6 @@ jobs:
               jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name') || continue
               [ -n "$jobs" ] || continue
               echo "Failed first in run $run: $jobs"
-              gh workflow run orchestrator.yml -R "$GITHUB_REPOSITORY" --ref main && seen="$seen$run "
+              GH_TOKEN="$APP_TOKEN" gh workflow run orchestrator.yml -R "$GITHUB_REPOSITORY" --ref main && seen="$seen$run "
             done
           done
