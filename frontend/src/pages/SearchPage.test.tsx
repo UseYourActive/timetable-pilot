@@ -196,7 +196,7 @@ describe('SearchPage', () => {
       Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
         scrolled.push({ text: this.textContent, options });
         return Promise.resolve();
-      } as typeof Element.prototype.scrollIntoView;
+      };
     });
     afterEach(() => {
       Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
