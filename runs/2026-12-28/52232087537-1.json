@@ -1,0 +1,35 @@
+{
+  "role": "docs-keeper",
+  "issue": 100,
+  "pr": 406,
+  "reason": "checks-failed",
+  "mode": "build",
+  "runId": 52232087537,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T05:32:57.000Z",
+  "finishedAt": "2026-12-28T06:02:49.479Z",
+  "durationMs": 1792479,
+  "turns": 34,
+  "modelMs": 1765181,
+  "tokens": {
+    "input": 66,
+    "output": 10614,
+    "cacheRead": 1309994,
+    "cacheWrite": 33769,
+    "total": 1354443
+  },
+  "costUsd": 0.7449333,
+  "model": "claude-opus-5-5",
+  "phasesMs": {
+    "preparation": 8000,
+    "reading": 1635205,
+    "changing": 0,
+    "checking": 75450,
+    "handingIn": 13646
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
