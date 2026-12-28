@@ -1,0 +1,42 @@
+# Dependency review of each PR (#332, job "security" in ci.yml): only dependencies that the PR adds or changes,
+# compared with main, are judged. Accepted findings below each carry their reason.
+
+# A known hole of severity high or critical stops the PR, in the code that runs, in the build and in tests alike.
+fail-on-severity: high
+fail-on-scopes: [runtime, development, unknown]
+
+# Licences that fit the MIT licence of this repository: permissive ones, and weak copyleft (MPL, EPL, LGPL) of
+# libraries we use unchanged as separate parts. Strong copyleft (GPL, AGPL) and unknown licences stop the PR.
+allow-licenses:
+  - MIT
+  - MIT-0
+  - Apache-2.0
+  - BSD-2-Clause
+  - BSD-2-Clause-Views
+  - BSD-3-Clause
+  - ISC
+  - 0BSD
+  - Unlicense
+  - CC0-1.0
+  - CC-BY-3.0
+  - CC-BY-4.0
+  - BlueOak-1.0.0 # lru-cache of the client tools: permissive, like MIT
+  - Python-2.0 # argparse of the site tools: permissive, a port of Python's module
+  - Zlib
+  - MPL-2.0 # lightningcss of the Vite build
+  - EPL-1.0
+  - EPL-2.0 # JaCoCo, and many Jakarta and Eclipse libraries of Quarkus
+  - LGPL-2.1-only
+  - LGPL-2.1-or-later
+  - GPL-2.0-only WITH Classpath-exception-2.0 # the Java runtime libraries; the exception allows linking
+  - BSL-1.0
+
+# Libraries whose licence GitHub cannot read; each was checked by hand.
+allow-dependencies-licenses:
+  # ical4j: BSD-3-Clause in its LICENSE file, written in a form that GitHub reports as "non-standard"
+  - pkg:maven/org.mnode.ical4j/ical4j
+  # jqwik: EPL-2.0 in its pom; GitHub reports NOASSERTION. Held on 1.9.x (ADR 0011, .github/dependabot.yml)
+  - pkg:maven/net.jqwik/jqwik
+  # bpmn-js of the documentation site: the bpmn.io licence, MIT-like with the condition that the bpmn.io logo stays
+  # visible in the diagrams, which the site keeps. Not part of the timetable application.
+  - pkg:npm/bpmn-js
