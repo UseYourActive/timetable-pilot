@@ -157,7 +157,7 @@ jobs:
             test "$at" -lt "$done_at" || { echo "$key comes after done=yes"; exit 1; }
           done
       - name: Memory with monitoring, after planning the example (#318)
-        run: sudo .github/scripts/memory-in-use.sh "with monitoring, after planning the example"
+        run: sudo --preserve-env=GITHUB_STEP_SUMMARY .github/scripts/memory-in-use.sh "with monitoring, after planning the example"
       - name: The storage of the monitoring stays within its written limits (#318)
         run: |
           prom() { sudo docker exec timetable-prometheus-1 wget -qO- "http://127.0.0.1:9090/api/v1/$1"; }
@@ -346,7 +346,7 @@ jobs:
           if grep -q 'sample imported' again.log; then echo 'the sample was imported twice'; exit 1; fi
           curl -fsSk https://localhost/api/timetables | jq -e 'map(select(.publication == "PUBLISHED")) | length == 1'
       - name: Memory without monitoring, after planning the example (#318)
-        run: sudo .github/scripts/memory-in-use.sh "without monitoring, after planning the example"
+        run: sudo --preserve-env=GITHUB_STEP_SUMMARY .github/scripts/memory-in-use.sh "without monitoring, after planning the example"
       - name: When exam planning fails the installation still ends well and the weekly timetable stays published (#407)
         run: |
           sudo bash -c '. /opt/timetable/current/deploy/lib.sh; v="$(cat "$STATE_FILE")"; compose_in "$OPT_DIR/current" "${v#v}" down -v'
