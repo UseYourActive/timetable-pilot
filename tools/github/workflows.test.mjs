@@ -516,22 +516,71 @@ test('the check of the downloads finds the line that made main red, in every spe
   assert.equal(found('# curl -L https://example.org/a'), 0, 'a comment');
 });
 
+/** The repository scripts that a text of the shell names, as [path, text]; `from` is the folder of a script that names others. */
+function scriptsIn(text, load, from = '') {
+  const found = new Map();
+  for (const [name] of text.matchAll(/[\w./-]+\.(?:sh|mjs|js)\b/g)) {
+    // `.control/tools/x.sh` and `/opt/timetable/current/deploy/x.sh` are copies of tools/x.sh and deploy/x.sh
+    const parts = name.split('/').filter((part) => part && part !== '.' && part !== '..');
+    const paths = [...parts.map((_, i) => parts.slice(i).join('/')), `${from}${parts.at(-1)}`];
+    const path = paths.find((p) => p.includes('/') && load(p) !== null);
+    if (path) found.set(path, load(path));
+  }
+  return [...found];
+}
+
+const withoutComments = (text, mark) => text.split('\n').map((line) => line.replace(mark, '')).join('\n');
+const SHELL_COMMENT = /(^|\s)#.*$/;
+const shellLoop = (text) => text.match(/(?:^|[\s;(])(?:while|until|for)\s[\s\S]*\bdone\b/)?.[0] ?? '';
+const asksGitHub = (text) => /\bgh"?\s+[a-z]|\$\{?gh\b|\$\{?GH\b|api\.github\.com|GITHUB_API_URL|github\.api_url|\bgit\s+(?:ls-remote|fetch)\b/.test(text);
+const watches = (text) => /\bgh"?\s+run\s+watch\b|\bgh"?\s+pr\s+checks\b[^\n]*--watch\b/.test(text);
+
+/** Whether a script, or a shell script that it calls, asks GitHub and sleeps in a loop. */
+function scriptWaits([path, source], load, seen = new Set()) {
+  if (seen.has(path)) return false;
+  seen.add(path);
+  if (!path.endsWith('.sh')) {
+    const text = withoutComments(source, /(^|\s)(?:\/\/|\/?\*).*$/);
+    const loops = [...text.matchAll(/^([ \t]*)(?:for|while|do)\b[^\n]*\{\n[\s\S]*?^\1\}/gm)].map((m) => m[0]);
+    return /\/gh\.mjs'|api\.github\.com|GITHUB_API_URL|['"]gh['"]/.test(text) && loops.some((l) => /\bsetTimeout\(|\bsleep\(/.test(l));
+  }
+  const text = withoutComments(source, SHELL_COMMENT);
+  const dir = path.replace(/[^/]*$/, '');
+  // Each loop for itself, with the functions of the script that it calls: another part may ask GitHub once
+  const loops = [...text.matchAll(/^([ \t]*)(?:while|until|for)\s(?:[^\n]*\bdone\b|[\s\S]*?^\1done\b)/gm)].map((m) => m[0]);
+  const functions = [...text.matchAll(/^([\w-]+)\(\) *[{(](?:[^\n]*[})]$|[\s\S]*?^[})])/gm)];
+  const waits = loops.some((loop) => {
+    const all = [loop, ...functions.filter(([, name]) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(loop)).map((m) => m[0])].join('\n');
+    return /\bsleep\s/.test(all) && (asksGitHub(all) || scriptsIn(all, load, dir).some(([, t]) => asksGitHub(withoutComments(t, SHELL_COMMENT))));
+  });
+  return waits || watches(text) || scriptsIn(text, load, dir).some((s) => scriptWaits(s, load, seen));
+}
+
+const loadScript = (path) => (existsSync(new URL(`../../${path}`, import.meta.url)) ? read(path) : null);
+
 /**
- * The steps of a workflow or action that keep a machine only to wait for GitHub (#624): a shell loop with `sleep` that
- * calls GitHub, or a command of gh that watches. Named by `name`, else by `id`, else by the first line.
+ * The steps of a workflow or action that wait for GitHub (#624): a loop with `sleep` that calls GitHub, or a command of
+ * gh that watches, in the step itself or in a repository script that it calls. `load` gives the text of a script or null.
+ * It reads the text only: a pause hidden in another module of JavaScript is not seen.
+ * Named by `name`, else by `id`, else by a `run` of one line, else by the first line.
  */
-export function waitingSteps(yaml) {
-  const code = yaml.split('\n').map((line) => line.replace(/(^|\s)#.*$/, '')).join('\n');
+export function waitingSteps(yaml, load = loadScript) {
+  const code = withoutComments(yaml, SHELL_COMMENT);
   return code.split(/^ {4,6}- (?=[\w-]+:)/m).slice(1).filter((step) => {
-    const loop = step.match(/(?:^|[\s;(])(?:while|until|for)\s[\s\S]*\bdone\b/)?.[0] ?? '';
-    const asks = /\bgh\s+[a-z]|api\.github\.com|GITHUB_API_URL|github\.api_url/.test(loop);
-    return (asks && /\bsleep\s/.test(loop)) || /\bgh\s+run\s+watch\b|\bgh\s+pr\s+checks\b[^\n]*--watch\b/.test(step);
-  }).map((step) => (step.match(/^\s*name: *(.+)$/m) ?? step.match(/^\s*id: *(.+)$/m) ?? step.match(/^(.*)$/m))[1].trim());
+    const loop = shellLoop(step);
+    const asks = asksGitHub(loop) || scriptsIn(loop, load).some(([, text]) => asksGitHub(withoutComments(text, SHELL_COMMENT)));
+    return (asks && /\bsleep\s/.test(loop)) || watches(step) || scriptsIn(step, load).some((script) => scriptWaits(script, load));
+  }).map((step) => (step.match(/^\s*name: *(.+)$/m) ?? step.match(/^\s*id: *(.+)$/m) ?? step.match(/^\s*(run: *[^|>\s].*)$/m) ?? step.match(/^(.*)$/m))[1].trim());
 }
 
 /** Steps that may ask GitHub in a loop, as `<file>: <step>`, each with its reason. A job that only waits is none. */
 const MAY_WAIT = {
   'workflows/pulse.yml: Next pulse': 'waits only after a refused start, until the requests of the hour are renewed; giving up would stop the automation',
+  'workflows/ci.yml: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)': 'the job does its own checks first; its Sonar step needs the files of two jobs that are usually finished by then',
+  'workflows/agent.yml: Tell the agent about checks that fail while it works': 'runs in the background next to the model, which works meanwhile (out of scope of #624)',
+  "workflows/agent.yml: Rehearse the plan's limit": 'runs in the background next to the model, only in a rehearsal started by hand',
+  'workflows/orchestrator.yml: run: node tools/orchestrator/run.mjs': 'seconds after its own request, at most 30, until GitHub lists the started run or can merge; without it work would start twice',
+  'workflows/ticket-upkeep.yml: run: node tools/orchestrator/epics.mjs': 'epics.mjs pauses half a second between its own changes, because GitHub limits rapid ones; it waits for no run',
 };
 
 test('waitingSteps finds a step that asks GitHub in a loop with sleep, and no other loop', () => {
@@ -546,6 +595,30 @@ test('waitingSteps finds a step that asks GitHub in a loop with sleep, and no ot
   assert.deepEqual(waitingSteps(step('for pr in 1 2; do gh pr view $pr; done')), [], 'does not wait');
   assert.deepEqual(waitingSteps(step('sleep 25', 'gh api x')), [], 'no loop');
   assert.deepEqual(waitingSteps(step('# while sleep 5; do gh api x; done', 'echo a')), [], 'a comment');
+});
+
+test('waitingSteps looks into the scripts that a step calls', () => {
+  const scripts = {
+    'tools/ci/wait.sh': 'gh="${GH:-gh}"\nlisted() { "$gh" api x | grep -q y; }\nuntil listed; do\n  sleep "$wait"\ndone\n',
+    'tools/ci/outer.sh': '"$(dirname "$0")/wait.sh" a\n',
+    'tools/ci/look.sh': '"$gh" api x\n',
+    'tools/ci/apart.sh': 'gh api x\nfor i in 1 2; do\n  curl -fsS localhost && break\n  sleep 1\ndone\n',
+    'tools/ci/server.sh': '# gh api x\nuntil curl -fsS localhost; do sleep 1; done\n',
+    'tools/ci/watch.mjs': "import { api } from './gh.mjs';\nfor (;;) {\n  await api('x');\n  await new Promise((r) => setTimeout(r, 9));\n}\n",
+    'tools/ci/once.mjs': "import { api } from './gh.mjs';\nawait new Promise((r) => setTimeout(r, 9));\nfor (const x of y) {\n  await api(x);\n}\n",
+  };
+  const waits = (run) => waitingSteps(`jobs:\n  a:\n    steps:\n      - name: Look\n        run: ${run}\n`, (path) => scripts[path] ?? null).length === 1;
+  assert.ok(waits('tools/ci/wait.sh a b'));
+  assert.ok(waits('nohup bash .control/tools/ci/wait.sh a &'), 'from another checkout');
+  assert.ok(waits('tools/ci/outer.sh'), 'a script that calls the script');
+  assert.ok(waits('until tools/ci/look.sh; do sleep 5; done'), 'the loop in the step, the question in the script');
+  assert.ok(waits('node tools/ci/watch.mjs'));
+  assert.ok(!waits('tools/ci/look.sh'), 'asks once');
+  assert.ok(!waits('tools/ci/apart.sh'), 'the loop itself asks only its own server');
+  assert.ok(!waits('tools/ci/server.sh'), 'waits for its own server');
+  assert.ok(!waits('node tools/ci/once.mjs'), 'sleeps outside the loop');
+  assert.ok(!waits('tools/ci/gone.sh'), 'no script of the repository');
+  assert.deepEqual(waitingSteps('jobs:\n  a:\n    steps:\n      - run: tools/ci/wait-artifact.sh a b\n'), ['run: tools/ci/wait-artifact.sh a b'], 'the real script');
 });
 
 test('no workflow keeps a machine to wait for other runs, except with a reason (#624)', () => {
