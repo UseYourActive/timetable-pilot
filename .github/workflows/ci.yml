@@ -207,9 +207,14 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke.ps1 -Env stack -Persist
       - name: Monitoring profile healthy, Prometheus scrapes the server, Grafana has its data source (#311)
+        # With traces on (#315): the services start again with QUARKUS_OTEL_SDK_DISABLED=false.
+        env:
+          TRACING_OFF: 'false'
         run: docker compose --profile monitoring up -d --wait --wait-timeout 180
       - name: Smoke checks of the monitoring profile
         shell: pwsh
+        env:
+          TRACING_OFF: 'false'
         run: ./scripts/smoke.ps1 -Monitoring
       - name: Logs of the stack
         if: failure()

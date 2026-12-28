@@ -1,7 +1,13 @@
 # OpenTelemetry collector (#314, ADR 0018): reads the JSON lines the services write to the console
 # (the Docker log files, read-only) and forwards those of timetable-app, timetable-export and
 # timetable-auth to Loki. Lines of other containers and text lines are dropped.
+# Traces (#315): the services send their spans over OTLP (collector:4317) when TRACING_OFF=false; they go
+# on to Tempo. A log line written inside a trace keeps its trace_id, which Grafana links to the trace.
 receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
   filelog:
     include: [/var/lib/docker/containers/*/*-json.log]
     start_at: end
@@ -27,6 +33,13 @@ receivers:
         if: 'attributes.mdc != nil and attributes.mdc.requestId != nil'
         from: attributes.mdc.requestId
         to: attributes.requestId
+      # mdc.traceId and mdc.spanId are set by Quarkus inside a span; Loki keeps them as trace_id/span_id.
+      - type: trace_parser
+        if: 'attributes.mdc != nil and attributes.mdc.traceId != nil'
+        trace_id:
+          parse_from: attributes.mdc.traceId
+        span_id:
+          parse_from: attributes.mdc.spanId
       - type: move
         from: attributes.message
         to: body
@@ -38,6 +51,10 @@ processors:
   batch: {}
 
 exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
   otlphttp/loki:
     endpoint: http://loki:3100/otlp
 
@@ -52,3 +69,7 @@ service:
       receivers: [filelog]
       processors: [memory_limiter, batch]
       exporters: [otlphttp/loki]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/tempo]
