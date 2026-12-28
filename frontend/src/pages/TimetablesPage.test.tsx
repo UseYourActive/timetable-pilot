@@ -349,7 +349,11 @@ describe('TimetablesPage HTML export (#356)', () => {
   const button = () => screen.getByRole('button', { name: /HTML експорт/ });
 
   function mockTab() {
-    const tab = { location: { href: '' }, close: vi.fn() };
+    const tab = {
+      location: { href: '' },
+      close: vi.fn(),
+      document: document.implementation.createHTMLDocument(''),
+    };
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as never);
     const blobs: Blob[] = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
@@ -386,6 +390,41 @@ describe('TimetablesPage HTML export (#356)', () => {
     await waitFor(() => expect(button()).toBeDisabled());
     finish(answer('<html></html>'));
     await waitFor(() => expect(button()).toBeEnabled());
+  });
+
+  it('shows a spinner in the button and a loading text in the new tab while the export loads', async () => {
+    const { tab } = mockTab();
+    let finish: (value: never) => void = () => undefined;
+    mockGet(undefined, undefined, () => new Promise<never>((resolve) => (finish = resolve)));
+    show();
+    await loaded();
+    expect(screen.queryByLabelText('Експортиране')).not.toBeInTheDocument();
+    fireEvent.click(button());
+    expect(await screen.findByLabelText('Експортиране')).toBeInTheDocument();
+    expect(tab.document.title).toBe('Зареждане на експорта…');
+    expect(tab.document.body.textContent).toBe('Зареждане на експорта…');
+    finish(answer('<html></html>'));
+    await waitFor(() => expect(screen.queryByLabelText('Експортиране')).not.toBeInTheDocument());
+    expect(tab.location.href).toBe('blob:http://localhost/export-1');
+  });
+
+  it('still exports when the new tab cannot be written into', async () => {
+    const tab = {
+      location: { href: '' },
+      close: vi.fn(),
+      get document(): Document {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    };
+    vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/export-1');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    mockGet();
+    show();
+    await loaded();
+    fireEvent.click(button());
+    await waitFor(() => expect(tab.location.href).toBe('blob:http://localhost/export-1'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it.each([

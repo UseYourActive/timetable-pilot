@@ -3,6 +3,7 @@ import {
   Alert,
   Autocomplete,
   Button,
+  CircularProgress,
   LinearProgress,
   MenuItem,
   Paper,
@@ -33,6 +34,23 @@ const PAGE = 10;
 
 /** Milliseconds the `blob:` URL of an export lives; the tab has loaded it by then. */
 const EXPORT_URL_LIFETIME = 60_000;
+
+/** Text of the new tab while the export loads, so a slow export does not look like a broken page. */
+const EXPORT_LOADING_TEXT = 'Зареждане на експорта…';
+
+/**
+ * Writes the loading text into the tab opened for the export. The tab is a same-origin
+ * `about:blank`, so its document can be written; when the browser refuses, the tab stays blank.
+ */
+function showLoading(tab: Window | null) {
+  try {
+    if (!tab?.document?.body) return;
+    tab.document.title = EXPORT_LOADING_TEXT;
+    tab.document.body.textContent = EXPORT_LOADING_TEXT;
+  } catch {
+    // The tab is not ours to write into; it only stays blank until the export arrives.
+  }
+}
 
 /** How the codes of the study form are shown; they are sent as they are. */
 const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
@@ -77,6 +95,7 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
    */
   async function exportToTab(timetableId: string) {
     const tab = window.open('', '_blank');
+    showLoading(tab);
     setExporting(true);
     setExportError(undefined);
     try {
@@ -261,7 +280,13 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
           {runId && (
             <Button
               variant="outlined"
-              startIcon={<DownloadIcon />}
+              startIcon={
+                exporting ? (
+                  <CircularProgress size={16} color="inherit" aria-label="Експортиране" />
+                ) : (
+                  <DownloadIcon />
+                )
+              }
               onClick={() => void exportToTab(runId)}
               disabled={exporting}
             >
@@ -269,6 +294,11 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
             </Button>
           )}
         </Stack>
+        {exportError && (
+          <Alert severity="error" onClose={() => setExportError(undefined)} sx={{ mt: 2 }}>
+            Експортът не може да бъде зареден. {exportError}
+          </Alert>
+        )}
       </Paper>
       {run?.status === 'SOLVING' && !run.score && (
         <Alert severity="info">
@@ -278,11 +308,6 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
       )}
       {run?.status === 'SOLVING' && run.score && (
         <Alert severity="info">Разписът още се генерира: показва се най-доброто решение досега.</Alert>
-      )}
-      {exportError && (
-        <Alert severity="error" onClose={() => setExportError(undefined)}>
-          Експортът не може да бъде зареден. {exportError}
-        </Alert>
       )}
       {error && <Alert severity="error">Разписите не могат да бъдат заредени. {error}</Alert>}
       {filtersError && <Alert severity="error">Филтрите не могат да бъдат обновени. {filtersError}</Alert>}
