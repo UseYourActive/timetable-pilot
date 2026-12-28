@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:27:12.291Z",
+  "at": "2026-12-28T12:30:42.875Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,24 +13,20 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #500",
-      "also": [
-        "PR #500 is being changed"
-      ],
-      "state": "[\"running\",null,null,500,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T12:23:20.743Z"
+      "kind": "pr",
+      "reason": "PR #500 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,500,null,null,null,null,null]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,486,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 119,
@@ -157,10 +153,10 @@
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "same-file",
-      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #488: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
-      "since": "2026-12-28T11:07:09.752Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",488,null,null,null,null,null]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 331,
@@ -168,7 +164,7 @@
       "kind": "running",
       "reason": "running: ui-tester on PR #491",
       "also": [
-        "no free place for its next run for a review"
+        "next: designer starts for a review"
       ],
       "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
       "since": "2026-12-28T12:26:02.914Z"
@@ -221,11 +217,11 @@
     {
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 396,
@@ -248,11 +244,11 @@
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/ci.test.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"same-file\",null,\"tools/ci/ci.test.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 418,
@@ -302,20 +298,20 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #418: `timetable-export/pom.xml`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,418,null,null,null,null]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "same-file",
+      "reason": "same file as ticket #432: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,432,null,null,null,null]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 447,
@@ -421,11 +417,11 @@
     {
       "issue": 493,
       "title": "Exams of a student by faculty number: GET /api/students/{facultyNumber}/exams",
-      "kind": "no-free-place",
-      "reason": "no free place for its next run for a review",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"no-free-place\",null,null,513,null,null,null,null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"next\",null,null,513,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 494,
@@ -464,22 +460,13 @@
       "since": "2026-12-28T11:26:50.896Z"
     },
     {
-      "issue": 501,
-      "title": "Second look at everything built: planning rules and the solver",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T12:16:05.798Z"
-    },
-    {
       "issue": 502,
       "title": "Second look at everything built: server, database and security",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 503,
@@ -637,11 +624,11 @@
     {
       "issue": 526,
       "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
-      "kind": "no-free-place",
-      "reason": "no free place: all 10 places for agents are taken",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"no-free-place\",null,null,null,null,null,\"agents\",null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-28T12:30:42.875Z"
     },
     {
       "issue": 527,
