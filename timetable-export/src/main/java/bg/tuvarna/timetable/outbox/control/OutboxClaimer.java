@@ -99,8 +99,8 @@ public class OutboxClaimer {
    * Claims the oldest pending event that is due and that no other instance holds, lets every
    * exporter handle it and stores the outcome of this try.
    *
-   * @return the event that was tried ({@link PlanningFinished} or {@link ExamPlanningFinished}), empty
-   *     when there was none to take
+   * @return the event that was tried ({@link PlanningFinished} or {@link ExamPlanningFinished}),
+   *     empty when there was none to take
    */
   @Transactional
   @TransactionConfiguration(timeout = TRY_TIMEOUT)

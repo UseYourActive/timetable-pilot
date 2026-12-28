@@ -5,7 +5,8 @@ import java.util.UUID;
 
 /**
  * A test format whose file the database rejects: its name is longer than the 20 characters of
- * {@code export_file.format}, so the insert fails in the database, not in Java code. Only while a test turns it on.
+ * {@code export_file.format}, so the insert fails in the database, not in Java code. Only while a
+ * test turns it on.
  */
 @ApplicationScoped
 public class RejectedFormatExporter implements Exporter {

@@ -29,8 +29,8 @@ import org.jboss.logging.Logger;
  * Observes {@link PlanningFinished} and stores one iCalendar file per group and per teacher (ticket
  * #40, ADR 0009). Each calendar has a key that is the same in every run (a hash of the sheet's key,
  * or the teacher's id), so the server can serve the newest published file of a key at one address
- * that stays after re-publishing. Runs in its own transaction; a failure is logged, leaves the other
- * exports untouched and is reported to the event, which is tried again later (ticket #541).
+ * that stays after re-publishing. Runs in its own transaction; a failure is logged, leaves the
+ * other exports untouched and is reported to the event, which is tried again later (ticket #541).
  */
 @ApplicationScoped
 public class CalendarExporter {

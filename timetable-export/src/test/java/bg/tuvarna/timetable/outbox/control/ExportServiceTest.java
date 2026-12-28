@@ -862,7 +862,8 @@ class ExportServiceTest {
   @Transactional
   long fileCount(UUID timetableId) {
     return ((Number)
-            em.createNativeQuery("select count(*) from export_file where timetable_id = ?1"
+            em.createNativeQuery(
+                    "select count(*) from export_file where timetable_id = ?1"
                         + " and format in ('html', 'count')")
                 .setParameter(1, timetableId)
                 .getSingleResult())
