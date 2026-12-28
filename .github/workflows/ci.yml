@@ -173,6 +173,15 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21', cache: maven }
+      # What needs no Maven build runs next to it (#280); tools/ci/background.sh keeps each output and exit status,
+      # and the steps below wait for them and fail with the log when one failed.
+      - name: Start in the background what needs no Maven build (client image, databases, Keycloak, images, trivy database)
+        run: |
+          tools/ci/background.sh start client docker compose build client
+          tools/ci/background.sh start keycloak docker compose up -d --wait --wait-timeout 300 db keycloak-db keycloak
+          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector
+          tools/ci/background.sh start base-image docker pull eclipse-temurin:21-jre
+          tools/ci/background.sh start trivy-db tools/ci/trivy-libs.sh --db-only
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Black-box tests against the container image
@@ -183,26 +192,17 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: test-results-container, path: test-results.json, if-no-files-found: ignore }
-      - name: Vulnerable libraries in the built server (high and critical, fix available)
-        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # master
-        with:
-          scan-type: rootfs
-          scan-ref: timetable-app/target/quarkus-app/lib
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
-      - name: Vulnerable libraries in the built authentication service (high and critical, fix available)
-        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78 # master
-        with:
-          scan-type: rootfs
-          scan-ref: timetable-auth/target/quarkus-app/lib
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
+      # Both scans as the trivy-action steps did: rootfs, vulnerabilities, HIGH and CRITICAL with a fix, exit code 1.
+      - name: Start the scans for vulnerable libraries in the built server and authentication service, in the background
+        run: |
+          tools/ci/background.sh wait trivy-db
+          tools/ci/background.sh start trivy tools/ci/trivy-libs.sh timetable-app/target/quarkus-app/lib timetable-auth/target/quarkus-app/lib
+      - name: Client image, Postgres, Keycloak and the pulled images are ready
+        run: tools/ci/background.sh wait client keycloak images base-image
       - name: Start the whole stack with Docker Compose and wait until it is healthy
         run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Vulnerable libraries in the built server and authentication service (high and critical, fix available)
+        run: tools/ci/background.sh wait trivy
       - name: Smoke checks through the client, and data kept after down and up
         shell: pwsh
         run: ./scripts/smoke.ps1 -Env stack -Persist
