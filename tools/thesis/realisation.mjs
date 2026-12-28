@@ -35,9 +35,9 @@ export function validate(requirements, realisation) {
 export function table(requirements, realisation) {
   const rows = requirementIds(requirements).map(({ id, title, withdrawn }) => {
     const [module, how, state] = realisation[id] ?? ['–', '–', withdrawn ? 'оттеглено' : 'няма данни'];
-    return `| ${id} | ${title} | ${module} | ${how} | ${state} |`;
+    return `| ${id} ${title} | ${module} | ${how} | ${state} |`;
   });
-  return ['| Изискване | Наименование | Модул | Реализация | Състояние |', '| --- | --- | --- | --- | --- |', ...rows].join('\n');
+  return ['| Изискване | Модул | Реализация | Състояние |', '| --- | --- | --- | --- |', ...rows].join('\n');
 }
 
 export function render(text, generated) {

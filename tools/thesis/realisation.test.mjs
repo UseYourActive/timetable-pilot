@@ -7,7 +7,7 @@ test('every requirement of 3.1 has a row in the table of 4.5, also those not ful
   const { requirements, realisation } = load();
   assert.deepEqual(validate(requirements, realisation), []);
   const text = readFileSync(CHAPTER, 'utf8');
-  for (const { id } of requirementIds(requirements)) assert.match(text, new RegExp(`^\\| ${id} \\|`, 'm'), id);
+  for (const { id } of requirementIds(requirements)) assert.match(text, new RegExp(`^\\| ${id} `, 'm'), id);
 });
 
 test('the table in the chapter is the generated one', () => {
