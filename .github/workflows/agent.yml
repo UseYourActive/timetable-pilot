@@ -117,6 +117,11 @@ jobs:
           TOKEN: ${{ steps.app.outputs.token }}
           REHEARSAL_LOG: ${{ runner.temp }}/rehearsal.log
         run: nohup bash .control/tools/orchestrator/rehearse-limit.sh > /dev/null 2>&1 &
+      # When the model begins: preparation ends here in the timeline of the run (timeline.mjs)
+      - name: Model starts
+        id: clock
+        if: always() && steps.branch.outcome == 'success'
+        run: echo "at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - name: Model (plan)
         id: plan
         if: always() && steps.branch.outcome == 'success'
@@ -230,6 +235,7 @@ jobs:
           SINCE: ${{ steps.prepare.outputs.since }}
           # For the run record on the data branch agent-runs (run-record.mjs)
           STARTED: ${{ steps.branch.outputs.started }}
+          MODEL_STARTED: ${{ steps.clock.outputs.at }}
           PLAN_LOG: ${{ steps.plan.outputs.execution_file }}
           BACKUP_LOG: ${{ steps.backup.outputs.execution_file }}
           REHEARSAL: ${{ inputs.rehearse-limit }}

@@ -115,3 +115,43 @@ test('summary of runs that finished, ran out of tokens, crashed or changed nothi
   assert.match(text, /crashed 1, done 2, no-change 1, out-of-tokens 1, unfinished 1/);
   assert.equal(formatSummary([]), 'No agent runs recorded in the last 7 days.');
 });
+
+test('the record keeps the time per phase, failed and repeated commands; a broken log leaves them empty', () => {
+  const step = (key, name, input, failed = false) => [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: key, name, input }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: key, is_error: failed }] } },
+  ];
+  const steps = [...step('a', 'Read', { file_path: 'a.md' }), ...step('b', 'Bash', { command: 'node --test x' }, true), ...step('c', 'Bash', { command: 'node --test x' })];
+  const r = recordOf({ ...base, modelStartedAt: '2026-12-20T10:10:00Z', logs: [log('ok', steps)], result: { done: true }, changed: true });
+  assert.deepEqual(r.phasesMs, { preparation: 600_000, reading: 200_000, changing: 0, checking: 400_000, handingIn: 20 * 60_000 });
+  assert.equal(r.failedCommands, 1);
+  assert.equal(r.repeatedCommands, 1);
+  assert.equal(r.timelineEstimated, true);
+  const broken = recordOf({ ...base, logs: ['{not json'], result: null, planOutcome: 'failure' });
+  assert.equal(broken.failedCommands, 0);
+  assert.equal(broken.phasesMs.reading, null);
+});
+
+test('the summary shows per role which phase takes most time', () => {
+  const now = new Date('2026-12-25T12:00:00Z');
+  const run = (role, phasesMs, extra = {}) => ({ role, reason: 'start', result: 'done', finishedAt: '2026-12-24T10:00:00Z', durationMs: 1, phasesMs, failedCommands: 2, repeatedCommands: 1, ...extra });
+  const rows = summarise([
+    run('backend-developer', { preparation: 1, reading: 10, changing: 5, checking: 30, handingIn: 4 }),
+    run('backend-developer', { preparation: 1, reading: 20, changing: 5, checking: 1, handingIn: 4 }),
+    run('code-reviewer', { preparation: 5, reading: 50, changing: 0, checking: 10, handingIn: 5 }),
+    run('old-record', undefined, { failedCommands: undefined, repeatedCommands: undefined }),
+  ], { now });
+  const by = Object.fromEntries(rows.map((r) => [r.role, r]));
+  assert.equal(by['backend-developer'].slowestPhase, 'checking');
+  assert.equal(by['backend-developer'].phasesMs.reading, 30);
+  assert.equal(by['backend-developer'].failedCommands, 4);
+  assert.equal(by['backend-developer'].repeatedCommands, 2);
+  assert.equal(by['code-reviewer'].slowestPhase, 'reading');
+  assert.equal(by['old-record'].slowestPhase, null);
+  assert.equal(by['old-record'].failedCommands, null);
+  const text = formatSummary(rows);
+  assert.match(text, /Most time in \| Failed commands \| Repeated commands \|/);
+  assert.match(text, /\| backend-developer \|.*\| checking \(38 %\) \| 4 \| 2 \|/);
+  assert.match(text, /\| code-reviewer \|.*\| reading \(71 %\) \| 2 \| 1 \|/);
+  assert.match(text, /\| old-record \|.*\| \? \| \? \| \? \|/);
+});

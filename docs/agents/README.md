@@ -365,7 +365,24 @@ At the end of every run `finish.mjs` writes one record to the data branch `agent
 
 Turns, tokens and model time come from the last `result` message of each model step's `execution_file`; plan and backup key are added up. A missing or broken log leaves them `null`. The duration is the time from checking out the branch to the end of the run.
 
-`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens and the results. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
+### Timeline of a run
+`tools/orchestrator/timeline.mjs` turns the same logs into a timeline, and `finish.mjs` writes it into the summary of the job, for every run that reaches the step Finish (finished, unfinished, out of tokens, crashed or timed out). It shows why the run stopped (its result and the kind of the last `result` message, such as `success` or `error_max_turns`), the time per phase, the phases in order with their steps and failed steps, the commands that failed and the files read and changed most often.
+
+| Phase | What counts |
+| --- | --- |
+| preparation | From checking out the branch to the step `Model starts` (tools, workspace in the background) |
+| reading | Reading files, searching, every command that neither checks nor changes |
+| changing | Editing and writing files; commands such as `git commit`, `mv`, `rm`, `sed -i` |
+| checking | Tests, builds and the quick check (`check.mjs`, `mvn`, `node --test`, `npm test`, ...); the timetable, browser and SonarQube tools |
+| handing in | The final answer, and the time from the end of the model to the end of the run (push, PR, record) |
+
+A step takes the time from the end of the step before it to its own result. The logs have no time stamps today, so the model time is shared evenly over the steps and the summary says so; time stamps in a later log are used as they are.
+
+Only fields from an allowed list are read: the type of each message, the kind of each step, the path of a file read or changed, the shape of a command from an allowed list (the program, if it is a known one or a script of the repository, and only for programs such as `git`, `npm`, `node` or `mvn` the plain lower-case subcommands and the script that follow it; everything from the first flag, value, URL or number on becomes `…`, so `curl -u admin:pw …` shows as `curl …`), whether a step failed, and the totals and kind of the last `result` message. Contents of messages, results of commands and the name of the model are never shown; names of tools and models are removed from the text. A missing or broken log, or a summary that cannot be written, gives a warning and never fails the run.
+
+The record keeps the numbers: `phasesMs` (milliseconds per phase), `failedCommands`, `repeatedCommands` (runs of a command identical to an earlier one) and `timelineEstimated`.
+
+`node tools/orchestrator/run-stats.mjs [days] [--json]` prints per role, for the last 7 days by default: runs, median duration, the share of first attempts (any reason except `resume`, `checks-failed`, `changes-requested`, `merge-conflict`) that finished, rework after review (runs for `changes-requested`), tokens, the results, the phase that takes most time with its share, failed and repeated commands. It needs `GITHUB_REPOSITORY` (or an `origin` remote) and, for a private repository, `GH_TOKEN`. The improver starts every run with it.
 
 ## Roles
 Every role in `agents/roles/` has the same sections, in this order: **Goal**, **Read first**, **How you work**, **Finished when**, **Never** and **Result**. The reviewers (`code-reviewer`, `security-reviewer`, `ui-tester`, `thesis-reviewer`, `designer`) also have **Approve when** (the limit for approval), **A real problem** and **A false alarm** (one example each), and say that a problem is reported only after it was confirmed by running or tracing the code. The UI tester judges seven points per screen: main path, keyboard, loading, empty and error states, phone width (390 px) and console.
