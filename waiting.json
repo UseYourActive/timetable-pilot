@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:17:19.345Z",
+  "at": "2026-12-28T12:20:30.785Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,11 @@
     {
       "issue": 117,
       "title": "Thesis: introduction and conclusion (chapters 1, 6)",
-      "kind": "no-free-place",
-      "reason": "no free place for its next run for a review",
+      "kind": "next",
+      "reason": "next: thesis-reviewer starts for a review",
       "also": [],
-      "state": "[\"no-free-place\",null,null,500,null,null,null,null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"next\",null,null,500,null,null,null,\"thesis-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 118,
@@ -70,19 +70,19 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #525: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T11:14:29.404Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "no-free-place",
-      "reason": "no free place for its next run for requested changes",
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
       "also": [],
-      "state": "[\"no-free-place\",null,null,512,null,null,null,null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"next\",null,null,512,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 252,
@@ -354,13 +354,11 @@
     {
       "issue": 465,
       "title": "Security: Token-Permissions (TokenPermissionsID)",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #473",
-      "also": [
-        "PR #473 is being changed"
-      ],
-      "state": "[\"running\",null,null,473,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "kind": "pr",
+      "reason": "PR #473 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,473,null,null,null,null,null]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 466,
@@ -439,11 +437,11 @@
     {
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #525 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T12:03:22.395Z"
+      "state": "[\"pr\",\"checks\",null,525,null,null,null,null,null]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 498,
@@ -610,20 +608,20 @@
     {
       "issue": 522,
       "title": "[deps] nginx 1.29-alpine to 1.31-alpine in the client image: security update, incomplete notes",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "same-kind",
+      "reason": "no files named, and a frontend-developer is already at work",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "same-kind",
+      "reason": "no files named, and a frontend-developer is already at work",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T12:20:30.785Z"
     },
     {
       "issue": 524,
