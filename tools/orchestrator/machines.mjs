@@ -85,6 +85,20 @@ export function spans(job, stretch) {
   return { busy: null, waiting: queued ? cut(time(job.created_at), end, stretch) : null };
 }
 
+/**
+ * The jobs of a run without copies: when only some jobs are repeated, GitHub lists the others again under the new
+ * attempt, with a new id and `created_at` but the machine and times of the original. The original is the oldest.
+ */
+export function withoutCopies(jobs) {
+  const originals = new Map();
+  for (const job of jobs) {
+    const key = job.runner_id ? JSON.stringify([job.name, job.runner_id, job.started_at, job.completed_at]) : job;
+    const known = originals.get(key);
+    if (!known || time(job.created_at) < time(known.created_at)) originals.set(key, job);
+  }
+  return [...originals.values()];
+}
+
 const sum = (list) => list.reduce((total, [a, b]) => total + b - a, 0);
 
 /** How many spans hold at the same time: weighted by time over the stretch, and at most. */
@@ -123,7 +137,7 @@ export function report({ stretch, runs, jobsByRun, scale = 1, mergedPrs, waiting
   const queue = [];
   const workflows = new Map(runs.map((r) => [r.id, workflowName(r)]));
   for (const [id, jobs] of jobsByRun) {
-    for (const job of jobs) {
+    for (const job of withoutCopies(jobs)) {
       const s = spans(job, stretch);
       if (s.waiting) queue.push(s.waiting);
       if (!s.busy) continue;

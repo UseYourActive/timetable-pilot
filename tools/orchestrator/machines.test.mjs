@@ -58,6 +58,21 @@ test('two jobs of 10 minutes that overlap for 5 are at most 2 busy machines', ()
   assert.deepEqual(r.busy, { average: 20 / 60, max: 2 });
 });
 
+test('a job that GitHub copies into the next attempt of its run counts once, a repeated job counts again', () => {
+  const first = job('changes', '10:00', '10:05', '10:10');
+  // The copy has a new time of creation, after its own start, and the machine and times of the original
+  const copy = { ...first, created_at: at('10:30') };
+  const failed = job('backend', '10:10', '10:10', '10:20', { conclusion: 'failure', runner_id: 8 });
+  const repeated = job('backend', '10:30', '10:32', '10:42', { runner_id: 9 });
+  for (const jobs of [[first, failed, copy, repeated], [repeated, copy, failed, first]]) {
+    const r = numbers(jobs);
+    assert.deepEqual(r.jobs.map((j) => [j.job, j.jobs, j.minutes]), [['backend', 2, 20], ['changes', 1, 5]]);
+    assert.equal(r.busy.max, 1);
+    // 5 minutes before the original and 2 before the repeated job
+    assert.deepEqual(r.waiting, { average: 7 / 60, max: 1 });
+  }
+});
+
 test('a machine that ends one job and starts the next at the same moment is one machine', () => {
   assert.equal(load([[ms('10:10'), ms('10:20')], [ms('10:00'), ms('10:10')]], STRETCH).max, 1);
   assert.deepEqual(load([], STRETCH), { average: 0, max: 0 });

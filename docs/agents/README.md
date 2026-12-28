@@ -522,7 +522,7 @@ Each job has a budget in minutes in `tools/orchestrator/ci-budgets.json`, `ci-ok
 ### What fills the machines and what holds the tickets
 `ci-times.mjs` sees only `ci.yml`. For any stretch of time and all workflows, `node tools/orchestrator/machines.mjs --from 2026-12-28T09:30Z --to 2026-12-28T11:15Z` (`--json` for all fields; needs `GH_TOKEN` and `GITHUB_REPOSITORY`) prints jobs, machine minutes and their share per workflow and job, busy machines and waiting jobs (average over time and maximum), machine minutes per merged PR, and the tickets that waited for a file, per PR, from the last `waiting.json` before the end. It only reads.
 
-- A job counts with its part inside the stretch. Skipped jobs and jobs cancelled in the queue have no machine minutes; a cancelled job counts what it ran. A matrix is one line.
+- A job counts with its part inside the stretch. Skipped jobs and jobs cancelled in the queue have no machine minutes; a cancelled job counts what it ran. A matrix is one line. When only some jobs of a run are repeated, GitHub lists the others again under the new attempt; such a copy counts once.
 - It reads the runs created from three hours before the stretch on. A run that is older, or repeated later than that, is missing.
 - With more than 600 runs to read it reads an even sample over workflows and results, says so and multiplies the numbers. The maxima are then estimates and can lie above the 20 machines there are.
 - It prints how many requests it used; the stretch below took 623 and half a minute.
