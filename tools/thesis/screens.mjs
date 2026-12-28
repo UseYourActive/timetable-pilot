@@ -199,8 +199,14 @@ async function main() {
     await shot(page, 'generate-running');
     await started.getByRole('cell', { name: /^Готов, / }).waitFor({ timeout: (SECONDS + 60) * 1000 });
     await shot(page, 'generate');
+    // The explanation is already visible in the picture above, so open its first rule and bring the heading to the
+    // top of the window: the second picture then shows the lessons that break the rule.
     const explanation = page.getByRole('heading', { name: 'Обяснение на оценката' });
-    await explanation.scrollIntoViewIfNeeded();
+    const rule = page.locator('.MuiAccordionSummary-root').first();
+    await rule.click();
+    await page.locator('.MuiAccordionDetails-root li').first().waitFor();
+    await page.waitForTimeout(500);
+    await explanation.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await shot(page, 'explanation');
 
     await page.getByRole('tab', { name: 'Разписи' }).click();
