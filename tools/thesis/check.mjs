@@ -7,6 +7,8 @@ import { columnRoom, columnWidths, letters, number, tableWords } from "./docx.mj
 export const WORDS_PER_PAGE = 400;
 /** The minimum for a master's degree without appendices (thesis/template.md, "Изискван обем"). */
 export const MIN_PAGES = 120;
+/** Appendix А, the source code, has at most 30 pages (thesis/template.md, "Приложение А Изходен код"). */
+export const SOURCE_CODE_PAGES = 30;
 /** Sections with an upper limit in thesis/rules.md; others may be longer than planned. */
 const LIMITED = new Set(["1", "2.5", "6"]);
 const TOLERANCE = 0.25;
@@ -141,6 +143,9 @@ export function check({ sections, sources, outline, template, exists, lastChange
       const estimate = estimatePages(section);
       if (estimate > planned * (1 + TOLERANCE)) add(file, 1, final && LIMITED.has(section.section) ? "error" : "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
       else if (final && estimate < planned * (1 - TOLERANCE)) add(file, 1, "warning", `about ${estimate.toFixed(1)} pages, planned ${planned}`);
+    }
+    if (section.section === "А" && estimatePages(section) > SOURCE_CODE_PAGES) {
+      add(file, 1, "error", `appendix А is about ${estimatePages(section).toFixed(1)} pages, at most ${SOURCE_CODE_PAGES} are allowed`);
     }
     // Words wider than their table column (figures against the outline are checked per part below).
     for (const block of section.blocks.filter((b) => b.type === "table" && b.rows.length)) {

@@ -43,6 +43,15 @@ class ProblemBuilderTest {
   }
 
   @Test
+  void a_teacher_without_classes_stays_in_the_problem() {
+    LessonSpec a = lesson().teacher(T1).spec();
+    Timetable problem =
+        ProblemBuilder.build(
+            List.of(a), List.of(T1, T2), ROOMS, ConstraintWeights.defaults().overrides());
+    assertThat(problem.getTeachers()).containsExactly(T1, T2);
+  }
+
+  @Test
   void candidate_rooms_meet_every_need() {
     LessonSpec lab = lesson().requires(RoomType.COMPUTER_LAB).spec();
     assertThat(ProblemBuilder.candidateRooms(lab, ROOMS)).containsExactly(LAB);
