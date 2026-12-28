@@ -161,7 +161,7 @@ test('a changed linter configuration or dependency lints the whole client', () =
 });
 
 test('tools run their own node tests; shell and workflows get a syntax check', () => {
-  const exists = only('tools/orchestrator/decide.mjs', 'tools/orchestrator/decide.test.mjs', 'tools/orchestrator/checkpoint.sh');
+  const exists = only('tools/orchestrator/decide.mjs', 'tools/orchestrator/decide.test.mjs', 'tools/orchestrator/checkpoint.sh', '.github/workflows/agent.yml');
   const checks = plan(['tools/orchestrator/decide.mjs', 'tools/orchestrator/checkpoint.sh', '.github/workflows/agent.yml'], exists);
   assert.deepEqual(names(checks), [
     'syntax tools/orchestrator/decide.mjs', 'tool tests', 'syntax tools/orchestrator/checkpoint.sh', 'workflow syntax',
@@ -171,9 +171,16 @@ test('tools run their own node tests; shell and workflows get a syntax check', (
 });
 
 test('a changed workflow runs the workflow test (#224)', () => {
-  const checks = plan(['.github/workflows/pages.yml'], only('tools/github/workflows.test.mjs'));
+  const checks = plan(['.github/workflows/pages.yml'], only('tools/github/workflows.test.mjs', '.github/workflows/pages.yml'));
   assert.deepEqual(names(checks), ['tool tests', 'workflow syntax']);
   assert.deepEqual(checks[0].args, ['--test', 'tools/github/workflows.test.mjs']);
+});
+
+test('a removed workflow runs the workflow test, but its syntax is not checked (#624)', () => {
+  const [gone, left] = ['.github/workflows/first-failure.yml', '.github/workflows/pages.yml'];
+  assert.deepEqual(names(plan([gone], only('tools/github/workflows.test.mjs'))), ['tool tests']);
+  const syntax = plan([gone, left], only(left)).find((c) => c.name === 'workflow syntax');
+  assert.ok(syntax.args.includes(left) && !syntax.args.includes(gone));
 });
 
 test('a changed playbook or AGENTS.md runs the playbook test', () => {
