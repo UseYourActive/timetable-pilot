@@ -187,7 +187,15 @@ test('the plugin download tries again after a failure and asks Central again', (
   assert.equal(run.status, 0);
   assert.equal(run.tries, 3);
   assert.match(run.args, /(^| )-U( |$)/);
-  assert.match(run.args, /-Pmutation .*org\.apache\.maven\.plugins:maven-dependency-plugin:\d[\d.]*:resolve-plugins spotless:check/);
+  assert.match(run.args, /-Pmutation .*org\.apache\.maven\.plugins:maven-dependency-plugin:\d[\d.]*:resolve-plugins .*spotless:check/);
+});
+
+test('the plugin download fetches the JUnit 5 provider of PIT in the version of the root pom', () => {
+  const pom = readFileSync(fileURLToPath(new URL('../../pom.xml', import.meta.url)), 'utf8');
+  const version = pom.match(/<pitest-junit5\.version>([^<]+)<\/pitest-junit5\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
 });
 
 test('a plugin prefix that could not be looked up counts as a download failure', () => {
