@@ -12,7 +12,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   ApiError,
@@ -113,6 +113,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [numberError, setNumberError] = useState<string>();
   const [numberMissing, setNumberMissing] = useState(false);
   const [looking, setLooking] = useState(false);
+  const countRef = useRef<HTMLParagraphElement>(null);
 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
   const [calendarsError, setCalendarsError] = useState<string>();
@@ -180,6 +181,14 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       current = false;
     };
   }, [calendarRun]);
+
+  // The found timetable lies below the filters, on a phone outside the screen (#552). Every lookup makes a new
+  // object, so the same number asked again also comes into view. Without `behavior` the page jumps: no motion.
+  useEffect(() => {
+    if (!student) return;
+    countRef.current?.focus({ preventScroll: true });
+    void countRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [student]);
 
   const teacher = useMemo(
     () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
@@ -379,7 +388,14 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
         </Paper>
       )}
       {shown && shown.length > 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography
+          ref={countRef}
+          role="status"
+          tabIndex={-1}
+          variant="body2"
+          color="text.secondary"
+          sx={{ scrollMarginTop: (t) => t.spacing(2) }}
+        >
           {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
           {shown.length > visible ? `, показани ${visible}` : ''}
           {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}

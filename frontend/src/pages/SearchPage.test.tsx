@@ -187,6 +187,91 @@ describe('SearchPage', () => {
     expect(await screen.findByText(/Твърде много опити/)).toBeInTheDocument();
   });
 
+  describe('after a lookup by faculty number (#552)', () => {
+    /** The elements scrolled into view, with their options; jsdom has no scrollIntoView. */
+    let scrolled: { text: string | null; options: unknown }[];
+    beforeEach(() => {
+      scrolled = [];
+      // Newer browsers return a promise, which React must not take for a cleanup function.
+      Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+        scrolled.push({ text: this.textContent, options });
+        return Promise.resolve();
+      } as typeof Element.prototype.scrollIntoView;
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+
+    const lookUp = (number: string) => {
+      const field = screen.getByLabelText('Факултетен номер');
+      field.focus();
+      fireEvent.change(field, { target: { value: number } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    };
+    const found = (sheets: unknown[]) => () => json({ timetableId: RUN, subgroup: 'а', sheets });
+
+    it('announces the count, focuses it and brings it to the top of the screen', async () => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', found([sheet]));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      lookUp('1');
+
+      const count = await screen.findByRole('status');
+      expect(count).toHaveTextContent('Намерен е 1 разпис за вашата подгрупа.');
+      await waitFor(() => expect(count).toHaveFocus());
+      // No `behavior: 'smooth'`: the page jumps, also for a user who asked for reduced motion.
+      expect(scrolled).toEqual([{ text: count.textContent, options: { block: 'start' } }]);
+    });
+
+    it('brings the result of each of two lookups into view, also when the text stays the same', async () => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', found([sheet]));
+      server.routes.set('GET /api/students/2/timetable', found([{ ...sheet, key: 'sit-2-2', group: '2' }]));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      lookUp('1');
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+
+      lookUp('2');
+      expect(await screen.findByRole('region', { name: /2 курс група 2$/ })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+      expect(scrolled).toHaveLength(2);
+    });
+
+    it.each([
+      [404, NOT_FOUND_NUMBER],
+      [429, /Твърде много опити/],
+    ])('stays where it is after an answer %i and says why in the card of the number', async (status, message) => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', () => json({ status }, status));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      lookUp('1');
+
+      expect(numberCard()).toContainElement(await screen.findByText(message));
+      expect(screen.getByLabelText('Факултетен номер')).toHaveFocus();
+      expect(scrolled).toEqual([]);
+    });
+
+    it.each([
+      ['before a lookup', false],
+      ['after a lookup', true],
+    ])('does not move when a filter is chosen %s', async (_, afterLookup) => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', found([sheet]));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      if (afterLookup) {
+        lookUp('1');
+        await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+        scrolled.length = 0;
+      }
+
+      fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
+      const count = await screen.findByText('Намерен е 1 разпис.');
+      expect(count).not.toHaveFocus();
+      expect(scrolled).toEqual([]);
+    });
+  });
+
   it('opens a shared link with its filters and asks the server for them', async () => {
     window.history.replaceState(null, '', '/?specialty=Софтуерни+и+интернет+технологии&course=2&group=1#search');
     serve();
