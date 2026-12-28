@@ -2,8 +2,9 @@
 // ticket is or is not being worked on (waiting.mjs).
 import { appendFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
+import { readPulls } from './pulls.mjs';
 import { keepPulse } from './pulse.mjs';
-import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, dependencies, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { readFile, replaceFile } from './run-store.mjs';
 import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiting.mjs';
 import { dispatchInputs } from './run-result.mjs';
@@ -31,8 +32,8 @@ async function sameFailureCount(number, sha) {
  * Bringing a branch up to date makes a new commit without reviews. When GitHub itself merged main into the
  * reviewed commit, nothing in the PR changed, so the reviews of that commit still count.
  */
-async function reviewsOf(sha, depth = 0, known = all(`/{repo}/commits/${sha}/statuses`)) {
-  const [statuses, commit] = await Promise.all([known, api(`/{repo}/commits/${sha}`)]);
+async function reviewsOf(sha, depth = 0) {
+  const [statuses, commit] = await Promise.all([all(`/{repo}/commits/${sha}/statuses`), api(`/{repo}/commits/${sha}`)]);
   const reviews = {};
   for (const s of statuses.toReversed()) {
     if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
@@ -49,31 +50,34 @@ async function reviewsOf(sha, depth = 0, known = all(`/{repo}/commits/${sha}/sta
 const agentRuns = async () => (await api('/{repo}/actions/workflows/agent.yml/runs?per_page=100')).workflow_runs;
 const activeRuns = async () => (await agentRuns()).filter((r) => r.status !== 'completed');
 
-async function readPr(number, running) {
+const reviewsIn = (statuses) => Object.fromEntries(statuses.filter((s) => s.context.startsWith('agent-review/'))
+  .map((s) => [s.context.slice('agent-review/'.length), s.state]));
+
+/** A PR over REST, in the form of pulls.mjs; only for one that could not be read there. */
+async function readAlone(number) {
   const [pr, changed] = await Promise.all([api(`/{repo}/pulls/${number}`), all(`/{repo}/pulls/${number}/files`)]);
-  const sha = pr.head.sha;
-  const files = changed.map((f) => f.filename);
-  const common = {
-    number, files, sha,
-    branch: pr.head.ref,
-    conflicting: pr.mergeable_state === 'dirty',
-    createdAt: Date.parse(pr.created_at),
-    updatedAt: Date.parse(pr.updated_at),
-  };
-  // Nothing is decided while an agent changes it, so the rest is not read: GitHub allows 5,000 requests an hour.
-  if (beingChanged(common, running)) return { ...common, checks: 'working', reviews: {}, behind: false, sameFailureCount: 0 };
-  const known = all(`/{repo}/commits/${sha}/statuses`);
-  const [runs, statuses, reviews, compare] = await Promise.all([
+  const { sha } = pr.head;
+  const [runs, statuses, compare] = await Promise.all([
     all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'),
-    known,
-    reviewsOf(sha, 0, known),
+    all(`/{repo}/commits/${sha}/statuses`),
     api(`/{repo}/compare/main...${sha}`),
   ]);
+  return {
+    number, sha, runs, statuses, branch: pr.head.ref, files: changed.map((f) => f.filename),
+    conflicting: pr.mergeable_state === 'dirty', behind: compare.behind_by > 0, mergeCommit: true,
+    createdAt: Date.parse(pr.created_at), updatedAt: Date.parse(pr.updated_at),
+  };
+}
+
+async function readPr(number, running, known) {
+  const { runs, statuses, behind, mergeCommit, ...common } = known ?? await readAlone(number);
+  if (beingChanged(common, running)) return { ...common, checks: 'working', reviews: {}, behind: false, sameFailureCount: 0 };
   const checks = gateState(runs, statuses);
   return {
-    ...common, checks, reviews,
-    behind: compare.behind_by > 0,
-    sameFailureCount: checks === 'failure' ? await sameFailureCount(number, sha) : 0,
+    ...common, checks, behind,
+    // Only a merge commit can carry the reviews of the commit before it
+    reviews: mergeCommit ? await reviewsOf(common.sha) : reviewsIn(statuses),
+    sameFailureCount: checks === 'failure' ? await sameFailureCount(number, common.sha) : 0,
   };
 }
 
@@ -98,15 +102,17 @@ async function readMainRed() {
 }
 
 async function readState() {
-  const [openIssues, closed, pulls, active, finished] = await Promise.all([
+  const [openIssues, pulls, active, finished] = await Promise.all([
     all('/{repo}/issues?state=open'),
-    all('/{repo}/issues?state=closed'),
     all('/{repo}/pulls?state=open'),
     activeRuns(),
     api('/{repo}/actions/workflows/agent.yml/runs?status=completed&per_page=100'),
   ]);
   const own = pulls.filter((p) => p.head.repo?.full_name === process.env.GITHUB_REPOSITORY && !p.draft);
   const running = active.map((r) => parseRun(r.display_title));
+  const known = await readPulls(own.map((p) => ({ number: p.number, branch: p.head.ref })));
+  // What is not open is closed. Reading all closed tickets for this took more requests with every finished one.
+  const open = new Set(openIssues.map((i) => i.number));
   return {
     enabled: process.env.AGENTS_ENABLED === 'true',
     running,
@@ -123,8 +129,8 @@ async function readState() {
       updatedAt: Date.parse(i.updated_at),
       trusted: TRUSTED.has(i.author_association) || i.user.login === bot,
     })),
-    closedIssues: new Set(closed.filter((i) => !i.pull_request).map((i) => i.number)),
-    prs: await Promise.all(own.map((p) => readPr(p.number, running))),
+    closedIssues: new Set(openIssues.flatMap((i) => dependencies(i.body)).filter((d) => !open.has(d))),
+    prs: await Promise.all(own.map((p) => readPr(p.number, running, known.get(p.number)))),
     train: await readTrain(pulls),
     mainRed: await readMainRed(),
   };
@@ -265,6 +271,7 @@ async function handOverStuck(state, reasons) {
 // Agents use the same limit of requests; the rest is left to them. The next pulse looks again.
 const { remaining, reset } = (await api('/rate_limit')).resources.core;
 const enough = remaining > 700;
+console.log(`Requests to GitHub left this hour: ${remaining}`);
 if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are left until ${new Date(reset * 1000).toISOString()}; waiting`);
 
 // After a merge main has changed, and after a train was given up the next one can start, so look again right away.
