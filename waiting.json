@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T16:46:36.234Z",
+  "at": "2026-12-28T16:49:05.181Z",
   "tickets": [
     {
       "issue": 105,
@@ -14,10 +14,10 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "waits-for",
-      "reason": "waits for ticket #587, #588, #589, #590, #591",
+      "reason": "waits for ticket #588, #589, #590, #591",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[587,588,589,590,591],null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"waits-for\",null,null,null,null,[588,589,590,591],null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 120,
@@ -112,13 +112,11 @@
     {
       "issue": 331,
       "title": "ESLint for the client: React hooks, accessibility and types",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #491",
-      "also": [
-        "PR #491 is being changed"
-      ],
-      "state": "[\"running\",null,null,491,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T16:41:56.088Z"
+      "kind": "pr",
+      "reason": "PR #491 is approved and waits to be merged",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,491,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 359,
@@ -160,10 +158,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #642: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",491,null,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",642,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 388,
@@ -186,11 +184,13 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "pr",
-      "reason": "PR #484 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #484",
+      "also": [
+        "PR #484 is being changed"
+      ],
+      "state": "[\"running\",null,null,484,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 411,
@@ -303,11 +303,13 @@
     {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "pr",
-      "reason": "PR #640 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,640,null,null,null,null,null]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #640",
+      "also": [
+        "PR #640 is being changed"
+      ],
+      "state": "[\"running\",null,null,640,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 470,
@@ -448,10 +450,10 @@
       "issue": 529,
       "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
       "kind": "same-file",
-      "reason": "same file as PR #549: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java`",
+      "reason": "same file as ticket #574: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java\",549,null,null,null,null,null]",
-      "since": "2026-12-28T12:55:01.686Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java\",null,574,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 530,
@@ -461,15 +463,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,535,null,null,null,null]",
       "since": "2026-12-28T15:10:12.327Z"
-    },
-    {
-      "issue": 531,
-      "title": "R11: no part-time class during a dated absence of its teacher",
-      "kind": "pr",
-      "reason": "PR #548 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,548,null,null,null,null,null]",
-      "since": "2026-12-28T13:26:38.362Z"
     },
     {
       "issue": 532,
@@ -510,11 +503,11 @@
     {
       "issue": 536,
       "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #642 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "state": "[\"pr\",\"checks\",null,642,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 537,
@@ -547,10 +540,10 @@
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
       "kind": "same-file",
-      "reason": "same file as PR #545: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #642: `timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",545,null,null,null,null,null]",
-      "since": "2026-12-28T12:45:40.913Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java\",642,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 541,
@@ -560,15 +553,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/docs/generate.mjs\",null,535,null,null,null,null]",
       "since": "2026-12-28T15:10:12.327Z"
-    },
-    {
-      "issue": 542,
-      "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
-      "kind": "pr",
-      "reason": "PR #549 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,549,null,null,null,null,null]",
-      "since": "2026-12-28T13:28:00.927Z"
     },
     {
       "issue": 543,
@@ -583,10 +567,10 @@
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
       "kind": "same-file",
-      "reason": "same file as PR #549: `timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java`",
+      "reason": "same file as PR #642: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TeachersResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java\",549,null,null,null,null,null]",
-      "since": "2026-12-28T12:55:01.686Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TeachersResourceTest.java\",642,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 550,
@@ -720,10 +704,10 @@
       "issue": 564,
       "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
       "kind": "same-file",
-      "reason": "same file as PR #491: `frontend/src/pages/SettingsPage.test.tsx`",
+      "reason": "same file as PR #642: `timetable-app/src/main/java/bg/tuvarna/timetable/settings/boundary/SettingsResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SettingsPage.test.tsx\",491,null,null,null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/settings/boundary/SettingsResource.java\",642,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 565,
@@ -800,11 +784,11 @@
     {
       "issue": 574,
       "title": "Tests for the projector, PC and size of part-time classes in the import",
-      "kind": "same-file",
-      "reason": "same file as PR #549: `timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java`",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java\",549,null,null,null,null,null]",
-      "since": "2026-12-28T13:43:30.701Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 575,
@@ -872,11 +856,13 @@
     {
       "issue": 582,
       "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
-      "kind": "pr",
-      "reason": "PR #639 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,639,null,null,null,null,null]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #639",
+      "also": [
+        "PR #639 is being changed"
+      ],
+      "state": "[\"running\",null,null,639,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 583,
@@ -888,24 +874,6 @@
       "since": "2026-12-28T16:41:56.088Z"
     },
     {
-      "issue": 584,
-      "title": "AGENTS.md and five roles contradict the prompt on pushing, blocked tickets and problems found outside",
-      "kind": "pr",
-      "reason": "PR #614 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,614,null,null,null,null,null]",
-      "since": "2026-12-28T15:26:41.883Z"
-    },
-    {
-      "issue": 585,
-      "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
-      "kind": "pr",
-      "reason": "PR #616 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,616,null,null,null,null,null]",
-      "since": "2026-12-28T15:29:18.479Z"
-    },
-    {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
       "kind": "same-file",
@@ -913,15 +881,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/docs/playbooks.mjs\",629,null,null,null,null,null]",
       "since": "2026-12-28T15:19:46.054Z"
-    },
-    {
-      "issue": 587,
-      "title": "Thesis: wrong counts and outdated statements in the design sections (2.5, 3.2, 3.3, 3.4.1, 3.4.5, 3.4.6, 3.6)",
-      "kind": "pr",
-      "reason": "PR #627 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,627,null,null,null,null,null]",
-      "since": "2026-12-28T15:35:20.001Z"
     },
     {
       "issue": 588,
@@ -935,22 +894,20 @@
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #636",
-      "also": [
-        "PR #636 is being changed"
-      ],
-      "state": "[\"running\",null,null,636,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "kind": "pr",
+      "reason": "PR #636 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,636,null,null,null,null,null]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "pr",
-      "reason": "PR #641 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
-      "since": "2026-12-28T16:45:42.451Z"
+      "state": "[\"next\",null,null,641,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T16:49:05.181Z"
     },
     {
       "issue": 591,
@@ -1041,15 +998,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[418],null,null,null]",
       "since": "2026-12-28T14:17:38.316Z"
-    },
-    {
-      "issue": 604,
-      "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
-      "kind": "pr",
-      "reason": "PR #615 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,615,null,null,null,null,null]",
-      "since": "2026-12-28T15:28:31.817Z"
     },
     {
       "issue": 605,
