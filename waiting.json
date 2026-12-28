@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:16:43.164Z",
+  "at": "2026-12-28T13:18:38.033Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,13 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,486,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T13:16:43.164Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T13:18:38.033Z"
     },
     {
       "issue": 119,
@@ -458,11 +460,11 @@
     {
       "issue": 505,
       "title": "Second look at everything built: tests and pipelines",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T13:16:43.164Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T13:18:38.033Z"
     },
     {
       "issue": 506,
@@ -593,20 +595,22 @@
     {
       "issue": 526,
       "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,547,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T13:16:43.164Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #547",
+      "also": [
+        "PR #547 is being changed"
+      ],
+      "state": "[\"running\",null,null,547,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T13:18:38.033Z"
     },
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #571 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-28T12:55:01.686Z"
+      "state": "[\"pr\",\"checks\",null,571,null,null,null,null,null]",
+      "since": "2026-12-28T13:18:38.033Z"
     },
     {
       "issue": 528,
@@ -647,11 +651,13 @@
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,545,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T13:16:43.164Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #545",
+      "also": [
+        "PR #545 is being changed"
+      ],
+      "state": "[\"running\",null,null,545,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T13:18:38.033Z"
     },
     {
       "issue": 533,
