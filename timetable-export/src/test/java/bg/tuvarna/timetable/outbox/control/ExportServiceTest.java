@@ -14,6 +14,7 @@ import bg.tuvarna.timetable.export.control.CountingExporter;
 import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
 import bg.tuvarna.timetable.export.control.RejectedFormatExporter;
 import bg.tuvarna.timetable.export.control.ServerClient;
+import bg.tuvarna.timetable.export.control.ThrowingExporter;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -111,6 +112,8 @@ class ExportServiceTest {
           public void publish(LogRecord record) {
             if (record instanceof ExtLogRecord ext
                 && ext.getLoggerName().startsWith("bg.tuvarna")) {
+              // The log context is read lazily; keep the one of the logging thread.
+              ext.copyMdc();
               lines.add(ext);
             }
           }
