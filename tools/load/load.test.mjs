@@ -57,6 +57,8 @@ test('the report names the machine, each scenario, every resource and the first 
     limit: 'on',
   });
   assert.match(report, /4 × Test CPU, 16\.0 GB memory, Linux 6/);
+  // A bare address becomes a link that the site build rejects as dead.
+  assert.match(report, /against `http:\/\/localhost:8088` \(the local containers\)/);
   assert.match(report, /\| search \| 100 \| 12\.5 \| 40 ms \| 180 ms \| 2\.5 % \|/);
   assert.match(report, /\| planning \| 100 \| 12\.5 \| 40 ms \| 180 ms \| 0\.0 % \|/);
   assert.match(report, /\*\*server: CPU of the process\*\* at 93\.0 % .*above the 80\.0 % of Q008/);

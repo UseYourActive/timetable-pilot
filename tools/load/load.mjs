@@ -94,7 +94,7 @@ export function renderReport({ machine, run, rows, resources, limit }) {
   const lines = [
     `# Load test of ${run.date}`,
     '',
-    `Profile \`${run.profile}\`, up to ${run.users} readers in four steps of ${run.step}, ${Math.round(run.seconds)} s, against ${run.base} (the local containers).`,
+    `Profile \`${run.profile}\`, up to ${run.users} readers in four steps of ${run.step}, ${Math.round(run.seconds)} s, against \`${run.base}\` (the local containers).`,
     `Machine: ${machine.cpus} × ${machine.cpuModel}, ${machine.memoryGb} GB memory, ${machine.os}; k6 ${run.k6} on the same machine.`,
     `Failed-login limit of the authentication service: ${limit}.`,
     '',
