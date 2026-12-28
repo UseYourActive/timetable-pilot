@@ -157,7 +157,9 @@ class FeasibilityTest {
   @Test
   void the_whole_university_keeps_the_delivered_limits_but_not_seven_hours() throws IOException {
     PerfokartaExport export =
-        Fixtures.mapper().readValue(Fixtures.WHOLE_UNIVERSITY.toFile(), PerfokartaExport.class);
+        Fixtures.mapper()
+            .readValue(
+                Fixtures.locateFile("data/umo/zimen-export.json").toFile(), PerfokartaExport.class);
     List<LessonSpec> lessons =
         new LessonAssembler(Fixtures.settings(), Fixtures.rooms()).assemble(export).lessons();
 
