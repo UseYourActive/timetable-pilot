@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:04:40.006Z",
+  "at": "2026-12-28T14:06:44.166Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,13 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T13:57:37.338Z"
+      "kind": "pr",
+      "reason": "PR #486 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,486,null,null,null,null,null]",
+      "since": "2026-12-28T14:06:44.166Z"
     },
     {
       "issue": 119,
@@ -548,13 +546,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #571",
-      "also": [
-        "PR #571 is being changed"
-      ],
-      "state": "[\"running\",null,null,571,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-28T13:53:55.660Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,571,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T14:06:44.166Z"
     },
     {
       "issue": 528,
@@ -1086,6 +1082,24 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[588],null,null,null]",
       "since": "2026-12-28T14:01:37.300Z"
+    },
+    {
+      "issue": 593,
+      "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T14:06:44.166Z"
+    },
+    {
+      "issue": 594,
+      "title": "Server: restart the client after a restore or a forced update, and let the health check notice a wrong service",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-28T14:06:44.166Z"
     }
   ]
 }
