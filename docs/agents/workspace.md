@@ -4,12 +4,14 @@ Each run starts on an empty Linux runner. Two commands save the agent from worki
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `node tools/workspace/setup.mjs` | Installs the client packages, generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
+| `node tools/workspace/setup.mjs` | Installs the client packages when needed (see below), generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
 | `node tools/workspace/setup.mjs --wait` | Waits for a setup started in the background and prints its line | |
 | `node tools/workspace/setup.mjs --frontend` | Also starts the client dev server on port 5173 (the UI tester and the designer) | |
 | `node tools/workspace/setup.mjs --stop` | Stops the server, the client and the database | |
 | `node tools/workspace/check.mjs` | Runs only the checks of the files changed against `main` (commits, uncommitted and new files) and writes `.run/check.json`; exit 0 passed, 1 failed, 2 could not run | 2–50 s |
 | `node tools/workspace/check.mjs --list` | Shows which checks it would run | |
+
+**Client packages.** The setup runs `npm ci` when `frontend/node_modules` was not installed from the present `frontend/package-lock.json`: the folder is missing, the content of the lockfile changed, or an earlier installation failed or was interrupted. After a successful installation it writes the SHA-256 of the lockfile to `frontend/node_modules/.setup-lock` and compares it the next time. The quick check installs nothing, so run `node tools/workspace/setup.mjs` again after merging `main` into your branch; otherwise a new package is missing and the check fails as if your change were wrong.
 
 `agent.yml` starts the setup in the background before the model, for every role that commits to a branch (`backend-developer`, `frontend-developer`, `solver-engineer`, `test-writer`, `debugger`, `improver`, `architect`, `docs-keeper`, `thesis-writer`, `release-manager`) and for three reviewers (`code-reviewer`, `ui-tester`, `designer`), so the build runs while the model reads the ticket. The prompt tells the agent to read its result with `--wait` (`buildPrompt` in `tools/orchestrator/run-result.mjs`). The quick check waits for a setup still running, because both build in `target/`. Maven and npm use the caches that CI fills (`setup-java` and `setup-node` with `cache`).
 
