@@ -23,7 +23,7 @@ because a GitHub runner may hold `127.0.0.2:443`, which stops a publish on every
 (`actions/attest-build-provenance`, bound to the digest of the image, not to its tag) and attaches a list of its
 contents in SPDX (`sbom-<image>.spdx.json`, made by Syft from the amd64 variant) to the GitHub release. The tag
 `latest` moves only after all four proofs and lists exist; if one fails, the release stops and the servers keep
-the previous version. Only the publishing job has the rights `id-token: write` and `attestations: write`.
+the previous version. They also have to be public, see the next section. Only the publishing job has the rights `id-token: write` and `attestations: write`.
 
 To check an image (needs the GitHub CLI and read access to the packages):
 
@@ -40,6 +40,21 @@ proof of this repository for that digest). Whether a new hole concerns us: downl
 Both jobs of `release.yml` start with Harden-Runner in audit mode (#334, [ADR 0019](../decisions/0019-harden-runner.md)).
 Its job summary links to the public record of every host the job talked to; after a release, compare it with the
 table of addresses in ADR 0019 and report any other host as a security finding.
+
+## When the images of a release are not public (#516)
+The servers and everybody who follows `README.md` pull the images without an account. So before `latest` moves,
+`release.yml` asks `ghcr.io` for all four without credentials (step "Check that everybody can pull the images",
+`tools/release/public-images.mjs`). When it fails, there is no GitHub release yet and the servers keep the previous
+version. The log of the step says what to do:
+
+- **`not public`**: the owner of the packages opens the settings page printed for each image, chooses
+  "Change visibility" under "Danger Zone", then "Public", and confirms with the name of the package. **This cannot be
+  undone:** a public package cannot be made private again. Then choose "Re-run failed jobs" on the run of `release.yml`; it builds
+  the images again and finishes the release. Each package needs this only once, not for every release.
+- **`no answer`**: `ghcr.io` did not answer three times. Leave the visibility alone and choose "Re-run failed jobs" later.
+
+To ask by hand: `node tools/release/public-images.mjs ghcr.io/useyouractive/timetable-pilot <version>`. A version that
+was never published is reported as `not public` too, because `ghcr.io` does not tell strangers the difference.
 
 ## Alerts
 With the Compose profile `monitoring`, Prometheus evaluates the alert rules of `monitoring/prometheus/rules`
