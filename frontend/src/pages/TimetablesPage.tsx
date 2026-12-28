@@ -59,6 +59,8 @@ type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
+  /** False until the list of timetables was read once; until then an empty list means nothing. */
+  runsLoaded?: boolean;
   selectedRun?: string;
   onSelectRun: (id: string) => void;
   grid: TimeGrid;
@@ -70,7 +72,16 @@ interface Props {
 }
 
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
-export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublish = false, loadError, onChanged = () => undefined }: Props) {
+export function TimetablesPage({
+  runs,
+  runsLoaded = true,
+  selectedRun,
+  onSelectRun,
+  grid,
+  canPublish = false,
+  loadError,
+  onChanged = () => undefined,
+}: Props) {
   const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
@@ -205,6 +216,9 @@ export function TimetablesPage({ runs, selectedRun, onSelectRun, grid, canPublis
 
   if (runs.length === 0 && loadError) {
     return <Alert severity="error">Разписите не могат да бъдат заредени. {loadError}</Alert>;
+  }
+  if (runs.length === 0 && !runsLoaded) {
+    return <LinearProgress aria-label="Зареждане на разписите" />;
   }
   if (runs.length === 0 && !canPublish) {
     return <Alert severity="info">Все още няма публикувани разписи. Проверете отново по-късно.</Alert>;

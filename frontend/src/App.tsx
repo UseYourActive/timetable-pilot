@@ -38,7 +38,9 @@ export function App() {
   const [datasetsLoadedFor, setDatasetsLoadedFor] = useState<boolean>();
   const datasetsLoaded = datasetsLoadedFor === staff;
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
-  const [runsLoaded, setRunsLoaded] = useState(false);
+  // Likewise for the timetables: a visitor's list has no drafts, so it does not count for a planner.
+  const [runsLoadedFor, setRunsLoadedFor] = useState<boolean>();
+  const runsLoaded = runsLoadedFor === staff;
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
   const [loadError, setLoadError] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string | undefined>(
@@ -65,7 +67,7 @@ export function App() {
   const refresh = useCallback(async () => {
     try {
       setRuns(unwrap(await api.GET('/api/timetables')));
-      setRunsLoaded(true);
+      setRunsLoadedFor(staff);
       if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
       else setDatasets([]);
       setDatasetsLoadedFor(staff);
@@ -192,6 +194,7 @@ export function App() {
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
             runs={runs}
+            runsLoaded={runsLoaded}
             selectedRun={selectedRun}
             onSelectRun={selectRun}
             grid={grid}
