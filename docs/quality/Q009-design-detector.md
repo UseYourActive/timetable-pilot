@@ -1,6 +1,13 @@
-# Q009: Design check of the rendered pages with the Impeccable detector
+---
+status: accepted (hint only)
+date: 2026-12-28
+characteristic: Usability (user interface aesthetics)
+---
 
-- Status: accepted (hint only, nothing blocks yet)
+# Design check of the rendered pages
+
+With the Impeccable detector; nothing blocks yet.
+
 - Ticket: #217, epic #219; the guide is [`docs/design.md`](../design.md)
 
 ## Scenario
