@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:56:20.263Z",
+  "at": "2026-12-28T13:57:37.338Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,13 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,486,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T13:56:20.263Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T13:57:37.338Z"
     },
     {
       "issue": 119,
