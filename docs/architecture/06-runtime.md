@@ -1,7 +1,7 @@
 # 6. Runtime
 
 The main scenarios. More detail, with the states of a timetable, is in [flows and states](flows.md); the containers
-are those of the [Containers](https://useyouractive.github.io/timetable-pilot/c4/view/containers/) view.
+are those of the [Containers](https://useyouractive.github.io/timetable-pilot/c4/#/view/containers/) view.
 
 ## Import and generation (F1, F13)
 
