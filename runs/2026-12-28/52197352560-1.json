@@ -1,0 +1,25 @@
+{
+  "role": "test-writer",
+  "issue": 327,
+  "pr": 346,
+  "reason": "merge-conflict",
+  "mode": "build",
+  "runId": 52197352560,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-28T00:47:36.000Z",
+  "finishedAt": "2026-12-28T00:49:33.163Z",
+  "durationMs": 117163,
+  "turns": 9,
+  "modelMs": 79010,
+  "tokens": {
+    "input": 16,
+    "output": 2543,
+    "cacheRead": 243588,
+    "cacheWrite": 19241,
+    "total": 265388
+  },
+  "costUsd": 0.2537864,
+  "model": "claude-opus-5-5",
+  "result": "done"
+}
