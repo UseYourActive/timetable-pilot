@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:03:52.475Z",
+  "at": "2026-12-28T11:07:09.752Z",
   "tickets": [
     {
       "issue": 105,
@@ -139,20 +139,20 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T11:07:09.752Z"
     },
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "same-file",
-      "reason": "same file as ticket #401: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #484: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",null,401,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",484,null,null,null,null,null]",
+      "since": "2026-12-28T11:07:09.752Z"
     },
     {
       "issue": 331,
@@ -229,11 +229,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #484 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T11:07:09.752Z"
     },
     {
       "issue": 411,
@@ -400,22 +400,13 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 475,
-      "title": "\"This week\" on the public timetable: week number, parity and only the classes that run",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
       "issue": 476,
       "title": "My exams by faculty number",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T11:07:09.752Z"
     },
     {
       "issue": 477,
@@ -434,6 +425,33 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
+    },
+    {
+      "issue": 480,
+      "title": "Public term read: GET /api/term with the term start and the named non-teaching days",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T11:07:09.752Z"
+    },
+    {
+      "issue": 481,
+      "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
+      "kind": "waits-for",
+      "reason": "waits for ticket #480",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[480],null,null,null]",
+      "since": "2026-12-28T11:07:09.752Z"
+    },
+    {
+      "issue": 483,
+      "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
+      "kind": "waits-for",
+      "reason": "waits for ticket #480, #481",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[480,481],null,null,null]",
+      "since": "2026-12-28T11:07:09.752Z"
     }
   ]
 }
