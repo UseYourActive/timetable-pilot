@@ -123,8 +123,10 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <Stack spacing={1}>
-      <Typography variant="subtitle1">Неучебни дни</Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="h6" component="h2">
+        Неучебни дни
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640 }}>
         Празници и други дни без занятия. В тях не се планират задочни занятия и изпити и не влизат в календарните
         файлове.
       </Typography>

@@ -103,7 +103,9 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: { head: { fontWeight: 600, backgroundColor: colors.tableHead } },
     },
-    MuiAlert: { defaultProps: { variant: 'standard' } },
+    // An Alert is a Paper and would take its outline: a message inside a card is a coloured box, not a
+    // second card (design D8.1, detector rule nested-cards, #218).
+    MuiAlert: { defaultProps: { variant: 'standard' }, styleOverrides: { root: { border: 'none' } } },
     MuiLink: { defaultProps: { underline: 'always' } },
   },
 });

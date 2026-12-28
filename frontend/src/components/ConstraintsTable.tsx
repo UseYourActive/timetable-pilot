@@ -147,7 +147,7 @@ export function ConstraintsTable() {
       <Typography variant="h6" component="h2">
         Правила на планирането
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640 }}>
         Теглото е цената на едно нарушение спрямо другите правила от същото
         ниво: нарушено задължително правило прави разписа невалиден, а
         препоръчителните само намаляват качеството му. Нивата и теглата се
