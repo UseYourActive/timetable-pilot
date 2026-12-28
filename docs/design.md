@@ -178,13 +178,22 @@ Taken with the sample data (`data/ai-sit.json`) at 1366 × 900 px and the theme 
 
 ## What differs today without a reason
 
-Found while taking the pictures; the pass over the pages (#218) brings them in line.
+Found while taking the pictures; the pass over the pages (#218) brings them in line. Pictures of every page
+before and after, at 1280 and 390 px, are in [`design/pass-218/`](design/pass-218/)
+(`DESIGN_SCREENSHOTS=<dir> npm run design:scan` takes them).
 
-- `ImportPage.tsx` sets `fontSize: 13` on a list, `AvailabilityGrid.tsx` `fontSize: 12` in its cells (D3.1).
-- `GeneratePage.tsx` and `ImportPage.tsx` repeat `size="small"`, which the theme already sets (harmless).
-- `SettingsPage.tsx` has no loading or error state for the first load (D9.2, D8.1), and its date fields
-  show the format of the browser's language, not `ДД.ММ.ГГГГ` (D7.4).
-- `AvailabilityPage.tsx` uses a `CircularProgress` of 24 px for the list while other pages use `LinearProgress` (D9.2).
+Repaired by #218:
+- `ImportPage.tsx` `fontSize: 13` and `AvailabilityGrid.tsx` `fontSize: 12` are now `body2` and `caption` (D3.1).
+- `SettingsPage.tsx` has a loading bar, an error with "Опитай отново", dates as `ДД.ММ.ГГГГ`, a form of at most
+  640 px and one card per task (D4, D6.1, D7.4, D8.1, D9.2).
+- `ImportPage.tsx` has loading, empty and error states in Bulgarian, and its tables scroll inside their card at
+  390 px (D5.4, D8.2, D9.1).
+- `AvailabilityPage.tsx` loads with a `LinearProgress` (D9.2).
+- Accordions and alerts no longer take the outline of a card (`theme.ts`), and the exam days are sections, not
+  cards (detector rule `nested-cards`, D4.1); long hints are at most 640 px wide (`line-length`).
+
+Still open:
+- The date fields of `NonTeachingDays.tsx` are `type="date"` and show the format of the browser (D7.4).
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
   is the order of D3, kept.
 
