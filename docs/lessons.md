@@ -343,6 +343,10 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 The client's nginx passed `Host $host` (no port) and `X-Forwarded-Proto`, so the server, which trusts forwarded headers, rebuilt the origin as `http://localhost` and refused every browser POST from `http://localhost:8088` with "403 CORS Rejected - Invalid origin". The smoke checks use curl, which sends no `Origin`, and the client's unit tests mock the server, so only a browser against the containers saw it.
 **Rule:** a proxy in front of the server passes `Host $http_host` and `X-Forwarded-Port`; a change of the proxy or of the CORS settings is checked by the browser tests (`npm run e2e:stack` in `frontend`, CI job `e2e`), not by curl alone.
 
+### axe measured a button in the middle of its colour fade (#82, run 52233237497)
+On Настройки the button „Запази“ turns enabled once the date has loaded, and MUI fades its background and text colours for 250 ms. The accessibility test waited only for the loading bars to go, so axe sometimes read #cbcfd6 on #536788 (3.66:1) and reported a contrast problem that the finished page does not have.
+**Rule:** before an axe scan, wait for the data and also until every finite animation has ended (`document.getAnimations()`, leaving out endless ones). Never wait a fixed time.
+
 ### Text from a pull request almost became a trusted ticket (#327 review)
 `unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.
 **Rule:** a workflow that writes tickets, comments or files with a write token puts no free text of a run of a pull request into them: only values from the event, fixed lists, paths checked against `main`, and hashes. Leave out runs of forks as well.
