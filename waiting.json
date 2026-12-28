@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:53:42.595Z",
+  "at": "2026-12-28T12:55:01.686Z",
   "tickets": [
     {
       "issue": 105,
@@ -76,11 +76,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "pr",
-      "reason": "PR #512 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
-      "since": "2026-12-28T12:39:50.831Z"
+      "state": "[\"next\",null,null,512,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T12:55:01.686Z"
     },
     {
       "issue": 252,
@@ -609,11 +609,11 @@
     {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to continue",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-28T12:53:42.595Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-28T12:55:01.686Z"
     },
     {
       "issue": 528,
@@ -628,10 +628,10 @@
       "issue": 529,
       "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
       "kind": "same-file",
-      "reason": "same file as PR #525: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "reason": "same file as PR #549: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
-      "since": "2026-12-28T12:27:12.291Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java\",549,null,null,null,null,null]",
+      "since": "2026-12-28T12:55:01.686Z"
     },
     {
       "issue": 530,
@@ -744,11 +744,11 @@
     {
       "issue": 542,
       "title": "An import that holds the same perfokarta twice is accepted, and then no run can start",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #549 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T12:45:40.913Z"
+      "state": "[\"pr\",\"checks\",null,549,null,null,null,null,null]",
+      "since": "2026-12-28T12:55:01.686Z"
     },
     {
       "issue": 543,
@@ -763,19 +763,19 @@
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
       "kind": "same-file",
-      "reason": "same file as PR #513: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "reason": "same file as PR #549: `timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",513,null,null,null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java\",549,null,null,null,null,null]",
+      "since": "2026-12-28T12:55:01.686Z"
     },
     {
       "issue": 546,
       "title": "Show the ignored wishes of an exam schedule to staff",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T12:53:42.595Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T12:55:01.686Z"
     }
   ]
 }
