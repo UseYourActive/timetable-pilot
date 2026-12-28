@@ -2,7 +2,7 @@
 section: '6'
 title: Заключение
 pages: 1
-sources: [thesis/chapters/2.4-aim-and-tasks.md, thesis/chapters/4.5-tasks.md, thesis/chapters/5.4-results.md, thesis/chapters/5.5-analysis.md, thesis/test-cases.json, docs/annotation.md, timetable-app/pom.xml, timetable-export/pom.xml]
+sources: [thesis/chapters/2.4-aim-and-tasks.md, thesis/chapters/2.1-problem-analysis.md, thesis/chapters/2.5-technologies.md, thesis/chapters/3.2-architecture.md, thesis/chapters/4.2-modules.md, thesis/chapters/4.3-algorithms.md, thesis/chapters/5.1-test-types.md, thesis/chapters/5.3-test-cases.md, thesis/chapters/4.5-tasks.md, thesis/chapters/5.4-results.md, thesis/chapters/5.5-analysis.md, thesis/test-cases.json, docs/annotation.md, timetable-app/pom.xml, timetable-export/pom.xml]
 ---
 
 # Заключение
@@ -13,18 +13,18 @@ sources: [thesis/chapters/2.4-aim-and-tasks.md, thesis/chapters/4.5-tasks.md, th
 
 ## Изпълнение на задачите
 
-- **З-1:** правилата R1–R16 и E2–E16 са изведени от официалните листове (2.1, 4.5) и имат тестове (5.1).
+- **З-1:** правилата R1–R16 и E2–E16 са изведени от официалните листове (2.1, 4.5) и са тествани (5.1).
 - **З-2:** импортът и планировчикът са в 4.2 и 4.3, резултатът – в 5.4.
 - **З-3:** 438 изпита са поставени за 60 s без двойка под 4 дни (5.4).
 - **З-4:** нивата и теглата са в настройките на сървъра, нарушенията се обясняват по правила (4.5); ФИ-28 е частично (5.5).
-- **З-5:** преместването и анулирането са в 4.4 и са проверени (5.3).
-- **З-6:** изгледът се показва за 134 ms (5.4); календарът не е внесен ръчно в Google Calendar и Outlook (5.5).
+- **З-5:** преместването и анулирането са в 4.2 и са проверени (5.3).
+- **З-6:** изгледът се показва за 134 ms (5.4); ръчният внос в Google Calendar и Outlook не е проверен (5.5).
 - **З-7:** модулите, договорът и ролите са в 3.2 и 4.2, проверени в 5.3.
-- **З-8:** покритие 97,7 % и 80,2 % убити мутанти (5.4).
+- **З-8:** 97,7 % покрити редове на сървъра и 80,2 % убити мутанти (5.4).
 
 ## Извод от проведените тестове
 
-От 46 изисквания 38 са изпълнени и 8 – частично, главно поради ръчни проверки извън CI (5.5). Остават две слабости: конфликтите за целия университет и прозорците.
+От 46 изисквания 38 са изпълнени и 8 – частично, главно поради ръчни проверки извън CI (5.5). Слабости са конфликтите за целия университет и прозорците.
 
 ## Приноси, ограничения и бъдещо развитие
 
