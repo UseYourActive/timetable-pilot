@@ -279,6 +279,22 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_assignments_of_a_run_that_has_just_ended_are_the_stored_ones() {
+    // The end is stored before the live best solution is dropped; in between, the sheets must
+    // already be built from the stored assignments, as they will be from then on.
+    List<Timetable> seen = new ArrayList<>();
+    store.onFinish = id -> seen.add(service.assignments(id).orElseThrow());
+    TimetableRun run = service.start(DATASET, 1).orElseThrow();
+
+    awaitEnd(run.id(), Duration.ofSeconds(1).plus(END));
+
+    assertThat(seen).singleElement().satisfies(assigned -> {
+      assertThat(assigned.getScore()).as("built from the stored assignments").isNull();
+      assertThat(assigned.getLessons()).allMatch(lesson -> lesson.isAssigned());
+    });
+  }
+
+  @Test
   void the_assignments_of_a_solving_run_are_its_live_best_solution() {
     TimetableRun run = service.start(DATASET, null).orElseThrow();
 
