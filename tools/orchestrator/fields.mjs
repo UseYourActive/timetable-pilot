@@ -167,6 +167,7 @@ export async function apply(planned, { call, numbers, pause = () => new Promise(
     } catch (error) {
       if (!/: (403|404|422) /.test(error.message)) throw error;
       done.kept.push(`type: GitHub refused it for #${t.number} (${error.message.split(':').slice(1, 2).join('').trim()}); the app may not set the type`);
+      done.refused = { number: t.number, ...answerOf(error) };
       break;
     }
     await pause();
@@ -182,6 +183,94 @@ export async function apply(planned, { call, numbers, pause = () => new Promise(
     await pause();
   }
   return done;
+}
+
+/** The HTTP status and message of an error thrown by `api()`, e.g. `PATCH /x: 403 {"message":"Resource not accessible"}`. */
+export function answerOf(error) {
+  const [, status, text = ''] = error.message.match(/: (\d{3}) ?([\s\S]*)$/) ?? [];
+  let message = text.trim();
+  try { message = JSON.parse(message).message ?? message; } catch { /* not JSON: the text as it is */ }
+  return { status: Number(status), message };
+}
+
+/** Marks the ticket that asks the owner to grant the upkeep app the right to set the type of tickets. */
+export const TYPE_RIGHT = '<!-- fields:type-right -->';
+export const TYPE_RIGHT_TITLE = 'Grant the upkeep app the right to set the type of tickets';
+
+/**
+ * What happens to the owner ticket about the right to set the type: `create` or `update` it when GitHub refused a type,
+ * `close` it once a type was set, else `none`.
+ * @param {{ refused: object|null|undefined, setCount: number, openTicket: object|null|undefined }} state
+ */
+export function typeRight({ refused, setCount, openTicket }) {
+  if (refused) return openTicket ? 'update' : 'create';
+  return setCount > 0 && openTicket ? 'close' : 'none';
+}
+
+const runLink = (env) => (env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID
+  ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}` : null);
+
+/** What GitHub answered, when and in which run; the text of the owner ticket and of the comments on it. */
+export function refusalText(refused, { date, env }) {
+  const link = runLink(env);
+  return `GitHub refused to set the type of #${refused.number}: HTTP ${refused.status} ${refused.message}.\n\n`
+    + `- Date of the run: ${date}\n- Run: ${link ?? 'not in GitHub Actions'}`;
+}
+
+/** The text of the owner ticket: the marker, the answer of GitHub and what to do. */
+export function typeRightBody(refused, { date, env }) {
+  return `${TYPE_RIGHT}\n## Goal\nThe ticket upkeep (\`tools/orchestrator/fields.mjs\`) may set the type (Bug, Feature, Task) of every ticket.\n\n`
+    + `## What happened\n${refusalText(refused, { date, env })}\n\n`
+    + '## What to do\n1. Open the installation settings of the GitHub App of the upkeep (Settings → GitHub Apps → Configure).\n'
+    + '2. Under Repository permissions, set Issues: Read and write, and accept the change.\n'
+    + '3. Start the upkeep again (Actions → Ticket upkeep → Run workflow).\n\n'
+    + 'The upkeep closes this ticket by itself once it has set a type.';
+}
+
+/**
+ * Creates, updates or closes the owner ticket about the right to set the type, after `apply()`. Reads the open tickets
+ * labelled `needs-owner` only when something may change; in a dry run it only says what it would do.
+ * @returns {Promise<string|null>} the line for the step summary, or null when nothing happens
+ */
+export async function reportTypeRight(done, { call, dryRun = false, env = process.env, now = new Date() }) {
+  const refused = done.refused ?? null;
+  const setCount = done.type.length;
+  if (!refused && !setCount) return null;
+  const open = await call('/{repo}/issues?state=open&labels=needs-owner&per_page=100');
+  const openTicket = (open ?? []).find((i) => !i.pull_request && (i.body ?? '').includes(TYPE_RIGHT)) ?? null;
+  const action = typeRight({ refused, setCount, openTicket });
+  if (action === 'none') return null;
+  if (dryRun) return `Owner ticket: would ${action}`;
+  const date = now.toISOString().slice(0, 10);
+  if (action === 'create') {
+    // Without a type: GitHub has just refused one, so createIssue() would only try in vain; the next upkeep fills it.
+    const created = await call('/{repo}/issues', { method: 'POST', body: {
+      title: TYPE_RIGHT_TITLE, labels: ['needs-owner', 'P1'], assignees: [env.GITHUB_REPOSITORY.split('/')[0]], body: typeRightBody(refused, { date, env }),
+    } });
+    return `Owner ticket: #${created.number} created`;
+  }
+  if (action === 'update') {
+    await call(`/{repo}/issues/${openTicket.number}/comments`, { method: 'POST', body: { body: `Refused again.\n\n${refusalText(refused, { date, env })}` } });
+    return `Owner ticket: #${openTicket.number} updated`;
+  }
+  const link = runLink(env);
+  await call(`/{repo}/issues/${openTicket.number}/comments`, { method: 'POST', body: {
+    body: `The upkeep set the type of #${done.type[0].number} on ${date}${link ? ` (${link})` : ''}, so it has the right now. Closing.` } });
+  await call(`/{repo}/issues/${openTicket.number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
+  return `Owner ticket: #${openTicket.number} closed`;
+}
+
+/** One run of the upkeep on a read state: plans, carries out (unless a dry run), reports the owner ticket; the summary lines. */
+export async function fill({ issues, numbers }, { call, dryRun = false, env = process.env, now = new Date(), pause, log = () => {} }) {
+  const planned = plan({ issues, milestones: new Set(numbers.keys()) });
+  const before = countLine(count({ issues }));
+  for (const t of planned.type) log(`#${t.number} type ${t.name}`);
+  for (const m of planned.milestone) log(`#${m.number} milestone ${m.title}`);
+  for (const c of planned.comment) log(`#${c.number} ${c.body.split('\n')[1]}`);
+  const done = dryRun ? planned : await apply(planned, { call, numbers, ...(pause ? { pause } : {}) });
+  const owner = await reportTypeRight(done, { call, dryRun, env, now });
+  return [`Before: ${before}`, `${dryRun ? 'Planned' : 'After'}: ${countLine(count({ issues }, done))}`, ...done.kept.map((k) => `Left empty: ${k}`),
+    ...(owner ? [owner] : [])];
 }
 
 const QUERY = `query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) {
@@ -225,15 +314,7 @@ async function readState() {
 }
 
 if (process.argv[1]?.endsWith('fields.mjs')) {
-  const dryRun = process.argv.includes('--dry-run');
-  const { issues, numbers } = await readState();
-  const planned = plan({ issues, milestones: new Set(numbers.keys()) });
-  const before = countLine(count({ issues }));
-  for (const t of planned.type) console.log(`#${t.number} type ${t.name}`);
-  for (const m of planned.milestone) console.log(`#${m.number} milestone ${m.title}`);
-  for (const c of planned.comment) console.log(`#${c.number} ${c.body.split('\n')[1]}`);
-  const done = dryRun ? planned : await apply(planned, { call: api, numbers });
-  const lines = [`Before: ${before}`, `${dryRun ? 'Planned' : 'After'}: ${countLine(count({ issues }, done))}`, ...done.kept.map((k) => `Left empty: ${k}`)];
+  const lines = await fill(await readState(), { call: api, dryRun: process.argv.includes('--dry-run'), log: console.log });
   console.log(lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Fields of the tickets\n${lines.map((l) => `- ${l}`).join('\n')}\n`);
 }
