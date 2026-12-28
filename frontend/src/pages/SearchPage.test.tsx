@@ -193,10 +193,10 @@ describe('SearchPage', () => {
     beforeEach(() => {
       scrolled = [];
       // Newer browsers return a promise, which React must not take for a cleanup function.
-      Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      Reflect.set(Element.prototype, 'scrollIntoView', function (this: Element, options?: unknown) {
         scrolled.push({ text: this.textContent, options });
         return Promise.resolve();
-      };
+      });
     });
     afterEach(() => {
       Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
