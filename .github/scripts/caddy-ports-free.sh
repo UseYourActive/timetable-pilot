@@ -27,7 +27,7 @@ while read -r _netid _state _recv _send local _peer users; do
     done
   fi
   # Who holds it, also when it does not conflict, so a new listener of the runner shows what it is.
-  for pid in $(grep -o 'pid=[0-9]*' <<<"${users:-}" | cut -d= -f2 | sort -u); do
+  grep -o 'pid=[0-9]*' <<<"${users:-}" | cut -d= -f2 | sort -u | while read -r pid; do
     echo "holder of $local: pid $pid, unit $(ps -o unit= -p "$pid" || echo '-'), $(ps -o user=,args= -p "$pid" || echo gone)"
   done
   if [ "$conflict" = 1 ]; then conflicts+="$_netid $_state $_recv $_send $local $_peer ${users:-}"$'\n'; fi

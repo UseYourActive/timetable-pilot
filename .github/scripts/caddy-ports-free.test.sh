@@ -18,7 +18,7 @@ expect() {
   else echo "FAILED: $listen:$port, Caddy on '${*:-every address}' -> exit $got, expected $want"; failed=1; fi
 }
 
-"$check" 127.0.0.1 "$ip" && echo "ok: no listener -> exit 0" || { echo "FAILED: no listener"; failed=1; }
+if "$check" 127.0.0.1 "$ip"; then echo "ok: no listener -> exit 0"; else echo "FAILED: no listener"; failed=1; fi
 # The runner's outbound-proxy: a conflict for a wildcard publish, none for publishing on 127.0.0.1 and the host.
 expect 1 127.0.0.2 443
 expect 0 127.0.0.2 443 127.0.0.1 "$ip"
