@@ -12,6 +12,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { api, unwrap, type TimetableStatus } from '../api/client';
+import { ChangeSummary } from './ChangeSummary';
 import { describeError } from '../lib/errors';
 import { formatDateTime, publicationLabel } from '../lib/format';
 
@@ -133,6 +134,7 @@ export function PublicationActions({ run, canPublish, onChanged, exam = false }:
             <DialogTitle>{question.title}</DialogTitle>
             <DialogContent>
               <DialogContentText>{question.text}</DialogContentText>
+              {asking === 'publish' && !exam && run.publication === 'DRAFT' && <ChangeSummary timetableId={run.id} />}
               {error && (
                 <Alert severity="error" sx={{ mt: 2 }}>
                   {error}
