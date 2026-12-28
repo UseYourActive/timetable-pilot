@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "fc0be4468a4af6ffa020e01570c1524fab5d157a",
+  "runId": "52231060917",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/github/workflows.test.mjs:every -pl list without -am names the reactor modules its modules depend on",
+      "name": "every -pl list without -am names the reactor modules its modules depend on",
+      "file": "tools/github/workflows.test.mjs",
+      "line": 56,
+      "message": "ci.yml: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true + actual - expected + ["
+    }
+  ]
+}
