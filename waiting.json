@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T16:43:38.725Z",
+  "at": "2026-12-28T16:45:42.451Z",
   "tickets": [
     {
       "issue": 105,
@@ -436,15 +436,6 @@
       "since": "2026-12-28T15:05:05.295Z"
     },
     {
-      "issue": 527,
-      "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
-      "kind": "waits-for",
-      "reason": "waits for ticket #595",
-      "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[595],null,null,null]",
-      "since": "2026-12-28T15:05:05.295Z"
-    },
-    {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "same-file",
@@ -665,11 +656,13 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,628,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #628",
+      "also": [
+        "PR #628 is being changed"
+      ],
+      "state": "[\"running\",null,null,628,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T16:45:42.451Z"
     },
     {
       "issue": 558,
@@ -935,11 +928,11 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T16:43:38.725Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T16:45:42.451Z"
     },
     {
       "issue": 589,
@@ -955,13 +948,11 @@
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "running",
-      "reason": "running: thesis-writer",
-      "also": [
-        "PR #641 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "kind": "pr",
+      "reason": "PR #641 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,641,null,null,null,null,null]",
+      "since": "2026-12-28T16:45:42.451Z"
     },
     {
       "issue": 591,
