@@ -12,7 +12,9 @@ import org.junit.jupiter.api.io.TempDir;
 /** The repeatable benchmark {@link SolverBenchmark} (#52). */
 class SolverBenchmarkTest {
 
-  /** Short enough for a unit test; the benchmark itself uses {@link SolverBenchmark#DEFAULT_STEPS}. */
+  /**
+   * Short enough for a unit test; the benchmark itself uses {@link SolverBenchmark#DEFAULT_STEPS}.
+   */
   private static final long STEPS = 300;
 
   private static SolverBenchmark.Options options(String... args) {
@@ -92,10 +94,8 @@ class SolverBenchmarkTest {
   @Test
   void two_runs_with_the_same_seed_and_step_limit_give_the_same_score(@TempDir Path dir)
       throws Exception {
-    SolverBenchmark.Result first =
-        SolverBenchmark.run(options("--seeds=1", "--steps=" + STEPS));
-    SolverBenchmark.Result second =
-        SolverBenchmark.run(options("--seeds=1", "--steps=" + STEPS));
+    SolverBenchmark.Result first = SolverBenchmark.run(options("--seeds=1", "--steps=" + STEPS));
+    SolverBenchmark.Result second = SolverBenchmark.run(options("--seeds=1", "--steps=" + STEPS));
 
     assertThat(first.runs()).hasSize(1);
     SolverBenchmark.Run run = first.runs().get(0);

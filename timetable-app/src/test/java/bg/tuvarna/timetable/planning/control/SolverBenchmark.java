@@ -27,8 +27,8 @@ import java.util.Properties;
 import java.util.TreeMap;
 
 /**
- * Repeatable solver benchmark of the sample (#52, Q001), not a test: {@code java ... SolverBenchmark
- * [--seeds=0,1,2] [--steps=60000] [--out=benchmark.json] [--label=head]
+ * Repeatable solver benchmark of the sample (#52, Q001), not a test: {@code java ...
+ * SolverBenchmark [--seeds=0,1,2] [--steps=60000] [--out=benchmark.json] [--label=head]
  * [--weights=student-gaps=SOFT:2,...]}.
  *
  * <p>Every seed solves {@code data/ai-sit.json} with the solver of {@code solverConfig.xml}, the
