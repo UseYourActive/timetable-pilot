@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T12:04:25.287Z",
+  "at": "2026-12-28T12:06:05.855Z",
   "tickets": [
     {
       "issue": 105,
@@ -143,13 +143,13 @@
     {
       "issue": 322,
       "title": "Find tickets that wait for each other and hand them to the ticket writer",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #488",
       "also": [
-        "no free place for its next run for a review"
+        "next: security-reviewer starts for a review"
       ],
-      "state": "[\"next\",null,null,488,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T12:04:25.287Z"
+      "state": "[\"running\",null,null,488,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T12:06:05.855Z"
     },
     {
       "issue": 323,
@@ -604,6 +604,24 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T12:03:22.395Z"
+    },
+    {
+      "issue": 518,
+      "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
+      "kind": "waits-for",
+      "reason": "waits for ticket #331",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[331],null,null,null]",
+      "since": "2026-12-28T12:06:05.855Z"
+    },
+    {
+      "issue": 519,
+      "title": "Client: switch on react-hooks/set-state-in-effect and repair the other six files",
+      "kind": "waits-for",
+      "reason": "waits for ticket #331, #518",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[331,518],null,null,null]",
+      "since": "2026-12-28T12:06:05.855Z"
     }
   ]
 }
