@@ -543,7 +543,7 @@ describe('TimetablesPage shows only the sheets of the chosen timetable (#559)', 
 
   const OTHER = '33333333-3333-3333-3333-333333333333';
   const draft = { ...run, publication: 'DRAFT', version: 1 } as TimetableStatus;
-  const other = { ...draft, id: OTHER, createdAt: '2026-12-02T10:00:00Z' } as TimetableStatus;
+  const other = { ...draft, id: OTHER, createdAt: '2026-12-02T10:00:00Z' };
   const EMPTY = /^Няма разписи, отговарящи на търсенето/;
   const sheetOf = (specialty: string) => ({ ...sheet, key: specialty, specialty, specialtyShort: specialty });
   const FORMER = 'Специалност на първия';
