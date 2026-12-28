@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:09:33.609Z",
+  "at": "2026-12-28T13:16:43.164Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,13 +22,11 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #486",
-      "also": [
-        "PR #486 is being changed"
-      ],
-      "state": "[\"running\",null,null,486,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T13:09:33.609Z"
+      "kind": "next",
+      "reason": "next: thesis-writer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,486,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T13:16:43.164Z"
     },
     {
       "issue": 119,
@@ -458,22 +456,13 @@
       "since": "2026-12-28T11:26:50.896Z"
     },
     {
-      "issue": 504,
-      "title": "Second look at everything built: the web client",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T13:03:27.974Z"
-    },
-    {
       "issue": 505,
       "title": "Second look at everything built: tests and pipelines",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:32:34.818Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T13:16:43.164Z"
     },
     {
       "issue": 506,
@@ -604,11 +593,11 @@
     {
       "issue": 526,
       "title": "Solver: equal joiners first in the conflict rules, 2 to 4 times more score calculations per second",
-      "kind": "pr",
-      "reason": "PR #547 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,547,null,null,null,null,null]",
-      "since": "2026-12-28T12:50:43.305Z"
+      "state": "[\"next\",null,null,547,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T13:16:43.164Z"
     },
     {
       "issue": 527,
@@ -658,11 +647,11 @@
     {
       "issue": 532,
       "title": "Exam session import: report unknown rooms, regular exams and teachers instead of ignoring them",
-      "kind": "pr",
-      "reason": "PR #545 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,545,null,null,null,null,null]",
-      "since": "2026-12-28T12:47:09.356Z"
+      "state": "[\"next\",null,null,545,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-28T13:16:43.164Z"
     },
     {
       "issue": 533,
@@ -789,6 +778,177 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[550],null,null,null]",
       "since": "2026-12-28T13:00:37.162Z"
+    },
+    {
+      "issue": 552,
+      "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 553,
+      "title": "One list with the whole week of a teacher on the public search page",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 554,
+      "title": "Search on a phone leaves out the course projects of a group",
+      "kind": "same-file",
+      "reason": "same file as PR #491: `frontend/src/components/DayView.test.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.test.tsx\",491,null,null,null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 555,
+      "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 556,
+      "title": "Разписи names timetables by creation time and solver score, also for visitors",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 557,
+      "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/components/LessonEditor.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 558,
+      "title": "Show in the grid which classes are pinned",
+      "kind": "same-file",
+      "reason": "same file as PR #525: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",525,null,null,null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 559,
+      "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 560,
+      "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 561,
+      "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 562,
+      "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/components/ExamSessionForm.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/components/ExamSessionForm.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 563,
+      "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 564,
+      "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 565,
+      "title": "Преподаватели: painted hours are lost without a question when another teacher or tab is chosen",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 566,
+      "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 567,
+      "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 568,
+      "title": "The back button leaves the application instead of returning to the last tab",
+      "kind": "same-file",
+      "reason": "same file as PR #512: `frontend/src/App.tsx`",
+      "also": [],
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",512,null,null,null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 569,
+      "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
+    },
+    {
+      "issue": 570,
+      "title": "Генериране and Разписи are silent when the server stops answering during a run",
+      "kind": "waits-for",
+      "reason": "waits for ticket #218",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[218],null,null,null]",
+      "since": "2026-12-28T13:16:43.164Z"
     }
   ]
 }
