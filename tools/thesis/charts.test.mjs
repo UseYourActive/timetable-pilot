@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { brokenWords, lettersPerColumn } from "./check.mjs";
+import { brokenWords } from "./check.mjs";
+import { columnRoom, columnWidths, TABLE_WIDTH, tableWords } from "./docx.mjs";
 import {
   scoreRun,
   classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, kindsSvg, planningSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
@@ -92,10 +93,46 @@ test("figures of the repository: numbers equal those quoted in chapter 2", () =>
 });
 
 test("broken words: a word longer than its column is reported", () => {
-  const room = lettersPerColumn(7);
-  const long = "ж".repeat(room + 1);
-  assert.deepEqual(brokenWords({ rows: [["а", "б", "в", "г", "д", "е", long]] }).words, [long]);
+  const long = "ж".repeat(80);
+  const rows = [[long, ...Array(8).fill("университет")]];
+  const { column, room, words } = brokenWords({ rows });
+  assert.ok(words.includes(long));
+  assert.equal(column, 0);
+  assert.equal(room, columnRoom(columnWidths(rows)[0]));
+  assert.ok(room < 80, String(room));
   assert.deepEqual(brokenWords({ rows: [["потребности", "непосочено"]] }).words, []);
+});
+
+test("broken words: a word longer than 14 letters fits when the build gives its column the room", () => {
+  const rows = [["№", "Предназначение"], ["1", "Производителност"]];
+  assert.deepEqual(brokenWords({ rows }).words, []);
+  assert.deepEqual(brokenWords({ rows }).rooms, [11, 49]);
+  assert.deepEqual(brokenWords({ rows: [["а", "б", "в", "г", "д", "е", "ж".repeat(20)]] }).words, []);
+});
+
+test("broken words: a word of exactly the room of its column is kept, one letter more is broken", () => {
+  // One column of 9026 twips with 240 twips of margins holds 62 letters of 140 twips.
+  assert.equal(columnRoom(TABLE_WIDTH), 62);
+  assert.deepEqual(brokenWords({ rows: [["ж".repeat(62)]] }).words, []);
+  const over = "ж".repeat(63);
+  assert.deepEqual(brokenWords({ rows: [[over]] }), { column: 0, room: 62, rooms: [62], words: [over] });
+  // Two columns of 31 and 30 letters fill the page to 6 twips; 31 and 31 do not fit.
+  assert.deepEqual(columnWidths([["ж".repeat(31), "ж".repeat(30)]]).map(columnRoom), [31, 30]);
+  assert.deepEqual(brokenWords({ rows: [["ж".repeat(31), "ж".repeat(30)]] }).words, []);
+  assert.equal(brokenWords({ rows: [["ж".repeat(31), "ж".repeat(31)]] }).words.length, 2);
+});
+
+test("broken words: code marks, emphasis and link targets are not letters, a dash splits a word", () => {
+  assert.deepEqual(tableWords("`scripts/run.ps1` и **важно** [текст](https://example.org/a/very/long/path)"), ["scripts/run.ps1", "и", "важно", "[текст"]);
+  assert.deepEqual(tableWords("клиент-сървър [@quarkus]"), ["клиент-", "сървър", "[1]"]);
+  const code = "ж".repeat(62);
+  assert.deepEqual(columnWidths([["`" + code + "`"]]), columnWidths([[code]]));
+  assert.deepEqual(brokenWords({ rows: [["`" + code + "`"]] }).words, []);
+  assert.deepEqual(brokenWords({ rows: [["**" + code + "**"]] }).words, []);
+  assert.deepEqual(brokenWords({ rows: [["[" + "ж".repeat(60) + "](https://example.org/" + "a".repeat(80) + ")"]] }).words, []);
+  const half = "ж".repeat(40);
+  assert.deepEqual(columnWidths([[`${half}-${half}`]]), columnWidths([[`${half}- ${half}`]]));
+  assert.deepEqual(brokenWords({ rows: [[`${half}-${half}`]] }).words, []);
 });
 
 test("tool kinds: FET is named under university systems and school programs, as in 2.2 and its positions figure", () => {
