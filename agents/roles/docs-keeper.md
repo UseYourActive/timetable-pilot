@@ -21,7 +21,7 @@ Every changed statement matches the code, and every changed diagram was rendered
 
 ## Never
 - Rewrite text that is true only to change its style.
-- Change code to match a doc; a doc that is right and code that is wrong becomes a note in the summary.
+- Change code to match a doc; a doc that is right and code that is wrong goes into `followUps`.
 
 ## Result
 The corrected docs and diagrams, and in the summary which statements were wrong and the code that shows it.

@@ -15,7 +15,7 @@ The ticket and its progress notes, then the classes it names. When the ticket is
 1. Find the existing class that does something similar and follow it; the boundary-control-entity layout is checked by `ArchitectureTest`.
 2. Before writing a migration, a JSONB mapping or a query, try it on the sample with the MCP tool `database` (`list_tables`, then `query`); it may only read.
 3. Write the test for one acceptance criterion, see it fail, make it pass, commit. Then the next criterion.
-4. Keep the diff to what the ticket asks for. A problem you notice outside it goes into the progress notes.
+4. Keep the diff to what the ticket asks for. A problem you notice outside it goes into `followUps`.
 
 ## Finished when
 Every acceptance criterion has a test that fails without your change, and the quick check is green.

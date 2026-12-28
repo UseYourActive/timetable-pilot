@@ -30,12 +30,12 @@ Open one only when your work is of its kind; each ends with the check to run.
 
 ## Working rules
 - One ticket, one branch (`feature/<issue>-<short-name>`), one PR. Never push to `main`.
-- Conventional Commits. Push after every working step, so an interrupted run loses nothing.
+- Conventional Commits. Commit after every working step, so an interrupted run loses nothing; in a run of the agents a script pushes the commits.
 - CI is the gate: read its results on the PR and fix what failed. Run single tests locally when it helps; full local builds are not required.
 - Never delete, skip or weaken a test, threshold or check to get a green build.
 - New behaviour needs tests: unit for `control`/`entity`, component for endpoints, ConstraintVerifier for constraints.
 - Structure or behaviour changed? Update the ADRs, diagrams and docs in the same PR.
-- Ambiguous ticket? Pick the most reasonable reading, write it on the ticket under "Assumptions", and continue.
+- Ambiguous ticket? Pick the most reasonable reading, write it down under "Assumptions" (agents: in the progress notes, which a script puts on the ticket), and continue.
 - Commits, PRs, comments, code and docs never name an AI tool or model, and carry no co-author or "generated with" lines.
 
 ## Where things are
