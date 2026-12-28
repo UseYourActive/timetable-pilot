@@ -30,9 +30,9 @@ public final class ExamPlacements {
   }
 
   /**
-   * Puts the exams of a freshly built problem where the placements say. A placement whose exam,
-   * slot or room is no longer among the candidates is skipped, so the exam stays unplaced; a pinned
-   * exam (E10) keeps its agreed place.
+   * Puts the exams of a problem built with {@link ExamService#problemToRead} where the placements
+   * say. A placement whose exam, slot or room is no longer among the candidates is skipped, so the
+   * exam stays unplaced; a pinned exam (E10) keeps its agreed place.
    */
   public static void apply(ExamSchedule schedule, List<ExamPlacement> placements) {
     Map<String, Exam> exams =
