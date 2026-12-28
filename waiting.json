@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:44:34.551Z",
+  "at": "2026-12-28T22:45:40.951Z",
   "tickets": [
     {
       "issue": 105,
@@ -661,11 +661,13 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,649,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-28T22:44:34.551Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #649",
+      "also": [
+        "PR #649 is being changed"
+      ],
+      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-28T22:45:40.951Z"
     },
     {
       "issue": 564,
