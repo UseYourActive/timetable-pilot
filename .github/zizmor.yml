@@ -4,12 +4,11 @@
 rules:
   # The workflow_run trigger runs with the rights of main for a run that a PR started. Each of these files is safe
   # because it never runs code of the PR: gate-guard, orchestrator and unreliable-tests fetch main with plain git,
-  # first-failure checks out nothing and only reads run states through the API, and unreliable-tests reads the test
-  # artifacts of the PR as JSON data (tools/ci/unreliable.mjs), never as code. GitHub blocks pull_request_target on
-  # this public repository, so workflow_run is the only way to judge a PR with rights it must not have itself.
+  # and unreliable-tests reads the test artifacts of the PR as JSON data (tools/ci/unreliable.mjs), never as code.
+  # GitHub blocks pull_request_target on this public repository, so workflow_run is the only way to judge a PR with
+  # rights it must not have itself.
   dangerous-triggers:
     ignore:
-      - first-failure.yml
       - gate-guard.yml
       - orchestrator.yml
       - unreliable-tests.yml

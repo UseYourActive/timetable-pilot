@@ -209,20 +209,20 @@ export function format(r) {
   return lines.join('\n');
 }
 
-/** The runs created in a span of time; a span with more than GitHub lists is split in two. */
-async function listRuns(get, from, to) {
-  const page = (n) => get(`/{repo}/actions/runs?created=${iso(from)}..${iso(to)}&per_page=100&page=${n}`);
+/** The runs created in a span of time, of all workflows or of one `file`; a span with more than GitHub lists is split in two. */
+export async function listRuns(get, from, to, file) {
+  const page = (n) => get(`/{repo}/actions/${file ? `workflows/${file}/` : ''}runs?created=${iso(from)}..${iso(to)}&per_page=100&page=${n}`);
   const first = await page(1);
   if (first.total_count > MAX_LISTED && to - from > 2000) {
     const middle = Math.floor((from + to) / 2000) * 1000;
-    return [...await listRuns(get, from, middle), ...await listRuns(get, middle + 1000, to)];
+    return [...await listRuns(get, from, middle, file), ...await listRuns(get, middle + 1000, to, file)];
   }
   const rest = await inParallel(Array.from({ length: Math.ceil(first.total_count / 100) - 1 }, (_, i) => i + 2), page);
   return [first, ...rest].flatMap((d) => d.workflow_runs);
 }
 
 /** `work` for every item, PARALLEL at a time, with the results in the order of the items. */
-async function inParallel(items, work) {
+export async function inParallel(items, work) {
   const results = new Array(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
@@ -234,7 +234,7 @@ async function inParallel(items, work) {
   return results;
 }
 
-async function jobsOf(get, id) {
+export async function jobsOf(get, id) {
   const jobs = [];
   for (let page = 1; ; page++) {
     const data = await get(`/{repo}/actions/runs/${id}/jobs?filter=all&per_page=100&page=${page}`);

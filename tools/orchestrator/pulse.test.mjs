@@ -64,11 +64,3 @@ test('a pulse always starts the next one, also after a failure', () => {
   assert.match(last, /for try in \$\(seq 14\)[\s\S]*if gh workflow run pulse\.yml [^\n]*; then exit 0; fi[\s\S]*sleep 240/, 'also when no requests are left for up to an hour');
   assert.match(yaml, /environment: pulse/);
 });
-
-test('the watcher of all checks asks with the job token, not with the requests of the agents', () => {
-  const yaml = readFileSync('.github/workflows/first-failure.yml', 'utf8');
-  assert.match(yaml, /GH_TOKEN: \$\{\{ github\.token \}\}/);
-  assert.match(yaml, /permissions:\n\s+actions: read\n/);
-  assert.equal([...yaml.matchAll(/APP_TOKEN"? gh /g)].length, 1);
-  assert.match(yaml, /GH_TOKEN="\$APP_TOKEN" gh workflow run orchestrator\.yml/);
-});
