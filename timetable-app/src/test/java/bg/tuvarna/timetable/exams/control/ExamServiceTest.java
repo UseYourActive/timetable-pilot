@@ -10,9 +10,12 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 
 /** Solving the synthetic example with the real solver configuration (Q006). */
 @Tag("solve")
+@Execution(ExecutionMode.CONCURRENT) // next to the other tests, one core each (#196)
 class ExamServiceTest {
 
   @Test
