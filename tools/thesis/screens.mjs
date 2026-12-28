@@ -132,7 +132,7 @@ async function main() {
     await shot(page, 'generate');
     const explanation = page.getByRole('heading', { name: 'Обяснение на оценката' });
     await explanation.scrollIntoViewIfNeeded();
-    await shot(page, 'explanation', { fullPage: true });
+    await shot(page, 'explanation');
 
     await page.getByRole('tab', { name: 'Разписи' }).click();
     await page.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
@@ -160,11 +160,15 @@ async function main() {
     await shot(page, 'teachers');
 
     await page.goto(`${BASE}/#settings`);
-    await shot(page, 'settings', { fullPage: true });
+    await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+    await shot(page, 'settings');
+    await page.getByText('Правила на планирането').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 300));
+    await shot(page, 'rules');
 
     await page.goto(`${BASE}/#exams`);
     await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();
-    await shot(page, 'exams-staff', { fullPage: true });
+    await shot(page, 'exams-staff');
     await staff.close();
 
     // The visitor: the public search, the timetables and the exams, without login.
@@ -180,7 +184,8 @@ async function main() {
     await guest.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
     await shot(guest, 'timetables-visitor');
     await guest.goto(`${BASE}/#exams`);
-    await shot(guest, 'exams-visitor', { fullPage: true });
+    await guest.getByRole('heading', { name: /Пример/ }).first().waitFor().catch(() => undefined);
+    await shot(guest, 'exams-visitor');
     await guest.goto(`${BASE}/#generate`);
     await guest.getByLabel('Потребителско име').waitFor();
     await shot(guest, 'login');
