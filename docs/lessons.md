@@ -455,3 +455,7 @@ A criterion asked for step times "in the PR description". Two runs put them into
 ### The newest model was asked for, but an older one answered (2026-12-28)
 The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.
 **Rule:** when something should always be the newest, check in the records of the runs what was really used, not what was asked for.
+
+### The repair of a red main waited for the PRs that waited for it (2026-12-28)
+From 11:28 to 15:00 UTC nothing landed in a train. One line of a change failed the SonarQube gate, which reads such files only on `main`. Its repair ticket (#601) came after three hours and then could not start: as many approved PRs waited to be merged as agents may work, and they waited for a green `main`.
+**Rule:** the repair of a red `main` starts before everything else and waits for no limit (`MAIN_REPAIR` in `decide.mjs`). When something stops all others, check that its own way out does not wait for them.

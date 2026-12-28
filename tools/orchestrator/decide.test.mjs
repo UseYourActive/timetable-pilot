@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beingChanged, decide, decideAll, dependencies, gateState, issueOfBranch, parseRun, requiredReviews, sameFailures } from './decide.mjs';
+import { beingChanged, decide, decideAll, dependencies, gateState, issueOfBranch, MAIN_REPAIR, parseRun, requiredReviews, sameFailures } from './decide.mjs';
 
 const NOW = 10_000_000;
 const issue = (number, labels = ['agent:ready'], extra = {}) => ({
@@ -368,4 +368,20 @@ test('an approved PR that waits to be merged takes no place, but not more of the
   // Those that still need an agent keep their place
   assert.deepEqual(started([1, 2, 3].map((n) => approved(n, { reviews: {} }))), []);
   assert.deepEqual(started([1, 2, 3].map((n) => approved(n, { conflicting: true }))), []);
+});
+
+test('the repair of a red main starts although so many PRs wait to be merged that nothing else does', () => {
+  const reviews = { 'code-reviewer': 'success' };
+  const numbers = [20, 21, 22, 23];
+  const prs = numbers.map((n) => pr({ number: n + 100, branch: `feature/${n}-x`, reviews, behind: true, files: ['src/1.ts'] }));
+  const issues = [...numbers.map((n) => issue(n, ['agent:working'])), issue(1, ['agent:ready', 'P0'], { title: MAIN_REPAIR }), issue(2, ['agent:ready', 'P0'])];
+  const started = (mainRed) => decideAll(state({ issues, prs, mainRed })).filter((a) => a.type === 'run').map((a) => a.issue);
+  assert.deepEqual(started(true), [1]);
+  assert.deepEqual(started(false), []);
+});
+
+test('the repair is recognised by the title that unstick gives it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const title = readFileSync(new URL('./unstick.mjs', import.meta.url), 'utf8').match(/failureTitle = \(name\) => `([^`]+)`/)[1];
+  assert.equal(title.replace('${name}', 'CI'), MAIN_REPAIR);
 });

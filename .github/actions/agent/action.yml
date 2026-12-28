@@ -27,7 +27,7 @@ runs:
         installer="$RUNNER_TEMP/install-newest.sh"
         program="$HOME/.local/bin/claude"
         for try in 1 2 3; do
-          if curl -fsSL --max-time 30 https://claude.ai/install.sh -o "$installer" \
+          if curl -fsSL --proto '=https' --max-time 30 https://claude.ai/install.sh -o "$installer" \
             && timeout 120 bash "$installer" latest > /dev/null && version=$("$program" --version); then
             echo "Newest version: $version"
             echo "program=$program" >> "$GITHUB_OUTPUT"
