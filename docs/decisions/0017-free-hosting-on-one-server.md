@@ -61,7 +61,9 @@ is created and records any change in `docs/open-questions.md`.
 * `timetable-update.timer` runs `deploy/update.sh` 50 minutes after its last start, with up to 5 minutes of random
   delay and 1 minute of accuracy, so two checks are at most 56 minutes apart and a release arrives within an hour. It reads the newest release from the public GitHub
   API, fetches `compose.yaml`, `deploy/` and the realm of that tag, pulls the images, dumps both databases, starts
-  the new version and checks `https://<domain>/q/health/ready` and the start page through the proxy. When the check
+  the new version, restarts the client (its nginx keeps the addresses it found at its own start) and checks
+  `https://<domain>/q/health/ready`, the start page and one address each of the server and the auth service
+  through the proxy (#605). When the check
   fails it stops the new version, restores both databases from the dumps and starts the previous release.
   GitHub needs no key to the server; the server only reads public data.
 * `timetable-backup.timer` dumps both databases every day at 03:30 UTC into `/var/backups/timetable`, kept 14 days.

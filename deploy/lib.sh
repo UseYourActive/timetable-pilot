@@ -124,17 +124,25 @@ write_realm() {
   chmod 644 "$out.tmp"; mv "$out.tmp" "$out"
 }
 
-# The health check from outside the containers: HTTPS through the proxy up to the server's readiness.
+# The health check from outside the containers: HTTPS through the proxy up to the server and the auth service.
+# Both services answer /q/health/ready, so it cannot tell whether the client's nginx reaches the right one (#605).
+# Two more addresses can, each answered by one service only and with 404 by the other: GET /api/timetables (public,
+# 200 from the server) and POST /auth/refresh without a cookie (401 from the auth service). The refresh sends no user
+# name or password, never reaches Keycloak and does not count as a failed login.
 healthy() {
   local domain insecure=()
   domain="$(setting TIMETABLE_DOMAIN)"
   [ "${TIMETABLE_INSECURE_TLS:-0}" = 1 ] && insecure=(-k)
+  # _answers <status> <path> [curl options]: whether the path answers with exactly this status.
+  _answers() {
+    local want="$1" path="$2"; shift 2
+    [ "$(curl -s "${insecure[@]}" --max-time 5 --resolve "$domain:443:127.0.0.1" -o /dev/null -w '%{http_code}' \
+      "$@" "https://$domain$path" 2>/dev/null)" = "$want" ]
+  }
   local i
   for i in $(seq 1 "${TIMETABLE_HEALTH_TRIES:-30}"); do
-    if curl -fsS "${insecure[@]}" --max-time 5 --resolve "$domain:443:127.0.0.1" \
-         "https://$domain/q/health/ready" >/dev/null 2>&1 \
-       && curl -fsS "${insecure[@]}" --max-time 5 --resolve "$domain:443:127.0.0.1" \
-         "https://$domain/" >/dev/null 2>&1; then
+    if _answers 200 /q/health/ready && _answers 200 / \
+       && _answers 200 /api/timetables && _answers 401 /auth/refresh -X POST; then
       return 0
     fi
     sleep 5
