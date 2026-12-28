@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T13:33:05.957Z",
+  "at": "2026-12-28T13:35:22.098Z",
   "tickets": [
     {
       "issue": 105,
@@ -76,11 +76,11 @@
     {
       "issue": 218,
       "title": "Design pass over the existing pages",
-      "kind": "pr",
-      "reason": "PR #512 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,512,null,null,null,null,null]",
-      "since": "2026-12-28T13:21:00.258Z"
+      "state": "[\"next\",null,null,512,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T13:35:22.098Z"
     },
     {
       "issue": 252,
