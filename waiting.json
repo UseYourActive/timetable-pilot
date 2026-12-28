@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:13:03.748Z",
+  "at": "2026-12-28T14:13:58.456Z",
   "tickets": [
     {
       "issue": 105,
@@ -1072,11 +1072,11 @@
     {
       "issue": 593,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T14:13:03.748Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T14:13:58.456Z"
     },
     {
       "issue": 594,
