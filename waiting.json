@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:56:24.110Z",
+  "at": "2026-12-28T22:57:48.784Z",
   "tickets": [
     {
       "issue": 105,
@@ -564,13 +564,11 @@
     {
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #652",
-      "also": [
-        "PR #652 is being changed"
-      ],
-      "state": "[\"running\",null,null,652,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-28T22:56:24.110Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,652,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T22:57:48.784Z"
     },
     {
       "issue": 553,
@@ -612,10 +610,10 @@
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
       "kind": "pr",
-      "reason": "PR #628 is approved and waits to be merged",
+      "reason": "PR #628 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,628,null,null,null,null,null]",
-      "since": "2026-12-28T22:26:13.644Z"
+      "state": "[\"pr\",\"checks\",null,628,null,null,null,null,null]",
+      "since": "2026-12-28T22:57:48.784Z"
     },
     {
       "issue": 558,
@@ -665,11 +663,13 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "pr",
-      "reason": "PR #649 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,649,null,null,null,null,null]",
-      "since": "2026-12-28T22:48:53.156Z"
+      "kind": "running",
+      "reason": "running: designer on PR #649",
+      "also": [
+        "PR #649 is being changed"
+      ],
+      "state": "[\"running\",null,null,649,null,null,null,\"designer\",null]",
+      "since": "2026-12-28T22:57:48.784Z"
     },
     {
       "issue": 564,
@@ -998,11 +998,13 @@
     {
       "issue": 624,
       "title": "Start the repair after the first failed check without a machine that only waits",
-      "kind": "pr",
-      "reason": "PR #670 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,670,null,null,null,null,null]",
-      "since": "2026-12-28T22:46:49.902Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #670",
+      "also": [
+        "PR #670 is being changed"
+      ],
+      "state": "[\"running\",null,null,670,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T22:57:48.784Z"
     },
     {
       "issue": 625,
