@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:19:46.054Z",
+  "at": "2026-12-28T15:21:31.024Z",
   "tickets": [
     {
       "issue": 105,
@@ -220,11 +220,13 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,484,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #484",
+      "also": [
+        "PR #484 is being changed"
+      ],
+      "state": "[\"running\",null,null,484,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T15:21:31.024Z"
     },
     {
       "issue": 411,
@@ -1005,11 +1007,11 @@
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T15:21:31.024Z"
     },
     {
       "issue": 590,
@@ -1140,11 +1142,11 @@
     {
       "issue": 612,
       "title": "The Lessons page of the site stops at a GitHub expression in backticks",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T15:21:31.024Z"
     },
     {
       "issue": 613,
