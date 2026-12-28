@@ -25,6 +25,8 @@ const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested'])
 
 /** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
 export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e'];
+/** The ticket that unstick.mjs opens when CI fails on main. While main is red nothing lands, so everything waits for it. */
+export const MAIN_REPAIR = 'Fix the workflow "CI" on main';
 /** Besides the agents at work, so many PRs may wait for their checks before no new ticket is started. */
 const WAITING_PRS = 2;
 
@@ -269,7 +271,7 @@ export function decideWithReasons(state) {
     }
     const mine = running.filter((r) => r.pr === pr.number || (number !== null && r.issue === number));
     const next = decidePr(pr, issue, mine);
-    if (next.approved) approved.push({ number: pr.number, sha: pr.sha, behind: pr.behind, issue: issue?.number ?? null });
+    if (next.approved) approved.push({ number: pr.number, sha: pr.sha, behind: pr.behind, issue: issue?.number ?? null, repairs: issue?.title === MAIN_REPAIR });
     testing ||= Boolean(next.testing);
     const lastTouched = Math.max(pr.updatedAt, issue?.updatedAt ?? 0);
     if (hard && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) {
@@ -343,6 +345,17 @@ export function decideWithReasons(state) {
     if (!files.length && inWork.some((x) => roleOf(x) === roleOf(i))) return false;
     return !taken.some((t) => overlap(files, t)) && !postponed.some((p) => priority(p) < priority(i) && overlap(files, filesOfTicket(p)));
   };
+  // The repair of a red main waits for no limit and no file: the PRs that hold them can only land after it.
+  const repair = state.mainRed ? candidates.findIndex((i) => i.title === MAIN_REPAIR) : -1;
+  if (repair >= 0) {
+    const [first] = candidates.splice(repair, 1);
+    taken.push(filesOfTicket(first));
+    held.push({ files: filesOfTicket(first), issue: first.number });
+    inWork.push(first);
+    inProgress++;
+    const action = firstRun(first, 'start');
+    noteMissed(action, add(action));
+  }
   // When as many PRs wait to be merged as agents may work, more would only become conflicts.
   while (candidates.length && toMerge < slots && inProgress < slots && inProgress + waiting < slots + WAITING_PRS && running.length + started.length < slots) {
     if (!free(candidates[0])) {
