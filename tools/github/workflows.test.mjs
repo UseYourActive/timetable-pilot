@@ -474,3 +474,12 @@ test('no workflow gives GITHUB_TOKEN a write right that Scorecard reports (Token
   assert.ok(files.length > 20, 'the workflows were read');
   for (const f of files) assert.deepEqual(tokenWrites(read(`.github/workflows/${f}`)), TOKEN_WRITES_OF_THE_OWNER[f] ?? [], f);
 });
+
+test('the agents use the newest model without naming a version, and a failed download does not stop them', () => {
+  const action = read('.github/actions/agent/action.yml');
+  assert.match(action, /--model \$\{\{ inputs\.model \|\| '[a-z]+' \}\}/, 'a name without a number');
+  assert.match(action, /install-newest\.sh[\s\S]*" latest /);
+  assert.match(action, /path_to_\w+: \$\{\{ steps\.newest\.outputs\.program \}\}/, 'empty when the download failed');
+  const step = action.slice(action.indexOf('- id: newest'), action.indexOf('- id: run'));
+  assert.doesNotMatch(step, /exit 1/);
+});

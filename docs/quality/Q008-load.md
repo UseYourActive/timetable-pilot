@@ -57,3 +57,12 @@ no gate for every pull request: runners differ too much in speed.
 search (4.1 s at 39 requests/s) and reading (4.1 s at 21 requests/s) crossed the 2 s. The first bottleneck was the CPU
 of the machine at 99.6 % (`system_cpu_usage`, k6 included), with the server process at 69.4 % and its heap at 83.7 %.
 Calendar files (stored in advance) stayed at 1.9 s, login at 0.1 s.
+
+[2026-12-28, after #423](load/2026-12-28-after-423.md), 4 cores and 15.3 GB (Intel Xeon 6975P-C), up to 400 readers
+(`--users 400`), after the sheets of an ended run are built once and kept in memory: **search and read now meet the
+2 s.** The 95th percentile of search was 87 ms (before 4123 ms) at 101.6 requests/s, of reading 98 ms (before
+4051 ms) at 39.3 requests/s, with no error; calendar files 99 ms, login 120 ms, planning 81 ms. Measured capacity:
+400 readers at about 155 requests/s of search, reading and calendar files together, 95th percentile below 0.1 s.
+`timetable_sheets_built_total` ended at 25 for the 25 runs whose sheets were read (one build each). The machine's CPU
+was still the busiest resource at 95.3 % (k6 included), with the server process at 34.4 % (before 69.4 %) and its heap
+at 9.9 % (before 83.7 %); since no scenario crossed a limit, there is no next bottleneck to follow up.

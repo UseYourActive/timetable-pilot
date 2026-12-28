@@ -145,3 +145,18 @@ test('without a token no request is made and the page says so', async () => {
   }
   assert.match(readFileSync(out, 'utf8'), /No GitHub token was given/);
 });
+
+test('the page says why each open ticket waits, how long, and when the decision is older than 30 minutes', () => {
+  const waiting = {
+    at: '2026-12-24T11:50:00.000Z',
+    tickets: [{ issue: 280, title: 'Shorten {{ x }}', kind: 'same-file', reason: 'same file as PR #279: `tools/ci/changes.mjs`', also: [], state: '', since: '2026-12-24T09:50:00.000Z' }],
+  };
+  const page = statusPage(statusNumbers({ waiting, now: NOW }));
+  assert.match(page, /<WaitingTickets src="https:\/\/raw\.githubusercontent\.com\/UseYourActive\/timetable-pilot\/agent-runs\/waiting\.json">/);
+  assert.match(page, /_Decided at 2026-12-24 11:50 UTC\._/);
+  assert.match(page, /\| \[#280\]\(.*\) Shorten &#123;&#123; x &#125;&#125; \| same file as PR #279: `tools\/ci\/changes.mjs` \| 2 h \|/);
+  assert.doesNotMatch(page, /This is .* old/);
+  const stale = statusPage(statusNumbers({ waiting: { ...waiting, at: '2026-12-24T11:00:00.000Z' }, now: NOW }));
+  assert.match(stale, /::: warning This is 1 h old/);
+  assert.match(statusPage(statusNumbers({ now: NOW })), /The last decision of the orchestrator could not be read/);
+});

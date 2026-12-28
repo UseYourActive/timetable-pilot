@@ -64,15 +64,15 @@ export function constraintBenchmark(text) {
 
 // ---- SVG ------------------------------------------------------------------------------------------
 // One unit is a quarter millimetre at printed size: the width of 640 fills the 159 mm of the text.
-const FONT = "DejaVu Sans";
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const FONT = "DejaVu Sans";
+export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function svg(width, height, body) {
+export function svg(width, height, body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}" font-size="13">\n<rect width="${width}" height="${height}" fill="#ffffff"/>\n${body}\n</svg>\n`;
 }
 
 /** Text with lines split at `\n`, centred on x unless `anchor` says otherwise. */
-function text(x, y, value, { size = 13, anchor = "middle", weight = "normal", fill = "#1a1a1a", lineHeight = 1.25 } = {}) {
+export function text(x, y, value, { size = 13, anchor = "middle", weight = "normal", fill = "#1a1a1a", lineHeight = 1.25 } = {}) {
   const lines = String(value).split("\n");
   const first = y - ((lines.length - 1) * size * lineHeight) / 2;
   return lines
@@ -86,7 +86,7 @@ function box(x, y, w, h, label, { fill = "#eef3fa", stroke = "#2f5d8a", size = 1
 
 const MARKER = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>`;
 const arrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="1.3" marker-end="url(#arrow)"/>`;
-const OWN = "Собствена фигура";
+export const OWN = "Собствена фигура";
 
 /** Heat map of classes by weekday and starting hour. */
 export function heatmapSvg({ grid, perDay }) {
@@ -477,7 +477,7 @@ export function figures(root = ROOT) {
   return { files, numbers: { byHour, rhythm, bench, run } };
 }
 
-async function loadResvg() {
+export async function loadResvg() {
   // the package on the module path, or installed by `npm install --prefix ~/.cache/thesis-resvg @resvg/resvg-js`
   for (const base of [import.meta.url, pathToFileURL(join(homedir(), ".cache/thesis-resvg/"))]) {
     try {

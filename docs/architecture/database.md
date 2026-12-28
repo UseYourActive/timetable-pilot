@@ -52,6 +52,7 @@ erDiagram
     timestamp handled_at
     uuid exam_schedule_id FK
     varchar request_id
+    varchar trace_parent
   }
   export_file {
     uuid id PK

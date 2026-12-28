@@ -1,5 +1,6 @@
 # Data source Loki (#314, ADR 0018): the logs of all services. Search one request with
 #   {service_name=~"timetable-.+"} | requestId = "<number>"
+# A line written inside a trace (#315) carries trace_id; the link "Trace" next to it opens it in Tempo.
 apiVersion: 1
 
 datasources:
@@ -11,3 +12,10 @@ datasources:
     editable: false
     jsonData:
       maxLines: 1000
+      derivedFields:
+        - name: Trace
+          matcherType: label
+          matcherRegex: trace_id
+          datasourceUid: tempo
+          url: '$${__value.raw}'
+          urlDisplayLabel: Trace

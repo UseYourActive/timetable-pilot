@@ -1,0 +1,843 @@
+{
+  "about": "Test cases of chapter 5 (section 5.3). Every requirement of thesis/requirements.json that is not withdrawn has a case here or a reason in `untested`; node tools/thesis/results.mjs checks it and writes the tables of 5.3 and 5.5.",
+  "cases": [
+    {
+      "id": "ТС-01",
+      "title": "Качество на седмичния разпис на примерните данни",
+      "requirements": [
+        "НФИ-01"
+      ],
+      "kind": "нефункционален, измерване",
+      "preconditions": "Сървърът е компилиран от клона; теглата са тези от `application.properties`.",
+      "input": "`data/ai-sit.json` (251 седмични занятия), зърна 0, 1 и 2, по 60 000 стъпки на локалното търсене.",
+      "steps": "`node tools/benchmark/benchmark.mjs run --out <файл>` два пъти един след друг на една и съща машина.",
+      "expected": "0 нарушения на задължителни правила при всяко зърно; второто изпълнение дава същите оценки.",
+      "actual": "И при двете изпълнения: 0hard/-1644soft, 0hard/-1678soft и 0hard/-1900soft за зърна 0, 1 и 2; медиана 0hard/-1678soft; около 12 s на зърно.",
+      "status": "изпълнено",
+      "evidence": [
+        "thesis/data/5-benchmark-sample-1.json",
+        "thesis/data/5-benchmark-sample-2.json",
+        "tools/benchmark/benchmark.mjs"
+      ]
+    },
+    {
+      "id": "ТС-02",
+      "title": "Качество на разписа за целия университет",
+      "requirements": [
+        "НФИ-02"
+      ],
+      "kind": "нефункционален, измерване",
+      "preconditions": "Експортът на зимния семестър `data/umo/zimen-export.json` (2437 седмични занятия); 4 процесора, Linux.",
+      "input": "Зърна 0, 1 и 2, по 300 s; предишната граница от 6 часа на ден и новият списък по специалности.",
+      "steps": "`SampleSolveRun 300 data/umo/zimen-export.json` с `-Dseed=<n>`, шест изпълнения едно след друго.",
+      "expected": "Медианата на броя задължителни нарушения с новата версия не е по-голяма от тази на предишната (целта на НФИ-02). Броят се извежда от записа на Q001: R6 наказва всеки час над границата, а всяко друго задължително правило – по една точка на нарушение, затова броят е задължителната оценка без R6 плюс броя нарушения на R6 (`hardMatches` в `tools/thesis/results.mjs`).",
+      "actual": "Брой задължителни нарушения: предишна 27, 25, 26 (медиана 26); нова 24, 24, 25 (медиана 24). Задължителна оценка: предишна -45, -42, -44 (медиана -44); нова -28, -28, -29 (медиана -28). Повторението на зърно 0 в #89 дава отново -28hard/-17439soft и 24 нарушения, преброени по правила; тестът на `results.test.mjs` сверява двата броя.",
+      "status": "изпълнено",
+      "evidence": [
+        "docs/quality/Q001-solver-quality.md",
+        "thesis/data/5-measurements.json"
+      ]
+    },
+    {
+      "id": "ТС-03",
+      "title": "Качество на изпитния график",
+      "requirements": [
+        "НФИ-03"
+      ],
+      "kind": "нефункционален, измерване",
+      "preconditions": "Официалната редовна сесия на редовно обучение `data/umo/exams/exams.json`.",
+      "input": "438 изпита, ограничение 60 s, минимум 4 дни между изпитите на група.",
+      "steps": "Ръчно изпълнение на `OfficialExamSessionRun`; в CI — `OfficialExamSessionSolveTest`.",
+      "expected": "Всички изпити поставени, 0 задължителни нарушения, не по-малко дни между изпитите от публикувания график.",
+      "actual": "0hard/-340soft; няма двойка изпити под 4 дни (41, 64, 72 и 390 двойки на 4, 5, 6 и 7+ дни); публикуваният график има 1,4 % двойки под 4 дни.",
+      "status": "изпълнено",
+      "evidence": [
+        "docs/quality/Q006-exam-solver-quality.md",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/OfficialExamSessionSolveTest.java"
+      ]
+    },
+    {
+      "id": "ТС-04",
+      "title": "Скорост на изгледа",
+      "requirements": [
+        "НФИ-04"
+      ],
+      "kind": "нефункционален, измерване в браузър",
+      "preconditions": "Компилиран клиент в Chromium, фиксиран отговор със 182 листа (10 920 занятия), без сървър.",
+      "input": "Едно загряващо и 10 измерени зареждания.",
+      "steps": "`npm run e2e` в `frontend` (задачата `ui-speed` в CI).",
+      "expected": "Медиана не повече от 2000 ms.",
+      "actual": "128-146 ms, медиана 134 ms; нарочно забавен клиент дава 2134 ms и 2637 ms и проверката отпада.",
+      "status": "изпълнено",
+      "evidence": [
+        "frontend/e2e/q005-speed.spec.ts",
+        "docs/quality/Q005-ui-speed.md"
+      ]
+    },
+    {
+      "id": "ТС-05",
+      "title": "Импорт на перфокартите",
+      "requirements": [
+        "ФИ-01"
+      ],
+      "kind": "функционален, компонентен",
+      "preconditions": "Празна база; служител с валиден токен.",
+      "input": "`data/ai-sit.json`; документ без преподаватели (невалиден).",
+      "steps": "`DatasetsResourceTest`: `imports_the_sample_export`, `a_document_without_teachers_is_rejected`. Сървърът с Dev Services (PostgreSQL в контейнер); `./mvnw -pl timetable-app test -Dtest=<клас>`.",
+      "expected": "27 преподаватели, 49 перфокарти, 646 реда; невалидният документ връща 400 и не създава набор.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Невалидният документ дава 400.",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/DatasetServiceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-06",
+      "title": "Стартиране, напредък и спиране на генерирането",
+      "requirements": [
+        "ФИ-02",
+        "ФИ-03"
+      ],
+      "kind": "функционален, компонентен",
+      "preconditions": "Импортиран набор от примерните данни.",
+      "input": "Набор, ограничение на времето; команда за спиране.",
+      "steps": "`TimetablesResourceTest`: `generation_finishes_with_every_class_placed`, `a_run_can_be_stopped_early`, `stopping_a_finished_run_keeps_its_result`; `TimetableServiceTest`.",
+      "expected": "Заявката отговаря веднага (202); след края разписът е чернова с оценка; спиране запазва последното решение.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-07",
+      "title": "Задължителни правила на седмичния разпис",
+      "requirements": [
+        "ФИ-04"
+      ],
+      "kind": "функционален, ConstraintVerifier",
+      "preconditions": "Правилата от `Rule.java`; ConstraintVerifier на Timefold.",
+      "input": "Двойки занятия в един час и зала, с един преподавател, с обща група; занятие извън разрешените начала; ден над лимита.",
+      "steps": "`PortedConstraintsTest`, `PlanningRulesTest`, `DailyHoursTest`: за всяко правило случай с нарушение и случай без.",
+      "expected": "Наказание при нарушение, 0 при спазване.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Напр. `same_slot_same_room_penalizes` и `different_room_does_not_penalize`.",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/DailyHoursTest.java"
+      ]
+    },
+    {
+      "id": "ТС-08",
+      "title": "Курсови проекти извън мрежата",
+      "requirements": [
+        "ФИ-05"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Примерните данни.",
+      "input": "`data/ai-sit.json`.",
+      "steps": "`LessonAssemblerTest.course_projects_and_part_time_are_not_planned`; `DatasetsResourceTest` проверява полето `courseProjects`.",
+      "expected": "232 реда с проекти, нито един в разписа.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Броят е 232 и в двата теста.",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-09",
+      "title": "Ръчна промяна на занятие",
+      "requirements": [
+        "ФИ-06"
+      ],
+      "kind": "функционален, компонентен",
+      "preconditions": "Решен разпис в състояние „чернова“.",
+      "input": "Две занятия на един преподавател; преместване на едното в часа на другото.",
+      "steps": "`MoveResourceTest`: преглед, запис, опит за промяна на публикуван и на изпълняващ се разпис.",
+      "expected": "Оценката показва новото нарушение; прегледът не променя записа; публикуван разпис не се променя.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/MoveResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/MovesTest.java"
+      ]
+    },
+    {
+      "id": "ТС-10",
+      "title": "Анулиране и публикуване",
+      "requirements": [
+        "ФИ-07",
+        "ФИ-27"
+      ],
+      "kind": "функционален, компонентен",
+      "preconditions": "Решен разпис; Keycloak с тестови потребители.",
+      "input": "Анулиране, публикуване; заявки без вход и със служител.",
+      "steps": "`PublicationResourceTest` и `AccessTest.without_login_only_published_timetables_are_visible`.",
+      "expected": "Анулираният разпис изчезва от списъка, но се пази; непубликуван разпис дава 401 без вход; публикуван — 200 със същото съдържание.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/PublicationResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/commons/boundary/AccessTest.java"
+      ]
+    },
+    {
+      "id": "ТС-11",
+      "title": "Ниво и тегло на правило",
+      "requirements": [
+        "ФИ-08"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Таблицата на теглата по подразбиране.",
+      "input": "Ново тегло, ниво „меко“ и „изключено“; непознато правило.",
+      "steps": "`ConstraintWeightsTest.a_rule_can_be_reweighted_softened_or_switched_off`, `ExamConstraintWeightsTest.level_off_switches_the_rule_off`, `ConstraintsResourceTest`.",
+      "expected": "Изключено правило не наказва; непознато правило и тегло ≤ 0 се отказват.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ConstraintWeightsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamConstraintWeightsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/settings/boundary/ConstraintsResourceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-12",
+      "title": "Седмичен ритъм",
+      "requirements": [
+        "ФИ-09"
+      ],
+      "kind": "функционален, ConstraintVerifier",
+      "preconditions": "Занятия с ритъм „четна“, „нечетна“, „всяка“ седмица.",
+      "input": "Две занятия на една група в един час.",
+      "steps": "`PortedConstraintsTest.odd_vs_even_week_does_not_penalize`, `WeekSetTest`.",
+      "expected": "Четна срещу нечетна — без конфликт; всяка срещу всяка — конфликт.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/entity/WeekSetTest.java"
+      ]
+    },
+    {
+      "id": "ТС-13",
+      "title": "Зала: капацитет, тип и оборудване",
+      "requirements": [
+        "ФИ-10"
+      ],
+      "kind": "функционален, ConstraintVerifier",
+      "preconditions": "Каталог на залите.",
+      "input": "Занятие в по-малка зала, в зала от друг тип, без нужния проектор.",
+      "steps": "`PortedConstraintsTest`: `too_small_penalizes`, `fits_does_not_penalize`, `wrong_type_penalizes`; `PlanningRulesTest.projector_needed_but_missing_penalizes`.",
+      "expected": "Задължително нарушение при малка зала и грешен тип; 0 при подходяща.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java"
+      ]
+    },
+    {
+      "id": "ТС-14",
+      "title": "Заетост и желания на преподавателите",
+      "requirements": [
+        "ФИ-11",
+        "ФИ-12"
+      ],
+      "kind": "функционален, ConstraintVerifier",
+      "preconditions": "Въведена заетост и желания на преподавател.",
+      "input": "Занятие в зает час; занятие в нежелан час.",
+      "steps": "`PortedConstraintsTest.lesson_in_busy_slot_penalizes`, `ConstraintWeightsTest.teacher_availability_is_hard_and_wishes_soft_and_both_configurable`, `ViolationExplainerTest.the_explanation_names_the_ignored_wishes`.",
+      "expected": "Заетостта е задължително нарушение; нежеланият час — препоръчително с теглото на правилото.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ConstraintWeightsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java"
+      ]
+    },
+    {
+      "id": "ТС-15",
+      "title": "Неучебни дни",
+      "requirements": [
+        "ФИ-13"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Задочен период и списък с неучебни дни в настройките.",
+      "input": "Занятие на празник; календар на разписа.",
+      "steps": "`PlanningRulesTest.class_on_a_holiday_penalizes`, `CalendarBuilderTest.holidays_have_no_classes`.",
+      "expected": "Занятие на празник е нарушение; календарът няма събитие на неучебен ден.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java",
+        "timetable-export/src/test/java/bg/tuvarna/timetable/export/control/CalendarBuilderTest.java"
+      ]
+    },
+    {
+      "id": "ТС-16",
+      "title": "Прозорци",
+      "requirements": [
+        "ФИ-14"
+      ],
+      "kind": "функционален, ConstraintVerifier",
+      "preconditions": "Занятия на група и преподавател в един ден.",
+      "input": "Първи и трети период; трети и четвърти период.",
+      "steps": "`PortedConstraintsTest`: `gap_between_lessons_penalizes_by_hours`, `back_to_back_does_not_penalize`, `gap_for_subgroup_penalizes_by_hours`; `PlanningRulesTest.gaps_add_up_over_the_day`.",
+      "expected": "Наказание по часове прозорец; 0 при поредни занятия.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java"
+      ]
+    },
+    {
+      "id": "ТС-17",
+      "title": "Въвеждане на изпитна сесия",
+      "requirements": [
+        "ФИ-15"
+      ],
+      "kind": "функционален, компонентен и на клиента",
+      "preconditions": "Служител с вход.",
+      "input": "Сесия, чийто първи ден е след последния; сесия без изпитни дни.",
+      "steps": "`ExamSessionForm.test.tsx`, `ExamSchedulesResourceTest`, `ExamProblemBuilderTest.a_session_without_exam_days_is_rejected`.",
+      "expected": "Отказ с грешка, която назовава полето `session.lastDay`.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "frontend/src/components/ExamSessionForm.test.tsx",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamProblemBuilderTest.java"
+      ]
+    },
+    {
+      "id": "ТС-18",
+      "title": "Генериране на изпитен график",
+      "requirements": [
+        "ФИ-16"
+      ],
+      "kind": "функционален, интеграционен",
+      "preconditions": "Синтетичната редовна сесия.",
+      "input": "Сесия с фиксиран изпит, 30 s.",
+      "steps": "`ExamServiceTest.synthetic_session_has_no_hard_violations`.",
+      "expected": "0 задължителни нарушения, всички изпити поставени, фиксираният изпит на мястото си.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamServiceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-19",
+      "title": "Правила на изпитите",
+      "requirements": [
+        "ФИ-17",
+        "ФИ-18",
+        "ФИ-19"
+      ],
+      "kind": "функционален, ConstraintVerifier",
+      "preconditions": "Правилата E1-E16.",
+      "input": "Изпити в понеделник и четвъртък при минимум 4 дни; поправителен изпит в деня на редовния; изпит в нежелано време.",
+      "steps": "`ExamRulesTest`: `monday_and_thursday_full_time_miss_one_day`, `exactly_the_minimum_gap_is_fine`, `resit_on_the_same_day_penalizes_one`, `resit_before_its_regular_exam_is_a_hard_violation`, `an_exam_in_an_unwanted_time_penalizes_one`.",
+      "expected": "Наказание 1 ден; нарушение на E16; наказание за нежелано време.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamRulesTest.java"
+      ]
+    },
+    {
+      "id": "ТС-20",
+      "title": "Персонален разпис по факултетен номер",
+      "requirements": [
+        "ФИ-20"
+      ],
+      "kind": "функционален, компонентен",
+      "preconditions": "Публикуван разпис; синтетичен списък на студентите.",
+      "input": "Познат номер; непознат и грешен номер; номер на чернова.",
+      "steps": "`StudentsResourceTest`, `StudentTimetablesTest`.",
+      "expected": "Листът на собствената подгрупа; за непознат номер — нищо; черновата никога не се показва.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/students/control/StudentTimetablesTest.java"
+      ]
+    },
+    {
+      "id": "ТС-21",
+      "title": "Филтри и търсене",
+      "requirements": [
+        "ФИ-21",
+        "ФИ-22"
+      ],
+      "kind": "функционален, единичен и компонентен",
+      "preconditions": "Четири листа в теста; публикуван разпис на примерните данни.",
+      "input": "Всеки филтър поотделно и в комбинации; част от име на преподавател.",
+      "steps": "`SheetFiltersTest.each_filter_alone`, `combinations_of_filters`; `TimetablesResourceTest.search_and_filters_by_teacher_specialty_course_and_group`; `SearchPage.test.tsx`.",
+      "expected": "Броят листове отговаря на филтъра; търсенето връща само листовете с занятие на преподавателя.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/export/control/SheetFiltersTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java",
+        "frontend/src/pages/SearchPage.test.tsx"
+      ]
+    },
+    {
+      "id": "ТС-22",
+      "title": "Експорт в HTML",
+      "requirements": [
+        "ФИ-23"
+      ],
+      "kind": "функционален, компонентен и от край до край",
+      "preconditions": "Решен разпис.",
+      "input": "Разпис и филтри; текст със специални знаци.",
+      "steps": "`HtmlExportTest`, `HtmlRendererTest`, стъпката „HTML експорт“ в `main-path.e2e.ts`.",
+      "expected": "Листове в официалния вид; текстът е екраниран.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Тестът от край до край минава в задачата `e2e`.",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/HtmlExportTest.java",
+        "timetable-render/src/test/java/bg/tuvarna/timetable/render/control/HtmlRendererTest.java",
+        "frontend/e2e/main-path.e2e.ts"
+      ]
+    },
+    {
+      "id": "ТС-23",
+      "title": "Експорт в календар",
+      "requirements": [
+        "ФИ-24",
+        "НФИ-12"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Публикуван разпис или изпитен график.",
+      "input": "Четни, нечетни седмици и интервал; смяна на часовото време; празници.",
+      "steps": "`CalendarBuilderTest`, `ExamCalendarBuilderTest.the_output_parses_with_ical4j_and_validates_with_biweekly`, `CalendarsResourceTest`.",
+      "expected": "Файлът се разчита от ical4j и biweekly без грешка; датите съвпадат с разписа. Ръчен импорт в Google Calendar и Outlook.",
+      "actual": "Автоматичните проверки минават в CI. Ръчният импорт в Google Calendar и Outlook не е направен.",
+      "status": "частично",
+      "evidence": [
+        "timetable-export/src/test/java/bg/tuvarna/timetable/export/control/CalendarBuilderTest.java",
+        "timetable-export/src/test/java/bg/tuvarna/timetable/export/control/ExamCalendarBuilderTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/CalendarsResourceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-24",
+      "title": "Договор и контрол на достъпа",
+      "requirements": [
+        "ФИ-25",
+        "ФИ-26",
+        "НФИ-05"
+      ],
+      "kind": "функционален и сигурност, компонентен",
+      "preconditions": "Договорът `openapi.yaml`; Keycloak с тестови потребители.",
+      "input": "Всяка операция на договора; посетител, служител, администратор и вход без наша роля.",
+      "steps": "`AccessRulesTest.every_operation_of_the_contract_has_a_row_in_the_access_table`, `every_resource_method_carries_the_rule_of_its_row`; `AccessTest`.",
+      "expected": "Всяка операция има ред в таблицата на достъпа и тест с трите роли; непубликувани данни дават 401 или 403.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/commons/boundary/AccessRulesTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/commons/boundary/AccessTest.java",
+        "docs/quality/Q004-access-control.md",
+        "timetable-api/src/main/openapi/openapi.yaml"
+      ]
+    },
+    {
+      "id": "ТС-25",
+      "title": "Невалиден, изтекъл и чужд токен",
+      "requirements": [
+        "НФИ-06"
+      ],
+      "kind": "сигурност, компонентен",
+      "preconditions": "Сървърът проверява токена по публичния ключ.",
+      "input": "Изтекъл, лошо подписан и чужд токен.",
+      "steps": "`AccessTest.expired_badly_signed_and_foreign_tokens_are_refused`; `TokensTest` в `timetable-auth`.",
+      "expected": "401 и за трите.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/commons/boundary/AccessTest.java",
+        "timetable-auth/src/test/java/bg/tuvarna/timetable/session/entity/TokensTest.java"
+      ]
+    },
+    {
+      "id": "ТС-26",
+      "title": "Сбор на приносите в обяснението на разписа",
+      "requirements": [
+        "ФИ-28"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Решен разпис или график.",
+      "input": "Разпис с нарушения; премествания; изпитен график.",
+      "steps": "`ViolationExplainerTest.lists_hard_violations_first_with_readable_examples`, `ExamExplainerTest.hard_rules_come_first_with_their_exams`.",
+      "expected": "Сборът от приносите в списъка е равен на оценката на разписа.",
+      "actual": "Обяснението изброява нарушените правила с приноса им и минава в CI, но няма тест, който сравнява сбора на приносите с оценката на разписа.",
+      "status": "частично",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamExplainerTest.java",
+        "docs/quality/Q002-explainability.md"
+      ]
+    },
+    {
+      "id": "ТС-27",
+      "title": "Продължителност и морски специалности",
+      "requirements": [
+        "ФИ-30"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Списък на морските и тричасовите специалности в настройките.",
+      "input": "`data/ai-sit.json` и редове на морски специалности.",
+      "steps": "`LessonAssemblerTest.maritime_courses_3_and_4_take_3_hours_and_end_by_week_10`, `other_maritime_specialties_keep_2_hours_but_end_by_week_10`.",
+      "expected": "3 часа за 3. и 4. курс; морските занятия свършват до 10. седмица.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java"
+      ]
+    },
+    {
+      "id": "ТС-28",
+      "title": "Запазване на решението при спиране и грешка",
+      "requirements": [
+        "НФИ-07"
+      ],
+      "kind": "надеждност, компонентен",
+      "preconditions": "Изпълняващо се генериране.",
+      "input": "Команда за спиране; грешка в планировчика; рестарт по време на генериране.",
+      "steps": "`TimetablesResourceTest.stopping_a_finished_run_keeps_its_result`, `TimetableServiceTest.a_failure_of_a_solving_run_is_stored`, `runs_left_solving_by_a_restart_are_failed_on_start`.",
+      "expected": "Най-доброто решение е запазено; при грешка разписът е „неуспешен“, другите не се променят.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java"
+      ]
+    },
+    {
+      "id": "ТС-29",
+      "title": "Схема от празна база",
+      "requirements": [
+        "НФИ-08"
+      ],
+      "kind": "надеждност, интеграционен",
+      "preconditions": "Празна PostgreSQL в контейнер.",
+      "input": "Миграциите в `db/migration`.",
+      "steps": "Всеки тест на сървъра стартира с празна база и Flyway; `TimetableServiceIT` срещу готовия пакет.",
+      "expected": "Всички миграции се прилагат без грешка.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/main/resources/db/migration",
+        "timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java"
+      ]
+    },
+    {
+      "id": "ТС-30",
+      "title": "Език и съобщения",
+      "requirements": [
+        "НФИ-10"
+      ],
+      "kind": "използваемост, на клиента",
+      "preconditions": "Компилиран клиент.",
+      "input": "Невалиден вход във формите.",
+      "steps": "`ExamSessionForm.test.tsx`, `errors.test.ts`, `accessibility.e2e.ts`.",
+      "expected": "Интерфейсът е на български; съобщението назовава полето.",
+      "actual": "Тестовете на формите минават. Дали целият интерфейс е на български, не се проверява автоматично.",
+      "status": "частично",
+      "evidence": [
+        "frontend/src/components/ExamSessionForm.test.tsx",
+        "frontend/src/lib/errors.test.ts",
+        "frontend/e2e/accessibility.e2e.ts"
+      ]
+    },
+    {
+      "id": "ТС-31",
+      "title": "Основният път от импорт до разпис",
+      "requirements": [
+        "НФИ-11",
+        "НФИ-13"
+      ],
+      "kind": "използваемост и съвместимост, от край до край",
+      "preconditions": "Стекът от Docker Compose; браузър Chromium (проект Desktop Chrome).",
+      "input": "Примерните данни, 5 s за генерирането.",
+      "steps": "`main-path.e2e.ts`: импорт, генериране, четене, публикуване, HTML експорт (задачата `e2e`).",
+      "expected": "≤ 3 действия от импорт до показан разпис; работа в Chrome, Firefox и Edge.",
+      "actual": "Пътят минава в Chromium. Тестът избира набора и времето изрично, т.е. повече от 3 действия; Firefox и Edge не се проверяват.",
+      "status": "частично",
+      "evidence": [
+        "frontend/e2e/main-path.e2e.ts",
+        "frontend/playwright.config.ts"
+      ]
+    },
+    {
+      "id": "ТС-32",
+      "title": "Разширяемост на правилата",
+      "requirements": [
+        "НФИ-14"
+      ],
+      "kind": "поддръжка, единичен",
+      "preconditions": "Откриване на правилата чрез `ServiceLoader`.",
+      "input": "Правило, добавено само в тестовете.",
+      "steps": "`TimetableConstraintProviderTest.a_test_only_constraint_is_discovered_without_changing_another_class`.",
+      "expected": "0 променени класа при ново правило и при нов формат на експорт.",
+      "actual": "Правилото се открива без промяна на друг клас. За форматите на експорт Q003 е „не е изпълнено още“.",
+      "status": "частично",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProviderTest.java",
+        "docs/quality/Q003-extensibility.md"
+      ]
+    },
+    {
+      "id": "ТС-33",
+      "title": "Покритие и мутации",
+      "requirements": [
+        "НФИ-15"
+      ],
+      "kind": "поддръжка, статичен",
+      "preconditions": "Модул `timetable-app`.",
+      "input": "Прагове в `timetable-app/pom.xml`: 0,90 редове, 0,90 разклонения, 80 % мутанти.",
+      "steps": "JaCoCo `check` и PIT в CI при всяка заявка за сливане.",
+      "expected": "Компилацията отпада под праговете.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г.). Покритие на `timetable-app` според JaCoCo: 97,7 % от редовете (5007 от 5123) и 92,7 % от разклоненията (1917 от 2067). Нощното мутационно тестване 52183575643 (commit 3e5756e, 27.12.2026 г.) убива 1251 от 1559 мутанта (80,2 %). Над прага е общият дял; пакетът `planning.control` е на 70,0 %, а в `settings.control` нито един мутант не е покрит. Праговете не са намалявани.",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/pom.xml",
+        "thesis/data/5-measurements.json"
+      ]
+    },
+    {
+      "id": "ТС-34",
+      "title": "Документиран интерфейс и стартиране",
+      "requirements": [
+        "НФИ-16"
+      ],
+      "kind": "поддръжка, компилация",
+      "preconditions": "Чиста машина с Java 21, Node и Docker.",
+      "input": "`openapi.yaml`; `scripts/run.ps1`.",
+      "steps": "Генериране на интерфейсите и типовете от договора в CI; стартиране по README.",
+      "expected": "Всяка крайна точка е в договора; системата тръгва с една команда.",
+      "actual": "Генерирането е част от всяка компилация в CI. Стартирането на чиста Windows машина не е проверено.",
+      "status": "частично",
+      "evidence": [
+        "timetable-api/src/main/openapi/openapi.yaml",
+        "scripts/run.ps1"
+      ]
+    },
+    {
+      "id": "ТС-35",
+      "title": "Обяснение на нарушените правила",
+      "requirements": [
+        "ФИ-29",
+        "НФИ-09"
+      ],
+      "kind": "функционален, единичен",
+      "preconditions": "Решен разпис или изпитен график с нарушения.",
+      "input": "Разпис с конфликт, ден над лимита и пренебрегнато желание; изпитен график с поправителен изпит без групи.",
+      "steps": "`ViolationExplainerTest.lists_hard_violations_first_with_readable_examples`, `a_day_over_its_limit_names_the_limit_that_applied`; `ExamExplainerTest.hard_rules_come_first_with_their_exams`, `a_good_schedule_has_nothing_to_explain`.",
+      "expected": "За всяко нарушено правило: правило, ниво, оценка и примерни занятия или изпити; задължителните са първи.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "status": "изпълнено",
+      "evidence": [
+        "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java",
+        "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamExplainerTest.java",
+        "docs/quality/Q002-explainability.md"
+      ]
+    }
+  ],
+  "untested": {},
+  "trace": {
+    "НФИ-01": {
+      "decision": "Timefold 1.x (ADR 0001), правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "НФИ-02": {
+      "decision": "Timefold 1.x (ADR 0001), правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "НФИ-03": {
+      "decision": "Модел на изпитите (ADR 0012)",
+      "component": "exams"
+    },
+    "НФИ-04": {
+      "decision": "Клиент React и Material UI (ADR 0004)",
+      "component": "frontend"
+    },
+    "ФИ-01": {
+      "decision": "Импорт на JSON документа; съхранени назначения (ADR 0003)",
+      "component": "datasets"
+    },
+    "ФИ-02": {
+      "decision": "Timefold 1.x (ADR 0001), SolverManager",
+      "component": "planning"
+    },
+    "ФИ-03": {
+      "decision": "Timefold 1.x (ADR 0001), SolverManager",
+      "component": "planning"
+    },
+    "ФИ-04": {
+      "decision": "Правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "ФИ-05": {
+      "decision": "Проектите извън мрежата",
+      "component": "datasets"
+    },
+    "ФИ-06": {
+      "decision": "Закрепени занятия (@PlanningPin)",
+      "component": "planning"
+    },
+    "ФИ-07": {
+      "decision": "Жизнен цикъл на разписа",
+      "component": "planning"
+    },
+    "ФИ-08": {
+      "decision": "Тегла в настройките",
+      "component": "settings"
+    },
+    "ФИ-09": {
+      "decision": "Набор от седмици WeekSet",
+      "component": "planning"
+    },
+    "ФИ-10": {
+      "decision": "Каталог на залите (ADR 0002)",
+      "component": "planning"
+    },
+    "ФИ-11": {
+      "decision": "Правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "ФИ-12": {
+      "decision": "Правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "ФИ-13": {
+      "decision": "Задочни занятия с дати (ADR 0015)",
+      "component": "settings, export"
+    },
+    "ФИ-14": {
+      "decision": "Правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "ФИ-15": {
+      "decision": "Модел на изпитите (ADR 0012)",
+      "component": "exams"
+    },
+    "ФИ-16": {
+      "decision": "Модел на изпитите (ADR 0012)",
+      "component": "exams"
+    },
+    "ФИ-17": {
+      "decision": "Модел на изпитите (ADR 0012)",
+      "component": "exams"
+    },
+    "ФИ-18": {
+      "decision": "Модел на изпитите (ADR 0012)",
+      "component": "exams"
+    },
+    "ФИ-19": {
+      "decision": "Модел на изпитите (ADR 0012)",
+      "component": "exams"
+    },
+    "ФИ-20": {
+      "decision": "Списък на студентите",
+      "component": "students"
+    },
+    "ФИ-21": {
+      "decision": "Филтри на листовете",
+      "component": "export"
+    },
+    "ФИ-22": {
+      "decision": "Филтри на листовете",
+      "component": "export"
+    },
+    "ФИ-23": {
+      "decision": "Отделна услуга за изобразяване (ADR 0009)",
+      "component": "render"
+    },
+    "ФИ-24": {
+      "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
+      "component": "timetable-export"
+    },
+    "ФИ-25": {
+      "decision": "Договор първо (OpenAPI)",
+      "component": "timetable-api"
+    },
+    "ФИ-26": {
+      "decision": "Услуга за удостоверяване с Keycloak (ADR 0010)",
+      "component": "timetable-auth"
+    },
+    "ФИ-27": {
+      "decision": "Жизнен цикъл на разписа",
+      "component": "planning"
+    },
+    "ФИ-28": {
+      "decision": "Обяснение по правила",
+      "component": "planning"
+    },
+    "ФИ-29": {
+      "decision": "Обяснение по правила",
+      "component": "exams"
+    },
+    "ФИ-30": {
+      "decision": "Настройки на специалностите",
+      "component": "datasets"
+    },
+    "НФИ-05": {
+      "decision": "Таблица на достъпа",
+      "component": "commons"
+    },
+    "НФИ-06": {
+      "decision": "Услуга за удостоверяване с Keycloak (ADR 0010)",
+      "component": "commons, timetable-auth"
+    },
+    "НФИ-07": {
+      "decision": "Timefold 1.x (ADR 0001), SolverManager",
+      "component": "planning"
+    },
+    "НФИ-08": {
+      "decision": "Hibernate Panache и Flyway (ADR 0007)",
+      "component": "timetable-app"
+    },
+    "НФИ-09": {
+      "decision": "Обяснение по правила",
+      "component": "planning, exams"
+    },
+    "НФИ-10": {
+      "decision": "Клиент React и Material UI (ADR 0004)",
+      "component": "frontend"
+    },
+    "НФИ-11": {
+      "decision": "Клиент React и Material UI (ADR 0004)",
+      "component": "frontend"
+    },
+    "НФИ-12": {
+      "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
+      "component": "timetable-export"
+    },
+    "НФИ-13": {
+      "decision": "Локални портове и Dev Services (ADR 0005)",
+      "component": "всички"
+    },
+    "НФИ-14": {
+      "decision": "Правила като стратегии (ADR 0008)",
+      "component": "planning"
+    },
+    "НФИ-15": {
+      "decision": "Прагове в CI",
+      "component": "timetable-app"
+    },
+    "НФИ-16": {
+      "decision": "Договор първо (OpenAPI)",
+      "component": "timetable-api"
+    }
+  }
+}

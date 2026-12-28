@@ -13,6 +13,11 @@ import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.context.Scope;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -22,6 +27,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -152,6 +158,44 @@ class TimetableStoreTest {
         .singleElement()
         .extracting(OutboxEvent::state)
         .isEqualTo(OutboxEvent.State.PENDING);
+  }
+
+  @Test
+  void the_event_keeps_the_trace_of_the_run_that_wrote_it() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    SpanContext request =
+        SpanContext.create(
+            "4bf92f3577b34da6a3ce929d0e0e4736",
+            "00f067aa0ba902b7",
+            TraceFlags.getSampled(),
+            TraceState.getDefault());
+
+    try (Scope ignored = Span.wrap(request).makeCurrent()) {
+      store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+    }
+
+    assertThat(traceParentInTheTable(run.id()))
+        .isEqualTo("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+  }
+
+  @Test
+  void without_a_trace_the_event_has_none() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+
+    assertThat(traceParentInTheTable(run.id())).isNull();
+  }
+
+  private @Nullable Object traceParentInTheTable(UUID timetableId) {
+    return QuarkusTransaction.requiringNew()
+        .call(() ->
+            entityManager
+                .createNativeQuery("select trace_parent from outbox_event where timetable_id = :id")
+                .setParameter("id", timetableId)
+                .getSingleResult());
   }
 
   /** Read with plain SQL, past the persistence context, as the export service will. */
