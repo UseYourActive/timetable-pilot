@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T11:47:57.188Z",
+  "at": "2026-12-28T11:48:57.824Z",
   "tickets": [
     {
       "issue": 105,
@@ -123,11 +123,11 @@
     {
       "issue": 318,
       "title": "Monitoring as part of the server installation",
-      "kind": "pr",
-      "reason": "PR #495 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,495,null,null,null,null,null]",
-      "since": "2026-12-28T11:21:30.875Z"
+      "state": "[\"next\",null,null,495,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T11:48:57.824Z"
     },
     {
       "issue": 319,
@@ -216,7 +216,7 @@
       "issue": 388,
       "title": "CI: the wait for the backend-services build fails while that job is still queued for a runner",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -233,17 +233,17 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "pr",
-      "reason": "PR #484 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"next\",null,null,484,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T11:48:57.824Z"
     },
     {
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -297,7 +297,7 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -306,7 +306,7 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:35:02.882Z"
@@ -431,22 +431,13 @@
       "since": "2026-12-28T11:07:09.752Z"
     },
     {
-      "issue": 487,
-      "title": "README: Docker Compose build misses timetable-auth, and released images cannot be pulled",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T11:45:21.045Z"
-    },
-    {
       "issue": 489,
       "title": "Bound the size of the Docker container logs on the server",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T11:12:31.652Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T11:48:57.824Z"
     },
     {
       "issue": 492,
@@ -479,7 +470,7 @@
       "issue": 497,
       "title": "Leave out timetable sheets without any class in /sheets, the HTML export and the faculty number lookup",
       "kind": "no-free-place",
-      "reason": "no free place: 10 PRs wait for their checks",
+      "reason": "no free place: 8 PRs wait for their checks",
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"waiting-prs\",null,null]",
       "since": "2026-12-28T11:37:26.679Z"
