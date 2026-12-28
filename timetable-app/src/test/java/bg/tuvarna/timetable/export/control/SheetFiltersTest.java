@@ -202,6 +202,33 @@ class SheetFiltersTest {
   }
 
   @Test
+  void a_sheet_without_classes_is_never_returned_not_even_by_an_empty_filter() {
+    Sheet full = all.getFirst();
+    Sheet without =
+        new Sheet(
+            full.key(),
+            full.academicYear(),
+            full.semester(),
+            full.course(),
+            full.courseRoman(),
+            full.stream(),
+            full.specialty(),
+            full.specialtyShort(),
+            full.group(),
+            full.language(),
+            full.subgroups(),
+            List.of(),
+            List.of(),
+            full.electives(),
+            full.notes());
+
+    assertThat(SheetBuilder.filter(List.of(without, full), SheetFilter.none()))
+        .containsExactly(full);
+    SheetFilter bySpecialty = by(null, full.specialty(), null, null, null, null, null, null);
+    assertThat(SheetBuilder.filter(List.of(without), bySpecialty, TEACHERS)).isEmpty();
+  }
+
+  @Test
   void the_offered_values_come_from_the_sheets() {
     FilterValues values = SheetBuilder.values(all, TEACHERS);
 
