@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:47:47.388Z",
+  "at": "2026-12-28T22:48:53.156Z",
   "tickets": [
     {
       "issue": 105,
@@ -211,11 +211,13 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,665,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T22:47:47.388Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #665",
+      "also": [
+        "PR #665 is being changed"
+      ],
+      "state": "[\"running\",null,null,665,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T22:48:53.156Z"
     },
     {
       "issue": 435,
@@ -454,11 +456,11 @@
     {
       "issue": 534,
       "title": "A published exam schedule loses exam dates when staff change the academic calendar",
-      "kind": "pr",
-      "reason": "PR #667 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,667,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"next\",null,null,667,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:48:53.156Z"
     },
     {
       "issue": 535,
@@ -661,13 +663,11 @@
     {
       "issue": 563,
       "title": "Настройки: saving the non-teaching days throws away dates typed above and not yet saved",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #649",
-      "also": [
-        "PR #649 is being changed"
-      ],
-      "state": "[\"running\",null,null,649,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T22:45:40.951Z"
+      "kind": "pr",
+      "reason": "PR #649 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,649,null,null,null,null,null]",
+      "since": "2026-12-28T22:48:53.156Z"
     },
     {
       "issue": 564,
@@ -816,11 +816,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
-      "since": "2026-12-28T22:43:23.215Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T22:48:53.156Z"
     },
     {
       "issue": 588,
@@ -1041,11 +1041,13 @@
     {
       "issue": 655,
       "title": "Workspace setup keeps old client packages when frontend/package-lock.json has changed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,664,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T22:47:47.388Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #664",
+      "also": [
+        "PR #664 is being changed"
+      ],
+      "state": "[\"running\",null,null,664,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T22:48:53.156Z"
     },
     {
       "issue": 666,
