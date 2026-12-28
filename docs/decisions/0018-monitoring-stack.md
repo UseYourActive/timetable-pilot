@@ -41,9 +41,9 @@ each memory limit, version and update separate, and the server (#318) can take o
 | --- | --- | --- | --- | --- |
 | Prometheus | `prom/prometheus:v3.17.0` | collects the numbers of the services every 15 s, keeps them 15 days (at most 1 GB) | Apache 2.0 | #311 |
 | Grafana | `grafana/grafana:13.4.1` | dashboards over all sources; data sources provisioned from `monitoring/grafana/provisioning` | AGPL 3.0 | #311, #313 |
-| Loki | `grafana/loki` | logs of all containers with one request number | AGPL 3.0 | #314 |
+| Loki | `grafana/loki:3.5.0` | logs of the services with one request number, kept 7 days, ingestion limited | AGPL 3.0 | #314 |
 | Tempo | `grafana/tempo` | traces of a request through server, export, auth and database | AGPL 3.0 | #315 |
-| OpenTelemetry collector | `otel/opentelemetry-collector-contrib` | receives traces and logs over OTLP from the services and forwards them to Tempo and Loki | Apache 2.0 | #314, #315 |
+| OpenTelemetry collector | `otel/opentelemetry-collector-contrib:0.128.0` | reads the JSON log lines of the services from the Docker log files and forwards them to Loki; receives traces over OTLP for Tempo (#315) | Apache 2.0 | #314, #315 |
 
 The versions of Loki, Tempo and the collector are pinned by their tickets. AGPL applies to changes of Grafana,
 Loki and Tempo themselves; running the unchanged images, as here, asks nothing of the application.
@@ -64,6 +64,10 @@ auth 157 MiB, the two PostgreSQL 53 MiB and 39 MiB, client 5 MiB. The monitoring
 220 MiB to 290 MiB. Prometheus grows with the number of series; #312 and #316 add series and measure again.
 The limit of Grafana was first 256 MiB; its peak at start reached it, so it is 512 MiB.
 
+Measured on 2026-12-28 for #314 with `docker compose --profile monitoring up -d --wait loki collector`,
+`docker stats --no-stream` after the first lines were searched: Loki 60 MiB (peak 64 MiB) of 256 MiB,
+the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 MiB).
+
 ### How it is set up
 
 * `compose.yaml` has the services `prometheus` and `grafana` with `profiles: [monitoring]`, pinned images,
@@ -78,6 +82,12 @@ The limit of Grafana was first 256 MiB; its peak at start reached it, so it is 5
 * The Grafana administrator's password is not in `compose.yaml`. `compose.override.yaml` (local development
   only) sets it to `${GRAFANA_ADMIN_PASSWORD:-admin}`, marked there as a local default. The server (#318)
   sets it as `${GRAFANA_ADMIN_PASSWORD:?}` from its generated environment file, like every other password (ADR 0017).
+* Logs (#314): the services write JSON lines to the console (`quarkus.log.console.json`, field `service`, the
+  request number in `mdc.requestId`). The collector reads them from the Docker log files
+  (`monitoring/collector/collector.yaml`, read-only, so the default `json-file` logging driver is required),
+  drops every other line and sends them to Loki over OTLP: `service.name` becomes the label `service_name`,
+  the number the structured metadata `requestId`. Loki (`monitoring/loki/loki.yaml`) keeps 7 days and limits
+  the ingestion; it publishes no port, only Grafana reads it (data source uid `loki`).
 * The `container` job of CI starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
   every container healthy, `up{job="server"} == 1`, and the data source answering.
 
