@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:43:23.833Z",
+  "at": "2026-12-28T23:44:55.797Z",
   "tickets": [
     {
       "issue": 105,
@@ -582,11 +582,11 @@
     {
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
-      "kind": "pr",
-      "reason": "PR #683 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,683,null,null,null,null,null]",
-      "since": "2026-12-28T23:34:29.982Z"
+      "state": "[\"next\",null,null,683,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:44:55.797Z"
     },
     {
       "issue": 560,
@@ -764,24 +764,20 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-28T23:43:23.833Z"
+      "kind": "pr",
+      "reason": "PR #658 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
+      "since": "2026-12-28T23:44:55.797Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #648",
-      "also": [
-        "PR #648 is being changed"
-      ],
-      "state": "[\"running\",null,null,648,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-28T23:43:23.833Z"
+      "kind": "pr",
+      "reason": "PR #648 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,648,null,null,null,null,null]",
+      "since": "2026-12-28T23:44:55.797Z"
     },
     {
       "issue": 592,
