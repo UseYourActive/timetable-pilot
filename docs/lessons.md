@@ -474,6 +474,10 @@ The commit after that failed `tools` for a real reason: CI tests the merge with 
 Only 5% of the plan was used although ten agents were allowed. 22 jobs of CI waited for a machine: a PR with only text took 16.5 minutes, its longest job one minute. Every approved PR was tested again alone, and one more machine per PR only watched for its first failure.
 **Rule:** before adding agents, measure where the work waits. A job that only watches must not exist once per PR.
 
+### Text of any issue could stall the orchestrator (#401 review)
+A regex that strips markup at the end of a line (``/[`*_]+$/``) tries again from every position, so its time grows with the square of the length: one line of 65,000 `*` took 4 s, three such issues over 30 s, and anybody can open an issue.
+**Rule:** the orchestrator reads the text of every open issue, trusted or not. Limit the length before a `replace` or a regex with a repeated part before `$`, shorten what goes into the log and the summary, and test with a line of 65,000 characters.
+
 ### Two thirds of the machine time repeated known results (2026-12-28)
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.

@@ -271,7 +271,11 @@ if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are le
 let latest = null;
 for (let step = 0; enough && step < 5; step++) {
   const state = await readState();
-  let { actions, reasons } = decideWithReasons(state);
+  let { actions, reasons, warnings = [] } = decideWithReasons(state);
+  if (step === 0 && warnings.length) {
+    for (const w of warnings) console.log(`::warning::${w}`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Lines that cannot be read\n${warnings.map((w) => `- ${w}`).join('\n')}\n`);
+  }
   // Before the actions are carried out: a ticket that goes to the ticket writer must not get a builder in the same run.
   const handed = state.enabled ? await handOverStuck(state, reasons).catch((error) => {
     console.log(`::warning::Waiting tickets not checked: ${error.message}`);
