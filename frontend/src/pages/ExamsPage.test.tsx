@@ -87,7 +87,7 @@ describe('ExamsPage', () => {
   it('says when nothing is published yet and when the server cannot be reached', async () => {
     mockGet([]);
     const { unmount } = render(<ExamsPage staff={false} />);
-    expect(await screen.findByText('Още няма публикувани изпитни графици.')).toBeInTheDocument();
+    expect(await screen.findByText('Още няма публикувани изпитни графици. Проверете отново по-късно.')).toBeInTheDocument();
     unmount();
     vi.restoreAllMocks();
     vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));

@@ -212,6 +212,12 @@ Repaired by #218:
   info message (D7.4, D9.1).
 - The explanation of a run on Generate shows a loading bar and, when it fails, an error in Bulgarian (D8, D9.2).
 
+- An edit conflict on "Разписи" says that another user changed the timetable, a failed run says what to do instead of
+  the text of the exception, and no error shows an HTTP code (D8.2).
+- Every empty message names a next step, also "Изпити" for a visitor and a search or filter without a match (D9.1).
+- The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
+  lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
+
 Kept on purpose:
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
   is the order of D3, kept. The public search ("Моят разпис") has an `h5` above its cards, as a start page.
@@ -221,11 +227,19 @@ Kept on purpose:
 - The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
 - "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
   reads at the field what is missing.
-- Two failed calls show no message (D8.1), because the user misses nothing: without `/api/time-grid` (`App.tsx`) the
+- Four failed calls show no message (D8.1), because the user misses nothing: without `/api/time-grid` (`App.tsx`) the
   client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
-  online version with sample data, so anywhere else its absence is normal.
+  online version with sample data, so anywhere else its absence is normal. The publish dialog
+  leaves out the time of the timetable it compares with (`ChangeSummary.tsx`), and a logout without a connection
+  (`session.ts`) ends the session in the browser anyway.
+- An error shows the sentence of the client for its HTTP status (`describeError`), not every `detail` of the server
+  (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
+  server writes it for the user: a refused place of a class, the non-teaching days and the wishes of a teacher.
+- "В тези данни няма курсови проекти.", "Няма отсъствия с дати." and "Няма нарушени правила." name no next step (D9.1):
+  they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
-- "Вход", "Изход" and "HTML експорт" are nouns (D6.3): they are the usual names of these actions.
+- "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.
+  "Към публикуваните разписи" on the login page names the page it leads to.
 
 ## What a script measures
 

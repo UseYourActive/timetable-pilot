@@ -35,7 +35,7 @@ export function ExamScheduleView({ exams }: Props) {
   }, [days, visible]);
 
   if (exams.length === 0) {
-    return <Alert severity="info">В този график няма изпити.</Alert>;
+    return <Alert severity="info">В този график няма изпити. Изберете друг график от списъка.</Alert>;
   }
 
   return (
@@ -56,7 +56,7 @@ export function ExamScheduleView({ exams }: Props) {
           sx={{ minWidth: 280 }}
         />
       </Stack>
-      {days.length === 0 && <Alert severity="info">Няма изпити за избраната група и преподавател.</Alert>}
+      {days.length === 0 && <Alert severity="info">Няма изпити за избраната група и преподавател. Махнете някой от двата филтъра.</Alert>}
       {shown.map((day) => (
         // A day is a section with a heading and a line, not a card inside the card of the page (D4.1, nested-cards).
         <Box key={day.date ?? 'unplaced'} component="section" aria-label={day.date ? dateLabel(day.date) : 'Неразпределени'}>

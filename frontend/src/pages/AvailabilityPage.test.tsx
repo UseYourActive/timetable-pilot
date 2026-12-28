@@ -91,6 +91,7 @@ describe('AvailabilityPage', () => {
       'Не е записано. Липсва име на преподавател.',
     );
     expect(failure('Не е записано.', new TypeError('Failed to fetch'))).toMatch(/Сървърът не отговаря/);
+    expect(failure('Не е записано.', new Error('No academic hour 15'))).toMatch(/Сървърът не отговаря/);
     expect(failure('Не е записано.', new Error('HTTP 502'))).toMatch(/Сървърът не отговаря/);
   });
 

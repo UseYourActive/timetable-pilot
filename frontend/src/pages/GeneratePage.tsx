@@ -46,6 +46,16 @@ interface Props {
   onChanged: () => void;
 }
 
+/**
+ * Why a run failed, for the planner. The server keeps the text of the exception, often English, so it is
+ * not shown (design D8.2); only the restart, which the server names in Bulgarian, has its own sentence.
+ */
+function failedRun(reason: string | null | undefined): string {
+  return reason === 'Прекъснато от рестарт'
+    ? 'Генерирането беше прекъснато от рестарт на сървъра. Стартирайте го отново.'
+    : 'Генерирането не успя заради грешка в сървъра. Стартирайте го отново; ако се повтори, проверете импортираните данни.';
+}
+
 /** Generate: start solving, follow progress and the score, see the broken rules explained. */
 export function GeneratePage({
   datasets,
@@ -279,7 +289,7 @@ export function GeneratePage({
           <Typography variant="h6" gutterBottom>
             Обяснение на оценката
           </Typography>
-          {run.status === 'FAILED' && <Alert severity="error">{run.error}</Alert>}
+          {run.status === 'FAILED' && <Alert severity="error">{failedRun(run.error)}</Alert>}
           {violationsError && <Alert severity="error">{violationsError}</Alert>}
           {violations && <ViolationsList violations={violations} />}
         </Paper>

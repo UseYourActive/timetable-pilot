@@ -57,10 +57,10 @@ describe('ExamScheduleView', () => {
     const { unmount } = render(<ExamScheduleView exams={exams.slice(0, 2)} />);
     choose('Група', 'СИТ 2 к. гр. 1');
     choose('Преподавател', 'Петров');
-    expect(screen.getByText('Няма изпити за избраната група и преподавател.')).toBeInTheDocument();
+    expect(screen.getByText('Няма изпити за избраната група и преподавател. Махнете някой от двата филтъра.')).toBeInTheDocument();
     unmount();
     render(<ExamScheduleView exams={[]} />);
-    expect(screen.getByText('В този график няма изпити.')).toBeInTheDocument();
+    expect(screen.getByText('В този график няма изпити. Изберете друг график от списъка.')).toBeInTheDocument();
   });
 
   it('shows many exams 50 at a time and starts again with a new filter', () => {

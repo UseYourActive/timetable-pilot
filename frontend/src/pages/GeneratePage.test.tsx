@@ -65,6 +65,15 @@ describe('GeneratePage', () => {
     expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['Cannot invoke "Object.toString()" because "x" is null', /^Генерирането не успя заради грешка в сървъра\. Стартирайте го отново/],
+    ['Прекъснато от рестарт', /^Генерирането беше прекъснато от рестарт на сървъра\. Стартирайте го отново\.$/],
+  ])('says what to do after a failed run, without the text of the exception: %s', (error, sentence) => {
+    show({ runs: [{ ...NEW, status: 'FAILED', error }], selectedRun: NEW.id });
+    expect(screen.getByRole('alert')).toHaveTextContent(sentence);
+    expect(screen.queryByText(/Cannot invoke/)).not.toBeInTheDocument();
+  });
+
   it('says in Bulgarian why a run could not be stopped', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined) as never);
     vi.spyOn(api, 'POST').mockResolvedValue({

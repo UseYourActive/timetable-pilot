@@ -36,7 +36,7 @@ export function ExamSessionForm({ onImported }: Props) {
 
   const errors = validateSession(fields);
   const days = parseDates(nonExamDays);
-  const daysError = days.invalid.length > 0 ? `Неразпозната дата: ${days.invalid.join(', ')}` : undefined;
+  const daysError = days.invalid.length > 0 ? `Неразпозната дата: ${days.invalid.join(', ')}. Въведете я като ДД.ММ.ГГГГ, например 01.02.2027.` : undefined;
   const valid = Object.keys(errors).length === 0 && !daysError;
 
   async function read(file: File) {
@@ -100,7 +100,7 @@ export function ExamSessionForm({ onImported }: Props) {
       </Typography>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
         <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>
-          Избор на файл на сесия
+          Избери файл на сесия
           <input
             hidden
             type="file"

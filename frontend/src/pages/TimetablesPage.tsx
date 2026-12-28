@@ -268,10 +268,6 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
             options={teachers}
             getOptionLabel={(t) => t.name}
             isOptionEqualToValue={(a, b) => a.id === b.id}
-            clearText="Изчисти"
-            openText="Отвори"
-            closeText="Затвори"
-            noOptionsText="Няма преподаватели"
             value={teacher}
             onChange={(_, t) => {
               setChosenTeacher(t ?? undefined);
@@ -291,7 +287,7 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
             label="Търсене (предмет, зала, преподавател)"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            sx={{ minWidth: 280 }}
+            sx={{ minWidth: { xs: 280, md: 330 } }}
           />
           {runId && (
             <Button
@@ -334,13 +330,14 @@ export function TimetablesPage({ runs, runsLoaded = true, selectedRun, onSelectR
         )}
         {!error && sheets?.length === 0 && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            Няма разписи, отговарящи на търсенето.
+            Няма разписи, отговарящи на търсенето. Махнете някой филтър или потърсете друго.
           </Alert>
         )}
       </Paper>
-      {sheets && (
+      {sheets && sheets.length > 0 && (
         <Typography variant="body2" color="text.secondary">
-          {sheets.length} разписа{sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по
+          {sheets.length === 1 ? '1 разпис' : `${sheets.length} разписа`}
+          {sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по
           преподавател, специалност, курс, група, форма на обучение, учебна година, катедра или факултет
         </Typography>
       )}

@@ -117,7 +117,9 @@ export function ExamsPage({ staff }: Props) {
       setSelected(started.id);
       await refresh();
     } catch (e) {
-      setStartError(describeError(e, { 404: 'Сесията не е намерена. Обновете страницата.' }));
+      setStartError(
+        `Изпитният график не беше стартиран. ${describeError(e, { 404: 'Сесията не е намерена. Обновете страницата.' })}`,
+      );
     } finally {
       setStarting(false);
     }
@@ -129,7 +131,7 @@ export function ExamsPage({ staff }: Props) {
     try {
       unwrap(await api.POST('/api/exam-schedules/{examScheduleId}/stop', { params: { path: { examScheduleId: id } } }));
     } catch (e) {
-      setStartError(describeError(e));
+      setStartError(`Изпитният график не беше спрян. ${describeError(e)}`);
     }
     await refresh();
     setStopping(undefined);
@@ -249,7 +251,7 @@ export function ExamsPage({ staff }: Props) {
         )}
         {runs?.length === 0 && (
           <Alert severity="info">
-            {staff ? 'Още няма изпитни графици. Импортирайте сесия и я генерирайте.' : 'Още няма публикувани изпитни графици.'}
+            {staff ? 'Още няма изпитни графици. Импортирайте сесия и я генерирайте.' : 'Още няма публикувани изпитни графици. Проверете отново по-късно.'}
           </Alert>
         )}
         {runs && runs.length > 0 && (

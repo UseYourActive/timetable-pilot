@@ -64,8 +64,13 @@ export function snapStart(starts: number[], hour: number, hours: number): number
  */
 function describeRefusal(e: unknown): string {
   if (e instanceof ApiError && e.status === 400 && !e.message.startsWith('HTTP ')) return e.message;
-  return describeError(e);
+  return describeError(e, { 409: EDIT_CONFLICT });
 }
+
+/** Refused because the stored timetable is not the one on the screen: a newer version, or no longer a draft. */
+export const EDIT_CONFLICT =
+  'Междувременно друг потребител е променил или публикувал разписа. Обновете страницата, за да видите новото състояние, и опитайте отново.';
+const SOLVE_CONFLICT = 'Разписът още не е завършен успешно. Изчакайте края на генерирането и опитайте отново.';
 
 /** The worse hard rules of a preview: a save needs a confirmation then. */
 export function brokenHard(result: MoveResult | undefined): RuleChange[] {
@@ -131,7 +136,7 @@ export function useLessonEditor({
         .catch((e: unknown) => {
           if (!current) return;
           if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
-          else setError(describeError(e));
+          else setError(describeError(e, { 409: EDIT_CONFLICT }));
         })
         .finally(() => current && setChecking(false));
     }, PREVIEW_DELAY);
@@ -207,7 +212,7 @@ export function useLessonEditor({
     try {
       setMessage(await work());
     } catch (e) {
-      setError(describeError(e));
+      setError(describeError(e, { 409: action === 'solve' ? SOLVE_CONFLICT : EDIT_CONFLICT }));
     } finally {
       setBusy(undefined);
     }

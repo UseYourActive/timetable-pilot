@@ -350,7 +350,7 @@ describe('TimetablesPage messages lie in the card of the filters (design D8.1)',
   it('a search that finds nothing', async () => {
     vi.spyOn(api, 'GET').mockImplementation(((path: string) => answer(path.endsWith('/filters') ? all : [])) as never);
     show();
-    expect(card()).toContainElement(await screen.findByText('Няма разписи, отговарящи на търсенето.'));
+    expect(card()).toContainElement(await screen.findByText('Няма разписи, отговарящи на търсенето. Махнете някой филтър или потърсете друго.'));
   });
 
   it.each([

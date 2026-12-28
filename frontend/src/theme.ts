@@ -105,7 +105,11 @@ export const theme = createTheme({
     },
     // An Alert is a Paper and would take its outline: a message inside a card is a coloured box, not a
     // second card (design D8.1, detector rule nested-cards, #218).
-    MuiAlert: { defaultProps: { variant: 'standard' }, styleOverrides: { root: { border: 'none' } } },
+    MuiAlert: { defaultProps: { variant: 'standard', closeText: 'Затвори' }, styleOverrides: { root: { border: 'none' } } },
+    // The built-in texts of these components are English (buttons, tooltips and the empty list).
+    MuiAutocomplete: {
+      defaultProps: { noOptionsText: 'Няма съвпадения', clearText: 'Изчисти', openText: 'Отвори', closeText: 'Затвори' },
+    },
     MuiLink: { defaultProps: { underline: 'always' } },
   },
 });

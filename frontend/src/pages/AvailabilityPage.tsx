@@ -4,11 +4,12 @@ import { api, unwrap, type AvailabilitySlot, type TeacherAvailability, type Time
 import { AvailabilityGrid } from '../components/AvailabilityGrid';
 import { CardProgress } from '../components/CardProgress';
 
-/** A Bulgarian message for a failed request; a reason from the server is added, raw transport text is not. */
+/** A Bulgarian message for a failed request; a Bulgarian reason of the server is added, any other text is not (D8.2). */
 export function failure(action: string, e: unknown): string {
   const detail = e instanceof Error ? e.message : String(e);
-  const raw = detail === '' || /^HTTP \d+$/.test(detail) || /fetch|network/i.test(detail);
-  return raw ? `${action} Сървърът не отговаря или върна грешка; опитайте отново.` : `${action} ${detail}`;
+  return /[а-я]/i.test(detail)
+    ? `${action} ${detail}`
+    : `${action} Сървърът не отговаря или върна грешка; опитайте отново.`;
 }
 
 /**
