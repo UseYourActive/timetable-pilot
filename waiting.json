@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T16:41:56.088Z",
+  "at": "2026-12-28T16:43:38.725Z",
   "tickets": [
     {
       "issue": 105,
@@ -186,13 +186,11 @@
     {
       "issue": 401,
       "title": "Hold a ticket until a date with a line 'Not before:'",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #484",
-      "also": [
-        "PR #484 is being changed"
-      ],
-      "state": "[\"running\",null,null,484,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T16:41:56.088Z"
+      "kind": "pr",
+      "reason": "PR #484 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,484,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 411,
@@ -288,10 +286,10 @@
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
       "kind": "same-file",
-      "reason": "same file as PR #639: `.github/workflows/agent.yml`",
+      "reason": "same file as PR #640: `.github/dependabot.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/agent.yml\",639,null,null,null,null,null]",
-      "since": "2026-12-28T16:41:56.088Z"
+      "state": "[\"same-file\",null,\".github/dependabot.yml\",640,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 457,
@@ -305,11 +303,11 @@
     {
       "issue": 466,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #640 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "state": "[\"pr\",\"checks\",null,640,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 470,
@@ -387,10 +385,10 @@
       "issue": 516,
       "title": "A release stops when its images cannot be pulled from ghcr.io without an account",
       "kind": "same-file",
-      "reason": "same file as PR #630: `tools/github`",
+      "reason": "same file as PR #640: `tools/github`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/github\",630,null,null,null,null,null]",
-      "since": "2026-12-28T15:19:46.054Z"
+      "state": "[\"same-file\",null,\"tools/github\",640,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 518,
@@ -438,13 +436,22 @@
       "since": "2026-12-28T15:05:05.295Z"
     },
     {
+      "issue": 527,
+      "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
+      "kind": "waits-for",
+      "reason": "waits for ticket #595",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[595],null,null,null]",
+      "since": "2026-12-28T15:05:05.295Z"
+    },
+    {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "same-file",
-      "reason": "same file as PR #548: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java`",
+      "reason": "same file as PR #641: `thesis/chapters/4.3-algorithms.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java\",548,null,null,null,null,null]",
-      "since": "2026-12-28T12:50:43.305Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",641,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 529,
@@ -658,13 +665,11 @@
     {
       "issue": 557,
       "title": "Editing: after a colleague's change the page shows \"код 409\" instead of the reason and a way on",
-      "kind": "running",
-      "reason": "running: designer on PR #628",
-      "also": [
-        "PR #628 is being changed"
-      ],
-      "state": "[\"running\",null,null,628,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,628,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 558,
@@ -867,24 +872,20 @@
     {
       "issue": 581,
       "title": "Playbooks: commands without a token get 401, and one of them waits for ever",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #629",
-      "also": [
-        "PR #629 is being changed"
-      ],
-      "state": "[\"running\",null,null,629,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "kind": "pr",
+      "reason": "PR #629 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,629,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 582,
       "title": "A reviewer that saw a pull request before learns which commit, and starts with what changed",
-      "kind": "running",
-      "reason": "running: backend-developer",
-      "also": [
-        "PR #639 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-28T16:40:50.142Z"
+      "kind": "pr",
+      "reason": "PR #639 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,639,null,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 583,
@@ -934,27 +935,31 @@
     {
       "issue": 588,
       "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "same-file",
-      "reason": "same file as ticket #590: `thesis/sources.md`",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,590,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 589,
       "title": "Thesis 3.7 and 3.4.11 say that exams and the personal timetable have no page in the client",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,636,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-28T16:41:56.088Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #636",
+      "also": [
+        "PR #636 is being changed"
+      ],
+      "state": "[\"running\",null,null,636,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 590,
       "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
       "kind": "running",
       "reason": "running: thesis-writer",
-      "also": [],
+      "also": [
+        "PR #641 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
       "since": "2026-12-28T16:38:56.412Z"
     },
@@ -962,10 +967,10 @@
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
       "kind": "same-file",
-      "reason": "same file as ticket #590: `thesis/sources.md`",
+      "reason": "same file as ticket #588: `thesis/sources.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,590,null,null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,588,null,null,null,null]",
+      "since": "2026-12-28T16:43:38.725Z"
     },
     {
       "issue": 592,
