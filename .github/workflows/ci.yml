@@ -218,8 +218,10 @@ jobs:
   e2e:
     # Browser tests of the main path and accessibility (WCAG 2.2 AA) against the Compose stack (#82).
     # Runs on every pull request: client, server, auth service, Keycloak and database together.
+    # Its run time (about 4 min, budget 6 min) is watched in tools/orchestrator/ci-budgets.json; the limit
+    # leaves room for the plugin download's waits on HTTP 429 (#403).
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
