@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:27:39.079Z",
+  "at": "2026-12-28T14:28:38.704Z",
   "tickets": [
     {
       "issue": 105,
@@ -22,11 +22,13 @@
     {
       "issue": 118,
       "title": "Thesis: appendices А, Б and В",
-      "kind": "next",
-      "reason": "next: debugger starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,486,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-28T14:27:39.079Z"
+      "kind": "running",
+      "reason": "running: debugger on PR #486",
+      "also": [
+        "PR #486 is being changed"
+      ],
+      "state": "[\"running\",null,null,486,null,null,null,\"debugger\",null]",
+      "since": "2026-12-28T14:28:38.704Z"
     },
     {
       "issue": 119,
@@ -512,11 +514,11 @@
     {
       "issue": 524,
       "title": "Use One .nvmrc file read by setup-node through `node-version-file`, instead of 18 separate version numbers (already possible today, not new in Node 26) (node (Docker base image) 26-alpine)",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T12:16:05.798Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-28T14:28:38.704Z"
     },
     {
       "issue": 527,
@@ -1059,15 +1061,6 @@
       "since": "2026-12-28T14:01:37.300Z"
     },
     {
-      "issue": 594,
-      "title": "Server: restart the client after a restore or a forced update, and let the health check notice a wrong service",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
-      "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T14:06:44.166Z"
-    },
-    {
       "issue": 595,
       "title": "Owner: decide the daily limits (R6) of five programmes: 8 and 9 hours, or keep 7",
       "kind": "needs-owner",
@@ -1140,15 +1133,6 @@
       "since": "2026-12-28T14:17:38.316Z"
     },
     {
-      "issue": 603,
-      "title": "fix(deploy): restore.sh and update.sh restart the client, so login works after a restore",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-28T14:26:05.337Z"
-    },
-    {
       "issue": 604,
       "title": "The Lessons page of the site is cut off at an expression in double braces, and the build stays green",
       "kind": "no-free-place",
@@ -1156,6 +1140,15 @@
       "also": [],
       "state": "[\"no-free-place\",null,null,null,null,null,\"to-merge\",null,null]",
       "since": "2026-12-28T14:25:13.502Z"
+    },
+    {
+      "issue": 605,
+      "title": "Server: login and the API work after a restore without restarting the client by hand",
+      "kind": "waits-for",
+      "reason": "waits for ticket #118",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[118],null,null,null]",
+      "since": "2026-12-28T14:28:38.704Z"
     }
   ]
 }
