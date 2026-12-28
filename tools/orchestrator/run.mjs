@@ -3,12 +3,13 @@
 import { appendFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { keepPulse } from './pulse.mjs';
-import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, gateState, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { readFile, replaceFile } from './run-store.mjs';
 import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiting.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
 import { mainIsRed, TRAIN_BRANCH, trainMembers, trainText } from './train.mjs';
+import { circlesOf, decidedAt, handedKeys, handOvers, repetitionsOf, reviewOf, sinceDecision, waitGraph, withBlocked } from './circles.mjs';
 
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const bot = process.env.AGENT_BOT;
@@ -222,6 +223,45 @@ async function carryOut(action) {
   }
 }
 
+/**
+ * Tickets that wait for each other, and PRs rejected again for the same reason, go to the ticket writer (circles.mjs).
+ * Only PRs that an agent rejected on their newest commit are read, so a quiet day costs no request.
+ * @returns {Promise<number[]>} the tickets handed over now
+ */
+async function handOverStuck(state, reasons) {
+  const rejected = state.prs.filter((p) => Object.values(p.reviews ?? {}).includes('failure'));
+  const reviewsByPr = new Map(await Promise.all(rejected.map(async (p) => {
+    const reviews = (await all(`/{repo}/pulls/${p.number}/reviews`)).filter((r) => !bot || r.user?.login === bot);
+    return [p.number, reviews.map((r) => reviewOf(r, p.number)).filter(Boolean)];
+  })));
+  const comments = new Map();
+  const readComments = (numbers) => Promise.all([...new Set(numbers)].filter((n) => n && !comments.has(n))
+    .map(async (n) => comments.set(n, await all(`/{repo}/issues/${n}/comments`))));
+  await readComments(rejected.map((p) => issueOfBranch(p.branch)));
+  const reviews = sinceDecision(state.prs, reviewsByPr, (n) => decidedAt(comments.get(n) ?? [], bot));
+  const circles = circlesOf(waitGraph(reasons, state, reviews));
+  const repetitions = repetitionsOf(state, reviews);
+  await readComments(circles.flatMap((c) => c.tickets));
+  const blocked = new Set(state.issues.filter((i) => i.labels.includes(LABEL.blocked)).map((i) => i.number));
+  const handed = [];
+  for (const h of handOvers({ circles, repetitions }, (n) => handedKeys(comments.get(n) ?? [], bot))) {
+    // A blocked ticket is with the ticket writer already; after its decision the finding is handed over.
+    if (blocked.has(h.issue)) continue;
+    console.log(`To the ticket writer: #${h.issue} (${h.key})`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## To the ticket writer: #${h.issue}\n\n${h.comment}\n`);
+    try {
+      if (!dryRun) {
+        await api(`/{repo}/issues/${h.issue}/comments`, { method: 'POST', body: { body: h.comment } });
+        await setLabels(h.issue, { add: [LABEL.blocked], remove: [LABEL.working, LABEL.waiting] });
+      }
+      handed.push(h.issue);
+    } catch (error) { // one ticket must not stop the others
+      console.log(`::warning::#${h.issue} not handed over: ${error.message}`);
+    }
+  }
+  return handed;
+}
+
 // Agents use the same limit of requests; the rest is left to them. The next pulse looks again.
 const { remaining, reset } = (await api('/rate_limit')).resources.core;
 const enough = remaining > 700;
@@ -231,7 +271,13 @@ if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are le
 let latest = null;
 for (let step = 0; enough && step < 5; step++) {
   const state = await readState();
-  const { actions, reasons } = decideWithReasons(state);
+  let { actions, reasons } = decideWithReasons(state);
+  // Before the actions are carried out: a ticket that goes to the ticket writer must not get a builder in the same run.
+  const handed = state.enabled ? await handOverStuck(state, reasons).catch((error) => {
+    console.log(`::warning::Waiting tickets not checked: ${error.message}`);
+    return [];
+  }) : [];
+  if (handed.length) ({ actions, reasons } = decideWithReasons(withBlocked(state, handed)));
   // ticket-upkeep gives every ticket its epic; until then it does not start
   const alone = state.issues.filter((i) => !i.epic && i.labels.includes(LABEL.ready));
   if (alone.length) {

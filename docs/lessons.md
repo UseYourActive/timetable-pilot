@@ -329,6 +329,8 @@ A builder created it with a token that may only read. On a public repository Git
 ### Two tickets waited for each other (#196 and #280, 2026-12-27)
 #196 was rejected eleven times for the total time of the checks, although its own jobs were fast enough: the rest belonged to #280. #280 could not start, because the PR of #196 changed the same files. Every review said "not blocked, #280 can still land".
 **Rule:** a criterion that needs another open ticket is `blocked`. A ticket answers only for what its own change can reach.
+The rule alone did not help: each agent sees only its own ticket, and the reviews kept saying the same thing in other words and numbers.
+**Rule:** the orchestrator finds such circles and repeated rejections itself and hands them to the ticket writer (`tools/orchestrator/circles.mjs`, "Tickets that wait for each other" in `docs/agents/README.md`). Compare what rejections say without their numbers and commands; those change with every run even when the reason stays.
 
 ### A rate limit of Maven Central turned a PR red (#231)
 The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
@@ -425,6 +427,18 @@ To show "ten green in a row", the e2e job ran as a matrix of ten attempts on one
 ### Text from a pull request almost became a trusted ticket (#327 review)
 `unreliable.mjs` copied the test name and message from the `test-results-*` artifacts into the title and body of an `agent:ready` ticket opened by the app bot. Those artifacts are written by the code of the pull request, also from a fork, and agents read a bot ticket as their task. Code spans only change how GitHub shows the text.
 **Rule:** a workflow that writes tickets, comments or files with a write token puts no free text of a run of a pull request into them: only values from the event, fixed lists, paths checked against `main`, and hashes. Leave out runs of forks as well.
+
+### A hidden comment of anybody could have stopped a hand-over (#322 review)
+The orchestrator read its own marks (`<!-- handed-over: … -->`) from every comment of a ticket. The repository is public and the keys can be guessed, so a stranger could have planted a mark that nobody sees, and the circle would never have reached the ticket writer.
+**Rule:** a script that reads its state back from marked comments accepts only those of its own account, and only where it writes the mark itself. Test it with the same mark from another user.
+
+### Issues of strangers could have started an agent through a label of the bot (#322 review)
+The blocked step trusted `agent:blocked`, because only the bot and maintainers can set labels. Then the bot began to set it by itself on tickets that wait for each other, and anybody can open two issues that say so. The runs would have failed without end and kept real blocked tickets waiting.
+**Rule:** when a script starts to set a label that starts an agent, it checks the author of the issue first, and so does the step that reads the label.
+
+### An old rejection would have blocked a corrected ticket again (#322 review)
+After the decision of the ticket writer there is no new commit yet, so the last rejection still looked valid, and a ticket number mentioned anywhere in a review counted as a reason to wait.
+**Rule:** a review says something only about the ticket as it was when it was written; ignore those older than the last decision. Read a reason from the field that holds it, not from the whole text.
 
 ### Finished work kept new work from starting (2026-12-28)
 Seven approved PRs waited to be merged, one after the other and about 30 minutes each. Each of them still counted as work in progress, so one agent worked although ten were allowed and about fifty tickets were ready.
