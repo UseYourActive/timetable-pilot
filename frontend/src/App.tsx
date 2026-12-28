@@ -34,6 +34,9 @@ export function App() {
   const [page, setPageState] = useState<Page>(pageFromHash);
   const [loginWanted, setLoginWanted] = useState(false);
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
+  // For which role the datasets were last loaded: a visitor's empty list does not count once a planner logs in.
+  const [datasetsLoadedFor, setDatasetsLoadedFor] = useState<boolean>();
+  const datasetsLoaded = datasetsLoadedFor === staff;
   const [runs, setRuns] = useState<TimetableStatus[]>([]);
   const [runsLoaded, setRunsLoaded] = useState(false);
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
@@ -63,13 +66,14 @@ export function App() {
     try {
       setRuns(unwrap(await api.GET('/api/timetables')));
       setRunsLoaded(true);
+      if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
+      else setDatasets([]);
+      setDatasetsLoadedFor(staff);
       setLoadError(undefined);
     } catch (e) {
       setLoadError(describeError(e));
       throw e;
     }
-    if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
-    else setDatasets([]);
   }, [staff]);
 
   useEffect(() => {
@@ -173,6 +177,8 @@ export function App() {
         {!showLogin && ready && page === 'generate' && (
           <GeneratePage
             datasets={datasets}
+            loaded={datasetsLoaded}
+            loadError={loadError}
             runs={runs}
             selectedRun={selectedRun}
             onSelectRun={selectRun}
