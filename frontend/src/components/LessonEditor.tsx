@@ -114,7 +114,9 @@ export function useLessonEditor({
 }) {
   const runId = run?.id;
   const shownRun = useRef(runId);
-  shownRun.current = runId;
+  useEffect(() => {
+    shownRun.current = runId;
+  }, [runId]);
   const [selected, setSelected] = useState<SheetEntry>();
   const [target, setTarget] = useState<{ day: string; startHour: number }>();
   const [preview, setPreview] = useState<MoveResult>();
