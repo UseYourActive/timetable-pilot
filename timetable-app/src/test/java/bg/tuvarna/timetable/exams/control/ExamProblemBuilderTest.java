@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.exams.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.Fixtures;
@@ -12,6 +13,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import bg.tuvarna.timetable.planning.entity.Room;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -158,5 +160,109 @@ class ExamProblemBuilderTest {
                         LocalTime.of(9, 0),
                         null))))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /** 12 days with one exam that names a fixed room and one resit. */
+  private static ExamSessionInput named(@Nullable String fixedRoom, @Nullable String resitOf) {
+    return new ExamSessionInput(
+        false,
+        new Session(
+            ExamKind.REGULAR,
+            StudyForm.FULL_TIME,
+            2026,
+            "ZIMEN",
+            MONDAY,
+            MONDAY.plusDays(11),
+            null,
+            null,
+            null),
+        List.of(),
+        List.of(
+            new ExamInput(
+                "a",
+                "Математика",
+                List.of(),
+                List.of("Иванов"),
+                30,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new ExamSessionInput.FixedSlot(MONDAY, LocalTime.of(9, 0), fixedRoom),
+                null,
+                null),
+            new ExamInput(
+                "b",
+                "Математика",
+                List.of(),
+                List.of("Иванов"),
+                30,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                ExamKind.RESIT,
+                resitOf)),
+        List.of(
+            new ExamSessionInput.PreferenceInput(
+                "Ивановв", PreferenceKind.UNAVAILABLE, null, null, null, null, null)));
+  }
+
+  private static void check(ExamSessionInput input) {
+    ExamProblemBuilder.requireKnownNames(input, Fixtures.rooms());
+  }
+
+  @Test
+  void known_names_are_accepted() {
+    assertThatCode(() -> check(named("517 Е", "a"))).doesNotThrowAnyException();
+    assertThatCode(() -> check(named(null, null))).doesNotThrowAnyException();
+  }
+
+  @Test
+  void an_unknown_fixed_room_is_refused_with_the_exam_and_the_room() {
+    assertThatThrownBy(() -> check(named("999 ЯЯ", "a")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Изпит a: fixed.room „999 ЯЯ“ не е зала за изпити");
+  }
+
+  @Test
+  void a_shared_room_is_refused_as_a_fixed_room_because_no_exam_can_take_it() {
+    Room shared = Fixtures.rooms().stream().filter(Room::isShared).findFirst().orElseThrow();
+    assertThatThrownBy(() -> check(named(shared.id(), "a")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining(shared.id());
+  }
+
+  @Test
+  void a_resit_of_an_unknown_exam_is_refused_with_both_ids() {
+    assertThatThrownBy(() -> check(named(null, "no-such-exam")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Изпит b: resitOf „no-such-exam“ не е изпит от сесията");
+  }
+
+  @Test
+  void a_resit_of_itself_is_refused() {
+    assertThatThrownBy(() -> check(named(null, "b")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Изпит b: resitOf „b“ сочи самия изпит");
+  }
+
+  @Test
+  void every_unknown_name_is_reported_at_once() {
+    assertThatThrownBy(() -> check(named("999 ЯЯ", "no-such-exam")))
+        .hasMessageContainingAll("999 ЯЯ", "no-such-exam");
+  }
+
+  @Test
+  void a_stored_session_with_unknown_names_still_builds() {
+    ExamSchedule schedule = build(named("999 ЯЯ", "no-such-exam"));
+    assertThat(schedule.getExams().get(0).getSlot()).isNotNull();
+    assertThat(schedule.getExams().get(0).getRoom()).isNull();
+    assertThat(schedule.getPreferences())
+        .extracting(TeacherPreference::teacher)
+        .containsExactly("Ивановв");
   }
 }
