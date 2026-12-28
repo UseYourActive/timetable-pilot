@@ -140,6 +140,16 @@ function need(cmd, args, what) {
   if (r.status !== 0) throw new SetupError(`${what} is missing or not working (${cmd} ${args.join(' ')})`);
 }
 
+/** The text of a file, or undefined when it does not exist; no separate check, so nothing can change in between. */
+function readIfPresent(file) {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 /**
  * Installs the client packages unless `node_modules` was installed from the present lockfile (#655).
  * The mark in `node_modules` holds the hash of that lockfile and is written only after a success, so an
@@ -151,7 +161,7 @@ export function installClientPackages({
 } = {}) {
   const mark = join(dir, 'node_modules', '.setup-lock');
   const hash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).digest('hex');
-  if (existsSync(mark) && readFileSync(mark, 'utf8') === hash) return false;
+  if (readIfPresent(mark) === hash) return false;
   rmSync(mark, { force: true });
   install();
   writeFileSync(mark, hash);
