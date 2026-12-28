@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "b58e77c985d37e09981c7021afea8813a73b2f79",
+  "runId": "52281915085",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/orchestrator/branch.test.mjs:notes and the trusted copy of main are never in the repository",
+      "name": "notes and the trusted copy of main are never in the repository",
+      "file": "tools/orchestrator/branch.test.mjs",
+      "line": 43,
+      "message": "Expected values to be strictly equal: + actual - expected + '.agent/progress.md\\n'"
+    }
+  ]
+}
