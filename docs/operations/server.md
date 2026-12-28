@@ -128,9 +128,30 @@ The monitoring measured on the agent workspace, 2026-12-28, two minutes after th
 | Stack | Idle after start | Peak while planning |
 | --- | --- | --- |
 | without monitoring (table above) | 1.19 GB | 1.30 GB |
-| with monitoring (sum of the two measurements; the CI run measures them together) | 1.57 GB | 1.68 GB |
+| with monitoring (sum of the two measurements) | 1.57 GB | 1.68 GB |
 
-So the monitoring takes about 0.4 GB, which a 4 GB machine has to spare and a 2 GB machine does not: below
+The steps of `server-install.yml` run on the agent workspace (4 cores, 16 GB, x86), 2026-12-28, both stacks installed
+by `deploy/install.sh` and measured right after the example (weekly timetable and exam schedule) was planned:
+
+| Container | With monitoring | Without monitoring |
+| --- | --- | --- |
+| server | 614 MiB | 532 MiB |
+| keycloak | 522 MiB | 487 MiB |
+| export | 216 MiB | 213 MiB |
+| auth | 135 MiB | 129 MiB |
+| keycloak-db | 53 MiB | 53 MiB |
+| db | 43 MiB | 45 MiB |
+| proxy | 14 MiB | 14 MiB |
+| client | 5 MiB | 5 MiB |
+| grafana | 231 MiB | - |
+| collector | 80 MiB | - |
+| loki | 54 MiB | - |
+| prometheus | 45 MiB | - |
+| node-exporter | 8 MiB | - |
+| **sum** | **2019 MiB** | **1478 MiB** |
+
+The server holds more after planning than the measurement of 2026-12-26 (the JVM keeps its heap after solving);
+the monitoring itself is 418 MiB of it. So the monitoring takes about 0.4 GB, which a 4 GB machine has to spare and a 2 GB machine does not: below
 3500 MB it is left out. `server-install.yml` measures both on every run (steps "Memory with monitoring" and "Memory
 without monitoring", in the job summary, with `.github/scripts/memory-in-use.sh`).
 
