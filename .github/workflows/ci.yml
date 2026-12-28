@@ -170,12 +170,17 @@ jobs:
       - name: Smoke checks through the client, and data kept after down and up
         shell: pwsh
         run: ./scripts/smoke.ps1 -Env stack -Persist
+      - name: Monitoring profile healthy, Prometheus scrapes the server, Grafana has its data source (#311)
+        run: docker compose --profile monitoring up -d --wait --wait-timeout 180
+      - name: Smoke checks of the monitoring profile
+        shell: pwsh
+        run: ./scripts/smoke.ps1 -Monitoring
       - name: Logs of the stack
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose --profile monitoring logs --no-color
       - name: Stop the stack
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile monitoring down -v
   frontend:
     # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
     # starts the long jobs, waits behind them (3 min in 52058432357). They still run for every change.

@@ -18,7 +18,10 @@ flowchart TB
     auth --> keycloak
     export --> keycloak
     keycloak --> keycloakDb[(keycloak-db<br/>PostgreSQL 17<br/>volume keycloak-data)]
+    prometheus[prometheus<br/>profile monitoring<br/>volume prometheus-data] -->|/q/metrics| server
+    grafana[grafana<br/>profile monitoring<br/>volume grafana-data] --> prometheus
   end
+  user -->|127.0.0.1:3000| grafana
 ```
 
 | Service | Image | Port on the computer | Waits for | Settings |
@@ -30,11 +33,14 @@ flowchart TB
 | `keycloak` | `quay.io/keycloak/keycloak` | `KEYCLOAK_PORT`, 8180 | `keycloak-db` healthy | realm from `keycloak/realm`, `KEYCLOAK_URL` as issuer |
 | `keycloak-db` | `postgres:17-alpine` | — | — | named volume `keycloak-data` |
 | `db` | `postgres:17-alpine` | — | — | named volume `db-data` |
+| `prometheus` | `prom/prometheus` (profile `monitoring`) | `PROMETHEUS_PORT`, 9090 on 127.0.0.1 | — | `monitoring/prometheus/prometheus.yml`, `PROMETHEUS_RETENTION`, named volume `prometheus-data` |
+| `grafana` | `grafana/grafana` (profile `monitoring`) | `GRAFANA_PORT`, 3000 on 127.0.0.1 | `prometheus` healthy | `monitoring/grafana/provisioning`, `GRAFANA_ADMIN_PASSWORD` (local default in `compose.override.yaml`), named volume `grafana-data` |
 
 The images of `server`, `export`, `auth` and `client` are published to the GitHub container registry
 (`IMAGE_REGISTRY`, `TIMETABLE_VERSION`); without a local build Compose pulls them. Every service has a health check,
 so `--wait` returns only when the system answers. `compose.override.yaml` adds the development users and is for local
-work only. The defaults of all settings are in `.env.example`.
+work only. The defaults of all settings are in `.env.example`. Prometheus and Grafana start only with
+`docker compose --profile monitoring up -d --wait` ([ADR 0018](../decisions/0018-monitoring-stack.md)).
 
 For development, `scripts/up.ps1` and `scripts/run.ps1` start the server with Quarkus Dev Services instead
 ([ADR 0005](../decisions/0005-local-ports-and-dev-services.md)); the agent workspace starts it without Keycloak
