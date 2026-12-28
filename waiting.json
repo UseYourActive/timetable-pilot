@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T22:54:05.805Z",
+  "at": "2026-12-28T22:56:24.110Z",
   "tickets": [
     {
       "issue": 105,
@@ -565,12 +565,12 @@
       "issue": 552,
       "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
       "kind": "running",
-      "reason": "running: designer on PR #652",
+      "reason": "running: ui-tester on PR #652",
       "also": [
         "PR #652 is being changed"
       ],
-      "state": "[\"running\",null,null,652,null,null,null,\"designer\",null]",
-      "since": "2026-12-28T22:52:13.911Z"
+      "state": "[\"running\",null,null,652,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-28T22:56:24.110Z"
     },
     {
       "issue": 553,
