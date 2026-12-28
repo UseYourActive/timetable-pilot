@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T15:26:41.883Z",
+  "at": "2026-12-28T15:27:44.381Z",
   "tickets": [
     {
       "issue": 105,
@@ -972,12 +972,12 @@
       "issue": 585,
       "title": "docs/agents/README.md: move the CI diary out and correct the table of the agents' tools",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #616",
+      "reason": "running: code-reviewer on PR #616",
       "also": [
         "PR #616 is being changed"
       ],
-      "state": "[\"running\",null,null,616,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T15:26:41.883Z"
+      "state": "[\"running\",null,null,616,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T15:27:44.381Z"
     },
     {
       "issue": 586,
@@ -1182,11 +1182,13 @@
     {
       "issue": 620,
       "title": "Measure how often PRs with a common file conflict, and stop waiting for test files that rarely do",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,633,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-28T15:26:41.883Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #633",
+      "also": [
+        "PR #633 is being changed"
+      ],
+      "state": "[\"running\",null,null,633,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-28T15:27:44.381Z"
     },
     {
       "issue": 621,
