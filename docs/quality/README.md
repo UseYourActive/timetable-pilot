@@ -10,3 +10,4 @@ One record per target: MADR with a measurable scenario.
 | Q004 | [Access control](Q004-access-control.md) | accepted |
 | Q005 | [Timetable view speed](Q005-ui-speed.md) | accepted |
 | Q006 | [Exam solver quality](Q006-exam-solver-quality.md) | accepted |
+| Q007 | [Own SonarQube quality gate and rules](Q007-sonarqube-rules.md) | accepted |
