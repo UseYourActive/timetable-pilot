@@ -288,6 +288,10 @@ the old copy from `target/classes` before running tests locally.
 A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
 **Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
 
+### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
+A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
+**Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
+
 ### An effect on mount took back the first click (#331, run 52321560554)
 `useShowMore` set the number of rows back in an effect on its key. The effect also ran after the first drawing, so on a busy runner a click on „Покажи още“ came before it and was lost: `ImportPage.test.tsx` failed once, and a quick user would have lost the click too.
 **Rule:** state that starts again with a new key is compared and set while rendering (`ShowMore.tsx`), not in an effect. When a test fails only now and then, look for the race in the component before you change the test; a click in a `useLayoutEffect` repeats it every time (`ShowMore.test.tsx`).
