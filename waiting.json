@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:35:38.853Z",
+  "at": "2026-12-28T23:37:43.196Z",
   "tickets": [
     {
       "issue": 105,
@@ -14,10 +14,10 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "waits-for",
-      "reason": "waits for ticket #588, #590, #591, #666",
+      "reason": "waits for ticket #591, #666",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[588,590,591,666],null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"waits-for\",null,null,null,null,[591,666],null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 120,
@@ -297,37 +297,28 @@
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
       "kind": "same-file",
-      "reason": "same file as PR #645: `deploy/lib.sh`",
+      "reason": "same file as ticket #623: `.github/workflows/server-install.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\"deploy/lib.sh\",645,null,null,null,null,null]",
-      "since": "2026-12-28T16:52:43.644Z"
-    },
-    {
-      "issue": 481,
-      "title": "Week mode in DayView and SheetView: only the classes of one teaching week, with dates and holidays",
-      "kind": "pr",
-      "reason": "PR #651 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,651,null,null,null,null,null]",
-      "since": "2026-12-28T22:28:21.636Z"
+      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",null,623,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "waits-for",
-      "reason": "waits for ticket #481",
+      "kind": "same-file",
+      "reason": "same file as ticket #577: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[481],null,null,null]",
-      "since": "2026-12-28T16:38:56.412Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",null,577,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #577: `frontend/src/pages/SearchPage.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",null,577,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 498,
@@ -350,11 +341,13 @@
     {
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
-      "kind": "pr",
-      "reason": "PR #690 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,690,null,null,null,null,null]",
-      "since": "2026-12-28T23:26:56.782Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #690",
+      "also": [
+        "PR #690 is being changed"
+      ],
+      "state": "[\"running\",null,null,690,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 516,
@@ -423,10 +416,10 @@
       "issue": 529,
       "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
       "kind": "same-file",
-      "reason": "same file as PR #646: `timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java`",
+      "reason": "same file as ticket #553: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java\",646,null,null,null,null,null]",
-      "since": "2026-12-28T16:59:36.243Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",null,553,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 530,
@@ -463,15 +456,6 @@
       "also": [],
       "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
       "since": "2026-12-28T23:26:56.782Z"
-    },
-    {
-      "issue": 536,
-      "title": "Two saves at the same time break the academic calendar or answer 500",
-      "kind": "pr",
-      "reason": "PR #642 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,642,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
     },
     {
       "issue": 537,
@@ -531,10 +515,10 @@
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
       "kind": "same-file",
-      "reason": "same file as PR #642: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TeachersResourceTest.java`",
+      "reason": "same file as ticket #550: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TeachersResourceTest.java\",642,null,null,null,null,null]",
-      "since": "2026-12-28T16:49:05.181Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",null,550,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 550,
@@ -555,31 +539,22 @@
       "since": "2026-12-28T13:00:37.162Z"
     },
     {
-      "issue": 552,
-      "title": "Search on a phone: the found timetable appears below the screen, so \"Покажи разписа\" seems to do nothing",
-      "kind": "pr",
-      "reason": "PR #652 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,652,null,null,null,null,null]",
-      "since": "2026-12-28T23:19:12.945Z"
-    },
-    {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
       "kind": "same-file",
-      "reason": "same file as PR #651: `frontend/src/components/DayView.tsx`",
+      "reason": "same file as ticket #553: `frontend/src/components/DayView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",651,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,553,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 555,
@@ -639,10 +614,10 @@
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "same-file",
-      "reason": "same file as ticket #569: `frontend/src/pages/ImportPage.tsx`",
+      "reason": "same file as ticket #577: `frontend/src/pages/ImportPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,569,null,null,null,null]",
-      "since": "2026-12-28T22:23:32.214Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",null,577,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 563,
@@ -735,31 +710,22 @@
       "since": "2026-12-28T13:43:30.701Z"
     },
     {
-      "issue": 574,
-      "title": "Tests for the projector, PC and size of part-time classes in the import",
-      "kind": "pr",
-      "reason": "PR #646 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,646,null,null,null,null,null]",
-      "since": "2026-12-28T17:18:42.273Z"
-    },
-    {
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
-      "kind": "pr",
-      "reason": "PR #688 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,688,null,null,null,null,null]",
-      "since": "2026-12-28T23:26:56.782Z"
+      "state": "[\"next\",null,null,688,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
-      "kind": "same-file",
-      "reason": "same file as PR #652: `frontend/src/pages/SearchPage.test.tsx`",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",652,null,null,null,null,null]",
-      "since": "2026-12-28T17:17:23.289Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 578,
@@ -807,24 +773,6 @@
       "since": "2026-12-28T23:30:28.022Z"
     },
     {
-      "issue": 588,
-      "title": "Thesis 3.1: six requirements marked as met describe behaviour the system does not have",
-      "kind": "pr",
-      "reason": "PR #644 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,644,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
-    },
-    {
-      "issue": 590,
-      "title": "Thesis 4.3: missing comparison of algorithms, old solver run and a table without a number",
-      "kind": "pr",
-      "reason": "PR #641 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,641,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
-    },
-    {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
       "kind": "pr",
@@ -836,11 +784,11 @@
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "waits-for",
-      "reason": "waits for ticket #588",
+      "kind": "same-file",
+      "reason": "same file as PR #648: `thesis/test-cases.json`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[588],null,null,null]",
-      "since": "2026-12-28T14:01:37.300Z"
+      "state": "[\"same-file\",null,\"thesis/test-cases.json\",648,null,null,null,null,null]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 595,
@@ -904,15 +852,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[418],null,null,null]",
       "since": "2026-12-28T14:17:38.316Z"
-    },
-    {
-      "issue": 605,
-      "title": "Server: login and the API work after a restore without restarting the client by hand",
-      "kind": "pr",
-      "reason": "PR #645 is approved and waits to be merged",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,645,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
     },
     {
       "issue": 606,
@@ -1016,11 +955,11 @@
     {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "waits-for",
-      "reason": "waits for ticket #590",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[590],null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-28T23:37:43.196Z"
     },
     {
       "issue": 669,
