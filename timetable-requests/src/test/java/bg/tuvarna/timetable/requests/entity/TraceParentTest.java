@@ -85,4 +85,29 @@ class TraceParentTest {
     assertThat(span.getStatus().getStatusCode()).isEqualTo(StatusCode.ERROR);
     assertThat(span.getEvents()).anyMatch(event -> event.getName().equals("exception"));
   }
+
+  @Test
+  void aStepOfAnotherThreadRunsInTheContextItWasStartedWith() throws InterruptedException {
+    AtomicReference<Context> started = new AtomicReference<>();
+    AtomicReference<String> request = new AtomicReference<>();
+    TraceParent.within(
+        tracer,
+        Context.root(),
+        "POST /api/timetables",
+        SpanKind.SERVER,
+        () -> {
+          started.set(Context.current());
+          request.set(TraceParent.current());
+        });
+    AtomicReference<String> inSolverThread = new AtomicReference<>();
+
+    Thread solver =
+        new Thread(() ->
+            TraceParent.within(started.get(), () -> inSolverThread.set(TraceParent.current())));
+    solver.start();
+    solver.join();
+
+    assertThat(inSolverThread.get()).isEqualTo(request.get()).isNotNull();
+    assertThat(TraceParent.current()).isNull();
+  }
 }

@@ -103,4 +103,14 @@ public final class TraceParent {
           return null;
         });
   }
+
+  /**
+   * Runs a step of another thread (a solver run) in the context it was started with: its database
+   * calls and the outbox event it writes belong to the trace of the request that started the run.
+   */
+  public static void within(Context context, Runnable step) {
+    try (Scope ignored = context.makeCurrent()) {
+      step.run();
+    }
+  }
 }
