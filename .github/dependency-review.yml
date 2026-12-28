@@ -47,3 +47,6 @@ allow-dependencies-licenses:
   - pkg:npm/%40impeccable/cli-linux-arm64
   - pkg:npm/%40impeccable/cli-linux-x64
   - pkg:npm/%40impeccable/cli-windows-x64
+  # The command line of the agent evaluation (tools/agent-eval/cli): proprietary, "SEE LICENSE IN LICENSE.md", which
+  # GitHub cannot read. Only agent-eval.yml runs it; it is no part of the application and is not passed on (#466).
+  - pkg:npm/%40anthropic-ai/claude-code-linux-x64
