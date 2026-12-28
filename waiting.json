@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T14:03:28.032Z",
+  "at": "2026-12-28T14:04:40.006Z",
   "tickets": [
     {
       "issue": 105,
@@ -458,11 +458,11 @@
     {
       "issue": 510,
       "title": "Far fewer gaps in the timetable of the whole university",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-28T14:03:28.032Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-28T14:04:40.006Z"
     },
     {
       "issue": 511,
