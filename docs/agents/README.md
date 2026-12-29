@@ -462,3 +462,33 @@ Compared with the numbers put together by hand in #611, no share differs by more
 | `first-failure.yml` | 4 % | 4.4 % |
 
 Two other numbers differ. #611 names up to 82 waiting jobs: the command looks at every moment, so it also sees short peaks; looks every five minutes find at most 73 in the same jobs. How #611 counted is not recorded. Its 50 tickets that wait for a file, 20 of them for PR #491, are from 15:00 UTC and not from the end of the stretch; with `--to 2026-12-28T15:00Z` the command gives the same 50 and 20.
+
+### Before and after the changes of #611
+Only the numbers before are here so far. The last of the changes, #621, landed on 2026-12-29 at 05:31 UTC; the stretch after them has to be a busy one at least a day later (#626).
+
+| Number | Before | Command |
+| --- | ---: | --- |
+| Machine minutes per merged PR | 122 (15 merged) | A |
+| Share per workflow and job | table above | A |
+| Busy machines | 17.4 on average, 24 at most (estimated) | A |
+| Waiting jobs | 24.5 on average, 113 at most (estimated) | A |
+| Agents at work | 2.5 on average | A: 263 minutes of `agent.yml`, job `run`, divided by the 105 minutes of the stretch |
+| Tickets waiting for a file | 16 at 11:14 UTC, 50 at 14:58 UTC | A, and A with `--from 2026-12-28T14:55Z --to 2026-12-28T15:00Z` |
+| Minutes from approval to merge | 11 (median of the newest 20 PRs merged before 09:30 UTC) | B |
+| Conflicting pairs | 125 of 316 pairs with a common file (newest 175 PRs merged before 15:15 UTC) | C |
+
+- **A:** `node tools/orchestrator/machines.mjs --from 2026-12-28T09:30Z --to 2026-12-28T11:15Z`
+- **B:** `node tools/orchestrator/merge-times.mjs 20 --until 2026-12-28T09:30Z`. The median depends much on the moment: with `--until 2026-12-28T11:15Z`, the end of the stretch of A, it is 26 minutes over 19 PRs.
+- **C:** `conflicts.mjs` always takes the newest PRs, so its numbers move with every merge. This call of its `measure` stops at a date and gives the same pairs again (GitHub names at most 100 files per PR here):
+
+```bash
+gh pr list --repo "$GITHUB_REPOSITORY" --state merged --search 'merged:<2026-12-28T15:15:00Z' --limit 1000 --json number,createdAt,mergedAt,headRefName,headRefOid,files |
+  node --input-type=module -e '
+    import { text } from "node:stream/consumers";
+    import { measure } from "./tools/orchestrator/conflicts.mjs";
+    const prs = JSON.parse(await text(process.stdin)).filter((p) => p.headRefName.startsWith("feature/"))
+      .sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt)).slice(0, 175);
+    console.log(await measure(prs.map((p) => ({ ...p, head: p.headRefOid, files: p.files.map((f) => f.path) }))));'
+```
+
+All three need `GH_TOKEN` and `GITHUB_REPOSITORY`.
