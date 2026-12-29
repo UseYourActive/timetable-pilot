@@ -62,6 +62,9 @@ also sends expired, badly signed and wrong-audience tokens.
 | getViolations | GET | /api/timetables/{timetableId}/violations | staff |
 | getTimetableChanges | GET | /api/timetables/{timetableId}/changes | staff |
 | listSubstitutions | GET | /api/timetables/{timetableId}/substitutions | staff |
+| listLessonCancellations | GET | /api/timetables/{timetableId}/lesson-cancellations | staff |
+| cancelLesson | POST | /api/timetables/{timetableId}/lesson-cancellations | staff |
+| restoreLesson | DELETE | /api/timetables/{timetableId}/lesson-cancellations/{cancellationId} | staff |
 | getFilterOptions | GET | /api/timetables/{timetableId}/filters | published |
 | listSheets | GET | /api/timetables/{timetableId}/sheets | published |
 | listRoomSheets | GET | /api/timetables/{timetableId}/room-sheets | published |
@@ -90,7 +93,8 @@ the sessions themselves (`listExamSessions`) stay staff only.
 
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable, its substitutions (teacher absences) and its changes against another
-timetable (drafts included) are for staff.
+timetable (drafts included) are for staff. So are the records of classes that are not held on one date
+(ticket #886): they name the user who made them.
 
 The ignored teacher wishes of an exam schedule (`listIgnoredWishes`, ticket #550) are for staff only, also when the
 schedule is published: they hold names, absences and wishes of teachers, which visitors do not need to read a schedule.
