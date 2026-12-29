@@ -138,6 +138,8 @@ the record. Maven asks each repository that a POM of a dependency declares for i
 (`/.meta/prefixes.txt`). All 1871 origin entries (`_remote.repositories`) of the downloaded files name Maven Central,
 and `maven.pkg.github.com` answered HTTP 401, so it got no valid token. With `--ignore-transitive-repositories`
 the same build succeeds and talks to `repo.maven.apache.org` only.
+Since #913 Maven asks no repository for its prefixes any more (`resolvePrefixFiles=false` in `.mvn/maven.config`); the
+record above stays as it was measured.
 
 ### Consequences
 
