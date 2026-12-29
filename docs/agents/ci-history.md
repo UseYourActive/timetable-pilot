@@ -283,9 +283,12 @@ finished in a day (#99).
   | 52407748516 | `monitoring` | 0.65 | 1.47 | 0.32 + 0.45 (profile) | 0.85 | – | 0.20 | 4.08 |
   | 52410261098 | `container` | 0.52 | 1.62 | 0.47 | 0.92 (`-Persist`) | 0.12 | 0.05 | 3.83 |
   | 52410261098 | `monitoring` | 0.52 | 1.45 | 0.30 + 0.45 (profile) | 0.87 | – | 0.20 | 3.98 |
+  | 52414682209 | `container` | 0.50 | 1.47 | 0.42 | 0.82 (`-Persist`) | 0.13 | 0.03 | 3.58 |
+  | 52414682209 | `monitoring` | 0.33 | 1.15 | 0.32 + 0.45 (profile) | 0.80 | – | 0.20 | 4.27 |
 
-  With run 52405900781, just before them, the medians of three runs are 3.83 min for `container` and 4.08 for
-  `monitoring`. The same steps differ by half between two runs of the same code, so one run is not the time of a job.
+  Medians of these three runs: `container` 3.58 min, `monitoring` 4.08. The last run of `monitoring` contains 0.68 min
+  in which GitHub set up the machine. The same steps differ by half between two runs of the same code, so one run
+  is not the time of a job.
 
   The mutation shards are now the longest part of a server change, not `backend`. The three runs on `main` above do not
   show it, because `main` leaves the shards out when the same files have passed (`tools/ci/reuse.mjs`). In the 17 green
