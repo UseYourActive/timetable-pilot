@@ -79,7 +79,7 @@ One list of non-teaching days (table `non_teaching_day`, ticket #47): each has a
 - The migration seeds the public holidays of 2026 and 2027, so the list is there from the start, and moves the part-time free dates saved before.
 
 ## Calendar files (F12)
-When a run finishes, the export service stores one iCalendar file (RFC 5545, written with ical4j) per group and per teacher (ticket #40).
+When a run finishes, the export service stores one iCalendar file (RFC 5545, written with ical4j) per group and per teacher (ticket #40). It writes them again, under the same addresses and event UIDs, after a class is moved by hand (#533) and, for every draft and published timetable, after the first teaching day, the part-time period or the academic calendar changes (#543). Saving the same values again writes nothing. Until the new files are there, the whole HTML export is rendered on request instead of served from the old file. Part-time classes keep their planned dates; one on a new non-teaching day is left out of the calendars.
 - Every date of a class is one event; week 1 is the Monday-to-Sunday week that holds the first teaching day (`termStartDate`), and the week set (every, odd, even week or a range) chooses the weeks. Part-time classes use their own date and the part-time hours.
 - Times are local `Europe/Sofia` with a `VTIMEZONE` carrying the zone's daylight saving rules, so a class keeps its hour across the last Sunday of October.
 - No classes on the non-teaching days of the academic calendar (`nonTeachingDates` of the settings).

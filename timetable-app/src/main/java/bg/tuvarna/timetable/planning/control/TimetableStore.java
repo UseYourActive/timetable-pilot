@@ -7,11 +7,9 @@ import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
-import bg.tuvarna.timetable.settings.entity.SettingsChanged;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
@@ -190,10 +188,11 @@ public class TimetableStore {
 
   /**
    * The dates of the term, the part-time period or the academic calendar changed, so the files of
-   * every solved draft or published timetable are old (#543). Runs inside the transaction of the
-   * change: either the change and all events are stored or nothing.
+   * every solved draft or published timetable are old (#543): writes one event for each. Called
+   * inside the transaction of the change ({@link ChangedDatesObserver}).
    */
-  void onSettingsChanged(@Observes SettingsChanged event) {
+  @Transactional
+  public void announceChangedDates() {
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     timetables
         .solvedIn(List.of(Publication.DRAFT, Publication.PUBLISHED))

@@ -83,13 +83,26 @@ the exporters write the HTML and calendar files again; keys and UIDs stay. A pre
 save nothing and write no event; pins are saved with `savePins`, which writes none, because no file
 shows them.
 
+### Changed dates announce themselves too (ticket #543)
+
+The calendars hold fixed dates, and the part-time sheets shade the free days, so both are old once the
+first teaching day, the part-time period or the academic calendar changes. `SettingsStore` and
+`CalendarStore` then fire `SettingsChanged`; `ChangedDatesObserver` hears it inside the transaction of
+the change and writes one `planning-finished` event for every solved timetable that is a draft or
+published. The change and the events are stored together or not at all. Cancelled, failed and unfinished
+runs get none. Equal values fire no `SettingsChanged`, so pressing „Запази“ again exports nothing; one
+save that changes several dates writes one event per timetable. The UID of a weekly class names its
+teaching week, not its date, so a moved term start moves the events that subscribers already have.
+Exam calendars are not written again: an exam keeps its date.
+
 ### Storage
 
 Each exporter stores its result in `export_file` (timetable id, format, media type, content, created
 at), unique per timetable and format. `GET /api/timetables/{id}/export` without a filter serves the
-stored HTML file when there is one, and renders it live otherwise or when a filter is set. For a
-timetable edited by hand the stored file counts only when all its events are `HANDLED`; until then the
-export is rendered from the saved classes. The old file is not deleted at the move, because an export
+stored HTML file when there is one, and renders it live otherwise or when a filter is set. Every
+change after the end of the run (a move, other dates) writes an event, so for a timetable with more than
+one event the stored file counts only when all of them are `HANDLED`; until then the export is rendered
+from the saved classes and dates. The old file is not deleted at the change, because an export
 that is running at that moment could store it once more.
 
 The calendar exporter (ticket #40) writes several files per run, so it observes `PlanningFinished`
