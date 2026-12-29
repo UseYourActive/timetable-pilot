@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:55:24.267Z",
+  "at": "2026-12-29T00:56:12.975Z",
   "tickets": [
     {
       "issue": 105,
@@ -373,13 +373,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #689",
-      "also": [
-        "PR #689 is being changed"
-      ],
-      "state": "[\"running\",null,null,689,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "kind": "pr",
+      "reason": "PR #689 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
+      "since": "2026-12-29T00:56:12.975Z"
     },
     {
       "issue": 537,
@@ -632,10 +630,10 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "same-file",
-      "reason": "same file as PR #695: `timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java`",
+      "reason": "same file as PR #714: `thesis/test-cases.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java\",695,null,null,null,null,null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "state": "[\"same-file\",null,\"thesis/test-cases.json\",714,null,null,null,null,null]",
+      "since": "2026-12-29T00:56:12.975Z"
     },
     {
       "issue": 595,
