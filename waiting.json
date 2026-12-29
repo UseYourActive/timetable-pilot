@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:27:55.103Z",
+  "at": "2026-12-29T21:29:31.841Z",
   "limit": null,
   "tickets": [
     {
@@ -221,11 +221,13 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,908,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T21:27:55.103Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #908",
+      "also": [
+        "PR #908 is being changed"
+      ],
+      "state": "[\"running\",null,null,908,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T21:29:31.841Z"
     },
     {
       "issue": 892,
@@ -331,11 +333,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "pr",
-      "reason": "PR #920 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,920,null,null,null,null,null]",
-      "since": "2026-12-29T21:22:46.050Z"
+      "state": "[\"next\",null,null,920,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T21:29:31.841Z"
     }
   ]
 }
