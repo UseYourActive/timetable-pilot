@@ -2,7 +2,8 @@
 // Renders every PlantUML diagram of the thesis to SVG and PNG and checks the result (ADR 0016).
 // Usage: node tools/thesis/diagrams.mjs [--dir thesis/diagrams]
 // Fails when a diagram does not render, when its text would print smaller than 9 pt on A4,
-// when it uses a colour other than black and white, or when its text is not Bulgarian.
+// when it uses a colour other than black and white, when its text is not Bulgarian,
+// or when a start or end symbol is not filled.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -138,12 +139,30 @@ export function checkSvg(svg, source = "") {
       problems.push(`"${content}" has the word "${word}" that is not Bulgarian (allowed: UML keywords, stereotypes, names from code, ' латиница: list)`);
     }
   }
-  problems.push(...crossedTexts(svg));
+  problems.push(...crossedTexts(svg), ...hollowSymbols(svg));
   if (texts.length > 0 && !texts.some(({ content }) => /[А-Яа-я]/.test(content))) problems.push("no Bulgarian text");
   for (const [, colour] of svg.matchAll(/(?:fill|stroke|stop-color)(?:="|:)\s*(#[0-9A-Fa-f]{3,8}|[a-z]+)/g)) {
     if (!ALLOWED_COLOURS.has(colour.toLowerCase())) problems.push(`uses the colour ${colour}; only black on white is allowed`);
   }
   return [...new Set(problems)];
+}
+
+// PlantUML draws the start symbol as a circle with radius 10 and the inside of the end symbol as one with radius 6;
+// no other shape of the thesis has these radii (actors and interfaces 8, mockups 2 and 5).
+const SYMBOLS = new Map([[10, "start symbol"], [6, "end symbol"]]);
+
+/** Start and end symbols of state and activity diagrams that are not filled black, as UML 2.5.1 draws them. */
+export function hollowSymbols(svg) {
+  const problems = [];
+  for (const [, attributes] of svg.matchAll(/<ellipse([^>]*)>/g)) {
+    const value = (name) => new RegExp(`\\s${name}="([^"]*)"`).exec(attributes)?.[1];
+    const symbol = value("rx") === value("ry") && SYMBOLS.get(Number(value("rx")));
+    const fill = value("fill")?.toLowerCase() ?? "#000"; // black is the default of SVG
+    if (symbol && fill !== "#000" && fill !== "#000000") {
+      problems.push(`the ${symbol} at x=${value("cx")}, y=${value("cy")} is not filled black (${fill}), as UML 2.5.1 draws it`);
+    }
+  }
+  return problems;
 }
 
 /**
