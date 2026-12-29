@@ -733,6 +733,126 @@ describe('LessonEditor', () => {
     });
   });
 
+  describe('starts afresh for another timetable, version or place (#518)', () => {
+    const other = { ...run, id: '55555555-5555-5555-5555-555555555555', version: 20 } as TimetableStatus;
+    const saveButton = () => screen.getByRole('button', { name: 'Запази преместването' });
+    const nudge = (key: string) => fireEvent.keyDown(lesson(), { key });
+
+    /** Saves are answered at once; each preview waits until the test answers it. */
+    function holdPreviews() {
+      const calls = mockPost();
+      const direct = vi.mocked(api.POST).getMockImplementation() as unknown as (path: string, init: { body: Body }) => unknown;
+      const previews: { body: Body; finish: (score: string) => Promise<void> }[] = [];
+      vi.mocked(api.POST).mockImplementation(((path: string, init: { body: Body }) => {
+        if (!init.body.preview) return direct(path, init);
+        return new Promise((resolve) =>
+          previews.push({
+            body: init.body,
+            finish: (score) =>
+              act(async () => {
+                resolve({ data: result({ score }), error: undefined, response: new Response() });
+                await Promise.resolve();
+              }),
+          }),
+        );
+      }) as never);
+      return { calls, previews };
+    }
+
+    function expectChecking() {
+      expect(screen.getByText('Проверка на правилата…')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Правила при преместването')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+    }
+
+    it('clears the message and the moves to undo when another timetable is chosen', async () => {
+      mockPost();
+      const view = render(<Harness />);
+      await saveMove();
+      await screen.findByText(/е запазено/);
+      expect(screen.getByRole('button', { name: 'Отмени последното (Програмни среди)' })).toBeEnabled();
+
+      view.rerender(<Harness current={other} />);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+    });
+
+    it('ends the holding and forgets the place when another timetable is chosen', async () => {
+      const calls = mockPost();
+      const view = render(<Harness />);
+      await hold();
+      const asked = moves(calls, true).length;
+
+      view.rerender(<Harness current={other} />);
+      expect(lesson()).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByRole('button', { name: 'Запази преместването' })).toBeNull();
+      expect(document.querySelector('td[class*="target-"]')).toBeNull();
+
+      // Held again, the class is at its own place: nothing to check and nothing to save.
+      fireEvent.click(lesson());
+      expect(screen.getByLabelText('Нов начален час')).toHaveTextContent('09:15');
+      expect(screen.queryByText('Проверка на правилата…')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+      expect(moves(calls, true)).toHaveLength(asked);
+    });
+
+    it('sends the version of the last answer, and a newer one once the list of timetables brings it', async () => {
+      const calls = mockPost();
+      const view = render(<Harness />);
+      await saveMove();
+      await screen.findByText(/е запазено/);
+      await saveMove();
+      await waitFor(() => expect(moves(calls, false)).toHaveLength(2));
+      expect(moves(calls, false).map((m) => m.version)).toEqual([3, 4]);
+      await screen.findByText(/е запазено/);
+
+      view.rerender(<Harness current={{ ...run, version: 9 }} />);
+      await saveMove();
+      await waitFor(() => expect(moves(calls, false)).toHaveLength(3));
+      expect(moves(calls, true).at(-1)?.version).toBe(9);
+      expect(moves(calls, false).at(-1)?.version).toBe(9);
+    });
+
+    it('checks the held place again when the list of timetables brings a newer version', async () => {
+      const { previews } = holdPreviews();
+      const view = render(<Harness />);
+      nudge('Enter');
+      nudge('ArrowDown');
+      await waitFor(() => expect(previews).toHaveLength(1));
+      await previews[0].finish('0hard/-1soft');
+      expect(saveButton()).toBeEnabled();
+
+      view.rerender(<Harness current={{ ...run, version: 9 }} />);
+      expectChecking();
+      await waitFor(() => expect(previews).toHaveLength(2));
+      expect(previews[1].body).toMatchObject({ day: 'TUESDAY', version: 9 });
+    });
+
+    it('never shows the result of the former place when a second one is chosen before the answer', async () => {
+      const { previews } = holdPreviews();
+      render(<Harness />);
+      nudge('Enter');
+      nudge('ArrowDown');
+      expectChecking();
+      await waitFor(() => expect(previews).toHaveLength(1));
+      nudge('ArrowDown');
+      await previews[0].finish('0hard/-1soft');
+      expectChecking();
+
+      await waitFor(() => expect(previews).toHaveLength(2));
+      expect(previews.map((p) => p.body.day)).toEqual(['TUESDAY', 'WEDNESDAY']);
+      expectChecking();
+      await previews[1].finish('0hard/-2soft');
+      expect(screen.getByText(/→ 0hard\/-2soft/)).toBeInTheDocument();
+      expect(saveButton()).toBeEnabled();
+
+      // Also after an answer: the next place starts without it.
+      nudge('ArrowDown');
+      expectChecking();
+    });
+
+  });
+
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {
     mockPost();
     const days = DEFAULT_GRID.days.map((d) => d.day);

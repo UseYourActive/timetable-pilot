@@ -890,3 +890,189 @@ describe('TimetablesPage shows only the sheets of the chosen timetable (#559)', 
     expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
   });
 });
+
+describe('TimetablesPage starts afresh for another timetable or filter (#518)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const OTHER = '33333333-3333-3333-3333-333333333333';
+  const other = { ...run, id: OTHER, createdAt: '2026-12-02T10:00:00Z' };
+  const ONLY_ALL = ['Всички'];
+  const latter: FilterOptions = { ...all, teachers: [{ id: 't9', name: 'проф. Петров' }], departments: ['Корабостроене'] };
+  const sheetsOf = (name: string, count = 1) =>
+    Array.from({ length: count }, (_, i) => ({ ...sheet, key: `${name}-${i}`, specialty: `${name} ${i + 1}.`, specialtyShort: name }));
+
+  const page = (selectedRun: string) => (
+    <TimetablesPage runs={[run, other]} selectedRun={selectedRun} onSelectRun={() => undefined} grid={DEFAULT_GRID} />
+  );
+
+  interface Call {
+    path: string;
+    id: unknown;
+    query: Query;
+    /** Answers the call; everything that follows from the answer has happened when it ends. */
+    finish: (value: never) => Promise<void>;
+  }
+
+  /** Every call waits until the test answers it. */
+  function holdAll() {
+    const calls: Call[] = [];
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: Query; query?: Query } }) =>
+      new Promise<never>((resolve) =>
+        calls.push({
+          path: path.split('/').at(-1) ?? '',
+          id: init.params.path.timetableId,
+          query: sent(init.params.query ?? {}),
+          finish: (value) =>
+            act(async () => {
+              resolve(value);
+              await new Promise((done) => setTimeout(done, 0));
+            }),
+        }),
+      )) as never);
+    /** The newest call with the chosen filters; `/filters` is also asked for the whole timetable (#499). */
+    const newest = (path: string, id: string) => {
+      const query = JSON.stringify(calls.filter((c) => c.path === 'sheets' && c.id === id).at(-1)?.query);
+      const call = calls.filter((c) => c.path === path && c.id === id && JSON.stringify(c.query) === query).at(-1);
+      if (!call) throw new Error(`no call for ${path} of ${id}`);
+      return call;
+    };
+    const count = (path: string) => calls.filter((c) => c.path === path).length;
+    return { newest, count };
+  }
+
+  /** The page with the first timetable, both calls answered. */
+  async function openFirst(sheets = sheetsOf('Първи')) {
+    const server = holdAll();
+    const view = render(page(RUN));
+    await server.newest('filters', RUN).finish(answer(all));
+    await server.newest('sheets', RUN).finish(answer(sheets));
+    return { ...server, view };
+  }
+
+  const bar = () => screen.queryByRole('progressbar', { name: 'Разписите се зареждат' });
+  const shown = (name: string) => screen.queryAllByLabelText(new RegExp(`^Разпис ${name} \\d+\\. `)).length;
+
+  /** What a select offers right now, without waiting for a later answer; the list is gone when it ends. */
+  async function expectOffered(label: string, expected: string[]) {
+    expect(await options(label)).toEqual(expected);
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+  }
+
+  async function expectTeachers(names: string[]) {
+    const field = screen.getByRole('combobox', { name: 'Преподавател' });
+    fireEvent.mouseDown(field);
+    if (names.length > 0) expect(texts(await screen.findByRole('listbox', { name: 'Преподавател' }))).toEqual(names);
+    else expect(await screen.findByText('Няма преподаватели')).toBeInTheDocument();
+    fireEvent.keyDown(field, { key: 'Escape' });
+  }
+
+  it('offers no value of the former timetable until the /filters of the new one have come', async () => {
+    const { newest, view } = await openFirst();
+    await expectOffered('Катедра', ['Всички', ...all.departments]);
+
+    view.rerender(page(OTHER));
+    await expectOffered('Катедра', ONLY_ALL);
+    await expectOffered('Факултет', ONLY_ALL);
+    await expectTeachers([]);
+    // The sheets alone do not bring the values.
+    await newest('sheets', OTHER).finish(answer(sheetsOf('Втори')));
+    await expectOffered('Катедра', ONLY_ALL);
+    expect(bar()).toBeInTheDocument();
+
+    await newest('filters', OTHER).finish(answer(latter));
+    await expectOffered('Катедра', ['Всички', 'Корабостроене']);
+    await expectTeachers(['проф. Петров']);
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it('goes back to the first 10 sheets after a filter change and for another timetable', async () => {
+    const { newest, count, view } = await openFirst(sheetsOf('Първи', 12));
+    const showMore = () => fireEvent.click(screen.getByRole('button', { name: /^Покажи още/ }));
+    expect(shown('Първи')).toBe(10);
+    showMore();
+    expect(shown('Първи')).toBe(12);
+
+    const asked = count('sheets');
+    await choose('Група', '2');
+    // The former sheets stay under the bar, already cut to the first page.
+    expect(count('sheets')).toBe(asked + 1);
+    expect(bar()).toBeInTheDocument();
+    expect(shown('Първи')).toBe(10);
+    await newest('sheets', RUN).finish(answer(sheetsOf('Филтриран', 12)));
+    expect(shown('Филтриран')).toBe(10);
+    showMore();
+    expect(shown('Филтриран')).toBe(12);
+
+    view.rerender(page(OTHER));
+    await newest('sheets', OTHER).finish(answer(sheetsOf('Втори', 12)));
+    expect(shown('Втори')).toBe(10);
+  });
+
+  it('ignores answers of the former timetable that arrive after another one was chosen', async () => {
+    const { newest, view } = await openFirst();
+    await choose('Група', '2');
+    const lateSheets = newest('sheets', RUN);
+    const lateFilters = newest('filters', RUN);
+
+    view.rerender(page(OTHER));
+    await lateSheets.finish(answer(sheetsOf('Закъснял')));
+    await lateFilters.finish(answer(all));
+    expect(shown('Закъснял')).toBe(0);
+    expect(bar()).toBeInTheDocument();
+    await expectOffered('Катедра', ONLY_ALL);
+
+    await newest('sheets', OTHER).finish(answer(sheetsOf('Втори')));
+    await newest('filters', OTHER).finish(answer(latter));
+    expect(shown('Втори')).toBe(1);
+    await expectOffered('Катедра', ['Всички', 'Корабостроене']);
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it('ignores late answers of the former timetable also when the new one has already answered, and late failures', async () => {
+    const { newest, view } = await openFirst();
+    await choose('Група', '2');
+    const lateSheets = newest('sheets', RUN);
+    const lateFilters = newest('filters', RUN);
+    view.rerender(page(OTHER));
+    await newest('sheets', OTHER).finish(answer(sheetsOf('Втори')));
+    await newest('filters', OTHER).finish(answer(latter));
+
+    await lateSheets.finish(failure(500));
+    await lateFilters.finish(answer(all));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(shown('Втори')).toBe(1);
+    await expectOffered('Катедра', ['Всички', 'Корабостроене']);
+  });
+
+  it('removes the errors of the former requests as soon as the next ones start, and keeps the sheets', async () => {
+    const { newest } = await openFirst();
+    await choose('Група', '2');
+    await newest('sheets', RUN).finish(failure(500));
+    await newest('filters', RUN).finish(failure(500));
+    expect(screen.getByText(/^Разписите не могат да бъдат заредени/)).toBeInTheDocument();
+    expect(screen.getByText(/^Филтрите не могат да бъдат обновени/)).toBeInTheDocument();
+    expect(bar()).not.toBeInTheDocument();
+
+    await choose('Група', '1');
+    expect(newest('sheets', RUN).query).toEqual({ group: '1' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(bar()).toBeInTheDocument();
+    expect(shown('Първи')).toBe(1);
+  });
+
+  it('loads a timetable again when it is chosen a second time, without its former error', async () => {
+    const { newest, count, view } = await openFirst();
+    await choose('Група', '2');
+    await newest('sheets', RUN).finish(failure(500));
+    await newest('filters', RUN).finish(failure(500));
+    view.rerender(page(OTHER));
+    const asked = count('sheets');
+
+    view.rerender(page(RUN));
+    expect(count('sheets')).toBe(asked + 1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(bar()).toBeInTheDocument();
+    await expectOffered('Катедра', ONLY_ALL);
+  });
+});
