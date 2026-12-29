@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:23:42.579Z",
+  "at": "2026-12-29T23:24:26.606Z",
   "limit": null,
   "tickets": [
     {
@@ -178,13 +178,11 @@
     {
       "issue": 888,
       "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #928",
-      "also": [
-        "PR #928 is being changed"
-      ],
-      "state": "[\"running\",null,null,928,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T23:22:57.620Z"
+      "kind": "pr",
+      "reason": "PR #928 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,928,null,null,null,null,null]",
+      "since": "2026-12-29T23:24:26.606Z"
     },
     {
       "issue": 889,
