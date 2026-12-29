@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.commons.boundary;
 import bg.tuvarna.timetable.api.model.Problem;
 import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
 import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidNullException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
@@ -67,7 +68,10 @@ public class ProblemMappers {
         path.append('[').append(ref.getIndex()).append(']');
       }
     }
-    String reason = e.getOriginalMessage();
+    String reason =
+        e instanceof InvalidNullException
+            ? "Списъкът съдържа празен елемент (null)."
+            : e.getOriginalMessage();
     return path.isEmpty() ? reason : "Грешно поле " + path + ": " + reason;
   }
 

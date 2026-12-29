@@ -72,7 +72,7 @@ public class DatasetService {
   /**
    * Reads and stores an export.
    *
-   * @throws IllegalArgumentException when the document has no teachers
+   * @throws IllegalArgumentException when the document has no teachers or cannot be stored
    */
   public DatasetInfo importExport(PerfokartaExport export, @Nullable String name) {
     long start = System.nanoTime();
@@ -157,11 +157,38 @@ public class DatasetService {
     }
   }
 
+  /**
+   * The document as it is stored. Texts with U+0000 are refused while the request is read; the keys
+   * of free-form objects ({@code iaudActivities}) reach this point.
+   */
   private String write(PerfokartaExport export) {
+    String json;
     try {
-      return mapper.writeValueAsString(export);
+      json = mapper.writeValueAsString(export);
     } catch (JsonProcessingException e) {
       throw new UncheckedIOException(e);
     }
+    if (hasCharacterZero(json)) {
+      throw new IllegalArgumentException("Документът съдържа непозволения знак U+0000.");
+    }
+    return json;
+  }
+
+  /**
+   * True for the escape of U+0000; after an odd number of further backslashes it is only its
+   * spelling.
+   */
+  static boolean hasCharacterZero(String json) {
+    String escape = "\\u0000";
+    for (int at = json.indexOf(escape); at >= 0; at = json.indexOf(escape, at + 1)) {
+      int before = at;
+      while (before > 0 && json.charAt(before - 1) == '\\') {
+        before--;
+      }
+      if ((at - before) % 2 == 0) {
+        return true;
+      }
+    }
+    return false;
   }
 }
