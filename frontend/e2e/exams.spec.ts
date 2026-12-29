@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Response } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Response } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Schemas } from '../src/api/client';
@@ -128,20 +128,38 @@ test('staff make a session from the imported data and generate its schedule', as
   test.setTimeout(PLAN_LIMIT_MS + 60_000);
   const onlyServer = watchApi(page);
   const name = `e2e от данни ${Date.now()}`;
+  // The list and the form are used with the keyboard alone: no click until the session is created.
+  const tabTo = async (control: Locator) => {
+    for (let i = 0; i < 20; i++) {
+      if (await control.evaluate((e) => e === document.activeElement)) return;
+      await page.keyboard.press('Tab');
+    }
+    await expect(control, 'reached with Tab').toBeFocused();
+  };
   const choose = async (select: string, option: string | RegExp) => {
-    await page.getByRole('combobox', { name: select, exact: true }).click();
-    await page.getByRole('option', { name: option }).first().click();
+    await tabTo(page.getByRole('combobox', { name: select, exact: true }));
+    await page.keyboard.press('Enter');
+    const wanted = page.getByRole('option', { name: option }).first();
+    await expect(wanted).toBeVisible();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 60 && !(await wanted.evaluate((e) => e === document.activeElement)); i++) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
   };
   await loginAsStaff(page);
   await page.getByRole('tab', { name: 'Изпити' }).click();
 
-  await page.getByRole('button', { name: 'Състави от импортирани данни' }).click();
+  await tabTo(page.getByRole('button', { name: 'Състави от импортирани данни' }));
+  await page.keyboard.press('Enter');
   await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
   await choose('Импорт', /^ai-sit\.json/);
   await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
   await choose('Специалност', /^Софтуерни и интернет технологии$/);
   await choose('Курс', /^2$/);
-  await page.getByRole('checkbox', { name: 'Избери всички показани' }).check();
+  await tabTo(page.getByRole('checkbox', { name: 'Избери всички показани' }));
+  await page.keyboard.press('Space');
   await expect(page.getByText(/^Избрани: 19 от \d+$/)).toBeVisible();
   await expectNoSeriousViolations(page);
 
@@ -157,11 +175,17 @@ test('staff make a session from the imported data and generate its schedule', as
   expect(widths.table, 'the table scrolls in its card').toBeGreaterThan(0);
   await page.setViewportSize(desktop);
 
-  await page.getByLabel('Първи ден').fill('11.01.2027');
-  await page.getByLabel('Последен ден').fill('30.01.2027');
-  await page.getByLabel('Име (по желание)').fill(name);
+  // Past the 19 rows of three fields each.
+  for (let row = 0; row < 19; row++) for (let field = 0; field < 3; field++) await page.keyboard.press('Tab');
+  await tabTo(page.getByLabel('Първи ден'));
+  await page.keyboard.type('11.01.2027');
+  await tabTo(page.getByLabel('Последен ден'));
+  await page.keyboard.type('30.01.2027');
+  await tabTo(page.getByLabel('Име (по желание)'));
+  await page.keyboard.type(name);
   const created = page.waitForResponse(posted('/api/exam-sessions'));
-  await page.getByRole('button', { name: 'Създай сесията' }).click();
+  await tabTo(page.getByRole('button', { name: 'Създай сесията' }));
+  await page.keyboard.press('Enter');
   expect((await created).status(), 'POST /api/exam-sessions').toBe(201);
   await expect(page.getByRole('combobox', { name: 'Импорт' })).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Сесия' })).toContainText(name);
