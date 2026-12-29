@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:50:18.502Z",
+  "at": "2026-12-29T20:51:48.222Z",
   "limit": null,
   "tickets": [
     {
@@ -196,13 +196,11 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #909",
-      "also": [
-        "PR #909 is being changed"
-      ],
-      "state": "[\"running\",null,null,909,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T20:49:11.545Z"
+      "kind": "pr",
+      "reason": "PR #909 is approved and waits to be merged; 4 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,909,null,null,null,null,null]",
+      "since": "2026-12-29T20:51:48.222Z"
     },
     {
       "issue": 885,
@@ -244,12 +242,12 @@
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
       "kind": "running",
-      "reason": "running: code-reviewer on PR #908",
+      "reason": "running: backend-developer on PR #908",
       "also": [
         "PR #908 is being changed"
       ],
-      "state": "[\"running\",null,null,908,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T20:48:24.077Z"
+      "state": "[\"running\",null,null,908,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T20:51:48.222Z"
     },
     {
       "issue": 892,
@@ -360,17 +358,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[884],null,null,null]",
       "since": "2026-12-29T20:12:28.407Z"
-    },
-    {
-      "issue": 917,
-      "title": "Fix the workflow \"Docs site\" on main",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #919",
-      "also": [
-        "PR #919 is being changed"
-      ],
-      "state": "[\"running\",null,null,919,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T20:50:18.502Z"
     }
   ]
 }
