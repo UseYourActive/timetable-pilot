@@ -1,5 +1,6 @@
 {
-  "at": "2026-12-29T01:49:40.945Z",
+  "at": "2026-12-29T01:51:27.125Z",
+  "limit": null,
   "tickets": [
     {
       "issue": 105,
@@ -13,13 +14,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #721",
-      "also": [
-        "PR #721 is approved and waits to be merged; 2 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,721,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "kind": "pr",
+      "reason": "PR #721 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,721,null,null,null,null,null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 120,
@@ -222,11 +221,11 @@
     {
       "issue": 457,
       "title": "Narrow the App tokens of the orchestrator and the agent job",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 470,
@@ -384,11 +383,11 @@
     {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 543,
@@ -456,11 +455,11 @@
     {
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 562,
@@ -537,11 +536,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 586,
@@ -636,20 +635,20 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T01:51:27.125Z"
     },
     {
       "issue": 625,
