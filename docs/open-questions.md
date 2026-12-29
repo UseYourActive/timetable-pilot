@@ -71,6 +71,11 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | FR2 | Which faculty does each specialty belong to? The perfokarta names a faculty only for a teacher (see D2), so a rule per faculty cannot be applied yet | not known; exceptions are listed by specialty | УМО, faculty offices | |
 | FR3 | Which rule holds when students of two faculties share a class, or a teacher teaches in two? | not decided; with one set of rules the question does not come up | УМО | |
 
+## Joined classes (R2, R3)
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| JC1 | Does a class that groups with a 15-week and a 10-week term attend together (maritime or final year with others) really go on in weeks 11 to 15 for the longer term? The official sheets mark "(1-10 седм.)" only on classes of the short-term programmes | yes: it runs until the longest term ends, and the groups with the shorter term leave after week 10 (ticket #529) | УМО | |
+
 ## Part-time planning (R9)
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
