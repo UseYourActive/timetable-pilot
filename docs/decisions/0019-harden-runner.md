@@ -80,7 +80,7 @@ otherwise.
 | the machine of GitHub (no step of ours) | `hosted-compute-request-orchestrator-prod-eus-02.githubapp.com` (only resolved, no connection listed; `*.githubapp.com` is a domain of GitHub), `168.63.129.16:80` (no name; the fixed address of the Azure platform, called by the Python agent of the virtual machine) | |
 | setup-java (Temurin 21 is in the runner's tool cache) | none expected; `api.adoptium.net` and `github.com` only on a cache miss | `api.adoptium.net`: only on a cache miss ("Resolved Java 21.0.13+2 from tool-cache") |
 | `./mvnw ... package` | `repo.maven.apache.org` (wrapper and dependencies) | |
-| `./mvnw ... package`, repositories that the POMs of dependencies declare | `repo1.maven.org`, `s3.amazonaws.com` (repository `redshift`) and `maven.pkg.github.com` (all three in `flyway-parent` 12.0.0), `repo.gradle.org` (`flyway-parent`, `quarkus-bootstrap-*`), `repository.jboss.org` (`quarkus-http-parent`, `narayana-all`), `oss.sonatype.org` (`openapi-generator`, `jackson-bom`) | |
+| `./mvnw ... package`, repositories that the POMs of dependencies declare | **none since #856**, see below. Until then, and in run 52501735208: `repo1.maven.org`, `s3.amazonaws.com` (repository `redshift`) and `maven.pkg.github.com` (all three in `flyway-parent` 12.0.0), `repo.gradle.org` (`flyway-parent`, `quarkus-bootstrap-*`), `repository.jboss.org` (`quarkus-http-parent`, `narayana-all`), `oss.sonatype.org` (`openapi-generator`, `jackson-bom`) | |
 | docker/login-action, push, attestations stored in the registry, sbom reads, the check that everybody can pull, moving `latest` | `ghcr.io`, `pkg-containers.githubusercontent.com` | |
 | setup-qemu (`tonistiigi/binfmt`), setup-buildx (`moby/buildkit`), base images `eclipse-temurin`, `node`, `nginx` | `registry-1.docker.io`, `auth.docker.io`, `production.cloudfront.docker.com`, `production.cloudflare.docker.com` | `production.cloudflare.docker.com`: Docker Hub answered with its other CDN, `production.cloudfront.docker.com`; either may come |
 | setup-qemu, first pull by Docker 29 | `tuf-repo-cdn.sigstore.dev` (called by `dockerd`, which contains `moby/policy-helpers` and with it the trust roots of Sigstore for signed images) | |
@@ -90,6 +90,12 @@ otherwise.
 
 Any other address in the recording of a release is a finding: it is compared with this table and either explained
 here or reported as a security ticket.
+
+**The build ignores the repositories that dependencies declare since #856.** The `./mvnw` step of `release.yml` has
+`--ignore-transitive-repositories`, so Maven asks `repo.maven.apache.org` only; before, a file that Maven Central lacks
+could have come from a repository we never chose into a signed image. If Maven (`java`) calls any of the six hosts
+`repo1.maven.org`, `s3.amazonaws.com`, `maven.pkg.github.com`, `repo.gradle.org`, `repository.jboss.org` or
+`oss.sonatype.org` in a release after 0.1.0, that is a finding, although run 52501735208 below lists them.
 
 ### Recorded in release runs
 
@@ -151,7 +157,8 @@ the same build succeeds and talks to `repo.maven.apache.org` only.
 
 ### Confirmation
 
-`node --test tools/github/workflows.test.mjs` ("every release job starts with Harden-Runner in audit mode ...").
+`node --test tools/github/workflows.test.mjs` ("every release job starts with Harden-Runner in audit mode ..." and
+"every Maven command of a release ignores the repositories that dependencies declare", #856).
 The first release was compared with the table and the table corrected (#429). When a second release shows no new
 address, a follow-up may switch to `block` with that list (#430). If StepSecurity ever needs an
 API key, an OIDC token or a paid plan for this, the action is removed.
