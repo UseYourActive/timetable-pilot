@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:12:20.038Z",
+  "at": "2026-12-29T02:13:26.436Z",
   "limit": null,
   "tickets": [
     {
@@ -141,10 +141,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #736: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as PR #719: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",736,null,null,null,null,null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",719,null,null,null,null,null]",
+      "since": "2026-12-29T02:13:26.436Z"
     },
     {
       "issue": 396,
@@ -455,15 +455,6 @@
       "since": "2026-12-29T01:22:52.920Z"
     },
     {
-      "issue": 560,
-      "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
-      "kind": "pr",
-      "reason": "PR #736 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,736,null,null,null,null,null]",
-      "since": "2026-12-29T02:09:12.818Z"
-    },
-    {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "same-file",
@@ -484,11 +475,11 @@
     {
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
-      "kind": "same-file",
-      "reason": "same file as PR #736: `frontend/src/pages/GeneratePage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",736,null,null,null,null,null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T02:13:26.436Z"
     },
     {
       "issue": 568,
@@ -512,10 +503,10 @@
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #736: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as PR #714: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",736,null,null,null,null,null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
+      "since": "2026-12-29T02:13:26.436Z"
     },
     {
       "issue": 572,
