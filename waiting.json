@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:26:47.872Z",
+  "at": "2026-12-29T16:28:05.251Z",
   "limit": null,
   "tickets": [
     {
@@ -122,11 +122,11 @@
     {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "pr",
-      "reason": "PR #849 waits for its checks",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,849,null,null,null,null,null]",
-      "since": "2026-12-29T16:08:37.242Z"
+      "state": "[\"next\",null,null,849,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T16:28:05.251Z"
     },
     {
       "issue": 598,
