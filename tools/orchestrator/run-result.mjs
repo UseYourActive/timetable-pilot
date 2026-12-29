@@ -80,9 +80,10 @@ const laterReview = (role, since) => [
 ];
 
 /**
- * @param {object} run role, reason and PR of the run; `since` is the commit of the last review of the PR by this role
+ * @param {object} run role, reason and PR of the run; `since` is the commit of the last review of the PR by this role;
+ *   `ticket` is false for a run without a ticket (the daily and weekly roles), which has no criteria to prove
  */
-export function buildPrompt({ role, reason, pr, since }) {
+export function buildPrompt({ role, reason, pr, since, ticket = true }) {
   const lines = [
     'You are one agent in an automated pipeline. Nobody will answer questions, so decide and record your assumptions.',
     `Your role is in \`.control/agents/roles/${role}.md\`. Read it and \`AGENTS.md\` first.`,
@@ -112,10 +113,12 @@ export function buildPrompt({ role, reason, pr, since }) {
       'Keep `.agent/progress.md` current: what is done, what is next, assumptions, dead ends. The next run starts from it.',
       'Commits and texts never name an AI tool or model and have no co-author or "generated with" lines.',
       'You have about 50 minutes. If the work is not finished, commit it and return `done: false`; a new run continues.',
-      'Return `done: true` only when every acceptance criterion is met and tested.',
-      'With `done: true`, list in `criteria` every acceptance criterion of the ticket, copied word for word, with its proof: '
-        + 'a test, a command with its output, or a screenshot that another agent can repeat. A missing proof keeps the ticket unfinished. '
-        + 'Never change the criteria of the ticket.',
+      ...(ticket ? [
+        'Return `done: true` only when every acceptance criterion is met and tested.',
+        'With `done: true`, list in `criteria` every acceptance criterion of the ticket, copied word for word, with its proof: '
+          + 'a test, a command with its output, or a screenshot that another agent can repeat. A missing proof keeps the ticket unfinished. '
+          + 'Never change the criteria of the ticket.',
+      ] : ['This run has no ticket: return `done: true` when the section "Finished when" of your role is met, put the proofs into `summary` and leave out `criteria`.']),
       'Never create tickets yourself: GitHub drops their labels, so nobody would work on them. Return work that belongs into another ticket in `followUps`.',
       BLOCKED_RULE,
     );

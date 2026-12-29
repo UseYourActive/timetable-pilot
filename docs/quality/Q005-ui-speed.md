@@ -30,9 +30,9 @@ limit; its median is in the log and in the test report.
 
 Why the limit is Q005 itself: ten runs on a development machine (2026-12-27) took 128-146 ms, median 134 ms,
 so even a CI runner several times slower stays far below 2 s, and the median of ten loads cannot be pushed
-over it by one slow run. A page made slow on purpose fails it: `Q005_SLOW_MS=200 npm run e2e` (each sheet
+over it by one slow run. A page made slow on purpose fails it: `Q005_SLOW_MS=200 npm run e2e:client` (each sheet
 holds the main thread 200 ms) gave a median of 2134 ms, and a 250 ms busy loop in `SheetView` 2637 ms.
-Run it locally with `npm run e2e` in `frontend` (on a system Playwright has no browser for, add
+Run it locally with `npm run e2e:client` in `frontend` (on a system Playwright has no browser for, add
 `PLAYWRIGHT_CHROMIUM=/usr/bin/chromium`).
 
 `frontend/src/components/LessonEditor.test.tsx` renders ten editable sheets with a class in every hour (650 classes) and holds one of them; both must stay under 2 s (#31).

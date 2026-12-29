@@ -216,6 +216,10 @@ agent can repeat: a test (file and name), a command with its output, or a screen
   Its approval counts only when every criterion is confirmed; the review shows the table of verdicts.
 - When the orchestrator merges the PR it ticks the boxes of the acceptance criteria; nothing else in the ticket changes.
 - Tickets without acceptance criteria need no proofs.
+- A run without a ticket (improver, release manager, docs-keeper, test-writer) has no criteria: it puts its proofs into
+  the summary, and whatever it lists in `criteria` is not compared. The quick check, CI and the reviewers judge its PR as
+  any other. When its finished work is refused, by the quick check, the run ends red, because no ticket could show the
+  comment: the pulse starts the role again and `unstick.yml` opens a ticket.
 
 ## What keeps it safe
 - `main` accepts only PRs with green `ci-ok` and `gate-guard`. The orchestrator merges a ticket PR only when its reviewers approved the newest commit too.

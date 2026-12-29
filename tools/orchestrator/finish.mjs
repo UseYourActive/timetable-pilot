@@ -195,13 +195,18 @@ if (isBlocked) {
 } else {
   // `done: true` counts only with a proof for every criterion of the unchanged ticket (criteria.mjs).
   const criteria = result?.done ? await ticketCriteria() : [];
-  const judged = judgeBuild({ result, before, after: criteria });
+  const judged = judgeBuild({ result, before, after: criteria, ticket: Boolean(issue) });
   // `done: true` counts only with a passed quick check on the files of the last commit (quick-check.mjs).
   const quick = judged.finished ? quickCheckDecision(readRecord(), headTree()) : { finished: false, note: null };
   const finished = judged.finished && quick.finished;
   for (const report of [judged.report, quick.note].filter(Boolean)) {
     console.log(`::warning::${report.split('\n')[0]}`);
     await comment(report);
+    // Without a ticket and a PR nobody reads the comment: the run ends red, so the pulse repeats it and unstick.mjs reports it.
+    if (!issue && !pr && env.CHANGED === 'true') {
+      console.log(`::error::The work of ${role} got no pull request; it is on the branch ${branch}`);
+      process.exitCode = 1;
+    }
   }
   // A blocked without proof is unfinished work, also when the result says done (blockedOf()).
   const next = afterBuild({ result: result && { ...result, done: finished && !blockedReport }, changed: env.CHANGED === 'true', pr });
