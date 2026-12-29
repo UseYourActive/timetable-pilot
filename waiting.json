@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:48:58.268Z",
+  "at": "2026-12-29T04:50:08.496Z",
   "limit": null,
   "tickets": [
     {
@@ -275,11 +275,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "pr",
-      "reason": "PR #770 waits for its checks",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
-      "since": "2026-12-29T04:46:11.904Z"
+      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T04:50:08.496Z"
     },
     {
       "issue": 530,
@@ -293,11 +293,13 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,752,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:48:58.268Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #752",
+      "also": [
+        "PR #752 is being changed"
+      ],
+      "state": "[\"running\",null,null,752,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T04:50:08.496Z"
     },
     {
       "issue": 537,
@@ -482,13 +484,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T04:50:08.496Z"
     },
     {
       "issue": 623,
