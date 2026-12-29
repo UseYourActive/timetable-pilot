@@ -657,7 +657,8 @@ public class TimetablesResource implements TimetablesApi {
         .parity(WeekParity.fromValue(entry.parity().name()))
         .weekNumbers(entry.weekNumbers())
         .date(entry.date())
-        .groups(entry.groups());
+        .groups(entry.groups())
+        .cancelledDates(entry.cancelledDates());
   }
 
   private static SheetDay day(bg.tuvarna.timetable.export.entity.SheetDay day) {

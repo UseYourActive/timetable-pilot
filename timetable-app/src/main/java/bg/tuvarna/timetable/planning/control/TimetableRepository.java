@@ -35,6 +35,19 @@ class TimetableRepository implements PanacheRepositoryBase<TimetableRow, UUID> {
         .getResultList();
   }
 
+  /** The same runs of one dataset only. */
+  List<UUID> solvedIn(UUID datasetId, List<Publication> states) {
+    return getEntityManager()
+        .createQuery(
+            "select t.id from TimetableRow t where t.datasetId = :dataset and t.status = :solved"
+                + " and t.publication in :states",
+            UUID.class)
+        .setParameter("dataset", datasetId)
+        .setParameter("solved", RunStatus.SOLVED.name())
+        .setParameter("states", states.stream().map(Publication::name).toList())
+        .getResultList();
+  }
+
   /** Only the stored assignments of one run, when it has any. */
   Optional<String> solution(UUID id) {
     return getEntityManager()

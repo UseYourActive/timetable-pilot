@@ -21,11 +21,11 @@ sequenceDiagram
   Server-->>Client: JSON
 ```
 
-When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances each try of an event happens once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` (the calendar exporter: one iCalendar file per group and teacher in `calendar_file`) and marks the event `HANDLED`. If an exporter failed, the event is tried again with growing waits and marked `GIVEN_UP` after the highest number of tries (#541). `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, before the file exists, or while an event of a later change (a move, #533, or other dates, #543) is not handled, the server renders it on request.
+When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances each try of an event happens once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` (the calendar exporter: one iCalendar file per group and teacher in `calendar_file`) and marks the event `HANDLED`. If an exporter failed, the event is tried again with growing waits and marked `GIVEN_UP` after the highest number of tries (#541). `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, before the file exists, or while an event of a later change (a move, #533, other dates, #543, or a class not held on a date, #887) is not handled, the server renders it on request.
 
 ### The `planning-finished` event
 
-One row of `outbox_event` per solved run and one more per saved move by hand of a class (#533) or an exam (#868). A changed first teaching day, part-time period or academic calendar writes one for each solved draft and published timetable, in the transaction of the change (#543); saving equal values writes none. A preview, a refused move and a pin write none. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
+One row of `outbox_event` per solved run and one more per saved move by hand of a class (#533) or an exam (#868). A changed first teaching day, part-time period or academic calendar writes one for each solved draft and published timetable, in the transaction of the change (#543); saving equal values writes none. Recording that a class is not held on a date, or withdrawing it, writes one for each solved draft and the published timetable of the same dataset (#887). A preview, a refused move and a pin write none. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -33,7 +33,7 @@ One row of `outbox_event` per solved run and one more per saved move by hand of 
 | `event_type` | VARCHAR(50) | `planning-finished` for a weekly timetable, `exam-planning-finished` for an exam schedule. The export service claims both; `exam-planning-finished` fires `ExamPlanningFinished` and only the exam calendar exporter runs (#258). |
 | `timetable_id` | UUID | The solved run (`timetable.id`); its status, score and assignments are in `timetable`. Deleting the run deletes its events. Empty for an exam event. |
 | `exam_schedule_id` | UUID | The solved exam run (`exam_schedule.id`); empty for a weekly event. A check makes exactly one of the two set. |
-| `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`, or the time a move was saved. |
+| `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`, or the time a move, other dates or a class not held was saved. |
 | `state` | VARCHAR(20) | `PENDING` when written; `HANDLED` once a reader has handled it; `GIVEN_UP` after the highest number of failed tries. |
 | `handled_at` | TIMESTAMPTZ | When it was handled; empty while pending and when given up. |
 | `tries` | INTEGER | How often a reader has tried the event; 0 when written. |
@@ -120,7 +120,7 @@ sequenceDiagram
 
 ### A class that is not held on one date (F2)
 
-`POST /api/timetables/{id}/lesson-cancellations` takes a `lessonId` and a `date` and stores one row in `lesson_cancellation` (migration `V22`). The run, its version and its events are not touched.
+`POST /api/timetables/{id}/lesson-cancellations` takes a `lessonId` and a `date` and stores one row in `lesson_cancellation` (migration `V22`). The run and its version are not touched.
 
 ```mermaid
 sequenceDiagram
@@ -134,12 +134,17 @@ sequenceDiagram
   S->>DB: find(id): published? else 409
   S->>S: LessonCancellations.requireHeld (class held on the date? else 400)
   S->>DB: store the record, or keep the one there (new hour when it changed)
+  opt the record is new or changed
+    S->>DB: same transaction: one planning-finished event per draft and published timetable of the dataset
+    Note over S: after the commit SheetCache drops the sheets of the dataset
+  end
   S-->>R: the record
   R-->>Staff: 200, applies = true
 ```
 
 - **Locks.** Marking and publishing lock the same dataset row, so a class is never checked against a timetable that is being replaced, and two equal requests leave one record. The constraint `lesson_cancellation_once` guards the same.
-- **One rule.** `LessonCancellations.whyNotApplied` decides whether a record applies to a timetable, or gives the reason in Bulgarian. `GET` and `cancelled` in `/substitutions` use it; it is computed on every read, because another timetable, term start or academic calendar changes the answer.
+- **One rule.** `LessonCancellations.whyNotApplied` decides whether a record applies to a timetable, or gives the reason in Bulgarian. `GET`, `cancelled` in `/substitutions` and the sheets use it; it is computed on every read, for the sheets when they are built, because another timetable, term start or academic calendar changes the answer.
+- **Sheets and calendars (#887).** `LessonCancellationService.dates` collects the records that apply, and `CancelledDates.mark` puts each date into `cancelledDates` of the class, on every sheet whose groups have it in that week. `DELETE` fires the same `CancellationsChanged` as `POST`. `CalendarBuilder` writes such a date as an event with `STATUS:CANCELLED` and the same UID.
 - **Dataset, not run.** Class ids are the same in every run of a dataset, so nothing is copied on publishing. `DELETE …/{cancellationId}` finds the record through the dataset of the timetable in the path; a record of another dataset is 404.
 
 ### Pinning classes and re-solving (F2)

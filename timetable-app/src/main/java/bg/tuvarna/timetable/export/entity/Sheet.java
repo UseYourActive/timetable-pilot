@@ -92,6 +92,27 @@ public record Sheet(
         null);
   }
 
+  /** The same sheet with other data of its classes, which keep their order and place. */
+  Sheet withEntries(List<SheetEntry> changed) {
+    return new Sheet(
+        key,
+        academicYear,
+        semester,
+        course,
+        courseRoman,
+        stream,
+        specialty,
+        specialtyShort,
+        group,
+        language,
+        subgroups,
+        changed,
+        days,
+        electives,
+        notes,
+        room);
+  }
+
   /** Study form of the sheet: part-time sheets have dated rows or classes (R9). */
   public String studyForm() {
     boolean dated =

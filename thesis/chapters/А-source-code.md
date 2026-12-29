@@ -52,7 +52,7 @@ Listing: Резултатът и събитието в една транзакц
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="Records the end of a run, with the number" to="announce(id, finishedAt);"
 ```
 
-Самото събитие се записва от метода `announce` (@lst:app-announce). Той работи в транзакцията на метода, който го вика. Вика го и `saveEdit`, когато служител премести занятие на ръка, затова файловете се изнасят отново и след ръчна промяна. По същия начин `announceChangedDates` записва събитие за всяка чернова и всеки публикуван разпис, когато се променят началото на семестъра, задочният период или неучебните дни. Закрепването не мести занятие и не записва събитие.
+Самото събитие се записва от метода `announce` (@lst:app-announce). Той работи в транзакцията на метода, който го вика. Вика го и `saveEdit`, когато служител премести занятие на ръка, затова файловете се изнасят отново и след ръчна промяна. По същия начин `announceChangedDates` записва събитие за всяка чернова и всеки публикуван разпис, когато се променят началото на семестъра, задочният период или неучебните дни, а `announceCancellations` – за черновите и публикувания разпис на набора от данни, когато се отбележи или оттегли отпаднало занятие. Закрепването не мести занятие и не записва събитие.
 
 Listing: Записването на събитието, `TimetableStore.java` {#lst:app-announce}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="private void announce(" to="RequestNumber.current()));"

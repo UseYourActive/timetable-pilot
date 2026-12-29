@@ -184,6 +184,45 @@ class CalendarBuilderTest {
   }
 
   @Test
+  void a_date_without_the_class_is_a_cancelled_event_with_the_same_id_and_time() {
+    List<VEvent> before = parse(build(List.of(weeklyBeforeLunch()))).getEvents();
+    LocalDate date = LocalDate.of(2026, 9, 28);
+
+    List<VEvent> after =
+        parse(build(List.of(weeklyBeforeLunch().cancelledDates(List.of(date))))).getEvents();
+
+    assertThat(after)
+        .extracting(
+            event -> event.getUid().getValue(),
+            CalendarBuilderTest::local,
+            CalendarBuilderTest::localEnd,
+            event -> event.getLocation().getValue())
+        .containsExactlyElementsOf(
+            before.stream()
+                .map(event ->
+                    tuple(
+                        event.getUid().getValue(),
+                        local(event),
+                        localEnd(event),
+                        event.getLocation().getValue()))
+                .toList());
+    assertThat(after)
+        .filteredOn(event -> event.getStatus() != null)
+        .singleElement()
+        .satisfies(event -> {
+          assertThat(event.getUid().getValue()).isEqualTo("weekly/w3@timetable.tu-varna.bg");
+          assertThat(event.getStatus().isCancelled()).isTrue();
+          assertThat(event.getSummary().getValue()).isEqualTo("ОТПАДА: Програмиране (л.у.)");
+        });
+    assertThat(after)
+        .filteredOn(event -> event.getStatus() == null)
+        .hasSize(14)
+        .allSatisfy(
+            event -> assertThat(event.getSummary().getValue()).isEqualTo("Програмиране (л.у.)"));
+    assertThat(before).allSatisfy(event -> assertThat(event.getStatus()).isNull());
+  }
+
+  @Test
   void subgroups_get_their_own_ids_and_the_event_names_the_class() {
     SheetEntry a = entry("lab", "MONDAY", 2, List.of(1)).subgroup("а").weeks("седм. 1");
     SheetEntry b = entry("lab", "MONDAY", 2, List.of(1)).subgroup("б");

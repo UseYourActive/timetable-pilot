@@ -3142,6 +3142,12 @@ components:
         pinned:
           type: boolean
           description: True for a pinned class of a draft, which a re-solve keeps in place (F2); absent for every other class and timetable
+        cancelledDates:
+          type: array
+          description: The dates, ascending, on which this weekly class is not held (F2); absent when it is held on all its dates
+          items:
+            type: string
+            format: date
     SheetDay:
       type: object
       required: [day, label, rows]
