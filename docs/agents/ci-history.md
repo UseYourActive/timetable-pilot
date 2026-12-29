@@ -317,4 +317,6 @@ finished in a day (#99).
   | `datasets` | `datasets-lessons` and `datasets-rest` | 5.6 |
   | `others` | as before | 4.7 |
 
+  `exams-rest`, the tightest, took 6.1 min alone on an agent runner (4 cores), 3.1 of them for its 316 faults.
+
   The 1779 planted faults in the reports of 52426388824, sorted by the lists of the nine shards, all belong to exactly one.
