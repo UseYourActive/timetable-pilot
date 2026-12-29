@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:17:56.279Z",
+  "at": "2026-12-29T07:21:28.128Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #782: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",782,null,null,null,null,null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 270,
@@ -194,31 +194,22 @@
       "since": "2026-12-28T16:38:56.412Z"
     },
     {
-      "issue": 498,
-      "title": "Say on Разписи and Моят разпис which departments the imported data covers",
-      "kind": "pr",
-      "reason": "PR #796 is approved and waits to be merged; 7 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,796,null,null,null,null,null]",
-      "since": "2026-12-29T07:11:36.254Z"
-    },
-    {
       "issue": 499,
       "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
-      "kind": "waits-for",
-      "reason": "waits for ticket #498",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[498],null,null,null]",
-      "since": "2026-12-28T11:26:50.896Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #499: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,499,null,null,null,null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 519,
@@ -253,37 +244,39 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #499: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,499,null,null,null,null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #499: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,499,null,null,null,null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #499: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,499,null,null,null,null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "pr",
-      "reason": "PR #793 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,793,null,null,null,null,null]",
-      "since": "2026-12-29T07:05:17.134Z"
+      "kind": "running",
+      "reason": "running: test-writer on PR #793",
+      "also": [
+        "PR #793 is being changed"
+      ],
+      "state": "[\"running\",null,null,793,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 595,
@@ -379,10 +372,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #499: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,499,null,null,null,null]",
+      "since": "2026-12-29T07:21:28.128Z"
     },
     {
       "issue": 737,
