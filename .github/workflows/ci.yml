@@ -549,9 +549,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Nine parts (#580): each pays about 2.5 min for the build and the coverage of all tests before its first planted
-        # fault, so small parts are joined as long as none takes longer than the backend job. A part named "rest" takes the
-        # classes of its component that the others leave, so a new class needs no new line.
+        # Nine parts (#580): each pays about 2.7 min for the build and the coverage of all tests before its first planted
+        # fault, so small parts are joined as long as none takes longer than 6 minutes (360 s), without the wait for a
+        # runner. A part named "rest" takes the classes of its component that the others leave, so a new class needs no new
+        # line.
         include:
           - { shard: planning-service, classes: 'bg.tuvarna.timetable.planning.control.TimetableService*,bg.tuvarna.timetable.planning.control.ViolationExplainer*,bg.tuvarna.timetable.planning.control.DayLoad*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
           # The rules of the timetable in three parts (#196), because two took 6.5 min: those whose names start with C, K,
@@ -565,7 +566,7 @@ jobs:
           # The exams in two parts: their rules except T with the provider and the weights, and everything else.
           - { shard: exams-constraints, classes: 'bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*', excluded: 'bg.tuvarna.timetable.exams.control.constraints.T*' }
           - { shard: exams-rest, classes: 'bg.tuvarna.timetable.exams.control.*', excluded: 'bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*' }
-          # The large classes of datasets; as one shard with the small ones it took longer than backend.
+          # The large classes of datasets; as one shard with the small ones it took 368 s, more than the 6 minutes.
           - { shard: datasets, classes: 'bg.tuvarna.timetable.datasets.control.LessonAssembler*,bg.tuvarna.timetable.datasets.control.RoomNames*,bg.tuvarna.timetable.datasets.control.Memberships*,bg.tuvarna.timetable.datasets.control.Dataset*,bg.tuvarna.timetable.datasets.control.Import*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
           # The small classes of datasets and every other component (export, settings, students, ...), so a new component
           # needs no new line either.
