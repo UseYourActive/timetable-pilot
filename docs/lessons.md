@@ -20,7 +20,11 @@ Some GitHub runners start an `outbound-proxy` on `127.0.0.2:443`. On Linux a wil
 
 ### The Sonar step gave up while the frontend job was still queued (2026-12-28, [#82](https://github.com/UseYourActive/timetable-pilot/issues/82), run 52212681132)
 All jobs were created at 02:58, but the thirteen mutation shards took the runners first: `frontend` started at 03:13 and `backend-services` at 03:14. The backend job's wait for their artifacts (`tools/ci/wait-artifact.sh`, step limit 5 min) began at 03:07 and ended at 03:13 with the step's timeout, so `backend` was red and Sonar never ran, while every check of the change passed.
-**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. A lasting fix belongs to the wait, not to the change.
+**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. Since #388 the wait names the queue itself (next lesson).
+
+### A wait without a budget of its own cannot say what it waited for (2026-12-28, [#388](https://github.com/UseYourActive/timetable-pilot/issues/388))
+The step limit of 5 minutes counted the time that another job queued for a runner (runs 52206713764 and 52212681132) and cancelled the wait without a reason. Taking the limit away (#327) let the wait go on, but a long queue would then have ended with the cancelled job, again without a reason.
+**Rule:** a wait for another job of the run has its own budget, larger than any queue it may meet and smaller than the limit of its step, and says whether the other job is queued or running. `tools/ci/wait-artifact.sh` logs `is still queued` once a minute and fails after `BUDGET` (1200 s) with the job and its status. When that error says `queued`, no runner was free: leave the code alone and start CI again with a new commit. `tools/ci/ci.test.mjs` keeps the step limit above the budget.
 
 ### A workflow trial that the agents could not start (2026-12-28, [#334](https://github.com/UseYourActive/timetable-pilot/issues/334))
 The ticket asked to start `release.yml` by hand to record its connections; `gh workflow run release.yml --ref <branch>` answered HTTP 403 "Resource not accessible by integration". The agents' token cannot dispatch workflows, and no release had run its image job yet, so there was nothing to record.
@@ -208,6 +212,10 @@ the run is solving. Test such a window through the `onFinish` hook of the in-mem
 
 ## Application
 
+### Two saves at once stored both lists (2026-12-28, [#536](https://github.com/UseYourActive/timetable-pilot/issues/536), found in review)
+`CalendarStore.replace` deleted all rows and inserted the new ones. In PostgreSQL the delete of a second transaction does not see rows that the first inserts meanwhile, so both lists stayed, and every later read refused the overlapping days with 400. Tables with a primary key answered 500 instead.
+**Rule:** delete and insert, or read and then insert, is not safe for two transactions at once: take `SaveLock` first, and save what belongs together in one transaction. Test it with two threads (`SimultaneousSaves`).
+
 ### The client answered 502 after Compose recreated the server (2026-12-28, #315)
 The monitoring smoke started the stack a second time with `TRACING_OFF=false`. Compose recreated `server`, `auth` and `export` with the new setting, but left `client` running; its nginx had looked up `server` once at start and sent the first request to the old address (`connect() failed (111)`, 502).
 **Rule:** a service that keeps the address of another (nginx `proxy_pass` with a fixed host) has `restart: true` on that `depends_on`, so Compose restarts it whenever it recreates the other.
@@ -215,6 +223,7 @@ The monitoring smoke started the stack a second time with `TRACING_OFF=false`. C
 ### A restore ended with "runs" and nobody could log in (2026-12-28, #118)
 `deploy/restore.sh` stops `server` and `auth`; on the next `up` the two containers can swap addresses. Compose does not recreate them, so `restart: true` does not restart the client, and its nginx keeps the old addresses: `/auth/login` and `/api` answered 404. The health check of `update.sh` passed, because the auth service answers `/q/health/ready` too.
 **Rule:** after stopping and starting `server` or `auth`, restart the client and check a login, not only a health address that more than one service answers.
+Since #605 `deploy/update.sh` restarts the client itself after every `up`, and its health check asks one address of each service that the other answers with 404.
 
 ### A trace id from Tempo found no log lines one time in sixteen (2026-12-28, #315)
 The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it leaves out leading zeros. The log lines in Loki carry all 32 hex characters (`0aee5f4d…`), so the exact match found nothing. Locally the id had no leading zero, and the smoke check passed.
@@ -470,7 +479,7 @@ Seven approved PRs waited to be merged, one after the other and about 30 minutes
 
 ### A step timeout cut the wait for a queued job (#327, run 52197712206)
 The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
-**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
+**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the wait stop once the other job has ended, and let a budget of its own end a hang (#388).
 
 ### SonarCloud refused the report, not the code (#304, run 52251662879)
 The backend job of #304 failed although `verify` ended with BUILD SUCCESS: the Sonar step analysed everything and then logged `Failed to upload report - HTTP code 502`. The change touched only `ci.yml`, a test and docs; every other job passed.
@@ -501,6 +510,10 @@ A criterion asked for step times "in the PR description". Two runs put them into
 ### An effect in one line crashed the page only in the real browser (#218 review)
 `useEffect(() => ref.current?.scrollIntoView(...), [])` passed its test, because jsdom has no `scrollIntoView`. The Chromium of Playwright returns a value from it, React took that for a cleanup function, and the page went blank with `destroy is not a function`.
 **Rule:** an effect that calls a browser function has braces and returns nothing, and the mock of such a function returns what the browser returns. Look at a new effect once in the real browser.
+
+### The page jumped when a result went away ([#552](https://github.com/UseYourActive/timetable-pilot/issues/552), found by the UI test)
+A filter or a failed lookup after a found timetable removed the result, the page became shorter than its scroll position, and the browser moved it. The browser tests tried both only on a fresh page, and the case "after a lookup" ran only in jsdom, which has no layout. The repair held the page only when the result went away: a second failed lookup in a row still moved it, because the old message was cleared before the request.
+**Rule:** test "the page does not move" in a real browser, scrolled down, while the answer loads and after it, and from every state that the feature itself leaves behind: a result and an error message. Hold the height before the first thing that is removed.
 
 ### The newest model was asked for, but an older one answered (2026-12-28)
 The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.

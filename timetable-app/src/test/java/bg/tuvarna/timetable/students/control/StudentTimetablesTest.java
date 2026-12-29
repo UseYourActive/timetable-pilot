@@ -293,7 +293,7 @@ class StudentTimetablesTest {
     boolean replaced;
 
     MemoryStudents() {
-      super(null);
+      super(null, null);
     }
 
     @Override

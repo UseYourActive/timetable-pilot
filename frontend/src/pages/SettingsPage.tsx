@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { CardProgress } from '../components/CardProgress';
 import { ConstraintsTable } from '../components/ConstraintsTable';
@@ -30,25 +30,64 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
+  const filled = useRef(false);
+  const lastRequest = useRef(0);
+  const retried = useRef(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const freeDays = useRef<HTMLParagraphElement>(null);
+
+  /**
+   * Reads the settings. Only the first answer fills the fields; a later one, after the non-teaching days
+   * were saved, brings the new free days and leaves what is typed. The warning about outdated free days
+   * stays until the answer is there. An answer that a newer request has overtaken is ignored.
+   */
   const load = useCallback(() => {
-    setState((current) => (current === 'ready' ? current : 'loading'));
+    const request = ++lastRequest.current;
+    if (filled.current) setRefreshing(true);
+    else setState('loading');
     api
       .GET('/api/settings')
       .then((r) => {
+        if (request !== lastRequest.current) return;
         const s = unwrap(r);
         setSettings(s);
+        setRefreshing(false);
+        setRefreshError('');
+        if (filled.current) return;
+        filled.current = true;
         setDate(fieldDate(s.termStartDate));
         setPartTimeStart(fieldDate(s.partTimeStartDate));
         setPartTimeEnd(fieldDate(s.partTimeEndDate));
         setState('ready');
       })
       .catch((e: unknown) => {
+        if (request !== lastRequest.current) return;
+        setRefreshing(false);
+        if (filled.current) {
+          setRefreshError(describeError(e));
+          return;
+        }
         setLoadError(describeError(e));
         setState('failed');
       });
   }, []);
 
   useEffect(load, [load]);
+
+  // The pressed retry button is disabled and then removed, which drops the keyboard focus. Give it back
+  // to the button, or move it to the new free days, unless the user has gone on to another field.
+  useEffect(() => {
+    if (refreshing || !retried.current) return;
+    retried.current = false;
+    if (document.activeElement === document.body) (retryButton.current ?? freeDays.current)?.focus();
+  }, [refreshing]);
+
+  function retryRefresh() {
+    retried.current = true;
+    load();
+  }
 
   const termStart = parseDate(date);
   const start = partTimeStart.trim() ? parseDate(partTimeStart) : undefined;
@@ -80,6 +119,7 @@ export function SettingsPage() {
         }),
       );
       setSettings(s);
+      setRefreshError('');
       setMessage({ ok: true, text: 'Записано.' });
     } catch (err) {
       setMessage({ ok: false, text: `Не е записано. ${describeError(err)}` });
@@ -96,6 +136,7 @@ export function SettingsPage() {
     <Stack spacing={3}>
       <Paper sx={{ p: 2, position: 'relative' }}>
         {state === 'loading' && <CardProgress label="Зареждане на настройките" />}
+        {refreshing && !refreshError && <CardProgress label="Обновяване на свободните дни" />}
         <Typography variant="h6" gutterBottom>
           Настройки на семестъра
         </Typography>
@@ -145,9 +186,31 @@ export function SettingsPage() {
               fullWidth
             />
           </Stack>
-          <Typography variant="body2" color="text.secondary">
+          <Typography ref={freeDays} tabIndex={-1} variant="body2" color="text.secondary">
             Занятия понеделник–събота; неделите и неучебните дни са свободни{holidays}.
           </Typography>
+          {refreshError && (
+            <Alert
+              severity="warning"
+              action={
+                <Button
+                  ref={retryButton}
+                  color="inherit"
+                  disabled={refreshing}
+                  startIcon={
+                    refreshing ? (
+                      <CircularProgress size={16} color="inherit" aria-label="Обновяване на свободните дни" />
+                    ) : undefined
+                  }
+                  onClick={retryRefresh}
+                >
+                  Опитай отново
+                </Button>
+              }
+            >
+              Свободните дни в задочния период не са обновени. {refreshError}
+            </Alert>
+          )}
           <Box>
             <Button
               type="submit"

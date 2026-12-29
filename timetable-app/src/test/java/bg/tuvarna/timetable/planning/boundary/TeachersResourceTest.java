@@ -1,10 +1,12 @@
 package bg.tuvarna.timetable.planning.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 
+import bg.tuvarna.timetable.SimultaneousSaves;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -79,6 +81,68 @@ class TeachersResourceTest {
   @Test
   void a_blank_teacher_name_is_refused() {
     put(Map.of("teacher", " ", "slots", List.of())).then().statusCode(400);
+  }
+
+  @Test
+  void two_saves_at_once_leave_one_of_the_two_lists() throws Exception {
+    // MONDAY 1 is in both lists: the primary key would refuse the second insert.
+    Map<String, Object> one =
+        Map.of(
+            "teacher",
+            TEACHER,
+            "slots",
+            List.of(slot("MONDAY", 1, "UNWANTED"), slot("MONDAY", 2, "UNWANTED")));
+    Map<String, Object> other =
+        Map.of(
+            "teacher",
+            TEACHER,
+            "slots",
+            List.of(
+                slot("MONDAY", 1, "PREFERRED"),
+                slot("MONDAY", 3, "PREFERRED"),
+                slot("MONDAY", 4, "PREFERRED")));
+
+    for (int i = 0; i < SimultaneousSaves.PAIRS; i++) {
+      SimultaneousSaves.bothAnswer200(() -> put(one), () -> put(other));
+
+      assertThat(storedSlots())
+          .isIn(
+              List.of("1 UNWANTED", "2 UNWANTED"),
+              List.of("1 PREFERRED", "3 PREFERRED", "4 PREFERRED"));
+    }
+  }
+
+  @Test
+  void a_refused_list_keeps_the_stored_one_and_the_next_save_works() {
+    put(Map.of("teacher", TEACHER, "slots", List.of(slot("MONDAY", 5, "UNWANTED"))))
+        .then()
+        .statusCode(200);
+
+    put(Map.of(
+            "teacher",
+            TEACHER,
+            "slots",
+            List.of(slot("MONDAY", 2, "UNWANTED"), slot("MONDAY", 2, "PREFERRED"))))
+        .then()
+        .statusCode(400);
+    assertThat(storedSlots()).containsExactly("5 UNWANTED");
+
+    put(Map.of("teacher", TEACHER, "slots", List.of(slot("MONDAY", 6, "PREFERRED"))))
+        .then()
+        .statusCode(200);
+    assertThat(storedSlots()).containsExactly("6 PREFERRED");
+  }
+
+  /** Hour and kind of the entries of the test teacher; all of them are on Monday. */
+  private static List<String> storedSlots() {
+    List<Map<String, Object>> slots =
+        given()
+            .get("/api/teacher-availability")
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("find { it.teacher == '" + TEACHER + "' }.slots");
+    return slots.stream().map(slot -> slot.get("hour") + " " + slot.get("kind")).toList();
   }
 
   private static Map<String, Object> slot(String day, int hour, String kind) {

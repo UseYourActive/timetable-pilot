@@ -24,8 +24,8 @@ export function trainMembers(text) {
 
 /**
  * What happens with the approved PRs.
- * @param {{ number, sha, behind, issue, repairs }[]} approved green and reviewed, oldest first; `repairs`: its ticket is the
- *   one that makes a red main green again
+ * @param {{ number, sha, behind, issue, repairs }[]} approved green and reviewed, in the order of decide.mjs: the one that holds
+ *   the most waiting tickets before the others; `repairs`: its ticket is the one that makes a red main green again
  * @param {{ number, branch, members: { number, sha }[], checks, onMain: boolean } | null} train the open one; `onMain`: it
  *   still contains the newest main
  * @param {boolean} testing an approved PR is being tested alone on the newest main at the moment
@@ -38,7 +38,7 @@ export function decideLanding(approved, train, testing, mainRed = false) {
   const stale = train && (!train.members.length || !train.onMain || !train.members.every(find));
   if (stale) return [{ type: 'drop-train', pr: train.number, branch: train.branch }];
   if (mainRed) {
-    // Nothing lands on a red main: a train would fail for main's fault and blame its oldest PR. The only exception is
+    // Nothing lands on a red main: a train would fail for main's fault and blame its first PR. The only exception is
     // the repair: a PR that already contains the newest main and is green on top of it makes main green again.
     // The PR of the repair ticket goes first, and is brought up to date when main has moved since.
     const own = approved.find((a) => a.repairs);
@@ -52,7 +52,7 @@ export function decideLanding(approved, train, testing, mainRed = false) {
     if (train.checks === 'success') {
       return [{ type: 'merge-train', pr: number, branch, members: members.map((m) => ({ ...m, issue: find(m).issue })) }];
     }
-    // They do not work together, or one of them does not work with the newest main. The oldest is tested alone: it
+    // They do not work together, or one of them does not work with the newest main. The first is tested alone: it
     // lands or goes back to its builder. Its new commit ends this train, and the others get a new one.
     const first = find(members[0]);
     return first.behind ? [{ type: 'update-branch', pr: first.number }] : [{ type: 'merge', pr: first.number, issue: first.issue }];

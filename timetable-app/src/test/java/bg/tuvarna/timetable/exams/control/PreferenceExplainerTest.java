@@ -23,6 +23,7 @@ import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
@@ -53,8 +54,12 @@ class PreferenceExplainerTest {
   }
 
   private static List<IgnoredPreference> ignored(ExamSchedule schedule) {
+    return ignored(schedule, Set.of());
+  }
+
+  private static List<IgnoredPreference> ignored(ExamSchedule schedule, Set<LocalDate> closed) {
     return PreferenceExplainer.explain(
-        schedule, s -> ANALYSIS.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
+        schedule, closed, s -> ANALYSIS.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
   }
 
   @Test
@@ -108,6 +113,27 @@ class PreferenceExplainerTest {
           assertThat(one.exam()).isNull();
           assertThat(one.reason()).isEqualTo(PreferenceExplainer.NO_EXAM);
         });
+  }
+
+  @Test
+  void a_closed_day_is_never_named_as_the_better_day() {
+    // Both wishes would be met on the other day, which has become a non-teaching day (#534).
+    Exam a = exam("A").alternatives(slot(4, 9)).build();
+    Exam b = exam("B").examiners("T2").groups(G2).in(HALL_2).alternatives(slot(4, 9)).build();
+    ExamSchedule schedule =
+        schedule(
+            List.of(
+                wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null),
+                wish("T2", PreferenceKind.PREFERRED, FRIDAY, null, null)),
+            a,
+            b);
+
+    assertThat(ignored(schedule))
+        .hasSize(2)
+        .allMatch(one -> one.reason().startsWith(PreferenceExplainer.MISSED));
+    assertThat(ignored(schedule, Set.of(slot(4, 9).date())))
+        .hasSize(2)
+        .allMatch(one -> one.reason().equals(PreferenceExplainer.NO_SLOT));
   }
 
   @Test

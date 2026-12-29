@@ -46,10 +46,7 @@ public class SettingsResource implements SettingsApi {
     if ((start == null) != (end == null)) {
       throw new IllegalArgumentException("partTimeStartDate и partTimeEndDate се задават заедно.");
     }
-    if (start != null && end != null) {
-      store.savePartTimePeriod(start, end);
-    }
-    store.saveTermStart(settings.getTermStartDate());
+    store.save(settings.getTermStartDate(), start, end);
     return getSettings();
   }
 }

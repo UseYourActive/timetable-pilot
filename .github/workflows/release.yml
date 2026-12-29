@@ -150,6 +150,12 @@ jobs:
           output-file: sbom-client.spdx.json
           upload-artifact: false
           upload-release-assets: false
+      # The servers and the readers of README.md pull without an account (#516). The login above is Docker's only, so the
+      # script asks as a stranger; what to do when it fails: docs/operations/server.md.
+      - name: Check that everybody can pull the images
+        env:
+          TIMETABLE_VERSION: ${{ needs.version.outputs.new }}
+        run: node tools/release/public-images.mjs "ghcr.io/${GITHUB_REPOSITORY,,}" "${TIMETABLE_VERSION#v}"
       - name: Move latest to the attested images
         env:
           TIMETABLE_VERSION: ${{ needs.version.outputs.new }}
