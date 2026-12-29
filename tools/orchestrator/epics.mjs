@@ -1,5 +1,6 @@
 // Keeps every ticket under an epic (a parent issue of GitHub): the bigger thing it is a part of. The ticket writer
 // links its tickets itself; this links the others by label or milestone and closes epics whose tickets are all done.
+// GitHub allows 100 sub-issues for one issue, so an epic that is nearly full is continued by its next part.
 // A ticket that an agent wrote without labels would never start; it goes to the ticket writer as an idea.
 // Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/epics.mjs [--dry-run]
 //        node tools/orchestrator/epics.mjs --check <file>          tells what is missing in the text of an epic
@@ -7,7 +8,7 @@
 //        node tools/orchestrator/epics.mjs --save <number> <file>  checks a new text and stores it on the epic
 import { readFileSync } from 'node:fs';
 import { all, api } from './gh.mjs';
-import { createIssue } from './fields.mjs';
+import { answerOf, createIssue } from './fields.mjs';
 import { LIMIT_PATH, phaseOf } from './limit.mjs';
 import { readFile } from './run-store.mjs';
 
@@ -15,6 +16,11 @@ export const EPIC = 'epic';
 /** In the text of an epic that never ends, such as security. */
 export const STANDING = '<!-- standing -->';
 const DAY = 86_400_000;
+
+/** GitHub refuses more sub-issues of one issue than this, finished ones included. */
+export const LIMIT = 100;
+/** With so many sub-issues the next part is created, so that the ticket writer finds it before the epic is full. */
+export const NEXT_PART_AT = 95;
 
 /** Tickets that fit nowhere; they get ten minutes, in which the ticket writer can link them itself. */
 export const REST = 'Epic: small improvements';
@@ -45,6 +51,12 @@ export const EPICS = [
 
 export const isEpic = (issue) => issue.labels.includes(EPIC);
 
+/** The title without its ending `, part 2`, and the number of the part; a title without the ending is part 1. */
+export function partOf(title) {
+  const [, first, part] = /^(.+), part ([2-9]|[1-9]\d+)$/.exec(title) ?? [];
+  return first ? { title: first, part: Number(part) } : { title, part: 1 };
+}
+
 /** The title of the epic a ticket belongs to by the rules above, or null. */
 export function epicTitleOf(issue) {
   const rule = EPICS.find((e) => e.tickets?.includes(issue.number))
@@ -53,8 +65,12 @@ export function epicTitleOf(issue) {
   return rule?.title ?? null;
 }
 
+/** The first text of an epic; that of a later part (`continues`: the number of the part before it) says what it continues. */
 export function epicBody(epic, repo = process.env.GITHUB_REPOSITORY) {
-  const text = readFileSync(new URL(`./epics/${epic.file}.md`, import.meta.url), 'utf8').replaceAll('\r\n', '\n').trim();
+  const first = readFileSync(new URL(`./epics/${epic.file}.md`, import.meta.url), 'utf8').replaceAll('\r\n', '\n').trim();
+  const text = epic.continues
+    ? first.replace(`## ${SECTIONS[0]}\n`, `$&This epic continues #${epic.continues}, because GitHub allows only ${LIMIT} sub-issues for one issue. Earlier tickets stay there.\n\n`)
+    : first;
   return `${text.replaceAll('{main}', `https://github.com/${repo}/blob/main`)}\n\n---\nThe tickets are listed below as sub-issues. Agents work on them, not on the epic.${
     epic.standing ? `\n\n${STANDING}` : ' It closes by itself a day after its last ticket.'}`;
 }
@@ -99,32 +115,121 @@ export function gaps(body) {
 /**
  * @param {object} state now, issues ({ number, id, title, state, labels, milestone, body, closedAt }), children (Map of
  *   epic number to the numbers of its tickets)
- * @returns {{ create: object[], link: object[], close: number[], orphans: number[], unlabelled: number[] }}
+ * @returns {{ create: object[], link: object[], close: number[], orphans: number[], unlabelled: number[], full: number[] }}
+ *   `create`: epics and next parts that are missing; tickets that wait for one of them are in no list until it exists.
+ *   `full`: nearly full epics without a rule here, which only the ticket writer can continue
  */
 export function plan({ now, issues, children }) {
   const epics = issues.filter(isEpic);
-  const known = new Map(epics.map((e) => [e.title, e]));
+  const parts = new Map(); // title of the first part -> part number -> epic
+  for (const e of epics) {
+    const { title, part } = partOf(e.title);
+    parts.set(title, (parts.get(title) ?? new Map()).set(part, e));
+  }
+  const partsOf = (title) => [...(parts.get(title) ?? [])].sort(([a], [b]) => a - b).map(([, e]) => e);
+  const count = new Map(epics.map((e) => [e.number, (children.get(e.number) ?? []).length]));
   const parented = new Set([...children.values()].flat());
   const link = [];
   const orphans = [];
+  const waiting = new Set(); // titles of epics without a free place for a ticket
   for (const issue of issues) {
     if (isEpic(issue) || parented.has(issue.number)) continue;
     // An open idea gets its epic from the ticket writer; everything else has one, also when it is finished
     if (issue.state === 'open' && issue.labels.some((l) => ['idea', 'idea:proposed'].includes(l))) continue;
     const old = now - (issue.createdAt ?? 0) > LINK_AFTER;
-    const epic = known.get(epicTitleOf(issue)) ?? (old ? known.get(REST) : undefined);
-    if (epic) link.push({ epic: epic.number, issue: issue.number, id: issue.id, reopen: epic.state === 'closed' && issue.state === 'open' });
+    const title = [epicTitleOf(issue), ...(old ? [REST] : [])].find((t) => parts.has(t));
+    const epic = partsOf(title).find((e) => count.get(e.number) < LIMIT);
+    if (epic) {
+      link.push({ epic: epic.number, issue: issue.number, id: issue.id, reopen: epic.state === 'closed' && issue.state === 'open' });
+      count.set(epic.number, count.get(epic.number) + 1);
+    } else if (title) waiting.add(title);
     else orphans.push(issue.number);
   }
+  const create = EPICS.flatMap((rule) => {
+    const own = partsOf(rule.title);
+    if (!parts.get(rule.title)?.has(1)) return [rule];
+    const last = own.at(-1);
+    // A finished epic gets a next part only when a ticket needs it
+    if (!waiting.has(rule.title) && (last.state === 'closed' || count.get(last.number) < NEXT_PART_AT)) return [];
+    return [{ ...rule, title: `${rule.title}, part ${partOf(last.title).part + 1}`, continues: last.number, standing: Boolean(own[0].body?.includes(STANDING)) }];
+  });
   const unlabelled = issues.filter((i) => i.state === 'open' && i.byAgent && !i.labels.length && now - i.createdAt > DAY / 24).map((i) => i.number);
   const byNumber = new Map(issues.map((i) => [i.number, i]));
   const linkedNow = new Set(link.map((l) => l.epic));
+  const continued = (e) => partsOf(partOf(e.title).title).some((other) => partOf(other.title).part > partOf(e.title).part);
   const close = epics.filter((e) => {
     const own = (children.get(e.number) ?? []).map((n) => byNumber.get(n));
-    return e.state === 'open' && !e.body?.includes(STANDING) && !linkedNow.has(e.number) && own.length > 0
+    const ends = !e.body?.includes(STANDING) || (own.length >= LIMIT && continued(e));
+    return e.state === 'open' && ends && !linkedNow.has(e.number) && own.length > 0
       && own.every((i) => i?.state === 'closed' && now - i.closedAt > DAY);
   }).map((e) => e.number);
-  return { create: EPICS.filter((e) => !known.has(e.title)), link, close, orphans, unlabelled };
+  const ruled = new Set(EPICS.map((e) => e.title));
+  const full = epics.filter((e) => e.state === 'open' && !ruled.has(partOf(e.title).title) && count.get(e.number) >= NEXT_PART_AT && !continued(e))
+    .map((e) => e.number);
+  return { create, link, close, orphans, unlabelled, full };
+}
+
+/** Links one ticket; false, with a warning, when GitHub refuses it. Limits and faults of GitHub (403, 429, 5xx) are thrown. */
+async function linkTicket({ epic, issue, id, reopen }, { call, log }) {
+  try {
+    await call(`/{repo}/issues/${epic}/sub_issues`, { method: 'POST', body: { sub_issue_id: id } });
+  } catch (error) {
+    if (![404, 422].includes(error.status)) throw error;
+    const parent = error.status === 422 ? await call(`/{repo}/issues/${issue}/parent`, { allow: [404] }) : null;
+    if (parent) {
+      log(`#${issue} already belongs to epic #${parent.number}`);
+      return true;
+    }
+    const { status, message } = answerOf(error);
+    log(`::warning::#${issue} was not linked to epic #${epic}: ${status} ${message.replace(/\s+/g, ' ')}`);
+    return false;
+  }
+  if (reopen) await call(`/{repo}/issues/${epic}`, { method: 'PATCH', body: { state: 'open' } });
+  return true;
+}
+
+/**
+ * Carries out the plan of a read state. A link that GitHub refuses is reported and the rest goes on. A dry run only
+ * prints; an epic that does not exist yet has its title in place of its number there.
+ * @returns {Promise<number>} the exit code: 1 when a ticket was left without an epic because GitHub refused the link
+ */
+export async function carryOut(state, { call = api, pause = () => new Promise((r) => setTimeout(r, 500)), renew = refresh, dryRun = false, log = console.log } = {}) {
+  const issues = [...state.issues];
+  const children = new Map(state.children);
+  const planned = () => plan({ ...state, issues, children });
+  let found = planned();
+  // A new epic is added to the state by hand, as the lists of GitHub may show it only later. It can need a next part itself.
+  while (found.create.length) {
+    for (const epic of found.create) {
+      log(`Create: ${epic.title}`);
+      const body = epicBody(epic);
+      const { number, id } = dryRun ? { number: epic.title } : await createIssue({ title: epic.title, body, labels: [EPIC] }, call);
+      issues.push({ number, id, title: epic.title, body, state: 'open', labels: [EPIC], milestone: null });
+      children.set(number, []);
+    }
+    found = planned();
+  }
+  let refused = 0;
+  for (const link of found.link) {
+    log(`#${link.issue} belongs to epic ${typeof link.epic === 'number' ? `#${link.epic}` : `"${link.epic}"`}`);
+    if (dryRun) continue;
+    if (!await linkTicket(link, { call, log })) refused++;
+    await pause(); // GitHub limits rapid changes
+  }
+  for (const number of found.unlabelled) {
+    log(`#${number} has no labels and goes to the ticket writer`);
+    if (!dryRun) await call(`/{repo}/issues/${number}/labels`, { method: 'POST', body: { labels: ['idea'] } });
+  }
+  for (const number of found.close) {
+    log(`Epic #${number} is complete`);
+    if (!dryRun) await call(`/{repo}/issues/${number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
+  }
+  for (const number of found.full) {
+    log(`::warning::Epic #${number} has ${children.get(number).length} of the ${LIMIT} sub-issues GitHub allows; the ticket writer has to continue it in a next part`);
+  }
+  if (found.orphans.length) log(`Without an epic: ${found.orphans.map((n) => `#${n}`).join(', ')}`);
+  if (!dryRun) await renew();
+  return refused ? 1 : 0;
 }
 
 async function readState() {
@@ -186,29 +291,5 @@ if (process.argv[1]?.endsWith('epics.mjs') && process.argv[2] === '--check') {
     console.log(`Epic #${number} is up to date`);
   }
 } else if (process.argv[1]?.endsWith('epics.mjs')) {
-  const dryRun = process.argv.includes('--dry-run');
-  const state = await readState();
-  let found = plan(state);
-  for (const epic of found.create) {
-    console.log(`Create: ${epic.title}`);
-    if (!dryRun) await createIssue({ title: epic.title, body: epicBody(epic), labels: [EPIC] });
-  }
-  if (found.create.length && !dryRun) found = plan(await readState());
-  for (const { epic, issue, id, reopen } of found.link) {
-    console.log(`#${issue} belongs to epic #${epic}`);
-    if (dryRun) continue;
-    await api(`/{repo}/issues/${epic}/sub_issues`, { method: 'POST', body: { sub_issue_id: id } });
-    if (reopen) await api(`/{repo}/issues/${epic}`, { method: 'PATCH', body: { state: 'open' } });
-    await new Promise((resolve) => setTimeout(resolve, 500)); // GitHub limits rapid changes
-  }
-  for (const number of found.unlabelled) {
-    console.log(`#${number} has no labels and goes to the ticket writer`);
-    if (!dryRun) await api(`/{repo}/issues/${number}/labels`, { method: 'POST', body: { labels: ['idea'] } });
-  }
-  for (const number of found.close) {
-    console.log(`Epic #${number} is complete`);
-    if (!dryRun) await api(`/{repo}/issues/${number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
-  }
-  if (found.orphans.length) console.log(`Without an epic: ${found.orphans.map((n) => `#${n}`).join(', ')}`);
-  if (!dryRun) await refresh();
+  process.exitCode = await carryOut(await readState(), { dryRun: process.argv.includes('--dry-run') });
 }
