@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:51:56.718Z",
+  "at": "2026-12-29T04:54:07.158Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "pr",
-      "reason": "PR #767 is approved and waits to be merged; no ticket waits for its files",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,767,null,null,null,null,null]",
-      "since": "2026-12-29T04:40:08.029Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 171,
@@ -42,19 +42,19 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",752,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #765: `frontend/e2e`",
+      "reason": "same file as PR #747: `frontend/e2e`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/e2e\",765,null,null,null,null,null]",
-      "since": "2026-12-29T04:35:06.579Z"
+      "state": "[\"same-file\",null,\"frontend/e2e\",747,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 270,
@@ -114,10 +114,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/App.tsx`",
+      "reason": "same file as PR #747: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",747,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 365,
@@ -132,10 +132,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #768: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
+      "reason": "same file as ticket #551: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",768,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",null,551,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 396,
@@ -231,10 +231,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",752,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 499,
@@ -249,10 +249,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #551: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,551,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 519,
@@ -307,19 +307,19 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #768: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",768,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/App.tsx`",
+      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 543,
@@ -331,40 +331,22 @@
       "since": "2026-12-28T12:44:29.481Z"
     },
     {
-      "issue": 544,
-      "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "pr",
-      "reason": "PR #768 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,768,null,null,null,null,null]",
-      "since": "2026-12-29T04:36:18.604Z"
-    },
-    {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/pages/TimetablesPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #551: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
-    },
-    {
-      "issue": 556,
-      "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "pr",
-      "reason": "PR #763 is approved and waits to be merged; 11 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,551,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 558,
@@ -376,31 +358,22 @@
       "since": "2026-12-29T03:08:29.503Z"
     },
     {
-      "issue": 562,
-      "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "pr",
-      "reason": "PR #765 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,765,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
-    },
-    {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #551: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,551,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #551: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,551,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 573,
@@ -531,20 +504,20 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "same-kind",
-      "reason": "no files named, and a frontend-developer is already at work",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #763: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #252: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",763,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 727,
@@ -586,10 +559,10 @@
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
       "kind": "same-file",
-      "reason": "same file as PR #768: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java`",
+      "reason": "same file as ticket #537: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java\",768,null,null,null,null,null]",
-      "since": "2026-12-29T04:23:21.830Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",null,537,null,null,null,null]",
+      "since": "2026-12-29T04:54:07.158Z"
     }
   ]
 }
