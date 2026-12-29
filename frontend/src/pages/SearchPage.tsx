@@ -19,7 +19,6 @@ import {
   ApiError,
   unwrap,
   type CalendarLink,
-  type FilterOptions,
   type Sheet,
   type SheetQuery,
   type StudentExams,
@@ -29,6 +28,7 @@ import {
 } from '../api/client';
 import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
 import { CardProgress } from '../components/CardProgress';
+import { CoverageNote } from '../components/CoverageNote';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
@@ -39,6 +39,7 @@ import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
 import { localDate, startWeek, teachingWeek } from '../lib/teachingWeek';
+import { useFilterOptions } from '../lib/useFilterOptions';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -117,11 +118,10 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const hasRun = run !== undefined;
 
   const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(globalThis.location.search));
-  const [options, setOptions] = useState<FilterOptions>();
+  const { options, whole, error: filtersError } = useFilterOptions(runId, query);
   const [sheets, setSheets] = useState<Sheet[]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
-  const [filtersError, setFiltersError] = useState<string>();
   const [visible, setVisible] = useState(PAGE);
 
   const [number, setNumber] = useState('');
@@ -188,19 +188,6 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     globalThis.addEventListener('popstate', onPop);
     return () => globalThis.removeEventListener('popstate', onPop);
   }, []);
-
-  useEffect(() => {
-    if (!runId) return;
-    let current = true;
-    setFiltersError(undefined);
-    api
-      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
-      .then((r) => current && setOptions(unwrap(r)))
-      .catch((e: unknown) => current && setFiltersError(describeError(e)));
-    return () => {
-      current = false;
-    };
-  }, [runId, query]);
 
   useEffect(() => {
     setVisible(PAGE);
@@ -454,6 +441,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           <Typography variant="h6" component="h2" gutterBottom>
             Или по специалност, курс и група
           </Typography>
+          <CoverageNote departments={whole?.departments} />
           <Stack
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}
