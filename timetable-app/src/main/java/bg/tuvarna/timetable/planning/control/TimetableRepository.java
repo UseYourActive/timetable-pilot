@@ -20,4 +20,18 @@ class TimetableRepository implements PanacheRepositoryBase<TimetableRow, UUID> {
         .filter(Objects::nonNull)
         .findFirst();
   }
+
+  /**
+   * Locks the dataset of a run until the transaction ends, so two publishes of the same dataset run
+   * one after the other (#537). Call it before the run is read, or the second one sees old states.
+   */
+  void lockDataset(UUID id) {
+    getEntityManager()
+        .createNativeQuery(
+            "select 1 from dataset where id = (select dataset_id from timetable where id = ?1)"
+                + " for no key update",
+            Integer.class)
+        .setParameter(1, id)
+        .getResultList();
+  }
 }

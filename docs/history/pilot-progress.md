@@ -106,7 +106,7 @@ All 298 published timetables were downloaded and analysed (`tools/umo/`, details
 
 ### Answered by you, round 3 (2026-12-13) — implemented
 
-- **Dated absences need a substitute.** A one-off commitment on calendar dates (e.g. 9–11 September) no longer blocks anything in the weekly timetable. The classes of that teacher on those dates (weekday, teaching week, overlapping hours) are listed as "нужен заместник" (`GET /api/timetables/{id}/substitutions`, table "Замествания" on the Generate tab). Dates outside the term are listed as such. The term start is `timetable.term.start-date` (assumed **Monday 2026-09-14**, please confirm).
+- **Dated absences need a substitute.** A one-off commitment on calendar dates (e.g. 9–11 September) no longer blocks anything in the weekly timetable. The classes of that teacher on those dates at overlapping hours (weekly classes by weekday and teaching week, part-time classes by their own date, also before the term) are listed as "нужен заместник" (`GET /api/timetables/{id}/substitutions`, table "Замествания" on the Generate tab). Dates outside the term without a part-time class are listed as such. The term start is `timetable.term.start-date` (assumed **Monday 2026-09-14**, please confirm).
 - **All official timetables saved locally** (`data/umo/`, see its README): the 298 pages, parsed classes, and a university-wide perfokarta export with generated teachers, `data/umo/zimen-export.json`. Every room on the sheets is now in the catalog (Flyway V3, 185 rooms, plus a sports hall; "114 МФ" renamed to "114 М").
 
 ### Answered by you, round 4 (2026-12-13)

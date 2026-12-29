@@ -12,34 +12,34 @@
   "runs" : [ {
     "seed" : 0,
     "hard" : 0,
-    "soft" : -1644,
-    "score" : "0hard/-1644soft",
-    "millis" : 5694,
-    "scoreCalculations" : 171810,
-    "scoreCalculationsPerSecond" : 30216,
+    "soft" : -1390,
+    "score" : "0hard/-1390soft",
+    "millis" : 5637,
+    "scoreCalculations" : 174783,
+    "scoreCalculationsPerSecond" : 31067,
     "timedOut" : false
   }, {
     "seed" : 1,
-    "hard" : 0,
-    "soft" : -1678,
-    "score" : "0hard/-1678soft",
-    "millis" : 5051,
-    "scoreCalculations" : 171497,
-    "scoreCalculationsPerSecond" : 34000,
+    "hard" : -1,
+    "soft" : -1468,
+    "score" : "-1hard/-1468soft",
+    "millis" : 5059,
+    "scoreCalculations" : 172826,
+    "scoreCalculationsPerSecond" : 34209,
     "timedOut" : false
   }, {
     "seed" : 2,
     "hard" : 0,
-    "soft" : -1900,
-    "score" : "0hard/-1900soft",
-    "millis" : 4886,
-    "scoreCalculations" : 172663,
-    "scoreCalculationsPerSecond" : 35374,
+    "soft" : -1554,
+    "score" : "0hard/-1554soft",
+    "millis" : 4814,
+    "scoreCalculations" : 174880,
+    "scoreCalculationsPerSecond" : 36380,
     "timedOut" : false
   } ],
   "median" : {
     "hard" : 0.0,
-    "soft" : -1678.0,
-    "millis" : 5051.0
+    "soft" : -1468.0,
+    "millis" : 5059.0
   }
 }

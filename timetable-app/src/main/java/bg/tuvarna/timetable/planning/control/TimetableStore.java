@@ -92,6 +92,9 @@ public class TimetableStore {
   @Transactional
   public Optional<TimetableRun> transition(
       UUID id, Publication.Action action, String by, OffsetDateTime at) {
+    if (action == Publication.Action.PUBLISH) {
+      timetables.lockDataset(id);
+    }
     Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
       return Optional.empty();
@@ -110,6 +113,8 @@ public class TimetableStore {
           .forEach(older ->
               older.setPublication(
                   older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      // The unique index allows no second published row, not even until the commit.
+      timetables.flush();
     }
     row.setPublication(next.publication());
     return Optional.of(next);

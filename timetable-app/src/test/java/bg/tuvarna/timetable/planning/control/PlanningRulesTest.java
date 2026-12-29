@@ -42,6 +42,7 @@ import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -712,6 +713,35 @@ class PlanningRulesTest {
       Lesson b = lesson().groups(A).at(MONDAY, 5).build();
       Lesson c = lesson().groups(A).at(MONDAY, 11).build();
       verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(a, b, c).penalizesBy(6);
+    }
+
+    @Test
+    void gap_of_even_weeks_only_penalizes_group_and_teacher() {
+      Lesson first = lesson().teacher(T1).groups(A).at(MONDAY, 1).build();
+      Lesson odd =
+          lesson().teacher(T1).groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 3).build();
+      Lesson last = lesson().teacher(T1).groups(A).at(MONDAY, 5).build();
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(first, odd, last).penalizesBy(2);
+      verifier.verifyThat(rule(Rule.TEACHER_GAPS)).given(first, odd, last).penalizesBy(2);
+    }
+
+    @Test
+    void classes_that_never_meet_in_a_week_are_no_gap_for_group_and_teacher() {
+      WeekSet term = WeekSet.fullTerm();
+      Lesson odd = lesson().teacher(T1).groups(A).weeks(term.oddWeeks()).at(MONDAY, 1).build();
+      Lesson even = lesson().teacher(T1).groups(A).weeks(term.evenWeeks()).at(MONDAY, 5).build();
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(odd, even).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.TEACHER_GAPS)).given(odd, even).penalizesBy(0);
+    }
+
+    @Test
+    void group_has_no_gap_after_the_end_of_its_own_term() {
+      Map<StudentGroup, Integer> shorter = Map.of(A, 10);
+      Lesson first = lesson().groups(A, B).shorterTerms(shorter).at(MONDAY, 1).build();
+      Lesson middle = lesson().groups(A, B).weeks(WeekSet.range(1, 10)).at(MONDAY, 3).build();
+      Lesson last = lesson().groups(A, B).shorterTerms(shorter).at(MONDAY, 5).build();
+      // A leaves after week 10; B waits in weeks 11-15.
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(first, middle, last).penalizesBy(2);
     }
   }
 

@@ -11,10 +11,13 @@ import static org.hamcrest.Matchers.notNullValue;
 
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.SimultaneousSaves;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.control.ExamSessionInput;
 import bg.tuvarna.timetable.exams.control.ExamStore;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
@@ -32,6 +35,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.jspecify.annotations.Nullable;
@@ -890,5 +894,46 @@ class ExamSchedulesResourceTest {
   @TestSecurity(user = "maria", roles = "staff")
   void the_character_0_is_400_names_the_field_and_nothing_is_stored() {
     refused(changed(FIRST_ID, "\"id\": \"sit2\\u0000math\","), "Грешно поле exams[0].id", "U+0000");
+  }
+
+  /** Two drafts of one session, published at the same moment (#537). */
+  @Test
+  @Order(22)
+  @TestSecurity(user = "maria", roles = "staff")
+  void two_simultaneous_publishes_leave_one_published_schedule() throws Exception {
+    for (int i = 0; i < SimultaneousSaves.PAIRS; i++) {
+      UUID sessionId = UUID.randomUUID();
+      store.saveSession(
+          new ExamStore.StoredSession(sessionId, "Две", OffsetDateTime.now(), 11, synthetic()));
+      UUID one = draft(sessionId);
+      UUID other = draft(sessionId);
+
+      SimultaneousSaves.bothAnswer200(
+          () -> given().post(SCHEDULES + "/" + one + "/publish"),
+          () -> given().post(SCHEDULES + "/" + other + "/publish"));
+
+      List<PublicationState> states =
+          Stream.of(one, other).map(id -> store.find(id).orElseThrow().publication()).toList();
+      assertThat(states)
+          .extracting(PublicationState::state)
+          .as("pair %d", i)
+          .containsExactlyInAnyOrder(Publication.PUBLISHED, Publication.CANCELLED);
+      assertThat(states)
+          .filteredOn(state -> state.state() == Publication.CANCELLED)
+          .singleElement()
+          .satisfies(cancelled -> {
+            assertThat(cancelled.cancelledBy()).isEqualTo("maria");
+            assertThat(cancelled.cancelledAt()).isNotNull();
+          });
+    }
+  }
+
+  /** A solved run without placements, stored without solving. */
+  private UUID draft(UUID sessionId) {
+    UUID id = UUID.randomUUID();
+    OffsetDateTime at = OffsetDateTime.now();
+    store.create(ExamRun.started(id, sessionId, at, 1, 11));
+    store.finish(id, RunStatus.SOLVED, at, "0hard/0soft", "[]", null, 11);
+    return id;
   }
 }
