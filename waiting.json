@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:27:31.340Z",
+  "at": "2026-12-29T06:28:16.734Z",
   "limit": null,
   "tickets": [
     {
@@ -106,11 +106,11 @@
     {
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
-      "kind": "pr",
-      "reason": "PR #792 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,792,null,null,null,null,null]",
-      "since": "2026-12-29T06:20:43.761Z"
+      "state": "[\"next\",null,null,792,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T06:28:16.734Z"
     },
     {
       "issue": 365,
@@ -385,13 +385,11 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #782",
-      "also": [
-        "PR #782 is being changed"
-      ],
-      "state": "[\"running\",null,null,782,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T06:27:31.340Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,782,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T06:28:16.734Z"
     },
     {
       "issue": 626,
