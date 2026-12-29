@@ -3,12 +3,13 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { useMemo, useRef, useState } from 'react';
 import { api, ApiError, unwrap, type Schemas } from '../api/client';
-import { describeDetail, describeError } from '../lib/errors';
+import { describeDetail, describeError, isBulgarian } from '../lib/errors';
 import {
   DEFAULT_GAP,
   FORM_LABEL,
   invalidExams,
   KIND_LABEL,
+  noExamDay,
   parseSessionDocument,
   sessionFromChoice,
   typedDate,
@@ -27,11 +28,19 @@ interface Props {
 
 const NO_FIELDS: SessionFields = { firstDay: '', lastDay: '', minDaysBetween: '' };
 
-/** The server names a wrong field of the session in Bulgarian; any other failure gets the sentence of its status. */
+/** The longest name the server accepts (openapi.yaml, importExamSession). */
+const MAX_NAME = 200;
+
+/**
+ * Some reasons of the server are Bulgarian sentences for the reader, such as a period that is too long;
+ * others are texts of exceptions in English, and those get a sentence of the client (design D8.2).
+ */
 function describeRefusal(e: unknown): string {
-  return e instanceof ApiError && [400, 409, 422].includes(e.status)
+  return e instanceof ApiError && e.status === 400 && isBulgarian(e.message)
     ? withReadableDates(describeDetail(e))
-    : describeError(e);
+    : describeError(e, {
+        400: 'Сървърът не прие данните на сесията. Проверете датите, изпитващите и броя на студентите и опитайте отново.',
+      });
 }
 
 /**
@@ -59,9 +68,13 @@ export function ExamSessionForm({ onImported }: Props) {
     [composing, choice, fileDoc],
   );
   const rowsValid = useMemo(() => !composing || !choice || invalidExams(choice).length === 0, [composing, choice]);
-  const errors = validateSession(fields);
   const days = parseDates(nonExamDays);
-  const daysError = days.invalid.length > 0 ? `Неразпозната дата: ${days.invalid.join(', ')}. Въведете я като ДД.ММ.ГГГГ, например 01.02.2027.` : undefined;
+  const empty = noExamDay(fields, days.dates, doc?.session.weekdays);
+  const errors = { ...(empty?.lastDay && { lastDay: empty.lastDay }), ...validateSession(fields) };
+  const daysError =
+    days.invalid.length > 0
+      ? `Неразпозната дата: ${days.invalid.join(', ')}. Въведете я като ДД.ММ.ГГГГ, например 01.02.2027.`
+      : empty?.nonExamDays;
   const valid = Object.keys(errors).length === 0 && !daysError && rowsValid;
 
   function compose() {
@@ -232,7 +245,13 @@ export function ExamSessionForm({ onImported }: Props) {
             error={!!daysError}
             helperText={daysError ?? 'Дати, разделени със запетая, например 01.02.2027.'}
           />
-          <TextField size="small" label="Име (по желание)" value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField
+            size="small"
+            label="Име (по желание)"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            slotProps={{ htmlInput: { maxLength: MAX_NAME } }}
+          />
           <Box>
             <Button
               type="submit"

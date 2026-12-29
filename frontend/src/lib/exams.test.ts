@@ -6,6 +6,7 @@ import {
   groupLabel,
   invalidExams,
   newChoice,
+  noExamDay,
   parseSessionDocument,
   proposalOptions,
   sessionFromChoice,
@@ -143,6 +144,13 @@ describe('an exam session from a proposal', () => {
     expect(validateExam(a, { students })).toEqual({ students: 'Въведете цяло число, поне 1.' });
   });
 
+  it('refuses more students than the server can read', () => {
+    expect(validateExam(a, { students: '2147483647' })).toEqual({});
+    expect(validateExam(a, { students: '2147483648' })).toEqual({
+      students: 'Числото е твърде голямо. Въведете броя на студентите.',
+    });
+  });
+
   it.each(['', ' ', ', ,'])('refuses the examiners "%s"', (examiners) => {
     expect(validateExam(a, { examiners })).toEqual({ examiners: 'Въведете поне един изпитващ.' });
   });
@@ -163,5 +171,33 @@ describe('an exam session from a proposal', () => {
   it('names the group with its language', () => {
     expect(groupLabel(c)).toBe('1 (английски)');
     expect(examName(a)).toBe('Дисциплина a, СИТ, 2 курс, група 1 (български)');
+  });
+});
+
+describe('noExamDay', () => {
+  const period = (firstDay: string, lastDay: string) => ({ firstDay, lastDay, minDaysBetween: '' });
+
+  it('accepts a session with an exam day and leaves other mistakes to their own checks', () => {
+    expect(noExamDay(period('16.01.2027', '17.01.2027'), [])).toBeUndefined();
+    expect(noExamDay(period('', '17.01.2027'), [])).toBeUndefined();
+    expect(noExamDay(period('18.01.2027', '17.01.2027'), [])).toBeUndefined();
+    expect(noExamDay(period('17.01.2027', '17.01.2030'), [])).toBeUndefined();
+  });
+
+  it('blames the last day when the session has only a Sunday', () => {
+    expect(noExamDay(period('17.01.2027', '17.01.2027'), [])).toEqual({
+      lastDay: 'В този период няма ден за изпити: в неделя не се провеждат. Изберете по-късна дата.',
+    });
+  });
+
+  it('blames the days without exams when they cover all others', () => {
+    const covered = { nonExamDays: 'Не остава нито един ден за изпити. Махнете дата оттук или удължете сесията.' };
+    expect(noExamDay(period('16.01.2027', '18.01.2027'), ['2027-01-16', '2027-01-18'])).toEqual(covered);
+    expect(noExamDay(period('16.01.2027', '18.01.2027'), ['2027-01-16'])).toBeUndefined();
+  });
+
+  it('follows the weekdays of a session file', () => {
+    expect(noExamDay(period('17.01.2027', '17.01.2027'), [], ['SUNDAY'])).toBeUndefined();
+    expect(noExamDay(period('18.01.2027', '18.01.2027'), [], ['SUNDAY'])?.lastDay).toContain('във файла');
   });
 });

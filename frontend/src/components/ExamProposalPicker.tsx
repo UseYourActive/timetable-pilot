@@ -89,7 +89,8 @@ export const ExamProposalPicker = memo(function ExamProposalPicker({ choice, onC
     );
   }
   return (
-    <Stack spacing={2}>
+    // With a real gap the loading bar, which lies over the card, takes no space, so nothing moves (D9.2).
+    <Stack spacing={2} useFlexGap>
       {!datasets && <CardProgress label="Зареждане на импортираните данни" />}
       {datasets && !choice && !error && <CardProgress label="Зареждане на предложените изпити" />}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>

@@ -82,7 +82,7 @@ const ProposalRow = memo(function ProposalRow({ exam, ticked, edit, onChoice }: 
           onChange={(e) => change({ students: e.target.value })}
           error={!!errors.students}
           helperText={errors.students}
-          sx={{ width: 120 }}
+          sx={{ width: 120, '& input': { textAlign: 'right' } }}
           slotProps={{ htmlInput: { 'aria-label': `Студенти: ${name}`, inputMode: 'numeric' } }}
         />
       </TableCell>

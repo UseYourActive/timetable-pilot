@@ -168,9 +168,23 @@ test('staff make a session from the imported data and generate its schedule', as
   await loginAsStaff(page);
   await page.getByRole('tab', { name: 'Изпити' }).click();
 
+  // The fields keep their place when the exams arrive (design D9.2).
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/exam-proposal*', async (route) => {
+    await held;
+    await route.continue();
+  });
   await tabTo(page.getByRole('button', { name: 'Състави от импортирани данни' }));
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('progressbar', { name: 'Зареждане на предложените изпити' })).toBeVisible();
+  const place = async () => (await page.getByRole('combobox', { name: 'Импорт' }).boundingBox())!.y;
+  const whileLoading = await place();
+  release();
   await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
+  expect(await place(), 'the select „Импорт“ moves when the exams arrive').toBe(whileLoading);
+  await page.unroute('**/exam-proposal*');
+  await expect(page.getByLabel(/^Студенти: /).first()).toHaveCSS('text-align', 'right');
   await choose('Импорт', /^ai-sit\.json/);
   await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
   await choose('Специалност', /^Софтуерни и интернет технологии$/);

@@ -234,7 +234,7 @@ export function ExamsPage({ staff }: Props) {
               Изпитните сесии не могат да бъдат заредени. {loadError}
             </Alert>
           ) : sessions?.length === 0 ? (
-            <Alert severity="info">Първо импортирайте изпитна сесия.</Alert>
+            <Alert severity="info">Първо импортирайте или съставете изпитна сесия.</Alert>
           ) : (
             <Stack
               component="form"
@@ -298,7 +298,7 @@ export function ExamsPage({ staff }: Props) {
         )}
         {runs?.length === 0 && (
           <Alert severity="info">
-            {staff ? 'Още няма изпитни графици. Импортирайте сесия и я генерирайте.' : 'Още няма публикувани изпитни графици. Проверете отново по-късно.'}
+            {staff ? 'Още няма изпитни графици. Импортирайте или съставете сесия и я генерирайте.' : 'Още няма публикувани изпитни графици. Проверете отново по-късно.'}
           </Alert>
         )}
         {runs && runs.length > 0 && (

@@ -286,7 +286,10 @@ describe('ExamSessionForm', () => {
       mockGet();
       vi.spyOn(api, 'POST').mockResolvedValue({
         data: undefined,
-        error: { detail: 'Сесията от 2027-01-11 до 2027-01-30 няма ден за изпити.' },
+        error: {
+          detail:
+            'Твърде дълъг период „Изпитна сесия“: 2027-01-11 – 2029-01-30 са 751 дни, а са позволени най-много 366 дни.',
+        },
         response: new Response(null, { status: 400 }),
       });
       const onImported = vi.fn();
@@ -295,16 +298,55 @@ describe('ExamSessionForm', () => {
       fireEvent.click(tick('Физика'));
       type(`Студенти: ${name('Физика')}`, '45');
       typeDates();
+      type('Последен ден', '30.01.2029');
       fireEvent.click(create());
       expect(
         await screen.findByText(
-          'Сесията не беше създадена. Сесията от 11.01.2027 г. до 30.01.2027 г. няма ден за изпити.',
+          'Сесията не беше създадена. Твърде дълъг период „Изпитна сесия“: 11.01.2027 г. – 30.01.2029 г. са 751 дни, а са позволени най-много 366 дни.',
         ),
       ).toBeInTheDocument();
       expect(onImported).not.toHaveBeenCalled();
       expect(tick('Физика')).toBeChecked();
       expect(screen.getByLabelText(`Студенти: ${name('Физика')}`)).toHaveValue('45');
       expect(create()).toBeEnabled();
+    });
+
+    it.each([
+      'The session has no exam day',
+      'Грешно поле exams[0].students: Numeric value (99999999999) out of range of int (-2147483648 - 2147483647)',
+    ])('never shows the English reason "%s"', async (detail) => {
+      mockGet();
+      vi.spyOn(api, 'POST').mockResolvedValue({
+        data: undefined,
+        error: { detail },
+        response: new Response(null, { status: 400 }),
+      });
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      typeDates();
+      fireEvent.click(create());
+      expect(
+        await screen.findByText(
+          'Сесията не беше създадена. Сървърът не прие данните на сесията. Проверете датите, изпитващите и броя на студентите и опитайте отново.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('explains a session without an exam day at the field that has to change', async () => {
+      mockGet();
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      type('Първи ден', '17.01.2027');
+      type('Последен ден', '17.01.2027');
+      expect(screen.getByLabelText('Последен ден')).toHaveAccessibleDescription(/няма ден за изпити/);
+      expect(create()).toBeDisabled();
+      type('Последен ден', '18.01.2027');
+      expect(create()).toBeEnabled();
+      type('Дни без изпити', '18.01.2027');
+      expect(screen.getByLabelText('Дни без изпити')).toHaveAccessibleDescription(/Не остава нито един ден/);
+      expect(create()).toBeDisabled();
     });
 
     it('has one source at a time: the list drops the file, and a file closes the list', async () => {

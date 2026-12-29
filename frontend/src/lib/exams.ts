@@ -72,6 +72,41 @@ export function validateSession(fields: SessionFields): SessionErrors {
   return errors;
 }
 
+const WEEKDAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+/** The server plans no longer session (`PeriodLimit.MAX_DAYS`) and refuses it with a reason of its own. */
+const MAX_SESSION_DAYS = 366;
+
+/**
+ * Why no day is left for an exam, at the field that has to change: the session lies only on weekdays
+ * without exams, or the days without exams cover the rest. Without weekdays in the document exams are
+ * held from Monday to Saturday, as on the server (`ExamProblemBuilder`).
+ */
+export function noExamDay(
+  fields: SessionFields,
+  nonExamDays: string[],
+  weekdays?: readonly string[] | null,
+): { lastDay?: string; nonExamDays?: string } | undefined {
+  const first = parseDate(fields.firstDay);
+  const last = parseDate(fields.lastDay);
+  if (!first || !last || last < first) return undefined;
+  const length = (utc(last) - utc(first)) / DAY + 1;
+  if (length > MAX_SESSION_DAYS) return undefined;
+  const held = weekdays?.length ? weekdays : WEEKDAY_NAMES.slice(1);
+  const open = Array.from({ length }, (_, i) => new Date(utc(first) + i * DAY)).filter((d) =>
+    held.includes(WEEKDAY_NAMES[d.getUTCDay()]),
+  );
+  if (open.length === 0) {
+    return {
+      lastDay: weekdays?.length
+        ? 'В този период няма ден за изпити според дните от седмицата във файла. Изберете по-късна дата.'
+        : 'В този период няма ден за изпити: в неделя не се провеждат. Изберете по-късна дата.',
+    };
+  }
+  return open.every((d) => nonExamDays.includes(d.toISOString().slice(0, 10)))
+    ? { nonExamDays: 'Не остава нито един ден за изпити. Махнете дата оттук или удължете сесията.' }
+    : undefined;
+}
+
 /**
  * The document with the changed settings and non-exam days, for valid fields. An empty gap is left
  * out, so the server uses its configured default instead of a value the user never chose.
@@ -266,6 +301,9 @@ export function editedText(exam: ProposedExam, edit: ExamEdit | undefined): Requ
   };
 }
 
+/** The largest number the server can read (a Java int). */
+const MAX_STUDENTS = 2_147_483_647;
+
 /** Why a ticked exam cannot be sent, per field. */
 export function validateExam(exam: ProposedExam, edit: ExamEdit | undefined): ExamEdit {
   const text = editedText(exam, edit);
@@ -273,6 +311,8 @@ export function validateExam(exam: ProposedExam, edit: ExamEdit | undefined): Ex
   if (names(text.examiners).length === 0) errors.examiners = 'Въведете поне един изпитващ.';
   if (!/^\d+$/.test(text.students.trim()) || Number(text.students) < 1) {
     errors.students = 'Въведете цяло число, поне 1.';
+  } else if (Number(text.students) > MAX_STUDENTS) {
+    errors.students = 'Числото е твърде голямо. Въведете броя на студентите.';
   }
   return errors;
 }
