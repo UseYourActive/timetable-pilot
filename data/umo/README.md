@@ -31,7 +31,8 @@ Built by `tools/umo/build_export.py`. Realistic input for the solver: ~470 teach
   `docs/quality/Q001-solver-quality.md` under "vs official".
 - **Not known:** multimedia needs, departments, teachers' commitments; all left empty.
 
-Import it with `./scripts/run.ps1 -Dataset data/umo/zimen-export.json -TimeLimitSeconds 600`.
+Import it with `./scripts/run.ps1 -Dataset data/umo/zimen-export.json -TimeLimitSeconds 600`: the recommended time
+for the whole university in `docs/quality/Q001-solver-quality.md`.
 
 ## exams/
 
