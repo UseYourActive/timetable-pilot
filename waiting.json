@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:10:03.073Z",
+  "at": "2026-12-29T20:12:28.407Z",
   "limit": null,
   "tickets": [
     {
@@ -239,13 +239,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #908",
-      "also": [
-        "PR #908 is being changed"
-      ],
-      "state": "[\"running\",null,null,908,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T19:58:08.066Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,908,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T20:12:28.407Z"
     },
     {
       "issue": 892,
@@ -356,6 +354,26 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-29T20:10:03.073Z"
+    },
+    {
+      "issue": 911,
+      "title": "CI: Maven sleeps through its whole try while it reads the repository prefixes from Maven Central",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T20:12:28.407Z"
+    },
+    {
+      "issue": 912,
+      "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
+      "kind": "waits-for",
+      "reason": "waits for ticket #884",
+      "also": [
+        "no epic yet: ticket upkeep gives it one"
+      ],
+      "state": "[\"waits-for\",null,null,null,null,[884],null,null,null]",
+      "since": "2026-12-29T20:12:28.407Z"
     }
   ]
 }
