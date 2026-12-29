@@ -266,6 +266,16 @@ test('a changed workflow runs the workflow test (#224)', () => {
   assert.deepEqual(checks[0].args, ['--test', 'tools/github/workflows.test.mjs']);
 });
 
+test('.nvmrc, the client image or a workflow runs the test of the Node version (#606)', () => {
+  const own = 'tools/github/node-version.test.mjs';
+  for (const file of ['.nvmrc', 'frontend/Dockerfile']) {
+    const checks = plan([file], only(own, file));
+    assert.deepEqual(names(checks), ['tool tests'], file);
+    assert.deepEqual(checks[0].args, ['--test', own], file);
+  }
+  assert.ok(plan(['.github/workflows/ci.yml'], only(own))[0].args.includes(own));
+});
+
 test('a removed workflow runs the workflow test, but its syntax is not checked (#624)', () => {
   const [gone, left] = ['.github/workflows/first-failure.yml', '.github/workflows/pages.yml'];
   assert.deepEqual(names(plan([gone], only('tools/github/workflows.test.mjs'))), ['tool tests']);
