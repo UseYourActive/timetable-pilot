@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:42:26.331Z",
+  "at": "2026-12-29T12:52:28.627Z",
   "limit": null,
   "tickets": [
     {
@@ -190,6 +190,15 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T05:39:35.784Z"
+    },
+    {
+      "issue": 839,
+      "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T12:52:28.627Z"
     }
   ]
 }
