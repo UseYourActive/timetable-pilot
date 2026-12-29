@@ -326,6 +326,7 @@ services:
       - --collector.stat_statements.exclude_databases=postgres
       - --no-collector.stat_user_tables
       - --no-collector.statio_user_tables
+      - --no-collector.wal
     environment: &exporter
       DATA_SOURCE_URI: db:5432/postgres?sslmode=disable
       DATA_SOURCE_USER: statistics
@@ -347,6 +348,7 @@ services:
     command:
       - --no-collector.stat_user_tables
       - --no-collector.statio_user_tables
+      - --no-collector.wal
     environment:
       <<: *exporter
       DATA_SOURCE_URI: keycloak-db:5432/postgres?sslmode=disable

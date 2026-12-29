@@ -50,6 +50,18 @@ so every metric has at most the listed number of series. Names are as Prometheus
 | auth | `timetable_login_total` | counter | `outcome` (succeeded, failed, blocked, unavailable) | 4 | Login attempts; blocked is refused by the failed-login limit, unavailable means Keycloak did not answer |
 | server | `disk_free_bytes` | gauge | `path` (/) | 1 | Free space of the disk the server's container runs on, the disk of Docker (`DiskSpace`, #317) |
 | server | `disk_total_bytes` | gauge | `path` (/) | 1 | Size of that disk; the alert `LittleDiskSpace` fires below 10 % free |
+| db | `pg_up` | gauge | `job` (db, keycloak-db) | 2 | 1 when the exporter reaches its database (#316) |
+| db | `pg_database_size_bytes` | gauge | `job`, `datname` | 8 | Size of every database of the two PostgreSQL servers |
+| db | `pg_stat_database_numbackends` | gauge | `job`, `datname` | 8 | Open connections per database |
+| db | `pg_stat_database_deadlocks` | counter | `job`, `datname` | 8 | Deadlocks per database |
+| db | `pg_settings_max_connections` | gauge | `job` | 2 | Connections PostgreSQL allows |
+| db | `pg_stat_statements_seconds_total` | counter | `user`, `datname`, `queryid` | at most 200 | Time spent in a query of the timetable database |
+| db | `pg_stat_statements_calls_total` | counter | `user`, `datname`, `queryid` | at most 200 | How often that query ran |
+| db | `pg_stat_statements_query_id` | counter | `queryid`, `query` | at most 200 | Text of that query, 200 characters, `$1` instead of the values |
+| keycloak | `keycloak_user_events_total` | counter | `realm`, `event` (login, client_login, refresh_token, logout), `error` | one per error | Logins and token requests Keycloak answered; `error` is empty for a success |
+| keycloak | `agroal_active_count` | gauge | `datasource` | 1 | Connections Keycloak uses to its database |
+| keycloak | `agroal_available_count` | gauge | `datasource` | 1 | Free connections of that pool |
+| keycloak | `agroal_awaiting_count` | gauge | `datasource` | 1 | Requests that wait for a connection |
 
 The `format` values are the exporters of the code; a new exporter adds its own value. The component tests
 `PlanningMetricsResourceTest`, `ExportServiceTest` and `LoginMetricsResourceTest` read `/q/metrics` after an action
