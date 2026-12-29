@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:17:58.904Z",
+  "at": "2026-12-29T06:18:42.355Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "pr",
-      "reason": "PR #786 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,786,null,null,null,null,null]",
-      "since": "2026-12-29T06:16:58.990Z"
+      "state": "[\"next\",null,null,786,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T06:18:42.355Z"
     },
     {
       "issue": 319,
@@ -210,15 +210,6 @@
       "since": "2026-12-28T16:38:56.412Z"
     },
     {
-      "issue": 474,
-      "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T06:17:58.904Z"
-    },
-    {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
@@ -267,10 +258,10 @@
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
       "kind": "pr",
-      "reason": "PR #789 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #789 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,789,null,null,null,null,null]",
-      "since": "2026-12-29T06:16:00.697Z"
+      "state": "[\"pr\",\"checks\",null,789,null,null,null,null,null]",
+      "since": "2026-12-29T06:18:42.355Z"
     },
     {
       "issue": 543,
@@ -448,11 +439,11 @@
     {
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
-      "kind": "pr",
-      "reason": "PR #788 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,788,null,null,null,null,null]",
-      "since": "2026-12-29T06:07:56.624Z"
+      "state": "[\"next\",null,null,788,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T06:18:42.355Z"
     }
   ]
 }
