@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:46:11.904Z",
+  "at": "2026-12-29T04:48:58.268Z",
   "limit": null,
   "tickets": [
     {
@@ -293,11 +293,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "pr",
-      "reason": "PR #752 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
-      "since": "2026-12-29T04:41:54.408Z"
+      "state": "[\"next\",null,null,752,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:48:58.268Z"
     },
     {
       "issue": 537,
@@ -493,13 +493,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #738",
-      "also": [
-        "PR #738 is being changed"
-      ],
-      "state": "[\"running\",null,null,738,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T04:46:11.904Z"
+      "kind": "pr",
+      "reason": "PR #738 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
+      "since": "2026-12-29T04:48:58.268Z"
     },
     {
       "issue": 625,
