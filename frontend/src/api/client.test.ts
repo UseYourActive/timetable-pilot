@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authApi, login, resetSession } from '../auth/session';
-import { exportHtml } from './client';
+import { ApiError, exportHtml, unwrap } from './client';
 
 // The client resolves '/api/…' against the page in a browser; Node's Request needs an absolute URL.
 // Hoisted, so `api` is created with this Request when the modules below load.
@@ -80,5 +80,40 @@ describe('exportHtml (#356)', () => {
     );
 
     await expect(exportHtml(RUN, {})).rejects.toMatchObject({ name: 'ApiError', status: 401 });
+  });
+});
+
+describe('unwrap (#383)', () => {
+  const NUMBER = '3f2b8c1e-0000-4000-8000-000000000001';
+
+  function thrownBy(headers: Record<string, string>): unknown {
+    try {
+      unwrap({ error: { detail: 'boom' }, response: new Response(null, { status: 500, headers }) });
+    } catch (e) {
+      return e;
+    }
+    throw new Error('unwrap did not throw');
+  }
+
+  it('keeps the request number of a failed answer', () => {
+    const e = thrownBy({ 'X-Request-Id': NUMBER });
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e).toMatchObject({ message: 'boom', status: 500, requestId: NUMBER });
+  });
+
+  it.each([
+    ['no header', {}],
+    ['a short value', { 'X-Request-Id': 'abc' }],
+    ['a value with markup', { 'X-Request-Id': '<script>alert(1)</script>' }],
+    ['a value of 65 characters', { 'X-Request-Id': 'a'.repeat(65) }],
+  ])('has no request number for %s', (_, headers) => {
+    const e = thrownBy(headers);
+    expect(e).toBeInstanceOf(ApiError);
+    expect((e as ApiError).requestId).toBeUndefined();
+  });
+
+  it('returns the data of an answer that succeeded', () => {
+    const response = new Response(null, { headers: { 'X-Request-Id': NUMBER } });
+    expect(unwrap({ data: 'ok', response })).toBe('ok');
   });
 });

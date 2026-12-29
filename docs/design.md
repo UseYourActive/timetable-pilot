@@ -140,6 +140,7 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
   that works but is not good, `info` for a state the user should know. *Example:*
   "Всички задължителни правила са спазени." *Check:* does each server call show success or error?
 - **D8.2** An error says what happened and what to do, in full sentences, without codes or stack traces.
+  The number of the request at the end („Номер на заявката: …“, #383) is the exception: the user reports the failure with it.
   *Example:* "Разписите не могат да бъдат заредени. …" *Check:* can a planner act on it?
 - **D8.3** No snackbar that disappears by itself for errors; the user must be able to read it.
 

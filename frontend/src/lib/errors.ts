@@ -2,22 +2,47 @@ import { ApiError } from '../api/client';
 
 export const NO_CONNECTION = 'Няма връзка със сървъра. Проверете мрежата и опитайте отново.';
 
+const NUMBER_LABEL = ' Номер на заявката: ';
+
+/**
+ * The text with the request number of the failed call behind it, so that whoever reports the failure
+ * names its log lines (#383); unchanged when the answer had none. A reason of the server may end
+ * without a full stop, so it gets one before the number.
+ */
+export function withRequestNumber(text: string, e: unknown): string {
+  if (!(e instanceof ApiError) || !e.requestId) return text;
+  return `${text}${/[.!?…]$/.test(text) ? '' : '.'}${NUMBER_LABEL}${e.requestId}.`;
+}
+
+/**
+ * For calls that repeat by themselves: the message on the screen stays while only the request number
+ * is new. Otherwise it would change every few seconds, while the user copies it or a screen reader
+ * reads it.
+ */
+export function keepNumber(shown: string | undefined, next: string | undefined): string | undefined {
+  const sentence = (text: string | undefined) => text?.split(NUMBER_LABEL)[0];
+  return shown?.includes(NUMBER_LABEL) && sentence(shown) === sentence(next) ? shown : next;
+}
+
 /**
  * The reason the server gives in its answer, for calls whose problem details are written in Bulgarian
  * for the reader; the general sentence of `describeError` when the answer carries none.
  */
 export function describeDetail(e: unknown): string {
-  return e instanceof ApiError && !e.message.startsWith('HTTP ') ? e.message : describeError(e);
+  return e instanceof ApiError && !e.message.startsWith('HTTP ') ? withRequestNumber(e.message, e) : describeError(e);
 }
 
 /**
- * A Bulgarian sentence for a failed call, without codes (design D8.2). The server's problem details
+ * A Bulgarian sentence for a failed call, without codes (design D8.2), and the number of the request. The server's problem details
  * are not shown, since some are in English or name internal values; the HTTP status decides the
  * sentence, a caller gives its own for a status it knows, and anything else counts as no connection
  * (a failed `fetch` rejects with a TypeError such as "Failed to fetch").
  */
 export function describeError(e: unknown, byStatus: Partial<Record<number, string>> = {}): string {
-  if (!(e instanceof ApiError)) return NO_CONNECTION;
+  return e instanceof ApiError ? withRequestNumber(sentenceFor(e, byStatus), e) : NO_CONNECTION;
+}
+
+function sentenceFor(e: ApiError, byStatus: Partial<Record<number, string>>): string {
   const own = byStatus[e.status];
   if (own) return own;
   if (e.status === 401) return 'Сесията изтече. Влезте отново.';
