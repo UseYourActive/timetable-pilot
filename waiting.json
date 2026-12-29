@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:58:30.604Z",
+  "at": "2026-12-29T08:59:18.720Z",
   "limit": null,
   "tickets": [
     {
@@ -185,22 +185,13 @@
       "since": "2026-12-28T16:38:56.412Z"
     },
     {
-      "issue": 518,
-      "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T08:58:30.604Z"
-    },
-    {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "waits-for",
-      "reason": "waits for ticket #518",
+      "kind": "same-file",
+      "reason": "same file as ticket #570: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[518],null,null,null]",
-      "since": "2026-12-28T22:47:47.388Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,570,null,null,null,null]",
+      "since": "2026-12-29T08:59:18.720Z"
     },
     {
       "issue": 527,
@@ -224,19 +215,19 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as ticket #252: `frontend/src/theme.ts`",
+      "reason": "same file as ticket #570: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/theme.ts\",null,252,null,null,null,null]",
-      "since": "2026-12-29T08:58:30.604Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,570,null,null,null,null]",
+      "since": "2026-12-29T08:59:18.720Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T08:58:30.604Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T08:59:18.720Z"
     },
     {
       "issue": 595,
