@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:21:47.104Z",
+  "at": "2026-12-29T11:25:19.904Z",
   "limit": null,
   "tickets": [
     {
@@ -32,11 +32,11 @@
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #830 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-29T11:10:44.370Z"
+      "state": "[\"pr\",\"checks\",null,830,null,null,null,null,null]",
+      "since": "2026-12-29T11:25:19.904Z"
     },
     {
       "issue": 319,
@@ -141,19 +141,19 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as ticket #295: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #566: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,295,null,null,null,null]",
-      "since": "2026-12-29T10:27:00.179Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,566,null,null,null,null]",
+      "since": "2026-12-29T11:25:19.904Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
-      "kind": "same-file",
-      "reason": "same file as ticket #295: `frontend/src/pages/TimetablesPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,295,null,null,null,null]",
-      "since": "2026-12-29T10:32:23.401Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T11:25:19.904Z"
     },
     {
       "issue": 595,
@@ -222,19 +222,19 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #295: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #566: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,295,null,null,null,null]",
-      "since": "2026-12-29T11:09:51.926Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,566,null,null,null,null]",
+      "since": "2026-12-29T11:25:19.904Z"
     },
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
-      "kind": "same-file",
-      "reason": "same file as ticket #295: `frontend/src/App.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,295,null,null,null,null]",
-      "since": "2026-12-29T11:09:51.926Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T11:25:19.904Z"
     }
   ]
 }
