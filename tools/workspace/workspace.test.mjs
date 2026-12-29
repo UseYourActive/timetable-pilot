@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { ensurePortFree, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
 /** plan() without reading the repository: no other Java sources unless a test gives them. */
 const plan = (files, exists, sources = () => []) => planOf(files, exists, sources);
@@ -289,4 +289,72 @@ test('the setup makes the read-only database user as owner and fails when its ch
     throw new Error('the reader could run: SELECT lo_create(0)');
   };
   await assert.rejects(readOnlyUser({ owner, check: failing, note: () => {} }), (e) => e instanceof SetupError && /read-only database user: the reader could run/.test(e.message));
+});
+
+/** A client folder with a lockfile and a stand-in for `npm ci`, which empties node_modules as the real one does. */
+function clientFolder(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'client-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const modules = join(dir, 'node_modules');
+  const client = {
+    modules,
+    mark: join(modules, '.setup-lock'),
+    installs: 0,
+    lock: (text) => writeFileSync(join(dir, 'package-lock.json'), text),
+    setup: (install = client.npmCi) => installClientPackages({ dir, install }),
+    npmCi: () => {
+      client.installs++;
+      rmSync(modules, { recursive: true, force: true });
+      mkdirSync(modules);
+    },
+  };
+  client.lock('{"lockfileVersion":3}\n');
+  return client;
+}
+
+test('the setup installs the client packages once for the same lockfile (#655)', (t) => {
+  const client = clientFolder(t);
+  assert.equal(client.setup(), true);
+  assert.equal(client.installs, 1);
+  assert.match(readFileSync(client.mark, 'utf8'), /^[0-9a-f]{64}$/);
+  assert.equal(client.setup(), false);
+  assert.equal(client.installs, 1);
+});
+
+test('the setup installs the client packages again once after any change of the lockfile (#655)', (t) => {
+  const client = clientFolder(t);
+  client.setup();
+  for (const [i, text] of ['{"lockfileVersion":3}\n\n', '{"lockfileVersion":3,"packages":{}}\n'].entries()) {
+    client.lock(text);
+    client.setup();
+    assert.equal(client.installs, i + 2);
+    client.setup();
+    assert.equal(client.installs, i + 2);
+  }
+});
+
+test('the setup installs over a node_modules without a mark (#655)', (t) => {
+  const client = clientFolder(t);
+  mkdirSync(join(client.modules, 'half-installed'), { recursive: true });
+  client.setup();
+  assert.equal(client.installs, 1);
+  assert.ok(!existsSync(join(client.modules, 'half-installed')));
+  assert.ok(existsSync(client.mark));
+});
+
+test('a failed installation of the client packages leaves no mark and is tried again (#655)', (t) => {
+  const client = clientFolder(t);
+  client.setup();
+  client.lock('invalid');
+  const error = new SetupError('npm ci failed (exit code 1): npm error');
+  // As npm does with an invalid lockfile: it fails and leaves the old folder in place.
+  const failing = () => {
+    throw error;
+  };
+  assert.throws(() => client.setup(failing), (e) => e === error);
+  assert.ok(existsSync(client.modules));
+  assert.ok(!existsSync(client.mark));
+  client.setup();
+  assert.equal(client.installs, 2);
+  assert.ok(existsSync(client.mark));
 });
