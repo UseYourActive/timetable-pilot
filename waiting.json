@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:11:10.897Z",
+  "at": "2026-12-29T17:11:56.659Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
       "kind": "same-file",
-      "reason": "same file as ticket #867: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/ProblemBuilder.java`",
+      "reason": "same file as PR #877: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/ProblemBuilder.java\",null,867,null,null,null,null]",
-      "since": "2026-12-29T17:01:29.114Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",877,null,null,null,null,null]",
+      "since": "2026-12-29T17:11:56.659Z"
     },
     {
       "issue": 853,
@@ -189,7 +189,9 @@
       "title": "Change the room of a class in the grid",
       "kind": "running",
       "reason": "running: frontend-developer",
-      "also": [],
+      "also": [
+        "PR #877 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
       "since": "2026-12-29T16:57:18.924Z"
     },
@@ -197,10 +199,10 @@
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
       "kind": "same-file",
-      "reason": "same file as ticket #867: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Moves.java`",
+      "reason": "same file as PR #877: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Moves.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Moves.java\",null,867,null,null,null,null]",
-      "since": "2026-12-29T17:02:13.054Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Moves.java\",877,null,null,null,null,null]",
+      "since": "2026-12-29T17:11:56.659Z"
     },
     {
       "issue": 869,
