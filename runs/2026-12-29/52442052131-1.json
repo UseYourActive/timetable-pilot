@@ -1,0 +1,35 @@
+{
+  "role": "docs-keeper",
+  "issue": 621,
+  "pr": 747,
+  "reason": "merge-conflict",
+  "mode": "build",
+  "runId": 52442052131,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-29T03:35:04.000Z",
+  "finishedAt": "2026-12-29T03:37:06.235Z",
+  "durationMs": 122235,
+  "turns": 12,
+  "modelMs": 101788,
+  "tokens": {
+    "input": 14,
+    "output": 4932,
+    "cacheRead": 252599,
+    "cacheWrite": 31301,
+    "total": 288846
+  },
+  "costUsd": 0.3998477,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 2000,
+    "reading": 8716,
+    "changing": 0,
+    "checking": 75866,
+    "handingIn": 15329
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
