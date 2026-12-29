@@ -31,7 +31,7 @@ const FILTERS = {
   studyForms: ['FULL_TIME'],
   academicYears: ['2026/2027'],
   departments: [],
-  faculties: [],
+  faculties: [], rooms: [],
 };
 
 /** A sheet of SheetView; the progress bar "Разписите се зареждат" has no space after "Разпис". */
