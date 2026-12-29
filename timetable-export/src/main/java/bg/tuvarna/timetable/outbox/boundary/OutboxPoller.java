@@ -27,9 +27,9 @@ public class OutboxPoller {
   }
 
   /**
-   * Handles waiting events until none is left.
+   * Handles the events that are due until none is left; one that failed waits for its next try.
    *
-   * @return how many this call handled
+   * @return how many tries this call made, failed ones included
    */
   public int poll() {
     // The age as it is before this poll handles anything: how long the oldest export waited.
