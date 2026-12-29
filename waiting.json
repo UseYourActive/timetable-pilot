@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:23:29.907Z",
+  "at": "2026-12-29T00:24:41.030Z",
   "tickets": [
     {
       "issue": 105,
@@ -400,13 +400,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #689",
-      "also": [
-        "PR #689 is being changed"
-      ],
-      "state": "[\"running\",null,null,689,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T00:12:54.833Z"
+      "kind": "pr",
+      "reason": "PR #689 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
+      "since": "2026-12-29T00:24:41.030Z"
     },
     {
       "issue": 537,
