@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:36:20.677Z",
+  "at": "2026-12-29T18:37:11.849Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
-      "kind": "pr",
-      "reason": "PR #901 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,901,null,null,null,null,null]",
-      "since": "2026-12-29T18:24:46.664Z"
+      "state": "[\"next\",null,null,901,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T18:37:11.849Z"
     },
     {
       "issue": 853,
@@ -167,11 +167,11 @@
     {
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "pr",
-      "reason": "PR #890 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,890,null,null,null,null,null]",
-      "since": "2026-12-29T18:29:23.699Z"
+      "state": "[\"next\",null,null,890,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T18:37:11.849Z"
     },
     {
       "issue": 869,
@@ -239,11 +239,13 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,898,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T18:36:20.677Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #898",
+      "also": [
+        "PR #898 is being changed"
+      ],
+      "state": "[\"running\",null,null,898,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T18:37:11.849Z"
     },
     {
       "issue": 887,
