@@ -783,6 +783,41 @@ describe('App by role', () => {
       expect(screen.queryByText(NAMES)).not.toBeInTheDocument();
     });
 
+    it.each(['generate', 'timetables'] as const)(
+      'reads the list again on #%s when the refused session could be renewed, and asks for no login',
+      async (page) => {
+        await follow(page);
+        const solved = run('DRAFT');
+        route('GET /api/timetables', () => json([solved]));
+        await nextPoll();
+        // No run is solving any more, so nothing asks again by itself.
+        const before = calls('GET /api/timetables').length;
+        const renewals = calls('POST /auth/refresh').length;
+        route('GET /api/timetables', () =>
+          calls('GET /api/timetables').length === before + 1 ? unauthorized() : json([solved]),
+        );
+        fireEvent.click(screen.getByRole('tab', { name: page === 'generate' ? 'Разписи' : 'Генериране' }));
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+        expect(calls('GET /api/timetables')).toHaveLength(before + 2);
+        expect(calls('POST /auth/refresh')).toHaveLength(renewals + 1);
+        expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Сесията изтече/)).not.toBeInTheDocument();
+      },
+    );
+
+    it('says that the session could not be renewed, not that it has ended, while the renewal gets no answer', async () => {
+      await follow('generate');
+      route('GET /api/timetables', unauthorized);
+      route('POST /auth/refresh', offline);
+      const before = calls('GET /api/timetables').length;
+      await nextPoll();
+      expect(await screen.findByText(OUTDATED)).toHaveTextContent(
+        'Сесията не можа да бъде подновена. Проверете мрежата и опитайте отново.',
+      );
+      // Not asked twice in one go: without a new token the answer would be the same.
+      expect(calls('GET /api/timetables')).toHaveLength(before + 1);
+    });
+
     it('leads to the login when the session has ended, and shows no warning after it', async () => {
       await follow('generate');
       route('GET /api/timetables', unauthorized);

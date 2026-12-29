@@ -1100,6 +1100,17 @@ describe('TimetablesPage when the list cannot be refreshed (#570)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('does not claim that the timetable is still being generated while the state is unknown', async () => {
+    mockGet();
+    const GENERATING = 'Разписът още се генерира: показва се най-доброто решение досега.';
+    const solving = { ...run, status: 'SOLVING' as const, score: '0hard/-5soft' };
+    const { rerender } = render(page({ runs: [solving] }));
+    expect(await screen.findByText(GENERATING)).toBeInTheDocument();
+    rerender(page({ runs: [solving], loadError: 'Няма връзка.' }));
+    expect(screen.getByText(OUTDATED)).toBeInTheDocument();
+    expect(screen.queryByText(GENERATING)).not.toBeInTheDocument();
+  });
+
   it('gives only the message about the names when only the datasets failed', async () => {
     mockGet();
     render(page({ canPublish: true, loadError: 'Няма връзка.', datasetsError: 'Няма връзка.' }));

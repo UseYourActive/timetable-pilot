@@ -251,6 +251,8 @@ export function TimetablesPage({
     </Typography>
   );
 
+  const outdated = run && loadError && !datasetsError;
+
   if (!run && loadError) {
     return (
       <Paper sx={{ p: 2 }}>
@@ -362,7 +364,7 @@ export function TimetablesPage({
           {(hasFilter(query) || text !== '') && <Button onClick={clearFilters}>Изчисти филтрите</Button>}
         </Stack>
         {/* When only the datasets failed, the timetables are up to date and the message below says what is missing. */}
-        {run && loadError && !datasetsError && <OutdatedWarning reason={loadError} />}
+        {outdated && <OutdatedWarning reason={loadError} sx={{ mt: 2 }} />}
         {datasetsError && (
           <Alert severity="error" sx={{ mt: 2 }}>
             Имената на данните не могат да бъдат заредени. {datasetsError}
@@ -373,7 +375,8 @@ export function TimetablesPage({
             Експортът не може да бъде зареден. {exportError}
           </Alert>
         )}
-        {run?.status === 'SOLVING' && (
+        {/* Without a connection nobody knows whether it is still being generated. */}
+        {run?.status === 'SOLVING' && !outdated && (
           <Alert severity="info" sx={{ mt: 2 }}>
             {run.score
               ? 'Разписът още се генерира: показва се най-доброто решение досега.'

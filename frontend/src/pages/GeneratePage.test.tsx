@@ -155,6 +155,15 @@ describe('GeneratePage', () => {
     expect(screen.getByRole('button', { name: 'Спри' })).toBeEnabled();
   });
 
+  it('says at the form that only the datasets are old, not that the runs are (#570)', () => {
+    show({ runs: [NEW], loadError: 'Няма връзка.', datasetsError: 'Няма връзка.' });
+    const warning = screen.getByRole('alert');
+    expect(warning).toHaveTextContent(
+      'Списъкът с данни не може да бъде обновен; показан е последният известен. Няма връзка.',
+    );
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+  });
+
   it('shows only the present error when there are runs but no datasets (#570)', () => {
     show({ datasets: [], loaded: false, runs: [NEW], loadError: 'Няма връзка със сървъра.' });
     expect(screen.getByRole('alert')).toHaveTextContent('Данните не могат да бъдат заредени. Няма връзка със сървъра.');

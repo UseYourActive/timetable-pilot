@@ -175,6 +175,17 @@ const bearer: Middleware = {
 };
 api.use(bearer);
 
+/**
+ * Reads something, and once more when the server refused the token but the session could be renewed: the
+ * middleware renews it without repeating the call, and a session that goes on has not ended (#570).
+ */
+export async function readRenewed<T extends { response: Response }>(read: () => Promise<T>): Promise<T> {
+  const before = state;
+  const first = await read();
+  // Every renewal sets a new state; without one, asking again would only be refused again.
+  return first.response.status === 401 && state !== before && state.status === 'signed-in' ? read() : first;
+}
+
 /** For tests: forget everything. */
 export function resetSession(status: SessionState['status'] = 'loading') {
   token = undefined;
