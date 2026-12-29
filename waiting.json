@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:44:22.647Z",
+  "at": "2026-12-29T15:45:16.058Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 851,
       "title": "Whole university over time with the new search: measure the curve and the recommended time again",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T15:44:22.647Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T15:45:16.058Z"
     },
     {
       "issue": 852,
