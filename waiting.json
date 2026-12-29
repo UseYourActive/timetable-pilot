@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:46:55.081Z",
+  "at": "2026-12-29T02:48:04.092Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,13 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,721,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #721",
+      "also": [
+        "PR #721 is being changed"
+      ],
+      "state": "[\"running\",null,null,721,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-29T02:48:04.092Z"
     },
     {
       "issue": 120,
@@ -482,11 +484,13 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,741,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #741",
+      "also": [
+        "PR #741 is being changed"
+      ],
+      "state": "[\"running\",null,null,741,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T02:48:04.092Z"
     },
     {
       "issue": 592,
@@ -599,11 +603,13 @@
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "next",
-      "reason": "next: debugger starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,730,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "kind": "running",
+      "reason": "running: debugger on PR #730",
+      "also": [
+        "PR #730 is being changed"
+      ],
+      "state": "[\"running\",null,null,730,null,null,null,\"debugger\",null]",
+      "since": "2026-12-29T02:48:04.092Z"
     },
     {
       "issue": 638,
