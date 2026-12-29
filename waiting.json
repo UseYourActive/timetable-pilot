@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:54:00.412Z",
+  "at": "2026-12-29T00:55:24.267Z",
   "tickets": [
     {
       "issue": 105,
@@ -185,10 +185,10 @@
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
       "kind": "pr",
-      "reason": "PR #665 is approved and waits to be merged; 9 tickets wait for its files",
+      "reason": "PR #665 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,665,null,null,null,null,null]",
-      "since": "2026-12-29T00:43:23.037Z"
+      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
+      "since": "2026-12-29T00:55:24.267Z"
     },
     {
       "issue": 435,
@@ -622,13 +622,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T00:54:00.412Z"
+      "kind": "pr",
+      "reason": "PR #658 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
+      "since": "2026-12-29T00:55:24.267Z"
     },
     {
       "issue": 592,
