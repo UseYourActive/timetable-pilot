@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:51:27.125Z",
+  "at": "2026-12-29T01:52:53.162Z",
   "limit": null,
   "tickets": [
     {
@@ -671,11 +671,11 @@
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "pr",
-      "reason": "PR #730 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,730,null,null,null,null,null]",
-      "since": "2026-12-29T01:42:23.510Z"
+      "state": "[\"next\",null,null,730,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:52:53.162Z"
     },
     {
       "issue": 638,
