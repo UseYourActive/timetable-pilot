@@ -88,7 +88,38 @@ export function withSettings(doc: ExamSessionInput, fields: SessionFields, nonEx
   return { ...doc, session, nonExamDays };
 }
 
-/** Reads a session document; the error is a sentence for the user. */
+/** An existing day in the form of the file, "2027-01-25". */
+const isIsoDay = (value: unknown) => typeof value === 'string' && parseDate(value) === value;
+
+/**
+ * What is wrong with the fields the form uses, one sentence per field with its name in the file. The
+ * dates, the gap and the non-exam days may be missing (the form or the server's default fills them);
+ * the kind and the study form may not, since the form cannot change them. The server checks the exams.
+ */
+function fieldProblems(session: Record<string, unknown>, nonExamDays: unknown): string[] {
+  const problems: string[] = [];
+  if (!Object.keys(KIND_LABEL).includes(session.kind as string)) {
+    problems.push('Полето „kind“ (вид на сесията) трябва да е "REGULAR" или "RESIT".');
+  }
+  if (!Object.keys(FORM_LABEL).includes(session.studyForm as string)) {
+    problems.push('Полето „studyForm“ (форма на обучение) трябва да е "FULL_TIME" или "PART_TIME".');
+  }
+  if (session.firstDay != null && !isIsoDay(session.firstDay)) {
+    problems.push('Полето „firstDay“ (първи ден) трябва да е съществуваща дата в кавички, например "2027-01-25".');
+  }
+  if (session.lastDay != null && !isIsoDay(session.lastDay)) {
+    problems.push('Полето „lastDay“ (последен ден) трябва да е съществуваща дата в кавички, например "2027-02-12".');
+  }
+  if (session.minDaysBetween != null && typeof session.minDaysBetween !== 'number') {
+    problems.push('Полето „minDaysBetween“ (най-малко дни между изпитите) трябва да е число без кавички, например 3.');
+  }
+  if (nonExamDays != null && !(Array.isArray(nonExamDays) && nonExamDays.every(isIsoDay))) {
+    problems.push('Полето „nonExamDays“ (дни без изпити) трябва да е списък от дати, например ["2027-02-01"].');
+  }
+  return problems;
+}
+
+/** Reads a session document; the error is a text for the user that names each wrong field. */
 export function parseSessionDocument(text: string): { doc?: ExamSessionInput; error?: string } {
   let value: unknown;
   try {
@@ -96,11 +127,15 @@ export function parseSessionDocument(text: string): { doc?: ExamSessionInput; er
   } catch {
     return { error: 'Файлът не е във формат JSON. Изберете файла на сесията (.json) и опитайте отново.' };
   }
-  const doc = value as Partial<ExamSessionInput> | null;
-  if (!doc || typeof doc !== 'object' || !doc.session || !Array.isArray(doc.exams)) {
+  const doc = value as Partial<Record<keyof ExamSessionInput, unknown>> | null;
+  if (!doc?.session || typeof doc.session !== 'object' || !Array.isArray(doc.exams)) {
     return { error: 'Във файла липсват настройките на сесията или изпитите. Допълнете го или изберете друг файл.' };
   }
-  return { doc: doc as ExamSessionInput };
+  const problems = fieldProblems(doc.session as Record<string, unknown>, doc.nonExamDays);
+  if (problems.length > 0) {
+    return { error: `${problems.join(' ')} Поправете файла и го изберете отново.` };
+  }
+  return { doc: value as ExamSessionInput };
 }
 
 export interface ExamFilter {

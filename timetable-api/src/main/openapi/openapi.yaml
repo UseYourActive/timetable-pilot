@@ -2147,6 +2147,7 @@ components:
         name:
           type: string
           minLength: 1
+          maxLength: 200
           example: Великден
         firstDay:
           type: string
@@ -2161,6 +2162,7 @@ components:
       properties:
         teacher:
           type: string
+          maxLength: 200
           description: Teacher name as in the perfokarta export; entries are kept by name, so a new import keeps them
         slots:
           type: array
