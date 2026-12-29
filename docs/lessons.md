@@ -456,6 +456,10 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 
 ## Thesis
 
+### A changed class broke a listing of the thesis (2026-12-29, [#533](https://github.com/UseYourActive/timetable-pilot/issues/533), tools check)
+Appendix А copies code between two text marks. A new claim query no longer contained the end mark, so the tools check failed, while the quick check of the Java files was green. In `TimetableStore` the end mark had moved into another method: that listing silently grew over half of the class.
+**Rule:** after changing a class, search `thesis/chapters` for its file name; correct the marks and the text around each listing, and run `node --test tools/thesis/thesis.test.mjs`.
+
 ### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
 `main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
 **Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.

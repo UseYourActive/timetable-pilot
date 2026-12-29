@@ -34,8 +34,7 @@ public class OutboxClaimer {
   private static final Logger LOG = Logger.getLogger(OutboxClaimer.class);
 
   // An event waits while an older one of its timetable is due or in work: otherwise the slower
-  // instance could store the classes from before a move over the newer files (ticket #533). An
-  // older
+  // instance could store the classes from before a move over the newer files (ticket #533). An older
   // event that waits for its next try blocks nothing; that try reads the newest classes.
   static final String CLAIM =
       "select e.id, e.event_type, e.timetable_id, e.exam_schedule_id, e.request_id,"
