@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:42:23.510Z",
+  "at": "2026-12-29T01:43:32.588Z",
   "tickets": [
     {
       "issue": 105,
@@ -256,11 +256,11 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "pr",
-      "reason": "PR #719 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,719,null,null,null,null,null]",
-      "since": "2026-12-29T01:35:58.777Z"
+      "state": "[\"next\",null,null,719,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:43:32.588Z"
     },
     {
       "issue": 494,
