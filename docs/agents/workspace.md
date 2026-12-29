@@ -4,7 +4,7 @@ Each run starts on an empty Linux runner. Two commands save the agent from worki
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `node tools/workspace/setup.mjs` | Installs the client packages when needed (see below), generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
+| `node tools/workspace/setup.mjs` | Installs the client packages when needed (see below), generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), fetches the libraries of export and auth for the quick check, starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
 | `node tools/workspace/setup.mjs --wait` | Waits for a setup started in the background and prints its line | |
 | `node tools/workspace/setup.mjs --frontend` | Also starts the client dev server on port 5173 (the UI tester and the designer) | |
 | `node tools/workspace/setup.mjs --stop` | Stops the server, the client and the database | |
@@ -35,7 +35,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | `.github/workflows/*.yml` | actionlint (skipped when Docker is missing) |
 | Other docs, thesis text, tickets | Nothing, no server build; CI checks them |
 
-Setup installs only api, render and app. When Maven offline misses a library of another module (`in offline mode ... has not been downloaded`), the check runs that build once more online; the first such run takes about 20 s longer.
+Setup builds only api, render, requests and app. For export and auth it fetches the libraries (`go-offline` of the Quarkus plugin, with the version of the root `pom.xml`), so their first check runs offline too; when that fails, the reason is in `.run/setup.log` and the setup goes on. When Maven offline still misses a library (`in offline mode ... has not been downloaded`, or in the words of the Quarkus build `either its POM could not be resolved`), the check runs that build once more online, which takes about 20 s longer. When the online run cannot fetch it either, the result is "could not run" (exit 2) with the name of the artifact; a real problem that it finds is a failure (exit 1).
 
 Measured on 26 December 2026 with a one-line change and the server running: `RoomCatalog` in the app 36 s (5 test classes), `Lesson` in the app 42 s (20 test classes of its users), `HtmlRenderer` in render 49 s (render, app and export installed); a compile error in `timetable-auth` 7 s, a format error in `timetable-export` 4 s. When more tests of users exist than fit, the check name says `N tests of users left to CI`.
 
