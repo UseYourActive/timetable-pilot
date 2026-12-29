@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:52:47.434Z",
+  "at": "2026-12-29T00:54:00.412Z",
   "tickets": [
     {
       "issue": 105,
@@ -622,11 +622,13 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T00:52:47.434Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T00:54:00.412Z"
     },
     {
       "issue": 592,
