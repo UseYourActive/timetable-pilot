@@ -44,8 +44,7 @@ public class ExamProposals {
   }
 
   /** One exam: a discipline of a whole group. */
-  private record Key(
-      String specialty, int course, String language, String group, String discipline)
+  private record Key(String specialty, int course, String language, String group, String discipline)
       implements Comparable<Key> {
 
     /** Group numbers are digits, so the shorter is the smaller: 2 comes before 10. */

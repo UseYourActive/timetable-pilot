@@ -38,8 +38,7 @@ class ExamProposalsTest {
   }
 
   private static GroupInput whole(StudentGroup group) {
-    return new GroupInput(
-        group.specialty(), group.course(), group.language(), group.group(), null);
+    return new GroupInput(group.specialty(), group.course(), group.language(), group.group(), null);
   }
 
   private static ExamProposal winter(LessonSpec... lessons) {
@@ -88,8 +87,7 @@ class ExamProposalsTest {
 
     ExamProposal proposal = winter(lesson().groups(A1, B1, A2, other, higher).spec());
 
-    assertThat(groups(proposal))
-        .containsExactly(whole(other), whole(A1), whole(A2), whole(higher));
+    assertThat(groups(proposal)).containsExactly(whole(other), whole(A1), whole(A2), whole(higher));
     assertThat(proposal.exams()).allSatisfy(exam -> assertThat(exam.groups()).hasSize(1));
   }
 
@@ -197,30 +195,24 @@ class ExamProposalsTest {
     assertThat(proposal.exams()).extracting(ExamInput::id).doesNotHaveDuplicates();
     assertThat(
             proposal.exams().stream()
-                .map(
-                    exam -> {
-                      GroupInput group = exam.groups().getFirst();
-                      return List.of(group.specialty(), group.course(), exam.discipline());
-                    })
+                .map(exam -> {
+                  GroupInput group = exam.groups().getFirst();
+                  return List.of(group.specialty(), group.course(), exam.discipline());
+                })
                 .distinct())
         .hasSize(45);
     List<ExamInput> analysis =
         proposal.exams().stream()
             .filter(exam -> exam.discipline().equals("Системен анализ"))
-            .filter(
-                exam ->
-                    exam.groups()
-                        .getFirst()
-                        .specialty()
-                        .equals("Софтуерни и интернет технологии"))
+            .filter(exam ->
+                exam.groups().getFirst().specialty().equals("Софтуерни и интернет технологии"))
             .filter(exam -> exam.groups().getFirst().course() == 2)
             .toList();
     assertThat(analysis)
         .extracting(exam -> exam.groups().getFirst().group())
         .containsExactly("1", "2", "3", "4");
     assertThat(analysis)
-        .allSatisfy(
-            exam -> assertThat(exam.examiners()).containsExactly("Мая Петрова Тодорова"));
+        .allSatisfy(exam -> assertThat(exam.examiners()).containsExactly("Мая Петрова Тодорова"));
   }
 
   @ParameterizedTest

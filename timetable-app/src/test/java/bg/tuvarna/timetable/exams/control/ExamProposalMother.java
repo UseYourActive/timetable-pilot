@@ -17,8 +17,7 @@ public final class ExamProposalMother {
   /** The groups of the exams proposed for one lecture of the given subgroups. */
   public static List<StudentGroup> groupsProposedFor(StudentGroup... subgroups) {
     ExamProposal proposal =
-        ExamProposals.from(
-            List.of(LessonMother.lesson().groups(subgroups).spec()), Semester.ZIMEN);
+        ExamProposals.from(List.of(LessonMother.lesson().groups(subgroups).spec()), Semester.ZIMEN);
     ExamSessionInput input =
         new ExamSessionInput(
             false,
