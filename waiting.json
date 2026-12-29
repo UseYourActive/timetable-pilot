@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:04:30.349Z",
+  "at": "2026-12-29T07:05:17.134Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
-      "kind": "pr",
-      "reason": "PR #796 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"next\",null,null,796,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T07:05:17.134Z"
     },
     {
       "issue": 499,
@@ -276,10 +276,10 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "pr",
-      "reason": "PR #793 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #793 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,793,null,null,null,null,null]",
-      "since": "2026-12-29T07:04:30.349Z"
+      "state": "[\"pr\",\"checks\",null,793,null,null,null,null,null]",
+      "since": "2026-12-29T07:05:17.134Z"
     },
     {
       "issue": 595,
