@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:52:39.337Z",
+  "at": "2026-12-29T07:58:23.786Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #518: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,518,null,null,null,null]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 252,
@@ -149,11 +149,11 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "pr",
-      "reason": "PR #798 is approved and waits to be merged; no ticket waits for its files",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,798,null,null,null,null,null]",
-      "since": "2026-12-29T07:40:08.115Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 446,
@@ -192,22 +192,13 @@
       "since": "2026-12-28T16:38:56.412Z"
     },
     {
-      "issue": 499,
-      "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
-      "kind": "pr",
-      "reason": "PR #799 is approved and waits to be merged; 7 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,799,null,null,null,null,null]",
-      "since": "2026-12-29T07:41:33.570Z"
-    },
-    {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/TimetablesPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 519,
@@ -228,49 +219,31 @@
       "since": "2026-12-28T15:05:05.295Z"
     },
     {
-      "issue": 543,
-      "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
-      "kind": "pr",
-      "reason": "PR #797 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,797,null,null,null,null,null]",
-      "since": "2026-12-29T07:47:58.074Z"
-    },
-    {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #518: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,518,null,null,null,null]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #518: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,518,null,null,null,null]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #518: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
-    },
-    {
-      "issue": 592,
-      "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "pr",
-      "reason": "PR #793 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,793,null,null,null,null,null]",
-      "since": "2026-12-29T07:39:22.370Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,518,null,null,null,null]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 595,
@@ -348,10 +321,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #252: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
+      "since": "2026-12-29T07:58:23.786Z"
     },
     {
       "issue": 737,
@@ -365,11 +338,11 @@
     {
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
-      "kind": "same-file",
-      "reason": "same file as PR #797: `thesis/chapters`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters\",797,null,null,null,null,null]",
-      "since": "2026-12-29T07:00:18.080Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T07:58:23.786Z"
     }
   ]
 }
