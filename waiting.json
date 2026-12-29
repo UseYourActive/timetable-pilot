@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:02:43.073Z",
+  "at": "2026-12-29T12:03:26.973Z",
   "limit": null,
   "tickets": [
     {
@@ -131,13 +131,11 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #833",
-      "also": [
-        "PR #833 is being changed"
-      ],
-      "state": "[\"running\",null,null,833,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T12:02:43.073Z"
+      "kind": "pr",
+      "reason": "PR #833 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,833,null,null,null,null,null]",
+      "since": "2026-12-29T12:03:26.973Z"
     },
     {
       "issue": 595,
