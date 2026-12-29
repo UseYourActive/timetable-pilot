@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:35:23.009Z",
+  "at": "2026-12-29T08:36:55.706Z",
   "limit": null,
   "tickets": [
     {
@@ -293,13 +293,11 @@
     {
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #805",
-      "also": [
-        "PR #805 is being changed"
-      ],
-      "state": "[\"running\",null,null,805,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T08:35:23.009Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T08:36:55.706Z"
     },
     {
       "issue": 626,
