@@ -155,7 +155,7 @@ One command, `./scripts/test.ps1`, runs every test level a service owns. It wrap
 | Stress, soak and spike | k6 scenarios | `-perf` | Int, weekly |
 | Synthetic monitoring | Scripted user journeys (Grafana Synthetic Monitoring) | `-e2e` | Prod, every few minutes |
 | Backup restore drill | Restore the latest database snapshot into a scratch namespace, then run smoke checks | `scripts/db.ps1 restore-drill` | Monthly |
-| Visual regression and accessibility | Playwright screenshots + axe | `-e2e` | UI services, every PR |
+| Visual regression and accessibility | Playwright screenshots + axe | `-e2e`; here `frontend/e2e/` (`npm run e2e`, `npm run e2e:stack`), without stored screenshots | UI services, every PR |
 | Fuzzing | Jazzer | `-app` | Parsers of untrusted input, nightly |
 
 `test.ps1` gains the switches `-Security`, `-Chaos` and `-Evals` for the levels that don't run on every build.
