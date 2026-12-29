@@ -129,7 +129,7 @@ Nothing is unplaced at any mark.
 
 After 1800 s 410 and 316 gap hours of subgroups are left: 68 more and 26 fewer than the official 342. The fair comparison is with 422, because both sides are then counted in the same way: 12 and 106 fewer. After 300 s there were still about five times as many as in the official timetable (2179 and 2153). Teachers wait 64 hours more (seed 0) and 15 hours less (seed 1) than the official 346.
 
-The caveats of ["vs official"](#vs-official-the-planning-offices-timetable-scored-with-our-rules) apply: the official gaps are low partly because overlapping classes add no gap, and its 98 sport classes are missing, so their gaps are not counted. Two seeds show the direction, not the spread; a time limit does not repeat exactly, and a slower machine needs longer for the same result.
+The caveats of "vs official" at the end of this file apply: the official gaps are low partly because overlapping classes add no gap, and its 98 sport classes are missing, so their gaps are not counted. Two seeds show the direction, not the spread; a time limit does not repeat exactly, and a slower machine needs longer for the same result.
 
 ### Idle hours counted per week (R13), and against the official timetable
 
