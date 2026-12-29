@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:16:00.697Z",
+  "at": "2026-12-29T06:16:58.990Z",
   "limit": null,
   "tickets": [
     {
@@ -68,13 +68,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #786",
-      "also": [
-        "PR #786 is being changed"
-      ],
-      "state": "[\"running\",null,null,786,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T06:13:12.914Z"
+      "kind": "pr",
+      "reason": "PR #786 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,786,null,null,null,null,null]",
+      "since": "2026-12-29T06:16:58.990Z"
     },
     {
       "issue": 319,
