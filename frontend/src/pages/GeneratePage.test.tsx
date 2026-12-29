@@ -174,6 +174,36 @@ describe('GeneratePage', () => {
     expect(screen.queryByRole('progressbar', { name: 'Зареждане на заместванията' })).not.toBeInTheDocument();
   });
 
+  it('shows the substitutions of the chosen run in their card', async () => {
+    const need = {
+      date: '2026-09-15', dayLabel: 'вторник', week: 1, teacherId: 't', teacherName: 'М. Тодорова',
+      reason: 'ДЗ', from: '09:00', to: '17:00', status: 'NEEDED', subject: 'ИКТ', typeLabel: 'л.',
+      start: '09:15', end: '11:00', room: '212 Е', groups: ['Агрономство 1к. 1а'],
+    };
+    const get = vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      Promise.resolve({ data: path.endsWith('/substitutions') ? [need] : [], error: undefined, response: new Response() })) as never);
+    show({ runs: [NEW, OLD], selectedRun: OLD.id });
+
+    const row = (await screen.findByText('М. Тодорова')).closest('tr')!;
+    for (const text of ['15.09.2026 г. (вторник)', 'л. ИКТ', '09:15–11:00', '212 Е', 'нужен заместник']) {
+      expect(within(row).getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getByText('Замествания (отсъствия с дати)').closest('.MuiPaper-root')).toContainElement(row);
+    expect(screen.queryByText('Няма отсъствия с дати.')).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/api/timetables/{timetableId}/substitutions', {
+      params: { path: { timetableId: OLD.id } },
+    });
+  });
+
+  it('shows no table of substitutions for a run without any', async () => {
+    vi.spyOn(api, 'GET').mockResolvedValue({ data: [], error: undefined, response: new Response() });
+    show({ runs: [NEW], selectedRun: NEW.id });
+    const message = await screen.findByText('Няма отсъствия с дати.');
+    const card = screen.getByText('Замествания (отсъствия с дати)').closest<HTMLElement>('.MuiPaper-root')!;
+    expect(card).toContainElement(message);
+    expect(within(card).queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('shows a spinner in Генерирай and starts one run while the answer is on its way', () => {
     const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
     show();
