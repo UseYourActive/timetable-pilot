@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:21:22.824Z",
+  "at": "2026-12-29T14:23:29.298Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,13 @@
     {
       "issue": 596,
       "title": "Whole university over time: score and gap hours after 5, 10, 20 and 30 minutes (Q001)",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,841,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T14:21:22.824Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #841",
+      "also": [
+        "PR #841 is being changed"
+      ],
+      "state": "[\"running\",null,null,841,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T14:23:29.298Z"
     },
     {
       "issue": 597,
