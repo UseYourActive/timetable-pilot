@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:17:06.956Z",
+  "at": "2026-12-29T07:17:56.279Z",
   "limit": null,
   "tickets": [
     {
@@ -241,11 +241,13 @@
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,797,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T07:17:06.956Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #797",
+      "also": [
+        "PR #797 is being changed"
+      ],
+      "state": "[\"running\",null,null,797,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T07:17:56.279Z"
     },
     {
       "issue": 555,
