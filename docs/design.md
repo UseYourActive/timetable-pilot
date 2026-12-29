@@ -244,7 +244,9 @@ Kept on purpose:
 - An error shows the sentence of the client for its HTTP status (`describeError`), not every `detail` of the server
   (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
   server writes it for the user: a refused place of a class, an edit conflict (its version numbers
-  are accepted, #557), the non-teaching days and the wishes of a teacher.
+  are accepted, #557), the non-teaching days and the wishes of a teacher. A refused session from the imported data
+  (`ExamSessionForm.tsx`, #884) shows only a `detail` that is Bulgarian throughout (`isBulgarian`), such as a period
+  that is too long; an English one gets a sentence of the client.
 - "В тези данни няма курсови проекти.", "Няма отсъствия с дати.", "Няма предстоящи изпити." and "Няма нарушени правила." name no next step (D9.1):
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.

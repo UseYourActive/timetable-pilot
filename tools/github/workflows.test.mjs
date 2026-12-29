@@ -206,6 +206,41 @@ test('the Pages artifact has one name per attempt, and deploy-pages deploys that
   assert.equal(pages.deploy, pages.upload);
 });
 
+/** What is wrong with the way a workflow deploys to Pages (#917); empty when a failed first try is repeated and the second decides. */
+export function pagesRetryProblems(yaml) {
+  const steps = yaml.split(/^ {6}(?=- )/m).slice(1).map((step) => step.replace(/^ *#.*\n?/gm, ''));
+  const deploys = steps.filter((step) => /uses: actions\/deploy-pages@/.test(step));
+  if (deploys.length !== 2) return [`${deploys.length} deploy-pages steps instead of 2`];
+  const [first, second] = deploys;
+  const [from, to] = deploys.map((step) => steps.indexOf(step));
+  const id = first.match(/\bid: (\S+)/)?.[1];
+  const onFailure = `if: steps.${id}.outcome == 'failure'`;
+  const artifact = (step) => step.match(/artifact_name: '([^']+)'/)?.[1];
+  const problems = [];
+  if (!/continue-on-error: true/.test(first)) problems.push('a failed first try ends the job');
+  if (/continue-on-error/.test(second)) problems.push('a failed second try does not fail the job');
+  if (!second.includes(onFailure)) problems.push('the second try does not depend on the outcome of the first');
+  if (artifact(first) !== artifact(second)) problems.push('the tries deploy different artifacts');
+  if (!steps.slice(from + 1, to).some((step) => step.includes(onFailure) && /run: sleep \d{2,}/.test(step))) problems.push('no wait between the tries');
+  return problems;
+}
+
+// #917: deploy-pages lists the artifacts of the run once, 0.3 to 0.5 s after the upload. GitHub did not list the new one
+// yet in both attempts of run 52602588003 and in run 52275766761, so a run failed although its site was built.
+test('the site is deployed a second time after a wait when the first try fails, and that try decides', () => {
+  const yaml = read('.github/workflows/pages.yml');
+  assert.deepEqual(pagesRetryProblems(yaml), []);
+  assert.match(yaml, /url: '\$\{\{ steps\.again\.outputs\.page_url \|\| steps\.deploy\.outputs\.page_url \}\}'/);
+  const without = (text) => {
+    assert.ok(yaml.includes(text), text);
+    return pagesRetryProblems(yaml.replace(text, ''));
+  };
+  assert.deepEqual(without('        continue-on-error: true\n        uses: actions/deploy-pages'), ['1 deploy-pages steps instead of 2']);
+  assert.deepEqual(pagesRetryProblems(yaml.replace('continue-on-error: true\n        uses: actions/deploy-pages', 'uses: actions/deploy-pages')), ['a failed first try ends the job']);
+  assert.deepEqual(pagesRetryProblems(yaml.replace('- id: again\n', '- id: again\n        continue-on-error: true\n')), ['a failed second try does not fail the job']);
+  assert.deepEqual(without('        run: sleep 60\n'), ['no wait between the tries']);
+});
+
 /** The jobs of a workflow as `name -> text`, split at the two-space keys under `jobs:`. */
 export function jobs(yaml) {
   const body = yaml.split(/^jobs:\n/m)[1] ?? '';

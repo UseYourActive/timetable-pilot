@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ExamSessionForm } from './ExamSessionForm';
@@ -173,5 +173,213 @@ describe('ExamSessionForm', () => {
     expect(screen.getByRole('button', { name: 'Импортирай сесията' })).toHaveAttribute('type', 'submit');
     fireEvent.submit(form);
     await waitFor(() => expect(onImported).toHaveBeenCalledWith(summary));
+  });
+
+  describe('from the imported data', () => {
+    const proposal = {
+      semester: 'ZIMEN',
+      academicYear: 2026,
+      exams: ['Бази от данни', 'Физика'].map((discipline, i) => ({
+        id: `exam-${i + 1}`,
+        discipline,
+        examiners: ['Иван Иванов'],
+        students: 30,
+        groups: [{ specialty: 'СИТ', course: 2, group: '1', language: 'BULGARIAN' }],
+      })),
+    };
+    const name = (discipline: string) => `${discipline}, СИТ, 2 курс, група 1 (български)`;
+    const tick = (discipline: string) => screen.getByRole('checkbox', { name: `Избери ${name(discipline)}` });
+    const create = () => screen.getByRole('button', { name: /Създай сесията/ });
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    function mockGet() {
+      return vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+        answer(
+          path === '/api/datasets' ? [{ id: 'd1', name: 'ai-sit.json', importedAt: '2026-12-29T10:00:00Z' }] : proposal,
+          200,
+        )) as never);
+    }
+
+    async function openList() {
+      fireEvent.click(screen.getByRole('button', { name: 'Състави от импортирани данни' }));
+      await screen.findByText('Избрани: 0 от 2');
+    }
+
+    function typeDates() {
+      type('Първи ден', '11.01.2027');
+      type('Последен ден', '30.01.2027');
+    }
+
+    it('shows the fields, with empty dates, only with a ticked exam', async () => {
+      mockGet();
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await openList();
+      expect(screen.queryByLabelText('Първи ден')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Създай сесията/ })).not.toBeInTheDocument();
+      fireEvent.click(tick('Физика'));
+      expect(screen.getByLabelText('Първи ден')).toHaveValue('');
+      expect(screen.getByLabelText('Последен ден')).toHaveValue('');
+      expect(screen.getByLabelText('Първи ден')).toHaveAccessibleDescription(
+        'Въведете първия ден на сесията, например 25.01.2027.',
+      );
+      expect(create()).toBeDisabled();
+      typeDates();
+      expect(create()).toBeEnabled();
+      fireEvent.click(tick('Физика'));
+      expect(screen.queryByRole('button', { name: /Създай сесията/ })).not.toBeInTheDocument();
+    });
+
+    it('sends exactly the ticked exams with their edits, once, and closes the list', async () => {
+      mockGet();
+      let finish: (value: unknown) => void = () => undefined;
+      const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      const onImported = vi.fn();
+      render(<ExamSessionForm onImported={onImported} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      type(`Изпитващи: ${name('Физика')}`, 'Анна Ананиева, Петър Петров');
+      type(`Студенти: ${name('Физика')}`, '45');
+      typeDates();
+      type('Дни без изпити', '18.01.2027');
+      fireEvent.click(create());
+
+      expect(create()).toBeDisabled();
+      expect(screen.getByRole('progressbar', { name: 'Създаване' })).toBeInTheDocument();
+      fireEvent.click(create());
+      fireEvent.submit(create().closest('form')!);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(post).toHaveBeenCalledWith('/api/exam-sessions', {
+        params: { query: {} },
+        body: {
+          session: {
+            kind: 'REGULAR', studyForm: 'FULL_TIME', semester: 'ZIMEN', academicYear: 2026,
+            firstDay: '2027-01-11', lastDay: '2027-01-30',
+          },
+          nonExamDays: ['2027-01-18'],
+          exams: [{ ...proposal.exams[1], examiners: ['Анна Ананиева', 'Петър Петров'], students: 45 }],
+        },
+      });
+
+      const summary = { id: 's9' };
+      await act(() => {
+        finish({ data: summary, error: undefined, response: new Response(null, { status: 201 }) });
+        return Promise.resolve();
+      });
+      expect(onImported).toHaveBeenCalledWith(summary);
+      expect(screen.queryByLabelText('Импорт')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Първи ден')).not.toBeInTheDocument();
+    });
+
+    it('keeps the button disabled while a ticked exam is wrong, but not for one that is not ticked', async () => {
+      mockGet();
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      typeDates();
+      type(`Студенти: ${name('Бази от данни')}`, '0');
+      expect(create()).toBeEnabled();
+      type(`Студенти: ${name('Физика')}`, '0');
+      expect(create()).toBeDisabled();
+    });
+
+    it("shows the server's reason and keeps ticks and edits after a refused request", async () => {
+      mockGet();
+      vi.spyOn(api, 'POST').mockResolvedValue({
+        data: undefined,
+        error: {
+          detail:
+            'Твърде дълъг период „Изпитна сесия“: 2027-01-11 – 2029-01-30 са 751 дни, а са позволени най-много 366 дни.',
+        },
+        response: new Response(null, { status: 400 }),
+      });
+      const onImported = vi.fn();
+      render(<ExamSessionForm onImported={onImported} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      type(`Студенти: ${name('Физика')}`, '45');
+      typeDates();
+      type('Последен ден', '30.01.2029');
+      fireEvent.click(create());
+      expect(
+        await screen.findByText(
+          'Сесията не беше създадена. Твърде дълъг период „Изпитна сесия“: 11.01.2027 г. – 30.01.2029 г. са 751 дни, а са позволени най-много 366 дни.',
+        ),
+      ).toBeInTheDocument();
+      expect(onImported).not.toHaveBeenCalled();
+      expect(tick('Физика')).toBeChecked();
+      expect(screen.getByLabelText(`Студенти: ${name('Физика')}`)).toHaveValue('45');
+      expect(create()).toBeEnabled();
+    });
+
+    it.each([
+      'The session has no exam day',
+      'Грешно поле exams[0].students: Numeric value (99999999999) out of range of int (-2147483648 - 2147483647)',
+    ])('never shows the English reason "%s"', async (detail) => {
+      mockGet();
+      vi.spyOn(api, 'POST').mockResolvedValue({
+        data: undefined,
+        error: { detail },
+        response: new Response(null, { status: 400 }),
+      });
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      typeDates();
+      fireEvent.click(create());
+      expect(
+        await screen.findByText(
+          'Сесията не беше създадена. Сървърът не прие данните на сесията. Проверете датите, изпитващите и броя на студентите и опитайте отново.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('explains a session without an exam day at the field that has to change', async () => {
+      mockGet();
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await openList();
+      fireEvent.click(tick('Физика'));
+      type('Първи ден', '17.01.2027');
+      type('Последен ден', '17.01.2027');
+      expect(screen.getByLabelText('Последен ден')).toHaveAccessibleDescription(/няма ден за изпити/);
+      expect(create()).toBeDisabled();
+      type('Последен ден', '18.01.2027');
+      expect(create()).toBeEnabled();
+      type('Дни без изпити', '18.01.2027');
+      expect(screen.getByLabelText('Дни без изпити')).toHaveAccessibleDescription(/Не остава нито един ден/);
+      expect(create()).toBeDisabled();
+    });
+
+    it('has one source at a time: the list drops the file, and a file closes the list', async () => {
+      mockGet();
+      render(<ExamSessionForm onImported={() => undefined} />);
+      await chooseFile(JSON.stringify(doc));
+      await openList();
+      expect(screen.queryByLabelText('Първи ден')).not.toBeInTheDocument();
+      fireEvent.click(tick('Физика'));
+      expect(screen.getByLabelText('Първи ден')).toHaveValue('');
+
+      await chooseFile(JSON.stringify(doc));
+      expect(screen.queryByLabelText('Импорт')).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.getByLabelText('Първи ден')).toHaveValue('25.01.2027'));
+      expect(screen.getByRole('button', { name: 'Импортирай сесията' })).toBeEnabled();
+      await openList();
+      expect(tick('Физика')).not.toBeChecked();
+    });
+
+    it('ignores a file that is read only after the list was opened', async () => {
+      mockGet();
+      render(<ExamSessionForm onImported={() => undefined} />);
+      const file = new File(['{}'], 'session.json', { type: 'application/json' });
+      let finish: (text: string) => void = () => undefined;
+      vi.spyOn(file, 'text').mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      fireEvent.change(screen.getByLabelText('Файл на сесия'), { target: { files: [file] } });
+      await openList();
+      await act(() => {
+        finish('{ not json');
+        return Promise.resolve();
+      });
+      expect(screen.queryByText(/Файлът не е във формат JSON/)).not.toBeInTheDocument();
+      expect(screen.getByText('Избрани: 0 от 2')).toBeInTheDocument();
+    });
   });
 });
