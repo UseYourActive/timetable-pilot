@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:29:49.047Z",
+  "at": "2026-12-29T12:30:46.234Z",
   "limit": null,
   "tickets": [
     {
@@ -195,12 +195,12 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "running",
-      "reason": "running: designer on PR #838",
+      "reason": "running: ui-tester on PR #838",
       "also": [
         "PR #838 is being changed"
       ],
-      "state": "[\"running\",null,null,838,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T12:29:03.799Z"
+      "state": "[\"running\",null,null,838,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T12:30:46.234Z"
     }
   ]
 }
