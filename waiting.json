@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:26:28.516Z",
+  "at": "2026-12-29T05:28:13.444Z",
   "limit": null,
   "tickets": [
     {
@@ -266,13 +266,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:25:11.424Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T05:28:13.444Z"
     },
     {
       "issue": 530,
@@ -289,12 +287,12 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #778",
+      "reason": "running: code-reviewer on PR #778",
       "also": [
-        "PR #778 is being changed"
+        "PR #778 is approved and waits to be merged; 4 tickets wait for its files"
       ],
-      "state": "[\"running\",null,null,778,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T05:26:28.516Z"
+      "state": "[\"running\",null,null,778,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:28:13.444Z"
     },
     {
       "issue": 538,
