@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:37:56.584Z",
+  "at": "2026-12-29T05:38:47.929Z",
   "limit": null,
   "tickets": [
     {
@@ -450,13 +450,13 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [
         "blocked: waits for the ticket writer to correct it"
       ],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T05:37:56.584Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T05:38:47.929Z"
     },
     {
       "issue": 638,
