@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:04:05.002Z",
+  "at": "2026-12-29T17:06:15.550Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 860,
       "title": "tools/ci/maven-plugins.sh says what Maven was doing when the time limit ends a try",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #865",
-      "also": [
-        "PR #865 is being changed"
-      ],
-      "state": "[\"running\",null,null,865,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T17:04:05.002Z"
+      "kind": "pr",
+      "reason": "PR #865 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,865,null,null,null,null,null]",
+      "since": "2026-12-29T17:06:15.550Z"
     },
     {
       "issue": 864,
