@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:59:07.089Z",
+  "at": "2026-12-29T04:00:17.740Z",
   "limit": null,
   "tickets": [
     {
@@ -515,13 +515,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T03:56:42.000Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T04:00:17.740Z"
     },
     {
       "issue": 623,
@@ -582,11 +580,11 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "pr",
-      "reason": "PR #751 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,751,null,null,null,null,null]",
-      "since": "2026-12-29T03:56:42.000Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T04:00:17.740Z"
     },
     {
       "issue": 727,
@@ -619,10 +617,10 @@
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
       "kind": "same-file",
-      "reason": "same file as PR #751: `tools/workspace/check.mjs`",
+      "reason": "same file as PR #747: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",751,null,null,null,null,null]",
-      "since": "2026-12-29T03:33:20.170Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",747,null,null,null,null,null]",
+      "since": "2026-12-29T04:00:17.740Z"
     },
     {
       "issue": 761,
