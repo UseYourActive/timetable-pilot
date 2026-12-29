@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, api, unwrap, type Schemas, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
@@ -122,7 +122,8 @@ export function useLessonEditor({
 }) {
   const runId = run?.id;
   const shownRun = useRef(runId);
-  useEffect(() => {
+  // With the drawing, not after it: a late answer may come before the other effects run (#518).
+  useLayoutEffect(() => {
     shownRun.current = runId;
   }, [runId]);
   const [selected, setSelected] = useState<SheetEntry>();
@@ -168,12 +169,21 @@ export function useLessonEditor({
   // What is asked, a new object for every change, so an answer is never shown for another place.
   const [question, setQuestion] = useState({ runId, heldId, target, version });
   const asking = !!runId && !!heldId && !!target && version !== undefined;
+  /** The last question that has ended: with the preview, with the reason of a refusal, or with another error. */
+  const [answered, setAnswered] = useState<{ question: typeof question; preview?: MoveResult; refused?: string; failure?: EditError }>();
+  /** The last answer whose failure was looked at. */
+  const [seen, setSeen] = useState(answered);
   if (question.runId !== runId || question.heldId !== heldId || question.target !== target || question.version !== version) {
     setQuestion({ runId, heldId, target, version });
     if (asking) setError(undefined);
+  } else if (seen !== answered) {
+    setSeen(answered);
+    // Only the failure of the present question is shown; like every error it then stays until the next action or question.
+    if (answered?.failure && answered.question === question) {
+      setAboutClass(true);
+      setError(answered.failure);
+    }
   }
-  /** The last question that was answered: with the preview, with the reason of a refusal, or not at all after an error. */
-  const [answered, setAnswered] = useState<{ question: typeof question; preview?: MoveResult; refused?: string }>();
   const answer = answered?.question === question ? answered : undefined;
   const preview = answer?.preview;
   /** Why the server refused the previewed place, when it did. */
@@ -193,11 +203,7 @@ export function useLessonEditor({
         .catch((e: unknown) => {
           if (!current) return;
           const refusal = e instanceof ApiError && e.status === 400;
-          setAnswered({ question, refused: refusal ? describeRefusal(e) : undefined });
-          if (!refusal) {
-            setAboutClass(true);
-            setError(editError(e));
-          }
+          setAnswered(refusal ? { question, refused: describeRefusal(e) } : { question, failure: editError(e) });
         });
     }, PREVIEW_DELAY);
     return () => {

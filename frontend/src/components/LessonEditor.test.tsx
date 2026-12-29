@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -871,6 +871,73 @@ describe('LessonEditor', () => {
 
       act(() => hook.current.moveTo(held, 'TUESDAY', 7));
       expect(drawn.filter((d) => d.startHour === 7)).toEqual([{ startHour: 7, score: undefined }]);
+    });
+
+    describe('when a late answer comes after the drawing, but before the effects', () => {
+      type Answer = { data?: unknown; error?: unknown; response: Response };
+      const held = sheet.entries[0];
+      const moved = (over: Partial<MoveResult>): Answer => ({ data: result(over), response: new Response() });
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      /**
+       * The editor without act, which would run the effects at once and close the gap these tests are about.
+       * `late` runs once, after the drawing that `when` waits for and before its effects.
+       */
+      function openUnflushed(when: (editor: ReturnType<typeof useLessonEditor>, shown: TimetableStatus) => boolean) {
+        const calls: { body: Body; succeed: (answer: Answer) => void; fail: (e: unknown) => void }[] = [];
+        vi.spyOn(api, 'POST').mockImplementation(((_path: string, init: { body: Body }) =>
+          new Promise((succeed, fail) => calls.push({ body: init.body, succeed, fail }))) as never);
+        const gap: { late?: () => void } = {};
+        const { result: hook } = renderHook(() => {
+          const [shown, show] = useState(run);
+          const editor = useLessonEditor({ run: shown, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+          useLayoutEffect(() => {
+            if (!when(editor, shown)) return;
+            gap.late?.();
+            gap.late = undefined;
+          });
+          return { ...editor, show };
+        });
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        const holdOver = async (day: string, startHour: number) => {
+          hook.current.editing?.onSelect(held);
+          await waitFor(() => expect(hook.current.selected).toBeDefined());
+          const before = calls.length;
+          hook.current.moveTo(held, day, startHour);
+          await waitFor(() => expect(calls).toHaveLength(before + 1));
+          return calls[before];
+        };
+        return { calls, gap, hook, holdOver };
+      }
+
+      it('shows no failed preview of the former place', async () => {
+        const { calls, gap, hook, holdOver } = openUnflushed((editor) => editor.target?.startHour === 7);
+        const former = await holdOver('TUESDAY', 5);
+        gap.late = () => former.fail(new TypeError('Failed to fetch'));
+        await holdOver('TUESDAY', 7);
+        expect(gap.late).toBeUndefined();
+        expect(hook.current).toMatchObject({ checking: true, error: undefined });
+
+        calls[1].succeed(moved({ score: '0hard/-1soft' }));
+        await waitFor(() => expect(hook.current.preview?.score).toBe('0hard/-1soft'));
+        expect(hook.current.error).toBeUndefined();
+      });
+
+      it('takes no version, undo or message from a save of the former timetable', async () => {
+        const { gap, hook, holdOver, calls } = openUnflushed((_, shown) => shown.id === other.id);
+        (await holdOver('TUESDAY', 5)).succeed(moved({}));
+        await waitFor(() => expect(hook.current.preview).toBeDefined());
+        void hook.current.save();
+        const saving = calls[1];
+        gap.late = () => saving.succeed(moved({ saved: true, version: 4 }));
+        hook.current.show(other);
+        await waitFor(() => expect(gap.late).toBeUndefined());
+
+        const next = await holdOver('TUESDAY', 5);
+        expect(next.body).toMatchObject({ version: 20 });
+        expect(hook.current).toMatchObject({ history: [], message: undefined });
+      });
     });
   });
 
