@@ -121,7 +121,10 @@ export function useLessonEditor({
   const [target, setTarget] = useState<{ day: string; startHour: number }>();
   const [preview, setPreview] = useState<MoveResult>();
   const [checking, setChecking] = useState(false);
-  const [busy, setBusy] = useState<EditAction>();
+  /** The running action of each timetable: its end must not end an action of another one. */
+  const [running, setRunning] = useState<Partial<Record<string, EditAction>>>({});
+  const runKey = runId ?? '';
+  const busy = running[runKey];
   const [error, setError] = useState<EditError>();
   /** Why the server refused the previewed place, when it did. */
   const [refused, setRefused] = useState<string>();
@@ -176,6 +179,11 @@ export function useLessonEditor({
     setTarget(undefined);
   }, []);
 
+  /** Sets or ends the action of the timetable this call was made for, also when another one is shown. */
+  const setBusy = (action?: EditAction) => setRunning((r) => ({ ...r, [runKey]: action }));
+  /** Whether the timetable a call was made for is still the shown one; a late answer must not change another. */
+  const isShown = () => shownRun.current === runId;
+
   /**
    * Reads the timetable again after a conflict. The held class and the undo list belong to the old
    * version. The conflict and its button stay until the new version is here, since a failed reload
@@ -194,7 +202,7 @@ export function useLessonEditor({
       failure = { text: `Разписът не може да бъде зареден отново. ${describeError(e)}`, conflict: true };
     }
     // Another timetable chosen meanwhile has its own messages.
-    if (shownRun.current === runId) setError(failure);
+    if (isShown()) setError(failure);
     setBusy(undefined);
   };
 
@@ -254,16 +262,21 @@ export function useLessonEditor({
 
   const call = async (action: EditAction, work: () => Promise<string>) => {
     setBusy(action);
-    setAboutClass(action !== 'undo' && action !== 'solve');
     setError(undefined);
     setMessage(undefined);
+    let done: string | undefined;
+    let failure: EditError | undefined;
     try {
-      setMessage(await work());
+      done = await work();
     } catch (e) {
-      setError(editError(e));
-    } finally {
-      setBusy(undefined);
+      failure = editError(e);
     }
+    if (isShown()) {
+      setAboutClass(action !== 'undo' && action !== 'solve');
+      setMessage(done);
+      setError(failure);
+    }
+    setBusy(undefined);
   };
 
   const save = () =>
@@ -275,12 +288,15 @@ export function useLessonEditor({
           body: { lessonId: selected.lessonId, day: target.day, startHour: target.startHour, version: version ?? 0, preview: false },
         }),
       );
-      setVersion(result.version);
-      setHistory((h) => [
-        ...h,
-        { lessonId: selected.lessonId, subject: selected.subject, day: selected.day, startHour: selected.startHour },
-      ]);
-      cancel();
+      if (isShown()) {
+        setVersion(result.version);
+        setHistory((h) => [
+          ...h,
+          { lessonId: selected.lessonId, subject: selected.subject, day: selected.day, startHour: selected.startHour },
+        ]);
+        cancel();
+      }
+      // Also after a late answer: the list must get the new version of the timetable that was changed.
       onSaved();
       return `Преместването на „${selected.subject}“ е запазено. Оценка: ${result.score}.`;
     });
@@ -295,9 +311,11 @@ export function useLessonEditor({
           body: { lessonId: last.lessonId, day: last.day, startHour: last.startHour, version: version ?? 0, preview: false },
         }),
       );
-      setVersion(result.version);
-      setHistory((h) => h.slice(0, -1));
-      cancel();
+      if (isShown()) {
+        setVersion(result.version);
+        setHistory((h) => h.slice(0, -1));
+        cancel();
+      }
       onSaved();
       return `Преместването на „${last.subject}“ е отменено. Оценка: ${result.score}.`;
     });
@@ -311,7 +329,7 @@ export function useLessonEditor({
           body: { lessonIds: [selected.lessonId], pinned, version: version ?? 0 },
         }),
       );
-      setVersion(status.version);
+      if (isShown()) setVersion(status.version);
       onSaved();
       return pinned
         ? `„${selected.subject}“ е закрепено и няма да се мести при ново генериране.`
