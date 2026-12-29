@@ -1,0 +1,35 @@
+{
+  "role": "release-manager",
+  "issue": null,
+  "pr": null,
+  "reason": "scheduled",
+  "mode": "build",
+  "runId": 52496733965,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-29T10:02:30.000Z",
+  "finishedAt": "2026-12-29T10:10:52.083Z",
+  "durationMs": 502083,
+  "turns": 23,
+  "modelMs": 475223,
+  "tokens": {
+    "input": 20,
+    "output": 8652,
+    "cacheRead": 619916,
+    "cacheWrite": 112072,
+    "total": 740660
+  },
+  "costUsd": 1.1938915,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 13000,
+    "reading": 40223,
+    "changing": 0,
+    "checking": 406272,
+    "handingIn": 7090
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
