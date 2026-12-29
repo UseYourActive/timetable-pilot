@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:54:48.478Z",
+  "at": "2026-12-29T02:57:18.349Z",
   "limit": null,
   "tickets": [
     {
@@ -14,13 +14,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #721",
-      "also": [
-        "PR #721 is being changed"
-      ],
-      "state": "[\"running\",null,null,721,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T02:48:04.092Z"
+      "kind": "pr",
+      "reason": "PR #721 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,721,null,null,null,null,null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 120,
@@ -125,10 +123,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/App.tsx`",
+      "reason": "same file as PR #751: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",751,null,null,null,null,null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 365,
@@ -331,11 +329,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 537,
@@ -376,11 +374,11 @@
     {
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 551,
@@ -558,20 +556,22 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T02:52:07.114Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,738,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 625,
@@ -612,11 +612,13 @@
     {
       "issue": 669,
       "title": "docs/lessons.md: the lesson of #191 still forbids double braces in inline code, which are safe since #604",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,745,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #745",
+      "also": [
+        "PR #745 is being changed"
+      ],
+      "state": "[\"running\",null,null,745,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 680,
@@ -648,11 +650,11 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #751 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "state": "[\"pr\",\"checks\",null,751,null,null,null,null,null]",
+      "since": "2026-12-29T02:57:18.349Z"
     },
     {
       "issue": 727,
