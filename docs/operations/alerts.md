@@ -79,7 +79,9 @@ Severity: **warning**. Waiting time: 5 minutes. Runs end at their time limit (60
 Severity: **warning**. Waiting time: 5 minutes. The oldest finished run has waited more than 5 minutes for its files; the poller looks every 2 s.
 
 1. Is `ExportServiceDown` firing too? Then follow it.
-2. Otherwise `docker compose logs --tail 200 export`: an export that fails again and again keeps its event; the error names the format.
+2. Otherwise `docker compose logs --tail 200 export`: the error names the format. A failed export is tried again by itself, first after 10 s, then after twice as long each time (at most 1 h); its event waits meanwhile and does not hold up newer ones. Remove the cause, usually the server or Keycloak not answering.
+3. After 10 failed tries (about 85 minutes) the event is marked `GIVEN_UP`, with `given up after` in the log. It no longer counts here, so the alert ends although files are missing. To export again after removing the cause, in the timetable database:
+   `update outbox_event set state = 'PENDING', tries = 0, next_try_at = null where state = 'GIVEN_UP';`
 
 ### ManyFailedLogins
 Severity: **warning**. Waiting time: 2 minutes. More than 20 logins failed or were blocked within 10 minutes over all users. The limit of the auth service already blocks an address after 20 failures (`timetable.auth.limit.max-per-address`).
