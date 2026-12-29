@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:22:48.306Z",
+  "at": "2026-12-29T09:25:41.586Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to continue",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T09:19:35.072Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T09:25:41.586Z"
     },
     {
       "issue": 450,
@@ -212,11 +212,13 @@
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,807,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T09:22:48.306Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #807",
+      "also": [
+        "PR #807 is being changed"
+      ],
+      "state": "[\"running\",null,null,807,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T09:25:41.586Z"
     },
     {
       "issue": 595,
@@ -293,11 +295,11 @@
     {
       "issue": 808,
       "title": "Unreliable test in frontend/src/App.test.tsx (7e775e66f639)",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T09:22:03.444Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-29T09:25:41.586Z"
     }
   ]
 }
