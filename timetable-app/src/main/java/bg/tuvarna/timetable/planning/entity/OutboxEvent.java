@@ -24,7 +24,7 @@ public record OutboxEvent(
     @Nullable OffsetDateTime handledAt,
     @Nullable String requestId) {
 
-  /** A run finished with a solution; exporters react to it. */
+  /** A run has a new solution, from the solver or a move by hand; exporters react to it. */
   public static final String PLANNING_FINISHED = "planning-finished";
 
   /** Handling state of an event. */

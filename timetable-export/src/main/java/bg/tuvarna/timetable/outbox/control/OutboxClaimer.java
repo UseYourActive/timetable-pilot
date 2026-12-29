@@ -33,12 +33,21 @@ public class OutboxClaimer {
 
   private static final Logger LOG = Logger.getLogger(OutboxClaimer.class);
 
+  // An event waits while an older one of its timetable is due or in work: otherwise the slower
+  // instance could store the classes from before a move over the newer files (ticket #533). An
+  // older
+  // event that waits for its next try blocks nothing; that try reads the newest classes.
   static final String CLAIM =
-      "select id, event_type, timetable_id, exam_schedule_id, request_id, trace_parent, tries"
-          + " from outbox_event"
-          + " where state = 'PENDING' and event_type in (?1, ?2)"
-          + " and (next_try_at is null or next_try_at <= now())"
-          + " order by created_at limit 1 for update skip locked";
+      "select e.id, e.event_type, e.timetable_id, e.exam_schedule_id, e.request_id,"
+          + " e.trace_parent, e.tries from outbox_event e"
+          + " where e.state = 'PENDING' and e.event_type in (?1, ?2)"
+          + " and (e.next_try_at is null or e.next_try_at <= now())"
+          + " and not exists (select 1 from outbox_event o"
+          + " where o.timetable_id = e.timetable_id and o.state = 'PENDING'"
+          + " and o.event_type = e.event_type"
+          + " and (o.next_try_at is null or o.next_try_at <= now())"
+          + " and (o.created_at, o.id) < (e.created_at, e.id))"
+          + " order by e.created_at, e.id limit 1 for update of e skip locked";
 
   static final String MARK_HANDLED =
       "update outbox_event set state = 'HANDLED', handled_at = ?1, tries = ?2,"

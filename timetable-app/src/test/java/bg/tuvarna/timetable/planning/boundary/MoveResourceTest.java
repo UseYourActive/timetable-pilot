@@ -9,19 +9,24 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.export.control.ExportFileStore;
+import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -47,6 +52,8 @@ class MoveResourceTest {
   @Inject TimetableStore store;
   @Inject TimetableService service;
   @Inject ObjectMapper mapper;
+  @Inject ExportFileStore exportFiles;
+  @Inject EntityManager entityManager;
 
   private UUID datasetId;
   private Lesson first;
@@ -205,6 +212,69 @@ class MoveResourceTest {
   }
 
   @Test
+  void the_export_shows_a_moved_class_at_its_new_place_before_the_export_service_has_run()
+      throws Exception {
+    UUID id = solved(solutionJson);
+    String before = export(id);
+    exportFiles.save(html(id, before));
+    markEventsHandled(id);
+    // The same classes, with the second one planned where it will be moved to.
+    UUID expected =
+        solved(
+            mapper.writeValueAsString(
+                List.of(assignment(first, slotA, roomA), assignment(second, slotA, otherRoomB))));
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), otherRoomB, 0, false))
+        .then()
+        .statusCode(200);
+
+    assertThat(export(id)).isNotEqualTo(before).isEqualTo(export(expected));
+
+    // An export that was running during the move may store the old classes once more.
+    exportFiles.save(html(id, before));
+    assertThat(export(id)).isEqualTo(export(expected));
+
+    // Once the export service has handled the event of the move, its file is served again.
+    exportFiles.save(html(id, "<p>new file</p>"));
+    markEventsHandled(id);
+    assertThat(export(id)).isEqualTo("<p>new file</p>");
+  }
+
+  @Test
+  void only_a_saved_move_writes_an_event() {
+    UUID id = solved(solutionJson);
+    assertThat(store.events(id)).hasSize(1);
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, true))
+        .then()
+        .statusCode(200);
+    move(id, body("no-such-class", "MONDAY", 1, null, 0, false)).then().statusCode(400);
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 7, false))
+        .then()
+        .statusCode(409);
+    given()
+        .contentType(ContentType.JSON)
+        .body(Map.of("lessonIds", List.of(first.getId()), "pinned", true, "version", 0))
+        .post(url(id) + "/pins")
+        .then()
+        .statusCode(200);
+    assertThat(store.events(id)).hasSize(1);
+
+    move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 1, false))
+        .then()
+        .statusCode(200);
+    assertThat(store.events(id))
+        .hasSize(2)
+        .allSatisfy(event -> assertThat(event.type()).isEqualTo(OutboxEvent.PLANNING_FINISHED));
+
+    given().post(url(id) + "/publish").then().statusCode(200);
+    move(id, body(second.getId(), day(slotB), slotB.startHour(), null, 2, false))
+        .then()
+        .statusCode(409);
+    assertThat(store.events(id)).hasSize(2);
+  }
+
+  @Test
   void placing_a_missing_class_by_hand_lowers_the_unplaced_classes_by_one() throws Exception {
     int lessons = service.solution(solved("[]")).orElseThrow().getLessons().size();
     UUID id = UUID.randomUUID();
@@ -324,6 +394,27 @@ class MoveResourceTest {
   @Test
   void an_unknown_timetable_is_404() {
     move(UUID.randomUUID(), body(first.getId(), "MONDAY", 1, null, 0, true)).then().statusCode(404);
+  }
+
+  private static String export(UUID id) {
+    return given().get(url(id) + "/export").then().statusCode(200).extract().asString();
+  }
+
+  private static ExportFile html(UUID id, String content) {
+    return new ExportFile(
+        id, ExportFile.HTML, "text/html", content, OffsetDateTime.now(ZoneOffset.UTC));
+  }
+
+  /** What the export service does after it has stored the files. */
+  private void markEventsHandled(UUID id) {
+    QuarkusTransaction.requiringNew()
+        .run(() ->
+            entityManager
+                .createNativeQuery(
+                    "update outbox_event set state = 'HANDLED', handled_at = now()"
+                        + " where timetable_id = :id")
+                .setParameter("id", id)
+                .executeUpdate());
   }
 
   private static String day(Timeslot slot) {

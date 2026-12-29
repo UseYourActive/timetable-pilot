@@ -417,6 +417,56 @@ class ExportServiceTest {
     assertThat(counting.calls()).containsExactly(timetableId, timetableId);
   }
 
+  @Test
+  void the_event_of_a_move_waits_for_the_export_that_is_running() throws Exception {
+    List<Sheet> sheets = server.sheets(UUID.randomUUID());
+    CountDownLatch running = new CountDownLatch(1);
+    CountDownLatch moved = new CountDownLatch(1);
+    UUID timetableId = UUID.randomUUID();
+    when(server.sheets(timetableId))
+        .thenAnswer(call -> {
+          running.countDown();
+          assertThat(moved.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+          return sheets;
+        });
+    UUID first = pendingEvent(timetableId);
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<Optional<Record>> export = pool.submit(() -> claimer.handleNext());
+      assertThat(running.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+      UUID move = pendingEvent(timetableId);
+      UUID other = pendingEvent(UUID.randomUUID());
+
+      assertThat(poller.poll()).as("only the other timetable").isEqualTo(1);
+      assertThat(state(other)).isEqualTo("HANDLED");
+      assertThat(state(move)).isEqualTo("PENDING");
+
+      moved.countDown();
+      assertThat(export.get()).isPresent();
+      assertThat(state(first)).isEqualTo("HANDLED");
+      assertThat(poller.poll()).isEqualTo(1);
+      assertThat(state(move)).isEqualTo("HANDLED");
+    } finally {
+      moved.countDown();
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  void the_event_of_a_move_does_not_wait_for_an_older_one_between_two_tries() throws Exception {
+    throwing.failTimes(1);
+    UUID timetableId = UUID.randomUUID();
+    UUID older = pendingEvent(timetableId, OffsetDateTime.now(ZoneOffset.UTC).minusHours(1));
+    poller.poll();
+    assertWaitsAfter(older, 1);
+    UUID move = pendingEvent(timetableId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(state(move)).isEqualTo("HANDLED");
+    assertWaitsAfter(older, 1);
+  }
+
   /** Lets two workers look for an event at the same moment; how many of them found one. */
   private int triesOfTwoWorkers() throws Exception {
     CountDownLatch start = new CountDownLatch(1);
