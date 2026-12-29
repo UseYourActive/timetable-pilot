@@ -39,6 +39,14 @@ class StatusMappingTest {
   void hard_violations_or_unplaced_classes_are_not_feasible() {
     assertThat(TimetablesResource.status(run("-2hard/-10soft", 0)).getFeasible()).isFalse();
     assertThat(TimetablesResource.status(run("0hard/0soft", 3)).getFeasible()).isFalse();
-    assertThat(TimetablesResource.status(run(null, 0)).getScore()).isNull();
+    assertThat(TimetablesResource.status(run("0hard/0soft", 3)).getUnassigned()).isEqualTo(3);
+  }
+
+  @Test
+  void a_run_without_a_score_is_not_feasible() {
+    var status = TimetablesResource.status(run(null, 251));
+    assertThat(status.getScore()).isNull();
+    assertThat(status.getUnassigned()).isEqualTo(251);
+    assertThat(status.getFeasible()).isFalse();
   }
 }
