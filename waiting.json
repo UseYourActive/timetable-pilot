@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:33:38.138Z",
+  "at": "2026-12-29T20:36:53.828Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 853,
       "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #916 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T20:03:25.507Z"
+      "state": "[\"pr\",\"checks\",null,916,null,null,null,null,null]",
+      "since": "2026-12-29T20:36:53.828Z"
     },
     {
       "issue": 869,
@@ -241,13 +241,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #908",
-      "also": [
-        "PR #908 is being changed"
-      ],
-      "state": "[\"running\",null,null,908,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T20:31:03.125Z"
+      "kind": "pr",
+      "reason": "PR #908 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,908,null,null,null,null,null]",
+      "since": "2026-12-29T20:36:53.828Z"
     },
     {
       "issue": 892,
