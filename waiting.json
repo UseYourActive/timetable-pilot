@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:21:28.128Z",
+  "at": "2026-12-29T07:22:19.072Z",
   "limit": null,
   "tickets": [
     {
@@ -196,11 +196,11 @@
     {
       "issue": 499,
       "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T07:21:28.128Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T07:22:19.072Z"
     },
     {
       "issue": 518,
@@ -345,10 +345,10 @@
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
       "kind": "pr",
-      "reason": "PR #782 is approved and waits to be merged; 5 tickets wait for its files",
+      "reason": "PR #782 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,782,null,null,null,null,null]",
-      "since": "2026-12-29T07:16:10.945Z"
+      "state": "[\"pr\",\"checks\",null,782,null,null,null,null,null]",
+      "since": "2026-12-29T07:22:19.072Z"
     },
     {
       "issue": 626,
