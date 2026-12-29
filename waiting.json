@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:35:49.572Z",
+  "at": "2026-12-29T23:38:07.138Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #929",
-      "also": [
-        "PR #929 is being changed"
-      ],
-      "state": "[\"running\",null,null,929,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T23:30:49.294Z"
+      "kind": "pr",
+      "reason": "PR #929 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,929,null,null,null,null,null]",
+      "since": "2026-12-29T23:38:07.138Z"
     },
     {
       "issue": 882,
