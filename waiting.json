@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:04:14.547Z",
+  "at": "2026-12-29T12:10:08.354Z",
   "limit": null,
   "tickets": [
     {
@@ -131,11 +131,11 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "pr",
-      "reason": "PR #833 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,833,null,null,null,null,null]",
-      "since": "2026-12-29T12:04:14.547Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T12:10:08.354Z"
     },
     {
       "issue": 595,
@@ -203,20 +203,20 @@
     {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
-      "kind": "same-file",
-      "reason": "same file as PR #833: `frontend/src/pages/SearchPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",833,null,null,null,null,null]",
-      "since": "2026-12-29T11:51:17.022Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T12:10:08.354Z"
     },
     {
       "issue": 836,
       "title": "Install Chromium in CI without apt-get, so a slow Ubuntu mirror cannot cancel ui-speed, e2e and design",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #837 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T12:01:16.773Z"
+      "state": "[\"pr\",\"checks\",null,837,null,null,null,null,null]",
+      "since": "2026-12-29T12:10:08.354Z"
     }
   ]
 }
