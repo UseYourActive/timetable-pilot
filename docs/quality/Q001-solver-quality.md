@@ -146,7 +146,7 @@ The verdict of the benchmark is "better". A step takes about twice as long as be
 | 1 | -9 / -613 | -10 / -286 | -9 / -262 | -9 / -291 |
 | 2 | -10 / -805 | -10 / -277 | -10 / -237 | -9 / -294 |
 
-On the server (`plan_sample`, 60 s, the default seed) it is -11hard/-236soft against -9hard/-303soft of `main`; the chosen search gave the same score twice, so it had settled there. All hard points are R10 and R11 of the two teachers with fewer free blocks than part-time sessions (#531), and how many blocks they have depends on where the weekly classes go. The likely cause is that a short memory rarely leaves such a placement again. One point is also the spread between the seeds of `main`, and three seeds do not settle it. The choice stays, because it is far ahead on the whole university, which the rule of the ticket measures; a search that keeps both is open.
+On the server (`plan_sample`, 60 s, the default seed) it is -11hard/-236soft against -9hard/-303soft of `main`; the chosen search gave the same score twice, so it had settled there. All hard points are R10 and R11 of the two teachers with fewer free blocks than part-time sessions (#531), and how many blocks they have depends on where the weekly classes go. The likely cause is that a short memory rarely leaves such a placement again. One point is also the spread between the seeds of `main`, and three seeds do not settle it. The choice stays, because it is far ahead on the whole university, which the rule of the ticket measures. The search that keeps both was found in #852 ([the next entry](#the-hard-points-of-part-time-classes)).
 
 Not tried: tabu search, simulated annealing, great deluge and an acceptance shorter than 10. The screening is one seed per variant, so it is enough to choose between variants this far apart, not to rank close ones.
 
@@ -172,6 +172,68 @@ Not tried: tabu search, simulated annealing, great deluge and an acceptance shor
 This is the first generated timetable of the whole university with fewer gaps than the official one after 300 s. The caveats of #89 at the end of this file still apply: they make the official gaps look smaller, not larger.
 
 **What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528.
+
+### The hard points of part-time classes
+
+#852, 2026-12-29. **Result: a variant fulfils every point of the rule and is in `solverConfig.xml`.** The ten seeds confirm that the search of #597 loses hard points with part-time classes (1.3 on average); one more move of our own, `planning/control/moves/FreeBlockMoveFactory`, wins them back and more. No rule, level, weight or limit changed.
+
+**The best possible hard score of this sample is -8.** Each part-time session needs a 3-hour block in which its teacher is free. И. Иванова has 32 sessions and 25 free blocks, Г. Копчев 35 sessions and 34 blocks, both counted before any weekly class is placed (`PartTimeCapacityTest`). Each session too many (7 + 1) either shares a block with another class of the teacher (R10) or stands in a blocked time (R11), and both cost at least one point. Every block of Копчев that a weekly class takes in the first term week (14 to 19 September) costs one more.
+
+**How it was measured.** `SampleSolveRun` has the new option `-Dpart-time=true`: it adds the part-time classes of the file, built as on the server (period 2026-08-31 to 2026-09-19, 2026-09-07 free, term start 2026-09-14, absences of the teachers), and prints the number of classes and the teachers with too few blocks. Two runs at a time, each pinned to its own physical core, the server stopped and no build running. Machine: Intel Xeon 6975P-C, 2 physical cores with 2 threads each, 15 GB, Linux 7.0.0-1021-aws, Java 21.0.13. On this machine the threads of one core are 0 and 2, and 1 and 3 (`lscpu -e` shows it), so `taskset -c 0,2` and `taskset -c 1,3`. Repeat with
+
+```bash
+cd timetable-app
+taskset -c 0,2 java -Dpart-time=true -Dseed=5 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.SampleSolveRun 60
+```
+
+For another search, put a folder with its own `solverConfig.xml` first on the classpath: the one before #597 has an empty `<localSearch/>`, the one of #597 is this file without `FreeBlockMoveFactory`.
+
+**Decision, seeds 5 to 14, 60 s**, 364 classes (251 weekly, 113 part-time), hard / soft. The first two columns ran together, the third directly after them:
+
+| Seed | Before #597 | Search of #597 | Chosen: #597 and the new move |
+| --- | --- | --- | --- |
+| 5 | -9 / -370 | -10 / -239 | -8 / -299 |
+| 6 | -9 / -317 | -11 / -222 | -8 / -339 |
+| 7 | -10 / -319 | -10 / -274 | -8 / -307 |
+| 8 | -8 / -403 | -10 / -283 | -9 / -286 |
+| 9 | -10 / -323 | -11 / -252 | -8 / -345 |
+| 10 | -10 / -300 | -10 / -265 | -8 / -281 |
+| 11 | -9 / -396 | -11 / -244 | -8 / -307 |
+| 12 | -9 / -364 | -10 / -277 | -9 / -258 |
+| 13 | -8 / -455 | -10 / -277 | -8 / -267 |
+| 14 | -9 / -475 | -11 / -265 | -9 / -275 |
+| **Mean hard** | -9.10 | -10.40 | -8.30 |
+| **Mean soft** | -372 | -260 | -296 |
+| Unplaced classes, all runs | 0 | 0 | 0 |
+| Score calculations per second, median | 22651 | 20040 | 19218 |
+
+The chosen search reaches the bound of -8 in 7 of 10 runs. The search of #597 leaves Копчев with 31 or 32 free blocks, the chosen one with 33 or 34; И. Иванова has 25 in every run. Its soft score is lower than that of the search of #597 (mean -296 against -260): the weekly classes that leave a block get a less good time. It is still better than before #597, and a hard point counts first.
+
+**Why the short memory loses points.** To give Копчев another block, a weekly class must first leave it. That step only costs: the class leaves a good place and the block is still empty. Late acceptance over 400 steps accepts such a detour, over 10 steps rarely. The new move does both at once: a part-time class that clashes goes to another block, and up to two weekly classes that stand there get another free time and room. It never takes a pinned class and only uses the candidate times and rooms of a class (`FreeBlockMoveFactoryTest`). Without part-time classes it offers no moves.
+
+**Screening, seeds 0 to 4, 60 s**, hard / soft; other seeds than those of the decision:
+
+| Variant | 0 | 1 | 2 | 3 | 4 | Mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| #597 with late acceptance 50 instead of 10 | -10 / -223 | -9 / -242 | -10 / -225 | -9 / -268 | -10 / -246 | -9.6 / -241 |
+| #597 and the new move, weight 0.2 (chosen) | -8 / -263 | -9 / -277 | -8 / -304 | -9 / -267 | -8 / -343 | -8.4 / -291 |
+| #597 and the new move, weight 1 | -8 / -284 | -9 / -278 | -8 / -325 | -8 / -274 | -9 / -313 | -8.4 / -295 |
+
+Both weights have the same mean hard score; 0.2 was chosen because it makes more score calculations per second and changes the search of #597 least. Late acceptance 50 ran last, after the choice, for comparison. Late acceptance 200 was not repeated at 60 s; its 30 s runs are in the entry of #597.
+
+**Whole university, 300 s**, 2437 weekly classes and no part-time ones, both searches at the same time for each seed:
+
+| Seed | Setting | Hard | Soft | Gap hours of subgroups | Gap hours of teachers | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | Search of #597 | -17 | -1001 | 78 | 25 | 0 | 6859 |
+| 0 | Chosen | -17 | -1003 | 80 | 23 | 0 | 6760 |
+| 1 | Search of #597 | -17 | -1043 | 112 | 39 | 0 | 6609 |
+| 1 | Chosen | -17 | -1041 | 112 | 37 | 0 | 6723 |
+
+The limits of the rule are 250 gap hours of subgroups for seed 0 and 232 for seed 1. The new move does nothing here, so the differences between the two searches are the spread of runs with a time limit.
+
+**Sample without part-time classes, 60 s**, chosen search, seeds 0, 1 and 2: 0hard/-38soft, 0hard/-56soft, 0hard/-92soft, median -56 soft (limit -130), nothing unplaced.
 
 ### Whole university over time
 
