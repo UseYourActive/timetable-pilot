@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:56:32.481Z",
+  "at": "2026-12-29T22:57:19.173Z",
   "limit": null,
   "tickets": [
     {
@@ -315,11 +315,11 @@
     {
       "issue": 925,
       "title": "Fix SonarQube rule java:S1845: Rename field \"built\" to prevent any misunderstanding/clash with field \"BUILT\".",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "same-file",
+      "reason": "same file as PR #922: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T22:56:32.481Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",922,null,null,null,null,null]",
+      "since": "2026-12-29T22:57:19.173Z"
     }
   ]
 }
