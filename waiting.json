@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:04:42.978Z",
+  "at": "2026-12-29T04:10:38.323Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "pr",
-      "reason": "PR #767 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,767,null,null,null,null,null]",
-      "since": "2026-12-29T04:04:42.978Z"
+      "state": "[\"next\",null,null,767,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 171,
@@ -132,10 +132,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #764: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #768: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",764,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",768,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 396,
@@ -230,11 +230,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to repair failed checks",
+      "kind": "pr",
+      "reason": "PR #764 waits for its checks",
       "also": [],
-      "state": "[\"next\",null,null,764,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T04:04:42.978Z"
+      "state": "[\"pr\",\"checks\",null,764,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 498,
@@ -293,11 +293,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #770 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 530,
@@ -311,22 +311,20 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #752",
-      "also": [
-        "PR #752 is being changed"
-      ],
-      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T03:56:42.000Z"
+      "kind": "pr",
+      "reason": "PR #752 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #768: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",768,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 538,
@@ -349,11 +347,11 @@
     {
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #768 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "state": "[\"pr\",\"checks\",null,768,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 551,
@@ -376,11 +374,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "pr",
-      "reason": "PR #763 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,763,null,null,null,null,null]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "state": "[\"next\",null,null,763,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 558,
@@ -404,10 +402,10 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #764: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #764: `frontend/src/components/ExamScheduleView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",764,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/ExamScheduleView.tsx\",764,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 570,
@@ -442,10 +440,10 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-export/src/test/java/bg/tuvarna/timetable/outbox/control/ExportServiceTest.java`",
+      "reason": "same file as PR #770: `thesis/chapters/5.5-analysis.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/src/test/java/bg/tuvarna/timetable/outbox/control/ExportServiceTest.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/5.5-analysis.md\",770,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 595,
@@ -513,13 +511,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T04:03:00.792Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 623,
@@ -589,11 +585,11 @@
     {
       "issue": 728,
       "title": "Thesis diagrams: titles of states clear of borders and arrows, and a check for filled start and end symbols",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "pr",
+      "reason": "PR #771 waits for its checks",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-29T04:04:42.978Z"
+      "state": "[\"pr\",\"checks\",null,771,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
     },
     {
       "issue": 737,
@@ -617,10 +613,19 @@
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
       "kind": "same-file",
-      "reason": "same file as PR #752: `thesis/chapters`",
+      "reason": "same file as PR #770: `thesis/chapters`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:39:09.191Z"
+      "state": "[\"same-file\",null,\"thesis/chapters\",770,null,null,null,null,null]",
+      "since": "2026-12-29T04:10:38.323Z"
+    },
+    {
+      "issue": 769,
+      "title": "U+0000 in the query parameter `name` of an import answers 500 instead of 400",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T04:10:38.323Z"
     }
   ]
 }
