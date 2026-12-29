@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:33:39.261Z",
+  "at": "2026-12-29T06:36:03.310Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,13 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,786,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T06:33:39.261Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #786",
+      "also": [
+        "PR #786 is being changed"
+      ],
+      "state": "[\"running\",null,null,786,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T06:36:03.310Z"
     },
     {
       "issue": 319,
@@ -105,12 +107,12 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "running",
-      "reason": "running: designer on PR #792",
+      "reason": "running: ui-tester on PR #792",
       "also": [
         "PR #792 is being changed"
       ],
-      "state": "[\"running\",null,null,792,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T06:33:39.261Z"
+      "state": "[\"running\",null,null,792,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T06:36:03.310Z"
     },
     {
       "issue": 365,
@@ -304,11 +306,13 @@
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,793,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T06:33:39.261Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #793",
+      "also": [
+        "PR #793 is being changed"
+      ],
+      "state": "[\"running\",null,null,793,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T06:36:03.310Z"
     },
     {
       "issue": 595,
