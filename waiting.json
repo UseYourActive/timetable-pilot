@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:32:53.233Z",
+  "at": "2026-12-29T06:33:39.261Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "pr",
-      "reason": "PR #786 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,786,null,null,null,null,null]",
-      "since": "2026-12-29T06:30:22.645Z"
+      "state": "[\"next\",null,null,786,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T06:33:39.261Z"
     },
     {
       "issue": 319,
@@ -105,12 +105,12 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "running",
-      "reason": "running: code-reviewer on PR #792",
+      "reason": "running: designer on PR #792",
       "also": [
         "PR #792 is being changed"
       ],
-      "state": "[\"running\",null,null,792,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T06:31:16.988Z"
+      "state": "[\"running\",null,null,792,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T06:33:39.261Z"
     },
     {
       "issue": 365,
@@ -257,15 +257,6 @@
       "since": "2026-12-28T15:05:05.295Z"
     },
     {
-      "issue": 538,
-      "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T06:32:53.233Z"
-    },
-    {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "same-file",
@@ -313,11 +304,11 @@
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "pr",
-      "reason": "PR #793 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,793,null,null,null,null,null]",
-      "since": "2026-12-29T06:20:43.761Z"
+      "state": "[\"next\",null,null,793,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T06:33:39.261Z"
     },
     {
       "issue": 595,
