@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:34:36.610Z",
+  "at": "2026-12-29T03:36:44.994Z",
   "limit": null,
   "tickets": [
     {
@@ -239,11 +239,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T03:34:36.610Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 498,
@@ -284,11 +284,11 @@
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T03:34:36.610Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 527,
@@ -320,11 +320,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "pr",
-      "reason": "PR #752 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
-      "since": "2026-12-29T03:26:28.007Z"
+      "state": "[\"next\",null,null,752,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 537,
@@ -392,11 +392,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T03:34:36.610Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 558,
@@ -536,22 +536,22 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T03:34:36.610Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #738",
-      "also": [
-        "PR #738 is being changed"
-      ],
-      "state": "[\"running\",null,null,738,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T02:57:18.349Z"
+      "kind": "pr",
+      "reason": "PR #738 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 625,
@@ -601,11 +601,11 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "pr",
-      "reason": "PR #751 is approved and waits to be merged; 2 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,751,null,null,null,null,null]",
-      "since": "2026-12-29T03:10:12.638Z"
+      "state": "[\"next\",null,null,751,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T03:36:44.994Z"
     },
     {
       "issue": 727,
