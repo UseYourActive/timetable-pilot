@@ -77,5 +77,6 @@ fills the room catalogue (ADR 0002), mapped read-only by
 
 ## Check
 `node tools/workspace/check.mjs` compiles with the jOOQ classes generated from your migration and
-runs the changed classes' unit tests; it only names component tests, so run your store test with the command above. Then confirm the schema with the `psql` commands above after a
-fresh `node tools/workspace/setup.mjs`.
+runs the unit tests of the changed classes. It only names component tests, so run your store test
+with the command above. Then confirm the schema with the `psql` commands above after a fresh
+`node tools/workspace/setup.mjs`.
