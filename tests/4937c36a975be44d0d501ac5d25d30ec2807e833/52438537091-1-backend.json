@@ -1,0 +1,15 @@
+{
+  "job": "backend",
+  "sha": "4937c36a975be44d0d501ac5d25d30ec2807e833",
+  "runId": "52438537091",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "java:timetable-app/src/test/java/bg/tuvarna/timetable/settings/boundary/SettingsResourceTest.java:bg.tuvarna.timetable.settings.boundary.SettingsResourceTest > two_first_saves_at_once_leave_one_of_the_two",
+      "name": "bg.tuvarna.timetable.settings.boundary.SettingsResourceTest > two_first_saves_at_once_leave_one_of_the_two",
+      "file": "timetable-app/src/test/java/bg/tuvarna/timetable/settings/boundary/SettingsResourceTest.java",
+      "line": 123,
+      "message": "[{\"title\":\"Bad Request\",\"status\":400,\"type\":null,\"detail\":\"The period ends before it starts: 2027-01-11 2026-09-19\"}] expected: 200 but was: 400"
+    }
+  ]
+}
