@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:34:55.317Z",
+  "at": "2026-12-29T05:35:43.661Z",
   "limit": null,
   "tickets": [
     {
@@ -315,13 +315,11 @@
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #775",
-      "also": [
-        "PR #775 is being changed"
-      ],
-      "state": "[\"running\",null,null,775,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T05:33:35.449Z"
+      "kind": "pr",
+      "reason": "PR #775 is approved and waits to be merged; 4 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,775,null,null,null,null,null]",
+      "since": "2026-12-29T05:35:43.661Z"
     },
     {
       "issue": 555,
@@ -443,13 +441,11 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #782",
-      "also": [
-        "PR #782 is being changed"
-      ],
-      "state": "[\"running\",null,null,782,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:32:25.096Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,782,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:35:43.661Z"
     },
     {
       "issue": 626,
