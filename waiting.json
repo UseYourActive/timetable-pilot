@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:40:07.490Z",
+  "at": "2026-12-29T23:40:57.832Z",
   "limit": null,
   "tickets": [
     {
@@ -174,22 +174,13 @@
       "since": "2026-12-29T17:55:58.328Z"
     },
     {
-      "issue": 888,
-      "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T23:40:07.490Z"
-    },
-    {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "waits-for",
-      "reason": "waits for ticket #888",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[888],null,null,null]",
-      "since": "2026-12-29T19:04:41.160Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T23:40:57.832Z"
     },
     {
       "issue": 892,
@@ -203,11 +194,11 @@
     {
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T23:40:07.490Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T23:40:57.832Z"
     },
     {
       "issue": 895,
