@@ -34,6 +34,7 @@ import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
 import { describeError } from '../lib/errors';
 import { formatDateTime, progress, statusLabel } from '../lib/format';
+import { useRunDetail } from '../lib/runDetail';
 
 interface Props {
   datasets: DatasetSummary[];
@@ -45,6 +46,14 @@ interface Props {
   selectedRun?: string;
   onSelectRun: (id: string) => void;
   onChanged: () => void;
+}
+
+/** The answers about the shown run; an error stands next to the last good answer. */
+interface Detail {
+  violations: ConstraintViolation[];
+  violationsError: string;
+  substitutions: Schemas['SubstitutionNeed'][];
+  substitutionsError: string;
 }
 
 /**
@@ -71,10 +80,6 @@ export function GeneratePage({
   const [seconds, setSeconds] = useState(60);
   const [error, setError] = useState<string>();
   const [stopError, setStopError] = useState<string>();
-  const [violations, setViolations] = useState<ConstraintViolation[]>();
-  const [substitutions, setSubstitutions] = useState<Schemas['SubstitutionNeed'][]>();
-  const [substitutionsError, setSubstitutionsError] = useState<string>();
-  const [violationsError, setViolationsError] = useState<string>();
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState<string>();
   const { visible, more } = useShowMore(runs.length);
@@ -84,6 +89,9 @@ export function GeneratePage({
   const runId = run?.id;
   const runStatus = run?.status;
   const runScore = run?.score;
+  const [{ violations, violationsError, substitutions, substitutionsError }, keep] = useRunDetail<Detail>(
+    runStatus === 'FAILED' ? undefined : runId,
+  );
   const chosenDataset = datasetId || datasets[0]?.id || '';
 
   useEffect(() => {
@@ -92,29 +100,27 @@ export function GeneratePage({
   }, []);
 
   useEffect(() => {
-    setViolations(undefined);
-    setSubstitutions(undefined);
-    setSubstitutionsError(undefined);
-    setViolationsError(undefined);
     if (!runId || runStatus === 'FAILED') return;
     let current = true;
     void api
       .GET('/api/timetables/{timetableId}/substitutions', { params: { path: { timetableId: runId } } })
-      .then((r) => current && setSubstitutions(unwrap(r)))
+      .then((r) => current && keep(runId, { substitutions: unwrap(r), substitutionsError: undefined }))
       .catch(
         (e: unknown) =>
-          current && setSubstitutionsError(`Заместванията не могат да бъдат заредени. ${describeError(e)}`),
+          current &&
+          keep(runId, { substitutionsError: `Заместванията не могат да бъдат заредени. ${describeError(e)}` }),
       );
     void api
       .GET('/api/timetables/{timetableId}/violations', { params: { path: { timetableId: runId } } })
-      .then((r) => current && setViolations(unwrap(r)))
+      .then((r) => current && keep(runId, { violations: unwrap(r), violationsError: undefined }))
       .catch(
-        (e: unknown) => current && setViolationsError(`Обяснението не може да бъде заредено. ${describeError(e)}`),
+        (e: unknown) =>
+          current && keep(runId, { violationsError: `Обяснението не може да бъде заредено. ${describeError(e)}` }),
       );
     return () => {
       current = false;
     };
-  }, [runId, runStatus, runScore]);
+  }, [runId, runStatus, runScore, keep]);
 
   async function start() {
     if (starting) return;
