@@ -70,7 +70,7 @@ test('fromGitHub keeps the tool of the alert, CodeQL when GitHub names none', ()
   assert.equal(security.fromGitHub(raw(undefined)).tool, 'CodeQL');
 });
 
-const issue = (number, extra = {}) => ({ number, id: number * 10, title: `t${number}`, state: 'open', labels: [], milestone: null, body: '', ...extra });
+const issue = (number, extra = {}) => ({ number, id: number * 10, title: `t${number}`, state: 'open', labels: [], milestone: null, body: '', trusted: true, ...extra });
 const epicOf = (extra) => epics.epicTitleOf(issue(1000, extra));
 
 test('label and title decide before the milestone', () => {
@@ -182,6 +182,8 @@ test('a title tells its part; no ending is part 1', () => {
   assert.deepEqual(epics.partOf(AGENTS), { title: AGENTS, part: 1 });
   assert.deepEqual(epics.partOf(`${AGENTS}, part 12`), { title: AGENTS, part: 12 });
   assert.deepEqual(epics.partOf('Epic: x, part 1'), { title: 'Epic: x, part 1', part: 1 });
+  assert.equal(epics.partOf(`Epic: x, part ${epics.LAST_PART}`).part, epics.LAST_PART);
+  assert.equal(epics.partOf(`Epic: x, part ${epics.LAST_PART + 1}`).part, 1);
 });
 
 test('an epic gets its next part at 95 sub-issues, once, and links of the same run count (#864)', () => {
@@ -333,11 +335,45 @@ test('a nearly full epic without a rule brings a warning, no new epic, until it 
   assert.deepEqual(epics.plan(own(95, [epicIssue(311, 'Epic: see how it runs, part 2')])).full, []);
 });
 
+test('the part 2 of a stranger gets no ticket, does not replace the real one and closes nothing (#864 review)', async () => {
+  const strange = epicIssue(860, PART_2, { trusted: false, body: epics.STANDING });
+  assert.deepEqual(titles(epics.plan(upkeepState([[159, 95]], [strange]))), [PART_2]);
+  assert.deepEqual(epics.plan(upkeepState([[159, 100]], [strange], 48)).close, []);
+  const fake = github();
+  await fake.run(upkeepState([[159, 100]], [strange, repair(1)]));
+  assert.deepEqual(fake.linked(), [[870, 10]], 'the part of the same run counts as trusted');
+  for (const issues of [[strange, epicIssue(870, PART_2)], [epicIssue(870, PART_2), strange]]) {
+    assert.deepEqual(links(epics.plan(upkeepState([[159, 100]], [...issues, repair(1)]))), [[870, 1]]);
+  }
+  // An epic without a rule: the stranger's next part does not silence the warning, and the stranger's own epic brings none
+  const own = epicIssue(310, 'Epic: see how it runs');
+  assert.deepEqual(epics.plan(upkeepState([[310, 95]], [own, epicIssue(311, `${own.title}, part 2`, { trusted: false })])).full, [310]);
+  assert.deepEqual(epics.plan(upkeepState([[310, 95]], [{ ...own, trusted: false }])).full, []);
+});
+
+test('a huge part number creates no endless parts, not even one of a trusted author', async () => {
+  for (const [number, trusted] of [['1000000000000000000000', false], ['1000000000000000000000', true], [epics.LAST_PART, true]]) {
+    const fake = github();
+    const created = () => fake.calls.filter(([, p]) => p === '/{repo}/issues').map(([, , b]) => b.title);
+    const log = (line) => {
+      fake.lines.push(line);
+      assert.ok(created().length < 5, 'the loop does not end');
+    };
+    const state = upkeepState([[159, 100], [860, 100]], [epicIssue(860, `${AGENTS}, part ${number}`, { trusted }), repair(1)]);
+    await fake.run(state, { log });
+    const last = number === epics.LAST_PART;
+    assert.deepEqual(created(), last ? [] : [PART_2]);
+    assert.deepEqual(fake.linked(), last ? [] : [[870, 10]]);
+    assert.equal(fake.lines.includes('Without an epic: #1'), last);
+  }
+});
+
 test('the script itself: api() gives the error its status, the exit code is 1, and a dry run only reads', () => {
   const list = [
-    ...epics.EPICS.map((e, i) => ({ number: 900 + i, title: e.title, labels: [{ name: 'epic' }] })),
+    ...epics.EPICS.map((e, i) => ({ number: 900 + i, title: e.title, labels: [{ name: 'epic' }], ...(i % 2 ? { author_association: 'OWNER' } : { user: { login: 'agents[bot]' } }) })),
+    { number: 800, title: 'Epic: dependency updates', labels: [{ name: 'epic' }] },
     { number: 1, title: 'Fix the workflow "CI" on main', labels: [] }, { number: 2, title: '[deps] x', labels: [] },
-  ].map((i) => ({ id: i.number * 10, state: 'open', body: '', milestone: null, created_at: '2026-12-26T10:00:00Z', closed_at: null, user: { login: 'x' }, ...i }));
+  ].map((i) => ({ id: i.number * 10, state: 'open', body: '', milestone: null, created_at: '2026-12-26T10:00:00Z', closed_at: null, author_association: 'NONE', user: { login: 'x' }, ...i }));
   const agents = 900 + epics.EPICS.findIndex((e) => e.title === AGENTS);
   const stub = `globalThis.fetch = async (url, { method, body }) => {
     const path = new URL(url).pathname.replace('/repos/o/r', '');
@@ -349,11 +385,12 @@ test('the script itself: api() gives the error its status, the exit code is 1, a
     return answer(200, path.endsWith('/sub_issues') ? [] : {});
   };`;
   const script = (...args) => spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(stub)}`, 'tools/orchestrator/epics.mjs', ...args],
-    { encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 'none' } });
+    { encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 'none', AGENT_BOT: 'agents[bot]' } });
   const real = script();
   assert.equal(real.status, 1, real.stderr);
   assert.match(real.stdout, new RegExp(`::warning::#1 was not linked to epic #${agents}: 422 Parent cannot have more than 100 sub-issues`));
   assert.match(real.stdout, /SENT POST \/issues\/901\/sub_issues[\s\S]*Every epic fits its tickets/);
+  assert.doesNotMatch(real.stdout, /Create:|issues\/800/, 'the epics of the bot and the owner count, the copy of a stranger does not');
   const dry = script('--dry-run');
   assert.equal(dry.status, 0, dry.stderr);
   assert.match(dry.stdout, /#1 belongs to epic/);

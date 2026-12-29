@@ -7,6 +7,7 @@
 //        node tools/orchestrator/epics.mjs --todo                  epics whose text does not fit their tickets any more
 //        node tools/orchestrator/epics.mjs --save <number> <file>  checks a new text and stores it on the epic
 import { readFileSync } from 'node:fs';
+import { isTrusted } from './context.mjs';
 import { all, api } from './gh.mjs';
 import { answerOf, createIssue } from './fields.mjs';
 import { LIMIT_PATH, phaseOf } from './limit.mjs';
@@ -21,6 +22,8 @@ const DAY = 86_400_000;
 export const LIMIT = 100;
 /** With so many sub-issues the next part is created, so that the ticket writer finds it before the epic is full. */
 export const NEXT_PART_AT = 95;
+/** The last part an epic can have. A title with a larger number is no part, and none is created. */
+export const LAST_PART = 999;
 
 /** Tickets that fit nowhere; they get ten minutes, in which the ticket writer can link them itself. */
 export const REST = 'Epic: small improvements';
@@ -53,7 +56,7 @@ export const isEpic = (issue) => issue.labels.includes(EPIC);
 
 /** The title without its ending `, part 2`, and the number of the part; a title without the ending is part 1. */
 export function partOf(title) {
-  const [, first, part] = /^(.+), part ([2-9]|[1-9]\d+)$/.exec(title) ?? [];
+  const [, first, part] = /^(.+), part ([2-9]|[1-9]\d{1,2})$/.exec(title) ?? [];
   return first ? { title: first, part: Number(part) } : { title, part: 1 };
 }
 
@@ -113,8 +116,9 @@ export function gaps(body) {
 }
 
 /**
- * @param {object} state now, issues ({ number, id, title, state, labels, milestone, body, closedAt }), children (Map of
- *   epic number to the numbers of its tickets)
+ * @param {object} state now, issues ({ number, id, title, state, labels, milestone, body, closedAt, trusted }), children (Map of
+ *   epic number to the numbers of its tickets). Anybody can open an issue with the label and the title of an epic, so
+ *   only a `trusted` one, by the bot or a maintainer, gets tickets, counts as a part or is continued.
  * @returns {{ create: object[], link: object[], close: number[], orphans: number[], unlabelled: number[], full: number[] }}
  *   `create`: epics and next parts that are missing; tickets that wait for one of them are in no list until it exists.
  *   `full`: nearly full epics without a rule here, which only the ticket writer can continue
@@ -122,11 +126,12 @@ export function gaps(body) {
 export function plan({ now, issues, children }) {
   const epics = issues.filter(isEpic);
   const parts = new Map(); // title of the first part -> part number -> epic
-  for (const e of epics) {
+  for (const e of epics.filter((x) => x.trusted)) {
     const { title, part } = partOf(e.title);
     parts.set(title, (parts.get(title) ?? new Map()).set(part, e));
   }
   const partsOf = (title) => [...(parts.get(title) ?? [])].sort(([a], [b]) => a - b).map(([, e]) => e);
+  const canGrow = (title) => partOf(partsOf(title).at(-1).title).part < LAST_PART;
   const count = new Map(epics.map((e) => [e.number, (children.get(e.number) ?? []).length]));
   const parented = new Set([...children.values()].flat());
   const link = [];
@@ -142,12 +147,13 @@ export function plan({ now, issues, children }) {
     if (epic) {
       link.push({ epic: epic.number, issue: issue.number, id: issue.id, reopen: epic.state === 'closed' && issue.state === 'open' });
       count.set(epic.number, count.get(epic.number) + 1);
-    } else if (title) waiting.add(title);
+    } else if (title && canGrow(title)) waiting.add(title);
     else orphans.push(issue.number);
   }
   const create = EPICS.flatMap((rule) => {
     const own = partsOf(rule.title);
     if (!parts.get(rule.title)?.has(1)) return [rule];
+    if (!canGrow(rule.title)) return [];
     const last = own.at(-1);
     // A finished epic gets a next part only when a ticket needs it
     if (!waiting.has(rule.title) && (last.state === 'closed' || count.get(last.number) < NEXT_PART_AT)) return [];
@@ -164,7 +170,7 @@ export function plan({ now, issues, children }) {
       && own.every((i) => i?.state === 'closed' && now - i.closedAt > DAY);
   }).map((e) => e.number);
   const ruled = new Set(EPICS.map((e) => e.title));
-  const full = epics.filter((e) => e.state === 'open' && !ruled.has(partOf(e.title).title) && count.get(e.number) >= NEXT_PART_AT && !continued(e))
+  const full = epics.filter((e) => e.state === 'open' && e.trusted && !ruled.has(partOf(e.title).title) && count.get(e.number) >= NEXT_PART_AT && !continued(e))
     .map((e) => e.number);
   return { create, link, close, orphans, unlabelled, full };
 }
@@ -204,7 +210,7 @@ export async function carryOut(state, { call = api, pause = 500, renew = refresh
       log(`Create: ${epic.title}`);
       const body = epicBody(epic);
       const { number, id } = dryRun ? { number: epic.title } : await createIssue({ title: epic.title, body, labels: [EPIC] }, call);
-      issues.push({ number, id, title: epic.title, body, state: 'open', labels: [EPIC], milestone: null });
+      issues.push({ number, id, title: epic.title, body, state: 'open', labels: [EPIC], milestone: null, trusted: true });
       children.set(number, []);
     }
     found = planned();
@@ -233,10 +239,12 @@ export async function carryOut(state, { call = api, pause = 500, renew = refresh
 }
 
 async function readState() {
+  // Without a name every epic of the bot would count as one of a stranger and be created again
+  const bot = process.env.AGENT_BOT || 'timetable-builder[bot]';
   const issues = (await all('/{repo}/issues?state=all')).filter((i) => !i.pull_request).map((i) => ({
     number: i.number, id: i.id, title: i.title, state: i.state, body: i.body, labels: i.labels.map((l) => l.name),
     milestone: i.milestone?.title ?? null, closedAt: Date.parse(i.closed_at),
-    createdAt: Date.parse(i.created_at), byAgent: i.user.login === process.env.AGENT_BOT,
+    createdAt: Date.parse(i.created_at), byAgent: i.user?.login === bot, trusted: isTrusted(i, bot),
   }));
   const children = new Map(await Promise.all(issues.filter(isEpic).map(async (e) => [e.number, (await all(`/{repo}/issues/${e.number}/sub_issues`)).map((i) => i.number)])));
   return { now: Date.now(), issues, children };
