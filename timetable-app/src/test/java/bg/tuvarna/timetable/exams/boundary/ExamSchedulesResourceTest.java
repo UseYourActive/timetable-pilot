@@ -32,6 +32,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
@@ -54,6 +57,7 @@ class ExamSchedulesResourceTest {
   @Inject ExamScheduleService service;
   @Inject ExamService exams;
   @Inject CalendarStore calendar;
+  @Inject SessionFactory hibernate;
 
   /** A published and a draft schedule, made through the service as staff would. */
   private UUID[] publishedAndDraft() throws Exception {
@@ -540,6 +544,101 @@ class ExamSchedulesResourceTest {
       assertThat(dates(newer)).hasSize(5).doesNotContain(TUESDAY);
     } finally {
       calendar.replace(seeded);
+    }
+  }
+
+  private static void assertSession(UUID id, String kind, String form, String name) {
+    Map<String, Object> one =
+        given().get(SCHEDULES + "/" + id).then().statusCode(200).extract().path("$");
+    Map<String, Object> listed =
+        given()
+            .get(SCHEDULES)
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("find { it.id == '" + id + "' }");
+    for (Map<String, Object> status : List.of(one, listed)) {
+      assertThat(status)
+          .containsEntry("kind", kind)
+          .containsEntry("studyForm", form)
+          .containsEntry("firstDay", "2027-01-25")
+          .containsEntry("lastDay", "2027-02-12")
+          .containsEntry("sessionName", name);
+    }
+  }
+
+  private UUID solvedSession(String kind, String form, @Nullable String name) throws Exception {
+    String document =
+        changed("\"kind\": \"REGULAR\"", "\"kind\": \"" + kind + "\"")
+            .replace("\"studyForm\": \"FULL_TIME\"", "\"studyForm\": \"" + form + "\"");
+    var input = Fixtures.mapper().readValue(document, ExamSessionInput.class);
+    return solvedByService(service.importSession(input, name).id());
+  }
+
+  @Test
+  @Order(13)
+  void a_visitor_reads_the_session_of_every_published_schedule_and_no_draft() throws Exception {
+    UUID regular = solvedSession("REGULAR", "FULL_TIME", "Зимна сесия");
+    UUID resit = solvedSession("RESIT", "PART_TIME", null);
+    UUID draft = solvedSession("RESIT", "FULL_TIME", null);
+    service.publish(regular, "maria");
+    service.publish(resit, "maria");
+
+    assertSession(regular, "REGULAR", "FULL_TIME", "Зимна сесия");
+    assertSession(
+        resit,
+        "RESIT",
+        "PART_TIME",
+        "Поправителна сесия, задочно обучение, 25.01.2027 г.–12.02.2027 г.");
+    given()
+        .get(SCHEDULES)
+        .then()
+        .body("id", not(hasItem(draft.toString())))
+        .body("sessionName", everyItem(notNullValue()))
+        .body("kind", everyItem(notNullValue()))
+        .body("studyForm", everyItem(notNullValue()))
+        .body("firstDay", everyItem(notNullValue()))
+        .body("lastDay", everyItem(notNullValue()));
+  }
+
+  @Test
+  @Order(14)
+  @TestSecurity(user = "maria", roles = "staff")
+  void staff_read_the_session_of_a_draft_too() throws Exception {
+    assertSession(
+        solvedSession("REGULAR", "PART_TIME", "Задочници"), "REGULAR", "PART_TIME", "Задочници");
+    assertSession(
+        solvedSession("REGULAR", "FULL_TIME", null),
+        "REGULAR",
+        "FULL_TIME",
+        "Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г.");
+  }
+
+  @Test
+  @Order(15)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_list_with_twenty_schedules_of_one_session_loads_each_session_once() throws Exception {
+    UUID session = importWeek(Map.of());
+    for (int i = 0; i < 20; i++) {
+      UUID id = UUID.randomUUID();
+      store.create(ExamRun.started(id, session, OffsetDateTime.now(), 1, 5));
+      store.finish(id, RunStatus.FAILED, OffsetDateTime.now(), null, null, "x", 5);
+    }
+    Statistics statistics = hibernate.getStatistics();
+    statistics.setStatisticsEnabled(true);
+    try {
+      statistics.clear();
+      List<String> sessions =
+          given().get(SCHEDULES).then().statusCode(200).extract().path("sessionId");
+      long loaded =
+          statistics
+              .getEntityStatistics("bg.tuvarna.timetable.exams.control.ExamSessionRow")
+              .getLoadCount();
+
+      assertThat(sessions.stream().filter(session.toString()::equals)).hasSize(20);
+      assertThat(loaded).isEqualTo(sessions.stream().distinct().count());
+    } finally {
+      statistics.setStatisticsEnabled(false);
     }
   }
 

@@ -23,6 +23,7 @@ jobs:
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           permission-issues: write
           permission-actions: write
+          permission-contents: read # limit.json on the data branch: no agent starts while the plan has no capacity
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main, persist-credentials: false }
       - run: node tools/orchestrator/security-tickets.mjs

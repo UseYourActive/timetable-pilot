@@ -82,6 +82,9 @@ also sends expired, badly signed and wrong-audience tokens.
 | getStudentTimetable | GET | /api/students/{facultyNumber}/timetable | public |
 | getStudentExams | GET | /api/students/{facultyNumber}/exams | public |
 
+A published exam schedule carries the name, kind, study form and dates of its session (ticket #561);
+the sessions themselves (`listExamSessions`) stay staff only.
+
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable, its substitutions (teacher absences) and its changes against another
 timetable (drafts included) are for staff.

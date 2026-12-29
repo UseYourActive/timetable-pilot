@@ -5,7 +5,8 @@ import { all, api, setLabels } from './gh.mjs';
 import { readPulls } from './pulls.mjs';
 import { keepPulse } from './pulse.mjs';
 import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, dependencies, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
-import { readFile, replaceFile } from './run-store.mjs';
+import { LIMIT_PATH, startTry } from './limit.mjs';
+import { readFile, replaceFile, updateFile } from './run-store.mjs';
 import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiting.mjs';
 import { dispatchInputs } from './run-result.mjs';
 import { tickCriteria } from './criteria.mjs';
@@ -101,6 +102,12 @@ async function readMainRed() {
   return mainIsRed(newest);
 }
 
+/** The state of the plan's limit (limit.mjs). When it cannot be read nothing is held back; each ticket still rests by itself. */
+async function readLimit() {
+  const stored = await readFile(LIMIT_PATH).catch((error) => console.log(`::warning::${LIMIT_PATH} not read: ${error.message}`));
+  return stored?.record ?? null;
+}
+
 async function readState() {
   const [openIssues, pulls, active, finished] = await Promise.all([
     all('/{repo}/issues?state=open'),
@@ -133,6 +140,7 @@ async function readState() {
     prs: await Promise.all(own.map((p) => readPr(p.number, running, known.get(p.number)))),
     train: await readTrain(pulls),
     mainRed: await readMainRed(),
+    limit: await readLimit(),
   };
 }
 
@@ -188,10 +196,11 @@ async function dropTrain({ pr, branch }) {
 /** The reasons in the summary of this run and, when they changed or got old, in `waiting.json` on the data branch. */
 async function recordReasons(state, reasons) {
   const stored = await readFile(WAITING_PATH).catch((error) => console.log(`::warning::${WAITING_PATH} not read: ${error.message}`));
-  const record = waitingRecord(reasons, { now: state.now, titles: new Map(state.issues.map((i) => [i.number, i.title])), previous: stored?.record });
+  const record = waitingRecord(reasons, { now: state.now, titles: new Map(state.issues.map((i) => [i.number, i.title])), previous: stored?.record, limit: state.limit });
   const table = waitingTable(record);
+  if (record.limit) console.log(`::notice::${record.limit.text}`);
   console.log(record.tickets.map((t) => `#${t.issue}: ${t.reason}`).join('\n'));
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Why each open ticket waits\n\n${table}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${record.limit ? `## The agents wait for the plan\n\n${record.limit.text}\n\n` : ''}## Why each open ticket waits\n\n${table}\n`);
   if (dryRun || !worthWriting(record, stored?.record)) return;
   await replaceFile(WAITING_PATH, record, 'chore(runs): why the open tickets wait', stored?.sha ?? null)
     .catch((error) => console.log(`::warning::${WAITING_PATH} not written: ${error.message}`));
@@ -301,6 +310,8 @@ for (let step = 0; enough && step < 5; step++) {
     console.log(JSON.stringify(action));
     if (dryRun) continue;
     try {
+      // Noted before the run starts, so that the next decision does not start a second one
+      if (action.probe) state.limit = await updateFile(LIMIT_PATH, (l) => startTry(l, action, Date.now()), 'chore(runs): one run tries the plan');
       await carryOut(action);
       again ||= ['merge', 'merge-train', 'drop-train'].includes(action.type);
     } catch (error) { // one ticket must not stop the others
