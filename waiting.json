@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:12:17.067Z",
+  "at": "2026-12-29T23:13:15.783Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #929 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T23:02:12.940Z"
+      "state": "[\"pr\",\"checks\",null,929,null,null,null,null,null]",
+      "since": "2026-12-29T23:13:15.783Z"
     },
     {
       "issue": 881,
@@ -294,10 +294,10 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #923: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
+      "reason": "same file as PR #929: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",923,null,null,null,null,null]",
-      "since": "2026-12-29T22:05:50.177Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",929,null,null,null,null,null]",
+      "since": "2026-12-29T23:13:15.783Z"
     },
     {
       "issue": 925,
