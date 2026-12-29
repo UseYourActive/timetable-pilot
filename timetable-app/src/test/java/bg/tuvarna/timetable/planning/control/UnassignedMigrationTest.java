@@ -16,12 +16,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** V18 counts the unplaced classes of the runs stored before it; tried in a schema of its own. */
+/** V19 counts the unplaced classes of the runs stored before it; tried in a schema of its own. */
 @QuarkusTest
 @Tag("component")
 class UnassignedMigrationTest {
 
-  private static final String SCHEMA = "before_v18";
+  private static final String SCHEMA = "before_v19";
 
   @Inject DataSource dataSource;
 
@@ -32,9 +32,9 @@ class UnassignedMigrationTest {
 
   @Test
   void runs_from_before_the_column_get_the_right_number() throws SQLException {
-    migrateTo("17");
+    migrateTo("18");
     execute(
-        "INSERT INTO before_v18.dataset (id, name, imported_at, source, summary)"
+        "INSERT INTO before_v19.dataset (id, name, imported_at, source, summary)"
             + " VALUES (gen_random_uuid(), 'old', now(), '{}', '{}')");
     insert("complete", "SOLVED", 2, "'[{\"lessonId\":\"a\"},{\"lessonId\":\"b\"}]'");
     insert("stopped early", "SOLVED", 5, "'[{\"lessonId\":\"a\"},{\"lessonId\":\"b\"}]'");
@@ -42,7 +42,7 @@ class UnassignedMigrationTest {
     insert("more placed than counted", "SOLVED", 0, "'[{\"lessonId\":\"a\"}]'");
     insert("failed", "FAILED", 4, "NULL");
 
-    migrateTo("18");
+    migrateTo("19");
 
     assertThat(unassigned())
         .containsOnly(
@@ -67,7 +67,7 @@ class UnassignedMigrationTest {
   private void insert(String name, String status, int lessons, String solution)
       throws SQLException {
     execute(
-        "INSERT INTO before_v18.timetable"
+        "INSERT INTO before_v19.timetable"
             + " (id, dataset_id, status, created_at, time_limit_seconds, lesson_count, score,"
             + " solution) SELECT gen_random_uuid(), id, '"
             + status
@@ -77,7 +77,7 @@ class UnassignedMigrationTest {
             + name
             + "', "
             + solution
-            + " FROM before_v18.dataset");
+            + " FROM before_v19.dataset");
   }
 
   private Map<String, Integer> unassigned() throws SQLException {
@@ -85,7 +85,7 @@ class UnassignedMigrationTest {
     try (Connection connection = dataSource.getConnection();
         Statement statement = connection.createStatement();
         ResultSet rows =
-            statement.executeQuery("SELECT score, unassigned FROM before_v18.timetable")) {
+            statement.executeQuery("SELECT score, unassigned FROM before_v19.timetable")) {
       while (rows.next()) {
         found.put(rows.getString(1), rows.getInt(2));
       }

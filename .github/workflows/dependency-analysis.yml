@@ -49,6 +49,10 @@ jobs:
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write # merges a safe update
+          permission-issues: write # the ticket of the analysis
+          permission-pull-requests: write # auto-merge, and closing a rejected update
+          permission-workflows: write # Dependabot PRs of github-actions change workflow files; GitHub refuses to merge those without it
       - run: node tools/orchestrator/dependency-ticket.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

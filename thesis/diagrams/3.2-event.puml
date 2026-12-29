@@ -1,6 +1,6 @@
 @startuml
 ' Фиг. 3.x Пътят на едно събитие: от края на решаването до файловете на експорта.
-' латиница: outbox_event planning-finished exam-planning-finished ExamPlanningFinished ExamCalendarExporter exam_calendar_file exam-schedules exams exam-sessions PENDING HANDLED SKIP LOCKED FOR UPDATE PlanningFinished GET sheets time-grid settings export_file calendar_file CDI TimetableStore OutboxClaimer HtmlExporter CalendarExporter ExportDispatcher server db export
+' латиница: outbox_event planning-finished exam-planning-finished ExamPlanningFinished ExamCalendarExporter exam_calendar_file exam-schedules exams exam-sessions PENDING HANDLED GIVEN_UP SKIP LOCKED FOR UPDATE PlanningFinished GET sheets time-grid settings export_file calendar_file CDI TimetableStore OutboxClaimer HtmlExporter CalendarExporter ExportDispatcher server db export
 !include style.iuml
 participant "server" as S
 database "db" as D
@@ -25,7 +25,11 @@ else изпитен график
   Ex -> S : GET exams
   Ex -> D : exam_calendar_file
 end
-P -> D : HANDLED
+alt без грешка
+  P -> D : HANDLED
+else има грешка
+  P -> D : нов опит\nили\nGIVEN_UP
+end
 note over D, Cal
   Редът на „Диспечер“ и
   „Седмичен календар“ не е

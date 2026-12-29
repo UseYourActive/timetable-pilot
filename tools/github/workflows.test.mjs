@@ -659,3 +659,118 @@ test('no workflow keeps a machine to wait for other runs, except with a reason (
   assert.deepEqual(found.sort(), Object.keys(MAY_WAIT).sort());
   for (const [step, reason] of Object.entries(MAY_WAIT)) assert.ok(reason.length > 20, step);
 });
+
+// #456: without a permission-<name> input a token of the agent App carries every right of the installation, so a bug or
+// an injected instruction could push, start workflows or merge. docs/agents/setup.md lists the rights of each token.
+const APP_RIGHTS = ['actions', 'checks', 'contents', 'issues', 'pull-requests', 'statuses', 'workflows'];
+
+/**
+ * The steps of a workflow that create a token of the agent App: `id`, and `rights` as `{ name: level }` from the
+ * `permission-<name>` inputs. An input without a value does not count, because the action ignores it.
+ */
+export function appTokens(yaml) {
+  const lines = withoutComments(yaml, SHELL_COMMENT).split('\n');
+  const indent = (line) => line.match(/^ */)[0].length;
+  return lines.flatMap((line, i) => {
+    if (!/^\s*(?:- )?uses:\s*['"]?actions\/create-github-app-token@/.test(line)) return [];
+    let from = i;
+    while (!/^\s*- /.test(lines[from])) from--;
+    let to = i + 1;
+    while (to < lines.length && (!lines[to].trim() || indent(lines[to]) > indent(lines[from]))) to++;
+    const step = lines.slice(from, to).join('\n');
+    const inputs = [...step.matchAll(/(?:^\s*|[{,]\s*)permission-([\w-]+):[ \t]*(\$\{\{.*?\}\}|[^\s,}]+)/gm)]
+      .map((m) => [m[1], m[2].replace(/^(['"])(.*)\1$/, '$2')]).filter(([, level]) => level);
+    return [{ id: step.match(/^\s*(?:- )?id:\s*(\S+)/m)?.[1] ?? '', rights: Object.fromEntries(inputs) }];
+  });
+}
+
+/** The files whose findings of a rule .github/zizmor.yml accepts. */
+export function accepted(config, rule) {
+  const block = config.split(new RegExp(`^ {2}${rule}:\\n`, 'm'))[1]?.split(/^ {0,2}\S/m)[0] ?? '';
+  return [...block.matchAll(/^ +- ([\w.-]+)/gm)].map((m) => m[1]);
+}
+
+const isWide = (token) => Object.keys(token.rights).length === 0;
+const tokensByFile = () => new Map(allWorkflows().map((f) => [f, appTokens(read(`.github/workflows/${f}`))]).filter(([, tokens]) => tokens.length));
+
+test('appTokens reads the rights of a narrow step and none of a wide one', () => {
+  const yaml = [
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - uses: actions/create-github-app-token@x # v3',
+    '        id: narrow',
+    '        with:',
+    '          app-id: 1',
+    '          # permission-contents: write',
+    '          permission-issues: write # comments',
+    "          permission-actions: ${{ inputs.x == 'y' && 'write' || 'read' }}",
+    '      - name: Wide',
+    '        id: wide',
+    '        uses: actions/create-github-app-token@x',
+    '        with:',
+    '          permission-issues:',
+    "          permission-checks: ''",
+    '          app-id: 1',
+    '      - run: echo "permission-contents: write"',
+    '      - uses: actions/create-github-app-token@x',
+    '        with: { app-id: 1, permission-contents: read }',
+    '',
+  ].join('\n');
+  const tokens = appTokens(yaml);
+  assert.deepEqual(tokens, [
+    { id: 'narrow', rights: { issues: 'write', actions: "${{ inputs.x == 'y' && 'write' || 'read' }}" } },
+    { id: 'wide', rights: {} },
+    { id: '', rights: { contents: 'read' } },
+  ]);
+  assert.deepEqual(tokens.map(isWide), [false, true, false]);
+});
+
+test('accepted reads the files of one rule only', () => {
+  const config = 'rules:\n  a:\n    ignore:\n      - one.yml\n  # why\n  b:\n    ignore:\n      - two.yml\n      - three.yml\n';
+  assert.deepEqual(accepted(config, 'a'), ['one.yml']);
+  assert.deepEqual(accepted(config, 'b'), ['two.yml', 'three.yml']);
+  assert.deepEqual(accepted(config, 'c'), []);
+});
+
+test('every token of the agent App is narrow, except in the files that zizmor.yml accepts, and each of those has a wide one', () => {
+  const files = tokensByFile();
+  assert.ok(files.size > 10, 'the token steps were read');
+  const wide = [...files].filter(([, tokens]) => tokens.some(isWide)).map(([f]) => f);
+  assert.deepEqual(wide.sort(), accepted(read('.github/zizmor.yml'), 'github-app').sort());
+});
+
+test('no token asks for a right that the agent App does not have', () => {
+  for (const [file, tokens] of tokensByFile()) {
+    for (const { id, rights } of tokens) {
+      for (const [name, level] of Object.entries(rights)) {
+        const at = `${file} ${id}: permission-${name}: ${level}`;
+        assert.ok(APP_RIGHTS.includes(name), at);
+        assert.match(level, /^(?:read|write|\$\{\{.*\}\})$/, at);
+        if (name === 'checks') assert.equal(level, 'read', at);
+      }
+    }
+  }
+});
+
+test('held-updates may only write issues, and dependency-analysis says why it may change workflows', () => {
+  assert.deepEqual(tokensByFile().get('held-updates.yml').map((t) => t.rights), [{ issues: 'write' }]);
+  assert.match(read('.github/workflows/dependency-analysis.yml'), /permission-workflows: write # Dependabot PRs of github-actions change workflow files/);
+});
+
+test('the table in docs/agents/setup.md lists the rights of every token and the call that needs each write right', () => {
+  const section = read('docs/agents/setup.md').split('## Rights of the App token per workflow\n')[1].split('\n## ')[0];
+  const rows = section.split('\n').filter((l) => l.startsWith('| `')).map((l) => l.split('|').slice(1, -1).map((cell) => cell.trim()));
+  // A level that depends on the run is listed as the highest one
+  const level = (value) => (/\bwrite\b/.test(value) ? 'write' : 'read');
+  const rightsOf = (token) => (isWide(token) ? 'all (until #457)'
+    : Object.entries(token.rights).map(([name, value]) => `${name}: ${level(value)}`).sort().join(', '));
+  const real = [...tokensByFile()].flatMap(([file, tokens]) => tokens.map((t) => `\`${file}\` \`${t.id}\` ${rightsOf(t)}`));
+  assert.deepEqual(rows.map((row) => row.slice(0, 3).join(' ')).sort(), real.sort());
+  for (const [file, , rights, calls] of rows) {
+    const reasons = calls.split('; ');
+    for (const [, name] of rights.matchAll(/([\w-]+): write/g)) {
+      assert.ok(reasons.some((r) => r.startsWith(`${name}: `) && r.includes('`')), `${file} names the call for ${name}`);
+    }
+  }
+});

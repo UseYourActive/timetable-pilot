@@ -73,10 +73,10 @@ public class ExamService {
   /**
    * The problem to put stored placements back into. It leaves the academic calendar out: a day that
    * became non-teaching after the run must not take its exams away (#534). The session document
-   * never changes, so every slot of a stored placement is among the candidates.
+   * never changes, so every slot of a stored placement is among the slots of the session.
    */
   public ExamSchedule problemToRead(ExamSessionInput input, List<Room> rooms) {
-    return ExamProblemBuilder.build(input, rooms, gaps, weights);
+    return ExamProblemBuilder.buildToRead(input, rooms, gaps, weights);
   }
 
   private Collection<LocalDate> nonTeachingDays(LocalDate first, LocalDate last) {

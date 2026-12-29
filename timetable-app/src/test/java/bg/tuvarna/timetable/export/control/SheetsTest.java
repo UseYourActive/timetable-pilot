@@ -23,16 +23,21 @@ import bg.tuvarna.timetable.export.entity.SheetRow;
 import bg.tuvarna.timetable.planning.control.ConstraintWeights;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Sheets in the official layout (spec "Output format") and their search and filters. */
 class SheetsTest {
+
+  private static final StudentGroup MARITIME =
+      new StudentGroup("Корабоводене", 2, "BULGARIAN", "1", "а");
 
   private final Lesson lecture =
       lesson()
@@ -172,6 +177,43 @@ class SheetsTest {
     SheetCell shared = sheet.days().getFirst().rows().get(0).cells().get(1);
     assertThat(shared.entries()).hasSize(2);
     assertThat(shared.shaded()).isFalse();
+  }
+
+  @Test
+  void a_joined_class_shows_each_group_the_weeks_of_its_own_term() {
+    Lesson joined =
+        lesson().groups(MARITIME, A).shorterTerms(Map.of(MARITIME, 10)).at(MONDAY, 1).build();
+
+    List<Sheet> sheets = sheets(joined);
+
+    SheetEntry maritime = entryOf(sheets, MARITIME);
+    assertThat(maritime.weeks()).isEqualTo("седм. 1-10");
+    assertThat(maritime.weekNumbers()).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    SheetEntry other = entryOf(sheets, A);
+    assertThat(other.weeks()).isEmpty();
+    assertThat(other.weekNumbers()).hasSize(15).endsWith(15);
+  }
+
+  @Test
+  void a_joined_class_after_the_term_of_a_group_is_not_on_its_sheet() {
+    Lesson late =
+        lesson()
+            .groups(MARITIME, A)
+            .weeks(WeekSet.range(11, 15))
+            .shorterTerms(Map.of(MARITIME, 10))
+            .at(MONDAY, 1)
+            .build();
+
+    assertThat(sheets(late)).extracting(Sheet::specialty).containsExactly(A.specialty());
+  }
+
+  private static SheetEntry entryOf(List<Sheet> sheets, StudentGroup group) {
+    return sheets.stream()
+        .filter(sheet -> sheet.key().equals(group.cohortKey()))
+        .findFirst()
+        .orElseThrow()
+        .entries()
+        .getFirst();
   }
 
   @Test

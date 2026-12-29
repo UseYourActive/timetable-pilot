@@ -12,14 +12,11 @@ rules:
       - gate-guard.yml
       - orchestrator.yml
       - unreliable-tests.yml
-  # The token of the agent App carries all rights of the installation. The agents need several of them (contents,
-  # pull requests, issues, workflows, actions), and which job needs which was never written down; narrowing them
-  # without that list would stop the agents. The App itself is installed on this repository only. Narrowing each
-  # token with permission-<name> inputs is a follow-up of #332.
+  # In these two files a token of the agent App still carries all rights of the installation. Their jobs need several
+  # of them (contents, pull requests, issues, workflows, actions); #457 narrows them with permission-<name> inputs.
+  # Every other token is narrow: docs/agents/setup.md lists the rights, and tools/github/workflows.test.mjs compares
+  # both lists with the workflows. The App itself is installed on this repository only.
   github-app:
     ignore:
       - agent.yml
-      - dependency-analysis.yml
-      - held-updates.yml
       - orchestrator.yml
-      - unstick.yml

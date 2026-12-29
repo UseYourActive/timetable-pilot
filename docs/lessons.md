@@ -65,6 +65,10 @@ On #314 (2026-12-28, run 52219263317) a shard passed `maven-plugins.sh` and then
 On #423 (2026-12-28, run 52249625727) the `planning-constraints-rest` shard passed `maven-plugins.sh` and then failed in PIT on 429 for the pom of `pitest-junit5-plugin:1.2.3`. `dependency:resolve-plugins` leaves out the dependencies a plugin declares in the pom (checked locally: its list names `pitest-maven` and its own jars, not the JUnit 5 provider), and `-ntp` hid that the other shards downloaded it too.
 **Rule:** a plugin dependency declared in the pom is fetched by the pre-fetch explicitly (`dependency:get` in `tools/ci/maven-plugins.sh`, tested in `tools/ci/ci.test.mjs`); a step that passed the pre-fetch and still met 429 names an artifact the pre-fetch missed.
 
+### The plugins were there, but the Quarkus build still downloaded (2026-12-28, [#418](https://github.com/UseYourActive/timetable-pilot/issues/418))
+In the e2e matrix of PR #357 (runs 52240522655 and 52242186870) one job in ten passed `tools/ci/maven-plugins.sh` and then failed on HTTP 429 for `quarkus-rest-client-jackson-deployment:3.40.2.1`. The Quarkus build resolves the `*-deployment` artifacts only while it runs, no goal of the dependency plugin fetches them, and the job that had saved the cache builds neither export nor auth. The annotation processors of the compiler (Error Prone, NullAway) were missing in the same way.
+**Rule:** a pre-fetch also resolves what the Quarkus build resolves (`*-deployment`), not only plugins. The script calls `go-offline` of the Quarkus plugin and gets every path of `annotationProcessorPaths` (tested in `tools/ci/ci.test.mjs`). Prove a pre-fetch with an empty `-Dmaven.repo.local` and an offline build (`./mvnw -o ... verify -DskipTests`).
+
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
 **Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write`: `caches.yml` takes it from a narrow token of the agent App (#465); the read-only token of the agents gets HTTP 403.
@@ -349,6 +353,10 @@ The parser skipped a comment only where a block began, so `<!-- /requirements:wi
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
 
+### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
+`main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
+**Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.
+
 ### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
 #99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
 **Rule:** an exception belongs in the criterion itself. A criterion must be reachable by its own ticket; the rest is another ticket.
@@ -509,6 +517,14 @@ The mutation tests ran for every commit whose files could not be proven unrelate
 The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
 **Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.
 
+### Testcontainers built an image in 28 s that Compose built in 3 s (2026-12-28, #432)
+`TimetableServiceIT` built the server and export images with `ImageFromDockerfile`. Testcontainers sends the files through the Docker API to the old builder, without BuildKit and without the layers of Compose: 18 to 28 s for the server and 10 to 20 s for the export service in `container`, on the longest path of the job. #280 had assumed that Compose could reuse these layers.
+**Rule:** before moving steps around, read the time stamps inside the longest step. An image that Compose builds too is built with `docker build`, from the same Dockerfile, so that both share their layers.
+
+### One CI run is no median, and `main` does not show what a pull request waits for (2026-12-28, #432 review)
+The first run of `container` took 3.65 min, the next three 4.35, 4.60 and 4.23: background work on the same 4 cores made the plugin step take 18 to 59 s instead of 10. The README named `backend` as the longest job from three runs on `main`, where the mutation shards had been left out.
+**Rule:** a time target is met by the median of at least three CI runs, never by one or by an agent's runner. The longest job of a pull request is read from pull request runs in which every job ran. When steps overlap, compare each with its time alone: extra work on busy cores lengthens the longest path.
+
 ### The PR description never got the measurement (#280 review)
 A criterion asked for step times "in the PR description". Two runs put them into the result `summary`, but the orchestrator writes the summary into the body only when it opens the PR (`tools/orchestrator/finish.mjs`, `openPr`); for an open PR it replaces just the criteria table. The body kept its first text, and its proof cell claimed a table that was not there.
 **Rule:** what must appear in an open PR's description goes into the proof of its criterion (the cell is one line: no pipes or line breaks needed), and a proof never claims text it cannot see in `gh pr view --json body`.
@@ -520,6 +536,10 @@ A criterion asked for step times "in the PR description". Two runs put them into
 ### The page jumped when a result went away ([#552](https://github.com/UseYourActive/timetable-pilot/issues/552), found by the UI test)
 A filter or a failed lookup after a found timetable removed the result, the page became shorter than its scroll position, and the browser moved it. The browser tests tried both only on a fresh page, and the case "after a lookup" ran only in jsdom, which has no layout. The repair held the page only when the result went away: a second failed lookup in a row still moved it, because the old message was cleared before the request.
 **Rule:** test "the page does not move" in a real browser, scrolled down, while the answer loads and after it, and from every state that the feature itself leaves behind: a result and an error message. Hold the height before the first thing that is removed.
+
+### Weekly classes got the hours of the part-time grid ([#553](https://github.com/UseYourActive/timetable-pilot/issues/553), found with real answers)
+The contract says that `date` is absent for a weekly class, but the server writes `"date": null`. A check `date !== undefined` took every weekly class for a dated one, and the tests passed because their data left the field out.
+**Rule:** test an optional field of an answer for a value (`!!date`, `?? undefined`), not for `undefined`, give a test the `null` too, and look at a new view once with an answer of the real server.
 
 ### The newest model was asked for, but an older one answered (2026-12-28)
 The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.

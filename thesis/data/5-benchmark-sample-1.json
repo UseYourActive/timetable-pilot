@@ -14,32 +14,32 @@
     "hard" : 0,
     "soft" : -1644,
     "score" : "0hard/-1644soft",
-    "millis" : 12215,
+    "millis" : 5694,
     "scoreCalculations" : 171810,
-    "scoreCalculationsPerSecond" : 14077,
+    "scoreCalculationsPerSecond" : 30216,
     "timedOut" : false
   }, {
     "seed" : 1,
     "hard" : 0,
     "soft" : -1678,
     "score" : "0hard/-1678soft",
-    "millis" : 11756,
+    "millis" : 5051,
     "scoreCalculations" : 171497,
-    "scoreCalculationsPerSecond" : 14596,
+    "scoreCalculationsPerSecond" : 34000,
     "timedOut" : false
   }, {
     "seed" : 2,
     "hard" : 0,
     "soft" : -1900,
     "score" : "0hard/-1900soft",
-    "millis" : 11914,
+    "millis" : 4886,
     "scoreCalculations" : 172663,
-    "scoreCalculationsPerSecond" : 14500,
+    "scoreCalculationsPerSecond" : 35374,
     "timedOut" : false
   } ],
   "median" : {
     "hard" : 0.0,
     "soft" : -1678.0,
-    "millis" : 11914.0
+    "millis" : 5051.0
   }
 }

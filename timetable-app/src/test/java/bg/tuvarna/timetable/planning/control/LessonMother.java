@@ -13,6 +13,7 @@ import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -44,6 +45,7 @@ public final class LessonMother {
   private int hours = 2;
   private WeekSet weeks = WeekSet.fullTerm();
   private int lastTermWeek = WeekSet.TERM_WEEKS;
+  private Map<StudentGroup, Integer> shorterTerms = Map.of();
   private int studentCount = 15;
   private RoomType requiredRoomType = null;
   private Set<String> allowedRooms = Set.of();
@@ -99,6 +101,12 @@ public final class LessonMother {
 
   public LessonMother lastTermWeek(int value) {
     lastTermWeek = value;
+    return this;
+  }
+
+  /** Groups whose term ends before that of the class, with their last week. */
+  public LessonMother shorterTerms(Map<StudentGroup, Integer> value) {
+    shorterTerms = value;
     return this;
   }
 
@@ -158,6 +166,7 @@ public final class LessonMother {
         hours,
         weeks,
         lastTermWeek,
+        shorterTerms,
         studentCount,
         requiredRoomType,
         allowedRooms,

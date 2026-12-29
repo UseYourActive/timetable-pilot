@@ -34,14 +34,18 @@ export function classTime(entry: SheetEntry, hours: TimeGrid['hours']): string {
   return first && last ? `${first.start} – ${last.end}` : `${entry.startHour} час`;
 }
 
+/** The hours of the weekly or of the part-time grid (R9). */
+export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
+  return partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+}
+
 /**
  * A sheet as a list per day, for a phone: the grid of 13 hours does not fit a narrow screen.
  * The list is computed once per sheet and week (Q005), not on every render.
  */
 export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: Sheet; grid: TimeGrid; week?: TeachingWeek }) {
   const days = useMemo(() => sheetDays(sheet, week), [sheet, week]);
-  const partTime = isPartTime(sheet);
-  const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  const hours = hoursOf(grid, isPartTime(sheet));
   // As in SheetView: the Bulgarian and the English group of a specialty must be told apart.
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (

@@ -231,3 +231,70 @@ finished in a day (#99).
   Median of the job: 7.98 min before, 5.52 min after over the first three PR runs and 5.53 over all four (target at most 6.5). The fixed part after
   `verify` (stack, `-Persist`, monitoring, about 3 min) keeps the job above 4 minutes; #432 moves the monitoring
   checks into a job of their own to reach 4 minutes and 5 minutes to `ci-ok`.
+- #432, the monitoring checks in the job `monitoring`. Before (green runs on `main`, 28 Dec 2026; minutes):
+
+  | Run | Setup | Plugins | `verify` | Stack up | `-Persist` | Monitoring up | Monitoring smoke | Stop | `container` | `backend` |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52340515650 | 0.12 | 0.52 | 3.47 | 0.38 | 0.87 | 0.48 | 0.8 | 0.18 | 6.92 | 4.92 |
+  | 52338570509 | 0.1 | 0.55 | 3.87 | 0.4 | 0.88 | 0.48 | 0.8 | 0.18 | 7.32 | 6.08 |
+  | 52338465675 | 0.14 | 0.37 | 3.13 | 0.38 | 0.77 | 0.5 | 0.78 | 0.2 | 6.38 | 4.88 |
+
+  `verify` had grown since #280, so without the monitoring steps the job would still take 5.0 to 6.0 minutes. Inside
+  it (run 52338465675) the modules took 1.6 min one after the other and `TimetableServiceIT` 1.5 min, of which 0.5
+  were the old Docker builder making images that Compose builds in 3 s. Therefore three more changes, with every check
+  kept: Maven builds the modules in parallel (`-T 1C`); the stack checks start when the three services are packaged,
+  next to the black-box tests, which have a network and ports of their own (`tools/ci/background.sh until`, then
+  `wait` for the result); and the test builds its images with `docker build`.
+  After, the steps of both jobs run one after the other on a runner of an agent (4 cores, no images and no build
+  cache; checkout and setup-java, about 0.2 min, come on top):
+
+  | Job | Plugins | Build | Stack up | Checks | Rest of the black-box tests | Stop | Sum |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | `container` | 0.35 | 1.48 | 0.47 | 1.03 (`-Persist`) | 0.08 | 0.03 | 3.45 |
+  | `monitoring` | 0.42 | 1.45 | 0.43 + 0.45 (profile) | 0.80 | – | 0.20 | 3.75 |
+
+  In CI (PR #665; minutes):
+
+  | Run | Job | Plugins | Build | Stack up | Checks | Rest of the black-box tests | Stop | Whole job |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52399748541 | `container` | 0.30 | 1.47 | 0.53 | 1.10 (`-Persist`) | 0 | 0.03 | 3.65 |
+  | 52399748541 | `monitoring` | 0.32 | 1.18 | 0.28 + 0.45 (profile) | 0.88 | – | 0.18 | 3.52 |
+  | 52403706803 | `container` | 0.53 | 1.68 | 0.63 | 1.23 (`-Persist`) | 0 | 0.05 | 4.35 |
+  | 52403706803 | `monitoring` | 0.33 | 1.08 | 0.33 + 0.45 (profile) | 0.87 | – | 0.20 | 3.48 |
+  | 52404639884 | `container` | 0.98 | 1.42 | 0.65 | 1.30 (`-Persist`) | 0 | 0.05 | 4.60 |
+  | 52404639884 | `monitoring` | 0.42 | 1.43 | 0.37 + 0.47 (profile) | 0.85 | – | 0.20 | 3.93 |
+
+  The median of `container` was 4.35 min, above the 4 minutes of #432. Compose asked for the health of a container every
+  5 s, and `container` starts the chain Postgres, Keycloak, server, client twice, so it waited for answers that were
+  long there; and `TimetableServiceIT` started its containers one after the other. Since then `compose.ci.yaml` asks
+  every second while a container starts, and the test starts independent containers together.
+  That alone was not enough: run 52405900781 took 4.23 (`container`: plugins 0.83, build 1.37, stack 0.48, `-Persist`
+  1.22) and 4.27 (`monitoring`: plugins 0.53, build 1.75). Two causes were left, both work for the 4 cores at the same time:
+  - the plugin step takes 10 s alone, but 50 s next to the unpacking of trivy's Java database; that download now starts after it;
+  - Keycloak rebuilds itself at each start of a new container. With `-XX:TieredStopAtLevel=1` (`compose.ci.yaml` and
+    `TimetableServiceIT`) its second start needs 25 instead of 58 s of processor time, and the one of the test 38
+    instead of 77 (measured alone on an agent runner, 4 cores).
+
+  Since these changes (CI, minutes):
+
+  | Run | Job | Plugins | Build | Stack up | Checks | Rest of the black-box tests | Stop | Whole job |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 52407748516 | `container` | 0.23 | 1.03 | 0.30 | 0.60 (`-Persist`) | 0.03 | 0.05 | 2.55 |
+  | 52407748516 | `monitoring` | 0.65 | 1.47 | 0.32 + 0.45 (profile) | 0.85 | – | 0.20 | 4.08 |
+  | 52410261098 | `container` | 0.52 | 1.62 | 0.47 | 0.92 (`-Persist`) | 0.12 | 0.05 | 3.83 |
+  | 52410261098 | `monitoring` | 0.52 | 1.45 | 0.30 + 0.45 (profile) | 0.87 | – | 0.20 | 3.98 |
+  | 52414682209 | `container` | 0.50 | 1.47 | 0.42 | 0.82 (`-Persist`) | 0.13 | 0.03 | 3.58 |
+  | 52414682209 | `monitoring` | 0.33 | 1.15 | 0.32 + 0.45 (profile) | 0.80 | – | 0.20 | 4.27 |
+
+  Medians of these three runs: `container` 3.58 min, `monitoring` 4.08. The last run of `monitoring` contains 0.68 min
+  in which GitHub set up the machine. The same steps differ by half between two runs of the same code, so one run
+  is not the time of a job.
+
+  The mutation shards are now the longest part of a server change, not `backend`. The three runs on `main` above do not
+  show it, because `main` leaves the shards out when the same files have passed (`tools/ci/reuse.mjs`). In the 17 green
+  PR runs with shards among the last 60 green PR runs (28 Dec 2026, started 15:14 to 22:35 UTC), the slowest shard took longer
+  than `backend` in 12. Medians: slowest shard 5.4, `backend` 5.0, `changes` 0.17, `mutation` 0.17, `ci-ok` 0.13. The
+  chain through the shards has a median of 6.1 min, the one through `backend` 5.3, without the waiting for runners.
+  In run 52399748541 it was 7.15 min, of which 3.2 were the plugin pre-fetch of one shard (0.2 in the median).
+  Inside the slow shards of three runs, setup, plugins and build took about 1 min, the coverage of all tests 1.2 to 1.7
+  and the planted faults 1.4 to 2.4.

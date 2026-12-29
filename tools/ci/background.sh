@@ -2,6 +2,10 @@
 # Runs CI work in the background across steps of one job, without hiding its failure (#280).
 #   tools/ci/background.sh start NAME COMMAND [ARGS...]   starts COMMAND, keeps its output and exit status
 #   tools/ci/background.sh wait NAME [NAME...]             waits for each, prints its log, fails when one failed
+#   tools/ci/background.sh until NAME TEXT [TEXT...]       waits until the log of NAME holds every TEXT, or NAME ended
+# `until` lets later steps use what NAME has finished while it goes on (#432): the stack starts once Maven has
+# packaged the services, next to the black-box tests. It fails when NAME failed; when NAME ended well without a
+# TEXT, all its work is done, so it goes on. `wait` is still needed after it, for the exit status.
 # The output goes to $BACKGROUND_DIR/NAME.log (default $RUNNER_TEMP/background), the exit status to NAME.status.
 # A process started in one step keeps running in the next ones; `wait` reads the status file, because the
 # process is no child of the later step's shell. `wait` gives up after BACKGROUND_TIMEOUT seconds (default 900),
@@ -51,8 +55,31 @@ case "${1:-}" in
       exit 1
     fi
     ;;
+  until)
+    [ $# -ge 3 ] || { echo "usage: $0 until NAME TEXT [TEXT...]" >&2; exit 2; }
+    name="$2"; shift 2
+    [ -e "$dir/$name.log" ] || { echo "::error::$name was never started in the background"; exit 1; }
+    deadline=$(( $(awk '{ printf "%d", $1 }' /proc/uptime) + limit ))
+    for text in "$@"; do
+      until [ -e "$dir/$name.status" ] || grep -qF -- "$text" "$dir/$name.log"; do
+        if [ "$(awk '{ printf "%d", $1 }' /proc/uptime)" -ge "$deadline" ]; then
+          echo "::error::$name did not reach '$text' within $limit s; its log:"
+          cat "$dir/$name.log"
+          exit 1
+        fi
+        sleep 1
+      done
+    done
+    status=$(cat "$dir/$name.status" 2>/dev/null || echo 0)
+    if [ "$status" != "0" ]; then
+      echo "::error::$name failed in the background (exit status $status); its log:"
+      cat "$dir/$name.log"
+      exit 1
+    fi
+    echo "$name has reached: $*"
+    ;;
   *)
-    echo "usage: $0 start NAME COMMAND [ARGS...] | wait NAME [NAME...]" >&2
+    echo "usage: $0 start NAME COMMAND [ARGS...] | wait NAME [NAME...] | until NAME TEXT [TEXT...]" >&2
     exit 2
     ;;
 esac

@@ -16,7 +16,7 @@ test('a document change runs none of the slow jobs', () => {
 });
 
 test('a client change runs the backend (client coverage for the analysis) and the container, not mutation', () => {
-  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container']);
+  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring']);
 });
 
 test('a server change runs everything', () => {
@@ -35,11 +35,11 @@ test('shared files run every job that can test them', () => {
 });
 
 test('the authentication service and the black-box tests run backend or container, not mutation', () => {
-  assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container']);
-  assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container']);
-  assert.deepEqual(runs(['compose.yaml']), ['container']);
-  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container']);
-  assert.deepEqual(runs(['scripts/smoke.ps1']), ['container']);
+  assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring']);
+  assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring']);
+  assert.deepEqual(runs(['compose.yaml']), ['container', 'monitoring']);
+  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container', 'monitoring']);
+  assert.deepEqual(runs(['scripts/smoke.ps1']), ['container', 'monitoring']);
 });
 
 test('the access table is read by the backend tests, so a change to it runs them (Q004)', () => {
@@ -50,8 +50,8 @@ test('the access table is read by the backend tests, so a change to it runs them
 });
 
 test('the Keycloak realm and users run the backend, whose authentication tests import them', () => {
-  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container']);
-  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container']);
+  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container', 'monitoring']);
+  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container', 'monitoring']);
 });
 
 // The job that runs the tests of each module: its files outside the module are inputs of that job.
@@ -108,7 +108,7 @@ test('the alert rules are tested when they, the configuration of Prometheus or t
 });
 
 test('outside a pull request every job runs', () => {
-  assert.deepEqual(ALL, { backend: true, container: true, mutation: true });
+  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, mutation: true });
 });
 
 const ok = { result: 'success' };
@@ -125,6 +125,23 @@ test('the gate rejects failed, cancelled and unexplained skipped jobs', () => {
   assert.equal(gate({ changes: c, backend: { result: 'cancelled' } }).length, 1);
   assert.equal(gate({ changes: c, mutation: { result: 'skipped' } }).length, 1, 'mutation was needed');
   assert.equal(gate({ changes: c, docs: { result: 'skipped' } }).length, 1, 'docs is never left out');
+});
+
+test('the monitoring checks are chosen exactly when container is, for every kind of file (#432)', () => {
+  const root = new URL('../../', import.meta.url).pathname;
+  const files = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).stdout.split('\n').filter(Boolean);
+  assert.ok(files.length > 500, 'the files of the repository were listed');
+  for (const file of [...files, 'something-new.yaml']) assert.equal(choose([file]).monitoring, choose([file]).container, file);
+});
+
+test('a failed monitoring job fails the gate, and one left out by changes passes it (#432)', () => {
+  const chosen = (monitoring) => changes({ backend: 'true', container: monitoring, monitoring });
+  assert.deepEqual(gate({ changes: chosen('true'), container: ok, monitoring: { result: 'failure' } }), ['monitoring: failure']);
+  assert.deepEqual(gate({ changes: chosen('true'), container: ok, monitoring: ok }), []);
+  assert.deepEqual(gate({ changes: chosen('false'), container: { result: 'skipped' }, monitoring: { result: 'skipped' } }), []);
+  assert.equal(gate({ changes: chosen('true'), container: ok, monitoring: { result: 'skipped' } }).length, 1, 'it was needed');
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bmonitoring\b/, 'ci-ok waits for it');
 });
 
 test('the gate rejects everything when the choice of jobs failed', () => {
@@ -196,6 +213,39 @@ test('the plugin download fetches the JUnit 5 provider of PIT in the version of 
   const run = plugins(0);
   assert.equal(run.status, 0);
   assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
+});
+
+// #418: the Quarkus build resolves *-deployment artifacts while it runs; a cache without them cost PR #357 two runs.
+test('the download fetches the deployment dependencies of the Quarkus modules in the version of the root pom', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const version = pom.match(/<quarkus\.platform\.version>([^<]+)<\/quarkus\.platform\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  const args = run.args.trim().split(' ');
+  assert.ok(args.includes(`io.quarkus.platform:quarkus-maven-plugin:${version}:go-offline`), run.args);
+  const modules = args[args.indexOf('-pl') + 1].split(',');
+  for (const module of ['timetable-app', 'timetable-export', 'timetable-auth']) assert.ok(modules.includes(module), `${module} is fetched`);
+});
+
+test('the download fetches every annotation processor of the root pom, which only the compiler resolves', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const paths = pom.match(/<annotationProcessorPaths>([\s\S]*?)<\/annotationProcessorPaths>/)[1];
+  const processors = [...paths.matchAll(/<groupId>(.+?)<\/groupId>\s*<artifactId>(.+?)<\/artifactId>\s*<version>(.+?)<\/version>/g)].map((m) => m.slice(1).join(':'));
+  assert.ok(processors.length > 0, 'processors were found');
+  const called = [...plugins(0).args.matchAll(/maven-dependency-plugin:\d[\d.]*:get@(\S+)/g)].map((m) => m[1]);
+  const fetched = called.map((id) => pom.match(new RegExp(`<id>${id}</id>\\s*<configuration>\\s*<artifact>(.+?)</artifact>`))?.[1]);
+  assert.deepEqual(fetched.sort(), processors.sort());
+});
+
+test('a 429 for a deployment artifact is tried again after a wait, and fails after four tries', () => {
+  const error = 'Could not transfer artifact io.quarkus:quarkus-rest-client-jackson-deployment:pom:3.40.2.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)';
+  const passing = plugins(1, error);
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.err, /quarkus-rest-client-jackson-deployment[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  const failing = plugins(9, error);
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
 });
 
 test('a plugin prefix that could not be looked up counts as a download failure', () => {
@@ -308,7 +358,7 @@ test('every CI job that runs the plugin download has a time limit of its budget 
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => job.includes('tools/ci/maven-plugins.sh'));
   const names = jobs.map((job) => job.split(':')[0]);
-  for (const name of ['backend', 'backend-services', 'container', 'mutation-shard']) assert.ok(names.includes(name), `${name} was found`);
+  for (const name of ['backend', 'backend-services', 'container', 'monitoring', 'mutation-shard']) assert.ok(names.includes(name), `${name} was found`);
   for (const job of jobs) {
     const limit = job.match(/^ {4}timeout-minutes: (\d+)$/m);
     assert.ok(limit, `job ${job.split(':')[0]} has no timeout-minutes`);
