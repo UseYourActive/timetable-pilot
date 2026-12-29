@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import type { MoveResult } from '../src/components/LessonEditor';
-import type { DatasetSummary, Sheet, SheetEntry, TimeGrid, TimetableStatus } from '../src/api/client';
+import type { DatasetSummary, Schemas, Sheet, SheetEntry, TimeGrid, TimetableStatus } from '../src/api/client';
 import { expectNoSeriousViolations } from './axe';
 import { PLAN_LIMIT_MS, untilSolved, watchApi } from './server';
 import { loginAsStaff, staffToken } from './staff';
@@ -19,10 +19,10 @@ interface Place {
   startHour: number;
 }
 
-/** A class and the place that one arrow key moves it to. */
+/** A class, another place, and the arrow keys that lead there. */
 interface Move {
   entry: SheetEntry;
-  key: 'ArrowRight' | 'ArrowDown';
+  keys: string[];
   to: Place;
 }
 
@@ -63,25 +63,33 @@ const publishedVersions = async (request: APIRequestContext) =>
 
 const breaksHardRule = (result: MoveResult) => result.changes.some((c) => c.hard && c.worse);
 
-/** The moves by one arrow key of the classes on the drawn weekly sheets, as the editor steps (R1). */
+/** One key as often as it takes to go from one position of a list to another. */
+const steps = (from: number, to: number, forward: string, back: string): string[] =>
+  Array.from({ length: Math.abs(to - from) }, () => (to > from ? forward : back));
+
+/** Every move of the classes on the drawn weekly sheets, those with the fewest keys first; hours step as in the editor (R1). */
 function movesOf(sheets: Sheet[], grid: TimeGrid): Move[] {
-  const order = grid.days.map((d) => d.day);
+  const days = grid.days.map((d) => d.day);
+  const movesOfEntry = (entry: SheetEntry): Move[] => {
+    const starts = ((entry.hours >= 3 ? grid.longClassStartHours : grid.classStartHours) ?? []).filter(
+      (s) => s + entry.hours - 1 <= grid.hours.length,
+    );
+    const now = starts.indexOf(entry.startHour);
+    if (now < 0) return [];
+    return days.flatMap((day, d) =>
+      starts.map((startHour, s) => ({
+        entry,
+        to: { day, startHour },
+        keys: [...steps(days.indexOf(entry.day), d, 'ArrowDown', 'ArrowUp'), ...steps(now, s, 'ArrowRight', 'ArrowLeft')],
+      })),
+    );
+  };
   return sheets
     .slice(0, SHOWN_SHEETS)
     .filter((sheet) => !sheet.days.some((d) => d.date))
-    .flatMap((sheet) => sheet.entries)
-    .flatMap((entry) => {
-      const { day, startHour, hours } = entry;
-      const moves: Move[] = [];
-      const starts = (hours >= 3 ? grid.longClassStartHours : grid.classStartHours) ?? [];
-      const next = starts.find((s) => s > startHour && s + hours - 1 <= grid.hours.length);
-      if (next !== undefined) moves.push({ entry, key: 'ArrowRight', to: { day, startHour: next } });
-      const below = order.at(order.indexOf(day) + 1);
-      if (below !== undefined && order.indexOf(day) + 1 < order.length) {
-        moves.push({ entry, key: 'ArrowDown', to: { day: below, startHour } });
-      }
-      return moves;
-    });
+    .flatMap((sheet) => sheet.entries.flatMap(movesOfEntry))
+    .filter((move) => move.keys.length > 0)
+    .sort((a, b) => a.keys.length - b.keys.length);
 }
 
 /** Whether no other class shares the hours of this one at a place, on every sheet that has it: its cell is its own there. */
@@ -95,8 +103,8 @@ function isAlone({ lessonId, hours }: SheetEntry, at: Place, sheets: Sheet[]): b
     );
 }
 
-/** The first of the moves that the server allows and whose preview fits; nothing is saved. */
-async function firstMove(request: APIRequestContext, id: string, moves: Move[], fits: (r: MoveResult) => boolean): Promise<Move> {
+/** The first of the moves that the server allows and whose preview fits, if there is one; nothing is saved. */
+async function firstMove(request: APIRequestContext, id: string, moves: Move[], fits: (r: MoveResult) => boolean): Promise<Move | undefined> {
   const { version } = await read<TimetableStatus>(request, `/api/timetables/${id}`);
   for (const move of moves) {
     const response = await request.post(`/api/timetables/${id}/moves`, {
@@ -108,7 +116,7 @@ async function firstMove(request: APIRequestContext, id: string, moves: Move[], 
     expect(response.status(), 'preview of a move').toBe(200);
     if (fits((await response.json()) as MoveResult)) return move;
   }
-  throw new Error(`None of ${moves.length} moves in the draft ${id} fits this test`);
+  return undefined;
 }
 
 const lesson = (page: Page, { lessonId }: SheetEntry) => page.locator(`[data-lesson="${lessonId}"]`).first();
@@ -131,13 +139,17 @@ async function select(page: Page, entry: SheetEntry): Promise<void> {
   await expect(lesson(page, entry)).toHaveAttribute('aria-pressed', 'true');
 }
 
-/** Moves the chosen class with an arrow key, and returns the preview once the panel shows it. */
-async function nudge(page: Page, { key, to }: Move): Promise<MoveResult> {
-  const answer = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/moves'));
-  await page.keyboard.press(key);
+/** Moves the chosen class with the arrow keys, and returns the preview of its last place once the panel shows it. */
+async function moveWithKeys(page: Page, { keys, to }: Move): Promise<MoveResult> {
+  const answer = page.waitForResponse((r) => {
+    if (r.request().method() !== 'POST' || !r.url().endsWith('/moves')) return false;
+    // A place on the way may be asked for too, when the keys come slowly.
+    const asked = r.request().postDataJSON() as Schemas['MoveRequest'];
+    return asked.preview === true && asked.day === to.day && asked.startHour === to.startHour;
+  });
+  for (const key of keys) await page.keyboard.press(key);
   const response = await answer;
   expect(response.status(), 'preview of the page').toBe(200);
-  expect(response.request().postDataJSON(), 'place the page asks for').toMatchObject({ ...to, preview: true });
   const preview = (await response.json()) as MoveResult;
   await expect(editorOf(page).getByLabel('Правила при преместването')).toContainText(
     `Оценка: ${preview.scoreBefore} → ${preview.score}`,
@@ -204,14 +216,17 @@ test.describe.serial('editing a draft by hand', () => {
     const onlyServer = watchApi(page);
     const sheets = await sheetsOf(request, draft.id);
     const free = movesOf(sheets, grid).filter(({ entry, to }) => isAlone(entry, entry, sheets) && isAlone(entry, to, sheets));
-    const move = await firstMove(request, draft.id, free, () => true);
+    // Rather one that is saved without the dialog; the next test takes the other way.
+    const move =
+      (await firstMove(request, draft.id, free, (r) => !breaksHardRule(r))) ?? (await firstMove(request, draft.id, free, () => true));
+    if (!move) throw new Error(`The server allows none of ${free.length} moves to a free place in the draft ${draft.id}`);
     const { entry, to } = move;
     const from = { day: entry.day, startHour: entry.startHour };
 
     const editor = await openDraft(page, draft.id);
     await expectInCell(page, entry, from);
     await select(page, entry);
-    const preview = await nudge(page, move);
+    const preview = await moveWithKeys(page, move);
     await expectNoSeriousViolations(page);
 
     await save(page, entry, preview);
@@ -237,11 +252,12 @@ test.describe.serial('editing a draft by hand', () => {
     // Onto hours that another class of the group has: it breaks a hard rule, so a new plan would repair it but for the pin.
     const taken = movesOf(sheets, grid).filter(({ entry, to }) => !entry.pinned && !isAlone(entry, to, sheets));
     const move = await firstMove(request, draft.id, taken, breaksHardRule);
+    if (!move) throw new Error(`None of ${taken.length} moves onto another class breaks a hard rule in the draft ${draft.id}`);
     const { entry, to } = move;
 
     await openDraft(page, draft.id);
     await select(page, entry);
-    const preview = await nudge(page, move);
+    const preview = await moveWithKeys(page, move);
     expect(breaksHardRule(preview), 'the page sees the broken hard rule').toBe(true);
     await expectNoSeriousViolations(page);
     await save(page, entry, preview, async () =>
