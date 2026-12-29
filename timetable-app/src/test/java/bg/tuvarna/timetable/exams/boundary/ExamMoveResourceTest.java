@@ -501,6 +501,217 @@ class ExamMoveResourceTest {
         .body("version", equalTo(1));
   }
 
+  // ------------------------------------------------------------------ places (#869)
+
+  private static Response placesOf(UUID id, String exam) {
+    return given().queryParam("examId", exam).get(SCHEDULES + id + "/places");
+  }
+
+  private static JsonPath offered(UUID id, String exam) {
+    return placesOf(id, exam).then().statusCode(200).extract().jsonPath();
+  }
+
+  /** The offered times as "2027-02-02 08:00", in the order of the answer. */
+  private static List<String> times(JsonPath places) {
+    List<Map<String, Object>> days = places.getList("times");
+    return days.stream()
+        .flatMap(day -> ((List<?>) day.get("starts")).stream().map(s -> day.get("date") + " " + s))
+        .toList();
+  }
+
+  private static int preview(UUID id, Map<String, Object> body) {
+    return move(id, with(body, "preview", true)).statusCode();
+  }
+
+  @Test
+  void the_places_are_exactly_what_a_move_accepts_and_asking_changes_nothing() throws Exception {
+    ObjectNode document = document();
+    ((ArrayNode) document.required("session").required("startTimes")).add("18:00");
+    UUID id = solved(document);
+    var before = exams(id);
+    String statusBefore = given().get(SCHEDULES + id).asString();
+    int events = store.eventTypes(id).size();
+
+    for (String exam : places.keySet()) {
+      JsonPath answer = offered(id, exam);
+      List<String> times = times(answer);
+      List<String> rooms = answer.getList("rooms.id");
+      assertThat(times).isSorted().noneMatch(time -> time.startsWith("2027-02-01"));
+      assertThat(rooms).isSorted();
+      boolean agreed = exam.equals("sit2-networks");
+      assertThat(times.isEmpty()).as(exam).isEqualTo(agreed);
+      assertThat(rooms.isEmpty()).as(exam).isEqualTo(agreed);
+
+      String present = places.get(exam).get("date") + " " + places.get(exam).get("start");
+      for (LocalDate day = LocalDate.of(2027, 1, 25);
+          !day.isAfter(LocalDate.of(2027, 2, 12));
+          day = day.plusDays(1)) {
+        for (String start : List.of("08:00", "13:30", "18:00")) {
+          String time = day + " " + start;
+          int expected = times.contains(time) && !time.equals(present) ? 200 : 400;
+          assertThat(preview(id, time(exam, day.toString(), start, 0)))
+              .as("%s at %s", exam, time)
+              .isEqualTo(expected);
+        }
+      }
+      for (String room : rooms) {
+        int expected = room.equals(places.get(exam).get("roomId")) ? 400 : 200;
+        assertThat(preview(id, room(exam, room, 0))).as("%s in %s", exam, room).isEqualTo(expected);
+      }
+    }
+
+    assertThat(exams(id)).isEqualTo(before);
+    assertThat(given().get(SCHEDULES + id).asString()).isEqualTo(statusBefore);
+    assertThat(store.eventTypes(id)).hasSize(events);
+  }
+
+  @Test
+  void the_places_name_the_exams_of_the_sitting_and_suit_the_longest() throws Exception {
+    ObjectNode document = document();
+    ((ArrayNode) document.required("session").required("startTimes")).add("17:00");
+    exam(document, "sit2-oop-1").put("durationHours", 3);
+    UUID id = solved(document);
+
+    JsonPath answer = offered(id, "sit2-oop-1");
+    assertThat(answer.getList("movedTogether.id", String.class)).containsExactly("sit2-oop-2");
+    assertThat(answer.getMap("movedTogether[0]")).isEqualTo(exams(id).get("sit2-oop-2"));
+    assertThat(times(answer)).contains("2027-02-02 13:30").doesNotContain("2027-02-02 17:00");
+    // The same length alone fits at 17:00 (until 19:45).
+    assertThat(times(offered(id, "sit2-db"))).contains("2027-02-02 17:00");
+    assertThat(offered(id, "sit2-db").getList("movedTogether")).isEmpty();
+  }
+
+  @Test
+  void agreed_places_are_empty_with_the_reason() throws Exception {
+    UUID withRoom = solved();
+    JsonPath fixed = offered(withRoom, "sit2-networks");
+    assertThat(fixed.getList("times")).isEmpty();
+    assertThat(fixed.getList("rooms")).isEmpty();
+    assertThat(fixed.getString("timeRefusal")).contains("sit2-networks", "E10");
+    assertThat(fixed.getString("roomRefusal")).contains("sit2-networks", "E10");
+
+    ObjectNode document = document();
+    ((ObjectNode) exam(document, "sit2-networks").required("fixed")).remove("room");
+    exam(document, "sit2-oop-2").putObject("fixed").put("date", "2027-02-08").put("start", "08:00");
+    UUID withoutRoom = solved(document);
+    for (var agreed :
+        Map.of("sit2-networks", "sit2-networks", "sit2-oop-1", "sit2-oop-2").entrySet()) {
+      JsonPath answer = offered(withoutRoom, agreed.getKey());
+      assertThat(answer.getList("times")).isEmpty();
+      assertThat(answer.getString("timeRefusal")).contains(agreed.getValue(), "E10");
+      assertThat(answer.getList("rooms")).isNotEmpty();
+      assertThat(answer.getString("roomRefusal")).isNull();
+    }
+  }
+
+  @Test
+  void a_day_that_became_non_teaching_is_offered_only_to_an_exam_on_it() throws Exception {
+    UUID id = solved();
+    AcademicCalendar before = calendar.calendar();
+    try {
+      calendar.replace(
+          List.of(
+              NonTeachingDay.of("Ректорски ден", LocalDate.of(2027, 2, 10), null),
+              NonTeachingDay.of("Ремонт", LocalDate.of(2027, 2, 11), null)));
+
+      assertThat(times(offered(id, "sit2-db")))
+          .contains("2027-02-11 08:00", "2027-02-11 13:30")
+          .noneMatch(time -> time.startsWith("2027-02-10"));
+      assertThat(times(offered(id, "sit2-math")))
+          .noneMatch(time -> time.startsWith("2027-02-10") || time.startsWith("2027-02-11"));
+    } finally {
+      calendar.replace(before.days());
+    }
+  }
+
+  @Test
+  void an_unplaced_exam_gets_places_that_a_move_accepts() throws Exception {
+    places.remove("sit2-db");
+    UUID id = solved();
+
+    JsonPath answer = offered(id, "sit2-db");
+    List<String> times = times(answer);
+    List<String> rooms = answer.getList("rooms.id");
+    assertThat(times).hasSize(28);
+    assertThat(rooms).containsAll(halls);
+    for (String time : times) {
+      String[] at = time.split(" ");
+      assertThat(preview(id, with(time("sit2-db", at[0], at[1], 0), "roomId", rooms.getFirst())))
+          .as(time)
+          .isEqualTo(200);
+    }
+    for (String room : rooms) {
+      Map<String, Object> body = time("sit2-db", "2027-02-11", "08:00", 0);
+      assertThat(preview(id, with(body, "roomId", room))).as(room).isEqualTo(200);
+    }
+  }
+
+  @Test
+  void places_without_a_known_exam_are_400_and_of_an_unknown_schedule_404() throws Exception {
+    UUID id = solved();
+    placesOf(id, "no/such")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Няма изпит no/such"));
+    placesOf(id, " ").then().statusCode(400).body("detail", containsString("Липсва examId"));
+    given()
+        .get(SCHEDULES + id + "/places")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Липсва examId"));
+    placesOf(UUID.randomUUID(), "sit2-db").then().statusCode(404);
+  }
+
+  @Test
+  void only_a_solved_draft_has_places() throws Exception {
+    UUID solving = started(document());
+    noPlaces(solving, "не е завършен");
+    UUID failed = started(document());
+    store.finish(failed, RunStatus.FAILED, OffsetDateTime.now(), null, null, "грешка", 11);
+    noPlaces(failed, "не е завършен");
+
+    UUID id = solved();
+    move(id, time("sit2-db", "2027-02-12", "13:30", 0)).then().statusCode(200);
+    placesOf(id, "sit2-db").then().statusCode(200);
+    store.transition(id, Publication.Action.PUBLISH, "maria", OffsetDateTime.now());
+    noPlaces(id, "публикуван");
+    store.transition(id, Publication.Action.CANCEL, "maria", OffsetDateTime.now());
+    noPlaces(id, "отменен");
+  }
+
+  private static void noPlaces(UUID id, String why) {
+    placesOf(id, "sit2-db").then().statusCode(409).body("detail", containsString(why));
+  }
+
+  /** A published schedule, which everybody may read. */
+  private UUID published() throws Exception {
+    UUID id = solved();
+    store.transition(id, Publication.Action.PUBLISH, "maria", OffsetDateTime.now());
+    given().get(SCHEDULES + id + "/exams").then().statusCode(200);
+    return id;
+  }
+
+  @Test
+  @TestSecurity
+  void a_visitor_gets_401_for_places_also_of_a_published_schedule() throws Exception {
+    placesOf(solved(), "sit2-db").then().statusCode(401);
+    placesOf(published(), "sit2-db").then().statusCode(401);
+  }
+
+  @Test
+  @TestSecurity(user = "petar", roles = "student")
+  void a_login_without_a_staff_role_gets_403_for_places_also_of_a_published_schedule()
+      throws Exception {
+    placesOf(solved(), "sit2-db").then().statusCode(403);
+    placesOf(published(), "sit2-db").then().statusCode(403);
+  }
+
+  @Test
+  @TestSecurity(user = "ivan", roles = "admin")
+  void an_admin_may_ask_for_places() throws Exception {
+    placesOf(solved(), "sit2-db").then().statusCode(200);
+  }
+
   // ------------------------------------------------------------------ corrected rooms (#891)
 
   private Room room(String id) {

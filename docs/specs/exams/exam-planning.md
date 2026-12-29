@@ -195,6 +195,10 @@ that are met, so it comes with `reward: true` and is `worse` when there are fewe
 A preview and a save are both 409 when the run is not a solved draft (solving, failed, published, cancelled) or when
 `version` is not the stored one. A save raises `version` by one and lets the calendar files be written again.
 
+`GET /api/exam-schedules/{examScheduleId}/places?examId=…` (staff and admin, #869) lists, with the same checks, the times
+and rooms that a move accepts for one exam of a solved draft, its present place included, names the exams of the sitting
+that move with it, and gives the reason instead of a list when the time or the room is agreed (E10).
+
 ## Requirements (EARS)
 
 | ID | Requirement |
@@ -239,5 +243,6 @@ A preview and a save are both 409 when the run is not a solved draft (solving, f
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
+| 17a | Given a solved draft, when staff ask where an exam may go, then exactly the times and rooms that a move accepts are listed, an agreed one is empty with the reason, and nothing changes; visitors get 401, other roles 403 | `ExamMovesTest`, `ExamMoveResourceTest` (#869) |
 | 18 | Given the sample dataset, when staff ask for the exams of `ZIMEN`, then 104 exams are proposed, nothing is stored, and with a first and last day they are imported unchanged | `ExamProposalsTest`, `ExamProposalResourceTest` (#883) |
 | 19 | Given the proposed exams, when staff tick those of one specialty and course and give the dates, then exactly these exams become a session whose schedule is solved | `ExamProposalPicker.test.tsx`, `ExamSessionForm.test.tsx`, `frontend/e2e/exams.spec.ts` (#884) |
