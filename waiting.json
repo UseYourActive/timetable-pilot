@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:17:51.902Z",
+  "at": "2026-12-29T02:18:41.794Z",
   "limit": null,
   "tickets": [
     {
@@ -141,10 +141,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #719: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #742: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",719,null,null,null,null,null]",
-      "since": "2026-12-29T02:13:26.436Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",742,null,null,null,null,null]",
+      "since": "2026-12-29T02:18:41.794Z"
     },
     {
       "issue": 396,
@@ -473,11 +473,11 @@
     {
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #742 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T02:14:16.684Z"
+      "state": "[\"pr\",\"checks\",null,742,null,null,null,null,null]",
+      "since": "2026-12-29T02:18:41.794Z"
     },
     {
       "issue": 568,
@@ -491,22 +491,20 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "running",
-      "reason": "running: designer on PR #714",
-      "also": [
-        "PR #714 is being changed"
-      ],
-      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T02:15:24.128Z"
+      "kind": "pr",
+      "reason": "PR #714 is approved and waits to be merged; 9 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,714,null,null,null,null,null]",
+      "since": "2026-12-29T02:18:41.794Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/App.tsx`",
+      "reason": "same file as PR #742: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T02:13:26.436Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",742,null,null,null,null,null]",
+      "since": "2026-12-29T02:18:41.794Z"
     },
     {
       "issue": 572,
