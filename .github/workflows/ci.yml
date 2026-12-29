@@ -286,7 +286,7 @@ jobs:
         run: |
           tools/ci/background.sh start client docker compose build client
           tools/ci/background.sh start keycloak docker compose up -d --wait --wait-timeout 300 db keycloak-db keycloak
-          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector tempo
+          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector tempo db-exporter
           tools/ci/background.sh start base-image docker pull "$(sed -n 's/^FROM //p' timetable-app/src/main/docker/Dockerfile.jvm)"
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
@@ -300,12 +300,15 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Monitoring profile healthy, Prometheus scrapes the server, Grafana has its data source (#311)
         # With traces on (#315): the services start again with QUARKUS_OTEL_SDK_DISABLED=false.
+        # COMPOSE_PROFILES, not only the option: compose.yaml reads it for the queries of db and the metrics of Keycloak (#316).
         env:
+          COMPOSE_PROFILES: monitoring
           TRACING_OFF: 'false'
         run: docker compose --profile monitoring up -d --wait --wait-timeout 180
       - name: Smoke checks of the monitoring profile
         shell: pwsh
         env:
+          COMPOSE_PROFILES: monitoring
           TRACING_OFF: 'false'
         run: ./scripts/smoke.ps1 -Monitoring
       - name: Logs of the stack

@@ -641,19 +641,22 @@ const ended = (conclusion) => `completed|${conclusion}|${SINCE}`;
 /**
  * Runs the wait with a fake gh. It lists the artifacts only from look `from` on, and answers the jobs calls with
  * `answers` (status|conclusion|started_at, as the --jq of the script gives them) one after the other, the last one
- * again and again; `fail` is a failed call.
+ * again and again; `fail` is a failed call. With `uptimes` the script reads a clock of the test instead of
+ * /proc/uptime: the first value at its start, then one for each look at the artifacts, the last one again and again.
  */
-const waitFor = (artifacts, answers, { from = 3, wait = '0.05', budget, args = ['client-coverage', 'frontend'] } = {}) => {
+const waitFor = (artifacts, answers, { from = 3, wait = '0.05', budget, uptimes, args = ['client-coverage', 'frontend'] } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'gh-'));
   const fake = join(dir, 'gh');
   const counter = join(dir, 'count');
   const asked = join(dir, 'asked');
+  const clock = join(dir, 'uptime');
+  const tick = uptimes ? `sed -n "$(( n < ${uptimes.length - 1} ? n + 1 : ${uptimes.length} ))p" ${join(dir, 'uptimes')} > ${clock}; ` : '';
   writeFileSync(counter, '0');
   writeFileSync(asked, '0');
   writeFileSync(join(dir, 'answers'), [answers].flat().join('\n') + '\n');
   writeFileSync(fake, `#!/usr/bin/env bash
 case "$2" in
-  */artifacts*) n=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; [ $n -ge ${from} ] && printf '%s\\n' ${artifacts.join(' ')}; exit 0 ;;
+  */artifacts*) n=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; ${tick}[ $n -ge ${from} ] && printf '%s\\n' ${artifacts.join(' ')}; exit 0 ;;
   */jobs*) n=$(( $(cat ${asked}) + 1 )); echo $n > ${asked}
     answer=$(head -n $n ${join(dir, 'answers')} | tail -n 1); [ "$answer" = fail ] && exit 1; echo "$answer" ;;
 esac
@@ -662,6 +665,11 @@ esac
   const env = { ...process.env, GH: fake, WAIT: wait, GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '1' };
   delete env.BUDGET;
   if (budget) env.BUDGET = budget;
+  if (uptimes) {
+    writeFileSync(join(dir, 'uptimes'), uptimes.map((uptime) => `${uptime} 1.00\n`).join(''));
+    writeFileSync(clock, `${uptimes[0]} 1.00\n`);
+    env.WAIT_UPTIME = clock;
+  }
   const run = spawnSync('bash', [waitScript, ...args], { env, encoding: 'utf8', timeout: 20000 });
   return { status: run.status, out: run.stdout + run.stderr, looks: Number(readFileSync(counter, 'utf8')) };
 };
@@ -701,8 +709,11 @@ test('the waits of one call share one budget, so a queue at the first job does n
   const both = waitFor(['client-coverage', 'backend-services-build'], `queued||${SINCE}`, { args });
   assert.equal(both.status, 0, both.out);
   assert.match(both.out, /client-coverage of the frontend job is uploaded\n.*backend-services-build of the backend-services job is uploaded/);
-  // The first artifact comes after more than the budget of 1 s, so the second job gets one look and no new budget.
-  const second = waitFor(['client-coverage'], `queued||${SINCE}`, { args, from: 2, wait: '2.1', budget: '1' });
+  // The first look ends 0.1 s after the start, in the next whole second: that is not yet the budget of 1 s. The first
+  // artifact comes 2.1 s after the start, so the second job gets one look and no new budget. The clock belongs to the
+  // test, so a busy machine cannot change the number of looks.
+  const uptimes = ['100.95', '101.05', '103.05'];
+  const second = waitFor(['client-coverage'], `queued||${SINCE}`, { args, from: 2, budget: '1', uptimes });
   assert.equal(second.status, 1);
   assert.equal(second.looks, 3, second.out);
   assert.match(second.out, /::error::The backend-services job is still queued/);

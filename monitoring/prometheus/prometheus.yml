@@ -31,6 +31,31 @@ scrape_configs:
     static_configs:
       - targets: ["auth:8080"]
 
+  # Keycloak on its management port, which no proxy and no port of the computer reaches (#316).
+  - job_name: keycloak
+    static_configs:
+      - targets: ["keycloak:9000"]
+    # Only what a dashboard or an alert rule reads: Keycloak has about 1250 series, most of them of its cluster cache.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: http_server_requests_seconds_(count|sum|max)|jvm_memory_(used|max)_bytes|agroal_(active|available|awaiting)_count|keycloak_user_events_total
+        action: keep
+
+  # Both databases through their exporters, whose user may read statistics and no table (#316).
+  - job_name: db
+    static_configs:
+      - targets: ["db-exporter:9187"]
+    metric_relabel_configs: &database
+      # An exporter has 550 to 800 series, most of them settings of PostgreSQL.
+      - source_labels: [__name__]
+        regex: pg_up|pg_database_size_bytes|pg_settings_max_connections|pg_stat_database_(numbackends|deadlocks)|pg_stat_statements_(calls_total|seconds_total|query_id)
+        action: keep
+
+  - job_name: keycloak-db
+    static_configs:
+      - targets: ["keycloak-db-exporter:9187"]
+    metric_relabel_configs: *database
+
   # Prometheus itself, so its own memory and the size of its data can be read.
   - job_name: prometheus
     static_configs:

@@ -231,13 +231,13 @@ describe('AvailabilityPage', () => {
       expect(teacher()).toHaveValue('ГЛ АС Б');
     });
 
-    it('lets the browser ask when the window is closed, only while hours are unsaved', async () => {
+    it('lets the browser ask when the tab is closed, only while hours are unsaved', async () => {
       await open();
-      const close = () => fireEvent(window, new Event('beforeunload', { cancelable: true }));
+      const close = () => globalThis.dispatchEvent(new Event('beforeunload', { cancelable: true }));
       expect(close()).toBe(true);
       fireEvent.mouseDown(cell(FREE));
       expect(close()).toBe(false);
-      const removed = vi.spyOn(window, 'removeEventListener');
+      const removed = vi.spyOn(globalThis, 'removeEventListener');
       fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
       await screen.findByText('Записано.');
       // An effect takes the question back, which may run after the text is in the page.

@@ -87,9 +87,11 @@ docker compose --profile monitoring down                                  # stop
 
 With monitoring running, `docker compose --profile monitoring down -v` stops it all and deletes the data; `node tools/e2e/stack.mjs --down` alone leaves the monitoring containers running.
 
-In PowerShell, or to keep it on, write `COMPOSE_PROFILES=monitoring` (and `TRACING_OFF=false`) into `.env` instead and run `node tools/e2e/stack.mjs`. A plain `docker compose --profile monitoring up` breaks the login like every plain `up`.
+In PowerShell, or to keep it on, write `COMPOSE_PROFILES=monitoring` (and `TRACING_OFF=false`) into `.env` instead and run `node tools/e2e/stack.mjs`. A plain `docker compose --profile monitoring up` breaks the login like every plain `up`, and shows neither the slowest queries nor the numbers of Keycloak: `db` and `keycloak` read the variable `COMPOSE_PROFILES`.
 
 Prometheus (<http://localhost:9090>) collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) has Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
+
+The dashboard *Timetable: databases and login* shows size, connections and the ten slowest queries of the timetable database and the numbers of Keycloak. The exporters log in as the user `statistics`, who can read no table; its password `statistics` is a local default too (`STATISTICS_PASSWORD`).
 
 With `TRACING_OFF=false`, server, export and auth send their traces to Tempo: in Grafana > Explore > Loki the link *Trace* next to a log line opens its trace, which shows which service and which SQL statement took the time. Without it nothing is traced or sent.
 

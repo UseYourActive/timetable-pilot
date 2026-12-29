@@ -44,6 +44,7 @@ each memory limit, version and update separate, and the server (#318) can take o
 | Loki | `grafana/loki:3.5.0` | logs of the services with one request number, kept 7 days, ingestion limited | AGPL 3.0 | #314 |
 | Tempo | `grafana/tempo:2.8.1` | traces of a request through server, export, auth and database; 3 days on the volume `tempo-data`, 256 MB; spans only with `TRACING_OFF=false` | AGPL 3.0 | #315 |
 | OpenTelemetry collector | `otel/opentelemetry-collector-contrib:0.128.0` | reads the JSON log lines of the services from the Docker log files and forwards them to Loki; receives traces over OTLP for Tempo (#315) | Apache 2.0 | #314, #315 |
+| postgres_exporter, twice | `prometheuscommunity/postgres-exporter:v0.21.1` | size, connections and slowest queries of both databases, with a user who can read no table | Apache 2.0 | #316 |
 
 The versions of Loki, Tempo and the collector are pinned by their tickets. AGPL applies to changes of Grafana,
 Loki and Tempo themselves; running the unchanged images, as here, asks nothing of the application.
@@ -67,6 +68,9 @@ The limit of Grafana was first 256 MiB; its peak at start reached it, so it is 5
 Measured on 2026-12-28 for #314 with `docker compose --profile monitoring up -d --wait loki collector`,
 `docker stats --no-stream` after the first lines were searched: Loki 60 MiB (peak 64 MiB) of 256 MiB,
 the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 MiB).
+
+Measured on 2026-12-29 for #316 with `docker stats --no-stream` after planning the sample: each exporter 8 MiB of 48 MiB,
+Prometheus 54 MiB, Keycloak 592 MiB with its metrics on. Prometheus keeps about 200 of their 2600 series.
 
 ### How it is set up
 
@@ -101,15 +105,21 @@ the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 
   `promtool test rules` in the pinned Prometheus image when `monitoring/prometheus/` or the workflow changes. No
   Alertmanager yet: nothing is sent; `tools/monitoring/alert-status.mjs` gives the names of the firing alerts only.
   The server publishes `disk_free_bytes` and `disk_total_bytes` of its root for the disk alert.
+* Databases and login (#316): `COMPOSE_PROFILES=monitoring` instead of the option `--profile` starts the profile, because
+  `db` (`pg_stat_statements`) and `keycloak` (`KC_METRICS_ENABLED`) need a setting at their start, and Compose shows only
+  the variable to them. Rejected: loading both always (the application would change without the profile) and a second
+  Compose file (another command to remember). The one-shot `statistics-user` creates the user of the exporters in the
+  maintenance database `postgres`; an extension in the timetable database would be part of every backup.
+  Details: [metrics](../architecture/08-concepts.md#metrics).
 * The `monitoring` job of CI (#432; before it, the end of `container`) starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
   every container healthy, `up{job="server"} == 1`, and the data source answering.
 
 ### Consequences
 
-* Good: one command, `docker compose --profile monitoring up -d --wait`, starts the application with its monitoring.
+* Good: one command, `COMPOSE_PROFILES=monitoring node tools/e2e/stack.mjs`, starts the application with its monitoring.
 * Good: free, no account, every part replaceable on its own; the same files serve the laptop and the server.
 * Good: `/q/metrics` stays inside the Docker network for Prometheus; closing it for visitors is #312.
-* Bad: five more containers when the whole stack is complete, each with a pinned version to update.
+* Bad: seven more containers (and one that ends after its work) when the whole stack is complete, each with a pinned version to update.
 * Bad: Grafana is the largest part of the monitoring (about 250 MiB); on the smallest server it may be left out.
 
 ## Pros and Cons of the Options
