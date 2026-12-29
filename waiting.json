@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:51:17.022Z",
+  "at": "2026-12-29T11:52:14.155Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
       "kind": "pr",
-      "reason": "PR #830 waits for its checks",
+      "reason": "PR #830 is approved and waits to be merged; no ticket waits for its files",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,830,null,null,null,null,null]",
-      "since": "2026-12-29T11:46:34.803Z"
+      "state": "[\"pr\",\"approved\",null,830,null,null,null,null,null]",
+      "since": "2026-12-29T11:52:14.155Z"
     },
     {
       "issue": 319,
@@ -226,6 +226,15 @@
       "also": [],
       "state": "[\"pr\",\"approved\",null,832,null,null,null,null,null]",
       "since": "2026-12-29T11:49:48.950Z"
+    },
+    {
+      "issue": 834,
+      "title": "Keep a slow Ubuntu mirror from cancelling the browser jobs of CI",
+      "kind": "running",
+      "reason": "running: ticket-writer",
+      "also": [],
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T11:52:14.155Z"
     }
   ]
 }
