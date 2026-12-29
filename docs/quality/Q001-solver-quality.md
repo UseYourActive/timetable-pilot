@@ -136,7 +136,17 @@ What the table says:
 | 2 | 0 / -1554 | 0 / -98 | 0 / -134 | 0 / -92 |
 | Median | 0 / -1468 | 0 / -70 | 0 / -130 | 0 / -56 |
 
-The verdict of the benchmark is "better". A step takes about twice as long as before (about 10 s against 5 s for 60,000 steps), because the shorter memory rejects more moves before it accepts one, so the comparison at 60 s per seed counts: it is better for each seed too. @@PT@@
+The verdict of the benchmark is "better". A step takes about twice as long as before (about 10 s against 5 s for 60,000 steps), because the shorter memory rejects more moves before it accepts one, so the comparison at 60 s per seed counts: it is better for each seed too.
+
+**What it costs: the sample with part-time classes.** 364 classes (251 weekly, 113 part-time), everything placed in every run. This was measured after the choice, and here the chosen search is about one hard point worse and much better in soft. Same machine, two runs at a time, 30 s each, a run of our own outside the repository that builds the problem like `TimetableService`:
+
+| Seed | `main` | Own move, late acceptance 10 (chosen) | Own move, 50 | Own move, 200 |
+| --- | --- | --- | --- | --- |
+| 0 | -9 / -677 | -10 / -291 | -10 / -235 | -10 / -286 |
+| 1 | -9 / -613 | -10 / -286 | -9 / -262 | -9 / -291 |
+| 2 | -10 / -805 | -10 / -277 | -10 / -237 | -9 / -294 |
+
+On the server (`plan_sample`, 60 s, the default seed) it is -11hard/-236soft against -9hard/-303soft of `main`; the chosen search gave the same score twice, so it had settled there. All hard points are R10 and R11 of the two teachers with fewer free blocks than part-time sessions (#531), and how many blocks they have depends on where the weekly classes go. The likely cause is that a short memory rarely leaves such a placement again. One point is also the spread between the seeds of `main`, and three seeds do not settle it. The choice stays, because it is far ahead on the whole university, which the rule of the ticket measures; a search that keeps both is open.
 
 Not tried: tabu search, simulated annealing, great deluge and an acceptance shorter than 10. The screening is one seed per variant, so it is enough to choose between variants this far apart, not to rank close ones.
 
