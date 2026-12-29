@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:58:08.781Z",
+  "at": "2026-12-29T16:58:52.480Z",
   "limit": null,
   "tickets": [
     {
@@ -195,12 +195,12 @@
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #866",
+      "reason": "running: code-reviewer on PR #866",
       "also": [
         "PR #866 is being changed"
       ],
-      "state": "[\"running\",null,null,866,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T16:57:18.924Z"
+      "state": "[\"running\",null,null,866,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T16:58:52.480Z"
     },
     {
       "issue": 867,
