@@ -127,7 +127,7 @@ Notes:
   schedule does not meet and why: the slot was agreed in advance (E10), no slot of the session meets
   it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), the
   solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Staff see the
-  list on the tab „Изпити“ under „Неспазени желания на преподаватели“ once the chosen run is solved, with a warning that
+  list on the tab „Изпити“ below the exams under „Неспазени желания на преподаватели“ once the chosen run is solved, with a warning that
   names the teachers without an exam (#551). Met preferred times are not listed as
   violations.
 * Working out the reasons takes almost a second per wish on a real session, so it stops after

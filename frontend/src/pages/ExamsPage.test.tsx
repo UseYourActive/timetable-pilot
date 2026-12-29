@@ -458,7 +458,7 @@ describe('ExamsPage', () => {
     const HEADING = 'Неспазени желания на преподаватели';
     const LOADING = 'Зареждане на неспазените желания';
     const wishOf = (teacher: string) => ({
-      teacher, kind: 'UNWANTED', wish: `${teacher}: не желае понеделник`, exam: 'Математика 2 – 2027-01-25 08:00, 201', reason: 'Часът е уговорен предварително (E10)',
+      teacher, kind: 'UNWANTED', wish: `${teacher}: не желае понеделник`, exam: 'Математика 2 – 25.01.2027 08:00, 201', reason: 'Часът е уговорен предварително (E10)',
     });
     const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
@@ -501,6 +501,29 @@ describe('ExamsPage', () => {
       await pass(0);
       expect(screen.queryByRole('progressbar', { name: LOADING })).not.toBeInTheDocument();
       expect(screen.getByRole('cell', { name: 'Иванов: не желае понеделник' })).toBeInTheDocument();
+    });
+
+    it('stands below the exams and waits for them, so that its answer moves nothing', async () => {
+      vi.useFakeTimers();
+      const get = mockGet([draft]);
+      const others = get.getMockImplementation() as unknown as (path: string) => unknown;
+      let release: () => void = () => undefined;
+      get.mockImplementation(((path: string) => {
+        if (path === PATH) return answer([wishOf('Иванов')]);
+        if (!path.endsWith('/exams')) return others(path);
+        return new Promise((resolve) => {
+          release = () => resolve(others(path));
+        });
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      expect(screen.getByText('Нарушени правила')).toBeInTheDocument();
+      expect(screen.queryByText(HEADING)).not.toBeInTheDocument();
+      release();
+      await pass(0);
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('table')).toBeInTheDocument();
+      expect(screen.getByText('Математика 2').compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it.each([

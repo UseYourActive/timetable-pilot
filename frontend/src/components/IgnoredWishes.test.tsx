@@ -4,12 +4,13 @@ import type { IgnoredWish } from '../api/client';
 import { IgnoredWishes } from './IgnoredWishes';
 
 const EMPTY = 'Всички желания на преподавателите са спазени.';
+/** The texts as the server writes them (`TeacherPreference`, `ExamExplainer.describeFact`, `PreferenceExplainer`). */
 const missed: IgnoredWish = {
   teacher: 'Иванов',
   kind: 'UNAVAILABLE',
-  wish: 'Иванов: не може на 2027-02-03',
-  exam: 'Математика 2 – 2027-02-03 09:00, 201',
-  reason: 'Би нарушило твърдо правило: 2027-02-04 09:00 – E3 Дни между изпитите',
+  wish: 'Иванов: не може 03.02.2027',
+  exam: 'Математика 2 (sit2-math) – 03.02.2027 09:00, 201 [СИТ, 2 курс, 1 група]',
+  reason: 'Би нарушило твърдо правило: 04.02.2027 09:00 – E3 Дни между изпитите',
 };
 const withoutExam = (teacher: string, wish: string): IgnoredWish => ({
   teacher,
@@ -19,14 +20,14 @@ const withoutExam = (teacher: string, wish: string): IgnoredWish => ({
 });
 
 describe('IgnoredWishes', () => {
-  it('shows each wish with its exam and reason, the dates as ДД.ММ.ГГГГ', () => {
+  it('shows each wish with its exam and reason, the dates as ДД.ММ.ГГГГ г.', () => {
     render(<IgnoredWishes wishes={[missed, { ...missed, teacher: 'Петров', wish: 'Петров: предпочита петък' }]} />);
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Желание', 'Изпит', 'Причина']);
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getAllByRole('cell').map((c) => c.textContent)).toEqual([
-      'Иванов: не може на 03.02.2027 г.',
-      'Математика 2 – 03.02.2027 г. 09:00, 201',
+      'Иванов: не може 03.02.2027 г.',
+      'Математика 2 (sit2-math) – 03.02.2027 г. 09:00, 201 [СИТ, 2 курс, 1 група]',
       'Би нарушило твърдо правило: 04.02.2027 г. 09:00 – E3 Дни между изпитите',
     ]);
     expect(rows[1]).toHaveTextContent('Петров: предпочита петък');

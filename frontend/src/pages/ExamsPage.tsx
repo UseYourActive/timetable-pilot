@@ -381,9 +381,12 @@ export function ExamsPage({ staff }: Props) {
                 <ViolationsList violations={violations} />
               </>
             )}
-            {staff && run.status === 'SOLVED' && <IgnoredWishes key={run.id} wishes={wishes} error={wishesError} />}
             {examsError && <Alert severity="error">{examsError}</Alert>}
             {exams && <ExamScheduleView exams={exams} />}
+            {/* Last, and only once the exams are there: its late answer must not move what staff read (D9.2). */}
+            {staff && run.status === 'SOLVED' && (exams || examsError) && (
+              <IgnoredWishes key={run.id} wishes={wishes} error={wishesError} />
+            )}
           </Stack>
         </Paper>
       )}
