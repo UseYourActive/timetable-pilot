@@ -1,7 +1,7 @@
 import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typography } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
-import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
+import { continueAsVisitor, getSession, isStaff, logout, readRenewed, renew, useSession } from './auth/session';
 import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
 import { AvailabilityPage, type AskFirst } from './pages/AvailabilityPage';
@@ -32,6 +32,19 @@ function pageFromHash(): Page {
 function entryNumber(): number | undefined {
   const state = globalThis.history.state as { entry?: number } | null;
   return state?.entry;
+}
+
+/**
+ * Why a list could not be read; nothing when the session has ended, because then the login says so (#570).
+ * A refused call of a session that goes on means that it could not be renewed, not that it has ended.
+ */
+function loadFailure(e: unknown): string | undefined {
+  const { status } = getSession();
+  if (status === 'expired') return undefined;
+  return describeError(
+    e,
+    status === 'signed-in' ? { 401: 'Сесията не можа да бъде подновена. Проверете мрежата и опитайте отново.' } : {},
+  );
 }
 
 export function App() {
@@ -111,26 +124,30 @@ export function App() {
 
   const ready = session.status === 'visitor' || session.status === 'signed-in';
   const loadRuns = useCallback(async () => {
-    setRuns(unwrap(await api.GET('/api/timetables')));
+    setRuns(unwrap(await readRenewed(() => api.GET('/api/timetables'))));
     setRunsLoadedFor(staff);
   }, [staff]);
   const loadDatasets = useCallback(async () => {
     try {
-      setDatasets(staff ? unwrap(await api.GET('/api/datasets')) : []);
+      setDatasets(staff ? unwrap(await readRenewed(() => api.GET('/api/datasets'))) : []);
       setDatasetsLoadedFor(staff);
       setDatasetsError(undefined);
     } catch (e) {
-      setDatasetsError(describeError(e));
+      setDatasetsError(loadFailure(e));
       throw e;
     }
   }, [staff]);
   const refresh = useCallback(async () => {
     try {
-      await loadRuns();
+      await loadRuns().catch((e: unknown) => {
+        // Now more than the datasets failed: one message for all of it.
+        setDatasetsError(undefined);
+        throw e;
+      });
       await loadDatasets();
       setLoadError(undefined);
     } catch (e) {
-      setLoadError(describeError(e));
+      setLoadError(loadFailure(e));
       throw e;
     }
   }, [loadRuns, loadDatasets]);
@@ -247,6 +264,7 @@ export function App() {
             datasets={datasets}
             loaded={datasetsLoaded}
             loadError={loadError}
+            datasetsError={datasetsError}
             runs={runs}
             selectedRun={selectedRun}
             onSelectRun={selectRun}

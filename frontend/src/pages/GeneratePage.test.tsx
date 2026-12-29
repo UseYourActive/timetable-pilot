@@ -142,6 +142,33 @@ describe('GeneratePage', () => {
     expect(screen.getByRole('button', { name: 'Генерирай' })).toBeInTheDocument();
   });
 
+  it('warns above the table that a running timetable is no longer followed, and keeps the table (#570)', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    const solving = { ...NEW, status: 'SOLVING' } as TimetableStatus;
+    show({ runs: [solving], loadError: 'Няма връзка със сървъра.' });
+    const warning = screen.getByRole('alert');
+    expect(warning).toHaveTextContent(
+      'Състоянието не може да бъде обновено; показано е последното известно. Няма връзка със сървъра.',
+    );
+    expect(warning).toHaveClass('MuiAlert-colorWarning');
+    expect(warning.compareDocumentPosition(screen.getByRole('table'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole('button', { name: 'Спри' })).toBeEnabled();
+  });
+
+  it('says at the form that only the datasets are old, not that the runs are (#570)', () => {
+    show({ runs: [NEW], loadError: 'Няма връзка.', datasetsError: 'Няма връзка.' });
+    const warning = screen.getByRole('alert');
+    expect(warning).toHaveTextContent(
+      'Списъкът с данни не може да бъде обновен; показан е последният известен. Няма връзка.',
+    );
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+  });
+
+  it('shows only the present error when there are runs but no datasets (#570)', () => {
+    show({ datasets: [], loaded: false, runs: [NEW], loadError: 'Няма връзка със сървъра.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Данните не могат да бъдат заредени. Няма връзка със сървъра.');
+  });
+
   it('offers every run as a radio that the keyboard reaches and that chooses the run once', () => {
     vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     const onSelectRun = show({ runs: [NEW, OLD], selectedRun: NEW.id });
