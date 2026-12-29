@@ -6,8 +6,8 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
 
 /**
- * Has the imports kept in memory forgotten after a room was corrected, closed or reopened (#891). It
- * hears the change after its commit, so the next read finds the new catalogue.
+ * Has the imports kept in memory forgotten after a room was corrected, closed or reopened (#891).
+ * It hears the change after its commit, so the next read finds the new catalogue.
  */
 @ApplicationScoped
 class ChangedRoomsObserver {

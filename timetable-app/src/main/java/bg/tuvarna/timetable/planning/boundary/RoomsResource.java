@@ -42,8 +42,7 @@ public class RoomsResource implements RoomsApi {
   public Room updateRoom(String roomId, RoomUpdate body) {
     var update =
         new bg.tuvarna.timetable.planning.entity.RoomUpdate(
-            bg.tuvarna.timetable.planning.entity.RoomType.valueOf(
-                body.getType().name()),
+            bg.tuvarna.timetable.planning.entity.RoomType.valueOf(body.getType().name()),
             body.getCapacity(),
             body.getHasProjector(),
             body.getHasPc(),

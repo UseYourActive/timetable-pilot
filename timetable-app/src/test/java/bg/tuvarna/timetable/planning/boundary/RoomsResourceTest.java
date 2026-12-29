@@ -60,8 +60,7 @@ class RoomsResourceTest {
         given().get("/api/rooms").then().statusCode(200).extract().path("$");
 
     List<Map<String, Object>> expected = new ArrayList<>();
-    for (Room seeded :
-        Fixtures.rooms().stream().sorted(Comparator.comparing(Room::id)).toList()) {
+    for (Room seeded : Fixtures.rooms().stream().sorted(Comparator.comparing(Room::id)).toList()) {
       Map<String, Object> room = body(seeded.type().name(), seeded.capacity());
       room.put("id", seeded.id());
       room.put("name", seeded.id());

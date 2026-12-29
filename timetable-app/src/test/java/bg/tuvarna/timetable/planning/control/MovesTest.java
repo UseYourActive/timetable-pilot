@@ -148,7 +148,8 @@ class MovesTest {
             List.of(HALL, FixedRooms.closed(HALL_2)),
             ConstraintWeights.defaults().overrides());
     assertThatThrownBy(() ->
-            Moves.apply(timetable, new Move(spec.id(), new Timeslot(DayOfWeek.MONDAY, 1), HALL_2.id(), 0)))
+            Moves.apply(
+                timetable, new Move(spec.id(), new Timeslot(DayOfWeek.MONDAY, 1), HALL_2.id(), 0)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Зала 212 Е е затворена");
   }

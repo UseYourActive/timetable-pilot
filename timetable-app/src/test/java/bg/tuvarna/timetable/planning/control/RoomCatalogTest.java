@@ -63,8 +63,7 @@ class RoomCatalogTest {
   void a_saved_room_is_read_back_with_its_reason_and_an_unknown_one_is_empty() throws SQLException {
     List<CatalogRoom> before = catalog.catalogRooms();
     try {
-      RoomUpdate update =
-          new RoomUpdate(RoomType.SEMINAR_ROOM, 24, false, false, true, " ремонт ");
+      RoomUpdate update = new RoomUpdate(RoomType.SEMINAR_ROOM, 24, false, false, true, " ремонт ");
       CatalogRoom expected =
           new CatalogRoom(
               new Room("408 ТВ", RoomType.SEMINAR_ROOM, 24, false, false, "СИТ", true),

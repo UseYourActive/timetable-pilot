@@ -313,8 +313,8 @@ class ReSolveResourceTest {
     assertThat(service.assignments(id).orElseThrow().getLessons())
         .filteredOn(l -> classes.contains(l.getId()))
         .hasSameSizeAs(classes)
-        .allSatisfy(l ->
-            assertThat(l.getCandidateRooms()).extracting(Room::id).doesNotContain("408 ТВ"));
+        .allSatisfy(
+            l -> assertThat(l.getCandidateRooms()).extracting(Room::id).doesNotContain("408 ТВ"));
   }
 
   private static ValidatableResponse roomSheet(UUID id, Room room) {

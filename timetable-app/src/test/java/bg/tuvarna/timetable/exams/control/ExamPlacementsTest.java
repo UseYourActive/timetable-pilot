@@ -178,8 +178,7 @@ class ExamPlacementsTest {
             FixedRooms::closed,
             r -> new Room(r.id(), r.type(), 1, r.hasProjector(), r.hasPc(), r.department()),
             r ->
-                new Room(
-                    r.id(), RoomType.SPORTS_HALL, r.capacity(), false, false, r.department()));
+                new Room(r.id(), RoomType.SPORTS_HALL, r.capacity(), false, false, r.department()));
 
     for (UnaryOperator<Room> change : changes) {
       List<Room> rooms = Fixtures.rooms().stream().map(change).toList();
@@ -196,10 +195,8 @@ class ExamPlacementsTest {
   @Test
   void an_exam_planned_while_its_agreed_room_was_closed_is_read_where_the_run_put_it() {
     ExamSchedule read =
-        ExamSolveFixtures.service()
-            .problemToRead(ExamSolveFixtures.synthetic(), Fixtures.rooms());
-    Exam agreed =
-        read.getExams().stream().filter(Exam::isPinned).findFirst().orElseThrow();
+        ExamSolveFixtures.service().problemToRead(ExamSolveFixtures.synthetic(), Fixtures.rooms());
+    Exam agreed = read.getExams().stream().filter(Exam::isPinned).findFirst().orElseThrow();
     ExamSlot slot = agreed.assignedSlot();
     assertThat(agreed.assignedRoom().id()).isEqualTo("517 Е");
 

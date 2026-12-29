@@ -63,7 +63,8 @@ class RoomRow {
 
   /** The domain record of this row. */
   Room toRoom() {
-    return new Room(id, RoomType.valueOf(roomType), capacity, hasProjector, hasPc, department, closed);
+    return new Room(
+        id, RoomType.valueOf(roomType), capacity, hasProjector, hasPc, department, closed);
   }
 
   /** The domain record with what only staff need. */

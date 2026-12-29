@@ -166,9 +166,8 @@ final class ExamMoves {
   }
 
   /**
-   * Checks that the exam may take this room: one of its candidates (E7), which a closed
-   * room never is, and no agreed room that
-   * differs (E10).
+   * Checks that the exam may take this room: one of its candidates (E7), which a closed room never
+   * is, and no agreed room that differs (E10).
    *
    * @throws IllegalArgumentException with the reason when it may not
    */

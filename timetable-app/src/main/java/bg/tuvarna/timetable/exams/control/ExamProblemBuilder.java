@@ -95,18 +95,13 @@ public final class ExamProblemBuilder {
       exams.add(exam(exam, in.kind(), slots, usable, known, toPlan));
     }
     return new ExamSchedule(
-        session,
-        slots,
-        known,
-        exams,
-        preferences(input.teacherPreferences()),
-        weights.overrides());
+        session, slots, known, exams, preferences(input.teacherPreferences()), weights.overrides());
   }
 
   /**
-   * Refuses names that lead nowhere: a fixed room that no exam can use or that is closed (rule E10) and a regular
-   * exam that is not in the document (rule E16). Only the import asks for this; {@link #build}
-   * stays lenient, so sessions stored before the check still open.
+   * Refuses names that lead nowhere: a fixed room that no exam can use or that is closed (rule E10)
+   * and a regular exam that is not in the document (rule E16). Only the import asks for this;
+   * {@link #build} stays lenient, so sessions stored before the check still open.
    *
    * @throws IllegalArgumentException naming every such exam, its field and the value
    */

@@ -38,10 +38,10 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>An entry is built again when the version, the status or the publication state of the run
  * differs from the one it was built for, after the first teaching day or the part-time period was
- * saved, after a room was corrected, and after it was dropped. A run that is solving is never kept: it is built from its live
- * best solution on every request. The least recently used entry goes when more than {@code
- * timetable.sheets.cache-size} runs are kept. Two requests for the same missing entry build it
- * once; the second waits for the first.
+ * saved, after a room was corrected, and after it was dropped. A run that is solving is never kept:
+ * it is built from its live best solution on every request. The least recently used entry goes when
+ * more than {@code timetable.sheets.cache-size} runs are kept. Two requests for the same missing
+ * entry build it once; the second waits for the first.
  */
 @ApplicationScoped
 public class SheetCache {

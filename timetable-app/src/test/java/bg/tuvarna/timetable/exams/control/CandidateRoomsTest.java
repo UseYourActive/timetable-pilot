@@ -73,7 +73,7 @@ class CandidateRoomsTest {
 
     assertThat(schedule.getRooms()).isNotEmpty().noneMatch(Room::closed);
     assertThat(schedule.getExams())
-        .allSatisfy(exam ->
-            assertThat(exam.getCandidateRooms()).isNotEmpty().noneMatch(Room::closed));
+        .allSatisfy(
+            exam -> assertThat(exam.getCandidateRooms()).isNotEmpty().noneMatch(Room::closed));
   }
 }

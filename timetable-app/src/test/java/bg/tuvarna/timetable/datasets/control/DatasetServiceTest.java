@@ -352,7 +352,8 @@ class DatasetServiceTest {
         .isNotEmpty()
         .allMatch(note -> note.startsWith("R12: няма зала за ") && note.contains(named))
         .anyMatch(note -> note.contains(spec.subject()));
-    assertThat(closed).filteredOn(note -> note.startsWith("Непозната зала"))
+    assertThat(closed)
+        .filteredOn(note -> note.startsWith("Непозната зала"))
         .isEqualTo(open.stream().filter(note -> note.startsWith("Непозната зала")).toList());
   }
 }
