@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:07:37.796Z",
+  "at": "2026-12-29T02:09:12.818Z",
   "limit": null,
   "tickets": [
     {
@@ -455,13 +455,11 @@
     {
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
-      "kind": "running",
-      "reason": "running: designer on PR #736",
-      "also": [
-        "PR #736 is being changed"
-      ],
-      "state": "[\"running\",null,null,736,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T02:05:09.978Z"
+      "kind": "pr",
+      "reason": "PR #736 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,736,null,null,null,null,null]",
+      "since": "2026-12-29T02:09:12.818Z"
     },
     {
       "issue": 562,
@@ -637,11 +635,11 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "pr",
-      "reason": "PR #733 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,733,null,null,null,null,null]",
-      "since": "2026-12-29T01:54:04.387Z"
+      "state": "[\"next\",null,null,733,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:09:12.818Z"
     },
     {
       "issue": 623,
