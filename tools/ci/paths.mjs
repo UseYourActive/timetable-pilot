@@ -1,19 +1,12 @@
 // Which files cannot affect which slow job of CI; read by changes.mjs and reuse.mjs.
 
+// Files that no job of this list reads.
+const NEVER_READ = [/^thesis\//, /^site\//, /^agents\//, /^\.agent\//, /^[^/]+\.md$/, /^LICENSE$/, /^\.github\/(?!workflows\/ci\.yml$)/];
+
 // Files no Maven module, image or smoke check reads. The access table is a document that
 // AccessRulesTest and AccessTest read (Q004), so it is not paperwork; ci.test.mjs finds every file
 // outside the modules that a Java test reads and fails when one of them would leave its job out.
-const PAPERWORK = [
-  /^docs\/(?!architecture\/access\.md$)/,
-  /^thesis\//,
-  /^site\//,
-  /^agents\//,
-  /^\.agent\//,
-  /^[^/]+\.md$/,
-  /^LICENSE$/,
-  /^\.github\/(?!workflows\/ci\.yml$)/,
-  /^tools\/(?!ci\/)/,
-];
+const PAPERWORK = [...NEVER_READ, /^docs\/(?!architecture\/access\.md$)/, /^tools\/(?!ci\/)/];
 
 export const UNRELATED = {
   // The backend job also analyses the client with its coverage, so frontend/ counts; the tests
@@ -22,6 +15,9 @@ export const UNRELATED = {
   container: PAPERWORK,
   // The monitoring checks run for every change that runs container (#432).
   monitoring: PAPERWORK,
+  // The browser tests (#578) start the stack with tools/e2e/. They build it without running the Java
+  // tests, so no document can change their result, the access table included.
+  e2e: [...NEVER_READ, /^docs\//, /^tools\/(?!(ci|e2e)\/)/],
   // PIT mutates the control code of timetable-app only, tested by the modules of its command.
   mutation: [...PAPERWORK, /^frontend\//, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^keycloak\//, /^timetable-(it|auth)\//],
 };
