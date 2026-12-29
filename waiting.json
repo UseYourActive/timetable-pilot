@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:48:47.942Z",
+  "at": "2026-12-29T09:49:48.665Z",
   "limit": null,
   "tickets": [
     {
@@ -32,20 +32,20 @@
     {
       "issue": 185,
       "title": "Room sheets with occupancy per room",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T09:48:47.942Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T09:49:48.665Z"
     },
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "pr",
-      "reason": "PR #810 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #810 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,810,null,null,null,null,null]",
-      "since": "2026-12-29T09:46:12.388Z"
+      "state": "[\"pr\",\"checks\",null,810,null,null,null,null,null]",
+      "since": "2026-12-29T09:49:48.665Z"
     },
     {
       "issue": 270,
@@ -178,11 +178,11 @@
     {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T09:48:47.942Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T09:49:48.665Z"
     },
     {
       "issue": 527,
@@ -197,28 +197,19 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as ticket #185: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #519: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,185,null,null,null,null]",
-      "since": "2026-12-29T09:48:47.942Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,519,null,null,null,null]",
+      "since": "2026-12-29T09:49:48.665Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as ticket #185: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #519: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,185,null,null,null,null]",
-      "since": "2026-12-29T09:48:47.942Z"
-    },
-    {
-      "issue": 570,
-      "title": "Генериране and Разписи are silent when the server stops answering during a run",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T09:48:47.942Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,519,null,null,null,null]",
+      "since": "2026-12-29T09:49:48.665Z"
     },
     {
       "issue": 595,
