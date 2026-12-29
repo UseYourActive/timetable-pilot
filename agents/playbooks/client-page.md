@@ -16,8 +16,9 @@ the design guide [`docs/design.md`](../../docs/design.md); its values are the th
    `unwrap(await api.GET('/api/...', { params: { path: { ... }, query: { ... } } }))`. Paths and
    bodies are typed from the contract; a typo fails the type check.
 4. A page lives in `frontend/src/pages/` and is a tab in `frontend/src/App.tsx` (the `Page` type, a
-   `Tab` and the branch that renders it). A part that is used twice or has its own behaviour goes into
-   `frontend/src/components/` with a test next to it.
+   `Tab` and the branch that renders it). It is rendered inside the `<main>` of `App.tsx` and never adds
+   its own: every page has exactly one main landmark (#813). A part that is used twice or has its own
+   behaviour goes into `frontend/src/components/` with a test next to it.
 5. Every state the user can meet: loading (`LinearProgress` or a disabled button), empty (a sentence
    that says what to do next), error (`Alert severity="error"` with the server's `detail`), success.
 6. All text is in Bulgarian and uses the terms of the official timetable (разпис, поток, група,

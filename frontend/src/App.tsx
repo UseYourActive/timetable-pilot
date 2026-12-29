@@ -242,72 +242,74 @@ export function App() {
           </Tabs>
         )}
       </AppBar>
-      {session.status === 'loading' && <LinearProgress aria-label="Зареждане" />}
-      <Container maxWidth={false} sx={{ py: 3 }}>
-        {showLogin && (
-          <LoginPage
-            expired={expired}
-            onLoggedIn={() => setLoginWanted(false)}
-            onCancel={() =>
-              leave(() => {
-                if (expired) continueAsVisitor();
-                setLoginWanted(false);
-                replacePage('timetables');
-              })
-            }
-          />
-        )}
-        {!showLogin && ready && page === 'import' && (
-          <ImportPage
-            datasets={datasets}
-            loaded={datasetsLoaded}
-            loadError={loadError}
-            onImported={(dataset) => {
-              // At once, so its notes show and Generate chooses it even while (or if not) the list is read again.
-              setDatasets((current) => [dataset, ...current.filter((d) => d.id !== dataset.id)]);
-              void refresh().catch(() => undefined);
-            }}
-            onGenerate={() => openPage('generate')}
-          />
-        )}
-        {!showLogin && ready && page === 'generate' && (
-          <GeneratePage
-            datasets={datasets}
-            loaded={datasetsLoaded}
-            loadError={loadError}
-            datasetsError={datasetsError}
-            runs={runs}
-            selectedRun={selectedRun}
-            onSelectRun={selectRun}
-            onChanged={() => void refresh().catch(() => undefined)}
-          />
-        )}
-        {/* Unsaved hours wait behind the login when the session expires, also when a save is refused for it. */}
-        {page === 'teachers' && (showLogin ? expired && askFirst : ready) && (
-          <Box hidden={showLogin}>
-            <AvailabilityPage grid={grid} onUnsaved={onUnsaved} />
-          </Box>
-        )}
-        {!showLogin && ready && page === 'settings' && <SettingsPage />}
-        {!showLogin && ready && page === 'exams' && <ExamsPage staff={staff} />}
-        {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
-        {!showLogin && ready && page === 'timetables' && (
-          <TimetablesPage
-            runs={runs}
-            datasets={datasets}
-            datasetsLoaded={datasetsLoaded}
-            datasetsError={datasetsError}
-            runsLoaded={runsLoaded}
-            selectedRun={selectedRun}
-            onSelectRun={selectRun}
-            grid={grid}
-            canPublish={staff}
-            loadError={loadError}
-            onChanged={() => void refresh().catch(() => undefined)}
-            onReload={loadRuns}
-          />
-        )}
-      </Container>
+      <Box component="main">
+        {session.status === 'loading' && <LinearProgress aria-label="Зареждане" />}
+        <Container maxWidth={false} sx={{ py: 3 }}>
+          {showLogin && (
+            <LoginPage
+              expired={expired}
+              onLoggedIn={() => setLoginWanted(false)}
+              onCancel={() =>
+                leave(() => {
+                  if (expired) continueAsVisitor();
+                  setLoginWanted(false);
+                  replacePage('timetables');
+                })
+              }
+            />
+          )}
+          {!showLogin && ready && page === 'import' && (
+            <ImportPage
+              datasets={datasets}
+              loaded={datasetsLoaded}
+              loadError={loadError}
+              onImported={(dataset) => {
+                // At once, so its notes show and Generate chooses it even while (or if not) the list is read again.
+                setDatasets((current) => [dataset, ...current.filter((d) => d.id !== dataset.id)]);
+                void refresh().catch(() => undefined);
+              }}
+              onGenerate={() => openPage('generate')}
+            />
+          )}
+          {!showLogin && ready && page === 'generate' && (
+            <GeneratePage
+              datasets={datasets}
+              loaded={datasetsLoaded}
+              loadError={loadError}
+              datasetsError={datasetsError}
+              runs={runs}
+              selectedRun={selectedRun}
+              onSelectRun={selectRun}
+              onChanged={() => void refresh().catch(() => undefined)}
+            />
+          )}
+          {/* Unsaved hours wait behind the login when the session expires, also when a save is refused for it. */}
+          {page === 'teachers' && (showLogin ? expired && askFirst : ready) && (
+            <Box hidden={showLogin}>
+              <AvailabilityPage grid={grid} onUnsaved={onUnsaved} />
+            </Box>
+          )}
+          {!showLogin && ready && page === 'settings' && <SettingsPage />}
+          {!showLogin && ready && page === 'exams' && <ExamsPage staff={staff} />}
+          {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
+          {!showLogin && ready && page === 'timetables' && (
+            <TimetablesPage
+              runs={runs}
+              datasets={datasets}
+              datasetsLoaded={datasetsLoaded}
+              datasetsError={datasetsError}
+              runsLoaded={runsLoaded}
+              selectedRun={selectedRun}
+              onSelectRun={selectRun}
+              grid={grid}
+              canPublish={staff}
+              loadError={loadError}
+              onChanged={() => void refresh().catch(() => undefined)}
+              onReload={loadRuns}
+            />
+          )}
+        </Container>
+      </Box>
     </Box>
   );
 }
