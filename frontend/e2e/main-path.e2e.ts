@@ -58,9 +58,12 @@ test('a planner imports, plans, reads, publishes and exports a timetable', async
     const rules = explanation.getByRole('button', { name: / пъти, -?\d+(hard|soft)$/ });
     await expect(rules.first()).toBeVisible();
     // Every broken rule has an entry with its count and part of the score; the hard parts add up to the score.
-    const names = await rules.allTextContents();
-    const listed = names.map((n) => Number(/(-?\d+)hard$/.exec(n)?.[1] ?? 0)).reduce((a, b) => a + b, 0);
-    expect(listed).toBe(hard);
+    // The rules of the score before stay on the page until those of the final score have come (#560), so wait for them.
+    await expect
+      .poll(async () =>
+        (await rules.allTextContents()).reduce((sum, n) => sum + Number(/(-?\d+)hard$/.exec(n)?.[1] ?? 0), 0),
+      )
+      .toBe(hard);
     await expect(
       explanation.getByText(hard === 0 ? 'Всички задължителни правила са спазени.' : /^Нарушени твърди правила: R/),
     ).toBeVisible();
