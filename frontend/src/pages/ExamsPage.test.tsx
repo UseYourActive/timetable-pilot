@@ -8,9 +8,17 @@ const session = {
   studyForm: 'FULL_TIME', firstDay: '2027-01-25', lastDay: '2027-02-12', exams: 2,
 };
 const draft = {
-  id: 'r1', sessionId: 's1', status: 'SOLVED', exams: 2, unassigned: 0, createdAt: '2026-12-01T10:00:00Z',
+  id: 'r1', sessionId: 's1', sessionName: 'Зимна сесия 2027', kind: 'REGULAR', studyForm: 'FULL_TIME',
+  firstDay: '2027-01-25', lastDay: '2027-02-12', status: 'SOLVED', exams: 2, unassigned: 0, createdAt: '2026-12-01T10:00:00Z',
   score: '-1hard/-5soft', feasible: false, publication: 'DRAFT',
 };
+const regular = { ...draft, publication: 'PUBLISHED', publishedAt: '2026-12-20T10:00:00Z', feasible: true };
+const resit = {
+  ...regular, id: 'r2', sessionId: 's2', sessionName: 'Поправки', kind: 'RESIT', studyForm: 'PART_TIME',
+  firstDay: '2027-02-15', lastDay: '2027-02-19', publishedAt: '2026-12-21T10:00:00Z',
+};
+const REGULAR_LABEL = 'Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г.';
+const RESIT_LABEL = 'Поправителна сесия, задочно обучение, 15.02.2027 г.–19.02.2027 г.';
 const exams = [
   { id: 'e1', discipline: 'Математика 2', kind: 'REGULAR', examiners: ['Иванов'], groups: ['СИТ 2 к. гр. 1'], students: 30, durationHours: 3, date: '2027-01-25', start: '08:00', room: '201' },
 ];
@@ -100,6 +108,30 @@ describe('ExamsPage', () => {
     expect(screen.queryByRole('button', { name: 'Отмени публикуването' })).not.toBeInTheDocument();
     expect(get).not.toHaveBeenCalledWith('/api/exam-sessions');
     expect(get).toHaveBeenCalledWith('/api/exam-schedules', { params: { query: { includeCancelled: false } } });
+  });
+
+  it('tells visitors two published schedules apart by session, study form and dates', async () => {
+    mockGet([regular, resit]);
+    const { container } = render(<ExamsPage staff={false} />);
+    expect(await screen.findByRole('cell', { name: REGULAR_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Публикуван на 20.12.2026 г.' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Публикуван на 21.12.2026 г.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: REGULAR_LABEL })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+    expect(await screen.findByRole('heading', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(await screen.findByText('Математика 2')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/твърдите правила|Изпитен график от/);
+  });
+
+  it('shows staff the name of the session first, then its study form and dates', async () => {
+    mockGet([regular, { ...resit, sessionName: RESIT_LABEL }]);
+    render(<ExamsPage staff />);
+    expect(await screen.findByRole('cell', { name: `Зимна сесия 2027 ${REGULAR_LABEL}` })).toBeInTheDocument();
+    // A session without a name of its own is called by its settings, which are not repeated.
+    expect(screen.getByRole('cell', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Зимна сесия 2027' })).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: 'Готов, без нарушения на твърдите правила, публикуван' })).toHaveLength(2);
   });
 
   it('says when nothing is published yet and when the server cannot be reached', async () => {

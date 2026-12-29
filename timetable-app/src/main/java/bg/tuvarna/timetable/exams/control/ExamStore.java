@@ -13,6 +13,7 @@ import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -51,6 +52,12 @@ public class ExamStore {
   @Transactional
   public Optional<StoredSession> session(UUID id) {
     return sessions.findByIdOptional(id).map(ExamStore::stored);
+  }
+
+  /** The sessions with these ids, in one query; an unknown id is left out. */
+  @Transactional
+  public List<StoredSession> sessions(Set<UUID> ids) {
+    return sessions.find("id in ?1", ids).stream().map(ExamStore::stored).toList();
   }
 
   /** Newest first. */

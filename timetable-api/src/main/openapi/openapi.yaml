@@ -1498,7 +1498,7 @@ components:
           description: Solver time limit; the server default applies when absent
     ExamScheduleStatus:
       type: object
-      required: [id, sessionId, status, exams, createdAt]
+      required: [id, sessionId, sessionName, kind, studyForm, firstDay, lastDay, status, exams, createdAt]
       properties:
         id:
           type: string
@@ -1506,6 +1506,22 @@ components:
         sessionId:
           type: string
           format: uuid
+        sessionName:
+          type: string
+          description: Name of the session, given at import or made from its kind, study form and dates
+        kind:
+          $ref: '#/components/schemas/ExamKind'
+        studyForm:
+          type: string
+          enum: [FULL_TIME, PART_TIME]
+        firstDay:
+          type: string
+          format: date
+          description: First day of the session
+        lastDay:
+          type: string
+          format: date
+          description: Last day of the session
         status:
           $ref: '#/components/schemas/SolveStatus'
         score:

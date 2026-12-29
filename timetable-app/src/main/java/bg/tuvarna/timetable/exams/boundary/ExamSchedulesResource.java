@@ -32,6 +32,8 @@ import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -90,7 +92,7 @@ public class ExamSchedulesResource implements ExamsApi {
   public ExamScheduleStatus startExamSchedule(ExamGenerateRequest request) {
     return schedules
         .start(request.getSessionId(), request.getTimeLimitSeconds())
-        .map(ExamSchedulesResource::status)
+        .map(this::status)
         .orElseThrow(() -> new NotFoundException("Няма изпитна сесия " + request.getSessionId()));
   }
 
@@ -98,10 +100,11 @@ public class ExamSchedulesResource implements ExamsApi {
   @PermitAll
   public List<ExamScheduleStatus> listExamSchedules(@Nullable Boolean includeCancelled) {
     boolean staff = isStaff();
-    return schedules.list(Boolean.TRUE.equals(includeCancelled)).stream()
-        .filter(run -> staff || run.isPublic())
-        .map(ExamSchedulesResource::status)
-        .toList();
+    List<ExamRun> runs =
+        schedules.list(Boolean.TRUE.equals(includeCancelled)).stream()
+            .filter(run -> staff || run.isPublic())
+            .toList();
+    return statuses(runs);
   }
 
   @Override
@@ -151,7 +154,7 @@ public class ExamSchedulesResource implements ExamsApi {
   public ExamScheduleStatus stopExamSchedule(UUID examScheduleId) {
     return schedules
         .stop(examScheduleId)
-        .map(ExamSchedulesResource::status)
+        .map(this::status)
         .orElseThrow(() -> notFound(examScheduleId));
   }
 
@@ -160,7 +163,7 @@ public class ExamSchedulesResource implements ExamsApi {
   public ExamScheduleStatus publishExamSchedule(UUID examScheduleId) {
     return schedules
         .publish(examScheduleId, user())
-        .map(ExamSchedulesResource::status)
+        .map(this::status)
         .orElseThrow(() -> notFound(examScheduleId));
   }
 
@@ -169,7 +172,7 @@ public class ExamSchedulesResource implements ExamsApi {
   public ExamScheduleStatus cancelExamSchedule(UUID examScheduleId) {
     return schedules
         .cancel(examScheduleId, user())
-        .map(ExamSchedulesResource::status)
+        .map(this::status)
         .orElseThrow(() -> notFound(examScheduleId));
   }
 
@@ -217,11 +220,28 @@ public class ExamSchedulesResource implements ExamsApi {
         .exams(info.exams());
   }
 
-  static ExamScheduleStatus status(ExamRun run) {
+  /** The runs with the settings of their sessions, each session read once (#561). */
+  private List<ExamScheduleStatus> statuses(List<ExamRun> runs) {
+    Map<UUID, ExamSessionInfo> sessions = schedules.sessionsOf(runs);
+    return runs.stream()
+        .map(run -> status(run, Objects.requireNonNull(sessions.get(run.sessionId()))))
+        .toList();
+  }
+
+  private ExamScheduleStatus status(ExamRun run) {
+    return statuses(List.of(run)).getFirst();
+  }
+
+  static ExamScheduleStatus status(ExamRun run, ExamSessionInfo session) {
     ExamScheduleStatus status =
         new ExamScheduleStatus()
             .id(run.id())
             .sessionId(run.sessionId())
+            .sessionName(session.name())
+            .kind(ExamKind.fromValue(session.kind().name()))
+            .studyForm(ExamScheduleStatus.StudyFormEnum.fromValue(session.studyForm().name()))
+            .firstDay(session.firstDay())
+            .lastDay(session.lastDay())
             .status(SolveStatus.fromValue(run.status().name()))
             .exams(run.examCount())
             .unassigned(run.unassigned())
