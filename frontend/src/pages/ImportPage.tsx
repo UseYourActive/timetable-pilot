@@ -118,7 +118,7 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported, onG
     <Stack spacing={3}>
       <Paper sx={{ p: 2, position: 'relative' }}>
         {!loaded && !loadError && <CardProgress label="Зареждане на импортираните данни" />}
-        <Typography variant="h6" gutterBottom>
+        <Typography variant="h6" gutterBottom sx={{ color: '#cccccc' }}>
           Импорт на перфокарти
         </Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
