@@ -204,6 +204,14 @@ test('every job and shard of ci.yml has a budget, and every budget a job or shar
   assert.deepEqual(problems, [], problems.join('\n'));
 });
 
+// Every shard pays the build and the coverage of all tests again, and a server change waits for backend anyway (#580).
+test('there are at most nine mutation shards, and none has a budget above that of backend', () => {
+  const budgets = readBudgets();
+  const shards = timedJobs(CI).filter((n) => n.startsWith('mutation-shard ('));
+  assert.ok(shards.length > 1 && shards.length <= 9, `${shards.length} shards`);
+  for (const s of shards) assert.ok(budgets[s] <= budgets.backend, s);
+});
+
 test('a job or shard without a budget and a budget without a job are named', () => {
   const budgets = readBudgets();
   const withJob = `${CI.trimEnd()}\n  invented-job:\n    runs-on: ubuntu-latest\n    steps: []\n`;
