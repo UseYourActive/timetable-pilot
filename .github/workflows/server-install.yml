@@ -21,7 +21,30 @@ concurrency:
   group: server-install-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # #623: the files that `install` reads, and whether it has passed with exactly them in the last 7 days (tools/ci/reuse.mjs).
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the markers of passed runs
+    outputs:
+      inputs: ${{ steps.ask.outputs.inputs }}
+      passed: ${{ steps.ask.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '26' }
+      - name: Has the test passed with exactly these files?
+        id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci/reuse.mjs server-install
   install:
+    needs: files
+    # Left out only when the first job succeeded and found a marker; a manual run always runs the test.
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.files.result != 'success' || needs.files.outputs.passed != 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -488,3 +511,10 @@ jobs:
       - name: Logs
         if: failure()
         run: sudo docker compose --project-name timetable logs --tail 100 || true
+      # Only after every step above passed: the same files need no second run (tools/ci/reuse.mjs)
+      - name: Write the marker
+        run: echo "Passed in run $GITHUB_RUN_ID" > server-install-passed.txt
+      - name: Remember that these files passed
+        if: needs.files.outputs.inputs != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'server-install-passed-${{ needs.files.outputs.inputs }}', path: server-install-passed.txt, retention-days: 7, overwrite: true }

@@ -12,6 +12,7 @@ import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
@@ -83,6 +84,70 @@ class TimetableStoreTest {
     assertThat(store.list()).filteredOn(r -> r.id().equals(run.id())).containsExactly(saved);
     assertThat(store.solutionJson(run.id()).orElseThrow()).contains("L1");
     assertThat(store.saveEdit(UUID.randomUUID(), 0, "0hard/0soft", "[]", 0)).isEmpty();
+  }
+
+  @Test
+  void a_saved_move_writes_one_more_event_and_saved_pins_write_none() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+
+    assertThat(store.savePins(run.id(), 0, "0hard/0soft", "[]", 0)).contains(1);
+    assertThat(store.events(run.id())).hasSize(1);
+
+    assertThat(store.saveEdit(run.id(), 1, "-1hard/0soft", "[]", 0)).contains(2);
+    assertThat(store.events(run.id()))
+        .hasSize(2)
+        .allSatisfy(event -> {
+          assertThat(event.type()).isEqualTo(OutboxEvent.PLANNING_FINISHED);
+          assertThat(event.state()).isEqualTo(OutboxEvent.State.PENDING);
+        });
+
+    assertThatThrownBy(() -> store.saveEdit(run.id(), 1, "0hard/0soft", "[]", 0))
+        .isInstanceOf(EditConflictException.class);
+    assertThat(store.saveEdit(UUID.randomUUID(), 0, "0hard/0soft", "[]", 0)).isEmpty();
+    assertThat(store.events(run.id())).hasSize(2);
+  }
+
+  @Test
+  void when_saving_a_move_fails_neither_the_move_nor_the_event_is_stored() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+    String tooLongForTheScoreColumn = "x".repeat(101);
+    String moved = "[{\"lessonId\":\"L1\"}]";
+
+    assertThatThrownBy(() -> store.saveEdit(run.id(), 0, tooLongForTheScoreColumn, moved, 0))
+        .isInstanceOf(RuntimeException.class);
+
+    assertThat(store.find(run.id()))
+        .hasValueSatisfying(found -> {
+          assertThat(found.version()).isZero();
+          assertThat(found.score()).isEqualTo("0hard/0soft");
+        });
+    assertThat(store.solutionJson(run.id())).contains("[]");
+    assertThat(store.events(run.id())).hasSize(1);
+  }
+
+  @Test
+  void when_writing_the_event_fails_the_move_is_not_stored() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+    String tooLongForTheRequestColumn = "x".repeat(65);
+
+    assertThatThrownBy(() ->
+            RequestNumber.within(
+                tooLongForTheRequestColumn,
+                () -> store.saveEdit(run.id(), 0, "-1hard/0soft", "[]", 0)))
+        .isInstanceOf(RuntimeException.class);
+
+    assertThat(store.find(run.id()))
+        .hasValueSatisfying(found -> {
+          assertThat(found.version()).isZero();
+          assertThat(found.score()).isEqualTo("0hard/0soft");
+        });
+    assertThat(store.events(run.id())).hasSize(1);
   }
 
   @Test

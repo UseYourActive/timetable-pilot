@@ -25,7 +25,9 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -111,7 +113,13 @@ class TimetableServiceIT {
     try {
       Process build =
           new ProcessBuilder(
-                  "docker", "build", "-t", name, "-f", dockerfile.toString(), target.toString())
+                  Executables.find("docker").toString(),
+                  "build",
+                  "-t",
+                  name,
+                  "-f",
+                  dockerfile.toString(),
+                  target.toString())
               .redirectErrorStream(true)
               .start();
       String log = new String(build.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -261,6 +269,153 @@ class TimetableServiceIT {
     assertThat(stored).contains("РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ");
     String served = given().get("/api/timetables/" + timetableId + "/export").asString();
     assertThat(served).isEqualTo(stored);
+
+    a_move_reaches_the_export_and_the_calendars(id, stored);
+  }
+
+  /** Moves a class by hand and follows it into the HTML file and the calendars (#533). */
+  private static void a_move_reaches_the_export_and_the_calendars(UUID id, String oldHtml)
+      throws Exception {
+    String url = "/api/timetables/" + id;
+    Move move = possibleMove(url);
+    Map<String, String> before = calendars(id, move.lessonId());
+    assertThat(before.keySet())
+        .anyMatch(key -> key.startsWith("group-"))
+        .contains("teacher-" + move.teacherId());
+
+    assertThat(send(url, move, false)).isEqualTo(200);
+
+    // At once, whether the export service has run or not.
+    String live = given().get(url + "/export").then().statusCode(200).extract().asString();
+    assertThat(live).isNotEqualTo(oldHtml);
+    assertThat(count("select count(*) from outbox_event where timetable_id = ?", id)).isEqualTo(2);
+
+    long handled = 0;
+    for (int i = 0; i < 60 && handled < 2; i++) {
+      Thread.sleep(1000);
+      handled =
+          count(
+              "select count(*) from outbox_event where timetable_id = ? and state = 'HANDLED'", id);
+    }
+    assertThat(handled).isEqualTo(2);
+    assertThat(storedHtml(id)).isEqualTo(live);
+    assertThat(given().get(url + "/export").asString()).isEqualTo(live);
+
+    Map<String, String> after = calendars(id, move.lessonId());
+    assertThat(after.keySet()).isEqualTo(before.keySet());
+    String start = "T" + move.start().replace(":", "") + "00";
+    for (String key : after.keySet()) {
+      Map<String, String> oldEvents = events(before.get(key), move.lessonId());
+      Map<String, String> newEvents = events(after.get(key), move.lessonId());
+      assertThat(newEvents.keySet()).as(key).isNotEmpty().isEqualTo(oldEvents.keySet());
+      assertThat(oldEvents.values())
+          .as(key)
+          .noneMatch(event -> event.contains(start) || event.contains("LOCATION:" + move.room()));
+      assertThat(newEvents.values())
+          .as(key)
+          .allMatch(event ->
+              event.lines().anyMatch(l -> l.startsWith("DTSTART") && l.endsWith(start))
+                  && event.contains("LOCATION:" + move.room()));
+    }
+
+    // Subscribers read the published timetable at the address they already have.
+    given().post(url + "/publish").then().statusCode(200);
+    String key = "teacher-" + move.teacherId();
+    assertThat(given().get("/api/calendars/" + key).then().statusCode(200).extract().asString())
+        .isEqualTo(after.get(key));
+  }
+
+  /** A weekly class with another start hour on its day and another room that the server accepts. */
+  private record Move(
+      String lessonId, String teacherId, String day, int startHour, String start, String room) {}
+
+  private static Move possibleMove(String url) {
+    List<Map<String, Object>> entries =
+        given().get(url + "/sheets").jsonPath().getList("entries.flatten()");
+    List<Map<String, Object>> hours = given().get("/api/time-grid").jsonPath().getList("hours");
+    List<String> rooms = given().get("/api/rooms").jsonPath().getList("id");
+    for (Map<String, Object> entry : entries) {
+      if (entry.get("date") != null) {
+        continue;
+      }
+      for (Map<String, Object> hour : hours) {
+        Move time =
+            new Move(
+                (String) entry.get("lessonId"),
+                (String) entry.get("teacherId"),
+                (String) entry.get("day"),
+                (int) hour.get("index"),
+                (String) hour.get("start"),
+                (String) entry.get("room"));
+        if (hour.get("index").equals(entry.get("startHour")) || send(url, time, true) != 200) {
+          continue;
+        }
+        for (String room : rooms) {
+          Move move =
+              new Move(
+                  time.lessonId(),
+                  time.teacherId(),
+                  time.day(),
+                  time.startHour(),
+                  time.start(),
+                  room);
+          if (!room.equals(entry.get("room")) && send(url, move, true) == 200) {
+            return move;
+          }
+        }
+        break; // this class fits one room only
+      }
+    }
+    throw new AssertionError("no class can be moved to another hour and room");
+  }
+
+  /** Sends the move at version 0, as a preview or to be saved; the status of the answer. */
+  private static int send(String url, Move move, boolean preview) {
+    return given()
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "lessonId", move.lessonId(),
+                "day", move.day(),
+                "startHour", move.startHour(),
+                "roomId", move.room(),
+                "version", 0,
+                "preview", preview))
+        .post(url + "/moves")
+        .statusCode();
+  }
+
+  /** The stored calendars of a run that have events of the class, by key. */
+  private static Map<String, String> calendars(UUID id, String lessonId) throws Exception {
+    Map<String, String> files = new TreeMap<>();
+    try (Connection c = db();
+        PreparedStatement st =
+            c.prepareStatement(
+                "select calendar_key, content from calendar_file where timetable_id = ?")) {
+      st.setObject(1, id);
+      try (ResultSet rs = st.executeQuery()) {
+        while (rs.next()) {
+          if (!events(rs.getString(2), lessonId).isEmpty()) {
+            files.put(rs.getString(1), rs.getString(2));
+          }
+        }
+      }
+    }
+    return files;
+  }
+
+  /** The events of one class in a calendar, by UID; folded lines are joined (RFC 5545). */
+  private static Map<String, String> events(String ics, String lessonId) {
+    Map<String, String> events = new TreeMap<>();
+    String[] parts = ics.replaceAll("\\r?\\n[ \\t]", "").split("BEGIN:VEVENT");
+    for (String event : parts) {
+      event
+          .lines()
+          .filter(line -> line.startsWith("UID:" + lessonId + "/"))
+          .findFirst()
+          .ifPresent(uid -> events.put(uid, event));
+    }
+    return events;
   }
 
   private static Connection db() throws Exception {

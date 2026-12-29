@@ -31,7 +31,7 @@ the import already reports rule warnings ([spec](../spec.md)).
 
 ## Planning finished and export (F12)
 
-The server writes the result and a `planning-finished` event in one transaction; the export service claims it and
+The server writes the result, or a move by hand, and a `planning-finished` event in one transaction; the export service claims it and
 calls every exporter on its own. Diagram and event table: [flows, "From generation to export"](flows.md#from-generation-to-export).
 Decision: [ADR 0009](../decisions/0009-export-service-and-event.md).
 
