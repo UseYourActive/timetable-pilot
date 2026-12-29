@@ -1,7 +1,9 @@
+import { ThemeProvider } from '@mui/material';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, exportQuery, type FilterOptions, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
+import { theme } from '../theme';
 import { TimetablesPage } from './TimetablesPage';
 
 const RUN = '11111111-1111-1111-1111-111111111111';
@@ -96,7 +98,11 @@ const sent = (q: Query) => Object.fromEntries(Object.entries(q).filter(([, v]) =
 const last = (list: Query[]) => sent(list[list.length - 1] ?? {});
 
 function show() {
-  return render(<TimetablesPage runs={[run]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} />);
+  return render(
+    <ThemeProvider theme={theme}>
+      <TimetablesPage runs={[run]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} />
+    </ThemeProvider>,
+  );
 }
 
 async function open(label: string) {
