@@ -109,6 +109,9 @@ async function cardOnTop(page, name) {
   await card.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 16));
 }
 
+/** The option of a select for this dataset: its name, then a bracket that starts with `detail`. */
+const optionOf = (dataset, detail = '') => new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(${detail}`);
+
 const shots = [];
 async function shot(page, name, options = {}) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
@@ -119,6 +122,28 @@ async function shot(page, name, options = {}) {
   await page.screenshot({ path: file, animations: 'disabled', ...options });
   shots.push(file);
   console.log(`thesis/diagrams/4.4-${name}.png`);
+}
+
+/**
+ * The second way to an exam session (#884): the exams proposed from the imported sample, filtered to one specialty and
+ * course and all ticked. The session is not created, so the pictures of the visitor stay as they are.
+ */
+async function proposalShot(page, dataset) {
+  const choose = async (select, option) => {
+    await page.getByRole('combobox', { name: select, exact: true }).click();
+    await page.getByRole('option', { name: option }).first().click();
+    await page.getByRole('listbox').waitFor({ state: 'detached' });
+  };
+  await page.getByRole('button', { name: 'Състави от импортирани данни' }).click();
+  await page.getByText(/^Избрани: 0 от \d+$/).waitFor();
+  await choose('Импорт', optionOf(dataset));
+  await page.getByText(/^Избрани: 0 от \d+$/).waitFor();
+  await choose('Специалност', /^Софтуерни и интернет технологии$/);
+  await choose('Курс', /^2$/);
+  await page.getByRole('checkbox', { name: 'Избери всички показани' }).click();
+  await page.getByText('Избрани: 19 от 104', { exact: true }).waitFor();
+  await cardOnTop(page, 'Нова изпитна сесия');
+  await shot(page, 'exams-proposal');
 }
 
 /**
@@ -262,7 +287,7 @@ async function main() {
       await page.goto(`${BASE}/#generate`);
       await page.getByRole('heading', { name: /Генериране на разпис/ }).waitFor();
       await page.getByRole('combobox', { name: 'Данни' }).click();
-      await page.getByRole('option', { name: new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(251`) }).first().click();
+      await page.getByRole('option', { name: optionOf(dataset, '251') }).first().click();
       await page.getByLabel('Време (секунди)').fill(String(SECONDS));
       await page.getByRole('button', { name: 'Генерирай' }).click();
       const started = page.locator('tr.Mui-selected');
@@ -316,6 +341,7 @@ async function main() {
       await page.goto(`${BASE}/#exams`);
       await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();
       await shot(page, 'exams-staff');
+      await proposalShot(page, dataset);
       await staff.close();
     }
 
