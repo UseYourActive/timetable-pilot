@@ -20,6 +20,8 @@ export const UNRELATED = {
   // of timetable-auth start Keycloak with keycloak/realm and keycloak/dev, so keycloak/ counts too.
   backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^timetable-it\//],
   container: PAPERWORK,
+  // The monitoring checks run for every change that runs container (#432).
+  monitoring: PAPERWORK,
   // PIT mutates the control code of timetable-app only, tested by the modules of its command.
   mutation: [...PAPERWORK, /^frontend\//, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^keycloak\//, /^timetable-(it|auth)\//],
 };
