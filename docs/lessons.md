@@ -468,6 +468,10 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 
 ## Thesis
 
+### A changed class broke a listing of the thesis (2026-12-29, [#533](https://github.com/UseYourActive/timetable-pilot/issues/533), tools check)
+Appendix А copies code between two text marks. A new claim query no longer contained the end mark, so the tools check failed, while the quick check of the Java files was green. In `TimetableStore` the end mark had moved into another method: that listing silently grew over half of the class.
+**Rule:** after changing a class, search `thesis/chapters` for its file name; correct the marks and the text around each listing, and run `node --test tools/thesis/thesis.test.mjs`. Search the chapters and `thesis/diagrams/*.puml` for the name of the changed behaviour too (here `planning-finished` and „събитие“): the review found a state diagram and two sections that still gave the solver as the only source of the event.
+
 ### A figure label used twice sent the reader to the wrong figure (2026-12-29, #119 review)
 `{#fig:coverage}` stood in 2.2 and in 5.4, so the text of 5.4.7 named figure 2.8 for the chart below it, and the build reported 0 errors.
 **Rule:** the thesis check now fails on a label that is used twice. Facts kept in two data files (the module of a requirement in `4.5-realisation.json` and `test-cases.json`) need a test that compares them.

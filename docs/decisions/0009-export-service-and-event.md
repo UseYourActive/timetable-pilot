@@ -71,11 +71,26 @@ An exporter reports its failure to the event (`ExportFailures`) instead of throw
 With the defaults the last try is about 85 minutes after the first. A try may take 10 minutes
 (transaction timeout), so a server that accepts calls but does not answer counts as a failed try too.
 
+One timetable can have several events, because a move by hand writes one too. An event is not claimed
+while an older one of the same timetable is due or in work: with two instances the slower one could
+otherwise store the classes from before the move over the newer files. An older event that waits for
+its next try blocks nothing, since that try reads the classes saved by then.
+
+### A change by hand announces itself too (ticket #533)
+
+`TimetableStore.saveEdit` writes a `planning-finished` event in the transaction that saves a move, so
+the exporters write the HTML and calendar files again; keys and UIDs stay. A preview and a refused move
+save nothing and write no event; pins are saved with `savePins`, which writes none, because no file
+shows them.
+
 ### Storage
 
 Each exporter stores its result in `export_file` (timetable id, format, media type, content, created
 at), unique per timetable and format. `GET /api/timetables/{id}/export` without a filter serves the
-stored HTML file when there is one, and renders it live otherwise or when a filter is set.
+stored HTML file when there is one, and renders it live otherwise or when a filter is set. For a
+timetable edited by hand the stored file counts only when all its events are `HANDLED`; until then the
+export is rendered from the saved classes. The old file is not deleted at the move, because an export
+that is running at that moment could store it once more.
 
 The calendar exporter (ticket #40) writes several files per run, so it observes `PlanningFinished`
 itself instead of implementing `Exporter`: one iCalendar file per group and per teacher in

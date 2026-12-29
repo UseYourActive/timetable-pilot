@@ -37,7 +37,7 @@ class OutboxEventRow {
   @Column(name = "request_id", length = 64)
   @Nullable String requestId;
 
-  /** The trace of the run (ticket #315), continued by the export service; null with tracing off. */
+  /** The trace of the run or move (ticket #315), continued by the export; null with tracing off. */
   @Column(name = "trace_parent", length = TraceParent.MAX_LENGTH)
   @Nullable String traceParent;
 
@@ -52,7 +52,7 @@ class OutboxEventRow {
   /** For Hibernate. */
   protected OutboxEventRow() {}
 
-  /** A new, pending event under the request number of the run it announces (ticket #314). */
+  /** A new, pending event under the request number of the run or move it announces (#314). */
   OutboxEventRow(
       UUID id,
       String type,
