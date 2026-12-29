@@ -11,6 +11,7 @@ import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -105,6 +106,16 @@ public class Exam {
     this.room = room;
     this.pinned = pinned;
     return this;
+  }
+
+  /**
+   * Makes a slot of an already stored schedule a candidate when it is none, such as one that ends
+   * after 20:00 (#539): the solver's scoring accepts a placed exam only on a candidate.
+   */
+  public void keepSlot(ExamSlot stored) {
+    if (!candidateSlots.contains(stored)) {
+      candidateSlots = Stream.concat(candidateSlots.stream(), Stream.of(stored)).toList();
+    }
   }
 
   /** Length in minutes: academic hours with the breaks between them. */
