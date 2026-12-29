@@ -115,7 +115,7 @@ jobs:
           sudo jq -e '."log-driver" == "json-file" and ."log-opts" == {"max-size": "10m", "max-file": "3"}' /etc/docker/daemon.json
           sudo .github/scripts/docker-log-limits.sh "$(sudo docker inspect -f '{{.Config.Image}}' timetable-proxy-1)"
           # The later installations of this job are compared with these two.
-          sudo sha256sum /etc/docker/daemon.json > docker-config.sha256
+          sha256sum /etc/docker/daemon.json > docker-config.sha256
           systemctl show docker -p ActiveEnterTimestamp > docker-started.txt
       - name: Two update checks are never more than an hour apart
         run: |
@@ -517,7 +517,7 @@ jobs:
           test "$(curl -fsSk https://localhost/example.json | jq -r .facultyNumbers)" = ''
       - name: The installations after the first left the Docker configuration alone and did not restart Docker (#474)
         run: |
-          sudo sha256sum -c docker-config.sha256
+          sha256sum -c docker-config.sha256
           systemctl show docker -p ActiveEnterTimestamp | diff docker-started.txt -
       - name: Memory in use
         if: always()
