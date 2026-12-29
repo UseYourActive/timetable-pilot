@@ -44,14 +44,15 @@ Reasons:
 * **It is free here.** The repository is public and the jobs run on GitHub-hosted `ubuntu-latest`: that is the
   Community tier, free without a subscription (README of the action, "Features and Pricing Tiers"). A paid plan
   is needed only for private repositories, self-hosted runners and the Enterprise features we do not use.
-* **Blocking now would risk the release.** The image job has never run yet (every release run so far ended after
-  the version job, "No version yet" or already released), so there is no recorded baseline. The Docker Hub and
+* **Blocking now would risk the release.** When this was decided the image job had never run (every release run
+  until then ended after the version job, "No version yet" or already released), so there was no recorded baseline. The Docker Hub and
   GitHub download hosts sit behind CDNs whose names change; a wrong allowlist stops a release while the servers
   keep the old one. Audit mode still blocks the domains of StepSecurity's global block list.
 * **The trial was started by hand and could not be.** The agents' token may not dispatch workflows
   (`gh workflow run release.yml` answered HTTP 403, "Resource not accessible by integration"), so the addresses
-  below are taken from the steps and from the logs of runs 51942816208, 51971976403 and 52240281537 (version job
-  only; their logs name only `github.com`). The first real release fills in the recording.
+  below were first taken from the steps and from the logs of runs 51942816208, 51971976403 and 52240281537 (version
+  job only; their logs name only `github.com`). The first real release corrected them (#429, "Recorded in release
+  runs").
 
 ### What it sends to StepSecurity
 
@@ -67,22 +68,70 @@ publicly at `app.stepsecurity.io` under the run, as for every public repository;
 
 ### Addresses the steps need
 
-| Step | Addresses |
-| --- | --- |
-| Harden-Runner | `github.com` and its release download host (`release-assets.githubusercontent.com` / `objects.githubusercontent.com`) for the agent; `agent.api.stepsecurity.io`, `prod.app-api.stepsecurity.io` |
-| checkout, `gh release list` / `gh release create`, release notes | `github.com`, `api.github.com`, `uploads.github.com` (release assets) |
-| create-github-app-token (the narrow App token for `gh release create`, #465) | `api.github.com` |
-| actions/cache/restore, the runner itself | `*.actions.githubusercontent.com`, `results-receiver.actions.githubusercontent.com`, `*.blob.core.windows.net` |
-| setup-java (Temurin 21 is in the runner's tool cache) | none expected; `api.adoptium.net` and `github.com` only on a cache miss |
-| `./mvnw ... package` | `repo.maven.apache.org` (wrapper and dependencies) |
-| docker/login-action, push, attestations stored in the registry, sbom reads | `ghcr.io`, `pkg-containers.githubusercontent.com` |
-| setup-qemu (`tonistiigi/binfmt`), setup-buildx (`moby/buildkit`), base images `eclipse-temurin`, `node`, `nginx` | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
-| `npm ci` in `frontend/Dockerfile` | `registry.npmjs.org` |
-| attest-build-provenance (public Sigstore) | `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `api.github.com` |
-| sbom-action (installs Syft, `SYFT_CHECK_FOR_APP_UPDATE=false`) | `raw.githubusercontent.com`, `github.com` and its release download host |
+Compared with the record of run 52501735208 (#429). Every address was seen in that run unless the last column says
+otherwise.
+
+| Step | Addresses | Not seen in run 52501735208 |
+| --- | --- | --- |
+| Harden-Runner | `github.com` and its release download host (`release-assets.githubusercontent.com` / `objects.githubusercontent.com`) for the agent; `agent.api.stepsecurity.io`, `prod.app-api.stepsecurity.io` | `objects.githubusercontent.com` (GitHub now answers with `release-assets`); `agent.api.stepsecurity.io` is not in the list of connections because the agent does not list its own calls, but its log names it as `api_url`; the download of the agent happens before the recording starts |
+| checkout, `gh release list` / `gh release create`, release notes | `github.com`, `api.github.com`, `uploads.github.com` (release assets) | |
+| create-github-app-token (the narrow App token for `gh release create`, #465) | `api.github.com` | |
+| actions/cache/restore, the cache of setup-qemu, the runner itself (log upload) | `results-receiver.actions.githubusercontent.com`, `*.blob.core.windows.net` (seen: `productionresultssa4`, `productionresultssa8`; the number changes) | |
+| the machine of GitHub (no step of ours) | `hosted-compute-request-orchestrator-prod-eus-02.githubapp.com` (only resolved, no connection listed; `*.githubapp.com` is a domain of GitHub), `168.63.129.16:80` (no name; the fixed address of the Azure platform, called by the Python agent of the virtual machine) | |
+| setup-java (Temurin 21 is in the runner's tool cache) | none expected; `api.adoptium.net` and `github.com` only on a cache miss | `api.adoptium.net`: only on a cache miss ("Resolved Java 21.0.13+2 from tool-cache") |
+| `./mvnw ... package` | `repo.maven.apache.org` (wrapper and dependencies) | |
+| `./mvnw ... package`, repositories that the POMs of dependencies declare | `repo1.maven.org`, `s3.amazonaws.com` (repository `redshift`) and `maven.pkg.github.com` (all three in `flyway-parent` 12.0.0), `repo.gradle.org` (`flyway-parent`, `quarkus-bootstrap-*`), `repository.jboss.org` (`quarkus-http-parent`, `narayana-all`), `oss.sonatype.org` (`openapi-generator`, `jackson-bom`) | |
+| docker/login-action, push, attestations stored in the registry, sbom reads, the check that everybody can pull, moving `latest` | `ghcr.io`, `pkg-containers.githubusercontent.com` | |
+| setup-qemu (`tonistiigi/binfmt`), setup-buildx (`moby/buildkit`), base images `eclipse-temurin`, `node`, `nginx` | `registry-1.docker.io`, `auth.docker.io`, `production.cloudfront.docker.com`, `production.cloudflare.docker.com` | `production.cloudflare.docker.com`: Docker Hub answered with its other CDN, `production.cloudfront.docker.com`; either may come |
+| setup-qemu, first pull by Docker 29 | `tuf-repo-cdn.sigstore.dev` (called by `dockerd`, which contains `moby/policy-helpers` and with it the trust roots of Sigstore for signed images) | |
+| `npm ci` in `frontend/Dockerfile` | `registry.npmjs.org` | |
+| attest-build-provenance (public Sigstore) | `run-actions-*.actions.githubusercontent.com` (seen: `run-actions-3-azure-eastus.actions.githubusercontent.com`) and `token.actions.githubusercontent.com` for the OIDC token; `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `api.github.com` | |
+| sbom-action (installs Syft, `SYFT_CHECK_FOR_APP_UPDATE=false`) | `raw.githubusercontent.com`, `github.com` and its release download host | |
 
 Any other address in the recording of a release is a finding: it is compared with this table and either explained
 here or reported as a security ticket.
+
+### Recorded in release runs
+
+**Run [52501735208](https://github.com/UseYourActive/timetable-pilot/actions/runs/52501735208)**, 2026-12-29, release
+0.1.0: the first run whose `image` job ran (`gh run view 52501735208 --json jobs`). Result: **no finding.** Every
+address belongs to a step of the table above, so no security ticket was opened. The table was wrong in three
+places: the repositories declared by dependencies, the second CDN of Docker Hub and the Sigstore call of Docker.
+
+| Job | Program | Addresses |
+| --- | --- | --- |
+| version | `git-remote-http`, `gh`, `Runner.Worker` | `github.com`; `api.github.com`; `results-receiver.actions.githubusercontent.com` |
+| version | the agent | `prod.app-api.stepsecurity.io` (resolved) |
+| image | `git-remote-http`, `gh` | `github.com`; `api.github.com`, `uploads.github.com` |
+| image | `Runner.Worker`, `node` (cache) | `results-receiver.actions.githubusercontent.com`, `productionresultssa8.blob.core.windows.net`, `productionresultssa4.blob.core.windows.net` (resolved) |
+| image | `java` (Maven) | `repo.maven.apache.org`, `repo.gradle.org`, `repository.jboss.org`, `oss.sonatype.org`, `s3.amazonaws.com`, `maven.pkg.github.com`, `repo1.maven.org` (resolved; shown on the page as called by `java`) |
+| image | `dockerd` | `ghcr.io`, `pkg-containers.githubusercontent.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudfront.docker.com`, `tuf-repo-cdn.sigstore.dev` |
+| image | `docker-buildx` | `auth.docker.io`, `ghcr.io`, `pkg-containers.githubusercontent.com` |
+| image | `buildkitd` (in the BuildKit container) | `registry-1.docker.io`, `production.cloudfront.docker.com`, `ghcr.io` |
+| image | `node`, `qemu-aarch64` (`npm ci` for amd64 and arm64, in the build) | `registry.npmjs.org` |
+| image | `node` (attestations, App token, pull check) | `run-actions-3-azure-eastus.actions.githubusercontent.com`, `token.actions.githubusercontent.com`, `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `api.github.com`, `ghcr.io` |
+| image | `node`, `curl` (sbom-action) | `raw.githubusercontent.com`; `github.com`, `release-assets.githubusercontent.com` |
+| image | `python3.14`, the machine | `168.63.129.16:80`; `hosted-compute-request-orchestrator-prod-eus-02.githubapp.com` (resolved) |
+| image | the agent | `prod.app-api.stepsecurity.io` (resolved) |
+
+How the record was read, from the most to the least complete:
+
+1. **The log**: `gh run view 52501735208 --log`, lines `domain resolved:` and `endpoint called` that the post step of
+   Harden-Runner prints. The list above comes from it. It names the program, and "resolved" above means that the
+   log has the name but no connection to it.
+2. **The page** `https://app.stepsecurity.io/github/UseYourActive/timetable-pilot/actions/runs/52501735208`, public. It
+   adds the step of each address and shows no address that the log lacks, but leaves out the addresses of GitHub's
+   own runner (`*.actions.githubusercontent.com`, `*.blob.core.windows.net`, `*.githubapp.com`), of Azure and of
+   StepSecurity.
+3. **The job summary** (`agent.api.stepsecurity.io`, `job-markdown-summary`): of no use here. For both jobs it says
+   "No network connections were detected during this job run", although the log and the page list them.
+
+Why the Maven hosts are no finding: the same `package` command with an empty local repository (2026-12-29, commit
+327e4d56, `./mvnw -X -Dmaven.repo.local=<empty directory> ...`) opens connections to exactly the seven Maven hosts of
+the record. Maven asks each repository that a POM of a dependency declares for its list of prefixes
+(`/.meta/prefixes.txt`). All 1871 origin entries (`_remote.repositories`) of the downloaded files name Maven Central,
+and `maven.pkg.github.com` answered HTTP 401, so it got no valid token. With `--ignore-transitive-repositories`
+the same build succeeds and talks to `repo.maven.apache.org` only.
 
 ### Consequences
 
@@ -92,12 +141,19 @@ here or reported as a security ticket.
   `agent.api.stepsecurity.io` answering at start; if it does not, the action logs the error and the job goes on
   unwatched.
 * Bad: recording alone does not stop an exfiltration; it only shows it afterwards.
+* Neutral: the traffic of the BuildKit container and of QEMU is in the record (`buildkitd`, `node` and
+  `qemu-aarch64` in run 52501735208), so it is no blind spot of the audit. Under QEMU the program is always
+  `qemu-aarch64`, so for arm64 the record does not say which program inside the build made the call.
+* Bad: the record starts with the agent and ends with its post step. What the runner does before (downloading the
+  actions, and the agent itself) is missing, and so are the calls of the agent to `agent.api.stepsecurity.io`. A later
+  allowlist cannot be built from the record alone.
+* Bad: the job summary can say that there were no connections when there were; only the log and the page count.
 
 ### Confirmation
 
 `node --test tools/github/workflows.test.mjs` ("every release job starts with Harden-Runner in audit mode ...").
-After the first release with a new version, compare its recorded addresses with the table. When they match and a
-second release shows no new one, a follow-up may switch to `block` with that list. If StepSecurity ever needs an
+The first release was compared with the table and the table corrected (#429). When a second release shows no new
+address, a follow-up may switch to `block` with that list (#430). If StepSecurity ever needs an
 API key, an OIDC token or a paid plan for this, the action is removed.
 
 ## Pros and Cons of the Options

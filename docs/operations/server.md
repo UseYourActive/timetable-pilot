@@ -38,8 +38,9 @@ proof of this repository for that digest). Whether a new hole concerns us: downl
 `grype sbom:sbom-server.spdx.json`.
 
 Both jobs of `release.yml` start with Harden-Runner in audit mode (#334, [ADR 0019](../decisions/0019-harden-runner.md)).
-Its job summary links to the public record of every host the job talked to; after a release, compare it with the
-table of addresses in ADR 0019 and report any other host as a security finding.
+After a release, compare the hosts it recorded with the table of addresses in ADR 0019 and report any other host as a
+security finding. Read them from the log (`gh run view <id> --log`, lines `domain resolved` and `endpoint called`); the
+job summary may say that there were no connections although there were.
 
 ## When the images of a release are not public (#516)
 The servers and everybody who follows `README.md` pull the images without an account. So before `latest` moves,
