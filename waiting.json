@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:50:12.483Z",
+  "at": "2026-12-29T16:51:08.402Z",
   "limit": null,
   "tickets": [
     {
@@ -187,20 +187,20 @@
     {
       "issue": 862,
       "title": "Change the room of a class in the grid, and show every place where the held class fits",
-      "kind": "running",
-      "reason": "running: idea-judge",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
-      "since": "2026-12-29T16:50:12.483Z"
-    },
-    {
-      "issue": 863,
-      "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
       "kind": "idea",
       "reason": "idea: waits for its turn, one idea at a time",
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T16:47:10.502Z"
+      "since": "2026-12-29T16:51:08.402Z"
+    },
+    {
+      "issue": 863,
+      "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
+      "kind": "next",
+      "reason": "next: idea-judge starts for the idea judge",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
+      "since": "2026-12-29T16:51:08.402Z"
     },
     {
       "issue": 864,
