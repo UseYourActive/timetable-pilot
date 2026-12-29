@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { settled } from './settled';
+import { expectNoSeriousViolations } from './axe';
 
 /**
  * The public search (F10-F12, #252) with the timetable of the server, at the widths of the projects `phone` and
@@ -34,13 +33,5 @@ test('the second course is shown in the layout of this width, without serious ac
   }
   expect(new URL(page.url()).searchParams.get('course')).toBe('2');
 
-  await settled(page);
-  const { violations, passes, incomplete } = await new AxeBuilder({ page }).analyze();
-  expect([...violations, ...passes, ...incomplete].map((rule) => rule.id), 'rules that axe checked').toContain('color-contrast');
-  const found = violations.map((v) => ({
-    serious: v.impact === 'serious' || v.impact === 'critical',
-    text: `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  }));
-  for (const { serious, text } of found) if (!serious) console.log(`axe, does not fail the test: ${text}`);
-  expect(found.filter((f) => f.serious).map((f) => f.text), 'serious or critical axe violations').toEqual([]);
+  await expectNoSeriousViolations(page);
 });
