@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:05:51.283Z",
+  "at": "2026-12-29T18:06:41.289Z",
   "limit": null,
   "tickets": [
     {
@@ -284,11 +284,11 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T18:05:51.283Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T18:06:41.289Z"
     },
     {
       "issue": 887,
@@ -316,6 +316,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[886,888],null,null,null]",
       "since": "2026-12-29T18:01:39.653Z"
+    },
+    {
+      "issue": 891,
+      "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
+      "kind": "same-file",
+      "reason": "same file as PR #890: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",890,null,null,null,null,null]",
+      "since": "2026-12-29T18:06:41.289Z"
     }
   ]
 }
