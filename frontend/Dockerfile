@@ -10,7 +10,7 @@ COPY timetable-auth/src/main/openapi/auth.yaml /src/timetable-auth/src/main/open
 COPY frontend/ ./
 RUN npm run gen && npm run build
 
-FROM nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 # SERVER_URL is the server as seen from this container; nginx fills it into the template at start.
 ENV SERVER_URL=http://server:8080
 # AUTH_URL is the authentication service (ADR 0010), filled in the same way.
