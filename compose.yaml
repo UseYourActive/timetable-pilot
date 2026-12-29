@@ -307,6 +307,8 @@ services:
       STATISTICS_PASSWORD: ${STATISTICS_PASSWORD:-}
     volumes:
       - ./monitoring/postgres/statistics-user.sh:/statistics-user.sh:ro
+    # The image declares a volume there; without this every start would leave an empty one behind.
+    tmpfs: [/var/lib/postgresql/data]
     mem_limit: 64m
     depends_on:
       db: { condition: service_healthy }
@@ -324,6 +326,7 @@ services:
       # The 200 queries with the most time in all; the dashboard takes the ten slowest per call of them.
       - --collector.stat_statements.limit=200
       - --collector.stat_statements.exclude_databases=postgres
+      - --collector.stat_statements.exclude_users=statistics
       - --no-collector.stat_user_tables
       - --no-collector.statio_user_tables
       - --no-collector.wal

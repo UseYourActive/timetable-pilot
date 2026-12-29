@@ -13,6 +13,7 @@ fi
 # setup <host> <administrator> <password>
 setup() {
   export PGHOST="$1" PGUSER="$2" PGPASSWORD="$3" PGDATABASE=postgres PGCONNECT_TIMEOUT=5
+  export PGOPTIONS="-c client_min_messages=warning"
   # The first start of PostgreSQL answers its health check over the socket before it listens on the network.
   tries=0
   until pg_isready -q; do
