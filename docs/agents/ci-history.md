@@ -320,13 +320,13 @@ finished in a day (#99).
   | all shards, in minutes | 45.4 | 46.8 | 46.9 |
   | `backend` | 359 | 322 | 275 |
 
-  The first two had a shard slower than `backend`: `datasets`, then `others` and `exams-constraints`. The second was planned
+  The limit for a shard is 6 minutes (360 s), without the wait for a machine. The first two splits were above it, with
+  368 s (`datasets`), then 425 (`others`) and 369 (`exams-constraints`); the third meets it with 348. The second was planned
   with one run in which `others` was fast by chance; the coverage alone took 70 to 110 s from machine to machine. The third
   comes from the medians of four runs with 14 shards. In seconds of planted faults: `others` 113, `planning-rest` 106, the
   two parts of datasets 142, the three of `exams-constraints` 163. So `planning-rest` takes the 38 faults of the teacher
   rules of the exams (T, 42 s), and `others` the 41 of `WeekRanges`, `ReferenceTables` and `GroupLabels`.
 
-  In the third run too, the slowest shard took longer than `backend`, and there even the average shard did, so no other
-  split into nine could have changed that. The time of `backend` differs more than that of the shards: in 33 green PR runs
-  with 14 shards (28 Dec 23:23 to 29 Dec 02:11 UTC) it took 248 to 633 s (median 328), the slowest shard 306 to 371
-  (median 339), and the slowest shard was not longer than `backend` in 13 of the 33.
+  At first the limit was the time of `backend` in the same run, but that measured the luck of `backend`: in 33 green PR
+  runs with 14 shards (28 Dec 23:23 to 29 Dec 02:11 UTC) it took 248 to 633 s (median 328), the slowest shard 306 to 371
+  (median 339). In the third run `backend` was faster than even the average shard, which no split into nine can beat.
