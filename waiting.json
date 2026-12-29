@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:46:38.486Z",
+  "at": "2026-12-29T10:49:11.512Z",
   "limit": null,
   "tickets": [
     {
@@ -253,6 +253,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/App.tsx\",826,null,null,null,null,null]",
       "since": "2026-12-29T10:40:13.799Z"
+    },
+    {
+      "issue": 827,
+      "title": "Fix the agent runs for the regular work of improver",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T10:49:11.512Z"
     }
   ]
 }
