@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:36:55.706Z",
+  "at": "2026-12-29T08:37:39.684Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "pr",
-      "reason": "PR #806 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,806,null,null,null,null,null]",
-      "since": "2026-12-29T08:28:36.222Z"
+      "state": "[\"next\",null,null,806,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T08:37:39.684Z"
     },
     {
       "issue": 447,
@@ -289,15 +289,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[596],null,null,null]",
       "since": "2026-12-29T02:30:13.138Z"
-    },
-    {
-      "issue": 606,
-      "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T08:36:55.706Z"
     },
     {
       "issue": 626,
