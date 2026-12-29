@@ -26,6 +26,7 @@ Open one only when your work is of its kind; each ends with the check to run.
 - `agents/playbooks/rest-endpoint.md`: a new or changed server operation (contract, resource, component test).
 - `agents/playbooks/client-page.md`: a new or changed page or component of the web client.
 - `agents/playbooks/exporter.md`: a new or changed output format of a solved timetable.
+- `agents/playbooks/thesis-after-a-change.md`: your PR changes code or behaviour and also touches `thesis/`; the examiner looks for every passage it made false.
 - `agents/playbooks/failed-ci.md`: the checks of your PR are red.
 
 ## Working rules
