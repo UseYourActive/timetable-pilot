@@ -2,6 +2,8 @@
 // every 15 minutes a pulse wakes the orchestrator, starts what is due and then starts the next pulse (pulse.yml).
 import { crashesOf } from './decide.mjs';
 import { all, api } from './gh.mjs';
+import { LIMIT_PATH, phaseOf } from './limit.mjs';
+import { readFile } from './run-store.mjs';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60;
@@ -38,9 +40,10 @@ export const crashedRoles = (runs) => new Map([...crashesOf(runs).values()].filt
 /**
  * What to start now. `last` maps the file, or "file role", to the time of its newest run;
  * `crashes` maps a role to its crashes in a row ({ count, last }).
+ * While the plan has no capacity (`limit`, limit.mjs) no role starts: the orchestrator tries the plan with one run.
  * Only one role per pulse, so that regular work does not take all places of the tickets at once.
  */
-export function due({ now, last, crashes = new Map(), regular = REGULAR }) {
+export function due({ now, last, crashes = new Map(), regular = REGULAR, limit = null }) {
   const late = regular.filter((x) => {
     const started = last.get(x.role ? `${x.file} ${x.role}` : x.file) ?? 0;
     const crash = crashes.get(x.role);
@@ -48,7 +51,7 @@ export function due({ now, last, crashes = new Map(), regular = REGULAR }) {
     if (crash && crash.last > started && now - crash.last >= retryAfter(crash.count) * MINUTE) return true;
     return now - started >= x.every * MINUTE;
   });
-  const role = late.find((x) => x.role);
+  const role = phaseOf(limit, now) === 'over' ? late.find((x) => x.role) : undefined;
   return late.filter((x) => !x.role || x === role);
 }
 
@@ -80,7 +83,8 @@ async function main() {
   }));
   const pages = await Promise.all([1, 2, 3].map((page) => api(`/{repo}/actions/workflows/agent.yml/runs?status=completed&per_page=100&page=${page}`)));
   const crashes = crashedRoles(pages.flatMap((p) => p.workflow_runs));
-  const start = [{ file: 'orchestrator.yml' }, ...due({ now: Date.now(), last, crashes })];
+  const limit = (await readFile(LIMIT_PATH).catch((error) => console.log(`::warning::${LIMIT_PATH} not read: ${error.message}`)))?.record ?? null;
+  const start = [{ file: 'orchestrator.yml' }, ...due({ now: Date.now(), last, crashes, limit })];
   for (const { file, role } of start) {
     try {
       await dispatch(file, role ? { role } : {});

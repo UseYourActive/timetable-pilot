@@ -34,6 +34,10 @@ const url = (n) => `https://github.com/UseYourActive/timetable-pilot/issues/${n}
       <p class="custom-block-title">This is {{ age(now - Date.parse(record.at)) }} old</p>
       <p>The orchestrator decides at least every 15 minutes while the pulse runs, so the pulse or the orchestrator has stopped.</p>
     </div>
+    <div v-if="record.limit" class="warning custom-block">
+      <p class="custom-block-title">The agents wait for the plan</p>
+      <p>{{ record.limit.text }}</p>
+    </div>
     <p><em>Decided at {{ record.at.slice(0, 16).replace('T', ' ') }} UTC.</em></p>
     <p v-if="!record.tickets.length"><em>No open ticket.</em></p>
     <table v-else>

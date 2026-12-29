@@ -6,7 +6,8 @@ import { LABEL } from './decide.mjs';
 import { afterBuild, blockedOf, decisionComment, followUpIssues, forgotten, proposals, resultOf, withoutAttribution } from './run-result.mjs';
 import { recordOf } from './run-record.mjs';
 import { writeTimeline } from './timeline.mjs';
-import { saveRecord } from './run-store.mjs';
+import { afterLimit, afterSuccess, LIMIT_PATH, limitOf } from './limit.mjs';
+import { saveRecord, updateFile } from './run-store.mjs';
 import { headTree, quickCheckDecision, readRecord } from './quick-check.mjs';
 import { judgeDesign, mockupComment, rulesOf } from './design.mjs';
 import { criteriaOf, judgeBuild, judgeReview, proofTable, verdictTable, withTable } from './criteria.mjs';
@@ -61,6 +62,22 @@ const comment = (body) => issue && api(`/{repo}/issues/${issue}/comments`, { met
 const readLog = (file) => {
   try { return file && existsSync(file) ? readFileSync(file, 'utf8') : ''; } catch { return ''; }
 };
+
+/**
+ * Tells all agents that the plan has no capacity, or that it serves again (limit.mjs). A crash changes nothing.
+ * A rehearsal without an answer counts as the limit, so that it shows what a real one does. Never stops the rest.
+ */
+async function saveLimit() {
+  const now = Date.now();
+  const found = result ? null : env.REHEARSAL === 'true' ? { reset: null } : limitOf([readLog(env.PLAN_LOG), readLog(env.BACKUP_LOG)], now);
+  if (!result && !found) return;
+  try {
+    if (found) await updateFile(LIMIT_PATH, (l) => afterLimit(l, { now, reset: found.reset }), 'chore(runs): the plan has no capacity');
+    else await updateFile(LIMIT_PATH, (l) => afterSuccess(l, { now, modelStartedAt: Date.parse(env.MODEL_STARTED) }), 'chore(runs): the plan serves again');
+  } catch (error) {
+    console.log(`::warning::State of the plan's limit not saved: ${error.message}`);
+  }
+}
 
 /** One record per run on the data branch (docs/agents/README.md, "Measuring the runs"); never stops the rest. */
 async function saveRun() {
@@ -120,6 +137,7 @@ async function judgeDesignReview() {
 }
 
 await saveRun();
+await saveLimit();
 await saveProgress();
 const blockedReport = mode === 'review' || mode === 'build' ? result?.blocked : undefined;
 const isBlocked = blockedReport ? await reportBlocked() : false;
