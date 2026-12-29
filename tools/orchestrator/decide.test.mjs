@@ -270,6 +270,22 @@ test('a PR with a CodeQL alert is not merged, and the analysis is waited for', (
   assert.equal(gateState([ci], []), 'pending');
 });
 
+test('the job that chooses the languages of CodeQL is waited for, and its failure stops the PR (#622)', () => {
+  const run = (name, conclusion, id = 1, status = 'in_progress') => ({ id, name, status: conclusion ? 'completed' : status, conclusion });
+  const guard = [{ context: 'gate-guard', state: 'success' }];
+  const ci = run('ci-ok', 'success');
+  const languages = (conclusion, id, status) => run('codeql (languages)', conclusion, id, status);
+  assert.equal(gateState([ci, languages(null, 1, 'queued')], guard), 'pending');
+  assert.equal(gateState([ci, languages(null)], guard), 'pending');
+  for (const conclusion of ['failure', 'timed_out', 'cancelled']) assert.equal(gateState([ci, languages(conclusion)], guard), 'failure', conclusion);
+  assert.equal(gateState([run('ci-ok', null), languages('failure')], guard), 'failure', 'also while CI runs');
+  assert.equal(gateState([ci, languages('success')], guard), 'success', 'only documents changed');
+  assert.equal(gateState([ci, languages('success'), run('codeql (java-kotlin)', null)], guard), 'pending');
+  assert.equal(gateState([ci, languages('success'), run('CodeQL', 'failure')], guard), 'failure', 'an alert');
+  assert.equal(gateState([ci, languages('failure', 1), languages('success', 2)], guard), 'success', 'repeated');
+  assert.equal(gateState([ci, languages('failure', 1), languages(null, 2)], guard), 'pending', 'being repeated');
+});
+
 test('one security ticket goes first within its priority, also when its kind of agent is busy', () => {
   const security = (n) => issue(n, ['agent:ready', 'P1', 'security', 'role:backend-developer'], { milestone: null });
   const other = (n) => issue(n, ['agent:ready', 'P1', 'role:frontend-developer']);
