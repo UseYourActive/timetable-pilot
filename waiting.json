@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:40:15.564Z",
+  "at": "2026-12-29T15:43:36.925Z",
   "limit": null,
   "tickets": [
     {
@@ -174,15 +174,6 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 850,
-      "title": "Solver: win back the hard point that the new search loses with part-time classes",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T15:40:15.564Z"
-    },
-    {
       "issue": 851,
       "title": "Whole university over time with the new search: measure the curve and the recommended time again",
       "kind": "idea",
@@ -190,6 +181,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T15:39:25.488Z"
+    },
+    {
+      "issue": 852,
+      "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
+      "kind": "waits-for",
+      "reason": "waits for ticket #597",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[597],null,null,null]",
+      "since": "2026-12-29T15:43:36.925Z"
     }
   ]
 }
