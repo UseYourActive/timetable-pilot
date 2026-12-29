@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:12:29.143Z",
+  "at": "2026-12-29T05:13:59.624Z",
   "limit": null,
   "tickets": [
     {
@@ -212,11 +212,11 @@
     {
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:13:59.624Z"
     },
     {
       "issue": 498,
@@ -312,12 +312,12 @@
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
       "kind": "running",
-      "reason": "running: designer on PR #775",
+      "reason": "running: ui-tester on PR #775",
       "also": [
         "PR #775 is being changed"
       ],
-      "state": "[\"running\",null,null,775,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T05:09:27.135Z"
+      "state": "[\"running\",null,null,775,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T05:13:59.624Z"
     },
     {
       "issue": 555,
@@ -448,11 +448,11 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:13:59.624Z"
     },
     {
       "issue": 626,
