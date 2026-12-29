@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:56:42.000Z",
+  "at": "2026-12-29T03:58:04.972Z",
   "limit": null,
   "tickets": [
     {
@@ -51,10 +51,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #764: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #766: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",764,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",766,null,null,null,null,null]",
+      "since": "2026-12-29T03:58:04.972Z"
     },
     {
       "issue": 270,
@@ -114,10 +114,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #764: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #766: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",764,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",766,null,null,null,null,null]",
+      "since": "2026-12-29T03:58:04.972Z"
     },
     {
       "issue": 365,
@@ -186,10 +186,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #741: `tools/orchestrator/ci-budgets.json`",
+      "reason": "same file as PR #766: `.github/workflows/design.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",741,null,null,null,null,null]",
-      "since": "2026-12-29T02:03:31.922Z"
+      "state": "[\"same-file\",null,\".github/workflows/design.yml\",766,null,null,null,null,null]",
+      "since": "2026-12-29T03:58:04.972Z"
     },
     {
       "issue": 447,
@@ -275,11 +275,11 @@
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #766 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T03:47:54.284Z"
+      "state": "[\"pr\",\"checks\",null,766,null,null,null,null,null]",
+      "since": "2026-12-29T03:58:04.972Z"
     },
     {
       "issue": 527,
@@ -394,11 +394,13 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,765,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T03:56:42.000Z"
+      "kind": "running",
+      "reason": "running: designer on PR #765",
+      "also": [
+        "PR #765 is being changed"
+      ],
+      "state": "[\"running\",null,null,765,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T03:58:04.972Z"
     },
     {
       "issue": 566,
@@ -524,13 +526,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #738",
-      "also": [
-        "PR #738 is being changed"
-      ],
-      "state": "[\"running\",null,null,738,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T03:56:42.000Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,738,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T03:58:04.972Z"
     },
     {
       "issue": 625,
