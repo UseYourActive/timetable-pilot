@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
@@ -337,6 +338,7 @@ public final class LessonAssembler {
               classLength(course, settings.isLongClass(specialty)),
               weeks,
               lastWeek,
+              Map.of(),
               groups.size() * settings.subgroupSize(),
               RoomType.SPORTS_HALL,
               Set.of(),
@@ -384,6 +386,34 @@ public final class LessonAssembler {
         finalYearClipped++;
       }
       return clipped;
+    }
+
+    /**
+     * The groups of a joined class whose term ends before the class's last term week, with their
+     * own last week. The class goes on for the others; the groups that miss weeks are named.
+     */
+    private Map<StudentGroup, Integer> shorterTerms(
+        Map<StudentGroup, Integer> terms, int lastWeek, WeekSet weeks, String what) {
+      Map<StudentGroup, Integer> shorter = new TreeMap<>(terms);
+      shorter.values().removeIf(term -> term >= lastWeek);
+      Map<Integer, List<String>> cut = new TreeMap<>();
+      shorter.forEach((group, term) -> {
+        if (weeks.lastWeek() > term) {
+          cut.computeIfAbsent(term, t -> new ArrayList<>()).add(group.toString());
+        }
+      });
+      cut.forEach((term, names) -> {
+        WeekSet left = weeks.intersect(WeekSet.range(1, term));
+        warnings.add(
+            "Общо занятие – седмици "
+                + weeks.ranges()
+                + (left.isEmpty() ? " отпадат" : " са съкратени до " + left.ranges())
+                + " само за "
+                + String.join("; ", names)
+                + ": "
+                + what);
+      });
+      return shorter;
     }
 
     /** Every-other-week disciplines: subgroup б in even weeks, everything else in odd weeks. */
@@ -506,6 +536,7 @@ public final class LessonAssembler {
                   PART_TIME_HOURS,
                   WeekSet.fullTerm(),
                   WeekSet.fullTerm().lastWeek(),
+                  Map.of(),
                   Math.max(1, groups.size()) * settings.subgroupSize(),
                   required,
                   roomIds,
@@ -522,8 +553,9 @@ public final class LessonAssembler {
         PkRow first = rows.getFirst();
         String subject = name(first.getDiscipline());
         String what = subject + " (" + teacher.name() + ")";
-        Set<StudentGroup> groups = new TreeSet<>();
+        Map<StudentGroup, Integer> terms = new TreeMap<>();
         int course = 0;
+        int lastWeek = 0;
         boolean maritime = false;
         boolean longClass = false;
         WeekSet weeks = new WeekSet(0);
@@ -536,7 +568,10 @@ public final class LessonAssembler {
           String specialty = name(row.getSpecialnost());
           int rowCourse = course(row);
           course = Math.max(course, rowCourse);
-          maritime |= settings.isMaritime(specialty);
+          boolean rowMaritime = settings.isMaritime(specialty);
+          int rowLastWeek = settings.lastWeek(rowCourse, rowMaritime);
+          lastWeek = Math.max(lastWeek, rowLastWeek);
+          maritime |= rowMaritime;
           longClass |= settings.isLongClass(specialty);
           biweekly |= settings.isBiweekly(specialty, rowCourse, subject, type);
           Optional<GroupLabels.GroupLabel> label = GroupLabels.parse(row.getGroup());
@@ -546,8 +581,9 @@ public final class LessonAssembler {
           label.ifPresent(l ->
               l.subgroups()
                   .forEach(sub ->
-                      groups.add(
-                          new StudentGroup(specialty, rowCourse, language, l.group(), sub))));
+                      terms.put(
+                          new StudentGroup(specialty, rowCourse, language, l.group(), sub),
+                          rowLastWeek)));
           Optional<WeekSet> rowWeeks = WeekRanges.parse(row.getWeeks());
           if (rowWeeks.isEmpty()) {
             warnings.add("Неразпознати седмици '" + row.getWeeks() + "' (приети 1-15): " + what);
@@ -565,8 +601,9 @@ public final class LessonAssembler {
           projector |= yes(row.getMultimediaPC()) || yes(row.getMultimediaLaptop());
           pc |= yes(row.getMultimediaPC());
         }
-        int lastWeek = settings.lastWeek(course, maritime);
         weeks = termWeeks(weeks, lastWeek, maritime, what);
+        Set<StudentGroup> groups = terms.keySet();
+        Map<StudentGroup, Integer> shorterTerms = shorterTerms(terms, lastWeek, weeks, what);
         if (biweekly) {
           weeks = parity(weeks, groups, what);
         }
@@ -580,6 +617,7 @@ public final class LessonAssembler {
             classLength(course, longClass),
             weeks,
             lastWeek,
+            shorterTerms,
             Math.max(1, groups.size()) * settings.subgroupSize(),
             required,
             roomIds,
