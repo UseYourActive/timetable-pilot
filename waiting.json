@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:57:18.924Z",
+  "at": "2026-12-29T16:58:08.781Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 863,
       "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T16:57:18.924Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T16:58:08.781Z"
     },
     {
       "issue": 864,
