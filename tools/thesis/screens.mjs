@@ -319,7 +319,7 @@ async function main() {
     await guest.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
     await shot(guest, 'timetables-visitor');
     await guest.goto(`${BASE}/#exams`);
-    await guest.getByRole('heading', { name: /Пример/ }).first().waitFor().catch(() => undefined);
+    await guest.getByRole('heading', { name: /^Редовна сесия/ }).first().waitFor().catch(() => undefined);
     await shot(guest, 'exams-visitor');
     await guest.goto(`${BASE}/#generate`);
     await guest.getByLabel('Потребителско име').waitFor();
