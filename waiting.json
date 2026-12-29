@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:56:24.562Z",
+  "at": "2026-12-29T23:57:26.042Z",
   "limit": null,
   "tickets": [
     {
@@ -169,11 +169,13 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,932,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T23:56:24.562Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #932",
+      "also": [
+        "PR #932 is being changed"
+      ],
+      "state": "[\"running\",null,null,932,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T23:57:26.042Z"
     },
     {
       "issue": 892,
@@ -266,13 +268,13 @@
       "since": "2026-12-29T23:56:24.562Z"
     },
     {
-      "issue": 933,
-      "title": "Разписи on a phone: the timetable grids scroll sideways but cannot be reached with the keyboard",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 935,
+      "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
+      "kind": "waits-for",
+      "reason": "waits for ticket #889",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T23:56:24.562Z"
+      "state": "[\"waits-for\",null,null,null,null,[889],null,null,null]",
+      "since": "2026-12-29T23:57:26.042Z"
     }
   ]
 }
