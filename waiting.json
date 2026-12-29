@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:51:56.198Z",
+  "at": "2026-12-29T05:52:52.513Z",
   "limit": null,
   "tickets": [
     {
@@ -490,13 +490,11 @@
     {
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
-      "kind": "running",
-      "reason": "running: backend-developer",
-      "also": [
-        "PR #788 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:45:40.877Z"
+      "kind": "pr",
+      "reason": "PR #788 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,788,null,null,null,null,null]",
+      "since": "2026-12-29T05:52:52.513Z"
     }
   ]
 }
