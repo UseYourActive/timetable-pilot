@@ -26,6 +26,8 @@ const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested'])
 
 /** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
 export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'monitoring', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e'];
+/** The job of codeql.yml that chooses the languages of a PR (#622). When it fails, nothing is analysed. */
+export const CODEQL_LANGUAGES = 'codeql (languages)';
 /** The ticket that unstick.mjs opens when CI fails on main. While main is red nothing lands, so everything waits for it. */
 export const MAIN_REPAIR = 'Fix the workflow "CI" on main';
 /** Besides the agents at work, so many PRs may wait for their checks before no new ticket is started. */
@@ -49,17 +51,19 @@ export function sameFailures(current, earlier) {
 
 /**
  * The state of the checks of a PR, from check runs and commit statuses. CI, the gate guard and CodeQL must be green;
- * CodeQL reports its result only when all its languages are analysed, and PRs without code have none. The first
- * failed job makes the PR fail, also while others are still running.
+ * CodeQL reports its result only when all chosen languages are analysed, and PRs without code have none, so the job that
+ * chooses them is waited for like an analysis and must not fail. The first failed job makes the PR fail, also while others
+ * are still running.
  */
 export function gateState(runs, statuses) {
   const newest = (match) => runs.filter(match).sort((a, b) => b.id - a.id)[0];
   const ci = newest((r) => r.name === 'ci-ok');
   const alerts = newest((r) => r.name === 'CodeQL');
+  const languages = newest((r) => r.name === CODEQL_LANGUAGES);
   const guard = statuses.find((s) => s.context === 'gate-guard')?.state; // newest first
   const failed = (r) => r?.status === 'completed' && !['success', 'neutral', 'skipped'].includes(r.conclusion);
   const broken = CI_JOBS.some((name) => ['failure', 'timed_out'].includes(newest((r) => r.name === name)?.conclusion));
-  if (guard === 'failure' || broken || (ci?.status === 'completed' && ci.conclusion !== 'success') || failed(alerts)) return 'failure';
+  if (guard === 'failure' || broken || (ci?.status === 'completed' && ci.conclusion !== 'success') || failed(alerts) || failed(languages)) return 'failure';
   const analysing = runs.some((r) => r.name.startsWith('codeql (') && r.status !== 'completed') || (alerts && alerts.status !== 'completed');
   return guard === 'success' && ci?.conclusion === 'success' && !analysing ? 'success' : 'pending';
 }
