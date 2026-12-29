@@ -2,14 +2,20 @@ package bg.tuvarna.timetable.exams.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamRule;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
+import bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting;
+import bg.tuvarna.timetable.planning.entity.Rule.Level;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** The explanations of a schedule built by hand, without solving it. */
@@ -48,6 +54,37 @@ class ExamServiceExplainTest {
     List<IgnoredPreference> ignored = service.ignoredPreferences(schedule);
 
     assertThat(ignored).isNotEmpty();
+  }
+
+  @Test
+  void the_levels_and_weights_of_the_office_reach_the_problem() {
+    ExamService changed =
+        ExamSolveFixtures.service(
+            new ExamConstraintWeights(
+                Map.of(
+                    ExamRule.SPREAD.id(), new Setting(Level.HARD, 7),
+                    ExamRule.ROOM_TYPE.id(), new Setting(Level.SOFT, 4),
+                    ExamRule.TEACHER_DAILY_LOAD.id(), new Setting(Level.OFF, 1))));
+
+    var overrides =
+        changed
+            .problem(ExamSolveFixtures.synthetic(), Fixtures.rooms())
+            .getConstraintWeightOverrides();
+
+    Map<String, HardSoftScore> expected = new HashMap<>();
+    for (ExamRule rule : ExamRule.values()) {
+      expected.put(
+          rule.id(),
+          rule.defaultLevel() == Level.HARD ? HardSoftScore.ONE_HARD : HardSoftScore.ONE_SOFT);
+    }
+    expected.put(ExamRule.SPREAD.id(), HardSoftScore.ofHard(7));
+    expected.put(ExamRule.ROOM_TYPE.id(), HardSoftScore.ofSoft(4));
+    expected.put(ExamRule.TEACHER_DAILY_LOAD.id(), HardSoftScore.ZERO);
+    assertThat(overrides.getKnownConstraintNames())
+        .containsExactlyInAnyOrderElementsOf(expected.keySet());
+    assertThat(expected)
+        .allSatisfy(
+            (id, weight) -> assertThat(overrides.getConstraintWeight(id)).as(id).isEqualTo(weight));
   }
 
   @Test
