@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:03:00.792Z",
+  "at": "2026-12-29T04:04:42.978Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "running",
-      "reason": "running: thesis-writer",
+      "kind": "pr",
+      "reason": "PR #767 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "state": "[\"pr\",\"checks\",null,767,null,null,null,null,null]",
+      "since": "2026-12-29T04:04:42.978Z"
     },
     {
       "issue": 171,
@@ -230,11 +230,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "pr",
-      "reason": "PR #764 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,764,null,null,null,null,null]",
-      "since": "2026-12-29T03:56:42.000Z"
+      "state": "[\"next\",null,null,764,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T04:04:42.978Z"
     },
     {
       "issue": 498,
@@ -395,10 +395,10 @@
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "pr",
-      "reason": "PR #765 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #765 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,765,null,null,null,null,null]",
-      "since": "2026-12-29T04:03:00.792Z"
+      "state": "[\"pr\",\"checks\",null,765,null,null,null,null,null]",
+      "since": "2026-12-29T04:04:42.978Z"
     },
     {
       "issue": 566,
@@ -589,11 +589,11 @@
     {
       "issue": 728,
       "title": "Thesis diagrams: titles of states clear of borders and arrows, and a check for filled start and end symbols",
-      "kind": "same-file",
-      "reason": "same file as ticket #120: `thesis/sources.md`",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/sources.md\",null,120,null,null,null,null]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-29T04:04:42.978Z"
     },
     {
       "issue": 737,
