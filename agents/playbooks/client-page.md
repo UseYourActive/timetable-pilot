@@ -91,5 +91,6 @@ Compare the page with the checks of [`docs/design.md`](../../docs/design.md); an
 its rule in a comment. `node tools/workspace/check.mjs` runs the type check, the linter and `vitest related` for the changed files.
 For a visible change, open the page with `node tools/workspace/setup.mjs --frontend` and look at
 each state once. On the PR the comment of the design scan (Q009) lists what the detector measured.
-A red `design` check names the rule (`low-contrast` and `tiny-text` block): repair the page, or argue a new verdict in
+A red `design` check names the rule (`low-contrast`, `tiny-text`, `nested-cards` and
+`line-length` block): repair the page, or argue a new verdict or an excuse in
 [Q009](../../docs/quality/Q009-design-detector.md).

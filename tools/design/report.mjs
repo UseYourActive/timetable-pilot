@@ -1,6 +1,6 @@
 // Turns the findings of the design scan (scan.mjs) into the comment on the pull request and into GitHub
 // annotations (#217). Pure functions, so the translation is unit tested without a browser (report.test.mjs).
-import { VERDICTS } from './rules.mjs';
+import { EXCUSED, VERDICTS } from './rules.mjs';
 
 /** The first line of the one comment that the workflow keeps up to date. */
 export const MARKER = '<!-- design-scan -->';
@@ -8,14 +8,23 @@ export const MARKER = '<!-- design-scan -->';
 /** Keeps a finding's text on one line of a table cell. */
 const cell = (text) => String(text ?? '').replace(/\s+/g, ' ').replace(/[\\|]/g, '\\$&').trim();
 
+/** The entry of `excused` for a finding: the same rule, page and selector; undefined when there is none. */
+const excuseOf = (page, finding, excused) =>
+  excused.find((e) => e.rule === finding.antipattern && e.page === page && e.selector === finding.selector);
+
+/** The results without their excused findings; every page view stays, also one that is empty then. */
+const unexcused = (results, excused) =>
+  results.map((r) => ({ ...r, findings: r.findings.filter((f) => !excuseOf(r.page, f, excused)) }));
+
 /**
- * One row per rule: how often it fired, on which pages and widths, an example, and its verdict.
+ * One row per rule, excused findings left out: how often it fired, on which pages and widths, an example, and its verdict.
  * @param {{ page: string, role: string, viewport: string, findings: { antipattern: string, name: string, snippet?: string, selector?: string }[] }[]} results
  * @param {Record<string, { verdict: string, reason: string }>} verdicts
+ * @param {typeof EXCUSED} excused
  */
-export function byRule(results, verdicts = VERDICTS) {
+export function byRule(results, verdicts = VERDICTS, excused = EXCUSED) {
   const rules = new Map();
-  for (const { page, role, viewport, findings } of results) {
+  for (const { page, role, viewport, findings } of unexcused(results, excused)) {
     for (const f of findings) {
       const rule = rules.get(f.antipattern) ?? {
         id: f.antipattern,
@@ -35,34 +44,37 @@ export function byRule(results, verdicts = VERDICTS) {
 }
 
 /**
- * The findings that keep a pull request from merging: those of rules with the verdict "block" (#446).
+ * The findings that keep a pull request from merging: those of rules with the verdict "block" (#446) that
+ * no entry of `excused` allows (#447).
  * @param {Parameters<typeof byRule>[0]} results
  * @param {Parameters<typeof byRule>[1]} verdicts
+ * @param {typeof EXCUSED} excused
  */
-export function blocking(results, verdicts = VERDICTS) {
-  return results.flatMap(({ findings }) => findings.filter((f) => verdicts[f.antipattern]?.verdict === 'block'));
+export function blocking(results, verdicts = VERDICTS, excused = EXCUSED) {
+  return unexcused(results, excused).flatMap(({ findings }) => findings.filter((f) => verdicts[f.antipattern]?.verdict === 'block'));
 }
 
 /**
  * Why the step "Gate" of the job `design` fails; empty when the scan ran and no blocking rule found anything.
- * @param {{ results?: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1] }} scan
+ * @param {{ results?: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1], excused?: typeof EXCUSED }} scan
  * @returns {string[]}
  */
-export function gateProblems({ results = [], crash = null, verdicts = VERDICTS }) {
+export function gateProblems({ results = [], crash = null, verdicts = VERDICTS, excused = EXCUSED }) {
   const problems = [];
   if (crash) problems.push(`the scan could not run: ${crash}`);
   else if (!results.length) problems.push('the scan produced no page view');
-  for (const r of byRule(results, verdicts).filter((x) => x.verdict === 'block')) {
+  for (const r of byRule(results, verdicts, excused).filter((x) => x.verdict === 'block')) {
     problems.push(`${r.id} blocks: ${r.count}× on ${[...r.where].join('; ')}. ${r.example}`);
   }
   return problems;
 }
 
 /**
- * The Markdown of the pull request comment. Rules with the verdict "off" are only counted.
- * @param {{ results: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1] }} scan
+ * The Markdown of the pull request comment. Rules with the verdict "off" are only counted,
+ * excused findings are listed on their own.
+ * @param {{ results: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1], excused?: typeof EXCUSED }} scan
  */
-export function comment({ results, crash = null, verdicts = VERDICTS }) {
+export function comment({ results, crash = null, verdicts = VERDICTS, excused = EXCUSED }) {
   const lines = [MARKER, '## Design check of the rendered pages', ''];
   if (crash) {
     lines.push(
@@ -72,7 +84,7 @@ export function comment({ results, crash = null, verdicts = VERDICTS }) {
       '',
     );
   }
-  const rules = byRule(results, verdicts);
+  const rules = byRule(results, verdicts, excused);
   const shown = rules.filter((r) => r.verdict !== 'off');
   const off = rules.filter((r) => r.verdict === 'off');
   const stops = rules.filter((r) => r.verdict === 'block');
@@ -96,6 +108,17 @@ export function comment({ results, crash = null, verdicts = VERDICTS }) {
   } else if (scanned) {
     lines.push('No rule that is switched on found anything.', '');
   }
+  const allowed = excused
+    .map((entry) => ({
+      ...entry,
+      count: results.flatMap(({ page, findings }) => findings.filter((f) => excuseOf(page, f, excused) === entry)).length,
+    }))
+    .filter((entry) => entry.count);
+  if (allowed.length) {
+    lines.push('Excused (`EXCUSED` in tools/design/rules.mjs):', '');
+    for (const e of allowed) lines.push(`- \`${e.rule}\` ${e.count}× on ${cell(e.page)} (${cell(e.selector)}): ${cell(e.reason)}`);
+    lines.push('');
+  }
   if (off.length) {
     lines.push(`Switched off (docs/quality/Q009-design-detector.md): ${off.map((r) => `\`${r.id}\` ${r.count}`).join(', ')}.`, '');
   }
@@ -109,12 +132,12 @@ const property = (s) => data(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
 /**
  * One annotation per rule that is not switched off: an error for a blocking rule, a warning for the others and for a
  * crash. Annotations never fail a job; the step "Gate" does (gateProblems).
- * @param {{ results: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1] }} scan
+ * @param {{ results: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1], excused?: typeof EXCUSED }} scan
  */
-export function annotations({ results, crash = null, verdicts = VERDICTS }) {
+export function annotations({ results, crash = null, verdicts = VERDICTS, excused = EXCUSED }) {
   const out = [];
   if (crash) out.push(`::warning title=${property('Design scan could not run')}::${data(crash)}`);
-  for (const r of byRule(results, verdicts).filter((x) => x.verdict !== 'off')) {
+  for (const r of byRule(results, verdicts, excused).filter((x) => x.verdict !== 'off')) {
     const level = r.verdict === 'block' ? 'error' : 'warning';
     out.push(`::${level} title=${property(`Design: ${r.id} (${r.verdict})`)}::${data(`${r.name}: ${r.count}× on ${[...r.where].join('; ')}. ${r.example}`)}`);
   }
