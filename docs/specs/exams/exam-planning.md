@@ -53,7 +53,8 @@ day in the session, duplicate exam ids, an exam with no examiner, or with no gro
 for `durationHours` before 20:00, a fixed slot outside the session. The import also refuses names that lead nowhere (#532):
 a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, and a
 `resitOf` that names no exam of the document, or the exam itself. The answer names every such exam and value.
-Sessions stored before this check still open and can be planned. A wish of a teacher who examines nothing in the
+Sessions stored before this check still open and can be planned. A stored session with an exam that cannot end by
+20:00 (#539) and its solved schedules still open too, but a new run of it is refused with the same message. A wish of a teacher who examines nothing in the
 session does not stop the import; it is listed with the ignored wishes of the schedule.
 
 ## Time grid
