@@ -57,6 +57,22 @@ class ExamExplainerTest {
   }
 
   @Test
+  void equally_bad_examples_are_chosen_and_ordered_by_text() {
+    // Four exams of one group on one day: six equal pairs, one more than the examples listed.
+    Exam a = exam("A").at(0, 9).build();
+    Exam b = exam("B").at(0, 11).build();
+    Exam c = exam("C").at(0, 13).build();
+    Exam d = exam("D").at(0, 15).build();
+
+    List<ExamViolation> violations = explain(a, b, c, d);
+
+    assertThat(violations.getFirst().matches()).isEqualTo(6);
+    assertThat(violations.getFirst().examples()).hasSize(ExamExplainer.MAX_EXAMPLES).isSorted();
+    assertThat(violations.getFirst().examples().getLast()).contains("(B)", "(D)");
+    assertThat(explain(d, b, a, c)).isEqualTo(violations);
+  }
+
+  @Test
   void a_resit_without_groups_is_described_by_its_examiner() {
     Exam resit = exam("R").groups().examiners("доц. Петров").resit().build();
     assertThat(ExamExplainer.describeFact(resit)).contains("[доц. Петров]");

@@ -8,6 +8,8 @@ import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
+import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,28 @@ class ExamPlacementsTest {
     ExamPlacements.apply(fresh, stored);
 
     assertThat(ExamPlacements.of(fresh)).isEqualTo(stored).hasSize(original.getExams().size());
+  }
+
+  @Test
+  void placements_on_days_that_are_closed_today_are_put_back_too() {
+    ExamSchedule original = problem();
+    for (Exam exam : free(original)) {
+      exam.place(exam.getCandidateSlots().get(1), exam.getCandidateRooms().getLast(), false);
+    }
+    List<ExamPlacement> stored = ExamPlacements.of(original);
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    ExamService closed =
+        ExamCalendarTest.service(
+            new AcademicCalendar(
+                List.of(
+                    new NonTeachingDay(
+                        "Ваканция", input.session().firstDay(), input.session().lastDay()))));
+
+    ExamSchedule toRead = closed.problemToRead(input, Fixtures.rooms());
+    ExamPlacements.apply(toRead, stored);
+
+    assertThat(ExamPlacements.of(toRead)).isEqualTo(stored).hasSize(original.getExams().size());
+    assertThat(toRead.getExams()).filteredOn(Exam::isPinned).hasSize(1);
   }
 
   @Test

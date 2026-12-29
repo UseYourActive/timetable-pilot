@@ -9,20 +9,28 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.control.ExamService;
+import bg.tuvarna.timetable.exams.control.ExamSessionInput;
 import bg.tuvarna.timetable.exams.control.ExamStore;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.settings.control.CalendarStore;
+import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
@@ -44,6 +52,7 @@ class ExamSchedulesResourceTest {
   @Inject ExamStore store;
   @Inject ExamScheduleService service;
   @Inject ExamService exams;
+  @Inject CalendarStore calendar;
 
   /** A published and a draft schedule, made through the service as staff would. */
   private UUID[] publishedAndDraft() throws Exception {
@@ -415,5 +424,127 @@ class ExamSchedulesResourceTest {
         .singleElement()
         .satisfies(
             one -> assertThat(one.reason()).isEqualTo("Преподавателят няма изпит в тази сесия"));
+  }
+
+  private static final LocalDate MONDAY = LocalDate.of(2027, 3, 8);
+  private static final LocalDate TUESDAY = MONDAY.plusDays(1);
+  private static final LocalDate FRIDAY = MONDAY.plusDays(4);
+
+  /** Five exams of one group on the five days of a week; each one may have a fixed slot. */
+  private static String week(Map<Integer, String> fixed) {
+    String exams =
+        IntStream.rangeClosed(1, 5)
+            .mapToObj(i ->
+                """
+                {"id": "e%d", "discipline": "Дисциплина %d", "examiners": ["T%d"], "students": 30,
+                 "groups": [{"specialty": "СИТ", "course": 2, "group": "1"}]%s}
+                """
+                    .formatted(i, i, i, fixed.containsKey(i) ? ", \"fixed\": " + fixed.get(i) : ""))
+            .collect(Collectors.joining(","));
+    return """
+    {"synthetic": true, "session": {"kind": "REGULAR", "studyForm": "FULL_TIME",
+     "firstDay": "2027-03-08", "lastDay": "2027-03-12", "minDaysBetween": 1}, "exams": [%s]}
+    """
+        .formatted(exams);
+  }
+
+  private UUID importWeek(Map<Integer, String> fixed) throws IOException {
+    var input = Fixtures.mapper().readValue(week(fixed), ExamSessionInput.class);
+    return service.importSession(input, "Седмица").id();
+  }
+
+  /** What a visitor reads of a schedule: its status, exams and violations. */
+  private static List<Object> read(UUID id) {
+    return List.of(
+        json(SCHEDULES + "/" + id),
+        json(SCHEDULES + "/" + id + "/exams"),
+        json(SCHEDULES + "/" + id + "/violations"));
+  }
+
+  private static Object json(String path) {
+    return given().get(path).then().statusCode(200).extract().jsonPath().get("$");
+  }
+
+  /** The score of one rule, which is written with its level only: {@code -22soft}. */
+  private static HardSoftScore oneLevel(String score) {
+    return HardSoftScore.parseScore(score.endsWith("hard") ? score + "/0soft" : "0hard/" + score);
+  }
+
+  private static void assertScoreIsTheSumOfTheViolations(UUID id) {
+    String score = given().get(SCHEDULES + "/" + id).then().extract().path("score");
+    List<String> parts =
+        given().get(SCHEDULES + "/" + id + "/violations").then().extract().path("score");
+    HardSoftScore sum =
+        parts.stream()
+            .map(ExamSchedulesResourceTest::oneLevel)
+            .reduce(HardSoftScore.ZERO, HardSoftScore::add);
+    assertThat(sum).isEqualTo(HardSoftScore.parseScore(score)).isNotEqualTo(HardSoftScore.ZERO);
+  }
+
+  /** Publishes a week, closes its Tuesday and then all of it; every read stays the same. */
+  private void assertStaysTheSameWhenItsDaysAreClosed(Map<Integer, String> fixed) throws Exception {
+    UUID id = solvedByService(importWeek(fixed));
+    service.publish(id, "maria");
+    List<Object> before = read(id);
+    given()
+        .get(SCHEDULES + "/" + id + "/exams")
+        .then()
+        .body("date", hasItem(TUESDAY.toString()))
+        .body("date", everyItem(notNullValue()))
+        .body("start", everyItem(notNullValue()))
+        .body("room", everyItem(notNullValue()));
+    assertScoreIsTheSumOfTheViolations(id);
+    List<NonTeachingDay> seeded = calendar.calendar().days();
+    try {
+      calendar.replace(List.of(NonTeachingDay.of("Ректорски ден", TUESDAY, null)));
+      assertThat(read(id)).isEqualTo(before);
+      assertScoreIsTheSumOfTheViolations(id);
+
+      calendar.replace(List.of(new NonTeachingDay("Ваканция", MONDAY, FRIDAY)));
+      assertThat(read(id)).isEqualTo(before);
+      assertScoreIsTheSumOfTheViolations(id);
+    } finally {
+      calendar.replace(seeded);
+    }
+  }
+
+  @Test
+  @Order(10)
+  void a_published_schedule_stays_the_same_when_its_days_become_non_teaching() throws Exception {
+    assertStaysTheSameWhenItsDaysAreClosed(Map.of());
+  }
+
+  @Test
+  @Order(11)
+  void a_published_schedule_with_fixed_slots_stays_the_same_too() throws Exception {
+    assertStaysTheSameWhenItsDaysAreClosed(
+        Map.of(
+            2, "{\"date\": \"2027-03-09\", \"start\": \"09:00\", \"room\": \"517 Е\"}",
+            3, "{\"date\": \"2027-03-10\", \"start\": \"11:00\"}"));
+    assertStaysTheSameWhenItsDaysAreClosed(
+        Map.of(4, "{\"date\": \"2027-03-09\", \"start\": \"11:00\"}"));
+  }
+
+  @Test
+  @Order(12)
+  void a_new_run_places_no_exam_on_a_new_non_teaching_day() throws Exception {
+    UUID session = importWeek(Map.of());
+    UUID older = solvedByService(session);
+    List<NonTeachingDay> seeded = calendar.calendar().days();
+    try {
+      calendar.replace(List.of(NonTeachingDay.of("Ректорски ден", TUESDAY, null)));
+      UUID newer = solvedByService(session);
+
+      assertThat(dates(older)).hasSize(5).contains(TUESDAY);
+      assertThat(dates(newer)).hasSize(5).doesNotContain(TUESDAY);
+    } finally {
+      calendar.replace(seeded);
+    }
+  }
+
+  private List<LocalDate> dates(UUID id) {
+    return service.schedule(id).orElseThrow().getExams().stream()
+        .map(exam -> exam.assignedSlot().date())
+        .toList();
   }
 }
