@@ -1,0 +1,35 @@
+{
+  "role": "test-writer",
+  "issue": 573,
+  "pr": null,
+  "reason": "start",
+  "mode": "build",
+  "runId": 52453403943,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-29T05:03:32.000Z",
+  "finishedAt": "2026-12-29T05:16:50.864Z",
+  "durationMs": 798864,
+  "turns": 30,
+  "modelMs": 756562,
+  "tokens": {
+    "input": 34,
+    "output": 26503,
+    "cacheRead": 1634121,
+    "cacheWrite": 115735,
+    "total": 1776393
+  },
+  "costUsd": 1.7831177,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 9000,
+    "reading": 392998,
+    "changing": 0,
+    "checking": 319019,
+    "handingIn": 17768
+  },
+  "failedCommands": 2,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
