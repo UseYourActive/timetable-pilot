@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:35:06.579Z",
+  "at": "2026-12-29T04:36:18.604Z",
   "limit": null,
   "tickets": [
     {
@@ -15,12 +15,12 @@
       "issue": 120,
       "title": "Thesis: presentation for the defence",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #767",
+      "reason": "running: thesis-reviewer on PR #767",
       "also": [
         "PR #767 is being changed"
       ],
-      "state": "[\"running\",null,null,767,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:35:06.579Z"
+      "state": "[\"running\",null,null,767,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 171,
@@ -275,15 +275,6 @@
       "since": "2026-12-28T22:47:47.388Z"
     },
     {
-      "issue": 523,
-      "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T04:35:06.579Z"
-    },
-    {
       "issue": 527,
       "title": "R6: the 7-hour limits cannot be kept with whole classes, and the import does not say so (12 subgroups, 17 hard points)",
       "kind": "waits-for",
@@ -295,13 +286,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T04:33:56.492Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 530,
@@ -353,13 +342,11 @@
     {
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #768",
-      "also": [
-        "PR #768 is being changed"
-      ],
-      "state": "[\"running\",null,null,768,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T04:31:02.582Z"
+      "kind": "pr",
+      "reason": "PR #768 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,768,null,null,null,null,null]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 551,
@@ -382,11 +369,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "pr",
-      "reason": "PR #763 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,763,null,null,null,null,null]",
-      "since": "2026-12-29T04:28:49.688Z"
+      "state": "[\"next\",null,null,763,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 558,
@@ -400,11 +387,11 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "pr",
-      "reason": "PR #765 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,765,null,null,null,null,null]",
-      "since": "2026-12-29T04:28:49.688Z"
+      "state": "[\"next\",null,null,765,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 566,
@@ -508,31 +495,31 @@
     {
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "waits-for",
-      "reason": "waits for ticket #523",
+      "kind": "same-file",
+      "reason": "same file as PR #747: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[523],null,null,null]",
-      "since": "2026-12-28T14:31:12.750Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",747,null,null,null,null,null]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T04:35:06.579Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #738",
-      "also": [
-        "PR #738 is being changed"
-      ],
-      "state": "[\"running\",null,null,738,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T04:35:06.579Z"
+      "kind": "pr",
+      "reason": "PR #738 is approved and waits to be merged; 5 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,738,null,null,null,null,null]",
+      "since": "2026-12-29T04:36:18.604Z"
     },
     {
       "issue": 625,
