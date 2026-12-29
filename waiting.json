@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:11:03.818Z",
+  "at": "2026-12-29T03:13:49.516Z",
   "limit": null,
   "tickets": [
     {
@@ -19,6 +19,15 @@
       "also": [],
       "state": "[\"pr\",\"checks\",null,721,null,null,null,null,null]",
       "since": "2026-12-29T02:57:18.349Z"
+    },
+    {
+      "issue": 120,
+      "title": "Thesis: presentation for the defence",
+      "kind": "waits-for",
+      "reason": "waits for ticket #119",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[119],null,null,null]",
+      "since": "2026-12-28T11:03:52.475Z"
     },
     {
       "issue": 120,
@@ -141,10 +150,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as ticket #550: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
+      "reason": "same file as PR #754: `timetable-app/src/main/java/bg/tuvarna/timetable/commons`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",null,550,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons\",754,null,null,null,null,null]",
+      "since": "2026-12-29T03:13:49.516Z"
     },
     {
       "issue": 396,
@@ -331,20 +340,20 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "pr",
-      "reason": "PR #752 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "state": "[\"next\",null,null,752,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T03:13:49.516Z"
     },
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #754: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",754,null,null,null,null,null]",
+      "since": "2026-12-29T03:13:49.516Z"
     },
     {
       "issue": 538,
@@ -368,17 +377,19 @@
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
       "kind": "same-file",
-      "reason": "same file as ticket #550: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
+      "reason": "same file as PR #754: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",null,550,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",754,null,null,null,null,null]",
+      "since": "2026-12-29T03:13:49.516Z"
     },
     {
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #754 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-29T02:57:18.349Z"
     },
@@ -457,11 +468,11 @@
     {
       "issue": 572,
       "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
-      "kind": "pr",
-      "reason": "PR #749 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,749,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"next\",null,null,749,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:13:49.516Z"
     },
     {
       "issue": 573,
@@ -558,13 +569,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T03:10:12.638Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T03:13:49.516Z"
     },
     {
       "issue": 623,
