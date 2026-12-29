@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:06:42.484Z",
+  "at": "2026-12-29T02:07:37.796Z",
   "limit": null,
   "tickets": [
     {
@@ -646,11 +646,13 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,738,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:06:42.484Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T02:07:37.796Z"
     },
     {
       "issue": 625,
