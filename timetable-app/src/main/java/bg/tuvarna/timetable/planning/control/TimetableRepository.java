@@ -1,14 +1,26 @@
 package bg.tuvarna.timetable.planning.control;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Reads and writes {@link TimetableRow}s. */
+/** Reads and writes {@link TimetableRow}s; lists and lookups never load the solution. */
 @ApplicationScoped
 class TimetableRepository implements PanacheRepositoryBase<TimetableRow, UUID> {
+
+  /** Every run without its solution, newest first. */
+  List<TimetableListing> listings() {
+    return findAll(Sort.descending("createdAt")).project(TimetableListing.class).list();
+  }
+
+  /** One run without its solution. */
+  Optional<TimetableListing> listing(UUID id) {
+    return find("id", id).project(TimetableListing.class).firstResultOptional();
+  }
 
   /** Only the stored assignments of one run, when it has any. */
   Optional<String> solution(UUID id) {

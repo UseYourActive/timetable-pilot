@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.planning.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.SqlRecorder;
 import bg.tuvarna.timetable.datasets.control.DatasetStore;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
@@ -26,7 +27,9 @@ import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Tag;
@@ -335,6 +338,43 @@ class TimetableStoreTest {
     assertThat(store.solutionJson(UUID.randomUUID())).isEmpty();
     assertThat(store.find(run.id())).map(TimetableRun::error).contains("boom");
     assertThat(store.find(run.id())).map(TimetableRun::publication).isEmpty();
+  }
+
+  @Test
+  void listing_and_finding_runs_does_not_select_the_solution() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+
+    List<TimetableRun> listed;
+    TimetableRun found;
+    List<String> statements;
+    SqlRecorder.start();
+    try {
+      listed = store.list();
+      found = store.find(run.id()).orElseThrow();
+    } finally {
+      statements = SqlRecorder.stop();
+    }
+
+    assertThat(statements)
+        .hasSizeGreaterThanOrEqualTo(2)
+        .noneMatch(sql -> sql.toLowerCase(Locale.ROOT).contains("solution"));
+    assertThat(listed).contains(found);
+  }
+
+  @Test
+  void runs_are_listed_newest_first() {
+    UUID dataset = dataset();
+    TimetableRun first = solving(dataset);
+    store.create(first);
+    TimetableRun second = solving(dataset);
+    store.create(second);
+
+    assertThat(store.list())
+        .filteredOn(run -> run.datasetId().equals(dataset))
+        .isSortedAccordingTo(Comparator.comparing(TimetableRun::createdAt).reversed())
+        .containsExactlyInAnyOrder(first, second);
   }
 
   private UUID dataset() {

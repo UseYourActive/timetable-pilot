@@ -1,12 +1,25 @@
 package bg.tuvarna.timetable.exams.control;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-/** Reads and writes {@link ExamScheduleRow}s. */
+/** Reads and writes {@link ExamScheduleRow}s; lists and lookups never load the solution. */
 @ApplicationScoped
 class ExamScheduleRepository implements PanacheRepositoryBase<ExamScheduleRow, UUID> {
+
+  /** Every run without its solution, newest first. */
+  List<ExamScheduleListing> listings() {
+    return findAll(Sort.descending("createdAt")).project(ExamScheduleListing.class).list();
+  }
+
+  /** One run without its solution. */
+  Optional<ExamScheduleListing> listing(UUID id) {
+    return find("id", id).project(ExamScheduleListing.class).firstResultOptional();
+  }
 
   /**
    * Locks the session of a run until the transaction ends, so two publishes of the same session run

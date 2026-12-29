@@ -25,6 +25,10 @@ public class ExamStore {
   public record StoredSession(
       UUID id, String name, OffsetDateTime importedAt, int examCount, String inputJson) {}
 
+  /** A stored session without its exams: its row data and only the session settings as JSON. */
+  public record SessionListing(
+      UUID id, String name, OffsetDateTime importedAt, int examCount, String settingsJson) {}
+
   private final ExamSessionRepository sessions;
   private final ExamScheduleRepository schedules;
   private final ExamEventRepository events;
@@ -56,14 +60,14 @@ public class ExamStore {
 
   /** The sessions with these ids, in one query; an unknown id is left out. */
   @Transactional
-  public List<StoredSession> sessions(Set<UUID> ids) {
-    return sessions.find("id in ?1", ids).stream().map(ExamStore::stored).toList();
+  public List<SessionListing> sessions(Set<UUID> ids) {
+    return sessions.listings(ids);
   }
 
   /** Newest first. */
   @Transactional
-  public List<StoredSession> sessions() {
-    return sessions.findAll(Sort.descending("importedAt")).stream().map(ExamStore::stored).toList();
+  public List<SessionListing> sessions() {
+    return sessions.listings();
   }
 
   private static StoredSession stored(ExamSessionRow row) {
@@ -163,15 +167,13 @@ public class ExamStore {
 
   @Transactional
   public Optional<ExamRun> find(UUID id) {
-    return schedules.findByIdOptional(id).map(ExamScheduleRow::toRun);
+    return schedules.listing(id).map(ExamScheduleListing::toRun);
   }
 
   /** Newest first. */
   @Transactional
   public List<ExamRun> list() {
-    return schedules.findAll(Sort.descending("createdAt")).stream()
-        .map(ExamScheduleRow::toRun)
-        .toList();
+    return schedules.listings().stream().map(ExamScheduleListing::toRun).toList();
   }
 
   /** The stored placements as JSON, when the run has finished with a solution. */
