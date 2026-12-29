@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:00:38.396Z",
+  "at": "2026-12-29T17:01:29.114Z",
   "limit": null,
   "tickets": [
     {
@@ -120,15 +120,6 @@
       "since": "2026-12-28T14:07:36.177Z"
     },
     {
-      "issue": 597,
-      "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:00:38.396Z"
-    },
-    {
       "issue": 598,
       "title": "Explanation of a timetable: how many hard points of R6 no timetable can avoid",
       "kind": "waits-for",
@@ -158,11 +149,11 @@
     {
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
-      "kind": "waits-for",
-      "reason": "waits for ticket #597",
+      "kind": "same-file",
+      "reason": "same file as ticket #867: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/ProblemBuilder.java`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[597],null,null,null]",
-      "since": "2026-12-29T15:43:36.925Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/ProblemBuilder.java\",null,867,null,null,null,null]",
+      "since": "2026-12-29T17:01:29.114Z"
     },
     {
       "issue": 853,
