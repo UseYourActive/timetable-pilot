@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:07:12.049Z",
+  "at": "2026-12-29T00:08:43.739Z",
   "tickets": [
     {
       "issue": 105,
@@ -175,13 +175,13 @@
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [
         "blocked: waits for the ticket writer to correct it"
       ],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T00:08:43.739Z"
     },
     {
       "issue": 429,
@@ -204,11 +204,13 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,665,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #665",
+      "also": [
+        "PR #665 is being changed"
+      ],
+      "state": "[\"running\",null,null,665,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:08:43.739Z"
     },
     {
       "issue": 435,
@@ -514,11 +516,13 @@
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,700,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #700",
+      "also": [
+        "PR #700 is being changed"
+      ],
+      "state": "[\"running\",null,null,700,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T00:08:43.739Z"
     },
     {
       "issue": 554,
@@ -721,11 +725,13 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T00:08:43.739Z"
     },
     {
       "issue": 591,
@@ -883,11 +889,13 @@
     {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,701,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #701",
+      "also": [
+        "PR #701 is being changed"
+      ],
+      "state": "[\"running\",null,null,701,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T00:08:43.739Z"
     },
     {
       "issue": 669,
