@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:13:37.187Z",
+  "at": "2026-12-29T16:14:21.639Z",
   "limit": null,
   "tickets": [
     {
@@ -75,22 +75,13 @@
       "since": "2026-12-28T22:19:32.233Z"
     },
     {
-      "issue": 429,
-      "title": "Compare the Harden-Runner record of the first release with the image job against the host table of ADR 0019",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T16:13:37.187Z"
-    },
-    {
       "issue": 430,
       "title": "Decide on Harden-Runner block mode for the release workflow after two recorded releases",
       "kind": "waits-for",
-      "reason": "waits for ticket #429, #856",
+      "reason": "waits for ticket #856",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[429,856],null,null,null]",
-      "since": "2026-12-29T16:10:08.972Z"
+      "state": "[\"waits-for\",null,null,null,null,[856],null,null,null]",
+      "since": "2026-12-29T16:14:21.639Z"
     },
     {
       "issue": 450,
@@ -185,11 +176,11 @@
     {
       "issue": 856,
       "title": "Release build: ignore the Maven repositories that dependencies declare, so only Maven Central is asked",
-      "kind": "waits-for",
-      "reason": "waits for ticket #429",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[429],null,null,null]",
-      "since": "2026-12-29T16:10:08.972Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T16:14:21.639Z"
     }
   ]
 }
