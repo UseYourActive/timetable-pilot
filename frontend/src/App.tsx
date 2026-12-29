@@ -78,10 +78,11 @@ export function App() {
   const leave: AskFirst = (go) => (askFirst ? askFirst(go) : go());
 
   useEffect(() => {
-    const onHash = () => {
+    // Not `hashchange`: Chrome sends none between two entries that also differ in the filters of the search.
+    const onMove = () => {
       const next = pageFromHash();
-      // An address typed by the user is a new entry without a number.
-      const reached = entryNumber() ?? entry.current + 1;
+      // An address typed by the user is a new entry without a number; the same address again is the same entry.
+      const reached = entryNumber() ?? entry.current + (next === page ? 0 : 1);
       window.history.replaceState({ entry: reached }, '');
       const steps = reached - entry.current;
       if (!askFirst || next === page) {
@@ -97,8 +98,8 @@ export function App() {
         window.history.go(steps);
       });
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onMove);
+    return () => window.removeEventListener('popstate', onMove);
   }, [askFirst, page]);
 
   // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).

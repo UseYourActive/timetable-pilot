@@ -446,6 +446,24 @@ describe('App by role', () => {
       replace.mockRestore();
     });
 
+    it('follows back and forward between entries that also differ in the filters', async () => {
+      // Chrome sends no hashchange here, jsdom does; without it the test sees what Chrome does.
+      const swallow = (e: Event) => e.stopImmediatePropagation();
+      window.addEventListener('hashchange', swallow);
+      serve([]);
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      fireEvent.click(await screen.findByRole('tab', { name: 'Моят разпис' }));
+      window.history.replaceState(window.history.state, '', '/?course=2#search');
+      window.history.back();
+      await opened('Разписи');
+      expect(window.location.search).toBe('');
+      window.history.forward();
+      await opened('Моят разпис');
+      expect(window.location.search).toBe('?course=2');
+      window.removeEventListener('hashchange', swallow);
+    });
+
     it('shows the login and no staff data when a visitor goes back to a staff page after logout', async () => {
       window.history.replaceState(null, '', '/#import');
       serve([]);
