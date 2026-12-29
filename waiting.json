@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:40:08.029Z",
+  "at": "2026-12-29T04:41:54.408Z",
   "limit": null,
   "tickets": [
     {
@@ -304,13 +304,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #752",
-      "also": [
-        "PR #752 is being changed"
-      ],
-      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T04:33:56.492Z"
+      "kind": "pr",
+      "reason": "PR #752 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
+      "since": "2026-12-29T04:41:54.408Z"
     },
     {
       "issue": 537,
@@ -370,12 +368,12 @@
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
       "kind": "running",
-      "reason": "running: designer on PR #763",
+      "reason": "running: code-reviewer on PR #763",
       "also": [
-        "next: code-reviewer starts for a review"
+        "PR #763 is being changed"
       ],
-      "state": "[\"running\",null,null,763,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T04:40:08.029Z"
+      "state": "[\"running\",null,null,763,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T04:41:54.408Z"
     },
     {
       "issue": 558,
@@ -390,12 +388,12 @@
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "running",
-      "reason": "running: designer on PR #765",
+      "reason": "running: ui-tester on PR #765",
       "also": [
         "PR #765 is being changed"
       ],
-      "state": "[\"running\",null,null,765,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T04:40:08.029Z"
+      "state": "[\"running\",null,null,765,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T04:41:54.408Z"
     },
     {
       "issue": 566,
