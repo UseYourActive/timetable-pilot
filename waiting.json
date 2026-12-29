@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:22:44.061Z",
+  "at": "2026-12-29T05:25:11.424Z",
   "limit": null,
   "tickets": [
     {
@@ -267,30 +267,32 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #770",
+      "reason": "running: code-reviewer on PR #770",
       "also": [
         "PR #770 is being changed"
       ],
-      "state": "[\"running\",null,null,770,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:22:44.061Z"
+      "state": "[\"running\",null,null,770,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:25:11.424Z"
     },
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "pr",
-      "reason": "PR #779 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,779,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"next\",null,null,779,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T05:25:11.424Z"
     },
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,778,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:22:44.061Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #778",
+      "also": [
+        "next: thesis-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,778,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:25:11.424Z"
     },
     {
       "issue": 538,
