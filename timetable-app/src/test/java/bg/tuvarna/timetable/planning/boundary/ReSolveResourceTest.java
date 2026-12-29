@@ -64,9 +64,10 @@ class ReSolveResourceTest {
   private Lesson first;
   private Lesson second;
 
-  /** Imports the sample once and picks two classes. */
+  /** Remembers the rooms before every test; imports the sample once and picks two classes. */
   @BeforeEach
-  void sample() {
+  void roomsAndSample() {
+    roomsBefore = rooms.catalogRooms();
     if (datasetId != null) {
       return;
     }
@@ -83,11 +84,6 @@ class ReSolveResourceTest {
     Timetable timetable = service.solution(solved("[]")).orElseThrow();
     first = timetable.getLessons().get(0);
     second = timetable.getLessons().get(1);
-  }
-
-  @BeforeEach
-  void rememberRooms() {
-    roomsBefore = rooms.catalogRooms();
   }
 
   @AfterEach
