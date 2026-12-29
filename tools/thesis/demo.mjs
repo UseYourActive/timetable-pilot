@@ -8,7 +8,7 @@
 //
 // Prepared through the public API: the sample data/ai-sit.json, the made-up students of data/synthetic/students.csv,
 // a published timetable and a published exam schedule of data/synthetic/exam-session-regular.json. What exists is used
-// again. A server with other data is left alone, because the students of a dataset would be replaced.
+// again. A server with another dataset or exam session is left alone; the students of the sample are replaced.
 //
 // --rehearse goes through the steps of the demonstration in Chromium (Playwright of frontend/) and prints when each
 // was reached; it leaves one more published timetable of the same data. --token-file <file> takes the token of the
@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 /** The weekly classes of data/ai-sit.json, by which the sample is recognised. */
 export const SAMPLE_LESSONS = 251;
+/** The exams of data/synthetic/exam-session-regular.json, by which the sample session is recognised. */
+export const SAMPLE_EXAMS = 11;
 /** The time limit typed in the demonstration, in seconds. */
 export const DEMO_SECONDS = 30;
 
@@ -31,7 +33,14 @@ export function sampleOf(datasets) {
   return datasets[0] ?? null;
 }
 
-/** The first made-up student of the third year of Софтуерни и интернет технологии: this group has classes on every day. */
+/** The exam session to use, null when there is none; throws when the server holds another one. */
+export function sampleSessionOf(sessions) {
+  const other = sessions.find((s) => s.exams !== SAMPLE_EXAMS);
+  if (other) throw new Error(`the server holds the exam session "${other.name}", which is not the sample; nothing was changed`);
+  return sessions[0] ?? null;
+}
+
+/** The first made-up student of the third year of Софтуерни и интернет технологии. */
 export function studentNumber(csv) {
   const fields = csv.split("\n").map((line) => line.split(";")).find((f) => f[1] === "Софтуерни и интернет технологии" && f[2] === "3" && f[3] === "BULGARIAN");
   return fields[0];
@@ -71,10 +80,11 @@ async function publish(api, path, request) {
 async function prepare(api) {
   const file = (path) => readFileSync(join(root, path));
   const name = (text) => encodeURIComponent(text);
+  // Both are looked at before the first change.
   let dataset = sampleOf(await api("GET", "/api/datasets"));
+  let session = sampleSessionOf(await api("GET", "/api/exam-sessions"));
   dataset ??= await api("POST", `/api/datasets?name=${name("Примерни данни")}`, file("data/ai-sit.json"));
   await api("PUT", `/api/datasets/${dataset.id}/students`, file("data/synthetic/students.csv"), "text/csv; charset=UTF-8");
-  let [session] = await api("GET", "/api/exam-sessions");
   session ??= await api("POST", `/api/exam-sessions?name=${name("Пример: изпитна сесия")}`, file("data/synthetic/exam-session-regular.json"));
   const [timetable, exams] = await Promise.all([
     publish(api, "/api/timetables", { datasetId: dataset.id }),
@@ -123,6 +133,8 @@ async function rehearse({ base, number, token, user, password, pictures }) {
     await visitor.getByRole("button", { name: "Покажи разписа" }).click();
     await visitor.getByRole("region", { name: /^Разпис / }).first().waitFor();
     await reached(visitor, `the timetable of student ${number} is shown`);
+    await visitor.getByRole("button", { name: "Предишна седмица" }).click();
+    await reached(visitor, "the week before is shown");
     await visitor.getByRole("tab", { name: "Изпити" }).click();
     await visitor.getByRole("heading", { name: /^Редовна сесия/ }).first().waitFor();
     await reached(visitor, "the exam schedule is shown");

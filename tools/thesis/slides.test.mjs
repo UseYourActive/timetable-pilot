@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { sampleOf, studentNumber } from "./demo.mjs";
+import { SAMPLE_EXAMS, sampleOf, sampleSessionOf, studentNumber } from "./demo.mjs";
 import { differences, parseSlides, presentation, seconds } from "./slides.mjs";
 import { checkSpelling, compareWords } from "./spelling.mjs";
 import { readZip } from "./zip.mjs";
@@ -86,6 +86,10 @@ test("the demonstration is prepared only on an empty server or one with the samp
   assert.equal(sampleOf([]), null);
   assert.equal(sampleOf([{ name: "a", lessons: 251 }]).name, "a");
   assert.throws(() => sampleOf([{ name: "a", lessons: 251 }, { name: "истински", lessons: 2437 }]), /истински/);
+  assert.equal(sampleSessionOf([]), null);
+  assert.equal(sampleSessionOf([{ name: "a", exams: SAMPLE_EXAMS }]).name, "a");
+  assert.throws(() => sampleSessionOf([{ name: "a", exams: SAMPLE_EXAMS }, { name: "сесия", exams: 438 }]), /сесия/);
+  assert.equal(JSON.parse(readFileSync(join(root, "data/synthetic/exam-session-regular.json"), "utf8")).exams.length, SAMPLE_EXAMS);
 });
 
 test("the package is complete: every relationship has its part, every part its type, every slide its notes", () => {
