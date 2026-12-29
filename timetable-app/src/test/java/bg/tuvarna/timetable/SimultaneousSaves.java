@@ -22,16 +22,22 @@ public final class SimultaneousSaves {
   /** Sends both saves at once and expects 200 from each. */
   public static void bothAnswer200(Callable<Response> first, Callable<Response> second)
       throws Exception {
+    for (Response response : answers(first, second)) {
+      assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
+    }
+  }
+
+  /** Sends both saves at once and returns their answers. */
+  public static List<Response> answers(Callable<Response> first, Callable<Response> second)
+      throws Exception {
     CyclicBarrier start = new CyclicBarrier(2);
     try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
       List<Future<Response>> answers =
           List.of(
               threads.submit(() -> together(start, first)),
               threads.submit(() -> together(start, second)));
-      for (Future<Response> answer : answers) {
-        Response response = answer.get(30, TimeUnit.SECONDS);
-        assertThat(response.statusCode()).as(response.asString()).isEqualTo(200);
-      }
+      return List.of(
+          answers.get(0).get(30, TimeUnit.SECONDS), answers.get(1).get(30, TimeUnit.SECONDS));
     }
   }
 

@@ -20,8 +20,8 @@ final class ExamMoves {
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy 'г.'");
 
   /**
-   * The agreed slots of a session document (E10). {@link Exam#isPinned()} does not know them all: an
-   * exam whose agreed slot names no room is not pinned.
+   * The agreed slots of a session document (E10). {@link Exam#isPinned()} does not know them all:
+   * an exam whose agreed slot names no room is not pinned.
    *
    * @param times ids of the exams with an agreed date and start time
    * @param rooms ids of those whose agreed slot also names the room
@@ -103,8 +103,8 @@ final class ExamMoves {
     return schedule.getExams().stream()
         .filter(candidate -> candidate.getId().equals(examId))
         .findFirst()
-        .orElseThrow(() ->
-            new IllegalArgumentException("Няма изпит " + examId + " в изпитния график"));
+        .orElseThrow(
+            () -> new IllegalArgumentException("Няма изпит " + examId + " в изпитния график"));
   }
 
   /**

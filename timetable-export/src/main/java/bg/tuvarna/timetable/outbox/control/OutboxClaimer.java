@@ -33,7 +33,8 @@ public class OutboxClaimer {
 
   private static final Logger LOG = Logger.getLogger(OutboxClaimer.class);
 
-  // An event waits while an older one of its timetable or exam schedule is due or in work: otherwise
+  // An event waits while an older one of its timetable or exam schedule is due or in work:
+  // otherwise
   // the slower instance could store the classes or exams from before a move over the newer files
   // (tickets #533, #868). An older event that waits for its next try blocks nothing; that try reads
   // the newest ones.

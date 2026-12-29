@@ -1,8 +1,10 @@
 package bg.tuvarna.timetable.exams.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
@@ -65,5 +67,24 @@ class ExamRunTest {
     assertThat(run.unassigned()).isEqualTo(2);
     assertThat(run.examCount()).isEqualTo(5);
     assertThat(run.publication()).isEqualTo(PublicationState.draft());
+  }
+
+  @Test
+  void only_a_solved_draft_at_the_loaded_version_may_be_edited() {
+    ExamRun draft = solved();
+    assertThatCode(() -> draft.requireEditable(0)).doesNotThrowAnyException();
+    refusesEdit(draft, 1, "Изпитният график е променен", "версия 1, текуща 0");
+
+    ExamRun published = draft.with(Publication.Action.PUBLISH, "maria", AT);
+    refusesEdit(published, 0, "Изпитният график", "е публикуван");
+    refusesEdit(published.with(Publication.Action.CANCEL, "maria", AT), 0, "е отменен");
+    ExamRun solving = ExamRun.started(UUID.randomUUID(), UUID.randomUUID(), AT, 60, 5);
+    refusesEdit(solving, 0, "Изпитният график", "не е завършен успешно");
+  }
+
+  private static void refusesEdit(ExamRun run, int version, String... named) {
+    assertThatThrownBy(() -> run.requireEditable(version))
+        .isInstanceOf(EditConflictException.class)
+        .hasMessageContainingAll(named);
   }
 }

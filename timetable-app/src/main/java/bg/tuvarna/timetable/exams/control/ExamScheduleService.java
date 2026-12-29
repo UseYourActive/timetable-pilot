@@ -306,16 +306,14 @@ public class ExamScheduleService {
   public Optional<ExamMoveResult> move(UUID id, ExamMove move, boolean preview) {
     Optional<ExamRun> run = store.find(id);
     run.ifPresent(found -> found.requireEditable(move.version()));
-    return run.flatMap(found ->
-        document(found.sessionId()).map(input -> move(found, input, move, preview)));
+    return run.flatMap(
+        found -> document(found.sessionId()).map(input -> move(found, input, move, preview)));
   }
 
-  private ExamMoveResult move(
-      ExamRun run, ExamSessionInput input, ExamMove move, boolean preview) {
+  private ExamMoveResult move(ExamRun run, ExamSessionInput input, ExamMove move, boolean preview) {
     ExamSchedule schedule = storedSchedule(run, input);
     ScoreAnalysis<HardSoftScore> before = solutionManager.analyze(schedule);
-    ExamMoves.apply(
-        schedule, move, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
+    ExamMoves.apply(schedule, move, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
     ScoreAnalysis<HardSoftScore> after = solutionManager.analyze(schedule);
     int unassigned = unassigned(schedule);
     String score = after.score().toString();
