@@ -70,7 +70,7 @@ Severity: **warning**. Waiting time: 1 minute. A planning run (label `kind`: tim
 2. Usually the input: import the dataset again and read its warnings. A repeated failure on the same data is a bug: report it with the request number.
 
 ### PlanningTooLong
-Severity: **warning**. Waiting time: 5 minutes. Runs end at their time limit (60 s by default; the whole university was measured with 300 s, Q001). Fires when the mean run of the last 30 minutes took over 600 s, or a run is open and no other run started for 20 minutes.
+Severity: **warning**. Waiting time: 5 minutes. Runs end at their time limit: 60 s by default, at most the 3600 s that the contract (`openapi.yaml`) allows. The limit of the alert is that maximum plus 10 minutes of reserve, 70 minutes (4200 s), so no allowed run raises it. Fires when the mean run of the last 30 minutes took longer than that, or a run is open and no other run started for 70 minutes; with the waiting time, a run that hangs is reported after about 75 minutes.
 
 1. Dashboard *Timetable: planning*: runs started and ended. An open run can be stopped in the client; it ends with its best result.
 2. If it does not end, restart the server (`docker compose restart server`).

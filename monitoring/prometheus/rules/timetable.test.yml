@@ -215,13 +215,32 @@ tests:
     alert_rule_test:
       - { eval_time: 30m, alertname: PlanningFails, exp_alerts: [] }
 
-  - name: PlanningTooLong fires when the runs take 900 s
+  # The longest run the API allows takes 3600 s (timeLimitSeconds in openapi.yaml); up to there the alert is quiet.
+  - name: PlanningTooLong stays quiet after a run of 1800 s, the time Q001 recommends for the whole university
     interval: 1m
     input_series:
       - series: 'timetable_planning_duration_seconds_count{job="server", kind="timetable", outcome="finished"}'
-        values: '0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+        values: '0 0 1x13'
       - series: 'timetable_planning_duration_seconds_sum{job="server", kind="timetable", outcome="finished"}'
-        values: '0 0 900 900 900 900 900 900 900 900 900 900 900 900 900 900'
+        values: '0 0 1800x13'
+    alert_rule_test:
+      - { eval_time: 10m, alertname: PlanningTooLong, exp_alerts: [] }
+  - name: PlanningTooLong stays quiet after a run of 3600 s, the longest the API allows
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_duration_seconds_count{job="server", kind="timetable", outcome="finished"}'
+        values: '0 0 1x13'
+      - series: 'timetable_planning_duration_seconds_sum{job="server", kind="timetable", outcome="finished"}'
+        values: '0 0 3600x13'
+    alert_rule_test:
+      - { eval_time: 10m, alertname: PlanningTooLong, exp_alerts: [] }
+  - name: PlanningTooLong fires when the runs take 4500 s
+    interval: 1m
+    input_series:
+      - series: 'timetable_planning_duration_seconds_count{job="server", kind="timetable", outcome="finished"}'
+        values: '0 0 1x13'
+      - series: 'timetable_planning_duration_seconds_sum{job="server", kind="timetable", outcome="finished"}'
+        values: '0 0 4500x13'
     alert_rule_test:
       - eval_time: 10m
         alertname: PlanningTooLong
@@ -230,14 +249,16 @@ tests:
             exp_annotations: &planningtoolong
               summary: Planning runs take far longer than their time limit, or a run does not end.
               runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#planningtoolong
-  - name: PlanningTooLong fires when a run started 30 minutes ago has not ended
+  # The run starts at minute 1: it has been open for 30, 60 and 76 minutes at 31m, 61m and 77m.
+  - name: PlanningTooLong stays quiet 30 and 60 minutes after the start of an open run and fires after 76 minutes
     interval: 1m
     input_series:
       - series: 'timetable_planning_runs_total{job="server", kind="exams", event="started"}'
-        values: '_ 1x30'
+        values: '_ 1x80'
     alert_rule_test:
-      - { eval_time: 20m, alertname: PlanningTooLong, exp_alerts: [] }
-      - eval_time: 27m
+      - { eval_time: 31m, alertname: PlanningTooLong, exp_alerts: [] }
+      - { eval_time: 61m, alertname: PlanningTooLong, exp_alerts: [] }
+      - eval_time: 77m
         alertname: PlanningTooLong
         exp_alerts:
           - exp_labels: { severity: warning, kind: exams }
