@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:30:14.394Z",
+  "at": "2026-12-29T07:31:18.584Z",
   "limit": null,
   "tickets": [
     {
@@ -349,11 +349,11 @@
     {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T07:30:14.394Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T07:31:18.584Z"
     },
     {
       "issue": 699,
