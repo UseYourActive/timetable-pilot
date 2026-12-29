@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:07:30.585Z",
+  "at": "2026-12-29T05:09:27.135Z",
   "limit": null,
   "tickets": [
     {
@@ -311,11 +311,13 @@
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,775,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:07:30.585Z"
+      "kind": "running",
+      "reason": "running: designer on PR #775",
+      "also": [
+        "PR #775 is being changed"
+      ],
+      "state": "[\"running\",null,null,775,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T05:09:27.135Z"
     },
     {
       "issue": 555,
