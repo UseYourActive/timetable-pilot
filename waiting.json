@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:59:34.246Z",
+  "at": "2026-12-29T23:01:15.210Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "same-file",
-      "reason": "same file as PR #922: `thesis/chapters/4.4-user-interface.md`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.4-user-interface.md\",922,null,null,null,null,null]",
-      "since": "2026-12-29T22:32:32.975Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T23:01:15.210Z"
     },
     {
       "issue": 881,
@@ -185,11 +185,11 @@
     {
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
-      "kind": "pr",
-      "reason": "PR #922 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,922,null,null,null,null,null]",
-      "since": "2026-12-29T22:48:22.553Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T23:01:15.210Z"
     },
     {
       "issue": 888,
@@ -311,11 +311,11 @@
     {
       "issue": 925,
       "title": "Fix SonarQube rule java:S1845: Rename field \"built\" to prevent any misunderstanding/clash with field \"BUILT\".",
-      "kind": "same-file",
-      "reason": "same file as PR #922: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",922,null,null,null,null,null]",
-      "since": "2026-12-29T22:57:19.173Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T23:01:15.210Z"
     }
   ]
 }
