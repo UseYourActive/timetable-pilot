@@ -222,6 +222,8 @@ Repaired by #218:
   (`withReadableDates`, D7.4).
 - The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
   lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
+- The week switcher of "Моят разпис" holds its place while the term loads, and the sheets wait for it (D9.2, #483).
+- A switch with the keyboard focus has a ring in `primary` (`theme.ts`); the built-in circle is white on white.
 
 Kept on purpose:
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
@@ -232,8 +234,9 @@ Kept on purpose:
 - The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
 - "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
   reads at the field what is missing.
-- Four failed calls show no message (D8.1), because the user misses nothing: without `/api/time-grid` (`App.tsx`) the
-  client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
+- Five failed calls show no message (D8.1): without `/api/term` (`SearchPage.tsx`, also after 5 s) the public search shows the whole
+  term instead of one week, and nothing blocks the search. With the others the user misses nothing: without
+  `/api/time-grid` (`App.tsx`) the client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
   online version with sample data, so anywhere else its absence is normal. The publish dialog
   leaves out the time of the timetable it compares with (`ChangeSummary.tsx`), and a logout without a connection
   (`session.ts`) ends the session in the browser anyway.
@@ -245,7 +248,8 @@ Kept on purpose:
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
 - "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.
-  "Към публикуваните разписи" on the login page names the page it leads to.
+  "Към публикуваните разписи" on the login page and "Към генериране" in the message after an import name the page
+  they lead to.
 
 ## What a script measures
 

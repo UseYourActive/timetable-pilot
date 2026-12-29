@@ -67,26 +67,29 @@ class TimetableStoreTest {
     store.create(run);
     store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
     assertThat(store.find(run.id()).orElseThrow().version()).isZero();
+    assertThat(store.find(run.id()).orElseThrow().unassigned()).isEqualTo(2);
     String moved =
         "[{\"lessonId\":\"L1\",\"day\":\"MONDAY\",\"startHour\":1,\"roomId\":\"608 Е\"}]";
 
-    assertThat(store.saveEdit(run.id(), 0, "-1hard/0soft", moved)).contains(1);
-    assertThatThrownBy(() -> store.saveEdit(run.id(), 0, "0hard/0soft", "[]"))
+    assertThat(store.saveEdit(run.id(), 0, "-1hard/0soft", moved, 1)).contains(1);
+    assertThatThrownBy(() -> store.saveEdit(run.id(), 0, "0hard/0soft", "[]", 0))
         .isInstanceOf(EditConflictException.class)
         .hasMessageContaining("версия 0, текуща 1");
 
     TimetableRun saved = store.find(run.id()).orElseThrow();
     assertThat(saved.version()).isEqualTo(1);
     assertThat(saved.score()).isEqualTo("-1hard/0soft");
+    assertThat(saved.unassigned()).isEqualTo(1);
+    assertThat(store.list()).filteredOn(r -> r.id().equals(run.id())).containsExactly(saved);
     assertThat(store.solutionJson(run.id()).orElseThrow()).contains("L1");
-    assertThat(store.saveEdit(UUID.randomUUID(), 0, "0hard/0soft", "[]")).isEmpty();
+    assertThat(store.saveEdit(UUID.randomUUID(), 0, "0hard/0soft", "[]", 0)).isEmpty();
   }
 
   @Test
   void only_a_solved_draft_can_be_edited() {
     TimetableRun solving = solving(dataset());
     store.create(solving);
-    assertThatThrownBy(() -> store.saveEdit(solving.id(), 0, "0hard/0soft", "[]"))
+    assertThatThrownBy(() -> store.saveEdit(solving.id(), 0, "0hard/0soft", "[]", 0))
         .isInstanceOf(EditConflictException.class)
         .hasMessageContaining("не е завършен успешно");
 
@@ -99,7 +102,7 @@ class TimetableStoreTest {
         Publication.Action.PUBLISH,
         Publication.UNKNOWN_USER,
         published.createdAt());
-    assertThatThrownBy(() -> store.saveEdit(published.id(), 0, "-1hard/0soft", "[]"))
+    assertThatThrownBy(() -> store.saveEdit(published.id(), 0, "-1hard/0soft", "[]", 0))
         .isInstanceOf(EditConflictException.class)
         .hasMessageContaining("публикуван");
     assertThat(store.find(published.id()).orElseThrow().version()).isZero();
@@ -214,7 +217,8 @@ class TimetableStoreTest {
 
   @Test
   void an_unfinished_run_is_marked_as_failed_at_startup() {
-    TimetableRun run = solving(dataset());
+    // A re-solve that started with both classes placed; nothing of it is stored.
+    TimetableRun run = solving(dataset()).withProgress(null, 0);
     store.create(run);
 
     service.onStart(null);
@@ -222,6 +226,7 @@ class TimetableStoreTest {
     assertThat(store.find(run.id()))
         .hasValueSatisfying(found -> {
           assertThat(found.status()).isEqualTo(RunStatus.FAILED);
+          assertThat(found.unassigned()).isEqualTo(found.lessonCount());
           assertThat(found.finishedAt()).isNotNull();
           assertThat(found.error()).isEqualTo("Прекъснато от рестарт");
           assertThat(found.createdAt()).isEqualTo(run.createdAt());
@@ -237,13 +242,14 @@ class TimetableStoreTest {
             + "{\"lessonId\":\"L-2\",\"day\":null,\"hour\":null,\"roomId\":null}]";
     OffsetDateTime finished = run.createdAt().plusSeconds(5);
 
-    store.finish(run.id(), RunStatus.SOLVED, finished, "0hard/-3soft", solution, null);
+    store.finish(run.id(), RunStatus.SOLVED, finished, "0hard/-3soft", solution, null, null, 1);
 
     assertThat(store.find(run.id()))
         .hasValueSatisfying(found -> {
           assertThat(found.status()).isEqualTo(RunStatus.SOLVED);
           assertThat(found.finishedAt()).isEqualTo(finished);
           assertThat(found.score()).isEqualTo("0hard/-3soft");
+          assertThat(found.unassigned()).isEqualTo(1);
           assertThat(found.error()).isNull();
           assertThat(found.publication()).isEqualTo(PublicationState.draft());
         });
@@ -287,7 +293,7 @@ class TimetableStoreTest {
         null,
         60,
         2,
-        0,
+        2,
         null,
         null);
   }

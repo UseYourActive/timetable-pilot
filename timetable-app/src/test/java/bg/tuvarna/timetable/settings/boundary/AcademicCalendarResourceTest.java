@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.settings.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -165,6 +166,24 @@ class AcademicCalendarResourceTest {
 
     save(List.of(holiday)).then().statusCode(200);
     assertThat(storedDays()).containsExactly("2026-12-25");
+  }
+
+  @Test
+  void an_entry_over_366_days_is_refused_and_keeps_the_list() {
+    List<String> before = storedDays();
+
+    save(List.of(Map.of("name", "Ремонт", "firstDay", "2026-08-31", "lastDay", "2027-09-01")))
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Ремонт"))
+        .body("detail", containsString("най-много 366 дни"));
+    assertThat(storedDays()).isEqualTo(before);
+
+    save(List.of(Map.of("name", "Ремонт", "firstDay", "2026-08-31", "lastDay", "2027-08-31")))
+        .then()
+        .statusCode(200)
+        .body("[0].lastDay", equalTo("2027-08-31"));
+    assertThat(storedDays()).containsExactly("2026-08-31");
   }
 
   private static Response save(List<Map<String, String>> days) {

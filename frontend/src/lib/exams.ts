@@ -161,3 +161,21 @@ export const FORM_LABEL: Record<ExamSessionSettings['studyForm'], string> = {
   FULL_TIME: 'редовно обучение',
   PART_TIME: 'задочно обучение',
 };
+
+const SESSION_LABEL: Record<Schemas['ExamKind'], string> = { REGULAR: 'Редовна сесия', RESIT: 'Поправителна сесия' };
+
+/**
+ * "Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г.": what tells sessions apart. The
+ * server gives a session without a name the same text (`ExamScheduleService.defaultName`).
+ */
+export function sessionLabel(s: Pick<ExamScheduleStatus, 'kind' | 'studyForm' | 'firstDay' | 'lastDay'>): string {
+  return `${SESSION_LABEL[s.kind]}, ${FORM_LABEL[s.studyForm]}, ${shortDate(s.firstDay)}–${shortDate(s.lastDay)}`;
+}
+
+/** The state a visitor reads: "Публикуван на 20.12.2026 г.", without a word about rules. */
+export function publishedLabel(run: Pick<ExamScheduleStatus, 'publishedAt'>): string {
+  if (!run.publishedAt) return 'Публикуван';
+  const date = new Date(run.publishedAt);
+  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  return `Публикуван на ${formatDate(iso)}`;
+}

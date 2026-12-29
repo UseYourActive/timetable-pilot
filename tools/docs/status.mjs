@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { FOLLOW_UPS, median } from '../orchestrator/run-record.mjs';
-import { freshness, WAITING_PATH, waitingTable } from '../orchestrator/waiting.mjs';
+import { freshness, limitNotice, WAITING_PATH, waitingTable } from '../orchestrator/waiting.mjs';
 
 /** The newest record of the orchestrator, read again by the browser (site/.vitepress/theme/WaitingTickets.vue). */
 export const WAITING_URL = `https://raw.githubusercontent.com/UseYourActive/timetable-pilot/agent-runs/${WAITING_PATH}`;
@@ -185,7 +185,7 @@ ${weeks}
  */
 function waitingSection(waiting, now) {
   const built = waiting
-    ? `${freshness(waiting, now)}\n\n${waitingTable(waiting, { now })}`
+    ? `${limitNotice(waiting)}${freshness(waiting, now)}\n\n${waitingTable(waiting, { now })}`
     : '_The last decision of the orchestrator could not be read._';
   return `For each open ticket that is not an epic, why it is or is not being worked on, from the last decision of the orchestrator (\`waiting.json\` on the branch \`agent-runs\`). **For:** how long the reason has held.
 

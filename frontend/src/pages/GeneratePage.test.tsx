@@ -42,6 +42,36 @@ describe('GeneratePage', () => {
     expect(screen.queryByRole('progressbar', { name: 'Зареждане на данните' })).not.toBeInTheDocument();
   });
 
+  it('sends 60 seconds when the time is not changed', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show();
+    expect(screen.getByRole('spinbutton', { name: 'Време (секунди)' })).toHaveValue(60);
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd1', timeLimitSeconds: 60 } });
+  });
+
+  it('sends the time typed after the field was emptied', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show();
+    const time = screen.getByRole('spinbutton', { name: 'Време (секунди)' });
+    fireEvent.change(time, { target: { value: '' } });
+    expect(time).toHaveValue(null);
+    fireEvent.change(time, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd1', timeLimitSeconds: 30 } });
+  });
+
+  it.each(['', '0', '3601', '1.5'])('explains the time "%s" at its field and sends nothing', (text) => {
+    const post = vi.spyOn(api, 'POST');
+    show();
+    const time = screen.getByRole('spinbutton', { name: 'Време (секунди)' });
+    fireEvent.change(time, { target: { value: text } });
+    expect(time).toHaveAccessibleDescription('Въведете цяло число от 1 до 3600.');
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    fireEvent.submit(time.closest('form')!);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('says in Bulgarian why a run could not be started when the server fails', async () => {
     vi.spyOn(api, 'POST').mockResolvedValue({
       error: { detail: 'Internal Server Error' },
@@ -223,5 +253,45 @@ describe('GeneratePage', () => {
     fireEvent.click(button);
     expect(within(button).getByRole('progressbar', { name: 'Спиране' })).toBeInTheDocument();
     expect(button).toBeDisabled();
+  });
+
+  it('keeps the broken rules and the substitutions during a run until the answer for a new score comes', async () => {
+    const rule = { rule: 'H1', constraint: 'Заета зала', hard: true, matches: 9, score: '-9hard', examples: ['зала 201'] };
+    const release: ((matches: number) => void)[] = [];
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      path.endsWith('/substitutions')
+        ? Promise.resolve({ data: [], error: undefined, response: new Response() })
+        : new Promise((resolve) =>
+            release.push((matches) => resolve({ data: [{ ...rule, matches }], error: undefined, response: new Response() })),
+          )) as never);
+    const page = (run: TimetableStatus) => (
+      <GeneratePage
+        datasets={[dataset]}
+        runs={[run, OLD]}
+        selectedRun={run.id}
+        onSelectRun={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const solving = { ...NEW, status: 'SOLVING', score: '-9hard/0soft' } as TimetableStatus;
+    const { rerender } = render(page(solving));
+    release[0](9);
+    const accordion = await screen.findByRole('button', { name: /Заета зала — 9 пъти/ });
+    await screen.findByText('Няма отсъствия с дати.');
+    fireEvent.click(accordion);
+
+    rerender(page({ ...solving, score: '-4hard/0soft' }));
+    expect(release).toHaveLength(2);
+    expect(accordion).toBeInTheDocument();
+    expect(accordion).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Няма отсъствия с дати.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: /^Зареждане/ })).not.toBeInTheDocument();
+
+    release[1](4);
+    expect(await screen.findByRole('button', { name: /Заета зала — 4 пъти/ })).toHaveAttribute('aria-expanded', 'true');
+
+    rerender(page(OLD));
+    expect(screen.queryByRole('button', { name: /Заета зала/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на обяснението' })).toBeInTheDocument();
   });
 });

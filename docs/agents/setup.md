@@ -27,7 +27,7 @@ Each step that creates a token of the App names the rights its script needs with
 | `repair.yml` | `app` | actions: write, issues: write | actions: `POST /actions/workflows/{file}/dispatches`, `POST /actions/runs/{id}/cancel`; issues: `POST /issues`, `POST /issues/{n}/comments` |
 | `scheduled-agents.yml` | `app` | actions: write, issues: read | actions: `gh workflow run agent.yml` |
 | `sonar-tickets.yml` | `app` | issues: write | issues: `POST /issues`, `POST /labels` |
-| `ticket-upkeep.yml` | `app` | actions: write, issues: write | actions: `POST /actions/workflows/agent.yml/dispatches` (starts the ticket writer); issues: `POST /issues`, `PATCH /issues/{n}`, `POST /issues/{n}/sub_issues`, `POST /issues/{n}/dependencies/blocked_by` |
+| `ticket-upkeep.yml` | `app` | actions: write, contents: read, issues: write | actions: `POST /actions/workflows/agent.yml/dispatches` (starts the ticket writer); issues: `POST /issues`, `PATCH /issues/{n}`, `POST /issues/{n}/sub_issues`, `POST /issues/{n}/dependencies/blocked_by` |
 | `unreliable-tests.yml` | `app` | contents: write, issues: write | contents: `PUT /contents/{path}` on the data branch; issues: `POST /issues`, `POST /labels` |
 | `unstick.yml` | `app` | actions: write, checks: read, contents: write, issues: write, pull-requests: write, statuses: read | actions: `POST /actions/workflows/dependency-analysis.yml/dispatches`, `POST /actions/runs/{id}/rerun-failed-jobs`; contents: `DELETE /git/refs/heads/{branch}`; issues: `POST /issues`, `PATCH /issues/{n}`, `POST /issues/{n}/comments`, `POST /issues/{n}/labels`; pull-requests: `PATCH /pulls/{n}` (closes) |
 

@@ -111,5 +111,14 @@ export const theme = createTheme({
       defaultProps: { noOptionsText: 'Няма съвпадения', clearText: 'Изчисти', openText: 'Отвори', closeText: 'Затвори' },
     },
     MuiLink: { defaultProps: { underline: 'always' } },
+    // The built-in focus circle of a switch that is off is white on a white card. The ring lies inside the
+    // button, because the switch cuts off what is outside of it.
+    MuiSwitch: {
+      styleOverrides: {
+        switchBase: {
+          '&.Mui-focusVisible': { outline: `2px solid ${colors.primary}`, outlineOffset: -2 },
+        },
+      },
+    },
   },
 });

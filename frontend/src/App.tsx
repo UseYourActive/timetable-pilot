@@ -194,10 +194,12 @@ export function App() {
             datasets={datasets}
             loaded={datasetsLoaded}
             loadError={loadError}
-            onImported={() => {
+            onImported={(dataset) => {
+              // At once, so its notes show and Generate chooses it even while (or if not) the list is read again.
+              setDatasets((current) => [dataset, ...current.filter((d) => d.id !== dataset.id)]);
               void refresh().catch(() => undefined);
-              setPage('generate');
             }}
+            onGenerate={() => setPage('generate')}
           />
         )}
         {!showLogin && ready && page === 'generate' && (

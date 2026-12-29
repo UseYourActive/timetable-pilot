@@ -37,7 +37,8 @@ public class TimetableStore {
 
   /**
    * Records the end of a run. A solved run also writes one {@code planning-finished} event to the
-   * outbox in the same transaction (ADR 0009), so either both are stored or neither.
+   * outbox in the same transaction (ADR 0009), so either both are stored or neither. The number of
+   * unplaced classes stays as it was at the start of the run.
    */
   @Transactional
   public void finish(
@@ -47,10 +48,11 @@ public class TimetableStore {
       @Nullable String score,
       @Nullable String solutionJson,
       @Nullable String error) {
-    finish(id, status, finishedAt, score, solutionJson, error, null);
+    int unassigned = timetables.findByIdOptional(id).map(row -> row.unassigned).orElse(0);
+    finish(id, status, finishedAt, score, solutionJson, error, null, unassigned);
   }
 
-  /** Records the end of a run, with the number of classes a re-solve moved away from its source. */
+  /** Records the end of a run, with the number of moved (re-solve) and of unplaced classes. */
   @Transactional
   public void finish(
       UUID id,
@@ -59,7 +61,8 @@ public class TimetableStore {
       @Nullable String score,
       @Nullable String solutionJson,
       @Nullable String error,
-      @Nullable Integer moved) {
+      @Nullable Integer moved,
+      int unassigned) {
     timetables
         .findByIdOptional(id)
         .ifPresent(row -> {
@@ -69,6 +72,7 @@ public class TimetableStore {
           row.solution = solutionJson;
           row.error = error;
           row.movedCount = moved;
+          row.unassigned = unassigned;
           row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
             events.persist(
@@ -121,13 +125,14 @@ public class TimetableStore {
    * the version by one. The row is locked, so of two editors with the same version only the first
    * one saves.
    *
+   * @param unassigned classes without a time or room after the change
    * @return the new version, or empty when the run does not exist
    * @throws EditConflictException when the version is older than the stored one or the run is not a
    *     solved draft; nothing is changed then
    */
   @Transactional
   public Optional<Integer> saveEdit(
-      UUID id, int expectedVersion, String score, String solutionJson) {
+      UUID id, int expectedVersion, String score, String solutionJson, int unassigned) {
     Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
       return Optional.empty();
@@ -146,6 +151,7 @@ public class TimetableStore {
     }
     row.solution = solutionJson;
     row.score = score;
+    row.unassigned = unassigned;
     row.version++;
     return Optional.of(row.version);
   }
@@ -158,11 +164,15 @@ public class TimetableStore {
         .toList();
   }
 
-  /** Runs still marked as solving (after a restart they can no longer finish). */
+  /**
+   * Fails the runs still marked as solving (after a restart they can no longer finish). Nothing of
+   * them is stored, so all their classes are unplaced.
+   */
   @Transactional
   public int failUnfinished(OffsetDateTime now, String reason) {
     return timetables.update(
-        "status = :failed, finishedAt = :now, error = :reason where status = :solving",
+        "status = :failed, finishedAt = :now, error = :reason,"
+            + " unassigned = lessonCount where status = :solving",
         Parameters.with("failed", RunStatus.FAILED.name())
             .and("now", now)
             .and("reason", reason)

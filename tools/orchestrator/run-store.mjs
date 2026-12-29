@@ -86,6 +86,23 @@ export async function readFile(path) {
   }
 }
 
+/**
+ * Changes a JSON file of the data branch that several runs write: `change` gets the stored record (or null) and returns
+ * the new one, the same one when there is nothing to write. After a parallel write it is asked again with that version.
+ * @returns the record that is stored now
+ */
+export async function updateFile(path, change, message, { wait = 1000 } = {}) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const stored = await readFile(path);
+    const before = stored?.record ?? null;
+    const next = change(before);
+    if (next === before) return before;
+    if (await replaceFile(path, next, message, stored?.sha ?? null)) return next;
+    await new Promise((resolve) => setTimeout(resolve, wait * attempt));
+  }
+  throw new Error(`${path} not saved`);
+}
+
 /** Writes a JSON file of the data branch over the version `sha` (null: a new file). A parallel write wins; the next one follows. */
 export async function replaceFile(path, record, message, sha) {
   await ensureBranch();

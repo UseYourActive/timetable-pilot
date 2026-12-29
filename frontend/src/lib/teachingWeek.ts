@@ -1,4 +1,4 @@
-import type { Schemas, Sheet, SheetEntry } from '../api/client';
+import type { Schemas, Sheet, SheetEntry, Term } from '../api/client';
 
 /**
  * The teaching weeks of the full-time term in the client (F4, F6). Every date is an ISO string
@@ -60,6 +60,28 @@ export function parityOf(week: number): 'нечетна' | 'четна' {
 export function holidayOn(days: readonly Schemas['NonTeachingDay'][], date: string): string | undefined {
   // ISO dates sort as text.
   return days.find((day) => day.firstDay <= date && date <= (day.lastDay ?? day.firstDay))?.name;
+}
+
+/** The calendar day of the reader as an ISO date; `toISOString` would give the day before shortly after midnight. */
+export function localDate(now: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** The week to open on a day: its teaching week, the first one before the term and the last one after it. */
+export function startWeek(term: Term, today: string): number {
+  return Math.max(1, Math.min(weekOf(term.termStartDate, today), term.teachingWeeks));
+}
+
+/** One week of the term with its dates and non-teaching days, as the sheets take it. */
+export function teachingWeek(term: Term, number: number): TeachingWeek {
+  const dates = weekDates(term.termStartDate, number);
+  const holidays: Record<string, string> = {};
+  for (const day of DAYS) {
+    const name = holidayOn(term.nonTeachingDays, dates[day]);
+    if (name !== undefined) holidays[day] = name;
+  }
+  return { number, dates, holidays };
 }
 
 /** "12.10" for an ISO date, where the year is clear from the week. */

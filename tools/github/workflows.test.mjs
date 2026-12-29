@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { languagesFor } from '../ci/codeql-languages.mjs';
+import { CODEQL_LANGUAGES } from '../orchestrator/decide.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const WORKFLOWS = ['ci.yml', 'nightly.yml', 'release.yml'];
@@ -291,7 +293,20 @@ test('CodeQL scans every language with security-extended from its config, and ev
   const workflow = read('.github/workflows/codeql.yml');
   const path = workflow.match(/config-file: \.\/(\S+)/)?.[1];
   assert.ok(path && existsSync(new URL(`../../${path}`, import.meta.url)), 'codeql.yml names an existing config-file');
-  assert.match(workflow, /language: \[java-kotlin, javascript-typescript, actions\]/);
+  // #622: a first job chooses the languages of a PR; main and the weekly run still analyse these three
+  for (const event of ['push', 'schedule', 'workflow_dispatch']) {
+    assert.deepEqual(languagesFor(event, ['docs/spec.md']), ['java-kotlin', 'javascript-typescript', 'actions'], event);
+  }
+  assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]\n {2}schedule:\n {4}- cron: .*\n {2}workflow_dispatch:$/m);
+  const { languages, analyse } = Object.fromEntries(jobs(workflow));
+  assert.match(languages, /^ {4}name: codeql \(languages\)$/m, 'the name that gateState waits for');
+  assert.ok(languages.includes(`name: ${CODEQL_LANGUAGES}\n`));
+  assert.doesNotMatch(languages, /^ {4}if:/m, 'it always runs');
+  assert.match(languages, /EVENT: \$\{\{ github\.event_name \}\}\n +BASE: \$\{\{ github\.event\.pull_request\.base\.sha \}\}\n +run: node tools\/ci\/codeql-languages\.mjs/);
+  assert.match(languages, /fetch-depth: 0/, 'the base of the PR is needed for the difference');
+  assert.match(analyse, /^ {4}needs: languages$/m);
+  assert.match(analyse, /^ {4}if: needs\.languages\.outputs\.languages != '\[\]'$/m, 'an empty choice skips the matrix');
+  assert.match(analyse, /language: \$\{\{ fromJSON\(needs\.languages\.outputs\.languages\) \}\}/);
   const config = read(path);
   assert.match(config, /^queries:\n {2}- uses: security-extended$/m);
   assert.doesNotMatch(config, /security-and-quality\n/, 'SonarQube covers maintainability');

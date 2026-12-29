@@ -83,6 +83,21 @@ export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: She
           )}
         </Box>
       ))}
+      {sheet.electives.length > 0 && (
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="subtitle2" component="h4">
+            Курсови проекти
+          </Typography>
+          <List dense disablePadding aria-label="Курсови проекти">
+            {sheet.electives.map((project, i) => (
+              <ListItem key={`${project}-${i}`} disableGutters divider>
+                {/* A long word without spaces must not widen the page of a phone (D10.1). */}
+                <ListItemText primary={project} sx={{ overflowWrap: 'anywhere' }} />
+              </ListItem>
+            ))}
+          </List>
+        </Box>
+      )}
       {sheet.notes.length > 0 && (
         <Typography variant="body2" sx={{ mt: 1 }}>
           Забележка: {sheet.notes.join('; ')}
