@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:38:07.138Z",
+  "at": "2026-12-29T23:40:07.490Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 888,
       "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
-      "kind": "pr",
-      "reason": "PR #928 is approved and waits to be merged; no ticket waits for its files",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,928,null,null,null,null,null]",
-      "since": "2026-12-29T23:24:26.606Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T23:40:07.490Z"
     },
     {
       "issue": 889,
@@ -203,11 +203,11 @@
     {
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "same-file",
-      "reason": "same file as PR #923: `thesis/chapters/4.1-physical-model.md`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",923,null,null,null,null,null]",
-      "since": "2026-12-29T22:05:50.177Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T23:40:07.490Z"
     },
     {
       "issue": 895,
@@ -237,22 +237,13 @@
       "since": "2026-12-29T18:16:43.076Z"
     },
     {
-      "issue": 899,
-      "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "pr",
-      "reason": "PR #923 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,923,null,null,null,null,null]",
-      "since": "2026-12-29T23:23:42.579Z"
-    },
-    {
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "waits-for",
-      "reason": "waits for ticket #899",
+      "kind": "same-file",
+      "reason": "same file as PR #929: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[899],null,null,null]",
-      "since": "2026-12-29T18:21:54.088Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",929,null,null,null,null,null]",
+      "since": "2026-12-29T23:40:07.490Z"
     },
     {
       "issue": 902,
