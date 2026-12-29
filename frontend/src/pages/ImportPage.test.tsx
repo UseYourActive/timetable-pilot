@@ -71,6 +71,18 @@ describe('ImportPage', () => {
     expect(await screen.findByText(/Данните не са импортирани\. Сървърът не прие файла/)).toBeInTheDocument();
   });
 
+  it('shows the request number of a failed import (#383)', async () => {
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: {},
+      response: new Response(null, { status: 500, headers: { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' } }),
+    });
+    render(<ImportPage datasets={[dataset]} onImported={() => undefined} onGenerate={() => undefined} />);
+    upload('{}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^Данните не са импортирани\. .* Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001\.$/,
+    );
+  });
+
   it('shows a spinner in the upload button while the file is sent', () => {
     vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
     render(<ImportPage datasets={[]} onImported={() => undefined} onGenerate={() => undefined} />);

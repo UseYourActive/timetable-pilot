@@ -2,7 +2,7 @@ import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typ
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
 import { continueAsVisitor, getSession, isStaff, logout, readRenewed, renew, useSession } from './auth/session';
-import { describeError } from './lib/errors';
+import { describeError, keepNumber } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
 import { AvailabilityPage, type AskFirst } from './pages/AvailabilityPage';
 import { ExamsPage } from './pages/ExamsPage';
@@ -141,7 +141,7 @@ export function App() {
           setDatasetsError(undefined);
         })
         .catch((e: unknown) => {
-          setDatasetsError(loadFailure(e));
+          setDatasetsError((shown) => keepNumber(shown, loadFailure(e)));
           throw e;
         }),
     [staff],
@@ -157,7 +157,7 @@ export function App() {
         .then(loadDatasets)
         .then(() => setLoadError(undefined))
         .catch((e: unknown) => {
-          setLoadError(loadFailure(e));
+          setLoadError((shown) => keepNumber(shown, loadFailure(e)));
           throw e;
         }),
     [loadRuns, loadDatasets],

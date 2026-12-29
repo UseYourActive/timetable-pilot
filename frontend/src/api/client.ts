@@ -39,25 +39,37 @@ export type StudentExam = Schemas['StudentExam'];
 export type StudentExams = Schemas['StudentExams'];
 export type StudentTimetable = Schemas['StudentTimetable'];
 
-/** A call the server answered with an error; `status` is its HTTP status. */
+/**
+ * A call the server answered with an error; `status` is its HTTP status and `requestId` the number
+ * under which the server logged the request.
+ */
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly requestId?: string,
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
-/** Throws the server's problem detail when a call failed. */
+/** The format the server gives its request numbers (`RequestNumber`); anything else is not shown. */
+const REQUEST_NUMBER = /^[A-Za-z0-9._-]{8,64}$/;
+
+function requestNumber(response: Response): string | undefined {
+  const value = response.headers.get('X-Request-Id');
+  return value !== null && REQUEST_NUMBER.test(value) ? value : undefined;
+}
+
+/** Throws the server's problem detail, with the request number, when a call failed. */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || result.data === undefined) {
     const detail =
       typeof result.error === 'object' && result.error !== null && 'detail' in result.error
         ? String((result.error as { detail?: unknown }).detail)
         : `HTTP ${result.response.status}`;
-    throw new ApiError(detail, result.response.status);
+    throw new ApiError(detail, result.response.status, requestNumber(result.response));
   }
   return result.data;
 }

@@ -809,6 +809,21 @@ describe('App by role', () => {
       await waitFor(() => expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument());
     });
 
+    it('keeps the request number of the first failure while every poll fails in the same way (#383)', async () => {
+      await follow('generate');
+      let polls = 0;
+      route('GET /api/timetables', () => {
+        const answer = json({ status: 500 }, 500);
+        answer.headers.set('X-Request-Id', `request-${++polls}`);
+        return answer;
+      });
+      await nextPoll();
+      expect(await screen.findByText(OUTDATED)).toHaveTextContent(/Номер на заявката: request-1\.$/);
+      await nextPoll();
+      expect(polls).toBeGreaterThan(1);
+      expect(screen.getByText(OUTDATED)).toHaveTextContent(/Номер на заявката: request-1\.$/);
+    });
+
     it('replaces the message about the names when the timetables fail as well', async () => {
       await follow('timetables');
       const NAMES = /^Имената на данните не могат да бъдат заредени\./;

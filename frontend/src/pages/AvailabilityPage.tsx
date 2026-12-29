@@ -4,6 +4,7 @@ import { api, unwrap, type AvailabilitySlot, type TeacherAvailability, type Time
 import { AvailabilityGrid } from '../components/AvailabilityGrid';
 import { CardProgress } from '../components/CardProgress';
 import { UnsavedDialog } from '../components/UnsavedDialog';
+import { withRequestNumber } from '../lib/errors';
 
 /** Asks the user about unsaved changes and calls `go` once they are saved or given up; never when the user stays. */
 export type AskFirst = (go: () => void) => void;
@@ -17,9 +18,8 @@ function sameSlots(a: AvailabilitySlot[], b: AvailabilitySlot[]): boolean {
 /** A Bulgarian message for a failed request; a Bulgarian reason of the server is added, any other text is not (D8.2). */
 export function failure(action: string, e: unknown): string {
   const detail = e instanceof Error ? e.message : String(e);
-  return /[а-я]/i.test(detail)
-    ? `${action} ${detail}`
-    : `${action} Сървърът не отговаря или върна грешка; опитайте отново.`;
+  const reason = /[а-я]/i.test(detail) ? detail : 'Сървърът не отговаря или върна грешка; опитайте отново.';
+  return withRequestNumber(`${action} ${reason}`, e);
 }
 
 /**

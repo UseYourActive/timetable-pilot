@@ -100,6 +100,23 @@ describe('AvailabilityPage', () => {
     expect(screen.queryByText(/HTTP 500/)).not.toBeInTheDocument();
   });
 
+  it('shows the request number of a failed save (#383)', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    vi.spyOn(api, 'PUT').mockResolvedValue({
+      error: { title: 'Internal Server Error', status: 500 },
+      response: new Response(null, { status: 500, headers: { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' } }),
+    });
+    render(<AvailabilityPage grid={DEFAULT_GRID} />);
+
+    fireEvent.mouseDown(await screen.findByLabelText('Преподавател'));
+    fireEvent.click(await within(await screen.findByRole('listbox')).findByText('ДОЦ А'));
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^Не е записано\. .* Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001\.$/,
+    );
+  });
+
   it('keeps a reason from the server but hides raw transport text', () => {
     expect(failure('Не е записано.', new Error('Липсва име на преподавател.'))).toBe(
       'Не е записано. Липсва име на преподавател.',

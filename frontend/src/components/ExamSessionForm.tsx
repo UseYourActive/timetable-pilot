@@ -1,7 +1,7 @@
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
-import { api, ApiError, unwrap, type Schemas } from '../api/client';
+import { api, unwrap, type Schemas } from '../api/client';
 import { describeError } from '../lib/errors';
 import {
   DEFAULT_GAP,
@@ -77,9 +77,9 @@ export function ExamSessionForm({ onImported }: Props) {
       onImported(imported);
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 400
-          ? 'Сървърът не прие файла на сесията. Проверете полетата на изпитите и опитайте отново.'
-          : describeError(e),
+        describeError(e, {
+          400: 'Сървърът не прие файла на сесията. Проверете полетата на изпитите и опитайте отново.',
+        }),
       );
     } finally {
       setBusy(false);
