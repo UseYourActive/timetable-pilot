@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:11:06.570Z",
+  "at": "2026-12-29T02:12:20.038Z",
   "limit": null,
   "tickets": [
     {
@@ -357,10 +357,10 @@
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
       "kind": "pr",
-      "reason": "PR #689 is approved and waits to be merged; 10 tickets wait for its files",
+      "reason": "PR #689 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,689,null,null,null,null,null]",
-      "since": "2026-12-29T01:48:25.600Z"
+      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
+      "since": "2026-12-29T02:12:20.038Z"
     },
     {
       "issue": 537,
@@ -538,11 +538,13 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "pr",
-      "reason": "PR #741 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,741,null,null,null,null,null]",
-      "since": "2026-12-29T02:03:31.922Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #741",
+      "also": [
+        "PR #741 is being changed"
+      ],
+      "state": "[\"running\",null,null,741,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T02:12:20.038Z"
     },
     {
       "issue": 586,
@@ -638,12 +640,12 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #733",
+      "reason": "running: backend-developer on PR #733",
       "also": [
         "PR #733 is being changed"
       ],
-      "state": "[\"running\",null,null,733,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T02:10:09.782Z"
+      "state": "[\"running\",null,null,733,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T02:12:20.038Z"
     },
     {
       "issue": 623,
