@@ -372,6 +372,135 @@ describe('App by role', () => {
     expect(calls('GET /api/teacher-availability')).toHaveLength(0);
   });
 
+  describe('in the history of the browser (#568)', () => {
+    const tab = (name: string) => screen.getByRole('tab', { name });
+    const opened = (name: string) => waitFor(() => expect(tab(name)).toHaveAttribute('aria-selected', 'true'));
+
+    it('goes back through the opened tabs and forward again', async () => {
+      window.history.replaceState(null, '', '/#search');
+      serve([]);
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Импорт' });
+      const before = window.history.length;
+      fireEvent.click(tab('Разписи'));
+      fireEvent.click(tab('Импорт'));
+      expect(window.history.length).toBe(before + 2);
+
+      window.history.back();
+      await opened('Разписи');
+      window.history.back();
+      await opened('Моят разпис');
+      expect(await screen.findByRole('heading', { name: 'Намерете своя разпис' })).toBeInTheDocument();
+      window.history.forward();
+      await opened('Разписи');
+      window.history.forward();
+      await opened('Импорт');
+      expect(window.location.hash).toBe('#import');
+    });
+
+    it('adds no entry when the open tab is chosen again', async () => {
+      serve([]);
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Изпити' });
+      fireEvent.click(tab('Изпити'));
+      const before = window.history.length;
+      fireEvent.click(tab('Изпити'));
+      expect(window.history.length).toBe(before);
+      expect(window.location.hash).toBe('#exams');
+    });
+
+    it('keeps the search filters over another tab and back, and never writes the faculty number', async () => {
+      window.history.replaceState(null, '', '/#search');
+      const push = vi.spyOn(window.history, 'pushState');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      serve([run('PUBLISHED')]);
+      route('GET /api/timetables/11111111-1111-1111-1111-111111111111/filters', () =>
+        json({ teachers: [], specialties: [], courses: [2], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [] }),
+      );
+      route('GET /api/students/21621001/timetable', () => json({ title: 'not found', status: 404 }, 404));
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+
+      fireEvent.change(await screen.findByLabelText('Факултетен номер'), { target: { value: '21621001' } });
+      fireEvent.submit(screen.getByLabelText('Факултетен номер'));
+      await waitFor(() => expect(calls('GET /api/students/21621001/timetable')).toHaveLength(1));
+      await screen.findByText(/Няма публикуван разпис за този факултетен номер/);
+      fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
+      await waitFor(() => expect(window.location.search).toBe('?course=2'));
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Изпити' }));
+      await opened('Изпити');
+      window.history.back();
+      await opened('Моят разпис');
+      await waitFor(() => expect(screen.getByLabelText('Курс')).toHaveTextContent('2'));
+      expect(window.location.search).toBe('?course=2');
+
+      const written = [...push.mock.calls, ...replace.mock.calls];
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(written)).not.toContain('21621001');
+      expect(window.location.href).not.toContain('21621001');
+      push.mockRestore();
+      replace.mockRestore();
+    });
+
+    it('follows back and forward between entries that also differ in the filters', async () => {
+      // Chrome sends no hashchange here, jsdom does; without it the test sees what Chrome does.
+      const swallow = (e: Event) => e.stopImmediatePropagation();
+      window.addEventListener('hashchange', swallow);
+      serve([]);
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      fireEvent.click(await screen.findByRole('tab', { name: 'Моят разпис' }));
+      window.history.replaceState(window.history.state, '', '/?course=2#search');
+      window.history.back();
+      await opened('Разписи');
+      expect(window.location.search).toBe('');
+      window.history.forward();
+      await opened('Моят разпис');
+      expect(window.location.search).toBe('?course=2');
+      window.removeEventListener('hashchange', swallow);
+    });
+
+    it('shows the login and no staff data when a visitor goes back to a staff page after logout', async () => {
+      window.history.replaceState(null, '', '/#import');
+      serve([]);
+      const dataset = {
+        id: 'd', name: 'зимен.json', importedAt: '2026-12-01T10:00:00Z', teachers: 5, perfokartas: 6, rows: 7,
+        fullTimeRows: 4, partTimeRows: 3, lessons: 8, courseProjects: 0, memberships: 0, warnings: [],
+      };
+      route('GET /api/datasets', () => json([dataset]));
+      route('POST /auth/refresh', () => json(staffSession));
+      route('POST /auth/logout', () => new Response(null, { status: 204 }));
+      render(<App />);
+      expect(await screen.findByText('зимен.json')).toBeInTheDocument();
+      fireEvent.click(tab('Настройки'));
+      const before = window.history.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Изход' }));
+      await opened('Разписи');
+      expect(window.history.length).toBe(before);
+
+      window.history.back();
+      expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
+      expect(window.location.hash).toBe('#import');
+      expect(screen.queryByText('зимен.json')).not.toBeInTheDocument();
+    });
+
+    it('leaves the login opened with „Вход“ when the visitor goes back', async () => {
+      serve([]);
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      fireEvent.click(await screen.findByRole('tab', { name: 'Изпити' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+      expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
+      window.history.back();
+      await screen.findByRole('tab', { name: 'Разписи', selected: true });
+      expect(screen.queryByText('Вход за служители')).not.toBeInTheDocument();
+    });
+  });
+
   describe('with unsaved hours of a teacher (#565)', () => {
     const availability = '/api/teacher-availability';
     const painted = () => screen.findByRole('gridcell', { name: 'вторник, 3. час: Невъзможно' });
@@ -379,8 +508,9 @@ describe('App by role', () => {
       fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name }));
     const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    async function paintAnHour() {
-      window.history.replaceState(null, '', '/#teachers');
+    /** Paints an hour on „Преподаватели“, opened at once or by its tab from the page `from`. */
+    async function paintAnHour(from = '#teachers') {
+      window.history.replaceState(null, '', `/${from}`);
       serve([run('DRAFT')]);
       route('GET /api/time-grid', () => json(DEFAULT_GRID));
       route(`GET ${availability}`, () => json([{ teacher: 'ДОЦ А', slots: [] }]));
@@ -388,6 +518,7 @@ describe('App by role', () => {
       route('POST /auth/refresh', () => json(staffSession));
       route('POST /auth/logout', () => new Response(null, { status: 204 }));
       render(<App />);
+      if (from !== '#teachers') fireEvent.click(await screen.findByRole('tab', { name: 'Преподаватели' }));
       fireEvent.mouseDown(await screen.findByLabelText('Преподавател'));
       fireEvent.click(within(await screen.findByRole('listbox')).getByText('ДОЦ А'));
       fireEvent.mouseDown(screen.getByRole('gridcell', { name: 'вторник, 3. час: свободно' }));
@@ -459,6 +590,23 @@ describe('App by role', () => {
       await closed();
       expect(window.location.hash).toBe('#teachers');
       expect(await painted()).toBeInTheDocument();
+    });
+
+    it('asks before „back“ and keeps the entries of the history, whatever the answer', async () => {
+      await paintAnHour('#settings');
+      window.history.back();
+      await press('Остани');
+      await closed();
+      expect(window.location.hash).toBe('#teachers');
+      expect(await painted()).toBeInTheDocument();
+
+      window.history.back();
+      await press('Откажи промените');
+      await waitFor(() => expect(window.location.hash).toBe('#settings'));
+      expect(await screen.findByRole('tab', { name: 'Настройки', selected: true })).toBeInTheDocument();
+      window.history.forward();
+      await screen.findByRole('tab', { name: 'Преподаватели', selected: true });
+      expect(window.location.hash).toBe('#teachers');
     });
 
     it('keeps the hours behind the login when the session has expired at the save', async () => {

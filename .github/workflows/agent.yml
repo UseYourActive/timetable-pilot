@@ -31,6 +31,10 @@ jobs:
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write # checkpoint.sh pushes the branch every two minutes
+          permission-issues: read
+          permission-pull-requests: read
+          permission-workflows: write # the pushed commits may change workflow files
       - name: Token for the model
         id: reader
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -210,6 +214,12 @@ jobs:
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: write # finish.mjs starts the orchestrator
+          permission-contents: write # the last push, and the run record on the data branch
+          permission-issues: write # progress notes, comments, labels and new tickets
+          permission-pull-requests: write # opens and edits the PR, writes the review
+          permission-statuses: write # the verdict agent-review/<role> on the commit
+          permission-workflows: write # the pushed commits may change workflow files
       - name: Push everything
         id: push
         if: always() && steps.last.outcome == 'success' && steps.prepare.outputs.mode == 'build'

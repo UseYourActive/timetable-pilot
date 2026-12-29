@@ -165,6 +165,13 @@ describe('GeneratePage', () => {
     expect(onSelectRun).toHaveBeenCalledWith(OLD.id);
   });
 
+  it('says that classes are unplaced, not that rules are broken, when only classes are missing', () => {
+    show({ runs: [{ ...NEW, hardScore: 0, unassigned: 5, feasible: false }] });
+    const row = screen.getAllByRole('row')[1];
+    expect(within(row).getByRole('cell', { name: 'Готов, с неразпределени занятия' })).toBeInTheDocument();
+    expect(within(row).getByRole('cell', { name: '5' })).toBeInTheDocument();
+  });
+
   it('shows a loading bar in the explanation while it comes', () => {
     vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
     show({ runs: [NEW], selectedRun: NEW.id });

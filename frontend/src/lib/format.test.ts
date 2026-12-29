@@ -63,8 +63,20 @@ describe('grid and status helpers', () => {
   it('labels the status', () => {
     expect(statusLabel(run({}))).toBe('Генерира се');
     expect(statusLabel(run({ status: 'SOLVED', feasible: true }))).toContain('без нарушения');
-    expect(statusLabel(run({ status: 'SOLVED', feasible: false }))).toContain('с нарушения');
+    expect(statusLabel(run({ status: 'SOLVED', feasible: false, hardScore: -1 }))).toContain('с нарушения');
     expect(statusLabel(run({ status: 'FAILED' }))).toBe('Грешка');
+  });
+
+  it.each<[string, Partial<TimetableStatus>]>([
+    ['Готов, без нарушения на твърдите правила', { feasible: true, hardScore: 0, unassigned: 0 }],
+    ['Готов, с нарушения и неразпределени занятия', { feasible: false, hardScore: -6, unassigned: 5 }],
+    ['Готов, с нарушения', { feasible: false, hardScore: -6, unassigned: 0 }],
+    ['Готов, с неразпределени занятия', { feasible: false, hardScore: 0, unassigned: 5 }],
+    // Stopped while it waited for a free solver: no score, nothing placed.
+    ['Готов, с неразпределени занятия', { feasible: false, unassigned: 5 }],
+    ['Готов, без оценка', { feasible: false }],
+  ])('says what is wrong with a solved run: %s for %o', (label, over) => {
+    expect(statusLabel(run({ status: 'SOLVED', ...over }))).toBe(label);
   });
 
   it('keeps only the view filters that are set for the export', () => {

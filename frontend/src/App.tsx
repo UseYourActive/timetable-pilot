@@ -1,5 +1,5 @@
 import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typography } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
 import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
 import { describeError } from './lib/errors';
@@ -28,6 +28,12 @@ function pageFromHash(): Page {
   return (PAGES as string[]).includes(name) ? (name as Page) : 'search';
 }
 
+/** The place of the present entry among those of the application; undefined when the browser made the entry. */
+function entryNumber(): number | undefined {
+  const state = window.history.state as { entry?: number } | null;
+  return state?.entry;
+}
+
 export function App() {
   const session = useSession();
   const staff = isStaff(session);
@@ -47,10 +53,24 @@ export function App() {
     () => localStorage.getItem('timetable.selectedRun') ?? undefined,
   );
 
-  const setPage = useCallback((next: Page) => {
-    setPageState(next);
-    window.history.replaceState(null, '', `#${next}`);
+  const entry = useRef(0);
+  useEffect(() => {
+    entry.current = entryNumber() ?? 0;
+    window.history.replaceState({ entry: entry.current }, '');
   }, []);
+
+  /** For a page the user chooses: a new entry in the history, so "back" returns to the page before (#568). */
+  const openPage = (next: Page) => {
+    if (next === page) return;
+    setPageState(next);
+    entry.current += 1;
+    window.history.pushState({ entry: entry.current }, '', `#${next}`);
+  };
+  /** For a page the program chooses, after logout or without login: no new entry. */
+  const replacePage = (next: Page) => {
+    setPageState(next);
+    window.history.replaceState(window.history.state, '', `#${next}`);
+  };
 
   // Set while the open page has unsaved changes: the question to ask before it is left (#565).
   const [askFirst, setAskFirst] = useState<AskFirst>();
@@ -58,19 +78,29 @@ export function App() {
   const leave: AskFirst = (go) => (askFirst ? askFirst(go) : go());
 
   useEffect(() => {
-    const onHash = () => {
+    // Not `hashchange`: Chrome sends none between two entries that also differ in the filters of the search.
+    const onMove = () => {
       const next = pageFromHash();
+      // An address typed by the user is a new entry without a number; the same address again is the same entry.
+      const reached = entryNumber() ?? entry.current + (next === page ? 0 : 1);
+      window.history.replaceState({ entry: reached }, '');
+      const steps = reached - entry.current;
       if (!askFirst || next === page) {
+        entry.current = reached;
         setPageState(next);
+        setLoginWanted(false);
         return;
       }
-      // The address names the page on the screen until the user has decided.
-      window.history.replaceState(null, '', `#${page}`);
-      askFirst(() => setPage(next));
+      // Return to the entry of the page on the screen until the user has decided; no entry is lost.
+      window.history.go(-steps);
+      askFirst(() => {
+        setPageState(next);
+        window.history.go(steps);
+      });
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, [askFirst, page, setPage]);
+    window.addEventListener('popstate', onMove);
+    return () => window.removeEventListener('popstate', onMove);
+  }, [askFirst, page]);
 
   // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).
   useEffect(() => {
@@ -139,7 +169,7 @@ export function App() {
                 onClick={() =>
                   leave(() => {
                     void logout();
-                    setPage('timetables');
+                    replacePage('timetables');
                   })
                 }
               >
@@ -156,7 +186,7 @@ export function App() {
         {!showLogin && (
           <Tabs
             value={page}
-            onChange={(_, value: Page) => value !== page && leave(() => setPage(value))}
+            onChange={(_, value: Page) => value !== page && leave(() => openPage(value))}
             textColor="inherit"
             indicatorColor="secondary"
             variant="scrollable"
@@ -184,7 +214,7 @@ export function App() {
               leave(() => {
                 if (expired) continueAsVisitor();
                 setLoginWanted(false);
-                setPage('timetables');
+                replacePage('timetables');
               })
             }
           />
@@ -199,7 +229,7 @@ export function App() {
               setDatasets((current) => [dataset, ...current.filter((d) => d.id !== dataset.id)]);
               void refresh().catch(() => undefined);
             }}
-            onGenerate={() => setPage('generate')}
+            onGenerate={() => openPage('generate')}
           />
         )}
         {!showLogin && ready && page === 'generate' && (

@@ -94,7 +94,8 @@ function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
 
 function writeAddress(query: SheetQuery) {
   const { pathname, hash } = window.location;
-  window.history.replaceState(null, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
+  // The state holds the number App gave the entry.
+  window.history.replaceState(window.history.state, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
 }
 
 /**
@@ -171,7 +172,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   }, [hasRun]);
 
   useEffect(() => {
-    const onPop = () => setQuery(queryFromAddress(window.location.search));
+    const onPop = () => {
+      const { hash, search } = window.location;
+      // On the way to another tab this page closes; it must not search once more before.
+      if (!hash || hash === '#search') setQuery(queryFromAddress(search));
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);

@@ -10,9 +10,9 @@ const session = {
 const draft = {
   id: 'r1', sessionId: 's1', sessionName: 'Зимна сесия 2027', kind: 'REGULAR', studyForm: 'FULL_TIME',
   firstDay: '2027-01-25', lastDay: '2027-02-12', status: 'SOLVED', exams: 2, unassigned: 0, createdAt: '2026-12-01T10:00:00Z',
-  score: '-1hard/-5soft', feasible: false, publication: 'DRAFT',
+  score: '-1hard/-5soft', hardScore: -1, feasible: false, publication: 'DRAFT',
 };
-const regular = { ...draft, publication: 'PUBLISHED', publishedAt: '2026-12-20T10:00:00Z', feasible: true };
+const regular = { ...draft, publication: 'PUBLISHED', publishedAt: '2026-12-20T10:00:00Z', hardScore: 0, feasible: true };
 const resit = {
   ...regular, id: 'r2', sessionId: 's2', sessionName: 'Поправки', kind: 'RESIT', studyForm: 'PART_TIME',
   firstDay: '2027-02-15', lastDay: '2027-02-19', publishedAt: '2026-12-21T10:00:00Z',
