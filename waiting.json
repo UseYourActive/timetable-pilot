@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:02:23.395Z",
+  "at": "2026-12-29T02:03:31.922Z",
   "limit": null,
   "tickets": [
     {
@@ -195,10 +195,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #741: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
-      "since": "2026-12-29T01:58:50.846Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",741,null,null,null,null,null]",
+      "since": "2026-12-29T02:03:31.922Z"
     },
     {
       "issue": 447,
@@ -221,11 +221,13 @@
     {
       "issue": 457,
       "title": "Narrow the App tokens of the orchestrator and the agent job",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,734,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:02:23.395Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #734",
+      "also": [
+        "PR #734 is being changed"
+      ],
+      "state": "[\"running\",null,null,734,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T02:03:31.922Z"
     },
     {
       "issue": 470,
@@ -455,11 +457,11 @@
     {
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
-      "kind": "pr",
-      "reason": "PR #736 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,736,null,null,null,null,null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"next\",null,null,736,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:03:31.922Z"
     },
     {
       "issue": 562,
@@ -536,11 +538,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #741 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T02:01:38.364Z"
+      "state": "[\"pr\",\"checks\",null,741,null,null,null,null,null]",
+      "since": "2026-12-29T02:03:31.922Z"
     },
     {
       "issue": 586,
@@ -681,10 +683,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #741: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
-      "since": "2026-12-29T01:58:50.846Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",741,null,null,null,null,null]",
+      "since": "2026-12-29T02:03:31.922Z"
     },
     {
       "issue": 669,
@@ -761,11 +763,11 @@
     {
       "issue": 740,
       "title": "The quick check lists component tests that it does not run",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T02:02:23.395Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T02:03:31.922Z"
     }
   ]
 }
