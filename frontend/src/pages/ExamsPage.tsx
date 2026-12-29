@@ -210,7 +210,7 @@ export function ExamsPage({ staff }: Props) {
   return (
     <Stack spacing={3}>
       {staff && (
-        <Paper sx={{ p: 2 }}>
+        <Paper sx={{ p: 2, position: 'relative' }}>
           <Typography variant="h6" component="h2" gutterBottom>
             Нова изпитна сесия
           </Typography>

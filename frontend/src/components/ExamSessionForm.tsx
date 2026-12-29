@@ -1,57 +1,104 @@
+import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
-import { useState } from 'react';
-import { api, unwrap, type Schemas } from '../api/client';
-import { describeError } from '../lib/errors';
+import { useMemo, useRef, useState } from 'react';
+import { api, ApiError, unwrap, type Schemas } from '../api/client';
+import { describeDetail, describeError } from '../lib/errors';
 import {
   DEFAULT_GAP,
   FORM_LABEL,
+  invalidExams,
   KIND_LABEL,
   parseSessionDocument,
+  sessionFromChoice,
   typedDate,
   validateSession,
   withSettings,
   type ExamSessionInput,
+  type ProposalChoice,
   type SessionFields,
 } from '../lib/exams';
-import { parseDates } from '../lib/format';
+import { parseDates, withReadableDates } from '../lib/format';
+import { ExamProposalPicker } from './ExamProposalPicker';
 
 interface Props {
   onImported: (session: Schemas['ExamSessionSummary']) => void;
 }
 
+const NO_FIELDS: SessionFields = { firstDay: '', lastDay: '', minDaysBetween: '' };
+
+/** The server names a wrong field of the session in Bulgarian; any other failure gets the sentence of its status. */
+function describeRefusal(e: unknown): string {
+  return e instanceof ApiError && [400, 409, 422].includes(e.status)
+    ? withReadableDates(describeDetail(e))
+    : describeError(e);
+}
+
 /**
- * A new exam session: the staff choose the session file (exams, settings and teacher wishes), check
- * and change its dates, the smallest number of days between two exams of a group and the days
- * without exams, and import it. Each wrong value is explained at its field.
+ * A new exam session, from one of two sources: the session file (exams, settings and teacher wishes),
+ * or the exams that staff tick in the list from the imported perfokartas. For both they give the dates,
+ * the smallest number of days between two exams of a group and the days without exams. Each wrong
+ * value is explained at its field.
  */
 export function ExamSessionForm({ onImported }: Props) {
-  const [doc, setDoc] = useState<ExamSessionInput>();
+  const [fileDoc, setFileDoc] = useState<ExamSessionInput>();
+  /** The list from the imported data is open; then no file counts. */
+  const [composing, setComposing] = useState(false);
+  const [choice, setChoice] = useState<ProposalChoice>();
+  /** Counts the choices of a source, so a file that is read late does not come back. */
+  const source = useRef(0);
   const [fileError, setFileError] = useState<string>();
-  const [fields, setFields] = useState<SessionFields>({ firstDay: '', lastDay: '', minDaysBetween: '' });
+  const [fields, setFields] = useState(NO_FIELDS);
   const [nonExamDays, setNonExamDays] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
+  const doc = useMemo(
+    () => (composing ? choice && sessionFromChoice(choice) : fileDoc),
+    [composing, choice, fileDoc],
+  );
+  const rowsValid = useMemo(() => !composing || !choice || invalidExams(choice).length === 0, [composing, choice]);
   const errors = validateSession(fields);
   const days = parseDates(nonExamDays);
   const daysError = days.invalid.length > 0 ? `Неразпозната дата: ${days.invalid.join(', ')}. Въведете я като ДД.ММ.ГГГГ, например 01.02.2027.` : undefined;
-  const valid = Object.keys(errors).length === 0 && !daysError;
+  const valid = Object.keys(errors).length === 0 && !daysError && rowsValid;
+
+  function compose() {
+    if (composing) return; // a second click must not throw the ticks away
+    source.current += 1;
+    setFileDoc(undefined);
+    setFileError(undefined);
+    setError(undefined);
+    setFields(NO_FIELDS);
+    setNonExamDays('');
+    setName('');
+    setComposing(true);
+  }
+
+  function closeList() {
+    setComposing(false);
+    setChoice(undefined);
+  }
 
   async function read(file: File) {
+    source.current += 1;
+    const mine = source.current;
+    closeList();
     setError(undefined);
     let text: string;
     try {
       text = await file.text();
     } catch {
-      setDoc(undefined);
+      if (mine !== source.current) return;
+      setFileDoc(undefined);
       setFileError('Файлът не може да бъде прочетен. Проверете дали още е на същото място и го изберете отново.');
       return;
     }
+    if (mine !== source.current) return;
     const { doc: read, error: problem } = parseSessionDocument(text);
     setFileError(problem);
-    setDoc(read);
+    setFileDoc(read);
     if (!read) return;
     setFields({
       firstDay: typedDate(read.session.firstDay),
@@ -63,7 +110,7 @@ export function ExamSessionForm({ onImported }: Props) {
   }
 
   async function submit() {
-    if (!doc || !valid) return;
+    if (!doc || !valid || busy) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -73,13 +120,16 @@ export function ExamSessionForm({ onImported }: Props) {
           body: withSettings(doc, fields, days.dates),
         }),
       );
-      setDoc(undefined);
+      setFileDoc(undefined);
+      closeList();
       onImported(imported);
     } catch (e) {
       setError(
-        describeError(e, {
-          400: 'Сървърът не прие файла на сесията. Проверете полетата на изпитите и опитайте отново.',
-        }),
+        composing
+          ? `Сесията не беше създадена. ${describeRefusal(e)}`
+          : describeError(e, {
+              400: 'Сървърът не прие файла на сесията. Проверете полетата на изпитите и опитайте отново.',
+            }),
       );
     } finally {
       setBusy(false);
@@ -92,26 +142,19 @@ export function ExamSessionForm({ onImported }: Props) {
     : undefined;
 
   return (
-    <Stack
-      component="form"
-      noValidate
-      spacing={2}
-      sx={{ maxWidth: 640 }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <Typography variant="body2" color="text.secondary">
-        Изберете файла на сесията (JSON с изпитите, настройките и желанията на преподавателите). Датите и
-        дните между изпитите могат да се променят преди импорта.
+    <Stack spacing={2}>
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640 }}>
+        Изберете файла на сесията (JSON с изпитите, настройките и желанията на преподавателите) или съставете
+        редовна сесия за редовно обучение от импортираните перфокарти. Датите и дните между изпитите се
+        попълват преди създаването на сесията.
       </Typography>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
-        <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>
+        <Button variant="outlined" component="label" disabled={busy} startIcon={<UploadFileIcon />}>
           Избери файл на сесия
           <input
             hidden
             type="file"
+            disabled={busy}
             accept="application/json,.json"
             aria-label="Файл на сесия"
             onChange={(e) => {
@@ -122,6 +165,15 @@ export function ExamSessionForm({ onImported }: Props) {
             }}
           />
         </Button>
+        <Button
+          variant="outlined"
+          disabled={busy}
+          startIcon={<PlaylistAddCheckIcon />}
+          aria-expanded={composing}
+          onClick={compose}
+        >
+          Състави от импортирани данни
+        </Button>
         {doc && (
           <Typography>
             {KIND_LABEL[doc.session.kind]} сесия, {FORM_LABEL[doc.session.studyForm]}, {doc.exams.length} изпита
@@ -129,8 +181,19 @@ export function ExamSessionForm({ onImported }: Props) {
         )}
       </Stack>
       {fileError && <Alert severity="error">{fileError}</Alert>}
+      {composing && <ExamProposalPicker choice={choice} onChoice={setChoice} />}
       {doc && (
-        <>
+        // Without the list above: Enter in one of its fields must not send the session.
+        <Stack
+          component="form"
+          noValidate
+          spacing={2}
+          sx={{ maxWidth: 640 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
             <TextField
               size="small"
@@ -174,12 +237,12 @@ export function ExamSessionForm({ onImported }: Props) {
               type="submit"
               variant="contained"
               disabled={busy || !valid}
-              startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label="Импортиране" /> : undefined}
+              startIcon={busy ? <CircularProgress size={16} color="inherit" aria-label={composing ? 'Създаване' : 'Импортиране'} /> : undefined}
             >
-              Импортирай сесията
+              {composing ? 'Създай сесията' : 'Импортирай сесията'}
             </Button>
           </Box>
-        </>
+        </Stack>
       )}
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
