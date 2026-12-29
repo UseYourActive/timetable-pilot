@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
+import { componentTests, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
 import { ensurePortFree, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
@@ -113,6 +113,35 @@ test('more tests of users than fit into the minute are left to CI, and the check
   assert.equal(tests.length, MAX_TESTS);
   assert.equal(tests[0], 'ArchitectureTest');
   assert.match(backend.name, /6 tests of users left to CI/);
+});
+
+const COMPONENT = '@QuarkusTest\n@Tag("component")\n';
+const testsOf = (backend) => backend.args.find((a) => a.startsWith('-Dtest=')).slice('-Dtest='.length).split(',');
+
+test('a component test of a changed resource is named as left to CI and not run (#715)', () => {
+  const own = `${TEST}settings/boundary/SettingsResourceTest.java`;
+  const sources = [{ file: own, text: `package bg.tuvarna.timetable.settings.boundary;\n${COMPONENT}class SettingsResourceTest {}` }];
+  assert.deepEqual([...componentTests([...sources, { file: `${TEST}ATest.java`, text: '// not @Tag("component")\nclass ATest {}' }])], ['SettingsResourceTest']);
+  const [backend] = plan([`${MAIN}settings/boundary/SettingsResource.java`], only(own), () => sources);
+  assert.deepEqual(testsOf(backend), ['ArchitectureTest', 'AccessRulesTest']);
+  assert.equal(backend.name, 'backend (format, compile app, ArchitectureTest AccessRulesTest, component tests left to CI: SettingsResourceTest)');
+});
+
+test('a changed component test alone is formatted and compiled, not run (#715)', () => {
+  const file = `${TEST}settings/control/SettingsStoreTest.java`;
+  const [backend] = plan([file], only(file), () => [{ file, text: `package bg.tuvarna.timetable.settings.control;\n${COMPONENT}class SettingsStoreTest {}` }]);
+  assert.ok(backend.args.includes('spotless:check') && backend.args.includes('test') && backend.args.includes('-DskipTests'));
+  assert.ok(!backend.args.some((a) => a.startsWith('-Dtest=')));
+  assert.equal(backend.name, 'backend (format, compile app, component tests left to CI: SettingsStoreTest)');
+});
+
+test('component tests among the users take no place of the tests that run (#715)', () => {
+  const user = (name, tag) => ({ file: `${TEST}planning/control/${name}.java`, text: `package bg.tuvarna.timetable.planning.control;\n${tag}class ${name} { RoomCatalog r; }` });
+  const sources = Array.from({ length: MAX_TESTS + 5 }, (_, i) => [user(`Server${i}Test`, COMPONENT), user(`Unit${i}Test`, '')]).flat();
+  const [backend] = plan([`${MAIN}planning/control/RoomCatalog.java`], only(), () => sources);
+  assert.equal(testsOf(backend).length, MAX_TESTS);
+  assert.ok(testsOf(backend).every((t) => t === 'ArchitectureTest' || t.startsWith('Unit')), backend.name);
+  assert.match(backend.name, /, 6 tests of users left to CI, component tests left to CI: Server0Test .*Server29Test\)$/);
 });
 
 test('an endpoint change runs the access rules (#210)', () => {

@@ -75,15 +75,26 @@ export function usersOf(file, sources) {
 }
 
 /** Every Java file of the server modules with its text; read only when a Java file changed. */
-export function javaSources() {
-  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', ...SERVER_MODULES.map((m) => `${m}/*.java`)], { encoding: 'utf8' })
+export function javaSources(root = '.') {
+  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', ...SERVER_MODULES.map((m) => `${m}/*.java`)], { cwd: root, encoding: 'utf8' })
     .split('\n').filter(Boolean);
-  return files.filter((f) => existsSync(f)).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+  return files.filter((f) => existsSync(join(root, f))).map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }));
+}
+
+/**
+ * The names of the component test classes among { file, text } sources: they start the server (Docker), and the
+ * Maven profile `fast` leaves them out without a word, also when -Dtest names them.
+ */
+export function componentTests(sources) {
+  return new Set(sources
+    .filter(({ file, text }) => file.includes('/src/test/java/') && /^@Tag\("component"\)/m.test(text))
+    .map(({ file }) => basename(file, '.java')));
 }
 
 /**
  * The Maven run of the changed server files: format, compile and the tests of the changed classes, the architecture
- * and access rules, then the tests of the classes that use them, as many as fit into MAX_TESTS.
+ * and access rules, then the tests of the classes that use them, as many as fit into MAX_TESTS. Component tests
+ * do not run here: they are only named, as left to CI.
  */
 export function backendCheck(files, exists = existsSync, sources = javaSources) {
   const rootPom = files.includes('pom.xml');
@@ -105,8 +116,10 @@ export function backendCheck(files, exists = existsSync, sources = javaSources) 
   }
   const all = java.length ? sources() : [];
   const users = java.flatMap((f) => usersOf(f, all)).filter((u) => !java.includes(u)).flatMap((u) => testsFor(u, exists));
-  const first = [...new Set([...own, ...fixed])];
-  const more = [...new Set(users)].filter((t) => !first.includes(t));
+  const component = componentTests(all);
+  const forCi = [...new Set([...own, ...users])].filter((t) => component.has(t));
+  const first = [...new Set([...own, ...fixed])].filter((t) => !component.has(t));
+  const more = [...new Set(users)].filter((t) => !first.includes(t) && !component.has(t));
   const room = Math.max(0, MAX_TESTS - first.length);
   const tests = [...first, ...more.slice(0, room)];
   const left = more.length - Math.min(more.length, room);
@@ -120,6 +133,7 @@ export function backendCheck(files, exists = existsSync, sources = javaSources) 
   const what = [`format, compile ${ordered.map((m) => m.replace('timetable-', '')).join(' ')}`];
   if (tests.length) what.push(tests.join(' '));
   if (left) what.push(`${left} tests of users left to CI`);
+  if (forCi.length) what.push(`component tests left to CI: ${forCi.join(' ')}`);
   return { name: `backend (${what.join(', ')})`, cmd: './mvnw', args, modules: ordered, left };
 }
 
