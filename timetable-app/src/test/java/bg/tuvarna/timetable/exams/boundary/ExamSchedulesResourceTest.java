@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.exams.boundary;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
@@ -45,6 +46,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -894,6 +897,67 @@ class ExamSchedulesResourceTest {
   @TestSecurity(user = "maria", roles = "staff")
   void the_character_0_is_400_names_the_field_and_nothing_is_stored() {
     refused(changed(FIRST_ID, "\"id\": \"sit2\\u0000math\","), "Грешно поле exams[0].id", "U+0000");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"a\0b", "\0", "\0a", "a\0"})
+  @Order(23)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_name_with_the_character_0_is_400_and_nothing_is_stored(String name) {
+    Object before = json(SESSIONS);
+    given()
+        .contentType(ContentType.JSON)
+        .queryParam("name", name)
+        .body(synthetic())
+        .post(SESSIONS)
+        .then()
+        .statusCode(400)
+        .body("violations.field", hasItem(endsWith(".name")));
+    assertThat(json(SESSIONS)).isEqualTo(before);
+  }
+
+  static Stream<String> acceptedNames() {
+    return Stream.of("Зимна сесия 2027", "я".repeat(200));
+  }
+
+  @ParameterizedTest
+  @MethodSource("acceptedNames")
+  @Order(24)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_cyrillic_name_and_one_of_200_characters_are_kept_unchanged(String name) {
+    String id =
+        given()
+            .contentType(ContentType.JSON)
+            .queryParam("name", name)
+            .body(synthetic())
+            .post(SESSIONS)
+            .then()
+            .statusCode(201)
+            .body("name", equalTo(name))
+            .extract()
+            .path("id");
+    given()
+        .get(SESSIONS)
+        .then()
+        .statusCode(200)
+        .body("find { it.id == '" + id + "' }.name", equalTo(name));
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = "   ")
+  @Order(25)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_missing_name_and_one_of_spaces_become_the_default_name(@Nullable String name) {
+    var request = given().contentType(ContentType.JSON).body(synthetic());
+    if (name != null) {
+      request.queryParam("name", name);
+    }
+    request
+        .post(SESSIONS)
+        .then()
+        .statusCode(201)
+        .body("name", equalTo("Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г."));
   }
 
   /** Two drafts of one session, published at the same moment (#537). */

@@ -55,10 +55,11 @@ paths:
         - name: name
           in: query
           required: false
-          description: Display name; defaults to the import time
+          description: Display name; defaults to the import time. The character U+0000 is refused with 400.
           schema:
             type: string
             maxLength: 200
+            pattern: '^[^\u0000]*$'
       requestBody:
         required: true
         content:
@@ -852,10 +853,11 @@ paths:
         - name: name
           in: query
           required: false
-          description: Display name; defaults to the session kind, study form, first and last day in Bulgarian
+          description: Display name; defaults to the session kind, study form, first and last day in Bulgarian. The character U+0000 is refused with 400.
           schema:
             type: string
             maxLength: 200
+            pattern: '^[^\u0000]*$'
       requestBody:
         required: true
         content:
