@@ -4,30 +4,66 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
+The first release. It plans weekly timetables and exam schedules, lets staff correct and publish them, and shows the
+published ones to everybody without a login. The application is in Bulgarian.
+
 ### Added
-- Architecture in arc42 chapters (`docs/architecture/01-goals.md` to `12-glossary.md`, #22), each with its LikeC4 view or
-  Mermaid diagram; `tools/docs/architecture.test.mjs` keeps them and `model.c4` in line with `compose.yaml`.
-- Authentication service `timetable-auth` (ADR 0010, #24): login, refresh and logout over Keycloak, role
-  assignment for administrators, failed logins limited to 429; refresh token only in an HttpOnly cookie.
-- Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.
-- CI, nightly mutation tests, image release, ticket and PR templates.
-- Mutation tests also on every PR that changes backend code; unit tests for `TimetableService` and
-  `DatasetService` bring the mutation score back above 80 % (#139).
-- A run stopped while it still waits for a free solver now ends as solved with its input, instead
-  of staying "solving" forever (#139).
-- Docs site with LikeC4, Mermaid and BPMN diagrams; ADRs 0006-0011 and quality targets Q001-Q005.
-- Thesis build (`tools/thesis`): Word file and PDF from `thesis/` with the template's styles, the rule check, and a CI artifact (ADR 0013).
 
-- The server checks Keycloak tokens on every endpoint (#26, Q004): deny by default, rules in
-  `docs/architecture/access.md`, published timetables only without login; the export service logs in
-  as the Keycloak client `timetable-export` (`EXPORT_CLIENT_SECRET`).
+**For students, teachers and visitors, without a login**
+- Find your own timetable and your exams by faculty number („Моят разпис“), once staff have imported the list of students.
+- Search the published timetable by specialty, course, group, teacher, study form, academic year, department and
+  faculty, and share the address of a search.
+- See one teaching week at a time or the whole term, and the whole week of a teacher in one list.
+- Subscribe to the calendar of a group or a teacher in Google Calendar, Outlook or Teams; it follows newly published
+  timetables and leaves out the non-teaching days.
+- Read the published exam schedules by date, for one group or one teacher („Изпити“).
+- Subscribe to the exam calendars of your own group, shown under „Моите изпити“ after looking up your faculty number.
 
-- `CONTRIBUTING.md` and `SECURITY.md` with private reporting; release notes list the merged pull requests grouped
-  into features, fixes, updates and other changes; CI checks every link of the markdown files (#100).
+**For the planning office**
+- Import the export of the perfokartas (JSON). Notes on the data name what cannot be planned well, such as groups with
+  too many hours a week, classes without a fitting room and repeated perfokartas.
+- Generate timetables for full-time study (every, odd or even week) and part-time study (on dates between a start and
+  an end date), follow the progress and stop early with the best result so far.
+- Read which rules a timetable breaks, why, and which classes need a substitute.
+- Correct a timetable in the grid: move a class with the mouse or the keyboard, see the effect on the rules before
+  saving, undo the last move, pin classes and plan the rest again.
+- Enter when each teacher cannot teach, would rather not, or prefers to („Преподаватели“).
+- Keep the start of the term, the part-time period and the non-teaching days in one place („Настройки“), with the
+  Bulgarian public holidays suggested.
+- Plan regular and resit exam sessions from a session file, with a smallest number of days between two exams of a group
+  and the wishes of teachers; wishes that could not be kept are listed with the reason.
+- Publish a draft after seeing how many classes, teachers and groups change, and withdraw it again.
+- Export the sheets in the official layout as HTML.
 
-### Changed
-- Java 21 instead of 25.
-- All persistence through Hibernate ORM with Panache; jOOQ and its code generation removed (ADR 0007).
+**For administrators**
+- Log in with the roles staff and administrator through Keycloak. Everything except published timetables and exam
+  schedules, the planning rules and the term dates needs a login; repeated wrong passwords are limited.
+- Set every planning rule to mandatory, recommended or off, with a weight, in the configuration file (`timetable.constraints`);
+  „Настройки“ shows the values in use.
+- Install the application on one server with HTTPS, a published example, daily backups and automatic updates that
+  return to the previous version when an update fails ([guide](docs/operations/server.md)).
+- Switch on monitoring with dashboards, alert rules, logs and traces (Compose profile `monitoring`).
+- Pull the images `server`, `export`, `auth` and `client` for x86 and ARM, each with a proof of origin and a list of
+  its contents.
+
+### Known limitations
+- Importing the list of students and giving roles to users have no screen yet: use `PUT /api/datasets/{datasetId}/students`
+  and `PUT /auth/users/{username}/roles/{role}`, or the Keycloak console for roles.
+- The page „Изпити“ does not offer calendars yet. Teachers, and students who do not look up a faculty number, find the
+  addresses of the exam calendars in the answer of `GET /api/exam-schedules/{examScheduleId}/calendars`.
+- In the data of the whole university, twelve subgroups have classes that do not fit into the daily limit of their
+  programme, so every timetable of that data breaks the rule for daily hours (#527).
+
+### Before you update
+Only for those who already ran the application from its source code:
+- The API now needs a login. The export service needs `EXPORT_CLIENT_SECRET` and the authentication service
+  `AUTH_CLIENT_SECRET`; `node tools/e2e/stack.mjs` hands both over in a local stack, otherwise copy them from the
+  Keycloak console into `.env`.
+- An existing Keycloak realm is not changed by an update: apply the differences of `keycloak/realm/timetable-realm.json`
+  in the console, as `README.md` describes.
+- Building needs Java 21 and Node 26.
 
 ## Slice 1
 
