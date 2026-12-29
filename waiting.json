@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:39:54.149Z",
+  "at": "2026-12-29T11:42:46.072Z",
   "limit": null,
   "tickets": [
     {
@@ -233,12 +233,12 @@
       "issue": 813,
       "title": "One main landmark for every page of the client",
       "kind": "running",
-      "reason": "running: designer on PR #832",
+      "reason": "running: ui-tester on PR #832",
       "also": [
         "PR #832 is being changed"
       ],
-      "state": "[\"running\",null,null,832,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T11:39:54.149Z"
+      "state": "[\"running\",null,null,832,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T11:42:46.072Z"
     }
   ]
 }
