@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -730,6 +731,213 @@ describe('LessonEditor', () => {
       expect(screen.getByText(/Преместването на „Програмни среди“ е запазено/)).toBeInTheDocument();
       click('Отмени последното (Програмни среди)');
       expect(last(held)).toMatchObject({ id: run.id, body: { lessonId: 'lab', day: 'MONDAY', startHour: 3, version: 4 } });
+    });
+  });
+
+  describe('starts afresh for another timetable, version or place (#518)', () => {
+    const other = { ...run, id: '55555555-5555-5555-5555-555555555555', version: 20 } as TimetableStatus;
+    const saveButton = () => screen.getByRole('button', { name: 'Запази преместването' });
+    const nudge = (key: string) => fireEvent.keyDown(lesson(), { key });
+
+    /** Saves are answered at once; each preview waits until the test answers it. */
+    function holdPreviews() {
+      const calls = mockPost();
+      const direct = vi.mocked(api.POST).getMockImplementation() as unknown as (path: string, init: { body: Body }) => unknown;
+      const previews: { body: Body; finish: (score: string) => Promise<void> }[] = [];
+      vi.mocked(api.POST).mockImplementation(((path: string, init: { body: Body }) => {
+        if (!init.body.preview) return direct(path, init);
+        return new Promise((resolve) =>
+          previews.push({
+            body: init.body,
+            finish: (score) =>
+              act(async () => {
+                resolve({ data: result({ score }), error: undefined, response: new Response() });
+                await Promise.resolve();
+              }),
+          }),
+        );
+      }) as never);
+      return { calls, previews };
+    }
+
+    function expectChecking() {
+      expect(screen.getByText('Проверка на правилата…')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Правила при преместването')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+    }
+
+    it('clears the message and the moves to undo when another timetable is chosen', async () => {
+      mockPost();
+      const view = render(<Harness />);
+      await saveMove();
+      await screen.findByText(/е запазено/);
+      expect(screen.getByRole('button', { name: 'Отмени последното (Програмни среди)' })).toBeEnabled();
+
+      view.rerender(<Harness current={other} />);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+    });
+
+    it('ends the holding and forgets the place when another timetable is chosen', async () => {
+      const calls = mockPost();
+      const view = render(<Harness />);
+      await hold();
+      const asked = moves(calls, true).length;
+
+      view.rerender(<Harness current={other} />);
+      expect(lesson()).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByRole('button', { name: 'Запази преместването' })).toBeNull();
+      expect(document.querySelector('td[class*="target-"]')).toBeNull();
+
+      // Held again, the class is at its own place: nothing to check and nothing to save.
+      fireEvent.click(lesson());
+      expect(screen.getByLabelText('Нов начален час')).toHaveTextContent('09:15');
+      expect(screen.queryByText('Проверка на правилата…')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+      expect(moves(calls, true)).toHaveLength(asked);
+    });
+
+    it('sends the version of the last answer, and a newer one once the list of timetables brings it', async () => {
+      const calls = mockPost();
+      const view = render(<Harness />);
+      await saveMove();
+      await screen.findByText(/е запазено/);
+      await saveMove();
+      await waitFor(() => expect(moves(calls, false)).toHaveLength(2));
+      expect(moves(calls, false).map((m) => m.version)).toEqual([3, 4]);
+      await screen.findByText(/е запазено/);
+
+      view.rerender(<Harness current={{ ...run, version: 9 }} />);
+      await saveMove();
+      await waitFor(() => expect(moves(calls, false)).toHaveLength(3));
+      expect(moves(calls, true).at(-1)?.version).toBe(9);
+      expect(moves(calls, false).at(-1)?.version).toBe(9);
+    });
+
+    it('checks the held place again when the list of timetables brings a newer version', async () => {
+      const { previews } = holdPreviews();
+      const view = render(<Harness />);
+      nudge('Enter');
+      nudge('ArrowDown');
+      await waitFor(() => expect(previews).toHaveLength(1));
+      await previews[0].finish('0hard/-1soft');
+      expect(saveButton()).toBeEnabled();
+
+      view.rerender(<Harness current={{ ...run, version: 9 }} />);
+      expectChecking();
+      await waitFor(() => expect(previews).toHaveLength(2));
+      expect(previews[1].body).toMatchObject({ day: 'TUESDAY', version: 9 });
+    });
+
+    it('never shows the result of the former place when a second one is chosen before the answer', async () => {
+      const { previews } = holdPreviews();
+      render(<Harness />);
+      nudge('Enter');
+      nudge('ArrowDown');
+      expectChecking();
+      await waitFor(() => expect(previews).toHaveLength(1));
+      nudge('ArrowDown');
+      await previews[0].finish('0hard/-1soft');
+      expectChecking();
+
+      await waitFor(() => expect(previews).toHaveLength(2));
+      expect(previews.map((p) => p.body.day)).toEqual(['TUESDAY', 'WEDNESDAY']);
+      expectChecking();
+      await previews[1].finish('0hard/-2soft');
+      expect(screen.getByText(/→ 0hard\/-2soft/)).toBeInTheDocument();
+      expect(saveButton()).toBeEnabled();
+
+      // Also after an answer: the next place starts without it.
+      nudge('ArrowDown');
+      expectChecking();
+    });
+
+    it('draws no result of the former place, not even for a moment', async () => {
+      const { previews } = holdPreviews();
+      const drawn: { startHour?: number; score?: string }[] = [];
+      const { result: hook } = renderHook(() => {
+        const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+        useLayoutEffect(() => {
+          drawn.push({ startHour: editor.target?.startHour, score: editor.preview?.score });
+        });
+        return editor;
+      });
+      const held = sheet.entries[0];
+      act(() => hook.current.editing?.onSelect(held));
+      act(() => hook.current.moveTo(held, 'TUESDAY', 5));
+      await waitFor(() => expect(previews).toHaveLength(1));
+      await previews[0].finish('0hard/-1soft');
+      expect(drawn.at(-1)).toEqual({ startHour: 5, score: '0hard/-1soft' });
+
+      act(() => hook.current.moveTo(held, 'TUESDAY', 7));
+      expect(drawn.filter((d) => d.startHour === 7)).toEqual([{ startHour: 7, score: undefined }]);
+    });
+
+    describe('when a late answer comes after the drawing, but before the effects', () => {
+      type Answer = { data?: unknown; error?: unknown; response: Response };
+      const held = sheet.entries[0];
+      const moved = (over: Partial<MoveResult>): Answer => ({ data: result(over), response: new Response() });
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      /**
+       * The editor without act, which would run the effects at once and close the gap these tests are about.
+       * `late` runs once, after the drawing that `when` waits for and before its effects.
+       */
+      function openUnflushed(when: (editor: ReturnType<typeof useLessonEditor>, shown: TimetableStatus) => boolean) {
+        const calls: { body: Body; succeed: (answer: Answer) => void; fail: (e: unknown) => void }[] = [];
+        vi.spyOn(api, 'POST').mockImplementation(((_path: string, init: { body: Body }) =>
+          new Promise((succeed, fail) => calls.push({ body: init.body, succeed, fail }))) as never);
+        const gap: { late?: () => void } = {};
+        const { result: hook } = renderHook(() => {
+          const [shown, show] = useState(run);
+          const editor = useLessonEditor({ run: shown, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+          useLayoutEffect(() => {
+            if (!when(editor, shown)) return;
+            gap.late?.();
+            gap.late = undefined;
+          });
+          return { ...editor, show };
+        });
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        const holdOver = async (day: string, startHour: number) => {
+          hook.current.editing?.onSelect(held);
+          await waitFor(() => expect(hook.current.selected).toBeDefined());
+          const before = calls.length;
+          hook.current.moveTo(held, day, startHour);
+          await waitFor(() => expect(calls).toHaveLength(before + 1));
+          return calls[before];
+        };
+        return { calls, gap, hook, holdOver };
+      }
+
+      it('shows no failed preview of the former place', async () => {
+        const { calls, gap, hook, holdOver } = openUnflushed((editor) => editor.target?.startHour === 7);
+        const former = await holdOver('TUESDAY', 5);
+        gap.late = () => former.fail(new TypeError('Failed to fetch'));
+        await holdOver('TUESDAY', 7);
+        expect(gap.late).toBeUndefined();
+        expect(hook.current).toMatchObject({ checking: true, error: undefined });
+
+        calls[1].succeed(moved({ score: '0hard/-1soft' }));
+        await waitFor(() => expect(hook.current.preview?.score).toBe('0hard/-1soft'));
+        expect(hook.current.error).toBeUndefined();
+      });
+
+      it('takes no version, undo or message from a save of the former timetable', async () => {
+        const { gap, hook, holdOver, calls } = openUnflushed((_, shown) => shown.id === other.id);
+        (await holdOver('TUESDAY', 5)).succeed(moved({}));
+        await waitFor(() => expect(hook.current.preview).toBeDefined());
+        void hook.current.save();
+        const saving = calls[1];
+        gap.late = () => saving.succeed(moved({ saved: true, version: 4 }));
+        hook.current.show(other);
+        await waitFor(() => expect(gap.late).toBeUndefined());
+
+        const next = await holdOver('TUESDAY', 5);
+        expect(next.body).toMatchObject({ version: 20 });
+        expect(hook.current).toMatchObject({ history: [], message: undefined });
+      });
     });
   });
 

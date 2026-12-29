@@ -106,8 +106,6 @@ export function TimetablesPage({
   const [text, setText] = useState('');
   // The sheets with the timetable they belong to, so they are never shown under the name of another one.
   const [answer, setAnswer] = useState<{ runId: string; sheets: Sheet[] }>();
-  const [error, setError] = useState<string>();
-  const [sheetsLoading, setSheetsLoading] = useState(false);
   // The chosen teacher as last offered, so it stays shown when a narrowed /filters answer leaves it out.
   const [chosenTeacher, setChosenTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
@@ -122,6 +120,18 @@ export function TimetablesPage({
   const { options, whole, error: filtersError, loading: filtersLoading } = useFilterOptions(runId, query, unscored);
   // Read the sheets again after a change by hand.
   const [reload, setReload] = useState(0);
+  const status = run?.status;
+  // What the sheets are asked with, a new object for every change: also a return to a former timetable is a new request.
+  const [request, setRequest] = useState({ runId, query, status, unscored, reload });
+  const sameList = request.runId === runId && request.query === query;
+  if (!sameList || request.status !== status || request.unscored !== unscored || request.reload !== reload) {
+    setRequest({ runId, query, status, unscored, reload });
+    if (!sameList) setVisible(PAGE);
+  }
+  /** The last request that has ended; while it is not the present one, the sheets are loading. */
+  const [ended, setEnded] = useState<{ request: typeof request; error?: string }>();
+  const sheetsLoading = !!runId && ended?.request !== request;
+  const error = ended?.request === request ? ended.error : undefined;
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string>();
 
@@ -175,24 +185,24 @@ export function TimetablesPage({
     return () => clearTimeout(timer);
   }, [text]);
 
-  useEffect(() => setVisible(PAGE), [runId, query]);
-
   useEffect(() => {
+    const { runId, query } = request;
     if (!runId) return;
     let current = true;
-    setError(undefined);
-    setSheetsLoading(true);
     void api
       .GET('/api/timetables/{timetableId}/sheets', {
         params: { path: { timetableId: runId }, query },
       })
-      .then((r) => current && setAnswer({ runId, sheets: unwrap(r) }))
-      .catch((e: unknown) => current && setError(describeError(e)))
-      .finally(() => current && setSheetsLoading(false));
+      .then((r) => {
+        if (!current) return;
+        setAnswer({ runId, sheets: unwrap(r) });
+        setEnded({ request });
+      })
+      .catch((e: unknown) => current && setEnded({ request, error: describeError(e) }));
     return () => {
       current = false;
     };
-  }, [runId, query, run?.status, unscored, reload]);
+  }, [request]);
 
   const teacher = useMemo(
     () =>
