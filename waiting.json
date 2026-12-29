@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:14:58.861Z",
+  "at": "2026-12-29T23:15:49.387Z",
   "limit": null,
   "tickets": [
     {
@@ -302,11 +302,13 @@
     {
       "issue": 925,
       "title": "Fix SonarQube rule java:S1845: Rename field \"built\" to prevent any misunderstanding/clash with field \"BUILT\".",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,927,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T23:14:58.861Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #927",
+      "also": [
+        "PR #927 is being changed"
+      ],
+      "state": "[\"running\",null,null,927,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T23:15:49.387Z"
     }
   ]
 }
