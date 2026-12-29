@@ -74,6 +74,18 @@ test('the script writes the languages of the difference to the base as JSON, and
     assert.equal(answer('pull_request', base), 'languages=[]\n');
     commit('src/Седмица.java');
     assert.equal(answer('pull_request', docs), 'languages=["java-kotlin"]\n', 'also with a Bulgarian name');
+    // git reports a move of an unchanged file by its new name only, unless told otherwise
+    const move = (from, to) => {
+      const before = git('rev-parse', 'HEAD');
+      mkdirSync(dirname(join(dir, to)), { recursive: true });
+      git('mv', from, to);
+      git('commit', '-qm', `${from} to ${to}`);
+      return before;
+    };
+    commit('.github/codeql/codeql-config.yml');
+    assert.equal(answer('pull_request', move('.github/codeql/codeql-config.yml', 'docs/codeql-config.yml')), `languages=${JSON.stringify(ALL)}\n`, 'moved out of the analysis');
+    commit('A.java');
+    assert.equal(answer('pull_request', move('A.java', 'docs/A.txt')), 'languages=["java-kotlin"]\n', 'moved to a document');
     assert.equal(answer('pull_request', ''), `languages=${JSON.stringify(ALL)}\n`);
     assert.equal(answer('push', ''), `languages=${JSON.stringify(ALL)}\n`);
   } finally {

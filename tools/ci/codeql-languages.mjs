@@ -31,8 +31,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { EVENT, BASE, GITHUB_OUTPUT } = process.env;
   let files = [];
   if (EVENT === 'pull_request' && BASE) {
-    // -z: without it git puts names with other than ASCII letters in quotes, which hides their ending
-    files = execFileSync('git', ['diff', '--name-only', '-z', BASE, 'HEAD'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+    // -z: without it git puts names with other than ASCII letters in quotes, which hides their ending;
+    // --no-renames: otherwise a moved file is listed by its new name only, and its old place is not seen
+    files = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', BASE, 'HEAD'], { encoding: 'utf8' }).split('\0').filter(Boolean);
     console.log(files.join('\n'));
   }
   const line = `languages=${JSON.stringify(languagesFor(EVENT, files))}`;
