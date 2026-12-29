@@ -102,7 +102,7 @@ function Classes({
             <ListItemText
               primary={`${time} · ${entry.subject} (${entry.typeLabel})`}
               secondary={[entry.room && `зала ${entry.room}`, groups.join('; ')].filter(Boolean).join(' · ')}
-              sx={{ overflowWrap: 'anywhere', flex: '1 1 240px' }}
+              sx={{ overflowWrap: 'anywhere', flex: '1 1 160px' }}
             />
             {text === undefined ? (
               <Button
