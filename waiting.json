@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:24:46.664Z",
+  "at": "2026-12-29T18:27:52.960Z",
   "limit": null,
   "tickets": [
     {
@@ -194,15 +194,6 @@
       "since": "2026-12-29T17:02:13.054Z"
     },
     {
-      "issue": 880,
-      "title": "Plan exams that fall in the term around the weekly classes of the same teachers and rooms",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T18:23:37.391Z"
-    },
-    {
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "waits-for",
@@ -356,6 +347,33 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[899],null,null,null]",
       "since": "2026-12-29T18:21:54.088Z"
+    },
+    {
+      "issue": 902,
+      "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
+      "kind": "waits-for",
+      "reason": "waits for ticket #868, #869, #870",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[868,869,870],null,null,null]",
+      "since": "2026-12-29T18:27:52.960Z"
+    },
+    {
+      "issue": 903,
+      "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
+      "kind": "waits-for",
+      "reason": "waits for ticket #902",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[902],null,null,null]",
+      "since": "2026-12-29T18:27:52.960Z"
+    },
+    {
+      "issue": 904,
+      "title": "Изпити: say which weekly timetable a schedule was planned around and which examiners were not checked",
+      "kind": "waits-for",
+      "reason": "waits for ticket #903",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[903],null,null,null]",
+      "since": "2026-12-29T18:27:52.960Z"
     }
   ]
 }
