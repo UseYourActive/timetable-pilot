@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:09:51.926Z",
+  "at": "2026-12-29T11:10:44.370Z",
   "limit": null,
   "tickets": [
     {
@@ -32,11 +32,11 @@
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-29T11:09:51.926Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-29T11:10:44.370Z"
     },
     {
       "issue": 319,
@@ -73,15 +73,6 @@
       "also": [],
       "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 383,
-      "title": "Show the request number in the error messages of the web client",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T11:09:51.926Z"
     },
     {
       "issue": 396,
