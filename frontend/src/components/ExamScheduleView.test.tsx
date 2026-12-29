@@ -105,4 +105,15 @@ describe('ExamScheduleView', () => {
     expect(screen.getAllByText(/^Изпит /)).toHaveLength(100);
     expect(screen.getByRole('button', { name: 'Покажи още (20 оставащи)' })).toBeInTheDocument();
   });
+
+  it('gives every exam its action, also an unplaced one, and none without it', () => {
+    const { rerender } = render(<ExamScheduleView exams={exams} />);
+    expect(screen.queryByRole('button', { name: /^Премести/ })).not.toBeInTheDocument();
+    rerender(<ExamScheduleView exams={exams} action={(e) => <button type="button">Премести {e.discipline}</button>} />);
+    expect(screen.getAllByRole('button', { name: /^Премести/ }).map((b) => b.textContent)).toEqual([
+      'Премести Математика 2', 'Премести Физика', 'Премести Програмиране', 'Премести Химия',
+    ]);
+    const unplaced = screen.getByRole('region', { name: 'Неразпределени' });
+    expect(within(unplaced).getByRole('button', { name: 'Премести Химия' })).toBeInTheDocument();
+  });
 });

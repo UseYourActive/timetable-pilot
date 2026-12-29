@@ -1,18 +1,20 @@
 import { Alert, Autocomplete, Box, Divider, Stack, TextField, Typography } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { byDate, dateLabel, filterExams, filterOptions, type ScheduledExam } from '../lib/exams';
 import { ExamRow } from './ExamRow';
 import { useShowMore } from './ShowMore';
 
 interface Props {
   exams: ScheduledExam[];
+  /** The button of each exam, for staff who may change the schedule. */
+  action?: (exam: ScheduledExam) => ReactNode;
 }
 
 /**
  * The exam schedule as a list by date (a day has few exams, so a list reads better than a grid, also
  * on a phone; design D5.1 exception), filtered per group and per teacher. Regular and resit exams carry their own chip.
  */
-export function ExamScheduleView({ exams }: Props) {
+export function ExamScheduleView({ exams, action }: Props) {
   const [group, setGroup] = useState<string | null>(null);
   const [teacher, setTeacher] = useState<string | null>(null);
   const options = useMemo(() => filterOptions(exams), [exams]);
@@ -71,7 +73,7 @@ export function ExamScheduleView({ exams }: Props) {
           <Divider />
           <Stack divider={<Divider />}>
             {day.exams.map((exam) => (
-              <ExamRow key={exam.id} exam={exam} detailed />
+              <ExamRow key={exam.id} exam={exam} detailed action={action?.(exam)} />
             ))}
           </Stack>
         </Box>

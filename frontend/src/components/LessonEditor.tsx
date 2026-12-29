@@ -18,14 +18,14 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, api, unwrap, type LessonRoom, type Schemas, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
+import { ApiError, api, unwrap, type LessonRoom, type MoveResult, type RuleChange, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError, withRequestNumber } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
 import type { MoveTarget, SheetEditing } from './SheetView';
+import { ChangeLine } from './ChangeLine';
 import { ViolationsList } from './ViolationsList';
 
-export type MoveResult = Schemas['MoveResult'];
-type RuleChange = Schemas['RuleChange'];
+export type { MoveResult };
 
 /** A saved move, kept so it can be undone by the opposite move. */
 interface SavedMove {
@@ -496,19 +496,6 @@ function roomOptions(rooms: LessonRoom[] | undefined, present: string, chosen: s
   const named = rooms?.map((r) => ({ id: r.id, label: `${r.id} — ${r.capacity} места${r.free ? '' : ', заета'}` })) ?? [];
   const missing = [...new Set([present, chosen])].filter((id) => !named.some((r) => r.id === id));
   return [...missing.map((id) => ({ id, label: id })), ...named];
-}
-
-/** One rule that changed with the previewed move, in words. */
-function ChangeLine({ change }: { change: RuleChange }) {
-  const severity = change.worse ? (change.hard ? 'error' : 'warning') : 'success';
-  const kind = change.hard ? 'твърдо' : 'меко';
-  const verb = change.worse ? 'се нарушава повече' : 'се подобрява';
-  return (
-    <Alert severity={severity}>
-      {change.rule} {change.constraint} ({kind}) {verb}: {change.matchesBefore} → {change.matches} пъти.
-      {change.worse && change.examples.length > 0 && ` ${withReadableDates(change.examples.slice(0, 3).join('; '))}`}
-    </Alert>
-  );
 }
 
 /**
