@@ -22,13 +22,15 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Moves that close gaps (#597): a class goes directly before or after another class of the same
- * subgroup or teacher, or the two change their times. Each class keeps its room when that is free
- * at the new time and gets a free one otherwise.
+ * Moves that close gaps (#597): a class goes before or after another class of the same subgroup or
+ * teacher, or the two change their times. Each class keeps its room when that is free at the new
+ * time and gets a free one otherwise.
  *
- * <p>A target at which the teacher or a subgroup already has a class is not proposed; the general
- * moves of {@code solverConfig.xml} still reach it. Pinned classes are never moved, and a class
- * only gets a time and a room from its own candidates.
+ * <p>A target at which the teacher or a subgroup already has a third class is not proposed; the
+ * general moves of {@code solverConfig.xml} still reach it. The two new places of an exchange are
+ * not checked against each other: classes of different length can overlap afterwards, even in one
+ * room, and the conflict rules penalise that. Pinned classes are never moved, and a class only gets
+ * a time and a room from its own candidates.
  */
 public final class NextToMoveFactory implements MoveIteratorFactory<Timetable, PlaceMove> {
 
@@ -176,7 +178,10 @@ public final class NextToMoveFactory implements MoveIteratorFactory<Timetable, P
       return first == null || second == null ? null : new PlaceMove(List.of(first, second));
     }
 
-    /** The class at that time in a free room; null when the time is not allowed or not free. */
+    /**
+     * The class at that time in a free room; null when the time is not allowed or not free. The
+     * {@code leaving} class is ignored, because an exchange moves it away.
+     */
     private @Nullable Place place(Lesson lesson, Timeslot time, Lesson leaving, Random random) {
       if (time.equals(lesson.getTimeslot()) || !canUse(lesson, time)) {
         return null;
