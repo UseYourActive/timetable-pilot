@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:40:17.858Z",
+  "at": "2026-12-29T16:44:38.552Z",
   "limit": null,
   "tickets": [
     {
@@ -181,6 +181,15 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-29T16:40:17.858Z"
+    },
+    {
+      "issue": 860,
+      "title": "tools/ci/maven-plugins.sh says what Maven was doing when the time limit ends a try",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T16:44:38.552Z"
     }
   ]
 }
