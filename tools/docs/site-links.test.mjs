@@ -21,6 +21,7 @@ test('files that are no pages open on GitHub, missing ones stay broken', () => {
   assert.equal(link('umo-analysis.txt', 'reference/README.md'), `${MAIN}/docs/reference/umo-analysis.txt`);
   assert.equal(link('example.png', 'reference/README.md'), `${MAIN}/docs/reference/example.png`);
   assert.equal(link('blueprint.md'), `${MAIN}/docs/blueprint.md`);
+  assert.equal(link('lessons/ci/1-a.md'), `${MAIN}/docs/lessons/ci/1-a.md`);
   assert.equal(link('../gone.json', 'spec.md', () => false), '../gone.json');
   for (const other of ['https://example.org/README.md', '#goal', '/spec']) assert.equal(link(other), other);
 });

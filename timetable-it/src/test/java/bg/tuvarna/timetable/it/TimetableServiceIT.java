@@ -113,7 +113,13 @@ class TimetableServiceIT {
     try {
       Process build =
           new ProcessBuilder(
-                  "docker", "build", "-t", name, "-f", dockerfile.toString(), target.toString())
+                  Executables.find("docker").toString(),
+                  "build",
+                  "-t",
+                  name,
+                  "-f",
+                  dockerfile.toString(),
+                  target.toString())
               .redirectErrorStream(true)
               .start();
       String log = new String(build.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
