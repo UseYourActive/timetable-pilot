@@ -1,5 +1,5 @@
 {
-  "label" : "sample",
+  "label" : "run",
   "data" : "ai-sit.json",
   "lessons" : 251,
   "steps" : 60000,
@@ -12,34 +12,34 @@
   "runs" : [ {
     "seed" : 0,
     "hard" : 0,
-    "soft" : -1390,
-    "score" : "0hard/-1390soft",
-    "millis" : 5588,
-    "scoreCalculations" : 174783,
-    "scoreCalculationsPerSecond" : 31334,
+    "soft" : -62,
+    "score" : "0hard/-62soft",
+    "millis" : 12341,
+    "scoreCalculations" : 316397,
+    "scoreCalculationsPerSecond" : 25671,
     "timedOut" : false
   }, {
     "seed" : 1,
-    "hard" : -1,
-    "soft" : -1468,
-    "score" : "-1hard/-1468soft",
-    "millis" : 4858,
-    "scoreCalculations" : 172826,
-    "scoreCalculationsPerSecond" : 35626,
+    "hard" : 0,
+    "soft" : -70,
+    "score" : "0hard/-70soft",
+    "millis" : 10300,
+    "scoreCalculations" : 307341,
+    "scoreCalculationsPerSecond" : 29873,
     "timedOut" : false
   }, {
     "seed" : 2,
     "hard" : 0,
-    "soft" : -1554,
-    "score" : "0hard/-1554soft",
-    "millis" : 4862,
-    "scoreCalculations" : 174880,
-    "scoreCalculationsPerSecond" : 36013,
+    "soft" : -98,
+    "score" : "0hard/-98soft",
+    "millis" : 9837,
+    "scoreCalculations" : 305526,
+    "scoreCalculationsPerSecond" : 31087,
     "timedOut" : false
   } ],
   "median" : {
     "hard" : 0.0,
-    "soft" : -1468.0,
-    "millis" : 4862.0
+    "soft" : -70.0,
+    "millis" : 10300.0
   }
 }
