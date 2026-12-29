@@ -4,10 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # nightly.yml runs all of it as a manual run, without the SonarQube token: main has been analysed at its push.
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  # A manual run and the nightly wait in a group of their own, where they cannot replace a waiting run of main.
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-manual' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
@@ -16,7 +19,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # the markers of passed mutation tests (tools/ci/reuse.mjs)
+      actions: read # the markers of passed checks (tools/ci/reuse.mjs)
     outputs:
       backend: ${{ steps.choose.outputs.backend }}
       # The second half of the backend checks (#196): runs exactly when the backend job runs.
@@ -27,6 +30,10 @@ jobs:
       # The browser tests (#578): left out when only documents or tools of the agents changed.
       e2e: ${{ steps.choose.outputs.e2e }}
       mutation: ${{ steps.choose.outputs.mutation }}
+      # The fingerprints of the files that a job reads, for the marker it stores when it passed (tools/ci/reuse.mjs).
+      container-inputs: ${{ steps.choose.outputs.container-inputs }}
+      monitoring-inputs: ${{ steps.choose.outputs.monitoring-inputs }}
+      e2e-inputs: ${{ steps.choose.outputs.e2e-inputs }}
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
       alerts: ${{ steps.choose.outputs.alerts }}
@@ -246,6 +253,11 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > container-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'container-passed-${{ needs.changes.outputs.container-inputs }}', path: container-passed.txt, retention-days: 7, overwrite: true }
   monitoring:
     # The smoke checks of the Compose profile monitoring (#311, #313, #315), next to container instead of after it (#432).
     needs: changes
@@ -302,12 +314,17 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose --profile monitoring down -v
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > monitoring-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'monitoring-passed-${{ needs.changes.outputs.monitoring-inputs }}', path: monitoring-passed.txt, retention-days: 7, overwrite: true }
   e2e:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     # Browser tests of the main path and accessibility (WCAG 2.2 AA) against the Compose stack (#82).
     # Client, server, auth service, Keycloak and database together; left out of a pull request that changes
-    # nothing they use (#578, tools/ci/paths.mjs). It always runs on main and on manual runs.
+    # nothing they use (#578, tools/ci/paths.mjs), and when they have passed with the same files (#625, tools/ci/reuse.mjs).
     # Its run time (about 4 min, budget 6 min) is watched in tools/orchestrator/ci-budgets.json; the limit
     # leaves room for the plugin download's waits on HTTP 429 (#403).
     runs-on: ubuntu-latest
@@ -353,6 +370,11 @@ jobs:
       - name: Stop the stack
         if: always()
         run: node tools/e2e/stack.mjs --down
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > e2e-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'e2e-passed-${{ needs.changes.outputs.e2e-inputs }}', path: e2e-passed.txt, retention-days: 7, overwrite: true }
   frontend:
     # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
     # starts the long jobs, waits behind them (3 min in 52058432357). They still run for every change.
