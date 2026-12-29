@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:10:08.354Z",
+  "at": "2026-12-29T12:11:01.779Z",
   "limit": null,
   "tickets": [
     {
@@ -129,15 +129,6 @@
       "since": "2026-12-28T15:05:05.295Z"
     },
     {
-      "issue": 555,
-      "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T12:10:08.354Z"
-    },
-    {
       "issue": 595,
       "title": "Owner: decide the daily limits (R6) of five programmes: 8 and 9 hours, or keep 7",
       "kind": "needs-owner",
@@ -203,11 +194,11 @@
     {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T12:10:08.354Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T12:11:01.779Z"
     },
     {
       "issue": 836,
