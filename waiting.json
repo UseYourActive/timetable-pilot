@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:02:13.054Z",
+  "at": "2026-12-29T17:02:58.825Z",
   "limit": null,
   "tickets": [
     {
@@ -167,20 +167,11 @@
     {
       "issue": 860,
       "title": "tools/ci/maven-plugins.sh says what Maven was doing when the time limit ends a try",
-      "kind": "pr",
-      "reason": "PR #865 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,865,null,null,null,null,null]",
-      "since": "2026-12-29T16:53:00.431Z"
-    },
-    {
-      "issue": 863,
-      "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T16:58:08.781Z"
+      "state": "[\"next\",null,null,865,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T17:02:58.825Z"
     },
     {
       "issue": 864,
@@ -232,11 +223,11 @@
     {
       "issue": 871,
       "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: idea-judge starts for the idea judge",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:02:13.054Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
+      "since": "2026-12-29T17:02:58.825Z"
     },
     {
       "issue": 872,
