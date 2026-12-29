@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:50:17.032Z",
+  "at": "2026-12-29T14:51:24.462Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T14:50:17.032Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T14:51:24.462Z"
     },
     {
       "issue": 598,
@@ -167,11 +167,11 @@
     {
       "issue": 600,
       "title": "Генериране: suggest a time that fits the size of the data",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T14:50:17.032Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T14:51:24.462Z"
     },
     {
       "issue": 626,
@@ -185,11 +185,13 @@
     {
       "issue": 846,
       "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "next",
-      "reason": "next: debugger starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,847,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-29T14:50:17.032Z"
+      "kind": "running",
+      "reason": "running: debugger on PR #847",
+      "also": [
+        "PR #847 is being changed"
+      ],
+      "state": "[\"running\",null,null,847,null,null,null,\"debugger\",null]",
+      "since": "2026-12-29T14:51:24.462Z"
     }
   ]
 }
