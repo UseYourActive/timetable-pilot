@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:21:17.163Z",
+  "at": "2026-12-29T10:22:09.540Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,13 @@
     {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,809,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T10:21:17.163Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #809",
+      "also": [
+        "PR #809 is being changed"
+      ],
+      "state": "[\"running\",null,null,809,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T10:22:09.540Z"
     },
     {
       "issue": 450,
