@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:38:29.184Z",
+  "at": "2026-12-29T09:40:37.466Z",
   "limit": null,
   "tickets": [
     {
@@ -291,21 +291,19 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #812: `frontend/src/App.test.tsx`",
+      "reason": "same file as PR #807: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.test.tsx\",812,null,null,null,null,null]",
-      "since": "2026-12-29T09:30:44.367Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",807,null,null,null,null,null]",
+      "since": "2026-12-29T09:40:37.466Z"
     },
     {
       "issue": 808,
       "title": "Unreliable test in frontend/src/App.test.tsx (7e775e66f639)",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #812",
-      "also": [
-        "PR #812 is being changed"
-      ],
-      "state": "[\"running\",null,null,812,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T09:37:46.687Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T09:40:37.466Z"
     },
     {
       "issue": 813,
