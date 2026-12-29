@@ -2,7 +2,7 @@ import PushPinIcon from '@mui/icons-material/PushPin';
 import { Box } from '@mui/material';
 import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
-import { entryLines, hourParts } from '../lib/format';
+import { entryLines, formatPercent, hourParts, ROOM_TYPES } from '../lib/format';
 import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 
 /**
@@ -209,7 +209,8 @@ function gridDays(sheet: Sheet, week?: TeachingWeek): GridDay[] {
 /**
  * One timetable sheet in the official layout (docs/reference/example-timetable.png): the same
  * grid the HTML export renders, from the layout the API computes. With `week`, a weekly sheet shows
- * only the classes of that teaching week under dated days, and nothing can be moved.
+ * only the classes of that teaching week under dated days, and nothing can be moved. The sheet of a room
+ * (`sheet.room`, #185) has the room, its type, seats and occupancy in the header instead of the group.
  */
 export function SheetView({
   sheet,
@@ -230,6 +231,7 @@ export function SheetView({
   // as on the official part-time sheets, no stream cell.
   const partTime = isPartTime(sheet);
   const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  const room = sheet.room;
   const labels = partTime ? ['курс', 'спец.', 'група'] : ['курс', 'поток', 'спец.', 'група'];
   // The place a held class goes to is marked only on the sheets that hold the class; a sheet of
   // another group shares the grid but not the class. Once per sheet, not per cell (Q005).
@@ -238,7 +240,11 @@ export function SheetView({
   return (
     <Box
       component="section"
-      aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language}`}
+      aria-label={
+        room
+          ? `Разпис на зала ${room.id}`
+          : `Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language}`
+      }
       sx={editing ? [STYLES, EDIT_STYLES] : STYLES}
     >
       <table {...(editing ? handlers(sheet, editing) : {})}>
@@ -259,12 +265,18 @@ export function SheetView({
             <td colSpan={6} rowSpan={2} className="title">
               РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ
             </td>
-            <td className="big">{sheet.courseRoman ?? String(sheet.course)}</td>
-            {!partTime && <td className="big">{sheet.stream || '—'}</td>}
-            <td className="big" colSpan={partTime ? 2 : undefined} title={sheet.specialty}>
-              {`${sheet.specialtyShort}${language}`}
-            </td>
-            <td className="big">{sheet.group}</td>
+            {room ? (
+              <RoomCells values={[room.id, ROOM_TYPES[room.type], String(room.capacity), formatPercent(room.occupancy)]} className="big" />
+            ) : (
+              <>
+                <td className="big">{sheet.courseRoman ?? String(sheet.course)}</td>
+                {!partTime && <td className="big">{sheet.stream || '—'}</td>}
+                <td className="big" colSpan={partTime ? 2 : undefined} title={sheet.specialty}>
+                  {`${sheet.specialtyShort}${language}`}
+                </td>
+                <td className="big">{sheet.group}</td>
+              </>
+            )}
           </tr>
           <tr>
             <td colSpan={2} className="label">
@@ -273,7 +285,8 @@ export function SheetView({
             <td colSpan={2} className="label">
               семестър
             </td>
-            {labels.map((label) => (
+            {room && <RoomCells values={ROOM_LABELS} className="label" />}
+            {!room && labels.map((label) => (
               <td
                 key={label}
                 className="label"
@@ -341,6 +354,18 @@ export function SheetView({
       )}
     </Box>
   );
+}
+
+const ROOM_LABELS = ['зала', 'вид', 'места', 'заетост'];
+
+/** The four header cells of a room sheet, in the place of course, stream, specialty and group. */
+function RoomCells({ values, className }: { values: string[]; className: string }) {
+  return values.map((value, i) => (
+    // The name of the type is long, so it is written small.
+    <td key={ROOM_LABELS[i]} className={i === 1 ? 'label' : className}>
+      {value}
+    </td>
+  ));
 }
 
 function Cell({

@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.export.control.RoomSheets;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.planning.entity.Lesson;
@@ -53,12 +54,15 @@ public class SheetCache {
    * @param sheets every sheet, with the course projects and specialty data of the dataset
    * @param plain every sheet without them, as the filter values have always been read
    * @param teachers the teachers of the timetable by id, for the department and faculty filters
+   * @param rooms one sheet per room of the timetable, sorted by room id (ticket #185)
    */
-  public record Sheets(List<Sheet> sheets, List<Sheet> plain, Map<String, Teacher> teachers) {
+  public record Sheets(
+      List<Sheet> sheets, List<Sheet> plain, Map<String, Teacher> teachers, List<Sheet> rooms) {
     public Sheets {
       sheets = List.copyOf(sheets);
       plain = List.copyOf(plain);
       teachers = Collections.unmodifiableMap(new TreeMap<>(teachers));
+      rooms = List.copyOf(rooms);
     }
   }
 
@@ -202,7 +206,11 @@ public class SheetCache {
         dataset == null
             ? SheetBuilder.build(timetable, List.of(), List.of())
             : SheetBuilder.build(timetable, dataset.courseProjects(), dataset.specialties());
-    return new Sheets(sheets, SheetBuilder.build(timetable, List.of()), teachers(timetable));
+    return new Sheets(
+        sheets,
+        SheetBuilder.build(timetable, List.of()),
+        teachers(timetable),
+        RoomSheets.build(timetable, dataset == null ? List.of() : dataset.specialties()));
   }
 
   /** The teachers of the timetable by id, for the department and faculty filters. */

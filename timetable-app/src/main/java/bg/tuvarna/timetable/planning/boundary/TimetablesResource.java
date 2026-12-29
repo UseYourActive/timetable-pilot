@@ -16,11 +16,14 @@ import bg.tuvarna.timetable.api.model.MoveRequest;
 import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.PinRequest;
 import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.RoomOption;
+import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.SheetCell;
 import bg.tuvarna.timetable.api.model.SheetDay;
 import bg.tuvarna.timetable.api.model.SheetEntry;
+import bg.tuvarna.timetable.api.model.SheetRoom;
 import bg.tuvarna.timetable.api.model.SheetRow;
 import bg.tuvarna.timetable.api.model.SolveStatus;
 import bg.tuvarna.timetable.api.model.SubstitutionNeed;
@@ -32,6 +35,7 @@ import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
+import bg.tuvarna.timetable.export.control.RoomSheets;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
@@ -61,6 +65,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -375,7 +380,16 @@ public class TimetablesResource implements TimetablesApi {
         .studyForms(values.studyForms())
         .academicYears(values.academicYears())
         .departments(values.departments())
-        .faculties(values.faculties());
+        .faculties(values.faculties())
+        .rooms(
+            all.rooms().stream()
+                .map(sheet -> Objects.requireNonNull(sheet.room()))
+                .map(room ->
+                    new RoomOption()
+                        .id(room.id())
+                        .type(RoomType.fromValue(room.type().name()))
+                        .capacity(room.capacity()))
+                .toList());
   }
 
   @Override
@@ -398,6 +412,21 @@ public class TimetablesResource implements TimetablesApi {
             new SheetFilter(
                 teacher, specialty, course, group, q, studyForm, academicYear, department, faculty))
         .stream()
+        .map(sheet -> draft ? draftSheet(sheet) : sheet(sheet))
+        .toList();
+  }
+
+  @Override
+  @PermitAll
+  public List<Sheet> listRoomSheets(
+      UUID timetableId, @Nullable String room, @Nullable RoomType roomType) {
+    TimetableRun run = visible(timetableId);
+    boolean draft = run.isDraft();
+    var type =
+        roomType == null
+            ? null
+            : bg.tuvarna.timetable.planning.entity.RoomType.valueOf(roomType.name());
+    return RoomSheets.filter(all(run).rooms(), room, type).stream()
         .map(sheet -> draft ? draftSheet(sheet) : sheet(sheet))
         .toList();
   }
@@ -548,7 +577,20 @@ public class TimetablesResource implements TimetablesApi {
             .entries(sheet.entries().stream().map(TimetablesResource::entry).toList())
             .days(sheet.days().stream().map(TimetablesResource::day).toList())
             .electives(sheet.electives())
-            .notes(sheet.notes());
+            .notes(sheet.notes())
+            .room(room(sheet.room()));
+  }
+
+  private static @Nullable SheetRoom room(
+      bg.tuvarna.timetable.export.entity.@Nullable SheetRoom room) {
+    if (room == null) {
+      return null;
+    }
+    return new SheetRoom()
+        .id(room.id())
+        .type(RoomType.fromValue(room.type().name()))
+        .capacity(room.capacity())
+        .occupancy(room.occupancy());
   }
 
   /** The sheet of a draft: its pinned classes are marked for the editor (#558). */
@@ -577,7 +619,8 @@ public class TimetablesResource implements TimetablesApi {
         .weeks(entry.weeks())
         .parity(WeekParity.fromValue(entry.parity().name()))
         .weekNumbers(entry.weekNumbers())
-        .date(entry.date());
+        .date(entry.date())
+        .groups(entry.groups());
   }
 
   private static SheetDay day(bg.tuvarna.timetable.export.entity.SheetDay day) {
