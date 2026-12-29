@@ -253,9 +253,10 @@ Kept on purpose:
 
 ## What a script measures
 
-The workflow `design.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
-client and comments its findings, as a hint ([Q009](quality/Q009-design-detector.md)). Its rules with the verdict
-*useful* (contrast, tiny text, nested cards, line length) back D2, D3.2 and D4; taste stays with the reviewer.
+The job `design` of `ci.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
+client and comments its findings ([Q009](quality/Q009-design-detector.md)). Low contrast (`low-contrast`, D2) and
+too small text (`tiny-text`, D3.2) block the merge. Nested cards and line length (D4) are a hint; taste stays with
+the reviewer.
 
 ## How the guide changes
 
