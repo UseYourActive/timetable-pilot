@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:20:23.414Z",
+  "at": "2026-12-29T10:21:17.163Z",
   "limit": null,
   "tickets": [
     {
@@ -41,11 +41,11 @@
     {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-29T10:20:23.414Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-29T10:21:17.163Z"
     },
     {
       "issue": 295,
@@ -140,13 +140,11 @@
     {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #809",
-      "also": [
-        "PR #809 is being changed"
-      ],
-      "state": "[\"running\",null,null,809,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T09:37:46.687Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,809,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T10:21:17.163Z"
     },
     {
       "issue": 450,
@@ -165,15 +163,6 @@
       "also": [],
       "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T16:38:56.412Z"
-    },
-    {
-      "issue": 519,
-      "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T10:20:23.414Z"
     },
     {
       "issue": 527,
