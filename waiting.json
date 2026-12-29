@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:21:28.142Z",
+  "at": "2026-12-29T06:24:44.342Z",
   "limit": null,
   "tickets": [
     {
@@ -68,13 +68,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #786",
-      "also": [
-        "PR #786 is being changed"
-      ],
-      "state": "[\"running\",null,null,786,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T06:20:43.761Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,786,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T06:24:44.342Z"
     },
     {
       "issue": 319,
@@ -385,11 +383,11 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "pr",
-      "reason": "PR #782 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,782,null,null,null,null,null]",
-      "since": "2026-12-29T06:16:00.697Z"
+      "state": "[\"next\",null,null,782,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T06:24:44.342Z"
     },
     {
       "issue": 626,
@@ -439,13 +437,11 @@
     {
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #788",
-      "also": [
-        "PR #788 is being changed"
-      ],
-      "state": "[\"running\",null,null,788,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T06:20:43.761Z"
+      "kind": "pr",
+      "reason": "PR #788 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,788,null,null,null,null,null]",
+      "since": "2026-12-29T06:24:44.342Z"
     }
   ]
 }
