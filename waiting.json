@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:32:51.343Z",
+  "at": "2026-12-29T20:33:38.138Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,13 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,909,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T20:32:51.343Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #909",
+      "also": [
+        "PR #909 is being changed"
+      ],
+      "state": "[\"running\",null,null,909,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T20:33:38.138Z"
     },
     {
       "issue": 885,
