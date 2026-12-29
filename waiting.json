@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:21:38.258Z",
+  "at": "2026-12-29T12:26:14.866Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
-      "kind": "pr",
-      "reason": "PR #838 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,838,null,null,null,null,null]",
-      "since": "2026-12-29T12:18:29.187Z"
+      "state": "[\"next\",null,null,838,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T12:26:14.866Z"
     },
     {
       "issue": 836,
