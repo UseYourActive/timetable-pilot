@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T13:54:17.743Z",
+  "at": "2026-12-29T13:59:57.711Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 596,
       "title": "Whole university over time: score and gap hours after 5, 10, 20 and 30 minutes (Q001)",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #841 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T13:24:11.789Z"
+      "state": "[\"pr\",\"checks\",null,841,null,null,null,null,null]",
+      "since": "2026-12-29T13:59:57.711Z"
     },
     {
       "issue": 597,
@@ -190,6 +190,15 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T05:39:35.784Z"
+    },
+    {
+      "issue": 842,
+      "title": "PlanningTooLong must not fire for a normal 30-minute run of the whole university",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T13:59:57.711Z"
     }
   ]
 }
