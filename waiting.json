@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:58:19.256Z",
+  "at": "2026-12-29T01:00:20.828Z",
   "tickets": [
     {
       "issue": 105,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/e2e`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/e2e\",714,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 270,
@@ -131,10 +131,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/App.tsx`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 365,
@@ -149,10 +149,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/pages/ImportPage.tsx`",
+      "reason": "same file as PR #719: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ImportPage.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 396,
@@ -265,29 +265,29 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #719 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T00:52:47.434Z"
+      "state": "[\"pr\",\"checks\",null,719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "same-file",
-      "reason": "same file as PR #707: `frontend/src/lib/exams.ts`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/lib/exams.ts\",707,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 499,
@@ -463,20 +463,20 @@
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
-      "kind": "same-file",
-      "reason": "same file as ticket #483: `frontend/src/components/DayView.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,483,null,null,null,null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as ticket #483: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,483,null,null,null,null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 556,
@@ -527,10 +527,10 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as ticket #483: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,483,null,null,null,null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 567,
@@ -545,10 +545,10 @@
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
       "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/App.tsx`",
+      "reason": "same file as PR #719: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:00:20.828Z"
     },
     {
       "issue": 569,
