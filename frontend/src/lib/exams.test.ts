@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { examStatusLabel, parseSessionDocument, type ExamScheduleStatus } from './exams';
+import {
+  examName,
+  examStatusLabel,
+  filterProposal,
+  groupLabel,
+  invalidExams,
+  newChoice,
+  parseSessionDocument,
+  proposalOptions,
+  sessionFromChoice,
+  validateExam,
+  withEdit,
+  withTicks,
+  type ExamScheduleStatus,
+  type ProposedExam,
+} from './exams';
 
 const run = (over: Partial<ExamScheduleStatus>): ExamScheduleStatus => ({
   id: 'r',
@@ -79,4 +94,74 @@ describe('parseSessionDocument', () => {
       });
     },
   );
+});
+
+describe('an exam session from a proposal', () => {
+  const exam = (id: string, specialty: string, course: number, language = 'BULGARIAN'): ProposedExam => ({
+    id,
+    discipline: `Дисциплина ${id}`,
+    examiners: ['Иван Иванов'],
+    students: 30,
+    groups: [{ specialty, course, group: '1', language }],
+  });
+  const a = exam('a', 'СИТ', 2);
+  const b = exam('b', 'КСТ', 10);
+  const c = exam('c', 'СИТ', 3, 'ENGLISH');
+  const choice = newChoice({ semester: 'LETEN', academicYear: 2026, exams: [a, b, c] });
+
+  it('starts without a tick and then gives no session', () => {
+    expect(choice.ticked.size).toBe(0);
+    expect(sessionFromChoice(choice)).toBeUndefined();
+  });
+
+  it('takes the ticked exams with their edits, in the order of the list', () => {
+    const edited = withEdit(
+      withEdit(withEdit(withTicks(choice, ['c', 'a'], true), 'a', { students: ' 45 ' }), 'a', {
+        examiners: 'Петър Петров, , Анна Ананиева,Петър Петров',
+      }),
+      'b',
+      { students: '7' },
+    );
+    expect(sessionFromChoice(edited)).toEqual({
+      session: { kind: 'REGULAR', studyForm: 'FULL_TIME', semester: 'LETEN', academicYear: 2026, firstDay: '', lastDay: '' },
+      exams: [{ ...a, students: 45, examiners: ['Петър Петров', 'Анна Ананиева'] }, c],
+    });
+  });
+
+  it('leaves out an academic year the proposal does not name', () => {
+    const doc = sessionFromChoice(withTicks(newChoice({ semester: 'ZIMEN', exams: [a] }), ['a'], true));
+    expect(doc?.session).not.toHaveProperty('academicYear');
+  });
+
+  it('unticks only the given exams and does not change the choice before', () => {
+    const all = withTicks(choice, ['a', 'b', 'c'], true);
+    expect([...withTicks(all, ['b'], false).ticked]).toEqual(['a', 'c']);
+    expect(all.ticked.size).toBe(3);
+  });
+
+  it.each(['', '0', '-3', '2.5', '2,5', 'много'])('refuses "%s" students', (students) => {
+    expect(validateExam(a, { students })).toEqual({ students: 'Въведете цяло число, поне 1.' });
+  });
+
+  it.each(['', ' ', ', ,'])('refuses the examiners "%s"', (examiners) => {
+    expect(validateExam(a, { examiners })).toEqual({ examiners: 'Въведете поне един изпитващ.' });
+  });
+
+  it('finds the wrong exams only among the ticked ones', () => {
+    const wrong = withEdit(withEdit(choice, 'a', { students: '0' }), 'b', { examiners: '' });
+    expect(invalidExams(wrong)).toEqual([]);
+    expect(invalidExams(withTicks(wrong, ['b', 'c'], true))).toEqual([b]);
+  });
+
+  it('filters by specialty and course and offers their values in order', () => {
+    expect(filterProposal([a, b, c], {})).toEqual([a, b, c]);
+    expect(filterProposal([a, b, c], { specialty: 'СИТ' })).toEqual([a, c]);
+    expect(filterProposal([a, b, c], { specialty: 'СИТ', course: 3 })).toEqual([c]);
+    expect(proposalOptions([a, b, c])).toEqual({ specialties: ['КСТ', 'СИТ'], courses: [2, 3, 10] });
+  });
+
+  it('names the group with its language', () => {
+    expect(groupLabel(c)).toBe('1 (английски)');
+    expect(examName(a)).toBe('Дисциплина a, СИТ, 2 курс, група 1 (български)');
+  });
 });

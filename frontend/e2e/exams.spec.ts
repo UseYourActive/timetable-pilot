@@ -122,3 +122,58 @@ test.describe.serial('an exam session from the file to the visitor', () => {
     });
   });
 });
+
+/** The second way to a session (#884): from the imported perfokartas. The draft stays unpublished, so visitors never see it. */
+test('staff make a session from the imported data and generate its schedule', async ({ page, request }) => {
+  test.setTimeout(PLAN_LIMIT_MS + 60_000);
+  const onlyServer = watchApi(page);
+  const name = `e2e от данни ${Date.now()}`;
+  const choose = async (select: string, option: string | RegExp) => {
+    await page.getByRole('combobox', { name: select, exact: true }).click();
+    await page.getByRole('option', { name: option }).first().click();
+  };
+  await loginAsStaff(page);
+  await page.getByRole('tab', { name: 'Изпити' }).click();
+
+  await page.getByRole('button', { name: 'Състави от импортирани данни' }).click();
+  await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
+  await choose('Импорт', /^ai-sit\.json/);
+  await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
+  await choose('Специалност', /^Софтуерни и интернет технологии$/);
+  await choose('Курс', /^2$/);
+  await page.getByRole('checkbox', { name: 'Избери всички показани' }).check();
+  await expect(page.getByText(/^Избрани: 19 от \d+$/)).toBeVisible();
+  await expectNoSeriousViolations(page);
+
+  // On a phone the table scrolls inside its card and not the page (design D5.4).
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 780 });
+  const table = page.getByRole('table').filter({ hasText: 'Дисциплина' });
+  const widths = await table.evaluate((t) => ({
+    page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    table: t.parentElement!.scrollWidth - t.parentElement!.clientWidth,
+  }));
+  expect(widths.page, 'the page scrolls sideways').toBe(0);
+  expect(widths.table, 'the table scrolls in its card').toBeGreaterThan(0);
+  await page.setViewportSize(desktop);
+
+  await page.getByLabel('Първи ден').fill('11.01.2027');
+  await page.getByLabel('Последен ден').fill('30.01.2027');
+  await page.getByLabel('Име (по желание)').fill(name);
+  const created = page.waitForResponse(posted('/api/exam-sessions'));
+  await page.getByRole('button', { name: 'Създай сесията' }).click();
+  expect((await created).status(), 'POST /api/exam-sessions').toBe(201);
+  await expect(page.getByRole('combobox', { name: 'Импорт' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Сесия' })).toContainText(name);
+
+  await page.getByLabel('Време (секунди)').fill(String(PLAN_SECONDS));
+  const answer = page.waitForResponse(posted('/api/exam-schedules'));
+  await page.getByRole('button', { name: 'Генерирай' }).click();
+  const started = await answer;
+  expect(started.status(), 'POST /api/exam-schedules').toBe(202);
+  const answered = (await started.json()) as Schemas['ExamScheduleStatus'];
+  await untilSolved('exam schedule', answered, () => schedule(request, answered.id));
+  const exams = await request.get(`/api/exam-schedules/${answered.id}/exams`, { headers: auth() });
+  expect((await exams.json()) as Schemas['ScheduledExam'][]).toHaveLength(19);
+  await onlyServer();
+});
