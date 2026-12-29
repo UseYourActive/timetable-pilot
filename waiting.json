@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:51:04.040Z",
+  "at": "2026-12-29T02:52:07.114Z",
   "limit": null,
   "tickets": [
     {
@@ -558,13 +558,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T02:52:07.114Z"
     },
     {
       "issue": 623,
@@ -598,13 +596,11 @@
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "running",
-      "reason": "running: debugger on PR #730",
-      "also": [
-        "PR #730 is being changed"
-      ],
-      "state": "[\"running\",null,null,730,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T02:48:04.092Z"
+      "kind": "pr",
+      "reason": "PR #730 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,730,null,null,null,null,null]",
+      "since": "2026-12-29T02:52:07.114Z"
     },
     {
       "issue": 638,
