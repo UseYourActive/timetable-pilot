@@ -156,6 +156,7 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported, onG
               mt: 2,
               overflowWrap: 'anywhere',
               flexWrap: { xs: 'wrap', md: 'nowrap' },
+              alignItems: { md: 'center' },
               '& .MuiAlert-message': { flex: { xs: '1 1 70%', md: '1 1 auto' } },
             }}
             action={

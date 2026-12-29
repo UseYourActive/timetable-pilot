@@ -245,7 +245,8 @@ Kept on purpose:
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
 - "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.
-  "Към публикуваните разписи" on the login page names the page it leads to.
+  "Към публикуваните разписи" on the login page and "Към генериране" in the message after an import name the page
+  they lead to.
 
 ## What a script measures
 
