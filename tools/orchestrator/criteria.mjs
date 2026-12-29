@@ -100,10 +100,12 @@ export function tickCriteria(body) {
 
 /**
  * Decides whether a build run that says `done: true` is finished: the criteria of the ticket must be those it
- * had when the run began, and each must have a proof. `report` tells the builder what is missing.
+ * had when the run began, and each must have a proof. `report` tells the builder what is missing. A run without a
+ * ticket (`ticket: false`, the daily and weekly roles) has no criteria to compare with, whatever it lists.
  */
-export function judgeBuild({ result, before, after }) {
+export function judgeBuild({ result, before, after, ticket = true }) {
   if (!result?.done) return { finished: false, report: null };
+  if (!ticket) return { finished: true, report: null };
   if (before && criteriaChanged(before, after)) {
     return {
       finished: false,
