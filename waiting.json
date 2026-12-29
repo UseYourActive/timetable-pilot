@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:43:18.729Z",
+  "at": "2026-12-29T10:44:02.272Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
       "kind": "pr",
-      "reason": "PR #825 is approved and waits to be merged; 2 tickets wait for its files",
+      "reason": "PR #825 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,825,null,null,null,null,null]",
-      "since": "2026-12-29T10:43:18.729Z"
+      "state": "[\"pr\",\"checks\",null,825,null,null,null,null,null]",
+      "since": "2026-12-29T10:44:02.272Z"
     },
     {
       "issue": 295,
