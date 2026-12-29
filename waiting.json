@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:28:25.204Z",
+  "at": "2026-12-29T19:30:51.821Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #901",
+      "reason": "running: code-reviewer on PR #901",
       "also": [
         "PR #901 is being changed"
       ],
-      "state": "[\"running\",null,null,901,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T19:28:25.204Z"
+      "state": "[\"running\",null,null,901,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T19:30:51.821Z"
     },
     {
       "issue": 853,
@@ -261,11 +261,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "pr",
-      "reason": "PR #908 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,908,null,null,null,null,null]",
-      "since": "2026-12-29T19:22:49.161Z"
+      "state": "[\"next\",null,null,908,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T19:30:51.821Z"
     },
     {
       "issue": 892,
