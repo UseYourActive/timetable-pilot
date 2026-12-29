@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:41:36.008Z",
+  "at": "2026-12-29T09:42:18.998Z",
   "limit": null,
   "tickets": [
     {
@@ -219,7 +219,7 @@
       "kind": "running",
       "reason": "running: ui-tester on PR #807",
       "also": [
-        "PR #807 is being changed"
+        "PR #807 is approved and waits to be merged; 6 tickets wait for its files"
       ],
       "state": "[\"running\",null,null,807,null,null,null,\"ui-tester\",null]",
       "since": "2026-12-29T09:38:29.184Z"
