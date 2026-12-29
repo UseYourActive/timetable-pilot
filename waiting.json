@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:00:18.080Z",
+  "at": "2026-12-29T07:01:02.711Z",
   "limit": null,
   "tickets": [
     {
@@ -239,13 +239,11 @@
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
-      "kind": "running",
-      "reason": "running: backend-developer",
-      "also": [
-        "PR #797 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T06:45:03.113Z"
+      "kind": "pr",
+      "reason": "PR #797 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,797,null,null,null,null,null]",
+      "since": "2026-12-29T07:01:02.711Z"
     },
     {
       "issue": 555,
@@ -278,12 +276,12 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #793",
+      "reason": "running: code-reviewer on PR #793",
       "also": [
         "PR #793 is being changed"
       ],
-      "state": "[\"running\",null,null,793,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T07:00:18.080Z"
+      "state": "[\"running\",null,null,793,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T07:01:02.711Z"
     },
     {
       "issue": 595,
