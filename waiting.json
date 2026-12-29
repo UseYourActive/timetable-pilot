@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:10:38.323Z",
+  "at": "2026-12-29T04:13:57.226Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,13 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,767,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #767",
+      "also": [
+        "PR #767 is being changed"
+      ],
+      "state": "[\"running\",null,null,767,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:13:57.226Z"
     },
     {
       "issue": 171,
@@ -374,11 +376,13 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,763,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "kind": "running",
+      "reason": "running: designer on PR #763",
+      "also": [
+        "PR #763 is being changed"
+      ],
+      "state": "[\"running\",null,null,763,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T04:13:57.226Z"
     },
     {
       "issue": 558,
@@ -621,11 +625,11 @@
     {
       "issue": 769,
       "title": "U+0000 in the query parameter `name` of an import answers 500 instead of 400",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T04:13:57.226Z"
     }
   ]
 }
