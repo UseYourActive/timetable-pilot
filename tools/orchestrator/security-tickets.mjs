@@ -48,14 +48,18 @@ export function fromGitHub(alert) {
 
 /**
  * @param {object} input now, alerts (open on main), tickets (earlier ones: { state, body, closedAt, labels }).
- *   An alert that is still open a day after its ticket was closed gets a new ticket: the repair did not work.
+ *   scannedAt: when Scorecard last looked at main.
+ *   An alert that is still open a day after its ticket was closed gets a new ticket: the repair did not work. An alert
+ *   of the weekly Scorecard also waits for a scan after the closing; before that it only shows the old state (#839).
  * @returns {object[]} tickets to open now ({ title, body, labels }), the most serious first; P3 ones only up to LOW_OPEN open
  */
-export function plan({ now, alerts, tickets }) {
-  const covered = new Set(tickets.filter((t) => t.state === 'open' || now - t.closedAt < DAY).flatMap((t) => alertsOf(t.body)));
+export function plan({ now, alerts, tickets, scannedAt = now }) {
+  const numbers = (which) => new Set(tickets.filter((t) => t.state === 'open' || which(t)).flatMap((t) => alertsOf(t.body)));
+  const covered = numbers((t) => now - t.closedAt < DAY);
+  const notScannedAgain = numbers((t) => t.closedAt >= scannedAt);
   const groups = new Map();
   for (const alert of alerts) {
-    if (covered.has(alert.number)) continue;
+    if (covered.has(alert.number) || (alert.tool === SCORECARD && notScannedAgain.has(alert.number))) continue;
     if (alert.tool === SCORECARD && Object.hasOwn(SCORECARD_ACCEPTED, alert.rule)) continue;
     const key = `${alert.rule} ${alert.file.startsWith('frontend/')}`;
     groups.set(key, [...(groups.get(key) ?? []), alert]);
@@ -103,24 +107,34 @@ function toTicket(group) {
   };
 }
 
-/** The App may not read alerts, so this uses the token of the workflow. */
+/** The App may not read code scanning, so this uses the token of the workflow. */
+async function codeScanning(query) {
+  const response = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/code-scanning/${query}`, {
+    headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${process.env.ALERTS_TOKEN}` },
+  });
+  if (!response.ok) throw new Error(`Code scanning ${query}: ${response.status} ${await response.text()}`);
+  return response.json();
+}
+
 async function openAlerts() {
   const found = [];
   for (let page = 1; ; page++) {
-    const response = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/code-scanning/alerts?state=open&ref=refs/heads/main&per_page=100&page=${page}`, {
-      headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${process.env.ALERTS_TOKEN}` },
-    });
-    if (!response.ok) throw new Error(`Code scanning alerts: ${response.status} ${await response.text()}`);
-    const chunk = await response.json();
+    const chunk = await codeScanning(`alerts?state=open&ref=refs/heads/main&per_page=100&page=${page}`);
     found.push(...chunk.map(fromGitHub));
     if (chunk.length < 100) return found;
   }
 }
 
+/** When Scorecard last looked at main; undefined when it never did. GitHub lists the newest analysis first. */
+async function lastScorecardScan() {
+  const [newest] = await codeScanning(`analyses?tool_name=${SCORECARD}&ref=refs/heads/main&per_page=1`);
+  return newest && Date.parse(newest.created_at);
+}
+
 if (process.argv[1]?.endsWith('security-tickets.mjs')) {
-  const [alerts, tickets] = await Promise.all([openAlerts(), all(`/{repo}/issues?state=all&labels=${LABEL}`)]);
+  const [alerts, scannedAt, tickets] = await Promise.all([openAlerts(), lastScorecardScan(), all(`/{repo}/issues?state=all&labels=${LABEL}`)]);
   const planned = plan({
-    now: Date.now(), alerts,
+    now: Date.now(), alerts, scannedAt,
     tickets: tickets.filter((t) => !t.pull_request).map((t) => ({ state: t.state, body: t.body, closedAt: Date.parse(t.closed_at), labels: t.labels.map((l) => l.name ?? l) })),
   });
   console.log(`${alerts.length} open alerts, ${planned.length} new tickets`);

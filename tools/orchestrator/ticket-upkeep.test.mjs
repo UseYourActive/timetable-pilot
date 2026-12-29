@@ -23,6 +23,17 @@ test('an alert gets a second ticket only when it is still open a day after the f
   assert.equal(tickets([alert(2)], [{ state: 'closed', body, closedAt: NOW - 25 * HOUR }]).length, 1);
 });
 
+test('a repaired Scorecard alert gets no second ticket before Scorecard has looked at main again (#839)', () => {
+  // #467 was closed after the only scan, and a day later #839 asked for the same repair again.
+  const pinned = alert(28, { tool: security.SCORECARD, rule: 'PinnedDependenciesID', severity: 'medium', file: 'frontend/Dockerfile' });
+  const [{ body }] = tickets([pinned]);
+  const closed = { state: 'closed', body, closedAt: NOW - 48 * HOUR };
+  const after = (scannedAt, a = pinned) => security.plan({ now: NOW, alerts: [a], tickets: [closed], scannedAt }).length;
+  assert.equal(after(NOW - 50 * HOUR), 0, 'the scan is older than the repair');
+  assert.equal(after(NOW - HOUR), 1, 'a scan after the repair still finds it');
+  assert.equal(after(NOW - 50 * HOUR, alert(28)), 1, 'CodeQL looks at main after each merge and does not wait');
+});
+
 test('low alerts of the extended rules get P3, after all others, and at most three are open at once', () => {
   const low = (n, severity) => alert(n, { rule: `js/low-${n}`, severity });
   const planned = tickets([low(1, 'low'), low(2, 'note'), low(3, 'recommendation'), low(4, 'low'), alert(9)]);
