@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:19:36.944Z",
+  "at": "2026-12-29T03:21:54.201Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "pr",
-      "reason": "PR #721 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,721,null,null,null,null,null]",
-      "since": "2026-12-29T02:57:18.349Z"
+      "state": "[\"next\",null,null,721,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:21:54.201Z"
     },
     {
       "issue": 120,
@@ -457,13 +457,11 @@
     {
       "issue": 572,
       "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #749",
-      "also": [
-        "PR #749 is being changed"
-      ],
-      "state": "[\"running\",null,null,749,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T03:16:54.294Z"
+      "kind": "pr",
+      "reason": "PR #749 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,749,null,null,null,null,null]",
+      "since": "2026-12-29T03:21:54.201Z"
     },
     {
       "issue": 573,
