@@ -138,7 +138,9 @@ The sample, `node tools/benchmark/benchmark.mjs run` (60,000 steps), `main` and 
 | Median | 0 / -1678 | 0 / -1468 |
 | Score calculations per second, median | 42178 and 42407 | 45313 and 46099 (107 % and 109 %) |
 
-With nine more seeds (3 to 11) the median hard is 0 on both sides; `main` ends at -1 hard with one of the twelve seeds (3), this change with three (1, 9, 11). 60,000 steps are close to the least that reaches 0 hard on the sample, so single seeds can end one point short.
+With nine more seeds (3 to 11) the median hard is 0 on both sides; `main` ends at -1 hard with one of the twelve seeds (3), this change with three (1, 9, 11). 60,000 steps are close to the least that reaches 0 hard on the sample, so single seeds can end one point short. The point of seed 1 is one match of `teacher-unavailable` (R11).
+
+The goal of the sample is 0 hard after 60 s, and it holds: `SampleSolveRun 60` on commit `8e62639e` with `-Dseed=0`, `1`, `2` gives 0hard/-138soft, 0hard/-124soft and 0hard/-142soft, nothing unplaced. Machine: AMD EPYC 9V74, 2 physical cores with 2 threads each, Linux 7.0.0-1024-azure, Java 21.0.13; seeds 0 and 1 at the same time, then seed 2, each pinned to its own physical core. The benchmark, run twice on the same machine, repeats the scores of the table; both files are in `thesis/data/5-benchmark-sample-*.json`.
 
 ### Whole university on the version with #526, 300 s, seeds 0-2, and against the official timetable
 

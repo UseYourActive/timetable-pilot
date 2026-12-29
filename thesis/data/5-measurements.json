@@ -23,6 +23,18 @@
       "soft": -8395
     }
   },
+  "sample60": {
+    "source": "docs/quality/Q001-solver-quality.md, section 'Idle hours counted per week (R13), and against the official timetable' (#528, 2026-12-29, commit 8e62639e)",
+    "command": "SampleSolveRun 60 with -Dseed=<n>",
+    "machine": "AMD EPYC 9V74, 2 physical cores with 2 threads each, Linux 7.0.0-1024-azure, Java 21.0.13; seeds 0 and 1 at the same time, then seed 2, each on its own physical core (taskset)",
+    "limitSeconds": 60,
+    "classes": 251,
+    "runs": [
+      { "seed": 0, "hard": 0, "soft": -138, "unplaced": 0 },
+      { "seed": 1, "hard": 0, "soft": -124, "unplaced": 0 },
+      { "seed": 2, "hard": 0, "soft": -142, "unplaced": 0 }
+    ]
+  },
   "official": {
     "source": "docs/quality/Q001-solver-quality.md, section 'Idle hours counted per week (R13), and against the official timetable' (#528, 2026-12-29, commit 81e46f79); R13 with the count per week, so soft and gapHours are not comparable with the block university",
     "command": "cd timetable-app; java -Dseed=0 -cp \"target/test-classes:target/classes:target/quarkus-app/lib/main/*\" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300",

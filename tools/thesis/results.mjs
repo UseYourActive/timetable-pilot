@@ -177,7 +177,7 @@ export function charts(m, samples) {
     rows: seeds.map((s) => `зърно ${s}`),
     series: sum.map((s, i) => `изпълнение ${i + 1}`),
     values: seeds.map((_, i) => sum.map((s) => s.runs[i].soft)),
-    note: `${OWN}; thesis/data/5-benchmark-sample-*.json; задължителната оценка е ${sum.map((s) => s.medianHard).join(' и ')} (медиана)`,
+    note: `${OWN}; thesis/data/5-benchmark-sample-*.json; задължителна оценка по зърно: ${sum.map((s) => s.runs.map((r) => String(r.hard).replace('-', '−')).join(', ')).join(' и ')}`,
   });
   const u = m.university;
   const uSeeds = [...new Set(u.runs.map((r) => r.seed))];

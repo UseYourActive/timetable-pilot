@@ -472,6 +472,10 @@ The build limited the width of a figure but not its height, so eight diagrams ra
 `main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
 **Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.
 
+### A change of a rule made a stored test case of the thesis false ([#528](https://github.com/UseYourActive/timetable-pilot/issues/528), found in review)
+R13 counts differently, so the benchmark of the sample gives other scores and one hard point at seed 1. Q001 said so, but ТС-01 in 5.3 and section 5.4 still claimed 0 hard at every seed.
+**Rule:** when a change of a rule, weight or move alters the benchmark scores, run the benchmark twice into `thesis/data/5-benchmark-sample-*.json`, and correct ТС-01, 5.4, 5.5 and 6 in the same PR. `tools/thesis/results.test.mjs` checks that ТС-01 agrees with the stored runs; it cannot see that the runs are old.
+
 ### A comment right after a paragraph was printed ([#361](https://github.com/UseYourActive/timetable-pilot/issues/361), found in the PDF)
 The parser skipped a comment only where a block began, so `<!-- /requirements:withdrawn -->` directly below the last line of 3.1 became part of that paragraph.
 **Rule:** a line that starts with `<!--` ends a paragraph and a list item (`tools/thesis/sections.mjs`), and the check fails on any `<!--` left in printed text. Test a comment after a paragraph, a list and a table without an empty line between.
