@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:42:58.988Z",
+  "at": "2026-12-29T20:44:46.626Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "pr",
-      "reason": "PR #909 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,909,null,null,null,null,null]",
-      "since": "2026-12-29T20:39:32.445Z"
+      "state": "[\"next\",null,null,909,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T20:44:46.626Z"
     },
     {
       "issue": 885,
@@ -239,11 +239,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "pr",
-      "reason": "PR #908 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,908,null,null,null,null,null]",
-      "since": "2026-12-29T20:36:53.828Z"
+      "state": "[\"next\",null,null,908,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T20:44:46.626Z"
     },
     {
       "issue": 892,
