@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:08:21.722Z",
+  "at": "2026-12-29T18:11:28.445Z",
   "limit": null,
   "tickets": [
     {
@@ -192,15 +192,6 @@
       "since": "2026-12-29T17:02:13.054Z"
     },
     {
-      "issue": 876,
-      "title": "Tell students and teachers what changed since the previous published timetable",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T18:08:21.722Z"
-    },
-    {
       "issue": 878,
       "title": "Continue from the existing timetable after a corrected perfokarta import",
       "kind": "idea",
@@ -327,6 +318,24 @@
       ],
       "state": "[\"waits-for\",null,null,null,null,[891],null,null,null]",
       "since": "2026-12-29T18:07:25.410Z"
+    },
+    {
+      "issue": 894,
+      "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
+      "kind": "same-file",
+      "reason": "same file as PR #890: `thesis/chapters/4.1-physical-model.md`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",890,null,null,null,null,null]",
+      "since": "2026-12-29T18:11:28.445Z"
+    },
+    {
+      "issue": 895,
+      "title": "Моят разпис: show when the timetable was published and which classes moved",
+      "kind": "waits-for",
+      "reason": "waits for ticket #894",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[894],null,null,null]",
+      "since": "2026-12-29T18:11:28.445Z"
     }
   ]
 }
