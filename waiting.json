@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:16:41.488Z",
+  "at": "2026-12-29T09:17:52.152Z",
   "limit": null,
   "tickets": [
     {
@@ -41,11 +41,11 @@
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
-      "kind": "same-file",
-      "reason": "same file as PR #806: `tools/ci/changes.mjs`",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",806,null,null,null,null,null]",
-      "since": "2026-12-29T08:28:36.222Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-29T09:17:52.152Z"
     },
     {
       "issue": 270,
@@ -149,13 +149,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #806",
-      "also": [
-        "PR #806 is being changed"
-      ],
-      "state": "[\"running\",null,null,806,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T09:15:36.622Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T09:17:52.152Z"
     },
     {
       "issue": 447,
@@ -223,11 +221,13 @@
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,807,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T09:16:41.488Z"
+      "kind": "running",
+      "reason": "running: designer on PR #807",
+      "also": [
+        "PR #807 is being changed"
+      ],
+      "state": "[\"running\",null,null,807,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T09:17:52.152Z"
     },
     {
       "issue": 595,
