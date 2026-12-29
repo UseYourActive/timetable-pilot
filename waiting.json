@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:47:58.074Z",
+  "at": "2026-12-29T07:48:56.346Z",
   "limit": null,
   "tickets": [
     {
@@ -345,15 +345,6 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 638,
-      "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T07:47:58.074Z"
-    },
-    {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
@@ -365,11 +356,11 @@
     {
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T07:47:58.074Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T07:48:56.346Z"
     },
     {
       "issue": 761,
