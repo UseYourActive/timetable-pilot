@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:51:08.402Z",
+  "at": "2026-12-29T16:51:57.416Z",
   "limit": null,
   "tickets": [
     {
@@ -196,11 +196,11 @@
     {
       "issue": 863,
       "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-29T16:51:08.402Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-29T16:51:57.416Z"
     },
     {
       "issue": 864,
