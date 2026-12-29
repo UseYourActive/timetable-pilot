@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:21:19.464Z",
+  "at": "2026-12-29T04:23:21.830Z",
   "limit": null,
   "tickets": [
     {
@@ -278,12 +278,12 @@
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #766",
+      "reason": "running: code-reviewer on PR #766",
       "also": [
         "PR #766 is being changed"
       ],
-      "state": "[\"running\",null,null,766,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:21:19.464Z"
+      "state": "[\"running\",null,null,766,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T04:23:21.830Z"
     },
     {
       "issue": 527,
@@ -378,13 +378,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "running",
-      "reason": "running: designer on PR #763",
-      "also": [
-        "PR #763 is being changed"
-      ],
-      "state": "[\"running\",null,null,763,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T04:13:57.226Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,763,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T04:23:21.830Z"
     },
     {
       "issue": 558,
@@ -627,13 +625,13 @@
       "since": "2026-12-29T04:10:38.323Z"
     },
     {
-      "issue": 769,
-      "title": "U+0000 in the query parameter `name` of an import answers 500 instead of 400",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 772,
+      "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
+      "kind": "same-file",
+      "reason": "same file as PR #768: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java`",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T04:13:57.226Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java\",768,null,null,null,null,null]",
+      "since": "2026-12-29T04:23:21.830Z"
     }
   ]
 }
