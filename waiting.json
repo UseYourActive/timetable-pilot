@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:20:24.179Z",
+  "at": "2026-12-29T00:22:31.919Z",
   "tickets": [
     {
       "issue": 105,
@@ -679,12 +679,12 @@
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #648",
+      "reason": "running: thesis-reviewer on PR #648",
       "also": [
         "PR #648 is being changed"
       ],
-      "state": "[\"running\",null,null,648,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"running\",null,null,648,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T00:22:31.919Z"
     },
     {
       "issue": 592,
@@ -878,11 +878,11 @@
     {
       "issue": 708,
       "title": "Playbook for REST endpoints: the command for a component test runs no test",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T00:20:24.179Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T00:22:31.919Z"
     },
     {
       "issue": 711,
