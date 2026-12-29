@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:45:42.313Z",
+  "at": "2026-12-29T11:46:34.803Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
       "kind": "pr",
-      "reason": "PR #830 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #830 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,830,null,null,null,null,null]",
-      "since": "2026-12-29T11:39:54.149Z"
+      "state": "[\"pr\",\"checks\",null,830,null,null,null,null,null]",
+      "since": "2026-12-29T11:46:34.803Z"
     },
     {
       "issue": 319,
@@ -140,11 +140,11 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T11:45:42.313Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T11:46:34.803Z"
     },
     {
       "issue": 595,
