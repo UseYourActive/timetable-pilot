@@ -67,12 +67,13 @@ limit_docker_logs() {
 ensure_settings() {
   _add_setting() { grep -q "^$1=" "$ENV_FILE" || { printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; log "added $1 to $ENV_FILE"; }; }
   _add_setting GRAFANA_ADMIN_PASSWORD "$(openssl rand -hex 24)"
+  _add_setting STATISTICS_PASSWORD "$(openssl rand -hex 24)"
   _add_setting TIMETABLE_MONITORING 1
   _add_setting TIMETABLE_MONITORING_MIN_MB "$MONITORING_MIN_MB"
 }
 
 # The written limit (#318, docs/operations/server.md): the application needs up to 1.5 GB, the monitoring at most
-# its limits of 1.3 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
+# its limits of 1.4 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
 MONITORING_MIN_MB=3500
 
 # Whether the monitoring runs (#318): TIMETABLE_MONITORING=1 and at least TIMETABLE_MONITORING_MIN_MB of memory.
@@ -87,11 +88,13 @@ monitoring_on() {
 }
 
 # docker compose for one release directory and one image version, with the profile monitoring when it is on.
+# The profile is given as COMPOSE_PROFILES, which compose.yaml also reads: only then db counts its queries and Keycloak
+# has metrics (#316).
 compose_in() {
-  local dir="$1" version="$2" profile=(); shift 2
-  if monitoring_on; then profile=(--profile monitoring); fi
-  TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
-    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "${profile[@]}" "$@"
+  local dir="$1" version="$2" profiles=""; shift 2
+  if monitoring_on; then profiles=monitoring; fi
+  COMPOSE_PROFILES="$profiles" TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
+    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "$@"
 }
 
 # The services of the profile monitoring, one per line, read from the Compose files of the release, so a service that

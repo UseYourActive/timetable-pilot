@@ -27,6 +27,11 @@ flowchart TB
     collector[collector<br/>profile monitoring<br/>Docker log files read-only] --> loki
     collector --> tempo[tempo<br/>profile monitoring<br/>volume tempo-data]
     grafana --> tempo
+    prometheus -->|management port 9000| keycloak
+    prometheus --> dbExporter[db-exporter<br/>profile monitoring] --> db
+    prometheus --> keycloakDbExporter[keycloak-db-exporter<br/>profile monitoring] --> keycloakDb
+    statisticsUser[statistics-user<br/>profile monitoring, ends after its work] --> db
+    statisticsUser --> keycloakDb
   end
   user -->|127.0.0.1:3000| grafana
 ```
@@ -45,12 +50,15 @@ flowchart TB
 | `loki` | `grafana/loki` (profile `monitoring`) | — | — | `monitoring/loki/loki.yaml` (7 days, ingestion limits), named volume `loki-data` |
 | `collector` | `otel/opentelemetry-collector-contrib` (profile `monitoring`) | — | `loki`, `tempo` healthy | `monitoring/collector/collector.yaml`, `/var/lib/docker/containers` read-only; receives the traces of `server`, `export`, `auth` on 4317 |
 | `tempo` | `grafana/tempo` (profile `monitoring`) | — | — | `monitoring/tempo/tempo.yaml` (3 days), named volume `tempo-data` |
+| `statistics-user` | `postgres:17-alpine` (profile `monitoring`) | — | `db`, `keycloak-db` healthy | creates the user `statistics` in both databases and ends (`monitoring/postgres/statistics-user.sh`), `STATISTICS_PASSWORD` |
+| `db-exporter` | `prometheuscommunity/postgres-exporter` (profile `monitoring`) | — | `statistics-user` ended with 0 | statistics of `db` with the slowest queries, `STATISTICS_PASSWORD` |
+| `keycloak-db-exporter` | `prometheuscommunity/postgres-exporter` (profile `monitoring`) | — | `statistics-user` ended with 0 | statistics of `keycloak-db`, `STATISTICS_PASSWORD` |
 
 The images of `server`, `export`, `auth` and `client` are published to the GitHub container registry
 (`IMAGE_REGISTRY`, `TIMETABLE_VERSION`); once a release is published, Compose can pull them instead of a local build. Every service has a health check,
 so `--wait` returns only when the system answers. `compose.override.yaml` adds the development users and is for local
-work only. The defaults of all settings are in `.env.example`. Prometheus, Grafana, Loki and the collector start only with
-the profile `monitoring`: `COMPOSE_PROFILES=monitoring node tools/e2e/stack.mjs` ([ADR 0018](../decisions/0018-monitoring-stack.md)).
+work only. The defaults of all settings are in `.env.example`. The services of the profile `monitoring` start only with
+it: `COMPOSE_PROFILES=monitoring node tools/e2e/stack.mjs` ([ADR 0018](../decisions/0018-monitoring-stack.md)).
 
 For development, `scripts/up.ps1` and `scripts/run.ps1` start the server with Quarkus Dev Services instead
 ([ADR 0005](../decisions/0005-local-ports-and-dev-services.md)); the agent workspace starts it without Keycloak
