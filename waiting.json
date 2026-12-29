@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:49:20.724Z",
+  "at": "2026-12-29T23:52:08.148Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "pr",
-      "reason": "PR #931 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,931,null,null,null,null,null]",
-      "since": "2026-12-29T23:42:58.764Z"
+      "state": "[\"next\",null,null,931,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T23:52:08.148Z"
     },
     {
       "issue": 885,
