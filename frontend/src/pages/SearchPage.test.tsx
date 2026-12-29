@@ -22,7 +22,7 @@ const server = vi.hoisted(() => {
 import axe from 'axe-core';
 import type { Sheet, TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
-import { NOT_FOUND_FILTERS, NOT_FOUND_NUMBER, SearchPage } from './SearchPage';
+import { NOT_FOUND_FILTERS, NOT_FOUND_NUMBER, SearchPage, TERM_LIMIT_MS } from './SearchPage';
 
 const RUN = '11111111-1111-1111-1111-111111111111';
 const json = (body: unknown, status = 200) =>
@@ -509,6 +509,147 @@ describe('SearchPage', () => {
       expect(await screen.findByText(/за вашата подгрупа/)).toBeInTheDocument();
       noWeek();
       expect(screen.queryByText('Разписи по групи')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('this week (#483)', () => {
+    const term = {
+      termStartDate: '2026-09-14',
+      teachingWeeks: 15,
+      nonTeachingDays: [{ name: 'Ден на народните будители', firstDay: '2026-11-02', lastDay: null }],
+    };
+    const weeks = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
+    const [every] = sheet.entries;
+    const weekly = {
+      ...sheet,
+      entries: [
+        { ...every, weekNumbers: weeks(15) },
+        { ...every, lessonId: 'l2', day: 'TUESDAY', subject: 'Логика', subjectShort: 'ЛОГ', weeks: 'седм. 1-7', weekNumbers: weeks(7) },
+      ],
+      days: [
+        sheet.days[0],
+        { day: 'TUESDAY', label: 'вторник', rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [1], shaded: false }] }] },
+      ],
+    };
+    const open = (today: string, search = 'course=2', answer: Handler = () => json(term)) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${today}T00:30:00`) });
+      window.history.replaceState(null, '', `/?${search}#search`);
+      serve([weekly]);
+      server.routes.set('GET /api/term', answer);
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    };
+    const group = () => screen.findByRole('region', { name: /^Разпис .* група 1/ });
+    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Следваща седмица' }));
+    const toggle = () => fireEvent.click(screen.getByRole('switch', { name: 'Цял семестър' }));
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ['in the term', '2026-10-14', 'Седмица 5 (нечетна) · 12.10–18.10.2026'],
+      ['before the term', '2026-08-20', 'Седмица 1 (нечетна) · 14.09–20.09.2026'],
+      ['after the last week', '2027-02-10', 'Седмица 15 (нечетна) · 21.12–27.12.2026'],
+    ])('opens on the right week %s, also without a filter', async (_, today, label) => {
+      open(today, '');
+      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(calls('/api/term')).toHaveLength(1);
+    });
+
+    it.each([
+      ['phone', true, 'Бази от данни', 'Логика'],
+      ['desktop', false, 'БД', 'ЛОГ'],
+    ])('leaves out the classes of other weeks at %s width and brings all back with the whole term', async (_, narrow, all, half) => {
+      phone(narrow);
+      open('2026-10-28');
+      await screen.findByText(/^Седмица 7 /);
+      expect(await group()).toHaveTextContent(half);
+      expect(await group()).toHaveTextContent(all);
+
+      next();
+      next();
+      expect(screen.getByText('Седмица 9 (нечетна) · 09.11–15.11.2026')).toBeInTheDocument();
+      expect(await group()).not.toHaveTextContent(half);
+      expect(await group()).toHaveTextContent(all);
+      expect(await group()).toHaveTextContent(/понеделник, 09\.11/i);
+      expect(screen.getByRole('status')).toHaveTextContent('Намерен е 1 разпис.');
+
+      toggle();
+      expect(await group()).toHaveTextContent(half);
+      expect(await group()).toHaveTextContent(all);
+      expect(await group()).not.toHaveTextContent('09.11');
+
+      toggle();
+      expect(screen.getByText(/^Седмица 9 /)).toBeInTheDocument();
+      expect(await group()).not.toHaveTextContent(half);
+    });
+
+    it.each([
+      ['phone', true, 'Бази от данни'],
+      ['desktop', false, 'БД'],
+    ])('names the holiday instead of the classes of its day at %s width', async (_, narrow, subject) => {
+      phone(narrow);
+      open('2026-11-04');
+      await screen.findByText(/^Седмица 8 /);
+      expect(await group()).toHaveTextContent('Неучебен ден: Ден на народните будители');
+      expect(await group()).not.toHaveTextContent(subject);
+    });
+
+    it('shows the same week in the list of a teacher, below the switcher', async () => {
+      open('2026-11-11', 'teacher=t1');
+      const label = await screen.findByText(/^Седмица 9 /);
+      const list = await screen.findByRole('region', { name: 'Седмицата на преподавателя' });
+      expect(label.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(list).toHaveTextContent('Понеделник, 09.11');
+      expect(list).toHaveTextContent('Бази от данни');
+      expect(list).not.toHaveTextContent('Логика');
+      toggle();
+      expect(list).toHaveTextContent('Логика');
+    });
+
+    it('holds the place of the switcher and shows no sheet until the term answers', async () => {
+      let answer: (r: Response) => void = () => undefined;
+      open('2026-11-11', 'course=2', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      await waitFor(() => expect(calls('/api/term')).toHaveLength(1));
+      await waitFor(() => expect(calls(`/api/timetables/${RUN}/sheets`)).toHaveLength(1));
+      expect(await screen.findByRole('switch', { name: 'Цял семестър' })).toBeDisabled();
+      expect(screen.getByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /^Разпис / })).not.toBeInTheDocument();
+      answer(json(term));
+      expect(await group()).not.toHaveTextContent('ЛОГ');
+      expect(screen.getByText(/^Седмица 9 /)).toBeInTheDocument();
+    });
+
+    it('shows the whole term after the time limit, and a later answer changes nothing', async () => {
+      let answer: (r: Response) => void = () => undefined;
+      open('2026-11-11', 'course=2', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      expect(await screen.findByRole('switch')).toBeDisabled();
+      expect(await screen.findByRole('region', { name: /^Разпис / }, { timeout: TERM_LIMIT_MS + 2000 })).toHaveTextContent('ЛОГ');
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      answer(json(term));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      expect(await group()).toHaveTextContent('ЛОГ');
+    }, TERM_LIMIT_MS + 5000);
+
+    it('brings a timetable found by number into view once the term is there', async () => {
+      let answer: (r: Response) => void = () => undefined;
+      open('2026-11-11', '', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      server.routes.set('GET /api/students/21621234/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [weekly] }));
+      fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '21621234' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+      await waitFor(() => expect(calls('/api/students/21621234/timetable')).toHaveLength(1));
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      answer(json(term));
+      expect(await screen.findByRole('status')).toHaveTextContent('Намерен е 1 разпис');
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+    });
+
+    it('shows the whole term without a switcher or a message when the term cannot be loaded', async () => {
+      open('2026-11-11', 'course=2', () => json({ status: 500 }, 500));
+      expect(await group()).toHaveTextContent('ЛОГ');
+      await waitFor(() => expect(calls('/api/term')).toHaveLength(1));
+      expect(await group()).toHaveTextContent('БД');
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Следваща седмица' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 
