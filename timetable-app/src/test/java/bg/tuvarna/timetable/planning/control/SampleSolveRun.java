@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
+import ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.Solver;
@@ -15,8 +16,11 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.settings.entity.PublicHolidays;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,12 +30,16 @@ import java.io.UncheckedIOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,6 +55,10 @@ import org.jspecify.annotations.Nullable;
  * and at the end: score, every rule and the gap hours. One run gives the whole curve; the analysis
  * is made after the solve, so it takes no solver time.
  *
+ * <p>{@code -Dpart-time=true} (#852) adds the part-time classes of the file, built as on the
+ * server: on the dates of the period in {@code application.properties} without the public holidays,
+ * with the absences of the teachers. The run then also names the teachers with too few free blocks.
+ *
  * <p>The line {@code SPEED} (#597) has the score calculations per second of the run.
  */
 final class SampleSolveRun {
@@ -54,6 +66,8 @@ final class SampleSolveRun {
   static final String LIMITS_PROPERTY = "daily-hours.limits";
 
   static final String MARKS_PROPERTY = "marks";
+
+  static final String PART_TIME_PROPERTY = "part-time";
 
   private SampleSolveRun() {}
 
@@ -96,13 +110,15 @@ final class SampleSolveRun {
             : Fixtures.sampleExport();
     Long seed = longProperty("seed");
     Long steps = longProperty("steps");
+    boolean partTime = partTime(System.getProperty(PART_TIME_PROPERTY));
     DailyHoursLimits limits = dailyHoursLimits(System.getProperty(LIMITS_PROPERTY));
     ImportResult result =
         new LessonAssembler(Fixtures.settings(), Fixtures.rooms()).assemble(export);
     System.out.println(result.counts());
     System.out.println(result.warnings().size() + " warnings");
     result.warnings().stream().limit(10).forEach(w -> System.out.println("W " + w));
-    Timetable problem = problem(result, limits);
+    Timetable problem = problem(result, limits, partTime);
+    System.out.println(classes(problem));
     SolverFactory<Timetable> factory =
         SolverFactory.create(solverConfig(Duration.ofSeconds(seconds), seed, steps));
     Solver<Timetable> solver = factory.buildSolver();
@@ -134,6 +150,9 @@ final class SampleSolveRun {
         .forEach(v ->
             System.out.println(
                 v.rule().id() + " " + v.score() + " x" + v.matches() + " " + v.examples()));
+    if (partTime) {
+      shortfalls(solved, System.out);
+    }
     if (!marks.isEmpty()) {
       block("END " + seconds + " s", solved, System.out);
     }
@@ -169,6 +188,41 @@ final class SampleSolveRun {
     return Long.parseLong(text);
   }
 
+  /**
+   * True for {@code -Dpart-time=true}; false for {@code false} or when it is not set.
+   *
+   * @throws IllegalArgumentException for any other value; the message names the option and the
+   *     value
+   */
+  static boolean partTime(@Nullable String value) {
+    if (value == null || value.equals("false")) {
+      return false;
+    }
+    if (value.equals("true")) {
+      return true;
+    }
+    throw new IllegalArgumentException(
+        "-D" + PART_TIME_PROPERTY + ": \"" + value + "\" is neither true nor false");
+  }
+
+  /** The number of classes of the problem, weekly and part-time. */
+  static String classes(Timetable problem) {
+    long dated =
+        problem.getLessons().stream()
+            .filter(lesson -> lesson.getCandidateTimeslots().stream().anyMatch(Timeslot::isDated))
+            .count();
+    int all = problem.getLessons().size();
+    return "CLASSES " + all + ": " + (all - dated) + " weekly, " + dated + " part-time";
+  }
+
+  /** The teachers with more part-time sessions than free blocks in the timetable, one per line. */
+  static void shortfalls(Timetable timetable, PrintStream out) {
+    List<PartTimeCapacity.Shortfall> shortfalls =
+        PartTimeCapacity.of(timetable.getLessons(), timetable.getPartTimePeriods());
+    out.println("SHORT " + shortfalls.size() + " teachers without enough part-time blocks");
+    shortfalls.forEach(shortfall -> out.println("SHORT " + shortfall.describe()));
+  }
+
   /** One point of the curve: score, score and matches of every rule, and the gap hours. */
   static void block(String title, @Nullable Timetable timetable, PrintStream out) {
     if (timetable == null) {
@@ -187,24 +241,59 @@ final class SampleSolveRun {
     out.println(OfficialScoreRun.gapLine("group gap hours", gaps.groupHours(), null));
   }
 
-  /** The problem of an import, with the weights of the benchmark and the given R6 limits. */
+  /** The problem of the weekly classes of an import, without the part-time ones. */
   static Timetable problem(ImportResult result, DailyHoursLimits limits) {
+    return problem(result, limits, false);
+  }
+
+  /**
+   * The problem of an import, with the weights of the benchmark and the given R6 limits; with
+   * {@code partTime} also its part-time classes, as {@code TimetableService} builds them.
+   */
+  static Timetable problem(ImportResult result, DailyHoursLimits limits, boolean partTime) {
+    ConstraintWeightOverrides<HardSoftScore> weights =
+        new ConstraintWeights(
+                Map.of(
+                    "lectures-only-day",
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 20),
+                    "sport-last",
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 20),
+                    "student-gaps",
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 2)))
+            .overrides();
     Timetable problem =
-        ProblemBuilder.build(
-            result.lessons(),
-            result.teachers(),
-            Fixtures.rooms(),
-            new ConstraintWeights(
-                    Map.of(
-                        "lectures-only-day",
-                        new ConstraintWeights.Setting(Rule.Level.SOFT, 20),
-                        "sport-last",
-                        new ConstraintWeights.Setting(Rule.Level.SOFT, 20),
-                        "student-gaps",
-                        new ConstraintWeights.Setting(Rule.Level.SOFT, 2)))
-                .overrides());
+        partTime
+            ? ProblemBuilder.build(
+                result.lessons(),
+                result.partTimeLessons(),
+                partTimePeriod(),
+                result.absences(),
+                result.teachers(),
+                Fixtures.rooms(),
+                weights)
+            : ProblemBuilder.build(result.lessons(), result.teachers(), Fixtures.rooms(), weights);
     problem.setDailyHoursLimits(limits);
     return problem;
+  }
+
+  /** The default period of {@code application.properties} without the public holidays in it. */
+  private static PartTimePeriod partTimePeriod() {
+    Properties properties = applicationProperties();
+    LocalDate start = date(properties, "timetable.part-time.start-date");
+    LocalDate end = date(properties, "timetable.part-time.end-date");
+    Set<LocalDate> holidays =
+        IntStream.rangeClosed(start.getYear(), end.getYear())
+            .mapToObj(PublicHolidays::of)
+            .flatMap(List::stream)
+            .flatMap(day -> day.dates().stream())
+            .filter(day -> !day.isBefore(start) && !day.isAfter(end))
+            .collect(Collectors.toSet());
+    return new PartTimePeriod(start, end, holidays)
+        .withTermStart(date(properties, "timetable.term.start-date"));
+  }
+
+  private static LocalDate date(Properties properties, String name) {
+    return LocalDate.parse(Objects.requireNonNull(properties.getProperty(name), name).trim());
   }
 
   /**
