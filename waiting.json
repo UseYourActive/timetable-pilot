@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:51:57.416Z",
+  "at": "2026-12-29T16:53:00.431Z",
   "limit": null,
   "tickets": [
     {
@@ -123,12 +123,12 @@
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #849",
+      "reason": "running: code-reviewer on PR #849",
       "also": [
         "PR #849 is being changed"
       ],
-      "state": "[\"running\",null,null,849,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T16:48:30.251Z"
+      "state": "[\"running\",null,null,849,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T16:53:00.431Z"
     },
     {
       "issue": 598,
@@ -178,29 +178,29 @@
     {
       "issue": 860,
       "title": "tools/ci/maven-plugins.sh says what Maven was doing when the time limit ends a try",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #865 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T16:45:28.280Z"
+      "state": "[\"pr\",\"checks\",null,865,null,null,null,null,null]",
+      "since": "2026-12-29T16:53:00.431Z"
     },
     {
       "issue": 862,
       "title": "Change the room of a class in the grid, and show every place where the held class fits",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T16:51:08.402Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T16:53:00.431Z"
     },
     {
       "issue": 863,
       "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
-      "kind": "running",
-      "reason": "running: idea-judge",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
-      "since": "2026-12-29T16:51:57.416Z"
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T16:53:00.431Z"
     },
     {
       "issue": 864,
