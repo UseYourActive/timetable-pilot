@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:02:39.279Z",
+  "at": "2026-12-29T03:06:09.271Z",
   "limit": null,
   "tickets": [
     {
@@ -437,11 +437,11 @@
     {
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
-      "kind": "pr",
-      "reason": "PR #750 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"next\",null,null,750,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:06:09.271Z"
     },
     {
       "issue": 570,
@@ -594,11 +594,11 @@
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "pr",
-      "reason": "PR #730 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,730,null,null,null,null,null]",
-      "since": "2026-12-29T02:52:07.114Z"
+      "state": "[\"next\",null,null,730,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:06:09.271Z"
     },
     {
       "issue": 638,
@@ -650,11 +650,13 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,751,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T03:02:39.279Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #751",
+      "also": [
+        "PR #751 is being changed"
+      ],
+      "state": "[\"running\",null,null,751,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T03:06:09.271Z"
     },
     {
       "issue": 727,
