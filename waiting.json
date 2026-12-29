@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:14:20.977Z",
+  "at": "2026-12-29T08:17:31.742Z",
   "limit": null,
   "tickets": [
     {
@@ -293,11 +293,11 @@
     {
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "same-file",
-      "reason": "same file as PR #803: `tools/workspace/check.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",803,null,null,null,null,null]",
-      "since": "2026-12-29T08:04:20.590Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T08:17:31.742Z"
     },
     {
       "issue": 626,
@@ -320,11 +320,11 @@
     {
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
-      "kind": "pr",
-      "reason": "PR #803 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,803,null,null,null,null,null]",
-      "since": "2026-12-29T08:14:20.977Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T08:17:31.742Z"
     }
   ]
 }
