@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:31:04.578Z",
+  "at": "2026-12-29T01:32:29.693Z",
   "tickets": [
     {
       "issue": 105,
@@ -105,13 +105,11 @@
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #725",
-      "also": [
-        "PR #725 is being changed"
-      ],
-      "state": "[\"running\",null,null,725,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T01:31:04.578Z"
+      "kind": "pr",
+      "reason": "PR #725 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,725,null,null,null,null,null]",
+      "since": "2026-12-29T01:32:29.693Z"
     },
     {
       "issue": 359,
@@ -582,7 +580,7 @@
       "kind": "running",
       "reason": "running: code-reviewer on PR #724",
       "also": [
-        "PR #724 is being changed"
+        "PR #724 is approved and waits to be merged; 2 tickets wait for its files"
       ],
       "state": "[\"running\",null,null,724,null,null,null,\"code-reviewer\",null]",
       "since": "2026-12-29T01:31:04.578Z"
@@ -797,11 +795,11 @@
     {
       "issue": 726,
       "title": "Thesis diagrams: draw the start and end symbols of state and activity diagrams filled, as UML does",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T01:31:04.578Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T01:32:29.693Z"
     }
   ]
 }
