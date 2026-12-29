@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.students.control;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides;
+import bg.tuvarna.timetable.exams.control.ExamProposalMother;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
@@ -80,6 +81,18 @@ class StudentExamLookupTest {
                 FULL_TIME,
                 List.of(whole, own, otherSubgroup, otherGroup, otherLanguage, otherCourse, joint)))
         .containsExactly(whole, own, joint);
+  }
+
+  @Test
+  void a_subgroup_is_found_for_the_proposed_exam_of_its_whole_group_in_its_own_language() {
+    List<StudentGroup> proposed = ExamProposalMother.groupsProposedFor(G1A, G1B);
+
+    assertThat(proposed).containsExactly(G1);
+    assertThat(StudentExamLookup.isOf(G1B, FULL_TIME, proposed.getFirst())).isTrue();
+    assertThat(
+            StudentExamLookup.isOf(
+                new StudentGroup("СИТ", 2, "ENGLISH", "1", "б"), FULL_TIME, proposed.getFirst()))
+        .isFalse();
   }
 
   @Test

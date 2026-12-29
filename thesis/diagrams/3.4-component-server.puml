@@ -21,6 +21,7 @@ interface "            PlanningConstraint" as PC
 interface "SheetBuilder            " as XI
 
 E --( PC
+E --( DI
 St --( PI
 P - PC
 P - PI
