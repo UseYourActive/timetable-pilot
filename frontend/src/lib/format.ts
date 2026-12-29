@@ -24,12 +24,29 @@ export function progress(run: Pick<TimetableStatus, 'status' | 'timeLimitSeconds
   return Math.max(0, Math.min(99, Math.round((elapsed / limit) * 100)));
 }
 
+/**
+ * What is wrong with a solved run: broken hard rules, classes or exams without a time or room, or
+ * both. A run stopped before it had a score has no `hardScore`.
+ */
+export function solvedLabel(
+  run: Pick<TimetableStatus, 'feasible' | 'hardScore' | 'unassigned'>,
+  items: 'занятия' | 'изпити',
+): string {
+  if (run.feasible) return 'Готов, без нарушения на твърдите правила';
+  const broken = (run.hardScore ?? 0) < 0;
+  const unplaced = (run.unassigned ?? 0) > 0;
+  if (broken && unplaced) return `Готов, с нарушения и неразпределени ${items}`;
+  if (broken) return 'Готов, с нарушения';
+  if (unplaced) return `Готов, с неразпределени ${items}`;
+  return 'Готов, без оценка';
+}
+
 export function statusLabel(run: TimetableStatus): string {
   switch (run.status) {
     case 'SOLVING':
       return 'Генерира се';
     case 'SOLVED':
-      return run.feasible ? 'Готов, без нарушения на твърдите правила' : 'Готов, с нарушения';
+      return solvedLabel(run, 'занятия');
     default:
       return 'Грешка';
   }

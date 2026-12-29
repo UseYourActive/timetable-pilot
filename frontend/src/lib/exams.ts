@@ -1,5 +1,5 @@
 import type { Schemas } from '../api/client';
-import { formatDate, parseDate } from './format';
+import { formatDate, parseDate, solvedLabel } from './format';
 
 export type ExamSessionInput = Schemas['ExamSessionInput'];
 export type ExamSessionSettings = Schemas['ExamSessionSettings'];
@@ -150,7 +150,7 @@ export function examStatusLabel(run: ExamScheduleStatus): string {
     case 'SOLVING':
       return 'Генерира се';
     case 'SOLVED':
-      return run.feasible ? 'Готов, без нарушения на твърдите правила' : 'Готов, с нарушения';
+      return solvedLabel(run, 'изпити');
     default:
       return 'Грешка';
   }

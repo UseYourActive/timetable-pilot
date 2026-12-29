@@ -181,6 +181,19 @@ describe('LessonEditor', () => {
     await waitFor(() => expect(moves(calls, false)).toHaveLength(1));
   });
 
+  it.each([
+    [0, false],
+    [-1, true],
+  ])('says next to the score that hard rules are broken only when they are: hardScore %i', async (hardScore, shown) => {
+    mockPost(result({ score: `${hardScore}hard/-8soft`, hardScore, feasible: false }));
+    render(<Harness />);
+    fireEvent.keyDown(lesson(), { key: 'Enter' });
+    fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+
+    const score = await screen.findByText(/^Оценка: /);
+    expect(score.textContent?.includes('(има нарушени твърди правила)')).toBe(shown);
+  });
+
   it('undoes the last change by the opposite move', async () => {
     const calls = mockPost();
     render(<Harness />);
