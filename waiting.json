@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:52:28.627Z",
+  "at": "2026-12-29T12:55:55.744Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 839,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T12:52:28.627Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T12:55:55.744Z"
     }
   ]
 }
