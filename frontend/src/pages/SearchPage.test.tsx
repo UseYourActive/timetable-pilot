@@ -296,6 +296,51 @@ describe('SearchPage', () => {
     expect(await screen.findByRole('region', { name: /2 курс група 1$/ })).toBeInTheDocument();
   });
 
+  it('brings the former filter and its sheets with "back" after a changed filter', async () => {
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve();
+    server.routes.set(`GET /api/timetables/${RUN}/filters`, () => json({ ...options, courses: [2, 3] }));
+    server.routes.set(`GET /api/timetables/${RUN}/sheets`, (request) => {
+      const course = Number(new URL(request.url).searchParams.get('course'));
+      return json([{ ...sheet, key: `sit-${course}-1`, course }]);
+    });
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    expect(await screen.findByRole('region', { name: /2 курс група 1$/ })).toBeInTheDocument();
+
+    // A chosen filter replaces the address of the current entry, so "back" needs one made by the browser,
+    // as when a link to the same page is followed.
+    window.history.pushState(null, '', '/?course=2#search');
+    fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '3' }));
+    expect(await screen.findByRole('region', { name: /3 курс група 1$/ })).toBeInTheDocument();
+    expect(window.location.search).toBe('?course=3');
+
+    window.history.back();
+    expect(await screen.findByRole('region', { name: /2 курс група 1$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /3 курс група 1$/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Курс')).toHaveTextContent('2');
+    expect(window.location.search).toBe('?course=2');
+  });
+
+  it('shows the next sheets with „Покажи още“ until all are shown', async () => {
+    window.history.replaceState(null, '', '/?course=2#search');
+    serve(Array.from({ length: 23 }, (_, i) => ({ ...sheet, key: `sit-2-${i + 1}`, group: String(i + 1) })));
+    render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    const groups = () =>
+      screen.getAllByRole('region', { name: /^Разпис / }).map((r) => Number(/група (\d+)$/.exec(r.getAttribute('aria-label') ?? '')?.[1]));
+    const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+    const next = await screen.findByRole('button', { name: 'Покажи още (13 оставащи)' });
+    expect(groups()).toEqual(upTo(10));
+    expect(screen.getByRole('status')).toHaveTextContent('Намерени са 23 разписа, показани 10.');
+    fireEvent.click(next);
+    expect(groups()).toEqual(upTo(20));
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи още (3 оставащи)' }));
+    expect(groups()).toEqual(upTo(23));
+    expect(screen.getByRole('status')).toHaveTextContent('Намерени са 23 разписа.');
+    expect(screen.queryByRole('button', { name: /Покажи още/ })).not.toBeInTheDocument();
+  });
+
   it('says clearly when no timetable matches the filters', async () => {
     window.history.replaceState(null, '', '/?group=9#search');
     serve([]);

@@ -537,3 +537,131 @@ describe('TimetablesPage editing (#31)', () => {
     expect(screen.getByText(staff ? /Няма генерирани разписи/ : /Все още няма публикувани разписи/)).toBeInTheDocument();
   });
 });
+
+describe('TimetablesPage shows only the sheets of the chosen timetable (#559)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const OTHER = '33333333-3333-3333-3333-333333333333';
+  const draft = { ...run, publication: 'DRAFT', version: 1 } as TimetableStatus;
+  const other = { ...draft, id: OTHER, createdAt: '2026-12-02T10:00:00Z' };
+  const EMPTY = /^Няма разписи, отговарящи на търсенето/;
+  const sheetOf = (specialty: string) => ({ ...sheet, key: specialty, specialty, specialtyShort: specialty });
+  const FORMER = 'Специалност на първия';
+  const LATTER = 'Специалност на втория';
+
+  const page = (selectedRun: string, runs = [draft, other]) => (
+    <TimetablesPage runs={runs} selectedRun={selectedRun} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish />
+  );
+
+  /** The first timetable answers at once; every later call for sheets waits for `finish`. */
+  function holdAfterFirst(first: Sheet[] = [sheetOf(FORMER)]) {
+    const held: { id: unknown; finish: (value: never) => void }[] = [];
+    let calls = 0;
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: Query } }) => {
+      if (path.endsWith('/filters')) return answer(all);
+      calls += 1;
+      if (calls === 1) return answer(first);
+      return new Promise<never>((finish) => held.push({ id: init.params.path.timetableId, finish }));
+    }) as never);
+    return { held, count: () => calls };
+  }
+
+  const bar = () => screen.queryByRole('progressbar', { name: 'Разписите се зареждат' });
+
+  function expectNothingOfTheFormer() {
+    expect(screen.queryByText(new RegExp(FORMER))).not.toBeInTheDocument();
+    expect(screen.queryByText(/^1 разпис —/)).not.toBeInTheDocument();
+  }
+
+  it('hides the former sheets and their count while another timetable loads, then shows its own', async () => {
+    const { held } = holdAfterFirst();
+    const { rerender } = render(page(RUN));
+    expect(await screen.findByText(new RegExp(FORMER))).toBeInTheDocument();
+    await loaded();
+
+    rerender(page(OTHER));
+    await waitFor(() => expect(held).toHaveLength(1));
+    expect(held[0].id).toBe(OTHER);
+    expectNothingOfTheFormer();
+    expect(bar()).toBeInTheDocument();
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
+
+    held[0].finish(answer([sheetOf(LATTER)]));
+    expect(await screen.findByText(new RegExp(LATTER))).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(FORMER))).not.toBeInTheDocument();
+  });
+
+  it('shows only the error when the sheets of another timetable fail with 500', async () => {
+    const { held } = holdAfterFirst();
+    const { rerender } = render(page(RUN));
+    await loaded();
+
+    rerender(page(OTHER));
+    await waitFor(() => expect(held).toHaveLength(1));
+    held[0].finish(failure(500));
+    expect(await screen.findByText(/^Разписите не могат да бъдат заредени/)).toBeInTheDocument();
+    await waitFor(() => expect(bar()).not.toBeInTheDocument());
+    expectNothingOfTheFormer();
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
+  });
+
+  it('does not say that nothing was found while another timetable or filter loads after an empty answer', async () => {
+    const { held } = holdAfterFirst([]);
+    const { rerender } = render(page(RUN));
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
+
+    await choose('Група', '2');
+    await waitFor(() => expect(held).toHaveLength(1));
+    expect(bar()).toBeInTheDocument();
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
+    held[0].finish(answer([]));
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
+
+    rerender(page(OTHER));
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(bar()).toBeInTheDocument();
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
+  });
+
+  it('keeps the former sheets while a filter of the same timetable loads', async () => {
+    const { held } = holdAfterFirst();
+    render(page(RUN));
+    await loaded();
+
+    await choose('Група', '2');
+    await waitFor(() => expect(held).toHaveLength(1));
+    expect(bar()).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(FORMER))).toBeInTheDocument();
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
+
+    held[0].finish(answer([sheetOf(LATTER)]));
+    expect(await screen.findByText(new RegExp(LATTER))).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(FORMER))).not.toBeInTheDocument();
+  });
+
+  it('reads the sheets once when the page opens and nobody types in the search', async () => {
+    const { count } = holdAfterFirst();
+    render(page(RUN));
+    await loaded();
+    // Longer than the 300 ms that the search waits after the last key
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(count()).toBe(1);
+  });
+
+  it('keeps the sheets when a running timetable gets a new score or ends', async () => {
+    const { held, count } = holdAfterFirst();
+    const solving = { ...draft, status: 'SOLVING', score: '0hard/-9soft' } as TimetableStatus;
+    const { rerender } = render(page(RUN, [solving]));
+    await loaded();
+
+    rerender(page(RUN, [{ ...solving, score: '0hard/-5soft' }]));
+    expect(await screen.findByText(/0hard\/-5soft/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(FORMER))).toBeInTheDocument();
+    expect(count()).toBe(1);
+
+    rerender(page(RUN, [{ ...solving, status: 'SOLVED', score: '0hard/-5soft' }]));
+    await waitFor(() => expect(held).toHaveLength(1));
+    expect(screen.getByText(new RegExp(FORMER))).toBeInTheDocument();
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
+  });
+});

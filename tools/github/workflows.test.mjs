@@ -58,6 +58,35 @@ test('every -pl list without -am names the reactor modules its modules depend on
   }
 });
 
+/** The run command of the ci.yml step that builds the modules of the images, found by its name. */
+const imageBuild = (yaml) => yaml.match(/- name: Build the modules of the images[^\n]*\n\s+run: ([^\n]*)/)?.[1] ?? '';
+
+/** What is wrong with the Maven command of the README, compared with the build of the images in ci.yml (#514). */
+export function readmeBuildProblems(readme, ci) {
+  const wanted = mavenCommands(imageBuild(ci))[0]?.modules ?? [];
+  if (!wanted.length) return ['ci.yml has no step that builds the modules of the images'];
+  const commands = mavenCommands(readme).filter((c) => c.modules.length);
+  if (!commands.length) return ['README.md has no ./mvnw command with a module list'];
+  return commands.flatMap(({ modules }) => [
+    ...wanted.filter((m) => !modules.includes(m)).map((m) => `README.md misses ${m}`),
+    ...modules.filter((m) => !wanted.includes(m)).map((m) => `README.md names ${m}, ci.yml does not`),
+  ]);
+}
+
+test('readmeBuildProblems names a missing module, one too many and a missing command', () => {
+  const ci = (list) => `      - name: Build the modules of the images (verify)\n        run: ./mvnw -B -pl ${list} verify\n      - run: ./mvnw -pl other verify\n`;
+  const readme = (list) => `\`\`\`sh\n./mvnw -pl ${list} package -DskipTests\n\`\`\`\n`;
+  assert.deepEqual(readmeBuildProblems(readme('b,a'), ci('a,b')), [], 'the order does not matter');
+  assert.deepEqual(readmeBuildProblems(readme('a'), ci('a,b')), ['README.md misses b']);
+  assert.deepEqual(readmeBuildProblems(readme('a,b,c'), ci('a,b')), ['README.md names c, ci.yml does not']);
+  assert.deepEqual(readmeBuildProblems('docker compose up\n', ci('a,b')), ['README.md has no ./mvnw command with a module list']);
+  assert.deepEqual(readmeBuildProblems(readme('a'), '- run: ./mvnw -pl a verify\n'), ['ci.yml has no step that builds the modules of the images']);
+});
+
+test('the Maven command of the README builds the modules ci.yml builds for the images', () => {
+  assert.deepEqual(readmeBuildProblems(read('README.md'), read('.github/workflows/ci.yml')), []);
+});
+
 test('the mutation shards of every PR run the command of the nightly, narrowed to their classes', () => {
   const mutation = (wf) => mavenCommands(read(`.github/workflows/${wf}`)).filter((c) => /-Pmutation\b/.test(c.line));
   const nightly = mutation('nightly.yml');

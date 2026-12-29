@@ -1,8 +1,11 @@
 # 7. Deployment
 
 LikeC4 view: [Docker Compose](https://useyouractive.github.io/timetable-pilot/c4/#/view/composeStack/) (`composeStack` in [model.c4](model.c4)). One file,
-[`compose.yaml`](../../compose.yaml), starts the whole system on one computer with one network:
-`docker compose up --build --wait`, then open `http://localhost:8088`.
+[`compose.yaml`](../../compose.yaml), starts the whole system on one computer with one network.
+After the Maven build, `node tools/e2e/stack.mjs` starts it with the development users: it starts Keycloak first, reads
+the secrets of the clients `timetable-auth` and `timetable-export` from it and hands them to `auth` and `export`. Then open
+`http://localhost:8088`. The commands are in the
+[README](../../README.md#start-the-whole-system-with-docker-compose).
 
 ```mermaid
 flowchart TB
@@ -44,10 +47,10 @@ flowchart TB
 | `tempo` | `grafana/tempo` (profile `monitoring`) | — | — | `monitoring/tempo/tempo.yaml` (3 days), named volume `tempo-data` |
 
 The images of `server`, `export`, `auth` and `client` are published to the GitHub container registry
-(`IMAGE_REGISTRY`, `TIMETABLE_VERSION`); without a local build Compose pulls them. Every service has a health check,
+(`IMAGE_REGISTRY`, `TIMETABLE_VERSION`); once a release is published, Compose can pull them instead of a local build. Every service has a health check,
 so `--wait` returns only when the system answers. `compose.override.yaml` adds the development users and is for local
 work only. The defaults of all settings are in `.env.example`. Prometheus, Grafana, Loki and the collector start only with
-`docker compose --profile monitoring up -d --wait` ([ADR 0018](../decisions/0018-monitoring-stack.md)).
+the profile `monitoring`: `COMPOSE_PROFILES=monitoring node tools/e2e/stack.mjs` ([ADR 0018](../decisions/0018-monitoring-stack.md)).
 
 For development, `scripts/up.ps1` and `scripts/run.ps1` start the server with Quarkus Dev Services instead
 ([ADR 0005](../decisions/0005-local-ports-and-dev-services.md)); the agent workspace starts it without Keycloak
