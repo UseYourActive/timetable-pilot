@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:57:14.814Z",
+  "at": "2026-12-29T15:58:53.961Z",
   "limit": null,
   "tickets": [
     {
@@ -77,11 +77,11 @@
     {
       "issue": 429,
       "title": "Compare the Harden-Runner record of the first release with the image job against the host table of ADR 0019",
-      "kind": "waits-for",
-      "reason": "waits for ticket #435",
+      "kind": "next",
+      "reason": "next: backend-developer starts to continue",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[435],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T15:58:53.961Z"
     },
     {
       "issue": 430,
@@ -90,15 +90,6 @@
       "reason": "waits for ticket #429",
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[429],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 435,
-      "title": "Owner: publish the first release (0.1.0), so release.yml runs the image job with Harden-Runner",
-      "kind": "needs-owner",
-      "reason": "needs the owner",
-      "also": [],
-      "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
