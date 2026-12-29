@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:13:01.953Z",
+  "at": "2026-12-29T17:13:53.086Z",
   "limit": null,
   "tickets": [
     {
@@ -176,13 +176,11 @@
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #866",
-      "also": [
-        "PR #866 is being changed"
-      ],
-      "state": "[\"running\",null,null,866,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T17:13:01.953Z"
+      "kind": "pr",
+      "reason": "PR #866 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,866,null,null,null,null,null]",
+      "since": "2026-12-29T17:13:53.086Z"
     },
     {
       "issue": 867,
@@ -241,11 +239,11 @@
     {
       "issue": 873,
       "title": "Prefer rooms in the same building for classes that follow each other",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-29T17:13:01.953Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-29T17:13:53.086Z"
     },
     {
       "issue": 874,
