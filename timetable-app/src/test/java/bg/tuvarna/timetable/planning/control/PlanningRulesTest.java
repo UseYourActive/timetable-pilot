@@ -1036,4 +1036,93 @@ class PlanningRulesTest {
           .penalizesBy(0);
     }
   }
+
+  @Nested
+  class R17_SingleClassDay {
+    private final WeekSet odd = WeekSet.fullTerm().oddWeeks();
+    private final WeekSet even = WeekSet.fullTerm().evenWeeks();
+
+    private void penalizes(int times, Lesson... lessons) {
+      verifier.verifyThat(rule(Rule.SINGLE_CLASS_DAY)).given((Object[]) lessons).penalizesBy(times);
+    }
+
+    @Test
+    void a_day_with_one_class_penalizes_once_whatever_its_length() {
+      penalizes(1, lesson().hours(3).at(MONDAY, 2).build());
+    }
+
+    @Test
+    void a_day_with_two_classes_in_the_same_week_is_fine() {
+      penalizes(0, lesson().at(MONDAY, 1).build(), lesson().at(MONDAY, 3).build());
+    }
+
+    @Test
+    void a_day_without_classes_is_fine() {
+      penalizes(0);
+      // Monday is full; the empty Tuesday to Friday cost nothing
+      penalizes(
+          0,
+          lesson().at(MONDAY, 1).build(),
+          lesson().at(MONDAY, 3).build(),
+          lesson().at(MONDAY, 5).build());
+    }
+
+    @Test
+    void two_days_with_one_class_each_are_two_matches() {
+      penalizes(2, lesson().at(MONDAY, 1).build(), lesson().at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void one_class_in_odd_and_another_in_even_weeks_is_one_match() {
+      penalizes(
+          1, lesson().weeks(odd).at(MONDAY, 1).build(), lesson().weeks(even).at(MONDAY, 3).build());
+    }
+
+    @Test
+    void two_classes_every_week_and_a_third_in_odd_weeks_is_fine() {
+      penalizes(
+          0,
+          lesson().at(MONDAY, 1).build(),
+          lesson().at(MONDAY, 3).build(),
+          lesson().weeks(odd).at(MONDAY, 5).build());
+    }
+
+    @Test
+    void a_joined_class_after_the_own_term_does_not_count_for_the_subgroup() {
+      Lesson joined =
+          lesson()
+              .groups(A, B)
+              .weeks(WeekSet.range(11, 15))
+              .shorterTerms(Map.of(A, 10))
+              .at(MONDAY, 1)
+              .build();
+      // only 1б still has a class on that day
+      penalizes(1, joined);
+    }
+
+    @Test
+    void a_part_time_date_with_one_class_is_fine() {
+      penalizes(0, lesson().hours(3).on(LocalDate.of(2026, 9, 1), 2).build());
+    }
+
+    @Test
+    void a_joined_lecture_as_the_only_class_of_two_subgroups_is_two_matches() {
+      penalizes(2, lesson().groups(A, B).at(MONDAY, 1).build());
+    }
+
+    @Test
+    void sport_counts_as_a_class() {
+      Lesson sport = lesson().type(LessonType.SPORT).at(MONDAY, 3).in(GYM).build();
+      penalizes(0, lesson().at(MONDAY, 1).build(), sport);
+      penalizes(1, sport);
+    }
+
+    @Test
+    void a_class_with_a_time_but_no_room_counts() {
+      Lesson noRoom = lesson().at(MONDAY, 1).build();
+      noRoom.setRoom(null);
+      penalizes(1, noRoom);
+      penalizes(0, noRoom, lesson().at(MONDAY, 3).build());
+    }
+  }
 }
