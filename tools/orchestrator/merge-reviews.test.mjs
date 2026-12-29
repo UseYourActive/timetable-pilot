@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filesOf, hunks, joinedLines, joinedText, mergeOf, mergeOnlyBringsMain, onlyBringsMain, reviewsOf, textOf } from './merge-reviews.mjs';
+import { filesOf, joinedLines, joinedText, mergeOf, mergeOnlyBringsMain, onlyBringsMain, reviewsOf, textOf } from './merge-reviews.mjs';
 
 const FILE = '100644';
 const SCRIPT = '100755';
@@ -85,7 +85,7 @@ const main = `${base}\n### From main\nTheirs.\n`;
 
 test('two lessons added at the same place and kept both are joined without own words', () => {
   assert.equal(joinedLines({ base, reviewed, main, merged: `${base}\n### From main\nTheirs.\n\n### From the PR\nOurs.\n` }), true);
-  assert.equal(joinedLines({ base, reviewed, main: base.replace('Text.', 'Better text.'), merged: reviewed.replace('Text.', 'Better text.') }), true);
+  assert.equal(joinedLines({ base, reviewed, main: base.replace('Old', 'Older'), merged: reviewed.replace('Old', 'Older') }), true);
 });
 
 test('a joined text with a changed, dropped or doubled line is not', () => {
@@ -100,7 +100,6 @@ test('changes of both sides are applied like git does, and changes that meet are
   const base3 = 'a\nb\nc\nd\ne\nf\ng';
   const ours = 'a\nB\nc\nd\ne\nf\ng';
   const theirs = 'a\nb\nc\nd\ne\nF\ng\nh';
-  assert.deepEqual(hunks(base3.split('\n'), ours.split('\n')), [{ from: 1, to: 2, lines: ['B'] }]);
   assert.equal(mergeOf(base3, ours, theirs), 'a\nB\nc\nd\ne\nF\ng\nh');
   assert.equal(mergeOf(base3, ours, ours), ours, 'the same change on both sides');
   assert.equal(mergeOf(base3, ours, 'a\nb\nC\nd\ne\nf\ng'), null, 'next to each other');
@@ -153,6 +152,55 @@ test('a rule moved from "Never" to "Do" in a role file asks again', () => {
   assert.equal(joinedText({ ...both, merged: role(['- test'], ['- push', '- skip', '- merge']) }), true);
   assert.equal(joinedText({ ...both, merged: role(['- test', '- merge'], ['- push', '- skip']) }), false, 'the PR\'s rule');
   assert.equal(joinedText({ ...both, merged: role(['- test', '- push'], ['- skip', '- merge']) }), false, 'an old rule');
+});
+
+// Found by the reviewers of #816: a merge of our own accepted these
+test('a rule of main under "Never" cannot move to "Do" when the PR swapped the two sections', () => {
+  const doing = '## Do\n- run the tests\n- commit often\n';
+  const never = '## Never\n- push to main\n- skip a check\n';
+  const rule = '- merge without a review\n';
+  const role = (...parts) => `# Role\n\n${parts.join('\n')}\n## Result\nA small diff.\n`;
+  const both = { path: 'agents/roles/x.md', base: role(doing, never), reviewed: role(never, doing), main: role(doing, never + rule) };
+  assert.equal(joinedText({ ...both, merged: role(never + rule, doing) }), true, 'where git puts it');
+  assert.equal(joinedText({ ...both, merged: role(never, doing + rule) }), false);
+  assert.equal(joinedLines({ ...both, merged: role(never, doing + rule) }), false);
+});
+
+test('a conflict in code asks again, also with equal closing lines and another change elsewhere', () => {
+  const f = (name, args = '') => `export function ${name}(${args}) {\n  return '${name}';\n}\n\n`;
+  const text = (top, middle, end) => `import x from '${top}';\n\n${f('a')}${middle}${f('d')}export const last = ${end};\n`;
+  const old = text('x', f('c'), 1);
+  const main = text('y', f('fromMain') + f('c'), 1);
+  const added = { base: old, reviewed: text('x', f('fromPr') + f('c'), 2), main };
+  const changed = { base: old, reviewed: text('x', f('c', 'arg'), 1), main };
+  for (const middle of [f('fromMain') + f('fromPr') + f('c'), f('fromPr') + f('fromMain') + f('c')]) {
+    assert.equal(joinedText({ path: 'f.mjs', ...added, merged: text('y', middle, 2) }), false, 'a function of both sides at the same place');
+    assert.equal(joinedText({ path: 'f.md', ...added, merged: text('y', middle, 2) }), true, 'the same in Markdown');
+  }
+  assert.equal(joinedText({ path: 'f.mjs', ...changed, merged: text('y', f('fromMain') + f('c', 'arg'), 1) }), false, 'a function before a changed line');
+});
+
+test('Markdown asks again when a conflict is not two additions', () => {
+  const both = { path: 'a.md', base: '# A\n- old\n- end\n', main: '# A\n- main\n- old\n- end\n' };
+  for (const [reviewed, merged] of [
+    ['# A\n- new\n- end\n', '# A\n- main\n- new\n- end\n'],
+    ['# A\n- end\n', '# A\n- main\n- end\n'],
+  ]) assert.equal(joinedText({ ...both, reviewed, merged }), false, 'an addition next to a change or a removal');
+  assert.equal(joinedLines({ base, reviewed, main: base.replace('Text.', 'Better text.'), merged: reviewed.replace('Text.', 'Better text.') }), false, 'an addition after a changed line');
+  const left = `# A\n${'<'.repeat(40)} ours\n- p\n${'|'.repeat(40)} base\n${'='.repeat(40)}\n- main\n${'>'.repeat(40)} theirs\n- old\n- end\n`;
+  assert.equal(joinedText({ ...both, reviewed: '# A\n- p\n- old\n- end\n', merged: left }), false, 'the conflict was committed');
+  assert.equal(joinedText({ ...both, base: '', reviewed: 'p', main: 'm', merged: 'p\nm\n' }), false, 'no end of line');
+});
+
+test('git that cannot run asks again with a warning', async (t) => {
+  const path = process.env.PATH;
+  t.after(() => { process.env.PATH = path; });
+  const [reviews, lines] = await printed(t, () => {
+    process.env.PATH = '';
+    return reviewsOf('j', gitHub(story()));
+  });
+  assert.deepEqual(reviews, {});
+  assert.match(lines[0], /^::warning::.*\bj\b.*git/);
 });
 
 const blobOf = (content) => {

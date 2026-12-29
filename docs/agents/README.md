@@ -67,14 +67,15 @@ A merge of `main` made by GitHub ("Update branch") keeps the verdicts of the com
 | --- | --- |
 | The PR left it alone | exactly the version of `main` (also when `main` removed it) |
 | Only the PR changed it | exactly the reviewed version |
-| Both changed it | what git merges without a conflict; or, for `.md` only, the changes of both sides and no other line. Lines that both added at the same place may stand in either order, each side's in one piece |
+| Both changed it | what git merges without a conflict (`git merge-file` decides, with the algorithm of `git merge`). When git reports a conflict in a `.md` file: git's text, with every conflict solved by keeping both additions, in either order and each in one piece |
 
 In every other case all reviewers are asked again, for example when:
 - a conflict in code was solved, however small;
+- a conflict in a `.md` file is about a line that one side changed or removed, not only about additions;
 - a file changed on both sides is binary, a symbolic link, missing in one of the four commits, or did not come back complete;
 - GitHub cut a list of files (`truncated`, or 300 files changed on `main` since the merge base);
 - the second parent is not on `main`;
-- a request failed. The run then prints a warning with the commit and goes on with the other PRs.
+- a request or git failed. The run then prints a warning with the commit and goes on with the other PRs.
 
 A rejection is kept like an approval, and a verdict on the merge itself replaces the older one of that role. At most 10 merges in a row are followed. GitHub is asked only when the commit before the merge has a verdict of a role that has not judged the merge itself.
 

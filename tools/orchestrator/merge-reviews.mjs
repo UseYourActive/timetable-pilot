@@ -1,6 +1,10 @@
 // Whether the reviews of a commit still count after main was merged into it. This decides what lands without a new
 // review, so everything that is unclear, incomplete or unreadable asks the reviewers again.
 // run.mjs cannot be imported by a test (it would run), so the reading of GitHub is here and takes `api` and `all` (gh.mjs).
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const REGULAR = new Set(['100644', '100755']);
 
@@ -42,132 +46,74 @@ export function mergeOnlyBringsMain({ base, reviewed, main, merged }) {
   return both;
 }
 
-/** Most cells of the table of common lines (40 MB); larger changes count as not merged by git. */
-const CELLS = 10_000_000;
-
-/** The changes from `a` to `b` as hunks `{ from, to, lines }`: lines `from`..`to` of `a` become `lines`. */
-export function hunks(a, b) {
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
-  let endA = a.length;
-  let endB = b.length;
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
-  const n = endA - start;
-  const m = endB - start;
-  if (n * m > CELLS) return null;
-  // Longest common subsequence of the middle parts, from the end, so that the walk below goes forward.
-  const width = m + 1;
-  const table = new Uint32Array((n + 1) * width);
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      table[i * width + j] = a[start + i] === b[start + j]
-        ? table[(i + 1) * width + j + 1] + 1
-        : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
-    }
-  }
-  const result = [];
-  let i = 0;
-  let j = 0;
-  let open = null;
-  const close = () => { if (open) { result.push(open); open = null; } };
-  while (i < n || j < m) {
-    if (i < n && j < m && a[start + i] === b[start + j]) { close(); i++; j++; continue; }
-    open ??= { from: start + i, to: start + i, lines: [] };
-    if (j < m && (i === n || table[i * width + j + 1] >= table[(i + 1) * width + j])) { open.lines.push(b[start + j]); j++; }
-    else { i++; open.to = start + i; }
-  }
-  close();
-  return result;
-}
-
-/** The hunks found from the end of the texts. Among equal lines they lie elsewhere than those of `hunks`. */
-function hunksFromEnd(a, b) {
-  return hunks(a.toReversed(), b.toReversed())
-    ?.map((h) => ({ from: a.length - h.to, to: a.length - h.from, lines: h.lines.toReversed() })).reverse() ?? null;
-}
-
-/** The changes of both sides in the order of `base`, a change both made only once; null when a text is too long. */
-function changesOf(find, a, b, c) {
-  const mine = find(a, b);
-  const other = find(a, c);
-  if (!mine || !other) return null;
-  const all = [...mine.map((h) => ({ ...h, side: 0 })), ...other.map((h) => ({ ...h, side: 1 }))]
-    .sort((x, y) => x.from - y.from || x.to - y.to);
-  return all.filter((h) => h.side === 0 || !mine.some((x) => x.from === h.from && x.to === h.to
-    && x.lines.length === h.lines.length && x.lines.every((line, i) => line === h.lines[i])));
-}
-
-/** `base` with the changes applied; null when changes of both sides meet or touch, which is a conflict for git too. */
-function applied(find, a, b, c) {
-  const changes = changesOf(find, a, b, c);
-  if (!changes) return null;
-  const out = [];
-  let at = 0;
-  let last = null;
-  for (const h of changes) {
-    if (last && (h.side === last.side ? h.from < at : h.from <= at)) return null;
-    out.push(...a.slice(at, h.from), ...h.lines);
-    at = h.to;
-    last = h;
-  }
-  return [...out, ...a.slice(at)].join('\n');
-}
+/** Longer than any marker git writes itself, so that a text that shows a conflict is not taken for one. */
+const MARKER = 40;
+const marker = (char) => char.repeat(MARKER);
 
 /**
- * The text git would write without a conflict: both sides' changes to `base` applied, or null when they meet.
- * Also null when equal lines in the text leave open where a change belongs, and that gives another result.
+ * What git makes of the changes of both sides to `base`, with the algorithm of `git merge`: the text, and how many
+ * conflicts are in it. Our own merge accepted conflicts and moved lines (#816), so git itself decides. Throws when git fails.
  */
-export function mergeOf(base, ours, theirs) {
-  const texts = [base, ours, theirs].map((t) => t.split('\n'));
-  const text = applied(hunks, ...texts);
-  return text !== null && text === applied(hunksFromEnd, ...texts) ? text : null;
+function gitMerge(base, ours, theirs, ...options) {
+  const cwd = mkdtempSync(join(tmpdir(), 'merge-reviews-'));
+  try {
+    for (const [name, text] of Object.entries({ base, ours, theirs })) writeFileSync(join(cwd, name), text);
+    const args = ['merge-file', '-p', '-q', '--diff-algorithm=histogram', `--marker-size=${MARKER}`, ...options,
+      'ours', 'base', 'theirs'];
+    const { status, stdout, stderr, error } = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 2 ** 30 });
+    if (error) throw error;
+    // The number of conflicts, at most 127; everything else is a failure
+    if (status === null || status > 127) throw new Error(`git merge-file ended with ${status}: ${stderr}`);
+    return { text: stdout, conflicts: status };
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 }
 
-/** Whether `merged` is `base` with all changes of both sides, where lines added at the same place stand in either order. */
-function keepsBoth(find, a, b, c, merged) {
-  const changes = changesOf(find, a, b, c);
-  if (!changes) return false;
-  let at = 0; // in the base
-  let done = 0; // in the merged text
-  const next = (lines) => {
-    const equal = lines.every((line, i) => merged[done + i] === line);
-    done += lines.length;
-    return equal;
-  };
-  for (let i = 0; i < changes.length; i++) {
-    const [h, other] = [changes[i], changes[i + 1]];
-    if (h.from < at || !next(a.slice(at, h.from))) return false;
-    at = h.to;
-    if (h.from === h.to && other?.from === h.from && other.to === h.to) {
-      const start = done;
-      if (!next([...h.lines, ...other.lines])) {
-        done = start;
-        if (!next([...other.lines, ...h.lines])) return false;
-      }
-      i++;
-    } else if (!next(h.lines)) return false;
-  }
-  return next(a.slice(at)) && done === merged.length;
+/** The text git writes when it merges both sides without a conflict; null when there is one. */
+export function mergeOf(base, ours, theirs) {
+  const { text, conflicts } = gitMerge(base, ours, theirs);
+  return conflicts === 0 ? text : null;
 }
+
+/** A conflict in the style diff3: the lines of ours, of the base and of theirs. */
+const CONFLICT = new RegExp(`^${marker('<')} ours\n(.*?)^\\|{${MARKER}} base\n(.*?)^${marker('=')}\n(.*?)^${marker('>')} theirs\n`, 'gms');
 
 /**
- * A text changed on both sides holds the changes of both and no other line, and each side's lines stay together and
- * in their order: a rule moved to another heading would mean something else. `null` stands for a missing text.
+ * Whether `merged` is git's merge in which every conflict is two additions at the same place, solved by keeping both,
+ * in either order and each in one piece. A conflict about a line of the base is none of these. So a rule can only
+ * stand where git itself puts it: under another heading it would mean something else. `null` stands for a missing text.
  */
 export function joinedLines({ base, reviewed, main, merged }) {
   const texts = [base, reviewed, main, merged];
-  if (texts.some((t) => typeof t !== 'string')) return false;
-  const lines = texts.map((t) => t.split('\n'));
-  return keepsBoth(hunks, ...lines) || keepsBoth(hunksFromEnd, ...lines);
+  if (texts.some((t) => typeof t !== 'string' || '<|=>'.split('').some((c) => t.includes(marker(c))))) return false;
+  // Git ends the last line of an addition for its marker, so a missing end of line would not be noticed
+  if (texts.some((t) => t && !t.endsWith('\n'))) return false;
+  const { text } = gitMerge(base, reviewed, main, '--diff3');
+  let from = 0; // in git's text
+  let at = 0; // in the merged text
+  const next = (part) => {
+    if (!merged.startsWith(part, at)) return false;
+    at += part.length;
+    return true;
+  };
+  for (const conflict of text.matchAll(CONFLICT)) {
+    const [whole, ours, old, theirs] = conflict;
+    if (old || !next(text.slice(from, conflict.index))) return false;
+    if (!next(ours + theirs) && !next(theirs + ours)) return false;
+    from = conflict.index + whole.length;
+  }
+  return next(text.slice(from)) && at === merged.length;
 }
 
 /**
  * A file changed on both sides was merged without a word of its own: it is what git writes without a conflict, or,
- * for Markdown, both sides were kept (`joinedLines`). `null` stands for a missing or unreadable text.
+ * for Markdown with a conflict, both additions were kept (`joinedLines`). `null` stands for a missing or unreadable text.
  */
 export function joinedText({ path, base, reviewed, main, merged }) {
   if ([base, reviewed, main, merged].some((t) => typeof t !== 'string')) return false;
-  if (mergeOf(base, reviewed, main) === merged) return true;
+  const text = mergeOf(base, reviewed, main);
+  if (text !== null) return text === merged;
   return path.endsWith('.md') && joinedLines({ base, reviewed, main, merged });
 }
 
@@ -183,7 +129,7 @@ export function textOf(blob) {
   }
 }
 
-/** Whether the merge of `main` into the commit `reviewed` brought nothing but main's changes. Throws when a request fails. */
+/** Whether the merge of `main` into the commit `reviewed` brought nothing but main's changes. Throws when a request or git fails. */
 export async function onlyBringsMain({ merge, reviewed, main }, api) {
   const compare = await api(`/{repo}/compare/${reviewed}...${main}`);
   if (!(compare.files?.length < 300)) return false; // GitHub lists at most 300
