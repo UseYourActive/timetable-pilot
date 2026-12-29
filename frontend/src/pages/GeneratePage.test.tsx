@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type DatasetSummary, type TimetableStatus } from '../api/client';
 import { GeneratePage } from './GeneratePage';
@@ -327,5 +327,49 @@ describe('GeneratePage', () => {
     rerender(page(OLD));
     expect(screen.queryByRole('button', { name: /Заета зала/ })).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Зареждане на обяснението' })).toBeInTheDocument();
+  });
+
+  it('never shows the late answers of one run under another', async () => {
+    const release: Record<string, () => void> = {};
+    const rule = { rule: 'H1', hard: true, matches: 1, score: '-1hard', examples: [] };
+    const need = {
+      date: '2026-09-15', dayLabel: 'вторник', week: 1, teacherId: 't', reason: 'ДЗ', from: '09:00', to: '17:00',
+      status: 'NEEDED', subject: 'ИКТ', typeLabel: 'л.', start: '09:15', end: '11:00', room: '212 Е', groups: [],
+    };
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: { timetableId: string } } }) => {
+      const id = init.params.path.timetableId;
+      const name = id === OLD.id ? 'първия' : 'втория';
+      const substitutions = path.endsWith('/substitutions');
+      const data = substitutions
+        ? [{ ...need, teacherName: `Преподавател на ${name}` }]
+        : [{ ...rule, constraint: `Правило на ${name}` }];
+      return new Promise((resolve) => {
+        release[`${id} ${substitutions ? 'substitutions' : 'violations'}`] = () =>
+          resolve({ data, error: undefined, response: new Response() });
+      });
+    }) as never);
+    const page = (run: TimetableStatus) => (
+      <GeneratePage
+        datasets={[dataset]}
+        runs={[NEW, OLD]}
+        selectedRun={run.id}
+        onSelectRun={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const answerFor = (run: TimetableStatus) =>
+      act(async () => {
+        release[`${run.id} violations`]();
+        release[`${run.id} substitutions`]();
+        await new Promise((r) => setTimeout(r));
+      });
+    const { rerender } = render(page(OLD));
+    rerender(page(NEW));
+    await answerFor(NEW);
+    await answerFor(OLD);
+
+    expect(screen.getByText(/Правило на втория — /)).toBeInTheDocument();
+    expect(screen.getByText('Преподавател на втория')).toBeInTheDocument();
+    expect(screen.queryByText(/на първия/)).not.toBeInTheDocument();
   });
 });

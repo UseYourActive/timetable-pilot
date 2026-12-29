@@ -120,10 +120,17 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
 
   const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(globalThis.location.search));
   const { options, whole, error: filtersError } = useFilterOptions(runId, query);
-  const [sheets, setSheets] = useState<Sheet[]>();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
   const [visible, setVisible] = useState(PAGE);
+  // What the sheets are asked with, a new object for every change: also a return to a former filter is a new request.
+  const [request, setRequest] = useState({ runId, query });
+  if (request.runId !== runId || request.query !== query) {
+    setRequest({ runId, query });
+    setVisible(PAGE);
+  }
+  /** The last answer with its request: it is shown only while that is the present one (#519). */
+  const [answer, setAnswer] = useState<{ request: typeof request; sheets?: Sheet[]; error?: string }>();
+  const { sheets, error } = answer?.request === request ? answer : {};
+  const loading = !!runId && hasFilter(query) && answer?.request !== request;
 
   const [number, setNumber] = useState('');
   const [student, setStudent] = useState<{ timetableId: string; sheets: Sheet[] }>();
@@ -137,8 +144,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const pageRef = useRef<HTMLDivElement>(null);
   const [minHeight, setMinHeight] = useState<number>();
 
-  const [calendars, setCalendars] = useState<CalendarLink[]>();
-  const [calendarsError, setCalendarsError] = useState<string>();
+  /** The calendars, or why they could not be loaded, with the timetable they belong to. */
+  const [calendarAnswer, setCalendarAnswer] = useState<{ runId: string; links?: CalendarLink[]; error?: string }>();
   const [examples, setExamples] = useState<string[]>([]);
   /** Undefined while it loads, null when it cannot be had. */
   const [term, setTerm] = useState<Term | null>();
@@ -146,6 +153,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [chosenWeek, setChosenWeek] = useState<number>();
   const [wholeTerm, setWholeTerm] = useState(false);
   const calendarRun = student?.timetableId ?? runId;
+  const { links: calendars, error: calendarsError } =
+    calendarRun && calendarAnswer?.runId === calendarRun ? calendarAnswer : {};
 
   useEffect(() => writeAddress(query), [query]);
 
@@ -191,32 +200,26 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   }, []);
 
   useEffect(() => {
-    setVisible(PAGE);
-    setSheets(undefined);
-    setError(undefined);
+    const { runId, query } = request;
     if (!runId || !hasFilter(query)) return;
     let current = true;
-    setLoading(true);
     api
       .GET('/api/timetables/{timetableId}/sheets', { params: { path: { timetableId: runId }, query } })
-      .then((r) => current && setSheets(unwrap(r)))
-      .catch((e: unknown) => current && setError(describeError(e)))
-      .finally(() => current && setLoading(false));
+      .then((r) => current && setAnswer({ request, sheets: unwrap(r) }))
+      .catch((e: unknown) => current && setAnswer({ request, error: describeError(e) }));
     return () => {
       current = false;
     };
-  }, [runId, query]);
+  }, [request]);
 
   useEffect(() => {
-    setCalendars(undefined);
-    setCalendarsError(undefined);
     if (!calendarRun) return;
     let current = true;
     api
       .GET('/api/timetables/{timetableId}/calendars', { params: { path: { timetableId: calendarRun } } })
-      .then((r) => current && setCalendars(unwrap(r)))
+      .then((r) => current && setCalendarAnswer({ runId: calendarRun, links: unwrap(r) }))
       // Without calendars the timetable is still readable; a message takes the place of the links.
-      .catch((e: unknown) => current && setCalendarsError(describeError(e)));
+      .catch((e: unknown) => current && setCalendarAnswer({ runId: calendarRun, error: describeError(e) }));
     return () => {
       current = false;
     };

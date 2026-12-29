@@ -2,6 +2,7 @@
 // ticket is or is not being worked on (waiting.mjs).
 import { appendFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
+import { reviewsOf } from './merge-reviews.mjs';
 import { readPulls } from './pulls.mjs';
 import { keepPulse } from './pulse.mjs';
 import { beingChanged, CI_JOBS, CODEQL_LANGUAGES, crashesOf, decideWithReasons, dependencies, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
@@ -27,23 +28,6 @@ async function sameFailureCount(number, sha) {
   const commits = (await all(`/{repo}/pulls/${number}/commits`)).map((c) => c.sha).reverse().slice(1, 8);
   const [current, ...earlier] = await Promise.all([sha, ...commits].map(failedNames));
   return sameFailures(current, earlier);
-}
-
-/**
- * Bringing a branch up to date makes a new commit without reviews. When GitHub itself merged main into the
- * reviewed commit, nothing in the PR changed, so the reviews of that commit still count.
- */
-async function reviewsOf(sha, depth = 0) {
-  const [statuses, commit] = await Promise.all([all(`/{repo}/commits/${sha}/statuses`), api(`/{repo}/commits/${sha}`)]);
-  const reviews = {};
-  for (const s of statuses.toReversed()) {
-    if (s.context.startsWith('agent-review/')) reviews[s.context.slice('agent-review/'.length)] = s.state;
-  }
-  const byGitHub = commit.parents.length === 2 && commit.committer?.login === 'web-flow' && commit.commit.verification?.verified;
-  if (!byGitHub || depth === 10) return reviews;
-  const other = await api(`/{repo}/compare/main...${commit.parents[1].sha}`);
-  if (other.ahead_by > 0) return reviews; // the second parent is not from main
-  return { ...(await reviewsOf(commit.parents[0].sha, depth + 1)), ...reviews };
 }
 
 // One question for all states: asked state by state, a run that starts in between is in none of the answers, and its
@@ -77,7 +61,7 @@ async function readPr(number, running, known) {
   return {
     ...common, checks, behind,
     // Only a merge commit can carry the reviews of the commit before it
-    reviews: mergeCommit ? await reviewsOf(common.sha) : reviewsIn(statuses),
+    reviews: mergeCommit ? await reviewsOf(common.sha, { api, all }) : reviewsIn(statuses),
     sameFailureCount: checks === 'failure' ? await sameFailureCount(number, common.sha) : 0,
   };
 }

@@ -63,6 +63,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | listSubstitutions | GET | /api/timetables/{timetableId}/substitutions | staff |
 | getFilterOptions | GET | /api/timetables/{timetableId}/filters | published |
 | listSheets | GET | /api/timetables/{timetableId}/sheets | published |
+| listRoomSheets | GET | /api/timetables/{timetableId}/room-sheets | published |
 | exportHtml | GET | /api/timetables/{timetableId}/export | published |
 | listCalendars | GET | /api/timetables/{timetableId}/calendars | published |
 | getCalendar | GET | /api/calendars/{calendarKey} | public |

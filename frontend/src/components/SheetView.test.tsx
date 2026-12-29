@@ -86,6 +86,29 @@ describe('SheetView', () => {
   });
 
 
+  it('shows the room in the header and the groups in the cells of a room sheet (#185)', () => {
+    const roomSheet: Sheet = {
+      ...sheet,
+      course: 0, courseRoman: '', specialty: '', specialtyShort: '', group: '', language: '', subgroups: [], electives: [],
+      entries: [
+        { ...sheet.entries[0], groups: 'СИТ 3 к. гр. 1 а,б; СИТ 3 к. гр. 2 а' },
+        { ...sheet.entries[1], subgroup: '*', groups: 'СИТ 3 к. гр. 1 б' },
+      ],
+      room: { id: '608 Е', type: 'LECTURE_HALL', capacity: 150, occupancy: 4 },
+    };
+    render(<SheetView sheet={roomSheet} grid={DEFAULT_GRID} />);
+    const view = within(screen.getByRole('region', { name: 'Разпис на зала 608 Е' }));
+    for (const text of ['зала', 'вид', 'места', 'заетост', '608 Е', 'лекционна зала', '150', '4,0 %']) {
+      expect(view.getByText(text)).toBeInTheDocument();
+    }
+    for (const text of ['курс', 'поток', 'спец.', 'група']) expect(view.queryByText(text)).not.toBeInTheDocument();
+    expect(view.getByText('л. ПС')).toBeInTheDocument();
+    expect(view.getByText('СИТ 3 к. гр. 1 а,б; СИТ 3 к. гр. 2 а')).toBeInTheDocument();
+    expect(view.getByText('(четна седм.) л.у. ПС')).toBeInTheDocument();
+    expect(view.getByText('СИТ 3 к. гр. 1 б')).toBeInTheDocument();
+    expect(view.getAllByText('Р. Радков')).toHaveLength(2);
+  });
+
   it('renders the official header', () => {
     render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />);
     expect(screen.getByText('РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ')).toBeInTheDocument();

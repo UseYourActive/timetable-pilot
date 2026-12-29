@@ -22,10 +22,6 @@ export default tseslint.config(
     rules: {
       // Not in the recommended set: a button without text or aria-label has no name for a screen reader.
       'jsx-a11y/control-has-associated-label': 'error',
-      // Switched off: 18 effects reset their state before they load the next item (the pattern the playbook
-      // client-page.md describes). Moving each reset out of its effect changes every page with data; that
-      // repair is a ticket of its own, after which the rule is switched on again.
-      'react-hooks/set-state-in-effect': 'off',
       // Not off, only adjusted: a parameter that a mock must take and a field left out with `...rest`
       // start with `_` or are rest siblings, which TypeScript already allows.
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],

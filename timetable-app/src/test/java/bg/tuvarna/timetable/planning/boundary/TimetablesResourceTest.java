@@ -32,6 +32,7 @@ import jakarta.inject.Inject;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -316,6 +317,105 @@ class TimetablesResourceTest {
     assertThat(html).contains("РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ", ">III<");
   }
 
+  private JsonPath roomSheets(Map<String, String> query) {
+    return given()
+        .queryParams(query)
+        .get("/api/timetables/" + timetableId + "/room-sheets")
+        .then()
+        .statusCode(200)
+        .extract()
+        .jsonPath();
+  }
+
+  @Test
+  @Order(4)
+  void room_sheets_hold_every_weekly_class_exactly_once() {
+    JsonPath sheets = roomSheets(Map.of());
+    List<String> rooms = sheets.getList("room.id", String.class);
+    assertThat(rooms).hasSizeGreaterThan(10).isSorted().doesNotHaveDuplicates();
+    assertThat(sheets.getList("room.type")).doesNotContainNull();
+    assertThat(sheets.getList("room.capacity", Integer.class)).allMatch(seats -> seats > 0);
+    assertThat(sheets.getList("room.occupancy", Double.class))
+        .allMatch(percent -> percent >= 0 && percent <= 100)
+        .anyMatch(percent -> percent > 0);
+
+    Map<String, List<Object>> expected = new HashMap<>();
+    for (Lesson lesson :
+        service.assignments(UUID.fromString(timetableId)).orElseThrow().getLessons()) {
+      if (lesson.isAssigned() && !lesson.isDated()) {
+        expected.put(
+            lesson.getId(),
+            List.of(
+                lesson.assignedRoom().id(),
+                lesson.getDay().name(),
+                lesson.getStartHour(),
+                lesson.getSpec().hours(),
+                lesson.getSpec().subject()));
+      }
+    }
+    List<Map<String, Object>> entries = sheets.getList("entries.flatten()");
+    assertThat(entries).hasSize(expected.size());
+    Map<String, List<Object>> actual = new HashMap<>();
+    for (int i = 0; i < rooms.size(); i++) {
+      List<Map<String, Object>> held = sheets.getList("[" + i + "].entries");
+      for (Map<String, Object> entry : held) {
+        actual.put(
+            (String) entry.get("lessonId"),
+            List.of(
+                rooms.get(i),
+                entry.get("day"),
+                entry.get("startHour"),
+                entry.get("hours"),
+                entry.get("subject")));
+      }
+    }
+    assertThat(actual).isEqualTo(expected);
+    assertThat(entries)
+        .allSatisfy(entry -> {
+          assertThat((String) entry.get("groups")).isNotBlank();
+          assertThat((String) entry.get("teacher")).isNotBlank();
+          assertThat(entry.get("date")).isNull();
+        });
+  }
+
+  @Test
+  @Order(4)
+  void room_sheets_filter_by_room_and_type() {
+    JsonPath labs = roomSheets(Map.of("roomType", "COMPUTER_LAB"));
+    assertThat(labs.getList("room.type", String.class)).isNotEmpty().containsOnly("COMPUTER_LAB");
+    String lab = labs.getString("[0].room.id");
+
+    assertThat(roomSheets(Map.of("room", lab)).getList("room.id", String.class))
+        .containsExactly(lab);
+    assertThat(
+            roomSheets(Map.of("room", lab, "roomType", "COMPUTER_LAB"))
+                .getList("room.id", String.class))
+        .containsExactly(lab);
+    assertThat(roomSheets(Map.of("room", lab, "roomType", "LECTURE_HALL")).getList("$")).isEmpty();
+    assertThat(roomSheets(Map.of("room", "няма такава зала")).getList("$")).isEmpty();
+  }
+
+  @Test
+  @Order(4)
+  void the_filters_offer_every_room_and_group_sheets_name_none() {
+    JsonPath sheets = roomSheets(Map.of());
+    JsonPath options = given().get("/api/timetables/" + timetableId + "/filters").jsonPath();
+    for (String field : List.of("id", "type", "capacity")) {
+      assertThat(options.getList("rooms." + field))
+          .isNotEmpty()
+          .isEqualTo(sheets.getList("room." + field));
+    }
+    List<Map<String, Object>> groups =
+        given().get("/api/timetables/" + timetableId + "/sheets").jsonPath().getList("$");
+    assertThat(groups).isNotEmpty().noneMatch(sheet -> sheet.containsKey("room"));
+    List<Map<String, Object>> classes =
+        given()
+            .get("/api/timetables/" + timetableId + "/sheets")
+            .jsonPath()
+            .getList("entries.flatten()");
+    assertThat(classes).isNotEmpty().noneMatch(entry -> entry.containsKey("groups"));
+  }
+
   @Test
   @Order(5)
   void html_export_in_the_official_layout() {
@@ -560,6 +660,7 @@ class TimetablesResourceTest {
     given().get("/api/timetables/" + unknown + "/violations").then().statusCode(404);
     given().get("/api/timetables/" + unknown + "/filters").then().statusCode(404);
     given().get("/api/timetables/" + unknown + "/sheets").then().statusCode(404);
+    given().get("/api/timetables/" + unknown + "/room-sheets").then().statusCode(404);
     given().get("/api/timetables/" + unknown + "/export").then().statusCode(404);
     given()
         .contentType(ContentType.JSON)

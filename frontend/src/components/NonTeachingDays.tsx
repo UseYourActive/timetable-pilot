@@ -110,8 +110,8 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
   const [year, setYear] = useState(String(new Date().getFullYear() + 1));
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
-  const load = useCallback(() => {
-    setState('loading');
+  /** Only reads the list, so the effect below resets no state: at first it is loading anyway. */
+  const read = useCallback(() => {
     api
       .GET('/api/non-teaching-days')
       .then((r) => {
@@ -124,7 +124,12 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
       });
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(read, [read]);
+
+  function retry() {
+    setState('loading');
+    read();
+  }
 
   const ready = state === 'ready';
   const errors = useMemo(() => days.map(rowErrors), [days]);
@@ -203,7 +208,7 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
         <Alert
           severity="error"
           action={
-            <Button color="inherit" onClick={load}>
+            <Button color="inherit" onClick={retry}>
               Опитай отново
             </Button>
           }

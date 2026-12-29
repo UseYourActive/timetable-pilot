@@ -37,7 +37,7 @@ class SheetCacheTest {
     return new SheetCache(
         id -> {
           builds.computeIfAbsent(id, key -> new AtomicInteger()).incrementAndGet();
-          return Optional.of(new SheetCache.Sheets(List.of(), List.of(), Map.of()));
+          return Optional.of(new SheetCache.Sheets(List.of(), List.of(), Map.of(), List.of()));
         },
         registry,
         size);
@@ -182,7 +182,7 @@ class SheetCacheTest {
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
-              return Optional.of(new SheetCache.Sheets(List.of(), List.of(), Map.of()));
+              return Optional.of(new SheetCache.Sheets(List.of(), List.of(), Map.of(), List.of()));
             },
             registry,
             8);

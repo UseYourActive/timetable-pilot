@@ -71,6 +71,25 @@ describe('SettingsPage', () => {
     expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
   });
 
+  it('shows the progress bar instead of the error while the settings are loaded again', async () => {
+    const BAR = { name: 'Зареждане на настройките' };
+    const get = vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      path === '/api/settings' ? Promise.reject(new TypeError('Failed to fetch')) : answer([])) as never);
+    render(<SettingsPage />);
+    await screen.findByText(/Настройките не могат да бъдат заредени/);
+    expect(screen.queryByRole('progressbar', BAR)).not.toBeInTheDocument();
+
+    let reply: (v: unknown) => void = () => undefined;
+    get.mockImplementation(((path: string) =>
+      path === '/api/settings' ? new Promise((r) => (reply = r)) : answer([])) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    expect(screen.getByRole('progressbar', BAR)).toBeInTheDocument();
+    expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
+    reply({ data: settings, error: undefined, response: new Response() });
+    await waitFor(() => expect(screen.getByLabelText('Първи учебен ден на семестъра')).toHaveValue('14.09.2026'));
+    expect(screen.queryByRole('progressbar', BAR)).not.toBeInTheDocument();
+  });
+
   it('shows the dates as ДД.ММ.ГГГГ and keeps Запази off while a date is wrong', async () => {
     mockGet();
     render(<SettingsPage />);
@@ -301,6 +320,7 @@ describe('SettingsPage', () => {
       saveDays();
 
       expect(await screen.findByRole('progressbar', { name: 'Обновяване на свободните дни' })).toBeInTheDocument();
+      expect(screen.queryByRole('progressbar', { name: 'Зареждане на настройките' })).not.toBeInTheDocument();
       for (const [label] of fields) expect(screen.getByLabelText(label)).toBeEnabled();
       reply({ data: { ...settings, partTimeHolidays: ['2026-09-08'] }, error: undefined, response: new Response() });
       expect(await screen.findByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
