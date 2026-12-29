@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:26:52.441Z",
+  "at": "2026-12-29T08:28:36.222Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as ticket #446: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #806: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,446,null,null,null,null]",
-      "since": "2026-12-29T08:13:30.414Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",806,null,null,null,null,null]",
+      "since": "2026-12-29T08:28:36.222Z"
     },
     {
       "issue": 270,
@@ -149,11 +149,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #806 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T08:25:07.105Z"
+      "state": "[\"pr\",\"checks\",null,806,null,null,null,null,null]",
+      "since": "2026-12-29T08:28:36.222Z"
     },
     {
       "issue": 447,
