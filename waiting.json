@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:55:43.550Z",
+  "at": "2026-12-29T18:58:17.533Z",
   "limit": null,
   "tickets": [
     {
@@ -170,10 +170,10 @@
       "issue": 869,
       "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
       "kind": "same-file",
-      "reason": "same file as ticket #883: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "reason": "same file as PR #905: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",null,883,null,null,null,null]",
-      "since": "2026-12-29T18:42:56.872Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",905,null,null,null,null,null]",
+      "since": "2026-12-29T18:58:17.533Z"
     },
     {
       "issue": 870,
@@ -207,7 +207,9 @@
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #905 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-29T18:42:56.872Z"
     },
@@ -232,11 +234,11 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "pr",
-      "reason": "PR #898 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,898,null,null,null,null,null]",
-      "since": "2026-12-29T18:54:05.239Z"
+      "state": "[\"next\",null,null,898,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T18:58:17.533Z"
     },
     {
       "issue": 887,
@@ -307,10 +309,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #898: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #905: `thesis/chapters/4.2-modules.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",898,null,null,null,null,null]",
-      "since": "2026-12-29T18:20:26.858Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",905,null,null,null,null,null]",
+      "since": "2026-12-29T18:58:17.533Z"
     },
     {
       "issue": 897,
