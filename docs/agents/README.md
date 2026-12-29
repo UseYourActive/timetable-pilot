@@ -386,6 +386,7 @@ The roles in `agents/roles/` stay short, because they are read in every run. The
 | `rest-endpoint.md` | An operation of the contract, its resource and component test |
 | `client-page.md` | A page or component of the web client |
 | `exporter.md` | An output format of a solved timetable |
+| `thesis-after-a-change.md` | A PR that changes code and also the thesis |
 | `failed-ci.md` | Red checks on a PR |
 
 Each has the sections Steps, Commands, Example (a real change in this repository), Known mistakes and Check, in that order, and fewer than 150 lines. `tools/docs/playbooks.test.mjs` (CI job `tools`) fails when a playbook names a file or folder that does not exist, is too long, misses a section, or is not listed in `AGENTS.md` exactly once. It also fails when a `curl` in a playbook calls an operation with the rule `staff` or `published` in the [access table](../architecture/access.md) without `-H "Authorization: Bearer $(cat .run/staff-token)"`; and when a `mvnw` command has `-Pfast` and names a component test (`@Tag("component")`), because that profile skips it and the build stays green. A command that continues with `\` counts as one. A path counts when it is in backticks and has a slash, or is the target of a relative link; write paths from the repository root. A path that git ignores, such as the generated `frontend/src/api/schema.d.ts`, counts as existing, so the test gives the same result in a fresh CI checkout. `node tools/workspace/check.mjs` runs that test when a playbook or `AGENTS.md` changes.
