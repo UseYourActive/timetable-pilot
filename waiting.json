@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:52:08.148Z",
+  "at": "2026-12-29T23:54:43.433Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,13 @@
     {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,931,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T23:52:08.148Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #931",
+      "also": [
+        "PR #931 is being changed"
+      ],
+      "state": "[\"running\",null,null,931,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T23:54:43.433Z"
     },
     {
       "issue": 885,
@@ -176,11 +178,11 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #932 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T23:41:48.169Z"
+      "state": "[\"pr\",\"checks\",null,932,null,null,null,null,null]",
+      "since": "2026-12-29T23:54:43.433Z"
     },
     {
       "issue": 892,
@@ -231,10 +233,10 @@
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
       "kind": "same-file",
-      "reason": "same file as PR #929: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #932: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",929,null,null,null,null,null]",
-      "since": "2026-12-29T23:40:07.490Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",932,null,null,null,null,null]",
+      "since": "2026-12-29T23:54:43.433Z"
     },
     {
       "issue": 902,
@@ -267,10 +269,19 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #929: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #932: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",929,null,null,null,null,null]",
-      "since": "2026-12-29T23:13:15.783Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",932,null,null,null,null,null]",
+      "since": "2026-12-29T23:54:43.433Z"
+    },
+    {
+      "issue": 933,
+      "title": "Разписи on a phone: the timetable grids scroll sideways but cannot be reached with the keyboard",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T23:54:43.433Z"
     }
   ]
 }
