@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:32:29.693Z",
+  "at": "2026-12-29T01:33:20.762Z",
   "tickets": [
     {
       "issue": 105,
@@ -368,13 +368,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #689",
-      "also": [
-        "PR #689 is being changed"
-      ],
-      "state": "[\"running\",null,null,689,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:26:16.864Z"
+      "kind": "pr",
+      "reason": "PR #689 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
+      "since": "2026-12-29T01:33:20.762Z"
     },
     {
       "issue": 537,
@@ -487,11 +485,13 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "pr",
-      "reason": "PR #707 is approved and waits to be merged; 9 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,707,null,null,null,null,null]",
-      "since": "2026-12-29T01:26:16.864Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #707",
+      "also": [
+        "PR #707 is approved and waits to be merged; 9 tickets wait for its files"
+      ],
+      "state": "[\"running\",null,null,707,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T01:33:20.762Z"
     },
     {
       "issue": 562,
@@ -577,13 +577,11 @@
     {
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #724",
-      "also": [
-        "PR #724 is approved and waits to be merged; 2 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,724,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T01:31:04.578Z"
+      "kind": "pr",
+      "reason": "PR #724 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,724,null,null,null,null,null]",
+      "since": "2026-12-29T01:33:20.762Z"
     },
     {
       "issue": 580,
@@ -800,6 +798,15 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-29T01:32:29.693Z"
+    },
+    {
+      "issue": 727,
+      "title": "Security: Executing a command with a relative path (java/relative-path-command)",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T01:33:20.762Z"
     }
   ]
 }
