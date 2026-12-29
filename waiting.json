@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:33:44.197Z",
+  "at": "2026-12-29T08:35:23.009Z",
   "limit": null,
   "tickets": [
     {
@@ -185,13 +185,11 @@
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #804",
-      "also": [
-        "PR #804 is being changed"
-      ],
-      "state": "[\"running\",null,null,804,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T08:30:08.448Z"
+      "kind": "pr",
+      "reason": "PR #804 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,804,null,null,null,null,null]",
+      "since": "2026-12-29T08:35:23.009Z"
     },
     {
       "issue": 519,
@@ -295,11 +293,13 @@
     {
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,805,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T08:33:44.197Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #805",
+      "also": [
+        "PR #805 is being changed"
+      ],
+      "state": "[\"running\",null,null,805,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T08:35:23.009Z"
     },
     {
       "issue": 626,
