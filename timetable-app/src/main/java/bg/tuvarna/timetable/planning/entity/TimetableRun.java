@@ -128,6 +128,11 @@ public record TimetableRun(
     return publication != null && publication.isPublic();
   }
 
+  /** Whether staff may still change it: it is solved and neither published nor cancelled. */
+  public boolean isDraft() {
+    return publication != null && publication.state() == Publication.DRAFT;
+  }
+
   /**
    * The same run after a publication step.
    *
