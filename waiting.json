@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:21:45.474Z",
+  "at": "2026-12-29T16:22:50.487Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,13 @@
     {
       "issue": 856,
       "title": "Release build: ignore the Maven repositories that dependencies declare, so only Maven Central is asked",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,857,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T16:21:45.474Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #857",
+      "also": [
+        "PR #857 is being changed"
+      ],
+      "state": "[\"running\",null,null,857,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T16:22:50.487Z"
     }
   ]
 }
