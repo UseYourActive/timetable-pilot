@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:01:03.448Z",
+  "at": "2026-12-29T10:03:01.664Z",
   "limit": null,
   "tickets": [
     {
@@ -286,11 +286,11 @@
     {
       "issue": 816,
       "title": "Keep the reviews of a PR when a builder only merged main into it",
-      "kind": "pr",
-      "reason": "PR #818 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,818,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
+      "state": "[\"next\",null,null,818,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T10:03:01.664Z"
     }
   ]
 }
