@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:16:58.990Z",
+  "at": "2026-12-29T06:17:58.904Z",
   "limit": null,
   "tickets": [
     {
@@ -212,11 +212,11 @@
     {
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
-      "kind": "pr",
-      "reason": "PR #781 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,781,null,null,null,null,null]",
-      "since": "2026-12-29T06:12:22.114Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T06:17:58.904Z"
     },
     {
       "issue": 498,
