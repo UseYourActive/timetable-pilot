@@ -7,7 +7,7 @@ import { UNRELATED } from './paths.mjs';
 import { fingerprint, passedBefore } from './reuse.mjs';
 
 /** The jobs whose `if:` reads the output of the `changes` job. */
-export const FILTERED = ['backend', 'container', 'mutation'];
+export const FILTERED = ['backend', 'container', 'monitoring', 'mutation'];
 
 /**
  * @param {string[]} files changed paths, relative to the repository root

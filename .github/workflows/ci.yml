@@ -22,6 +22,8 @@ jobs:
       # The second half of the backend checks (#196): runs exactly when the backend job runs.
       backend-services: ${{ steps.choose.outputs.backend }}
       container: ${{ steps.choose.outputs.container }}
+      # The monitoring checks (#432): chosen exactly when container is (tools/ci/paths.mjs).
+      monitoring: ${{ steps.choose.outputs.monitoring }}
       mutation: ${{ steps.choose.outputs.mutation }}
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
@@ -177,6 +179,9 @@ jobs:
     runs-on: ubuntu-latest
     # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
     timeout-minutes: 30
+    env:
+      # Health is asked every second while a container starts (compose.ci.yaml, #432); the checks stay the same.
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:compose.ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -192,37 +197,93 @@ jobs:
             tools/ci/maven-plugins.sh
       # What needs no Maven build runs next to it (#280); tools/ci/background.sh keeps each output and exit status,
       # and the steps below wait for them and fail with the log when one failed.
-      - name: Start in the background what needs no Maven build (client image, databases, Keycloak, images, trivy database)
+      - name: Start in the background what needs no Maven build (client image, databases, Keycloak, base image)
         run: |
           tools/ci/background.sh start client docker compose build client
           tools/ci/background.sh start keycloak docker compose up -d --wait --wait-timeout 300 db keycloak-db keycloak
-          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector
-          tools/ci/background.sh start base-image docker pull eclipse-temurin:21-jre
-          tools/ci/background.sh start trivy-db tools/ci/trivy-libs.sh --db-only
+          tools/ci/background.sh start base-image docker pull "$(sed -n 's/^FROM //p' timetable-app/src/main/docker/Dockerfile.jvm)"
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
-      - name: Black-box tests against the container image
-        run: ./mvnw -B -ntp verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+      # The black-box tests start their own containers on their own network and ports, so the stack is checked next to
+      # them (#432) as soon as Maven has packaged the three services; "Result of the black-box tests" reads their end.
+      - name: Start the download of the trivy database in the background
+        # Only now (#432): unpacking it slowed the step above from 10 s to 50 s.
+        run: tools/ci/background.sh start trivy-db tools/ci/trivy-libs.sh --db-only
+      - name: Start the build and the black-box tests against the container image, in the background
+        run: tools/ci/background.sh start maven ./mvnw -B -ntp -T 1C verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+      - name: Server, export and authentication service are packaged
+        # The goal after quarkus:build in each module; when Maven ends without these lines, this goes on or fails with it.
+        run: tools/ci/background.sh until maven '(merge) @ timetable-app' '(merge) @ timetable-export' '(merge) @ timetable-auth'
+      # Both scans as the trivy-action steps did: rootfs, vulnerabilities, HIGH and CRITICAL with a fix, exit code 1.
+      - name: Start the scans for vulnerable libraries in the built server and authentication service, in the background
+        run: |
+          tools/ci/background.sh wait trivy-db
+          tools/ci/background.sh start trivy tools/ci/trivy-libs.sh timetable-app/target/quarkus-app/lib timetable-auth/target/quarkus-app/lib
+      - name: Client image, Postgres, Keycloak and the base image are ready
+        run: tools/ci/background.sh wait client keycloak base-image
+      - name: Start the whole stack with Docker Compose and wait until it is healthy
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Smoke checks through the client, and data kept after down and up
+        shell: pwsh
+        run: ./scripts/smoke.ps1 -Env stack -Persist
+      - name: Result of the black-box tests against the container image
+        # Also after a failed step above, so that one run shows both.
+        if: ${{ !cancelled() }}
+        run: tools/ci/background.sh wait maven
       - name: Test summary (never changes the result of the job, #327)
         if: always()
         run: node tools/ci/test-report.mjs --job container timetable-it/target/failsafe-reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: test-results-container, path: test-results.json, if-no-files-found: ignore }
-      # Both scans as the trivy-action steps did: rootfs, vulnerabilities, HIGH and CRITICAL with a fix, exit code 1.
-      - name: Start the scans for vulnerable libraries in the built server and authentication service, in the background
+      - name: Vulnerable libraries in the built server and authentication service (high and critical, fix available)
+        run: tools/ci/background.sh wait trivy
+      - name: Logs of the stack
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+  monitoring:
+    # The smoke checks of the Compose profile monitoring (#311, #313, #315), next to container instead of after it (#432).
+    needs: changes
+    if: needs.changes.outputs.monitoring == 'true'
+    runs-on: ubuntu-latest
+    # Budget 20 for tools/ci/maven-plugins.sh when Maven Central answers 429 (MAVEN_BUDGET, #292) plus 10 for the build.
+    timeout-minutes: 30
+    env:
+      # Health is asked every second while a container starts (compose.ci.yaml, #432); the checks stay the same.
+      COMPOSE_FILE: compose.yaml:compose.override.yaml:compose.ci.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          # Read only: this job runs no tests, so its ~/.m2 lacks what the jobs that run them need (#170, #314).
+          cache-read-only: true
+          # Same key as the other Maven jobs (#304): the pom files and the plugin pre-fetch.
+          cache-dependency-path: |
+            **/pom.xml
+            tools/ci/maven-plugins.sh
+      - name: Start in the background what needs no Maven build (client image, databases, Keycloak, images)
         run: |
-          tools/ci/background.sh wait trivy-db
-          tools/ci/background.sh start trivy tools/ci/trivy-libs.sh timetable-app/target/quarkus-app/lib timetable-auth/target/quarkus-app/lib
+          tools/ci/background.sh start client docker compose build client
+          tools/ci/background.sh start keycloak docker compose up -d --wait --wait-timeout 300 db keycloak-db keycloak
+          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector tempo
+          tools/ci/background.sh start base-image docker pull "$(sed -n 's/^FROM //p' timetable-app/src/main/docker/Dockerfile.jvm)"
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
+      - name: Build the modules of the images (their tests run in backend, backend-services and container)
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
       - name: Client image, Postgres, Keycloak and the pulled images are ready
         run: tools/ci/background.sh wait client keycloak images base-image
       - name: Start the whole stack with Docker Compose and wait until it is healthy
+        # First without the profile, as before #432: the next step then recreates server, export and auth with traces
+        # on, and the client has to find their new addresses (docs/lessons.md, #315).
         run: docker compose up -d --build --wait --wait-timeout 300
-      - name: Vulnerable libraries in the built server and authentication service (high and critical, fix available)
-        run: tools/ci/background.sh wait trivy
-      - name: Smoke checks through the client, and data kept after down and up
-        shell: pwsh
-        run: ./scripts/smoke.ps1 -Env stack -Persist
       - name: Monitoring profile healthy, Prometheus scrapes the server, Grafana has its data source (#311)
         # With traces on (#315): the services start again with QUARKUS_OTEL_SDK_DISABLED=false.
         env:
@@ -569,7 +630,7 @@ jobs:
           "$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' compose.yaml)" test rules timetable.test.yml
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts]
+    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:
