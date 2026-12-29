@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:53:00.431Z",
+  "at": "2026-12-29T16:53:53.542Z",
   "limit": null,
   "tickets": [
     {
@@ -125,7 +125,7 @@
       "kind": "running",
       "reason": "running: code-reviewer on PR #849",
       "also": [
-        "PR #849 is being changed"
+        "PR #849 is approved and waits to be merged; no ticket waits for its files"
       ],
       "state": "[\"running\",null,null,849,null,null,null,\"code-reviewer\",null]",
       "since": "2026-12-29T16:53:00.431Z"
@@ -187,11 +187,11 @@
     {
       "issue": 862,
       "title": "Change the room of a class in the grid, and show every place where the held class fits",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T16:53:00.431Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T16:53:53.542Z"
     },
     {
       "issue": 863,
@@ -205,11 +205,11 @@
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #866 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T16:49:22.248Z"
+      "state": "[\"pr\",\"checks\",null,866,null,null,null,null,null]",
+      "since": "2026-12-29T16:53:53.542Z"
     }
   ]
 }
