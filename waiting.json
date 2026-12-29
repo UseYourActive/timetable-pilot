@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:10:12.638Z",
+  "at": "2026-12-29T03:11:03.818Z",
   "limit": null,
   "tickets": [
     {
@@ -439,13 +439,11 @@
     {
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
-      "kind": "running",
-      "reason": "running: designer on PR #750",
-      "also": [
-        "PR #750 is being changed"
-      ],
-      "state": "[\"running\",null,null,750,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "kind": "pr",
+      "reason": "PR #750 is approved and waits to be merged; 9 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,750,null,null,null,null,null]",
+      "since": "2026-12-29T03:11:03.818Z"
     },
     {
       "issue": 570,
@@ -600,13 +598,11 @@
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #730",
-      "also": [
-        "PR #730 is approved and waits to be merged; no ticket waits for its files"
-      ],
-      "state": "[\"running\",null,null,730,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "kind": "pr",
+      "reason": "PR #730 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,730,null,null,null,null,null]",
+      "since": "2026-12-29T03:11:03.818Z"
     },
     {
       "issue": 638,
@@ -679,15 +675,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
       "since": "2026-12-29T01:58:50.846Z"
-    },
-    {
-      "issue": 753,
-      "title": "Quick check names component tests as run although the fast profile skips them",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T03:08:29.503Z"
     }
   ]
 }
