@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:13:26.436Z",
+  "at": "2026-12-29T02:14:16.684Z",
   "limit": null,
   "tickets": [
     {
@@ -475,11 +475,11 @@
     {
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T02:13:26.436Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T02:14:16.684Z"
     },
     {
       "issue": 568,
@@ -493,11 +493,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "resting",
-      "reason": "plan limit or a stop: rests until about 02:13 UTC",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T01:44:35.455Z"
+      "state": "[\"next\",null,null,714,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:14:16.684Z"
     },
     {
       "issue": 570,
@@ -530,12 +530,12 @@
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #741",
+      "reason": "running: code-reviewer on PR #741",
       "also": [
         "PR #741 is being changed"
       ],
-      "state": "[\"running\",null,null,741,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T02:12:20.038Z"
+      "state": "[\"running\",null,null,741,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T02:14:16.684Z"
     },
     {
       "issue": 586,
