@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:40:08.115Z",
+  "at": "2026-12-29T07:41:33.570Z",
   "limit": null,
   "tickets": [
     {
@@ -194,13 +194,11 @@
     {
       "issue": 499,
       "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #799",
-      "also": [
-        "PR #799 is being changed"
-      ],
-      "state": "[\"running\",null,null,799,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T07:40:08.115Z"
+      "kind": "pr",
+      "reason": "PR #799 is approved and waits to be merged; 7 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,799,null,null,null,null,null]",
+      "since": "2026-12-29T07:41:33.570Z"
     },
     {
       "issue": 518,
