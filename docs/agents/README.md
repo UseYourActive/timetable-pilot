@@ -269,9 +269,9 @@ These numbers are from the time of 14 shards; what nine took is in the [history]
 The [times of the pipelines](../pipelines.md) show the current times of each job, measured daily (see [below](#times-of-the-pipelines)). How the jobs got their present form, with the measurements of single runs, is in the [history of the CI measurements](ci-history.md).
 
 ## Running out of tokens
-Commits are pushed every two minutes, and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
+Commits are pushed every two minutes (`checkpoint.sh`), and progress notes are kept in one comment on the ticket. The subscription plan is used first. The backup API key is used only when the plan is at its limit or cannot log in.
 
-A run that stops halfway does not lose its work: the last step commits what is left (`wip: save unfinished work`) and pushes it, `finish.mjs` saves the progress notes on the ticket and sets `agent:waiting`, and after 30 minutes the orchestrator starts the same role again with the task `resume`, which continues from the notes and the commits.
+A run that stops halfway does not lose its work: the last step commits what is left (`wip: save unfinished work`) and pushes it, after a push of `checkpoint.sh` that is still on its way (`push.sh`); then `finish.mjs` saves the progress notes on the ticket and sets `agent:waiting`, and after 30 minutes the orchestrator starts the same role again with the task `resume`, which continues from the notes and the commits.
 
 ### One try for all
 The limit is the same for all agents, so it has one common state: `limit.json` on the data branch `agent-runs` (`limit.mjs`). On 2026-12-27 the same four runs had been started again about every 46 minutes for twelve hours (#323).
