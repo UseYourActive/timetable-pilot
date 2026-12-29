@@ -9,6 +9,7 @@ export type DatasetSummary = Schemas['DatasetSummary'];
 export type CourseProject = Schemas['CourseProject'];
 export type TimetableStatus = Schemas['TimetableStatus'];
 export type ConstraintViolation = Schemas['ConstraintViolation'];
+export type IgnoredWish = Schemas['IgnoredWish'];
 export type ConstraintRule = Schemas['ConstraintRule'];
 export type ConstraintLevel = Schemas['ConstraintLevel'];
 export type FilterOptions = Schemas['FilterOptions'];
