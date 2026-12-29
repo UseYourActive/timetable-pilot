@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:16:51.473Z",
+  "at": "2026-12-29T05:18:47.881Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "same-file",
-      "reason": "same file as ticket #474: `deploy/compose.server.yaml`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"deploy/compose.server.yaml\",null,474,null,null,null,null]",
-      "since": "2026-12-28T23:26:56.782Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:18:47.881Z"
     },
     {
       "issue": 319,
@@ -168,10 +168,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #573: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as ticket #316: `compose.yaml`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,573,null,null,null,null]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"same-file\",null,\"compose.yaml\",null,316,null,null,null,null]",
+      "since": "2026-12-29T05:18:47.881Z"
     },
     {
       "issue": 446,
@@ -214,7 +214,9 @@
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #781 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-29T05:13:59.624Z"
     },
@@ -358,11 +360,11 @@
     {
       "issue": 573,
       "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #780 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-29T05:04:12.159Z"
+      "state": "[\"pr\",\"checks\",null,780,null,null,null,null,null]",
+      "since": "2026-12-29T05:18:47.881Z"
     },
     {
       "issue": 592,
@@ -439,11 +441,13 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:16:51.473Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #747",
+      "also": [
+        "next: code-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:18:47.881Z"
     },
     {
       "issue": 625,
@@ -493,11 +497,13 @@
     {
       "issue": 727,
       "title": "Security: Executing a command with a relative path (java/relative-path-command)",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,777,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:16:51.473Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #777",
+      "also": [
+        "PR #777 is being changed"
+      ],
+      "state": "[\"running\",null,null,777,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:18:47.881Z"
     },
     {
       "issue": 737,
