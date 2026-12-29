@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:23:21.830Z",
+  "at": "2026-12-29T04:25:02.350Z",
   "limit": null,
   "tickets": [
     {
@@ -15,12 +15,12 @@
       "issue": 120,
       "title": "Thesis: presentation for the defence",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #767",
+      "reason": "running: thesis-writer on PR #767",
       "also": [
         "PR #767 is being changed"
       ],
-      "state": "[\"running\",null,null,767,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T04:21:19.464Z"
+      "state": "[\"running\",null,null,767,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-29T04:25:02.350Z"
     },
     {
       "issue": 171,
@@ -277,13 +277,11 @@
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #766",
-      "also": [
-        "PR #766 is being changed"
-      ],
-      "state": "[\"running\",null,null,766,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T04:23:21.830Z"
+      "kind": "pr",
+      "reason": "PR #766 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,766,null,null,null,null,null]",
+      "since": "2026-12-29T04:25:02.350Z"
     },
     {
       "issue": 527,
@@ -315,11 +313,13 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "pr",
-      "reason": "PR #752 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #752",
+      "also": [
+        "PR #752 is being changed"
+      ],
+      "state": "[\"running\",null,null,752,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T04:25:02.350Z"
     },
     {
       "issue": 537,
@@ -378,11 +378,13 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,763,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T04:23:21.830Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #763",
+      "also": [
+        "PR #763 is being changed"
+      ],
+      "state": "[\"running\",null,null,763,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T04:25:02.350Z"
     },
     {
       "issue": 558,
@@ -515,11 +517,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:25:02.350Z"
     },
     {
       "issue": 623,
@@ -585,17 +587,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",752,null,null,null,null,null]",
       "since": "2026-12-29T03:08:29.503Z"
-    },
-    {
-      "issue": 728,
-      "title": "Thesis diagrams: titles of states clear of borders and arrows, and a check for filled start and end symbols",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #771",
-      "also": [
-        "PR #771 is being changed"
-      ],
-      "state": "[\"running\",null,null,771,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:21:19.464Z"
     },
     {
       "issue": 737,
