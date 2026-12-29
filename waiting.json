@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:30:50.690Z",
+  "at": "2026-12-29T16:31:48.720Z",
   "limit": null,
   "tickets": [
     {
@@ -77,13 +77,11 @@
     {
       "issue": 430,
       "title": "Decide on Harden-Runner block mode for the release workflow after two recorded releases",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [
-        "blocked: waits for the ticket writer to correct it"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T16:30:50.690Z"
+      "kind": "not-before",
+      "reason": "waits until 2027-01-06 00:00 UTC (line `Not before:`)",
+      "also": [],
+      "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T16:31:48.720Z"
     },
     {
       "issue": 450,
