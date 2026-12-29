@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:11:56.659Z",
+  "at": "2026-12-29T17:13:01.953Z",
   "limit": null,
   "tickets": [
     {
@@ -177,23 +177,21 @@
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #866",
+      "reason": "running: code-reviewer on PR #866",
       "also": [
         "PR #866 is being changed"
       ],
-      "state": "[\"running\",null,null,866,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T17:11:10.897Z"
+      "state": "[\"running\",null,null,866,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T17:13:01.953Z"
     },
     {
       "issue": 867,
       "title": "Change the room of a class in the grid",
-      "kind": "running",
-      "reason": "running: frontend-developer",
-      "also": [
-        "PR #877 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T16:57:18.924Z"
+      "kind": "pr",
+      "reason": "PR #877 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,877,null,null,null,null,null]",
+      "since": "2026-12-29T17:13:01.953Z"
     },
     {
       "issue": 868,
@@ -234,20 +232,20 @@
     {
       "issue": 872,
       "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
-      "kind": "running",
-      "reason": "running: idea-judge",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
-      "since": "2026-12-29T17:11:10.897Z"
-    },
-    {
-      "issue": 873,
-      "title": "Prefer rooms in the same building for classes that follow each other",
       "kind": "idea",
       "reason": "idea: waits for its turn, one idea at a time",
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:02:13.054Z"
+      "since": "2026-12-29T17:13:01.953Z"
+    },
+    {
+      "issue": 873,
+      "title": "Prefer rooms in the same building for classes that follow each other",
+      "kind": "next",
+      "reason": "next: idea-judge starts for the idea judge",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
+      "since": "2026-12-29T17:13:01.953Z"
     },
     {
       "issue": 874,
