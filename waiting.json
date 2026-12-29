@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:36:44.994Z",
+  "at": "2026-12-29T03:39:09.191Z",
   "limit": null,
   "tickets": [
     {
@@ -15,7 +15,7 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "pr",
-      "reason": "PR #721 is approved and waits to be merged; 2 tickets wait for its files",
+      "reason": "PR #721 is approved and waits to be merged; 3 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,721,null,null,null,null,null]",
       "since": "2026-12-29T03:30:27.186Z"
@@ -320,11 +320,13 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,752,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T03:36:44.994Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #752",
+      "also": [
+        "PR #752 is being changed"
+      ],
+      "state": "[\"running\",null,null,752,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T03:39:09.191Z"
     },
     {
       "issue": 537,
@@ -455,11 +457,13 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "blocked",
-      "reason": "blocked: waits for the ticket writer to correct it",
-      "also": [],
-      "state": "[\"blocked\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T03:34:36.610Z"
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [
+        "blocked: waits for the ticket writer to correct it"
+      ],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T03:39:09.191Z"
     },
     {
       "issue": 592,
@@ -536,13 +540,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T03:36:44.994Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T03:39:09.191Z"
     },
     {
       "issue": 623,
@@ -635,15 +637,6 @@
       "since": "2026-12-29T01:58:50.846Z"
     },
     {
-      "issue": 758,
-      "title": "Quick check: run the thesis listing tests when a class cited in the thesis changes",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T03:34:36.610Z"
-    },
-    {
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
       "kind": "same-file",
@@ -651,6 +644,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",751,null,null,null,null,null]",
       "since": "2026-12-29T03:33:20.170Z"
+    },
+    {
+      "issue": 761,
+      "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
+      "kind": "same-file",
+      "reason": "same file as PR #752: `thesis/chapters`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/chapters\",752,null,null,null,null,null]",
+      "since": "2026-12-29T03:39:09.191Z"
     }
   ]
 }
