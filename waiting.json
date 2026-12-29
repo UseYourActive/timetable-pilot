@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:40:13.799Z",
+  "at": "2026-12-29T10:40:57.316Z",
   "limit": null,
   "tickets": [
     {
@@ -88,11 +88,11 @@
     {
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
-      "kind": "pr",
-      "reason": "PR #826 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,826,null,null,null,null,null]",
-      "since": "2026-12-29T10:40:13.799Z"
+      "state": "[\"next\",null,null,826,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T10:40:57.316Z"
     },
     {
       "issue": 396,
