@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:16:23.734Z",
+  "at": "2026-12-29T22:17:25.921Z",
   "limit": null,
   "tickets": [
     {
@@ -270,11 +270,13 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,923,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T22:16:23.734Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #923",
+      "also": [
+        "PR #923 is being changed"
+      ],
+      "state": "[\"running\",null,null,923,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T22:17:25.921Z"
     },
     {
       "issue": 900,
