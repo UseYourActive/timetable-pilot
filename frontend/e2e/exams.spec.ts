@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Schemas } from '../src/api/client';
@@ -23,6 +23,8 @@ const GROUP_EXAMS = SESSION.exams.filter((e) =>
 let scheduleId: string | undefined;
 
 const auth = () => ({ authorization: `Bearer ${staffToken()}` });
+
+const posted = (path: string) => (r: Response) => r.request().method() === 'POST' && new URL(r.url()).pathname === path;
 
 async function schedule(request: APIRequestContext, id: string): Promise<Schemas['ExamScheduleStatus']> {
   const response = await request.get(`/api/exam-schedules/${id}`, { headers: auth() });
@@ -69,16 +71,16 @@ test.describe.serial('an exam session from the file to the visitor', () => {
 
     await page.getByLabel('Файл на сесия').setInputFiles(SESSION_FILE);
     await page.getByLabel('Име (по желание)').fill(name);
+    const imported = page.waitForResponse(posted('/api/exam-sessions'));
     await page.getByRole('button', { name: 'Импортирай сесията' }).click();
+    expect((await imported).status(), 'POST /api/exam-sessions').toBe(201);
     const sessions = page.getByRole('combobox', { name: 'Сесия' });
     await expect(sessions).toContainText(name);
     await sessions.click();
     await page.getByRole('option', { name: new RegExp(`^${name} \\(.*${SESSION.exams.length} изпита\\)$`) }).click();
 
     await page.getByLabel('Време (секунди)').fill(String(PLAN_SECONDS));
-    const answer = page.waitForResponse(
-      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/exam-schedules',
-    );
+    const answer = page.waitForResponse(posted('/api/exam-schedules'));
     await page.getByRole('button', { name: 'Генерирай' }).click();
     const started = await answer;
     expect(started.status(), 'POST /api/exam-schedules').toBe(202);

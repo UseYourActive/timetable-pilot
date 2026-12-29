@@ -30,7 +30,13 @@ npm run e2e:browser   # once: Chromium of the pinned Playwright version
 npm run e2e
 ```
 
-Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable. When there is none, it plans the sample for 5 s with `.run/staff-token` (or `E2E_STAFF_TOKEN`) and publishes the result; later runs reuse it. When the server or the client does not answer, it stops at once and names the address and the setup command. `E2E_BASE_URL` chooses another client than `http://localhost:5173`; the CI job `e2e` runs it so on the Compose stack. A violation of impact `serious` or `critical` fails the test, a lesser one is printed. A failed test leaves a trace and a screenshot in `frontend/test-results/`.
+Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable. When there is none, it plans the sample for 5 s with `.run/staff-token` (or `E2E_STAFF_TOKEN`) and publishes the result; later runs reuse it. When the server or the client does not answer, it stops at once and names the address and the setup command. `E2E_BASE_URL` chooses another client than `http://localhost:5173`; the CI job `e2e` runs it so on the Compose stack, with a token of the development planner in `E2E_STAFF_TOKEN`. A violation of impact `serious` or `critical` fails the test, a lesser one is printed. A failed test leaves a trace and a screenshot in `frontend/test-results/`.
+
+`frontend/e2e/exams.spec.ts` (`npm run e2e -- exams.spec.ts`) follows an exam session through the real server: staff import `data/synthetic/exam-session-regular.json` with the form, plan it for 10 s and publish it at desktop width; then a visitor without a login reads it at 390 × 844 by date and by group, and axe checks the page. At the end the test cancels the schedule it published, so it can run again; the imported session and the cancelled schedule stay in the database.
+
+The workspace has no authentication service, so the login of this test is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The test fails when anything else than the server answers a call under `/api/`. Without a token it stops at once and names the setup command.
+
+The server accepts changes only from a page at `http://localhost:5173` (`quarkus.http.cors.origins`): a dev server on another port gets 403 for the import.
 
 The other browser tests have their own commands: `npm run e2e:client` answers the calls itself and needs no server (Q005, CI job `ui-speed`), `npm run e2e:stack` walks the main path on the Compose stack.
 
