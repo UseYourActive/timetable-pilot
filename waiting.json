@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:02:06.056Z",
+  "at": "2026-12-29T05:03:00.650Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as ticket #530: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,530,null,null,null,null]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 252,
@@ -168,10 +168,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java`",
+      "reason": "same file as ticket #573: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",null,573,null,null,null,null]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 446,
@@ -277,47 +277,38 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
-    },
-    {
-      "issue": 533,
-      "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "pr",
-      "reason": "PR #752 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
-      "since": "2026-12-29T04:56:06.118Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as ticket #537: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",null,537,null,null,null,null]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
-      "kind": "waits-for",
-      "reason": "waits for ticket #533",
+      "kind": "same-file",
+      "reason": "same file as ticket #727: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[533],null,null,null]",
-      "since": "2026-12-28T12:44:29.481Z"
+      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",null,727,null,null,null,null]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 551,
@@ -341,10 +332,10 @@
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as ticket #530: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,530,null,null,null,null]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 566,
@@ -367,11 +358,11 @@
     {
       "issue": 573,
       "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 592,
@@ -511,11 +502,11 @@
     {
       "issue": 727,
       "title": "Security: Executing a command with a relative path (java/relative-path-command)",
-      "kind": "same-file",
-      "reason": "same file as PR #752: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",752,null,null,null,null,null]",
-      "since": "2026-12-29T03:08:29.503Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:03:00.650Z"
     },
     {
       "issue": 737,
