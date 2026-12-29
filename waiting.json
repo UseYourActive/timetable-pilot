@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:40:57.832Z",
+  "at": "2026-12-29T23:41:48.169Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T23:40:57.832Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T23:41:48.169Z"
     },
     {
       "issue": 892,
