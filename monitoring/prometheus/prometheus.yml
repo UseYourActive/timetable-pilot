@@ -31,6 +31,20 @@ scrape_configs:
     static_configs:
       - targets: ["auth:8080"]
 
+  # Keycloak on its management port, which no proxy and no port of the computer reaches (#316).
+  - job_name: keycloak
+    static_configs:
+      - targets: ["keycloak:9000"]
+
+  # Both databases through their exporters, whose user may read statistics and no table (#316).
+  - job_name: db
+    static_configs:
+      - targets: ["db-exporter:9187"]
+
+  - job_name: keycloak-db
+    static_configs:
+      - targets: ["keycloak-db-exporter:9187"]
+
   # Prometheus itself, so its own memory and the size of its data can be read.
   - job_name: prometheus
     static_configs:
