@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:30:16.660Z",
+  "at": "2026-12-29T10:32:23.401Z",
   "limit": null,
   "tickets": [
     {
@@ -32,20 +32,20 @@
     {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #825 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-29T10:21:17.163Z"
+      "state": "[\"pr\",\"checks\",null,825,null,null,null,null,null]",
+      "since": "2026-12-29T10:32:23.401Z"
     },
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
       "kind": "same-file",
-      "reason": "same file as ticket #270: `frontend/src/App.tsx`",
+      "reason": "same file as PR #825: `frontend/playwright.config.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,270,null,null,null,null]",
-      "since": "2026-12-29T10:27:00.179Z"
+      "state": "[\"same-file\",null,\"frontend/playwright.config.ts\",825,null,null,null,null,null]",
+      "since": "2026-12-29T10:32:23.401Z"
     },
     {
       "issue": 319,
@@ -86,11 +86,11 @@
     {
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
-      "kind": "same-file",
-      "reason": "same file as ticket #270: `frontend/vite.config.ts`",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",null,270,null,null,null,null]",
-      "since": "2026-12-29T10:27:00.179Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T10:32:23.401Z"
     },
     {
       "issue": 396,
@@ -127,15 +127,6 @@
       "also": [],
       "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 447,
-      "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "pr",
-      "reason": "PR #809 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,809,null,null,null,null,null]",
-      "since": "2026-12-29T10:23:43.058Z"
     },
     {
       "issue": 450,
@@ -177,10 +168,10 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as ticket #270: `frontend/src/components/ExamScheduleView.tsx`",
+      "reason": "same file as ticket #295: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/ExamScheduleView.tsx\",null,270,null,null,null,null]",
-      "since": "2026-12-29T10:27:00.179Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,295,null,null,null,null]",
+      "since": "2026-12-29T10:32:23.401Z"
     },
     {
       "issue": 595,
@@ -249,19 +240,19 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #270: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #295: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,270,null,null,null,null]",
-      "since": "2026-12-29T10:27:00.179Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,295,null,null,null,null]",
+      "since": "2026-12-29T10:32:23.401Z"
     },
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
       "kind": "same-file",
-      "reason": "same file as ticket #270: `frontend/src/App.tsx`",
+      "reason": "same file as PR #825: `frontend/e2e/search.spec.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,270,null,null,null,null]",
-      "since": "2026-12-29T10:27:00.179Z"
+      "state": "[\"same-file\",null,\"frontend/e2e/search.spec.ts\",825,null,null,null,null,null]",
+      "since": "2026-12-29T10:32:23.401Z"
     },
     {
       "issue": 821,
