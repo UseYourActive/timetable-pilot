@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:25:02.350Z",
+  "at": "2026-12-29T04:26:39.006Z",
   "limit": null,
   "tickets": [
     {
@@ -232,11 +232,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "pr",
-      "reason": "PR #764 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,764,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"next\",null,null,764,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:26:39.006Z"
     },
     {
       "issue": 498,
@@ -278,10 +278,10 @@
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
       "kind": "pr",
-      "reason": "PR #766 is approved and waits to be merged; 3 tickets wait for its files",
+      "reason": "PR #766 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,766,null,null,null,null,null]",
-      "since": "2026-12-29T04:25:02.350Z"
+      "state": "[\"pr\",\"checks\",null,766,null,null,null,null,null]",
+      "since": "2026-12-29T04:26:39.006Z"
     },
     {
       "issue": 527,
@@ -517,11 +517,13 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:25:02.350Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:26:39.006Z"
     },
     {
       "issue": 623,
