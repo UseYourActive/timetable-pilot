@@ -171,6 +171,16 @@ An agent sees only its own ticket, so it cannot see that two tickets wait for ea
 ## SonarQube findings
 CI analyses the server modules and the client (`frontend`, with the coverage of `npm run coverage`) in SonarQube Cloud and waits for the quality gate. Builders, the debugger and the test writer get the official SonarQube MCP server (`sonarsource/sonarqube-mcp`, pinned by digest in `agents/mcp/build.json`, read-only mode). When the gate fails on a PR, the task `checks-failed` tells the agent to read the findings with file and line through `search_sonar_issues_in_projects` with `pullRequest`, instead of guessing from the log.
 
+Which analysis a PR gets (#638); there is never more than one, because a second one would replace the first:
+
+| Changed files | Job | What is analysed |
+| --- | --- | --- |
+| Any that start `backend`, `ci.yml` included | `backend` | Server, client and `.github/`, as on `main` |
+| `.github/` without such files | `sonar-github` | The root project alone: `pom.xml` and `.github/`, with the same quality gate |
+| Neither | none | SonarQube does not read `tools/`, `docs/` or `scripts/` |
+
+A PR without the token (a fork, Dependabot) is analysed only after its merge.
+
 Findings that are already on `main` become tickets every day (`sonar-tickets.yml`, `tools/orchestrator/sonar-tickets.mjs`):
 
 | Rule | Why |
@@ -217,7 +227,7 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 ## Length of CI
 PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be finished in a day.
 
-**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container`, `monitoring`, `e2e` (the browser tests) and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does, and `monitoring` exactly when `container` does. `e2e` is left out only for documents, workflows other than `ci.yml`, and tools other than `tools/ci/` and `tools/e2e/`. A document that a test reads, such as `docs/architecture/access.md`, counts as code for the jobs that run this test; `tools/ci/ci.test.mjs` finds these files. `tools/monitoring/` and `docs/architecture/08-concepts.md` count for `container` and `monitoring`, because the smoke checks of the monitoring profile read them. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. All other jobs always run. On `main` and manual runs every job is chosen. Of the chosen jobs, those that have passed with the same files are left out (see "Reused results").
+**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container`, `monitoring`, `e2e` (the browser tests) and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does, and `monitoring` exactly when `container` does. `e2e` is left out only for documents, workflows other than `ci.yml`, and tools other than `tools/ci/` and `tools/e2e/`. A document that a test reads, such as `docs/architecture/access.md`, counts as code for the jobs that run this test; `tools/ci/ci.test.mjs` finds these files. `tools/monitoring/` and `docs/architecture/08-concepts.md` count for `container` and `monitoring`, because the smoke checks of the monitoring profile read them. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. `sonar-github` runs only when a file in `.github/` changed and `backend` is left out (see [SonarQube findings](#sonarqube-findings)). All other jobs always run. On `main` and manual runs every job is chosen except `sonar-github`, whose files `backend` analyses there. Of the chosen jobs, those that have passed with the same files are left out (see "Reused results").
 
 **CodeQL.** In a PR, `codeql.yml` analyses only the languages whose files changed. Its first job, `codeql (languages)` (`tools/ci/codeql-languages.mjs`), chooses them: `java-kotlin` for `*.java`, `*.kt` and `pom.xml`, `javascript-typescript` for JavaScript, TypeScript, Vue and HTML, `actions` for `.github/workflows/` and every `action.yml`. A PR with none of these, such as one of documents, gets no analysis. All three run when the analysis itself changes (`codeql.yml`, `.github/codeql/`, the script), when the changed files are unknown, on `main`, weekly and in manual runs.
 
