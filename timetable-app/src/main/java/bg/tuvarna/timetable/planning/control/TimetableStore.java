@@ -13,6 +13,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,13 +76,7 @@ public class TimetableStore {
           row.unassigned = unassigned;
           row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
-            events.persist(
-                new OutboxEventRow(
-                    UUID.randomUUID(),
-                    OutboxEvent.PLANNING_FINISHED,
-                    id,
-                    finishedAt,
-                    RequestNumber.current()));
+            announce(id, finishedAt);
           }
         });
   }
@@ -121,9 +116,10 @@ public class TimetableStore {
   }
 
   /**
-   * Saves a timetable changed by hand when it is still at the version the editor loaded, and raises
-   * the version by one. The row is locked, so of two editors with the same version only the first
-   * one saves.
+   * Saves a timetable whose classes were moved by hand when it is still at the version the editor
+   * loaded, and raises the version by one. The row is locked, so of two editors with the same
+   * version only the first one saves. The same transaction writes a new {@code planning-finished}
+   * event, so the export service writes the files again (ADR 0009).
    *
    * @param unassigned classes without a time or room after the change
    * @return the new version, or empty when the run does not exist
@@ -132,6 +128,28 @@ public class TimetableStore {
    */
   @Transactional
   public Optional<Integer> saveEdit(
+      UUID id, int expectedVersion, String score, String solutionJson, int unassigned) {
+    Optional<Integer> version = save(id, expectedVersion, score, solutionJson, unassigned);
+    if (version.isPresent()) {
+      announce(id, OffsetDateTime.now(ZoneOffset.UTC));
+    }
+    return version;
+  }
+
+  /**
+   * Saves changed pins under the same conditions as {@link #saveEdit}. No class gets another place,
+   * so the exported files stay right and no event is written.
+   *
+   * @return the new version, or empty when the run does not exist
+   * @throws EditConflictException as {@link #saveEdit}
+   */
+  @Transactional
+  public Optional<Integer> savePins(
+      UUID id, int expectedVersion, String score, String solutionJson, int unassigned) {
+    return save(id, expectedVersion, score, solutionJson, unassigned);
+  }
+
+  private Optional<Integer> save(
       UUID id, int expectedVersion, String score, String solutionJson, int unassigned) {
     Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
@@ -154,6 +172,26 @@ public class TimetableStore {
     row.unassigned = unassigned;
     row.version++;
     return Optional.of(row.version);
+  }
+
+  /** Tells the export service, in the current transaction, that the files have to be written. */
+  private void announce(UUID id, OffsetDateTime at) {
+    events.persist(
+        new OutboxEventRow(
+            UUID.randomUUID(), OutboxEvent.PLANNING_FINISHED, id, at, RequestNumber.current()));
+  }
+
+  /**
+   * Whether the stored export files can show the saved classes: always for a run nobody edited, and
+   * for an edited one only when the export service has handled all its events. Until then a file
+   * may be older than the last move.
+   */
+  @Transactional
+  public boolean exportIsCurrent(TimetableRun run) {
+    return run.version() == 0
+        || events.count(
+                "timetableId = ?1 and state <> ?2", run.id(), OutboxEvent.State.HANDLED.name())
+            == 0;
   }
 
   /** The outbox events about one run, oldest first. */
