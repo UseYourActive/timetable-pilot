@@ -91,6 +91,46 @@ Whole university, `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0
 
 The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The runs with three seeds and the generated side against the official timetable after this change are the next entry (#591).
 
+### Whole university over time
+
+#596, 2026-12-29, commit `ab9969e2` (`main` at `0fb4d2a1` and the marks of `SampleSolveRun`; no rule, weight, limit or solver setting changed). `data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`). Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing else was built. Repeat with
+
+```bash
+cd timetable-app
+java -Dseed=0 -Dmarks=300,600,1200 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.SampleSolveRun 1800 ../data/umo/zimen-export.json
+```
+
+`-Dmarks` prints the best timetable found up to each mark; the block `END` is the one of 1800 s. One run gives the whole curve. Rules: score (matches).
+
+| Seed | Seconds | Hard | Soft | Better soft than the mark before | R6 | R7 | R8 | R13 teachers | R13 subgroups | Teacher gap hours | Subgroup gap hours |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 300 | -17 | -7958 | | -17 (13) | -2420 (121) | -200 (10) | -980 (330) | -4358 (702) | 980 | 2179 |
+| 0 | 600 | -17 | -4823 | 39.4 % | -17 (13) | -1040 (52) | -20 (1) | -839 (277) | -2924 (551) | 839 | 1462 |
+| 0 | 1200 | -17 | -2775 | 42.5 % | -17 (13) | -720 (36) | -20 (1) | -535 (206) | -1500 (316) | 535 | 750 |
+| 0 | 1800 | -17 | -1950 | 29.7 % | -17 (13) | -700 (35) | -20 (1) | -410 (166) | -820 (188) | 410 | 410 |
+| 1 | 300 | -17 | -7790 | | -17 (13) | -2300 (115) | -220 (11) | -964 (303) | -4306 (707) | 964 | 2153 |
+| 1 | 600 | -17 | -4629 | 40.6 % | -17 (13) | -1100 (55) | -40 (2) | -779 (274) | -2710 (525) | 779 | 1355 |
+| 1 | 1200 | -17 | -2601 | 43.8 % | -17 (13) | -840 (42) | -20 (1) | -547 (209) | -1194 (269) | 547 | 597 |
+| 1 | 1800 | -17 | -1823 | 29.9 % | -17 (13) | -840 (42) | -20 (1) | -331 (144) | -632 (150) | 331 | 316 |
+
+Nothing is unplaced at any mark.
+
+**Recommended time: 1800 s.** The rule: the first mark after which the next one brings no better hard score and less than 5 % better soft score in both runs. No mark fulfils it: the hard score never changes, but the soft score is still about 30 % better at 1800 s than at 1200 s. So 1800 s is the longest time measured, not the time after which waiting stops helping; between 1200 and 1800 s a run still gained about 80 soft points a minute. Where the curve ends is not known.
+
+**Hard points left.** R6 (`max-daily-hours`): 17 points in 13 matches at every mark of both runs. All other hard rules: 0 at every mark. More time after 300 s does not lower the hard score; the 7-hour limits behind these points are the subject of #527.
+
+**Gap hours against the official timetable.** The official 342 (subgroups) and 302 (teachers) were counted before #528; with the count used here the same official timetable has 422 and 346.
+
+| After 1800 s | Seed 0 | Seed 1 | Official, old count | Official, count of #528 |
+| --- | --- | --- | --- | --- |
+| Subgroup gap hours | 410 | 316 | 342 | 422 |
+| Teacher gap hours | 410 | 331 | 302 | 346 |
+
+After 1800 s 410 and 316 gap hours of subgroups are left: 68 more and 26 fewer than the official 342. The fair comparison is with 422, because both sides are then counted in the same way: 12 and 106 fewer. After 300 s there were still about five times as many as in the official timetable (2179 and 2153). Teachers wait 64 hours more (seed 0) and 15 hours less (seed 1) than the official 346.
+
+The caveats of ["vs official"](#vs-official-the-planning-offices-timetable-scored-with-our-rules) apply: the official gaps are low partly because overlapping classes add no gap, and its 98 sport classes are missing, so their gaps are not counted. Two seeds show the direction, not the spread; a time limit does not repeat exactly, and a slower machine needs longer for the same result.
+
 ### Idle hours counted per week (R13), and against the official timetable
 
 #528, 2026-12-29, commit `81e46f79`. R13 now counts the idle hours of the week that has the most of them. Before, all classes of a day were put together: a gap only in odd or only in even weeks was missed, and classes that never meet in one week could count as a gap. For a subgroup, a joined class counts only up to the end of the subgroup's own term.
