@@ -214,8 +214,8 @@ Times on 28 December 2026, in minutes, without the wait for a runner:
 
 | Job | Before #432 | Since #432 |
 | --- | --- | --- |
-| `container` | 6.9 (6.4 to 7.3, runs 52340515650, 52338570509, 52338465675) | 2.6 (run 52407748516) |
-| `monitoring` | the last part of `container` | 4.1 (same run) |
+| `container` | 6.9 (6.4 to 7.3, runs 52340515650, 52338570509, 52338465675) | 3.8 (2.6 to 4.2, runs 52405900781, 52407748516, 52410261098) |
+| `monitoring` | the last part of `container` | 4.1 (4.0 to 4.3, same runs) |
 | slowest `mutation-shard` | 5.4 (5.3 to 7.7, 17 PR runs) | unchanged |
 | `backend` | 5.0 (4.3 to 9.0, same 17 PR runs) | unchanged |
 
