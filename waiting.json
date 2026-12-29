@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:26:34.188Z",
+  "at": "2026-12-29T22:28:14.583Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 869,
       "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,921,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T22:26:34.188Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #921",
+      "also": [
+        "PR #921 is being changed"
+      ],
+      "state": "[\"running\",null,null,921,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T22:28:14.583Z"
     },
     {
       "issue": 870,
