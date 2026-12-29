@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:44:35.455Z",
+  "at": "2026-12-29T01:46:25.416Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "pr",
-      "reason": "PR #721 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,721,null,null,null,null,null]",
-      "since": "2026-12-29T01:34:42.822Z"
+      "state": "[\"next\",null,null,721,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:46:25.416Z"
     },
     {
       "issue": 120,
@@ -800,11 +800,11 @@
     {
       "issue": 731,
       "title": "Thesis diagrams: draw the start and end symbols filled, as UML does",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T01:44:35.455Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T01:46:25.416Z"
     }
   ]
 }
