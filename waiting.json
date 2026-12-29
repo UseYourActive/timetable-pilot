@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-28T23:57:22.766Z",
+  "at": "2026-12-28T23:58:46.697Z",
   "tickets": [
     {
       "issue": 105,
@@ -184,11 +184,13 @@
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,694,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-28T23:57:22.766Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #694",
+      "also": [
+        "PR #694 is being changed"
+      ],
+      "state": "[\"running\",null,null,694,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-28T23:58:46.697Z"
     },
     {
       "issue": 429,
@@ -446,12 +448,12 @@
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #689",
+      "reason": "running: code-reviewer on PR #689",
       "also": [
         "PR #689 is being changed"
       ],
-      "state": "[\"running\",null,null,689,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-28T23:50:59.213Z"
+      "state": "[\"running\",null,null,689,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-28T23:58:46.697Z"
     },
     {
       "issue": 537,
@@ -537,11 +539,11 @@
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "pr",
-      "reason": "PR #700 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,700,null,null,null,null,null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"next\",null,null,700,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:58:46.697Z"
     },
     {
       "issue": 554,
@@ -764,22 +766,22 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
-      "since": "2026-12-28T23:44:55.797Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-28T23:58:46.697Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #648",
+      "reason": "running: thesis-reviewer on PR #648",
       "also": [
-        "next: thesis-reviewer starts for a review"
+        "PR #648 is being changed"
       ],
-      "state": "[\"running\",null,null,648,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-28T23:57:22.766Z"
+      "state": "[\"running\",null,null,648,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-28T23:58:46.697Z"
     },
     {
       "issue": 592,
