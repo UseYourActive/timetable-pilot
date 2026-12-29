@@ -1,0 +1,15 @@
+{
+  "job": "frontend",
+  "sha": "914333cac09387d7b15cf43a1c4ada9b1c77109f",
+  "runId": "52442913782",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "client:frontend/src/pages/AvailabilityPage.test.tsx:AvailabilityPage > with unsaved hours (#565) > lets the browser ask when the window is closed, only while hours are unsaved",
+      "name": "AvailabilityPage > with unsaved hours (#565) > lets the browser ask when the window is closed, only while hours are unsaved",
+      "file": "frontend/src/pages/AvailabilityPage.test.tsx",
+      "line": 242,
+      "message": "expected false to be true // Object.is equality"
+    }
+  ]
+}
