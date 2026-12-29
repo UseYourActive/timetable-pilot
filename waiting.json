@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:30:13.138Z",
+  "at": "2026-12-29T02:41:16.162Z",
   "limit": null,
   "tickets": [
     {
@@ -518,13 +518,13 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #741",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [
-        "PR #741 is being changed"
+        "blocked: waits for the ticket writer to correct it"
       ],
-      "state": "[\"running\",null,null,741,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T02:16:13.607Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T02:41:16.162Z"
     },
     {
       "issue": 586,
