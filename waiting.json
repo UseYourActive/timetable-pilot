@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:47:10.502Z",
+  "at": "2026-12-29T16:48:30.251Z",
   "limit": null,
   "tickets": [
     {
@@ -122,11 +122,13 @@
     {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,849,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T16:47:10.502Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #849",
+      "also": [
+        "PR #849 is being changed"
+      ],
+      "state": "[\"running\",null,null,849,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T16:48:30.251Z"
     },
     {
       "issue": 598,
@@ -183,15 +185,6 @@
       "since": "2026-12-29T16:45:28.280Z"
     },
     {
-      "issue": 861,
-      "title": "The epic about the agents is full: GitHub allows 100 sub-issues, and the upkeep stops at the next ticket",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T16:46:19.233Z"
-    },
-    {
       "issue": 862,
       "title": "Change the room of a class in the grid, and show every place where the held class fits",
       "kind": "idea",
@@ -208,6 +201,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T16:47:10.502Z"
+    },
+    {
+      "issue": 864,
+      "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T16:48:30.251Z"
     }
   ]
 }
