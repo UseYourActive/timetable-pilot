@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:04:41.160Z",
+  "at": "2026-12-29T19:05:30.001Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
-      "kind": "pr",
-      "reason": "PR #901 waits for its checks",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,901,null,null,null,null,null]",
-      "since": "2026-12-29T19:01:27.504Z"
+      "state": "[\"next\",null,null,901,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T19:05:30.001Z"
     },
     {
       "issue": 853,
@@ -203,11 +203,13 @@
     {
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,905,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T19:04:41.160Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #905",
+      "also": [
+        "PR #905 is being changed"
+      ],
+      "state": "[\"running\",null,null,905,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T19:05:30.001Z"
     },
     {
       "issue": 884,
@@ -354,15 +356,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[903],null,null,null]",
       "since": "2026-12-29T18:27:52.960Z"
-    },
-    {
-      "issue": 906,
-      "title": "A request refused by the generated validation answers 400 without `detail`, so staff see only „HTTP 400“",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T19:00:21.944Z"
     },
     {
       "issue": 907,
