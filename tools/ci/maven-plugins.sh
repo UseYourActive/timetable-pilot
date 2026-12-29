@@ -46,12 +46,21 @@
 # - 480 s for one try (MAVEN_TRY), for what the first limit does not see: the wrapper that downloads Maven itself, or
 #   several slow files in a row. It is more than the six to seven minutes that Maven's own retries take on HTTP 429, and
 #   two full tries with the first wait (2 x 480 + 60 = 1020 s) still fit into the budget.
-# MVNW, MAVEN_WAITS (seconds between the tries), MAVEN_TRY and MAVEN_UPTIME (the file read instead of /proc/uptime) can
-# be set for tools/ci/ci.test.mjs.
+# A try that its limit ended says what Maven was doing (#860): on run 52559700724 two tries hung for 480 s each and the
+# log named nothing, because a waiting Maven prints nothing with `-q -ntp`, and a download that sends a few bytes now and
+# then never reaches the 60 s above. After such a try, standard error holds the last 20 lines of the try, the unfinished
+# downloads (`*.tmp` in the local repository, written since the try began) and a thread dump. For the dump, a helper in
+# the process group of the try sends QUIT to its `java` 4 s before the limit; `timeout -s QUIT` would end the bash around
+# Maven instead and leave the JVM alive. Only a JVM that already handles QUIT gets it, since it would end a younger one.
+# The output of a try goes to a file, not through `$(...)`, which would wait for every process that still holds it; what
+# is left of the group after the try is killed, 4 s after the limit at the latest.
+# MVNW, MAVEN_WAITS (seconds between the tries), MAVEN_TRY, MAVEN_UPTIME (the file read instead of /proc/uptime) and
+# MAVEN_REPO (the local repository that is searched for unfinished downloads) can be set for tools/ci/ci.test.mjs.
 set -u
 mvnw="${MVNW:-./mvnw}"
 waits="${MAVEN_WAITS:-60 120 240}"
 budget="${MAVEN_BUDGET:-1200}"
+repo="${MAVEN_REPO:-${HOME:-}/.m2/repository}"
 pom="$(dirname "$0")/../../pom.xml"
 junit5=$(sed -n 's:.*<pitest-junit5.version>\(.*\)</pitest-junit5.version>.*:\1:p' "$pom")
 surefire=$(sed -n 's:.*<surefire-plugin.version>\(.*\)</surefire-plugin.version>.*:\1:p' "$pom")
@@ -65,9 +74,31 @@ plugins=("$mvnw" -B -ntp -U -Pmutation -pl "$modules" "$dependency:resolve-plugi
   "$dependency:get@fetch-error-prone" "$dependency:get@fetch-nullaway"
   "io.quarkus.platform:quarkus-maven-plugin:$quarkus:go-offline"
   spotless:check -q)
-# Runs the first $1 arguments after it as one command and, when that succeeds, the rest as a second one.
+# One try, in the process group that `timeout` opens: $1 is a directory for its notes, $2 the seconds until the dump; the
+# next $3 arguments are the first command and, when that succeeds, the rest is the second one.
+# Notes: `group` is the process group, `cut` the size of the log just before the dump was asked for.
 # shellcheck disable=SC2016 # expanded by the inner bash
-both='n=$1; shift; "${@:1:n}" && "${@:n+1}"'
+both='notes=$1 pause=$2 n=$3 group=$PPID; shift 3
+echo "$group" > "$notes/group"
+ask_for_dump() {
+  sleep "$pause"
+  while :; do
+    ready=()
+    for pid in $(pgrep -g "$group" -x java); do
+      caught=$(sed -n "s/^SigCgt:[[:space:]]*//p" "/proc/$pid/status")
+      # Bit 3 of the caught signals is QUIT.
+      [ $(( 0x${caught:-0} & 4 )) = 0 ] || ready+=("$pid")
+    done
+    if [ "${#ready[@]}" -gt 0 ]; then
+      wc -c < "$notes/log" > "$notes/cut"
+      kill -QUIT "${ready[@]}"
+      return
+    fi
+    sleep 0.2
+  done
+}
+ask_for_dump > /dev/null 2>&1 &
+"${@:1:n}" && "${@:n+1}"'
 ms() { awk -v s="$1" 'BEGIN { printf "%d", s * 1000 }'; }
 uptime="${MAVEN_UPTIME:-/proc/uptime}"
 if [ -r "$uptime" ]; then
@@ -91,6 +122,51 @@ wrapper_download_failed() {
 }
 # The first $1 lines with a reason: `[ERROR]` of Maven, `Error:` of the wrapper.
 reasons() { grep -m"$1" -E 'ERROR|^Error: ' <<<"$log"; }
+# Ends what is left of the process group of the try; after a timeout it first gets 4 s to end by itself.
+end_group() {
+  local group i
+  group=$(cat "$notes/group" 2>/dev/null) && [ -n "$group" ] || return 0
+  if [ "$timed_out" = 1 ]; then
+    for (( i = 0; i < 40; i++ )); do
+      kill -0 -- "-$group" 2>/dev/null || return 0
+      sleep 0.1
+    done
+  fi
+  kill -KILL -- "-$group" 2>/dev/null
+}
+# What the try was doing when its limit ended it (#860).
+diagnose() {
+  local cut lines files dump=''
+  cut=$(cat "$notes/cut" 2>/dev/null)
+  if [ -n "$cut" ] && tail -c "+$((cut + 1))" "$notes/log" | grep -q '^Full thread dump'; then
+    dump=1
+    lines=$(head -c "$cut" "$notes/log" | tail -n 20)
+  else
+    lines=$(tail -n 20 "$notes/log")
+  fi
+  if [ -n "$lines" ]; then
+    printf 'Last lines that Maven wrote in try %s:\n%s\n' "$try" "$lines"
+  else
+    echo "Maven wrote nothing in try $try"
+  fi
+  files=$(find "$repo" -type f -name '*.tmp' -newer "$notes/start" -printf '%p (%s bytes, last written %TH:%TM:%.2TS)\n' 2>/dev/null)
+  if [ -n "$files" ]; then
+    printf 'Unfinished downloads of try %s:\n%s\n' "$try" "$files"
+  else
+    echo "No unfinished download of try $try in $repo"
+  fi
+  if [ -n "$dump" ]; then
+    echo "::group::Thread dump of Maven in try $try"
+    tail -c "+$((cut + 1))" "$notes/log"
+    printf '\n::endgroup::\n'
+  elif [ -n "$cut" ]; then
+    echo "No thread dump: the Java process of try $try did not answer"
+  else
+    echo "No thread dump: no Java process was running at the end of try $try"
+  fi
+}
+work=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$work"' EXIT
 try=1
 for wait in $waits 0; do
   left=$(( budget_ms - $(spent) ))
@@ -98,14 +174,23 @@ for wait in $waits 0; do
   by_budget=1
   [ "$left" -le "$try_ms" ] || { left=$try_ms; by_budget=0; }
   limit=$(awk -v m="$left" 'BEGIN { printf "%.3f", m / 1000 }')
-  log=$(timeout -k 5 "$limit" bash -c "$both" try "${#provider[@]}" "${provider[@]}" "${plugins[@]}" 2>&1)
+  # The dump is asked for 4 s before the limit, or halfway through a try shorter than 8 s.
+  pause=$(awk -v m="$left" 'BEGIN { printf "%.3f", (m > 8000 ? m - 4000 : m / 2) / 1000 }')
+  notes="$work/$try"
+  mkdir "$notes"
+  touch "$notes/start"
+  timeout -k 5 "$limit" bash -c "$both" try "$notes" "$pause" "${#provider[@]}" "${provider[@]}" "${plugins[@]}" > "$notes/log" 2>&1
   status=$?
+  # A try that timeout ended (124, or 137 after the kill) waited for Central like a failed download.
+  timed_out=0
+  if [ "$status" = 124 ] || [ "$status" = 137 ]; then timed_out=1; fi
+  end_group
+  log=$(cat "$notes/log")
   if [ "$status" = 0 ]; then
     echo "Maven plugins resolved on try $try"
     exit 0
   fi
-  # A try that timeout ended (124, or 137 after the kill) waited for Central like a failed download.
-  if [ "$status" = 124 ] || [ "$status" = 137 ]; then
+  if [ "$timed_out" = 1 ]; then
     log="$log
 [ERROR] Try $try ended after $limit s by timeout: Could not resolve the plugins in time"
   fi
@@ -116,8 +201,9 @@ for wait in $waits 0; do
     exit 0
   fi
   reasons 3 >&2
+  [ "$timed_out" = 0 ] || diagnose >&2
   # A try that the budget ended used it up, however late the clock is read afterwards.
-  if [ "$by_budget" = 1 ] && { [ "$status" = 124 ] || [ "$status" = 137 ]; }; then out_of_budget "$try"; fi
+  if [ "$by_budget" = 1 ] && [ "$timed_out" = 1 ]; then out_of_budget "$try"; fi
   if [ "$wait" = 0 ]; then
     echo "Maven plugins could not be resolved after $try tries" >&2
     exit 1
