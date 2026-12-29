@@ -3,7 +3,9 @@
 #   restore.sh /var/backups/timetable/<stamp>-daily-timetable.dump timetable
 #   restore.sh /var/backups/timetable/<stamp>-daily-keycloak.dump keycloak
 # The services that use the database are stopped first and started again by the next `up`
-# (update.sh does that itself; by hand: TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)").
+# (update.sh does that itself; by hand: TIMETABLE_FORCE=1 update.sh "$(cat /opt/timetable/version)"). They stay
+# stopped here, because often both databases are restored one after the other. update.sh also restarts the client, whose
+# nginx would keep the old addresses of the services, and checks that both services answer through it (#605).
 . "$(dirname "$(readlink -f "$0")")/lib.sh"
 
 file="${1:?dump file}"; database="${2:?timetable or keycloak}"

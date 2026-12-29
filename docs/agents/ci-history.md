@@ -171,7 +171,7 @@ finished in a day (#99).
   only after `verify`, and then pay a runner, the checkout, Java and the upload and download of the reports before
   the same 0.7-0.9 min of analysis, so it would make the path to `ci-ok` longer, not shorter. If the `frontend` job
   ends without the artifact, the wait fails at once (it reads the conclusion of that job through the same API)
-  instead of after its 5 minutes.
+  instead of after its 5 minutes. (Since #388 the wait has a budget of 20 minutes and names a job that is still queued.)
 - #196, the services in a job of their own: in 52086099146 the runners came at once and `backend` was the last job
   (6.1 min; verify 4.7, Sonar 0.9). In that verify `timetable-export` (ExportServiceTest 62 s) and `timetable-auth`
   (RolesResourceTest 85 s, with the Keycloak container) ran beside `timetable-app` on the same four cores:

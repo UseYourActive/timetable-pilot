@@ -20,7 +20,11 @@ Some GitHub runners start an `outbound-proxy` on `127.0.0.2:443`. On Linux a wil
 
 ### The Sonar step gave up while the frontend job was still queued (2026-12-28, [#82](https://github.com/UseYourActive/timetable-pilot/issues/82), run 52212681132)
 All jobs were created at 02:58, but the thirteen mutation shards took the runners first: `frontend` started at 03:13 and `backend-services` at 03:14. The backend job's wait for their artifacts (`tools/ci/wait-artifact.sh`, step limit 5 min) began at 03:07 and ended at 03:13 with the step's timeout, so `backend` was red and Sonar never ran, while every check of the change passed.
-**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. A lasting fix belongs to the wait, not to the change.
+**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. Since #388 the wait names the queue itself (next lesson).
+
+### A wait without a budget of its own cannot say what it waited for (2026-12-28, [#388](https://github.com/UseYourActive/timetable-pilot/issues/388))
+The step limit of 5 minutes counted the time that another job queued for a runner (runs 52206713764 and 52212681132) and cancelled the wait without a reason. Taking the limit away (#327) let the wait go on, but a long queue would then have ended with the cancelled job, again without a reason.
+**Rule:** a wait for another job of the run has its own budget, larger than any queue it may meet and smaller than the limit of its step, and says whether the other job is queued or running. `tools/ci/wait-artifact.sh` logs `is still queued` once a minute and fails after `BUDGET` (1200 s) with the job and its status. When that error says `queued`, no runner was free: leave the code alone and start CI again with a new commit. `tools/ci/ci.test.mjs` keeps the step limit above the budget.
 
 ### A workflow trial that the agents could not start (2026-12-28, [#334](https://github.com/UseYourActive/timetable-pilot/issues/334))
 The ticket asked to start `release.yml` by hand to record its connections; `gh workflow run release.yml --ref <branch>` answered HTTP 403 "Resource not accessible by integration". The agents' token cannot dispatch workflows, and no release had run its image job yet, so there was nothing to record.
@@ -60,6 +64,10 @@ On #314 (2026-12-28, run 52219263317) a shard passed `maven-plugins.sh` and then
 **Rule:** only a job that verifies `timetable-app` saves the Maven cache; `backend-services` restores only (tested in `tools/github/workflows.test.mjs`). Run `gh cache list --key <key>` and look for "Cache saved with the key" in the logs to see who saved it.
 On #423 (2026-12-28, run 52249625727) the `planning-constraints-rest` shard passed `maven-plugins.sh` and then failed in PIT on 429 for the pom of `pitest-junit5-plugin:1.2.3`. `dependency:resolve-plugins` leaves out the dependencies a plugin declares in the pom (checked locally: its list names `pitest-maven` and its own jars, not the JUnit 5 provider), and `-ntp` hid that the other shards downloaded it too.
 **Rule:** a plugin dependency declared in the pom is fetched by the pre-fetch explicitly (`dependency:get` in `tools/ci/maven-plugins.sh`, tested in `tools/ci/ci.test.mjs`); a step that passed the pre-fetch and still met 429 names an artifact the pre-fetch missed.
+
+### The plugins were there, but the Quarkus build still downloaded (2026-12-28, [#418](https://github.com/UseYourActive/timetable-pilot/issues/418))
+In the e2e matrix of PR #357 (runs 52240522655 and 52242186870) one job in ten passed `tools/ci/maven-plugins.sh` and then failed on HTTP 429 for `quarkus-rest-client-jackson-deployment:3.40.2.1`. The Quarkus build resolves the `*-deployment` artifacts only while it runs, no goal of the dependency plugin fetches them, and the job that had saved the cache builds neither export nor auth. The annotation processors of the compiler (Error Prone, NullAway) were missing in the same way.
+**Rule:** a pre-fetch also resolves what the Quarkus build resolves (`*-deployment`), not only plugins. The script calls `go-offline` of the Quarkus plugin and gets every path of `annotationProcessorPaths` (tested in `tools/ci/ci.test.mjs`). Prove a pre-fetch with an empty `-Dmaven.repo.local` and an offline build (`./mvnw -o ... verify -DskipTests`).
 
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
@@ -111,7 +119,7 @@ The criterion "the SonarQube tools show none of them on the PR" cannot be checke
 
 ### `npx` in a workflow failed the SonarQube security gate ([#50](https://github.com/UseYourActive/timetable-pilot/issues/50))
 `npx playwright install --with-deps chromium` in `ci.yml` raised githubactions:S6505 ("npx can install packages on demand") and S8543 (no exact version), and the security rating of the PR dropped to C.
-**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; tools outside the lock file get `npm install -g --ignore-scripts <name>@<exact version>`.
+**Rule:** in a workflow, run a tool of the lock file through an npm script (`npm run e2e:browser`), never through `npx`; a tool outside it gets a small `package.json` and lock file of its own and `npm ci --prefix <dir> --ignore-scripts` (as `tools/agent-eval/cli`), because Scorecard reports `npm install -g <name>@<version>` as not pinned by hash (#466).
 
 ### A green PR turned `main` red, because the quality gate had not run on it (2026-12-28, [#601](https://github.com/UseYourActive/timetable-pilot/issues/601))
 PR #485 added `curl -fsSL` to `.github/actions/agent/action.yml`. A PR that changes only `.github/` (without `ci.yml`), docs or tools leaves out the `backend` job (`tools/ci/paths.mjs`), and with it the SonarQube gate, which does read `.github/`. On `main` everything runs: githubactions:S6506 (a redirect may leave HTTPS) lowered the security rating of the new code to C, and every run on `main` failed until the line was fixed, whatever the newer commits changed.
@@ -152,6 +160,8 @@ CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same pa
 ### A budget on the wall clock got an extra try (2026-12-28, [#439](https://github.com/UseYourActive/timetable-pilot/issues/439), [#411](https://github.com/UseYourActive/timetable-pilot/issues/411))
 `tools/ci/maven-plugins.sh` measured its budget with `date +%s%3N`. On runs 52235275783 and 52250229034 the wall clock of the fresh runner went back about 0.7-0.9 s while `timeout` ended try 1, so the script still saw budget left and started try 2; the test `a try that outlasts the budget is ended ...` failed and passed on the same commit.
 **Rule:** a time budget that is compared with what `timeout` or `sleep` do is measured on a monotonic clock (`/proc/uptime` in bash, `performance.now()` or `process.hrtime` in Node), never on the wall clock. A test of such a budget puts a fake `date` that steps back first on `PATH`.
+The older test with a stopped `date` stayed green after the change but proved nothing any more, because the script no longer called `date`.
+**Rule:** when code reads another clock (or another source), look for the tests that fake the old one, and show with a planted fault that they still fail.
 
 ### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
 The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
@@ -208,6 +218,10 @@ the run is solving. Test such a window through the `onFinish` hook of the in-mem
 
 ## Application
 
+### Two saves at once stored both lists (2026-12-28, [#536](https://github.com/UseYourActive/timetable-pilot/issues/536), found in review)
+`CalendarStore.replace` deleted all rows and inserted the new ones. In PostgreSQL the delete of a second transaction does not see rows that the first inserts meanwhile, so both lists stayed, and every later read refused the overlapping days with 400. Tables with a primary key answered 500 instead.
+**Rule:** delete and insert, or read and then insert, is not safe for two transactions at once: take `SaveLock` first, and save what belongs together in one transaction. Test it with two threads (`SimultaneousSaves`).
+
 ### The client answered 502 after Compose recreated the server (2026-12-28, #315)
 The monitoring smoke started the stack a second time with `TRACING_OFF=false`. Compose recreated `server`, `auth` and `export` with the new setting, but left `client` running; its nginx had looked up `server` once at start and sent the first request to the old address (`connect() failed (111)`, 502).
 **Rule:** a service that keeps the address of another (nginx `proxy_pass` with a fixed host) has `restart: true` on that `depends_on`, so Compose restarts it whenever it recreates the other.
@@ -215,6 +229,7 @@ The monitoring smoke started the stack a second time with `TRACING_OFF=false`. C
 ### A restore ended with "runs" and nobody could log in (2026-12-28, #118)
 `deploy/restore.sh` stops `server` and `auth`; on the next `up` the two containers can swap addresses. Compose does not recreate them, so `restart: true` does not restart the client, and its nginx keeps the old addresses: `/auth/login` and `/api` answered 404. The health check of `update.sh` passed, because the auth service answers `/q/health/ready` too.
 **Rule:** after stopping and starting `server` or `auth`, restart the client and check a login, not only a health address that more than one service answers.
+Since #605 `deploy/update.sh` restarts the client itself after every `up`, and its health check asks one address of each service that the other answers with 404.
 
 ### A trace id from Tempo found no log lines one time in sixteen (2026-12-28, #315)
 The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it leaves out leading zeros. The log lines in Loki carry all 32 hex characters (`0aee5f4d…`), so the exact match found nothing. Locally the id had no leading zero, and the smoke check passed.
@@ -288,6 +303,10 @@ the old copy from `target/classes` before running tests locally.
 A page test opened a select and pressed Escape inside a `waitFor` callback, so the retries clicked again and again. SonarCloud (`typescript:S8985`, "side effects within `waitFor`") rated reliability C and the backend job failed, although all tests passed.
 **Rule:** do the clicks before `waitFor` and only read and assert inside it; open a list once, wait for its options, then close it.
 
+### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
+A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
+**Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
+
 ### An effect on mount took back the first click (#331, run 52321560554)
 `useShowMore` set the number of rows back in an effect on its key. The effect also ran after the first drawing, so on a busy runner a click on „Покажи още“ came before it and was lost: `ImportPage.test.tsx` failed once, and a quick user would have lost the click too.
 **Rule:** state that starts again with a new key is compared and set while rendering (`ShowMore.tsx`), not in an effect. When a test fails only now and then, look for the race in the component before you change the test; a click in a `useLayoutEffect` repeats it every time (`ShowMore.test.tsx`).
@@ -333,6 +352,10 @@ The parser skipped a comment only where a block began, so `<!-- /requirements:wi
 ### The diagram check passed overlapping labels and icon visibility ([#110](https://github.com/UseYourActive/timetable-pilot/issues/110), found in review)
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
+
+### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
+`main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
+**Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.
 
 ### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
 #99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
@@ -412,6 +435,10 @@ A parameter was overwritten because names ignore upper and lower case, and Bulga
 Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
 **Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.
 
+### A page asked for everything twice, and its test failed at random (#559, run 52407100664)
+Two tests that hold an answer back failed only on a busy runner. 300 ms after opening, the search field of `TimetablesPage` stored an equal but new `query` object, so the page read the sheets again and dropped the answer that the test was holding.
+**Rule:** an update of a state that effects depend on returns the same object when nothing changed. When a held answer is never shown, count the requests before making a wait longer. The test 'reads the sheets once when the page opens' covers it.
+
 ### A stand-in `fetch` in Vitest never got called
 `openapi-fetch` takes `globalThis.fetch` when the client is created, at import time, and builds a `Request` from `/api/...`, which Node refuses ("Failed to parse URL") although a browser accepts it. Every call failed before it reached the stub.
 **Rule:** replace `fetch` and `Request` inside `vi.hoisted` before the imports, and resolve relative URLs against `window.location` (see `frontend/src/App.test.tsx`). For a single page, `vi.spyOn(api, 'GET')` stays simpler.
@@ -466,7 +493,7 @@ Seven approved PRs waited to be merged, one after the other and about 30 minutes
 
 ### A step timeout cut the wait for a queued job (#327, run 52197712206)
 The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
-**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
+**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the wait stop once the other job has ended, and let a budget of its own end a hang (#388).
 
 ### SonarCloud refused the report, not the code (#304, run 52251662879)
 The backend job of #304 failed although `verify` ended with BUILD SUCCESS: the Sonar step analysed everything and then logged `Failed to upload report - HTTP code 502`. The change touched only `ci.yml`, a test and docs; every other job passed.
@@ -506,6 +533,14 @@ A criterion asked for step times "in the PR description". Two runs put them into
 `useEffect(() => ref.current?.scrollIntoView(...), [])` passed its test, because jsdom has no `scrollIntoView`. The Chromium of Playwright returns a value from it, React took that for a cleanup function, and the page went blank with `destroy is not a function`.
 **Rule:** an effect that calls a browser function has braces and returns nothing, and the mock of such a function returns what the browser returns. Look at a new effect once in the real browser.
 
+### The page jumped when a result went away ([#552](https://github.com/UseYourActive/timetable-pilot/issues/552), found by the UI test)
+A filter or a failed lookup after a found timetable removed the result, the page became shorter than its scroll position, and the browser moved it. The browser tests tried both only on a fresh page, and the case "after a lookup" ran only in jsdom, which has no layout. The repair held the page only when the result went away: a second failed lookup in a row still moved it, because the old message was cleared before the request.
+**Rule:** test "the page does not move" in a real browser, scrolled down, while the answer loads and after it, and from every state that the feature itself leaves behind: a result and an error message. Hold the height before the first thing that is removed.
+
+### Weekly classes got the hours of the part-time grid ([#553](https://github.com/UseYourActive/timetable-pilot/issues/553), found with real answers)
+The contract says that `date` is absent for a weekly class, but the server writes `"date": null`. A check `date !== undefined` took every weekly class for a dated one, and the tests passed because their data left the field out.
+**Rule:** test an optional field of an answer for a value (`!!date`, `?? undefined`), not for `undefined`, give a test the `null` too, and look at a new view once with an answer of the real server.
+
 ### The newest model was asked for, but an older one answered (2026-12-28)
 The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.
 **Rule:** when something should always be the newest, check in the records of the runs what was really used, not what was asked for.
@@ -513,3 +548,7 @@ The agents name their model without a version, which was meant to follow each ne
 ### The repair of a red main waited for the PRs that waited for it (2026-12-28)
 From 11:28 to 15:00 UTC nothing landed in a train. One line of a change failed the SonarQube gate, which reads such files only on `main`. Its repair ticket (#601) came after three hours and then could not start: as many approved PRs waited to be merged as agents may work, and they waited for a green `main`.
 **Rule:** the repair of a red `main` starts before everything else and waits for no limit (`MAIN_REPAIR` in `decide.mjs`). When something stops all others, check that its own way out does not wait for them.
+
+### Standstill twice: no requests to GitHub were left, and the pulse died of it (2026-12-28)
+The App of the agents has 5,000 requests an hour for everything. The orchestrator took most of them: six for every open PR in each of its steps, so about 180 with 28 PRs, and all closed tickets as well. From 15:35 to 16:35 UTC it failed for this reason. Since #473 `first-failure.yml` also asked about every running CI three times a minute with the App's token. At 17:20 the limit was reached again, the orchestrator failed, and the last step of the pulse, which starts the next one, failed as well. The hourly schedule meant for this case came only every three to six hours.
+**Rule:** what grows with the number of PRs or tickets is read in one question (`pulls.mjs`), and every run of the orchestrator writes how many requests are left. Whatever asks GitHub again and again uses the job token, which has a limit of its own. A step that keeps the automation alive tries again until the limit is renewed. Moving work to another token also moves its requests.

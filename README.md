@@ -34,21 +34,28 @@ Then open <http://localhost:5173>. The API is described at <http://localhost:809
 
 ## Start the whole system with Docker Compose
 
-Each module runs in its own container: client (nginx serving the built app and forwarding `/api`), server, export service and PostgreSQL. You need Docker; building the images yourself also needs JDK 21.
+Each module runs in its own container: client (nginx serving the built app and forwarding `/api` and `/auth`), server, export service, authentication service, Keycloak and two PostgreSQL databases. You need JDK 21, Node 24 (no `npm install`) and Docker.
 
 ```sh
-./mvnw -pl timetable-api,timetable-render,timetable-app,timetable-export package -DskipTests
-docker compose up --build --wait   # start client, server, export and PostgreSQL
-docker compose down                # stop; the data stays in the volume db-data
+./mvnw -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
+node tools/e2e/stack.mjs    # build the images, start everything, hand over the login secrets
+docker compose down         # stop; the data stays
 ```
 
-Then open <http://localhost:8088>. Without the Maven step, `docker compose up` pulls the released images instead. The settings (port, database account, image version) are in [`.env.example`](.env.example); copy it to `.env` to change them. `docker compose down -v` also deletes the data, and `./scripts/smoke.ps1 -Env stack` checks a running stack. The browser tests walk the main path (import, generate, broken rules, sheets, publish, HTML export) and check every page against WCAG 2.2 AA with axe: `node tools/e2e/stack.mjs` starts the stack with the development users and the secrets of the Keycloak clients, then `npm run e2e:stack` in `frontend` (once `npm run e2e:browser`); `node tools/e2e/stack.mjs --down` stops it. A failed test leaves a trace and a screenshot in `frontend/test-results`.
+Then open <http://localhost:8088> and log in as one of the [development users](#users-and-roles-keycloak), for example `staff.dev` with `dev-staff-password`.
+
+- **Start again or apply a changed setting:** run `node tools/e2e/stack.mjs` again. A plain `docker compose up` afterwards breaks the login: Keycloak generates the secrets of the login and export services, only the script hands them over, and Compose then starts both services without them. Running the script again repairs it.
+- **Stop:** `docker compose down` keeps the data. `node tools/e2e/stack.mjs --down` and `docker compose down -v` **delete** it, together with the users and secrets of Keycloak.
+- **Settings:** ports, database account and image version are in [`.env.example`](.env.example); copy it to `.env` to change them. A variable set in the shell wins over `.env`. Change `KEYCLOAK_PORT` and `KEYCLOAK_URL` together.
+- **Released images:** Compose can pull the images instead of building them, but only once a [release](https://github.com/UseYourActive/timetable-pilot/releases) is published. Until then the Maven step is needed.
+
+`./scripts/smoke.ps1 -Env stack` checks a running stack. The browser tests walk the main path (import, generate, broken rules, sheets, publish, HTML export) and check every page against WCAG 2.2 AA with axe: on the running stack, `npm run e2e:stack` in `frontend` (once `npm ci` and `npm run e2e:browser`). A failed test leaves a trace and a screenshot in `frontend/test-results`.
 
 ### Users and roles (Keycloak)
 
-Keycloak runs at <http://localhost:8180> (`KEYCLOAK_PORT`) with its own PostgreSQL (volume `keycloak-data`). The realm `timetable` is kept as code in [`keycloak/realm/timetable-realm.json`](keycloak/realm/timetable-realm.json): the roles `admin` and `staff`, the client `timetable-auth` of the authentication service and the client `timetable-api` that the server only verifies tokens for. It is imported on the first start; a realm that already exists is left alone, so after changing the file run `docker compose down -v` (local) or apply the change in the console (server). The file holds no user and no secret: Keycloak generates the secret of `timetable-auth` at import.
+Keycloak runs at <http://localhost:8180> (`KEYCLOAK_PORT`) with its own PostgreSQL (volume `keycloak-data`). The realm `timetable` is kept as code in [`keycloak/realm/timetable-realm.json`](keycloak/realm/timetable-realm.json): the roles `admin` and `staff`, the client `timetable-auth` of the authentication service and the client `timetable-api` that the server only verifies tokens for. It is imported on the first start; a realm that already exists is left alone, so after changing the file run `node tools/e2e/stack.mjs --down` and start again (local, deletes the data) or apply the change in the console (server). The file holds no user and no secret: Keycloak generates the secret of `timetable-auth` at import.
 
-For local work, `docker compose up` also reads [`compose.override.yaml`](compose.override.yaml), which adds the development users of [`keycloak/dev/timetable-users-0.json`](keycloak/dev/timetable-users-0.json) and the console login `admin` / `admin`:
+For local work, Compose also reads [`compose.override.yaml`](compose.override.yaml), which adds the development users of [`keycloak/dev/timetable-users-0.json`](keycloak/dev/timetable-users-0.json) and the console login `admin` / `admin`:
 
 | User | Password | Roles |
 | --- | --- | --- |
@@ -62,15 +69,29 @@ docker compose -f compose.yaml up -d --wait
 KC_ADMIN_PASSWORD=... docker compose -f compose.yaml run --rm -e KC_ADMIN_PASSWORD keycloak bootstrap-admin user --username admin --password:env KC_ADMIN_PASSWORD
 ```
 
-The authentication service `auth` (ADR 0010, contract [`timetable-auth/src/main/openapi/auth.yaml`](timetable-auth/src/main/openapi/auth.yaml)) is reached through the client at `/auth/`: `POST /auth/login`, `/auth/refresh`, `/auth/logout`, and for administrators `PUT`/`DELETE /auth/users/{username}/roles/{admin|staff}`. After the first start copy the secret of the client `timetable-auth` from the console (*Clients* → `timetable-auth` → *Credentials*) into `.env` as `AUTH_CLIENT_SECRET`, the one of `timetable-export` as `EXPORT_CLIENT_SECRET` (the export service reads drafts with it, #26), and run `docker compose up -d` again.
+The authentication service `auth` (ADR 0010, contract [`timetable-auth/src/main/openapi/auth.yaml`](timetable-auth/src/main/openapi/auth.yaml)) is reached through the client at `/auth/`: `POST /auth/login`, `/auth/refresh`, `/auth/logout`, and for administrators `PUT`/`DELETE /auth/users/{username}/roles/{admin|staff}`.
 
-To add a user, log in to the console (<http://localhost:8180/admin>), choose the realm `timetable`, then *Users* → *Add user*; set a password under *Credentials* and give the role `admin` or `staff` under *Role mapping* → *Assign role* → *Filter by realm roles*. To add a development user for everyone, add it to `keycloak/dev/timetable-users-0.json` (never to `keycloak/realm`, which a test keeps free of users) and run `docker compose down -v` and `up` again.
+`node tools/e2e/stack.mjs` hands the secrets of the Keycloak clients over by itself. Only a stack without the development users, started with `-f compose.yaml` as above, needs them by hand: after the first start copy the secret of the client `timetable-auth` from the console (*Clients* → `timetable-auth` → *Credentials*) into `.env` as `AUTH_CLIENT_SECRET`, the one of `timetable-export` as `EXPORT_CLIENT_SECRET` (the export service reads drafts with it, #26), and run `docker compose -f compose.yaml up -d --wait` again.
+
+To add a user, log in to the console (<http://localhost:8180/admin>), choose the realm `timetable`, then *Users* → *Add user*; set a password under *Credentials* and give the role `admin` or `staff` under *Role mapping* → *Assign role* → *Filter by realm roles*. To add a development user for everyone, add it to `keycloak/dev/timetable-users-0.json` (never to `keycloak/realm`, which a test keeps free of users) and run `node tools/e2e/stack.mjs --down`, which deletes the data, and `node tools/e2e/stack.mjs` again.
 
 ### Monitoring (Prometheus and Grafana)
 
-Off by default. `docker compose --profile monitoring up -d --wait` starts the same stack plus Prometheus (<http://localhost:9090>), which collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) with Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it, and `docker compose --profile monitoring down` stops it all. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
+Off by default. This starts the same stack, or adds to the running one, with the login secrets:
 
-Traces (Tempo): `TRACING_OFF=false docker compose --profile monitoring up -d --wait` lets server, export and auth send theirs; in Grafana > Explore > Loki the link *Trace* next to a log line opens its trace, which shows which service and which SQL statement took the time. Without `TRACING_OFF=false` nothing is traced or sent.
+```sh
+COMPOSE_PROFILES=monitoring node tools/e2e/stack.mjs                      # with monitoring
+COMPOSE_PROFILES=monitoring TRACING_OFF=false node tools/e2e/stack.mjs    # with monitoring and traces
+docker compose --profile monitoring down                                  # stop it all; the data stays
+```
+
+With monitoring running, `docker compose --profile monitoring down -v` stops it all and deletes the data; `node tools/e2e/stack.mjs --down` alone leaves the monitoring containers running.
+
+In PowerShell, or to keep it on, write `COMPOSE_PROFILES=monitoring` (and `TRACING_OFF=false`) into `.env` instead and run `node tools/e2e/stack.mjs`. A plain `docker compose --profile monitoring up` breaks the login like every plain `up`.
+
+Prometheus (<http://localhost:9090>) collects the numbers of the server every 15 seconds, and Grafana (<http://localhost:3000>) has Prometheus already set up as its data source. The Grafana login `admin` / `admin` is a local default of `compose.override.yaml`; set `GRAFANA_ADMIN_PASSWORD` in `.env` before the first start to choose your own. `./scripts/smoke.ps1 -Monitoring` checks it. Why these tools and how much memory they need: [ADR 0018](docs/decisions/0018-monitoring-stack.md).
+
+With `TRACING_OFF=false`, server, export and auth send their traces to Tempo: in Grafana > Explore > Loki the link *Trace* next to a log line opens its trace, which shows which service and which SQL statement took the time. Without it nothing is traced or sent.
 
 ## How it is built
 

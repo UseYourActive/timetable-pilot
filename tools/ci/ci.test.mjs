@@ -215,6 +215,39 @@ test('the plugin download fetches the JUnit 5 provider of PIT in the version of 
   assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
 });
 
+// #418: the Quarkus build resolves *-deployment artifacts while it runs; a cache without them cost PR #357 two runs.
+test('the download fetches the deployment dependencies of the Quarkus modules in the version of the root pom', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const version = pom.match(/<quarkus\.platform\.version>([^<]+)<\/quarkus\.platform\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  const args = run.args.trim().split(' ');
+  assert.ok(args.includes(`io.quarkus.platform:quarkus-maven-plugin:${version}:go-offline`), run.args);
+  const modules = args[args.indexOf('-pl') + 1].split(',');
+  for (const module of ['timetable-app', 'timetable-export', 'timetable-auth']) assert.ok(modules.includes(module), `${module} is fetched`);
+});
+
+test('the download fetches every annotation processor of the root pom, which only the compiler resolves', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const paths = pom.match(/<annotationProcessorPaths>([\s\S]*?)<\/annotationProcessorPaths>/)[1];
+  const processors = [...paths.matchAll(/<groupId>(.+?)<\/groupId>\s*<artifactId>(.+?)<\/artifactId>\s*<version>(.+?)<\/version>/g)].map((m) => m.slice(1).join(':'));
+  assert.ok(processors.length > 0, 'processors were found');
+  const called = [...plugins(0).args.matchAll(/maven-dependency-plugin:\d[\d.]*:get@(\S+)/g)].map((m) => m[1]);
+  const fetched = called.map((id) => pom.match(new RegExp(`<id>${id}</id>\\s*<configuration>\\s*<artifact>(.+?)</artifact>`))?.[1]);
+  assert.deepEqual(fetched.sort(), processors.sort());
+});
+
+test('a 429 for a deployment artifact is tried again after a wait, and fails after four tries', () => {
+  const error = 'Could not transfer artifact io.quarkus:quarkus-rest-client-jackson-deployment:pom:3.40.2.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)';
+  const passing = plugins(1, error);
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.err, /quarkus-rest-client-jackson-deployment[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  const failing = plugins(9, error);
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
+});
+
 test('a plugin prefix that could not be looked up counts as a download failure', () => {
   const run = plugins(2, "No plugin found for prefix 'dependency' in the current project and in the plugin groups");
   assert.equal(run.status, 0);
@@ -306,6 +339,16 @@ test('without /proc/uptime the budget is measured with date +%s%3N', () => {
   assert.match(ahead.calls(), /^(\+%s%3N\n)+$/);
 });
 
+// The stopped `date` above no longer reaches the script, which reads /proc/uptime, so this one stops that clock (#411).
+test('a try that starts with the whole budget left still ends the script when /proc/uptime stands still', () => {
+  const uptime = join(mkdtempSync(join(tmpdir(), 'uptime-')), 'uptime');
+  writeFileSync(uptime, '1000.00 2000.00\n');
+  const run = plugins(9, 'HTTP Status: 429', { sleep: 10, env: { MAVEN_BUDGET: '1', MAVEN_UPTIME: uptime } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.match(run.err, /within 1 s \(1 tries\)/);
+});
+
 test('the default budget is 1200 s', () => {
   assert.match(readFileSync(script, 'utf8'), /^budget="\$\{MAVEN_BUDGET:-1200\}"$/m);
 });
@@ -379,46 +422,107 @@ test('every job that the changes job may leave out has an output of that job of 
   assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
 });
 
-test('the step that waits for artifacts of other jobs has no timeout of its own, since those jobs may queue for long', () => {
+// #388: the wait covers the queue time of the other jobs (backend-services waited 18 min for a runner in 52197712206).
+// A step limit below the budget of the script would cancel the wait without a reason, as the old 5 minutes did.
+test('the step that waits for artifacts of other jobs outlasts the budget of the wait, and the job has room for it', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const steps = [...ci.matchAll(/\n {6}- name: [^\n]*\n((?: {8}[^\n]*\n|\n)*?)(?= {6}- | {2}\w|$)/g)]
-    .map((m) => m[0])
-    .filter((step) => step.includes('tools/ci/wait-artifact.sh'));
-  assert.ok(steps.length >= 1, 'the wait step was found');
-  for (const step of steps) {
-    assert.doesNotMatch(step, /timeout-minutes/, 'backend-services waited 18 min for a runner in 52197712206');
-  }
+  const byDefault = Number(readFileSync(waitScript, 'utf8').match(/^budget="\$\{BUDGET:-(\d+)\}"$/m)[1]);
+  const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => job.includes('tools/ci/wait-artifact.sh'));
+  assert.deepEqual(jobs.map((job) => job.split(':')[0]), ['backend']);
+  const steps = jobs[0].split(/^ {6}(?=- )/m).filter((step) => step.includes('tools/ci/wait-artifact.sh'));
+  assert.equal(steps.length, 1, 'the wait step was found');
+  const calls = steps[0].match(/tools\/ci\/wait-artifact\.sh/g).length;
+  const budget = Number(steps[0].match(/^ +BUDGET: '?(\d+)'?$/m)?.[1] ?? byDefault);
+  const step = Number(steps[0].match(/^ {8}timeout-minutes: (\d+)$/m)?.[1]);
+  const job = Number(jobs[0].match(/^ {4}timeout-minutes: (\d+)$/m)?.[1]);
+  assert.ok(step > (calls * budget) / 60, `the step ends at ${step} min, before ${calls} waits of ${budget / 60} min`);
+  assert.ok(job >= 30 + step, `the job ends at ${job} min, before 30 for the build plus ${step} for the wait`);
 });
 
 // #196: the Sonar step of the backend job waits for the artifacts of the frontend and backend-services jobs.
 const waitScript = fileURLToPath(new URL('./wait-artifact.sh', import.meta.url));
-const waitFor = (artifacts, conclusion, from = 3) => {
+const SINCE = '2026-12-28T02:06:57Z';
+const ended = (conclusion) => `completed|${conclusion}|${SINCE}`;
+/**
+ * Runs the wait with a fake gh. It lists the artifacts only from look `from` on, and answers the jobs calls with
+ * `answers` (status|conclusion|started_at, as the --jq of the script gives them) one after the other, the last one
+ * again and again; `fail` is a failed call.
+ */
+const waitFor = (artifacts, answers, { from = 3, wait = '0.05', budget, args = ['client-coverage', 'frontend'] } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'gh-'));
   const fake = join(dir, 'gh');
   const counter = join(dir, 'count');
+  const asked = join(dir, 'asked');
   writeFileSync(counter, '0');
-  // Lists the artifacts only from look `from` on, and answers the jobs call with the given conclusion.
+  writeFileSync(asked, '0');
+  writeFileSync(join(dir, 'answers'), [answers].flat().join('\n') + '\n');
   writeFileSync(fake, `#!/usr/bin/env bash
 case "$2" in
   */artifacts*) n=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; [ $n -ge ${from} ] && printf '%s\\n' ${artifacts.join(' ')}; exit 0 ;;
-  */jobs*) [ "${conclusion}" = fail ] && exit 1; echo "${conclusion}" ;;
+  */jobs*) n=$(( $(cat ${asked}) + 1 )); echo $n > ${asked}
+    answer=$(head -n $n ${join(dir, 'answers')} | tail -n 1); [ "$answer" = fail ] && exit 1; echo "$answer" ;;
 esac
 `);
   chmodSync(fake, 0o755);
-  const env = { ...process.env, GH: fake, WAIT: '0.05', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '1' };
-  const run = spawnSync('bash', [waitScript, 'client-coverage', 'frontend'], { env, encoding: 'utf8', timeout: 20000 });
+  const env = { ...process.env, GH: fake, WAIT: wait, GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '1' };
+  delete env.BUDGET;
+  if (budget) env.BUDGET = budget;
+  const run = spawnSync('bash', [waitScript, ...args], { env, encoding: 'utf8', timeout: 20000 });
   return { status: run.status, out: run.stdout + run.stderr, looks: Number(readFileSync(counter, 'utf8')) };
 };
 
+test('the artifact wait goes on while a job is queued for longer than 5 minutes of looks, and logs it once a minute', () => {
+  // 5 minutes are 60 looks with 5 s between them.
+  for (const status of ['queued', 'waiting', 'pending', 'requested']) {
+    const run = waitFor(['client-coverage'], `${status}||${SINCE}`, { from: 70, wait: '0.01' });
+    assert.equal(run.status, 0, run.out);
+    assert.equal(run.looks, 70);
+    const lines = run.out.split('\n').filter((line) => line.includes(`frontend is still ${status} (waiting for a runner since ${SINCE})`));
+    assert.equal(lines.length, 1, run.out);
+  }
+});
+
+test('the artifact wait follows a job from the queue through its run to its upload', () => {
+  const run = waitFor(['client-coverage'], [`queued||${SINCE}`, `queued||${SINCE}`, `in_progress||${SINCE}`, ended('success')], { from: 5 });
+  assert.equal(run.status, 0, run.out);
+  assert.equal(run.looks, 5);
+});
+
+test('the artifact wait that runs out of its budget says whether the job was queued, running or unknown', () => {
+  const queued = waitFor(['other'], `queued||${SINCE}`, { budget: '1' });
+  assert.equal(queued.status, 1);
+  assert.match(queued.out, /^::error::The frontend job is still queued after 0 minutes; no runner was free \(look at the mutation shards of this run\)$/m);
+  const running = waitFor(['other'], `in_progress||${SINCE}`, { budget: '1' });
+  assert.equal(running.status, 1);
+  assert.match(running.out, /^::error::The frontend job is still in_progress after 0 minutes; it has not uploaded the client-coverage artifact$/m);
+  assert.doesNotMatch(running.out, /waiting for a runner/);
+  const unknown = waitFor(['other'], 'fail', { budget: '1' });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.out, /^::error::The frontend job is still of unknown status after 0 minutes; the jobs API gave no usable answer$/m);
+});
+
+test('the waits of one call share one budget, so a queue at the first job does not add a second budget', () => {
+  const args = ['client-coverage', 'frontend', 'backend-services-build', 'backend-services'];
+  const both = waitFor(['client-coverage', 'backend-services-build'], `queued||${SINCE}`, { args });
+  assert.equal(both.status, 0, both.out);
+  assert.match(both.out, /client-coverage of the frontend job is uploaded\n.*backend-services-build of the backend-services job is uploaded/);
+  // The first artifact comes after more than the budget of 1 s, so the second job gets one look and no new budget.
+  const second = waitFor(['client-coverage'], `queued||${SINCE}`, { args, from: 2, wait: '2.1', budget: '1' });
+  assert.equal(second.status, 1);
+  assert.equal(second.looks, 3, second.out);
+  assert.match(second.out, /::error::The backend-services job is still queued/);
+});
+
 test('the artifact wait goes on while the job runs or the API fails, and ends when the artifact is listed', () => {
-  assert.equal(waitFor(['client-coverage'], 'null').status, 0);
+  assert.equal(waitFor(['client-coverage'], `in_progress||${SINCE}`).status, 0);
   assert.equal(waitFor(['client-coverage'], '').status, 0);
+  assert.equal(waitFor(['client-coverage'], '||').status, 0);
   assert.equal(waitFor(['client-coverage'], 'fail').status, 0);
 });
 
 test('the artifact wait fails at once when the job ended without the artifact', () => {
   for (const conclusion of ['failure', 'success', 'cancelled']) {
-    const run = waitFor(['other'], conclusion);
+    const run = waitFor(['other'], ended(conclusion));
     assert.equal(run.status, 1, conclusion);
     assert.match(run.out, new RegExp(`frontend job ended \\(${conclusion}\\) without the client-coverage artifact`));
     assert.equal(run.looks, 2, 'one look, then one last look after the job ended');
@@ -426,7 +530,7 @@ test('the artifact wait fails at once when the job ended without the artifact', 
 });
 
 test('the artifact wait accepts an artifact that is listed just after the job ended', () => {
-  const run = waitFor(['client-coverage'], 'success', 2);
+  const run = waitFor(['client-coverage'], ended('success'), { from: 2 });
   assert.equal(run.status, 0);
   assert.equal(run.looks, 2);
 });

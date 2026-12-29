@@ -12,7 +12,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   ApiError,
@@ -29,6 +29,7 @@ import { CardProgress } from '../components/CardProgress';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
+import { TeacherWeek } from '../components/TeacherWeek';
 import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
@@ -113,6 +114,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [numberError, setNumberError] = useState<string>();
   const [numberMissing, setNumberMissing] = useState(false);
   const [looking, setLooking] = useState(false);
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [minHeight, setMinHeight] = useState<number>();
 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
   const [calendarsError, setCalendarsError] = useState<string>();
@@ -181,6 +185,14 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     };
   }, [calendarRun]);
 
+  // The found timetable lies below the filters, on a phone outside the screen (#552). Every lookup makes a new
+  // object, so the same number asked again also comes into view. Without `behavior` the page jumps: no motion.
+  useEffect(() => {
+    if (!student) return;
+    countRef.current?.focus({ preventScroll: true });
+    void countRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [student]);
+
   const teacher = useMemo(
     () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
     [options, query.teacher],
@@ -189,7 +201,18 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
     : undefined;
 
+  // Without the old result or message the page can be too short for its scroll position, and the browser would move it
+  // (#552). So call this before either is removed: the page keeps the height down to the lower edge of the screen,
+  // until the next lookup brings its result into view.
+  const holdPage = () =>
+    setMinHeight(
+      pageRef.current && window.scrollY > 0
+        ? Math.ceil(window.innerHeight - pageRef.current.getBoundingClientRect().top)
+        : undefined,
+    );
+
   const choose = (patch: SheetQuery) => {
+    holdPage();
     setStudent(undefined);
     setNumberError(undefined);
     setQuery((q) => ({ ...q, ...patch }));
@@ -203,13 +226,17 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       return;
     }
     setLooking(true);
+    holdPage();
     setNumberError(undefined);
     try {
       const found = unwrap(
         await api.GET('/api/students/{facultyNumber}/timetable', { params: { path: { facultyNumber } } }),
       );
+      setMinHeight(undefined);
       setStudent({ timetableId: found.timetableId, sheets: found.sheets });
     } catch (e) {
+      // Again, because the user can have scrolled while the answer was on its way.
+      holdPage();
       setStudent(undefined);
       setNumberError(
         e instanceof ApiError && e.status === 404
@@ -222,6 +249,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   };
 
   const shown = student?.sheets ?? sheets;
+  // The sheets of the server hold only the classes of the chosen teacher; those of a student hold every teacher.
+  const teacherSheets = !student && query.teacher && sheets?.length ? sheets : undefined;
 
   // One message in the card that found the timetables, not one in the card of each of them.
   const calendarsMessage = calendarsError && !!shown?.length && (
@@ -243,7 +272,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   );
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }}>
+    <Stack ref={pageRef} spacing={3} sx={{ maxWidth: 1400, mx: 'auto' }} style={{ minHeight }}>
       <Typography variant="h5" component="h1">
         Намерете своя разпис
       </Typography>
@@ -370,6 +399,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           )}
         </Paper>
       )}
+      {teacherSheets && (
+        <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} />
+      )}
       {!student && teacherCalendar && (
         <Paper sx={{ p: 2 }}>
           <Typography variant="h6" component="h2">
@@ -378,8 +410,20 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           <CalendarLinkPanel link={teacherCalendar} />
         </Paper>
       )}
+      {teacherSheets && (
+        <Typography variant="h6" component="h2">
+          Разписи по групи
+        </Typography>
+      )}
       {shown && shown.length > 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography
+          ref={countRef}
+          role="status"
+          tabIndex={-1}
+          variant="body2"
+          color="text.secondary"
+          sx={{ scrollMarginTop: (t) => t.spacing(2) }}
+        >
           {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
           {shown.length > visible ? `, показани ${visible}` : ''}
           {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}

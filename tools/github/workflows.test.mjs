@@ -58,6 +58,35 @@ test('every -pl list without -am names the reactor modules its modules depend on
   }
 });
 
+/** The run command of the ci.yml step that builds the modules of the images, found by its name. */
+const imageBuild = (yaml) => yaml.match(/- name: Build the modules of the images[^\n]*\n\s+run: ([^\n]*)/)?.[1] ?? '';
+
+/** What is wrong with the Maven command of the README, compared with the build of the images in ci.yml (#514). */
+export function readmeBuildProblems(readme, ci) {
+  const wanted = mavenCommands(imageBuild(ci))[0]?.modules ?? [];
+  if (!wanted.length) return ['ci.yml has no step that builds the modules of the images'];
+  const commands = mavenCommands(readme).filter((c) => c.modules.length);
+  if (!commands.length) return ['README.md has no ./mvnw command with a module list'];
+  return commands.flatMap(({ modules }) => [
+    ...wanted.filter((m) => !modules.includes(m)).map((m) => `README.md misses ${m}`),
+    ...modules.filter((m) => !wanted.includes(m)).map((m) => `README.md names ${m}, ci.yml does not`),
+  ]);
+}
+
+test('readmeBuildProblems names a missing module, one too many and a missing command', () => {
+  const ci = (list) => `      - name: Build the modules of the images (verify)\n        run: ./mvnw -B -pl ${list} verify\n      - run: ./mvnw -pl other verify\n`;
+  const readme = (list) => `\`\`\`sh\n./mvnw -pl ${list} package -DskipTests\n\`\`\`\n`;
+  assert.deepEqual(readmeBuildProblems(readme('b,a'), ci('a,b')), [], 'the order does not matter');
+  assert.deepEqual(readmeBuildProblems(readme('a'), ci('a,b')), ['README.md misses b']);
+  assert.deepEqual(readmeBuildProblems(readme('a,b,c'), ci('a,b')), ['README.md names c, ci.yml does not']);
+  assert.deepEqual(readmeBuildProblems('docker compose up\n', ci('a,b')), ['README.md has no ./mvnw command with a module list']);
+  assert.deepEqual(readmeBuildProblems(readme('a'), '- run: ./mvnw -pl a verify\n'), ['ci.yml has no step that builds the modules of the images']);
+});
+
+test('the Maven command of the README builds the modules ci.yml builds for the images', () => {
+  assert.deepEqual(readmeBuildProblems(read('README.md'), read('.github/workflows/ci.yml')), []);
+});
+
 test('the mutation shards of every PR run the command of the nightly, narrowed to their classes', () => {
   const mutation = (wf) => mavenCommands(read(`.github/workflows/${wf}`)).filter((c) => /-Pmutation\b/.test(c.line));
   const nightly = mutation('nightly.yml');
@@ -514,4 +543,234 @@ test('the check of the downloads finds the line that made main red, in every spe
   assert.equal(found("curl -fsSL \\\n  --proto '=https' https://example.org/a"), 0);
   assert.equal(found('curl -fsSk https://localhost/q/health/ready'), 0, 'follows no redirect');
   assert.equal(found('# curl -L https://example.org/a'), 0, 'a comment');
+});
+
+/** The repository scripts that a text of the shell names, as [path, text]; `from` is the folder of a script that names others. */
+function scriptsIn(text, load, from = '') {
+  const found = new Map();
+  for (const [name] of text.matchAll(/[\w./-]+\.(?:sh|mjs|js)\b/g)) {
+    // `.control/tools/x.sh` and `/opt/timetable/current/deploy/x.sh` are copies of tools/x.sh and deploy/x.sh
+    const parts = name.split('/').filter((part) => part && part !== '.' && part !== '..');
+    const paths = [...parts.map((_, i) => parts.slice(i).join('/')), `${from}${parts.at(-1)}`];
+    const path = paths.find((p) => p.includes('/') && load(p) !== null);
+    if (path) found.set(path, load(path));
+  }
+  return [...found];
+}
+
+const withoutComments = (text, mark) => text.split('\n').map((line) => line.replace(mark, '')).join('\n');
+const SHELL_COMMENT = /(^|\s)#.*$/;
+const shellLoop = (text) => text.match(/(?:^|[\s;(])(?:while|until|for)\s[\s\S]*\bdone\b/)?.[0] ?? '';
+const asksGitHub = (text) => /\bgh"?\s+[a-z]|\$\{?gh\b|\$\{?GH\b|api\.github\.com|GITHUB_API_URL|github\.api_url|\bgit\s+(?:ls-remote|fetch)\b/.test(text);
+const watches = (text) => /\bgh"?\s+run\s+watch\b|\bgh"?\s+pr\s+checks\b[^\n]*--watch\b/.test(text);
+
+/** Whether a script, or a shell script that it calls, asks GitHub and sleeps in a loop. */
+function scriptWaits([path, source], load, seen = new Set()) {
+  if (seen.has(path)) return false;
+  seen.add(path);
+  if (!path.endsWith('.sh')) {
+    const text = withoutComments(source, /(^|\s)(?:\/\/|\/?\*).*$/);
+    const loops = [...text.matchAll(/^([ \t]*)(?:for|while|do)\b[^\n]*\{\n[\s\S]*?^\1\}/gm)].map((m) => m[0]);
+    return /\/gh\.mjs'|api\.github\.com|GITHUB_API_URL|['"]gh['"]/.test(text) && loops.some((l) => /\bsetTimeout\(|\bsleep\(/.test(l));
+  }
+  const text = withoutComments(source, SHELL_COMMENT);
+  const dir = path.replace(/[^/]*$/, '');
+  // Each loop for itself, with the functions of the script that it calls: another part may ask GitHub once
+  const loops = [...text.matchAll(/^([ \t]*)(?:while|until|for)\s(?:[^\n]*\bdone\b|[\s\S]*?^\1done\b)/gm)].map((m) => m[0]);
+  const functions = [...text.matchAll(/^([\w-]+)\(\) *[{(](?:[^\n]*[})]$|[\s\S]*?^[})])/gm)];
+  const waits = loops.some((loop) => {
+    const all = [loop, ...functions.filter(([, name]) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(loop)).map((m) => m[0])].join('\n');
+    return /\bsleep\s/.test(all) && (asksGitHub(all) || scriptsIn(all, load, dir).some(([, t]) => asksGitHub(withoutComments(t, SHELL_COMMENT))));
+  });
+  return waits || watches(text) || scriptsIn(text, load, dir).some((s) => scriptWaits(s, load, seen));
+}
+
+const loadScript = (path) => (existsSync(new URL(`../../${path}`, import.meta.url)) ? read(path) : null);
+
+/**
+ * The steps of a workflow or action that wait for GitHub (#624): a loop with `sleep` that calls GitHub, or a command of
+ * gh that watches, in the step itself or in a repository script that it calls. `load` gives the text of a script or null.
+ * It reads the text only: a pause hidden in another module of JavaScript is not seen.
+ * Named by `name`, else by `id`, else by a `run` of one line, else by the first line.
+ */
+export function waitingSteps(yaml, load = loadScript) {
+  const code = withoutComments(yaml, SHELL_COMMENT);
+  return code.split(/^ {4,6}- (?=[\w-]+:)/m).slice(1).filter((step) => {
+    const loop = shellLoop(step);
+    const asks = asksGitHub(loop) || scriptsIn(loop, load).some(([, text]) => asksGitHub(withoutComments(text, SHELL_COMMENT)));
+    return (asks && /\bsleep\s/.test(loop)) || watches(step) || scriptsIn(step, load).some((script) => scriptWaits(script, load));
+  }).map((step) => (step.match(/^\s*name: *(.+)$/m) ?? step.match(/^\s*id: *(.+)$/m) ?? step.match(/^\s*(run: *[^|>\s].*)$/m) ?? step.match(/^(.*)$/m))[1].trim());
+}
+
+/** Steps that may ask GitHub in a loop, as `<file>: <step>`, each with its reason. A job that only waits is none. */
+const MAY_WAIT = {
+  'workflows/pulse.yml: Next pulse': 'waits only after a refused start, until the requests of the hour are renewed; giving up would stop the automation',
+  'workflows/ci.yml: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)': 'the job does its own checks first; its Sonar step needs the files of two jobs that are usually finished by then',
+  'workflows/agent.yml: Tell the agent about checks that fail while it works': 'runs in the background next to the model, which works meanwhile (out of scope of #624)',
+  "workflows/agent.yml: Rehearse the plan's limit": 'runs in the background next to the model, only in a rehearsal started by hand',
+  'workflows/orchestrator.yml: run: node tools/orchestrator/run.mjs': 'seconds after its own request, at most 30, until GitHub lists the started run or can merge; without it work would start twice',
+  'workflows/ticket-upkeep.yml: run: node tools/orchestrator/epics.mjs': 'epics.mjs pauses half a second between its own changes, because GitHub limits rapid ones; it waits for no run',
+};
+
+test('waitingSteps finds a step that asks GitHub in a loop with sleep, and no other loop', () => {
+  const step = (...run) => ['jobs:', '  watch:', '    steps:', '      - name: Look', '        run: |', ...run.map((l) => `          ${l}`), '      - run: echo end', ''].join('\n');
+  // The loop of first-failure.yml before #624, with the loop over the runs inside
+  assert.deepEqual(waitingSteps(step('while sleep 45; do # often', '  runs=$(gh api "repos/x/actions/runs") || continue', '  for run in $runs; do', '    echo "$run"', '  done', 'done')), ['Look']);
+  assert.deepEqual(waitingSteps(step('for i in 1 2; do', '  for j in a b; do echo $j; done', '  sleep 20', '  gh run view 1', 'done')), ['Look'], 'after an inner loop');
+  assert.deepEqual(waitingSteps(step('until curl -fsS "$GITHUB_API_URL/repos/x" | grep -q done; do sleep 5; done')), ['Look'], 'without gh');
+  assert.deepEqual(waitingSteps(step('gh run watch 12')), ['Look']);
+  assert.deepEqual(waitingSteps('runs:\n  steps:\n    - id: wait\n      run: while sleep 9; do gh api x; done\n'), ['wait'], 'an action');
+  assert.deepEqual(waitingSteps(step('for i in 1 2; do curl -fsS https://localhost/ready && break; sleep 5; done')), [], 'waits for its own server');
+  assert.deepEqual(waitingSteps(step('for pr in 1 2; do gh pr view $pr; done')), [], 'does not wait');
+  assert.deepEqual(waitingSteps(step('sleep 25', 'gh api x')), [], 'no loop');
+  assert.deepEqual(waitingSteps(step('# while sleep 5; do gh api x; done', 'echo a')), [], 'a comment');
+});
+
+test('waitingSteps looks into the scripts that a step calls', () => {
+  const scripts = {
+    'tools/ci/wait.sh': 'gh="${GH:-gh}"\nlisted() { "$gh" api x | grep -q y; }\nuntil listed; do\n  sleep "$wait"\ndone\n',
+    'tools/ci/outer.sh': '"$(dirname "$0")/wait.sh" a\n',
+    'tools/ci/look.sh': '"$gh" api x\n',
+    'tools/ci/apart.sh': 'gh api x\nfor i in 1 2; do\n  curl -fsS localhost && break\n  sleep 1\ndone\n',
+    'tools/ci/server.sh': '# gh api x\nuntil curl -fsS localhost; do sleep 1; done\n',
+    'tools/ci/watch.mjs': "import { api } from './gh.mjs';\nfor (;;) {\n  await api('x');\n  await new Promise((r) => setTimeout(r, 9));\n}\n",
+    'tools/ci/once.mjs': "import { api } from './gh.mjs';\nawait new Promise((r) => setTimeout(r, 9));\nfor (const x of y) {\n  await api(x);\n}\n",
+  };
+  const waits = (run) => waitingSteps(`jobs:\n  a:\n    steps:\n      - name: Look\n        run: ${run}\n`, (path) => scripts[path] ?? null).length === 1;
+  assert.ok(waits('tools/ci/wait.sh a b'));
+  assert.ok(waits('nohup bash .control/tools/ci/wait.sh a &'), 'from another checkout');
+  assert.ok(waits('tools/ci/outer.sh'), 'a script that calls the script');
+  assert.ok(waits('until tools/ci/look.sh; do sleep 5; done'), 'the loop in the step, the question in the script');
+  assert.ok(waits('node tools/ci/watch.mjs'));
+  assert.ok(!waits('tools/ci/look.sh'), 'asks once');
+  assert.ok(!waits('tools/ci/apart.sh'), 'the loop itself asks only its own server');
+  assert.ok(!waits('tools/ci/server.sh'), 'waits for its own server');
+  assert.ok(!waits('node tools/ci/once.mjs'), 'sleeps outside the loop');
+  assert.ok(!waits('tools/ci/gone.sh'), 'no script of the repository');
+  assert.deepEqual(waitingSteps('jobs:\n  a:\n    steps:\n      - run: tools/ci/wait-artifact.sh a b\n'), ['run: tools/ci/wait-artifact.sh a b'], 'the real script');
+});
+
+test('no workflow keeps a machine to wait for other runs, except with a reason (#624)', () => {
+  const actions = readdirSync(ACTION_DIR, { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.ya?ml$/.test(f));
+  const files = [...allWorkflows().map((f) => `workflows/${f}`), ...actions.map((f) => `actions/${f}`)];
+  assert.ok(files.length > 20, 'the workflows were read');
+  assert.ok(!files.includes('workflows/first-failure.yml'));
+  const found = files.flatMap((f) => waitingSteps(read(`.github/${f}`)).map((step) => `${f}: ${step}`));
+  assert.deepEqual(found.sort(), Object.keys(MAY_WAIT).sort());
+  for (const [step, reason] of Object.entries(MAY_WAIT)) assert.ok(reason.length > 20, step);
+});
+
+// #456: without a permission-<name> input a token of the agent App carries every right of the installation, so a bug or
+// an injected instruction could push, start workflows or merge. docs/agents/setup.md lists the rights of each token.
+const APP_RIGHTS = ['actions', 'checks', 'contents', 'issues', 'pull-requests', 'statuses', 'workflows'];
+
+/**
+ * The steps of a workflow that create a token of the agent App: `id`, and `rights` as `{ name: level }` from the
+ * `permission-<name>` inputs. An input without a value does not count, because the action ignores it.
+ */
+export function appTokens(yaml) {
+  const lines = withoutComments(yaml, SHELL_COMMENT).split('\n');
+  const indent = (line) => line.match(/^ */)[0].length;
+  return lines.flatMap((line, i) => {
+    if (!/^\s*(?:- )?uses:\s*['"]?actions\/create-github-app-token@/.test(line)) return [];
+    let from = i;
+    while (!/^\s*- /.test(lines[from])) from--;
+    let to = i + 1;
+    while (to < lines.length && (!lines[to].trim() || indent(lines[to]) > indent(lines[from]))) to++;
+    const step = lines.slice(from, to).join('\n');
+    const inputs = [...step.matchAll(/(?:^\s*|[{,]\s*)permission-([\w-]+):[ \t]*(\$\{\{.*?\}\}|[^\s,}]+)/gm)]
+      .map((m) => [m[1], m[2].replace(/^(['"])(.*)\1$/, '$2')]).filter(([, level]) => level);
+    return [{ id: step.match(/^\s*(?:- )?id:\s*(\S+)/m)?.[1] ?? '', rights: Object.fromEntries(inputs) }];
+  });
+}
+
+/** The files whose findings of a rule .github/zizmor.yml accepts. */
+export function accepted(config, rule) {
+  const block = config.split(new RegExp(`^ {2}${rule}:\\n`, 'm'))[1]?.split(/^ {0,2}\S/m)[0] ?? '';
+  return [...block.matchAll(/^ +- ([\w.-]+)/gm)].map((m) => m[1]);
+}
+
+const isWide = (token) => Object.keys(token.rights).length === 0;
+const tokensByFile = () => new Map(allWorkflows().map((f) => [f, appTokens(read(`.github/workflows/${f}`))]).filter(([, tokens]) => tokens.length));
+
+test('appTokens reads the rights of a narrow step and none of a wide one', () => {
+  const yaml = [
+    'jobs:',
+    '  a:',
+    '    steps:',
+    '      - uses: actions/create-github-app-token@x # v3',
+    '        id: narrow',
+    '        with:',
+    '          app-id: 1',
+    '          # permission-contents: write',
+    '          permission-issues: write # comments',
+    "          permission-actions: ${{ inputs.x == 'y' && 'write' || 'read' }}",
+    '      - name: Wide',
+    '        id: wide',
+    '        uses: actions/create-github-app-token@x',
+    '        with:',
+    '          permission-issues:',
+    "          permission-checks: ''",
+    '          app-id: 1',
+    '      - run: echo "permission-contents: write"',
+    '      - uses: actions/create-github-app-token@x',
+    '        with: { app-id: 1, permission-contents: read }',
+    '',
+  ].join('\n');
+  const tokens = appTokens(yaml);
+  assert.deepEqual(tokens, [
+    { id: 'narrow', rights: { issues: 'write', actions: "${{ inputs.x == 'y' && 'write' || 'read' }}" } },
+    { id: 'wide', rights: {} },
+    { id: '', rights: { contents: 'read' } },
+  ]);
+  assert.deepEqual(tokens.map(isWide), [false, true, false]);
+});
+
+test('accepted reads the files of one rule only', () => {
+  const config = 'rules:\n  a:\n    ignore:\n      - one.yml\n  # why\n  b:\n    ignore:\n      - two.yml\n      - three.yml\n';
+  assert.deepEqual(accepted(config, 'a'), ['one.yml']);
+  assert.deepEqual(accepted(config, 'b'), ['two.yml', 'three.yml']);
+  assert.deepEqual(accepted(config, 'c'), []);
+});
+
+test('every token of the agent App is narrow, except in the files that zizmor.yml accepts, and each of those has a wide one', () => {
+  const files = tokensByFile();
+  assert.ok(files.size > 10, 'the token steps were read');
+  const wide = [...files].filter(([, tokens]) => tokens.some(isWide)).map(([f]) => f);
+  assert.deepEqual(wide.sort(), accepted(read('.github/zizmor.yml'), 'github-app').sort());
+});
+
+test('no token asks for a right that the agent App does not have', () => {
+  for (const [file, tokens] of tokensByFile()) {
+    for (const { id, rights } of tokens) {
+      for (const [name, level] of Object.entries(rights)) {
+        const at = `${file} ${id}: permission-${name}: ${level}`;
+        assert.ok(APP_RIGHTS.includes(name), at);
+        assert.match(level, /^(?:read|write|\$\{\{.*\}\})$/, at);
+        if (name === 'checks') assert.equal(level, 'read', at);
+      }
+    }
+  }
+});
+
+test('held-updates may only write issues, and dependency-analysis says why it may change workflows', () => {
+  assert.deepEqual(tokensByFile().get('held-updates.yml').map((t) => t.rights), [{ issues: 'write' }]);
+  assert.match(read('.github/workflows/dependency-analysis.yml'), /permission-workflows: write # Dependabot PRs of github-actions change workflow files/);
+});
+
+test('the table in docs/agents/setup.md lists the rights of every token and the call that needs each write right', () => {
+  const section = read('docs/agents/setup.md').split('## Rights of the App token per workflow\n')[1].split('\n## ')[0];
+  const rows = section.split('\n').filter((l) => l.startsWith('| `')).map((l) => l.split('|').slice(1, -1).map((cell) => cell.trim()));
+  // A level that depends on the run is listed as the highest one
+  const level = (value) => (/\bwrite\b/.test(value) ? 'write' : 'read');
+  const rightsOf = (token) => (isWide(token) ? 'all (until #457)'
+    : Object.entries(token.rights).map(([name, value]) => `${name}: ${level(value)}`).sort().join(', '));
+  const real = [...tokensByFile()].flatMap(([file, tokens]) => tokens.map((t) => `\`${file}\` \`${t.id}\` ${rightsOf(t)}`));
+  assert.deepEqual(rows.map((row) => row.slice(0, 3).join(' ')).sort(), real.sort());
+  for (const [file, , rights, calls] of rows) {
+    const reasons = calls.split('; ');
+    for (const [, name] of rights.matchAll(/([\w-]+): write/g)) {
+      assert.ok(reasons.some((r) => r.startsWith(`${name}: `) && r.includes('`')), `${file} names the call for ${name}`);
+    }
+  }
 });

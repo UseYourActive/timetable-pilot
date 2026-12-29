@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
 import { CardProgress } from '../components/CardProgress';
 import { ConstraintsTable } from '../components/ConstraintsTable';
@@ -14,10 +14,13 @@ function fieldDate(iso?: string): string {
 
 const DATE_HINT = 'Във вида ДД.ММ.ГГГГ, например 14.09.2026.';
 
+const UNREADABLE = `Датата не е разпозната. ${DATE_HINT}`;
+
 /**
  * Settings: the first teaching day (used to place dated absences in teaching weeks) and the period of
  * part-time study (R9): classes Monday to Saturday from its start to its end date, never on a
- * non-teaching day of the academic calendar, which is edited in the card below (F6). Under it the
+ * non-teaching day of the academic calendar, which is edited in the card below (F6). The server always
+ * has such a period, so all three dates are required. Under it the
  * planning rules with their configured level and weight, read-only (F3). One card per task (D4.1).
  */
 export function SettingsPage() {
@@ -27,59 +30,104 @@ export function SettingsPage() {
   const [date, setDate] = useState('');
   const [partTimeStart, setPartTimeStart] = useState('');
   const [partTimeEnd, setPartTimeEnd] = useState('');
+  /** The fields are read-only meanwhile: the answer fills them and would take what is typed. */
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
+  const filled = useRef(false);
+  const lastRequest = useRef(0);
+  const retried = useRef(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const freeDays = useRef<HTMLParagraphElement>(null);
+
+  /** Shows the stored dates in the fields. */
+  const fill = useCallback((s: Schemas['Settings']) => {
+    setDate(fieldDate(s.termStartDate));
+    setPartTimeStart(fieldDate(s.partTimeStartDate));
+    setPartTimeEnd(fieldDate(s.partTimeEndDate));
+  }, []);
+
+  /**
+   * Reads the settings. Only the first answer fills the fields; a later one, after the non-teaching days
+   * were saved, brings the new free days and leaves what is typed. The warning about outdated free days
+   * stays until the answer is there. An answer that a newer request has overtaken is ignored.
+   */
   const load = useCallback(() => {
-    setState((current) => (current === 'ready' ? current : 'loading'));
+    const request = ++lastRequest.current;
+    if (filled.current) setRefreshing(true);
+    else setState('loading');
     api
       .GET('/api/settings')
       .then((r) => {
+        if (request !== lastRequest.current) return;
         const s = unwrap(r);
         setSettings(s);
-        setDate(fieldDate(s.termStartDate));
-        setPartTimeStart(fieldDate(s.partTimeStartDate));
-        setPartTimeEnd(fieldDate(s.partTimeEndDate));
+        setRefreshing(false);
+        setRefreshError('');
+        if (filled.current) return;
+        filled.current = true;
+        fill(s);
         setState('ready');
       })
       .catch((e: unknown) => {
+        if (request !== lastRequest.current) return;
+        setRefreshing(false);
+        if (filled.current) {
+          setRefreshError(describeError(e));
+          return;
+        }
         setLoadError(describeError(e));
         setState('failed');
       });
-  }, []);
+  }, [fill]);
 
   useEffect(load, [load]);
 
+  // The pressed retry button is disabled and then removed, which drops the keyboard focus. Give it back
+  // to the button, or move it to the new free days, unless the user has gone on to another field.
+  useEffect(() => {
+    if (refreshing || !retried.current) return;
+    retried.current = false;
+    if (document.activeElement === document.body) (retryButton.current ?? freeDays.current)?.focus();
+  }, [refreshing]);
+
+  function retryRefresh() {
+    retried.current = true;
+    load();
+  }
+
   const termStart = parseDate(date);
-  const start = partTimeStart.trim() ? parseDate(partTimeStart) : undefined;
-  const end = partTimeEnd.trim() ? parseDate(partTimeEnd) : undefined;
+  const start = parseDate(partTimeStart);
+  const end = parseDate(partTimeEnd);
   const errors = {
-    term: !date.trim() ? 'Въведете първия учебен ден.' : !termStart ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
-    start: partTimeStart.trim() && !start ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
-    end:
-      partTimeEnd.trim() && !end
-        ? `Датата не е разпозната. ${DATE_HINT}`
-        : Boolean(partTimeStart.trim()) !== Boolean(partTimeEnd.trim())
-          ? 'Въведете и двете дати на задочния период („от“ и „до“) или изтрийте и двете.'
-          : start && end && end < start
-            ? 'Краят е преди началото. Въведете по-късна дата.'
-            : undefined,
+    term: !date.trim() ? 'Въведете първия учебен ден.' : !termStart ? UNREADABLE : undefined,
+    start: !partTimeStart.trim() ? 'Въведете началото на задочния период.' : !start ? UNREADABLE : undefined,
+    end: !partTimeEnd.trim()
+      ? 'Въведете края на задочния период.'
+      : !end
+        ? UNREADABLE
+        : start && end < start
+          ? 'Краят е преди началото. Въведете по-късна дата.'
+          : undefined,
   };
   const valid = !errors.term && !errors.start && !errors.end;
 
   async function save(e?: FormEvent) {
     e?.preventDefault();
-    if (!valid || !termStart) return;
+    if (!valid || !termStart || !start || !end) return;
     setMessage(undefined);
     setSaving(true);
     try {
-      const partTime = start && end ? { partTimeStartDate: start, partTimeEndDate: end } : {};
       const s = unwrap(
         await api.PUT('/api/settings', {
-          body: { termStartDate: termStart, ...partTime },
+          body: { termStartDate: termStart, partTimeStartDate: start, partTimeEndDate: end },
         }),
       );
       setSettings(s);
+      fill(s);
+      setRefreshError('');
       setMessage({ ok: true, text: 'Записано.' });
     } catch (err) {
       setMessage({ ok: false, text: `Не е записано. ${describeError(err)}` });
@@ -96,6 +144,7 @@ export function SettingsPage() {
     <Stack spacing={3}>
       <Paper sx={{ p: 2, position: 'relative' }}>
         {state === 'loading' && <CardProgress label="Зареждане на настройките" />}
+        {refreshing && !refreshError && <CardProgress label="Обновяване на свободните дни" />}
         <Typography variant="h6" gutterBottom>
           Настройки на семестъра
         </Typography>
@@ -117,6 +166,7 @@ export function SettingsPage() {
             label="Първи учебен ден на семестъра"
             value={date}
             disabled={state !== 'ready'}
+            slotProps={{ input: { readOnly: saving } }}
             onChange={(e) => setDate(e.target.value)}
             error={state === 'ready' && !!errors.term}
             helperText={
@@ -130,24 +180,48 @@ export function SettingsPage() {
               label="Задочно обучение: от"
               value={partTimeStart}
               disabled={state !== 'ready'}
+              slotProps={{ input: { readOnly: saving } }}
               onChange={(e) => setPartTimeStart(e.target.value)}
-              error={!!errors.start}
-              helperText={errors.start ?? 'ДД.ММ.ГГГГ'}
+              error={state === 'ready' && !!errors.start}
+              helperText={(state === 'ready' && errors.start) || 'ДД.ММ.ГГГГ'}
               fullWidth
             />
             <TextField
               label="до"
               value={partTimeEnd}
               disabled={state !== 'ready'}
+              slotProps={{ input: { readOnly: saving } }}
               onChange={(e) => setPartTimeEnd(e.target.value)}
-              error={!!errors.end}
-              helperText={errors.end ?? 'ДД.ММ.ГГГГ'}
+              error={state === 'ready' && !!errors.end}
+              helperText={(state === 'ready' && errors.end) || 'ДД.ММ.ГГГГ'}
               fullWidth
             />
           </Stack>
-          <Typography variant="body2" color="text.secondary">
+          <Typography ref={freeDays} tabIndex={-1} variant="body2" color="text.secondary">
             Занятия понеделник–събота; неделите и неучебните дни са свободни{holidays}.
           </Typography>
+          {refreshError && (
+            <Alert
+              severity="warning"
+              action={
+                <Button
+                  ref={retryButton}
+                  color="inherit"
+                  disabled={refreshing}
+                  startIcon={
+                    refreshing ? (
+                      <CircularProgress size={16} color="inherit" aria-label="Обновяване на свободните дни" />
+                    ) : undefined
+                  }
+                  onClick={retryRefresh}
+                >
+                  Опитай отново
+                </Button>
+              }
+            >
+              Свободните дни в задочния период не са обновени. {refreshError}
+            </Alert>
+          )}
           <Box>
             <Button
               type="submit"

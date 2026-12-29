@@ -1,20 +1,28 @@
 import { Box, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
 import type { Sheet, SheetEntry, TimeGrid } from '../api/client';
+import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 
 interface Day {
   key: string;
   label: string;
   entries: SheetEntry[];
+  /** Text shown instead of the classes on a non-teaching day of the week. */
+  holiday?: string;
 }
 
-/** The classes of every day of a sheet, in order of their first hour. */
-export function sheetDays(sheet: Sheet): Day[] {
+/**
+ * The classes of every day of a sheet, in order of their first hour. With a teaching week, a weekly
+ * sheet keeps only the classes of that week, under dated days.
+ */
+export function sheetDays(sheet: Sheet, teachingWeek?: TeachingWeek): Day[] {
+  const week = isPartTime(sheet) ? undefined : teachingWeek;
   return sheet.days.map((day) => ({
     key: `${day.day}-${day.date ?? ''}`,
-    label: day.label,
+    label: week ? datedLabel(day.label, day.day, week) : day.label,
+    holiday: week && holidayText(day.day, week),
     entries: sheet.entries
-      .filter((e) => e.day === day.day && (day.date === undefined || e.date === day.date))
+      .filter((e) => e.day === day.day && (day.date === undefined || e.date === day.date) && (!week || runsIn(e, week)))
       .sort((a, b) => a.startHour - b.startHour || a.subgroup.localeCompare(b.subgroup)),
   }));
 }
@@ -26,14 +34,18 @@ export function classTime(entry: SheetEntry, hours: TimeGrid['hours']): string {
   return first && last ? `${first.start} – ${last.end}` : `${entry.startHour} час`;
 }
 
+/** The hours of the weekly or of the part-time grid (R9). */
+export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
+  return partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+}
+
 /**
  * A sheet as a list per day, for a phone: the grid of 13 hours does not fit a narrow screen.
- * The list is computed once per sheet (Q005), not on every render.
+ * The list is computed once per sheet and week (Q005), not on every render.
  */
-export const DayView = memo(function DayView({ sheet, grid }: { sheet: Sheet; grid: TimeGrid }) {
-  const days = useMemo(() => sheetDays(sheet), [sheet]);
-  const partTime = sheet.days.some((day) => day.date);
-  const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: Sheet; grid: TimeGrid; week?: TeachingWeek }) {
+  const days = useMemo(() => sheetDays(sheet, week), [sheet, week]);
+  const hours = hoursOf(grid, isPartTime(sheet));
   // As in SheetView: the Bulgarian and the English group of a specialty must be told apart.
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (
@@ -46,9 +58,9 @@ export const DayView = memo(function DayView({ sheet, grid }: { sheet: Sheet; gr
           <Typography variant="subtitle2" component="h4">
             {day.label.charAt(0).toUpperCase() + day.label.slice(1)}
           </Typography>
-          {day.entries.length === 0 ? (
+          {day.holiday !== undefined || day.entries.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
-              Няма занятия
+              {day.holiday ?? 'Няма занятия'}
             </Typography>
           ) : (
             <List dense disablePadding>

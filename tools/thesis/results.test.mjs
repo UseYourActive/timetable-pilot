@@ -65,12 +65,12 @@ test('percent keeps one decimal', () => {
   assert.equal(percent(30, 30), 100);
 });
 
-test('hard matches of the stored whole-university runs agree with the per-rule count of #89', () => {
+test('hard matches of the stored whole-university runs agree with the per-rule count of OfficialScoreRun', () => {
   const m = JSON.parse(readFileSync(new URL('../../thesis/data/5-measurements.json', import.meta.url), 'utf8'));
   const counts = (variant) => m.university.runs.filter((r) => r.variant === variant).map(hardMatches);
-  assert.deepEqual(counts('old'), [27, 25, 26]);
-  assert.deepEqual(counts('list'), [24, 24, 25]);
-  const seed0 = m.university.runs.find((r) => r.seed === 0 && r.variant === 'list');
+  assert.deepEqual(counts('previous'), [24, 24, 25]);
+  assert.deepEqual(counts('current'), [13, 13, 13]);
+  const seed0 = m.university.runs.find((r) => r.seed === 0 && r.variant === 'current');
   const perRule = m.official.rules.filter((r) => r.level === 'hard').reduce((a, r) => a + r.generated, 0);
   assert.equal(hardMatches(seed0), perRule);
 });

@@ -11,7 +11,7 @@ final class FixedAvailability {
 
   /** A store that always holds these entries and is never saved. */
   static AvailabilityStore of(Map<String, List<AvailabilitySlot>> entries) {
-    return new AvailabilityStore(null) {
+    return new AvailabilityStore(null, null) {
       @Override
       public Map<String, List<AvailabilitySlot>> all() {
         return entries;
