@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:55:27.664Z",
+  "at": "2026-12-29T03:56:42.000Z",
   "limit": null,
   "tickets": [
     {
@@ -230,13 +230,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #764",
-      "also": [
-        "PR #764 is being changed"
-      ],
-      "state": "[\"running\",null,null,764,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T03:51:18.481Z"
+      "kind": "pr",
+      "reason": "PR #764 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,764,null,null,null,null,null]",
+      "since": "2026-12-29T03:56:42.000Z"
     },
     {
       "issue": 498,
@@ -313,11 +311,13 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,752,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #752",
+      "also": [
+        "PR #752 is being changed"
+      ],
+      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T03:56:42.000Z"
     },
     {
       "issue": 537,
@@ -394,11 +394,11 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "pr",
-      "reason": "PR #765 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,765,null,null,null,null,null]",
-      "since": "2026-12-29T03:50:04.083Z"
+      "state": "[\"next\",null,null,765,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:56:42.000Z"
     },
     {
       "issue": 566,
@@ -513,22 +513,24 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T03:56:42.000Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #738",
+      "reason": "running: code-reviewer on PR #738",
       "also": [
         "PR #738 is being changed"
       ],
-      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"running\",null,null,738,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T03:56:42.000Z"
     },
     {
       "issue": 625,
@@ -579,10 +581,10 @@
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
       "kind": "pr",
-      "reason": "PR #751 is approved and waits to be merged; 3 tickets wait for its files",
+      "reason": "PR #751 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,751,null,null,null,null,null]",
-      "since": "2026-12-29T03:55:27.664Z"
+      "state": "[\"pr\",\"checks\",null,751,null,null,null,null,null]",
+      "since": "2026-12-29T03:56:42.000Z"
     },
     {
       "issue": 727,
