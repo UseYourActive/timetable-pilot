@@ -21,11 +21,11 @@ sequenceDiagram
   Server-->>Client: JSON
 ```
 
-When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances each try of an event happens once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` (the calendar exporter: one iCalendar file per group and teacher in `calendar_file`) and marks the event `HANDLED`. If an exporter failed, the event is tried again with growing waits and marked `GIVEN_UP` after the highest number of tries (#541). `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, or before the file exists, the server renders it on request.
+When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances each try of an event happens once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` (the calendar exporter: one iCalendar file per group and teacher in `calendar_file`) and marks the event `HANDLED`. If an exporter failed, the event is tried again with growing waits and marked `GIVEN_UP` after the highest number of tries (#541). `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, before the file exists, or while an event of a timetable edited by hand is not handled (#533), the server renders it on request.
 
 ### The `planning-finished` event
 
-One row of `outbox_event` per solved run. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
+One row of `outbox_event` per solved run and one more per saved move by hand (#533); a preview, a refused move and a pin write none. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -33,13 +33,13 @@ One row of `outbox_event` per solved run. Other modules read it from the databas
 | `event_type` | VARCHAR(50) | `planning-finished` for a weekly timetable, `exam-planning-finished` for an exam schedule. The export service claims both; `exam-planning-finished` fires `ExamPlanningFinished` and only the exam calendar exporter runs (#258). |
 | `timetable_id` | UUID | The solved run (`timetable.id`); its status, score and assignments are in `timetable`. Deleting the run deletes its events. Empty for an exam event. |
 | `exam_schedule_id` | UUID | The solved exam run (`exam_schedule.id`); empty for a weekly event. A check makes exactly one of the two set. |
-| `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`. |
+| `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`, or the time a move was saved. |
 | `state` | VARCHAR(20) | `PENDING` when written; `HANDLED` once a reader has handled it; `GIVEN_UP` after the highest number of failed tries. |
 | `handled_at` | TIMESTAMPTZ | When it was handled; empty while pending and when given up. |
 | `tries` | INTEGER | How often a reader has tried the event; 0 when written. |
 | `next_try_at` | TIMESTAMPTZ | When a failed event is due again; empty before the first try and when none follows. |
 
-A reader picks pending events that are due, oldest first (`where state = 'PENDING' and (next_try_at is null or next_try_at <= now()) order by created_at`, index `outbox_event_pending_idx`), handles them and sets `state = 'HANDLED'` and `handled_at` in the same transaction; after a failure it sets `tries` and `next_try_at` instead.
+A reader picks pending events that are due, oldest first (`where state = 'PENDING' and (next_try_at is null or next_try_at <= now()) order by created_at`, index `outbox_event_pending_idx`), handles them and sets `state = 'HANDLED'` and `handled_at` in the same transaction; after a failure it sets `tries` and `next_try_at` instead. An event waits while an older one of the same timetable is due or in work, so two instances never write the files of one timetable in the wrong order; an older event between two tries blocks nothing.
 
 ## Life of a timetable
 
@@ -82,6 +82,7 @@ sequenceDiagram
   participant R as TimetablesResource
   participant S as TimetableService
   participant DB as TimetableStore
+  participant E as Export service
   Staff->>R: POST /moves {lessonId, day, startHour, roomId, version, preview}
   R->>S: move(id, Move, preview)
   S->>DB: find(id): status, version
@@ -92,14 +93,21 @@ sequenceDiagram
   else save
     S->>DB: saveEdit(id, version, score, assignments, unassigned) under a row lock
     DB-->>S: version + 1, or 409
+    Note over DB: same transaction: one planning-finished event
     S-->>R: result, saved=true
   end
   R-->>Staff: score before and after, changed rules, all violations
+  opt after a save
+    E->>DB: claim the event
+    E->>R: GET sheets and time grid
+    E->>DB: replace the HTML and calendar files, mark the event handled
+  end
 ```
 
 - The score is calculated without solving (Timefold `SolutionManager.analyze`). The answer lists every rule whose score changed (`changes`, worse ones first, with examples) and every rule broken after the move (`violations`).
 - **Preview** (`preview: true`) only calculates; nothing is stored and the version stays.
 - **Two editors.** A save is accepted only at the stored version, checked under a row lock; it raises the version by one. The second editor who sends the same version gets 409 and has to reload. A preview with an old version is also 409, so nobody judges a change against a timetable that no longer exists.
+- **Files follow the move (#533).** The event of a saved move makes the export service write the HTML file and all calendar files again, under the same calendar keys and event UIDs. If saving fails, neither the move nor the event is stored. Until every event of the timetable is handled, `GET /export` without a filter is rendered from the saved classes, not served from the file (`TimetableStore.exportIsCurrent`).
 - **Drafts only.** A published or cancelled timetable can be previewed but not changed (409); a run that is solving or has failed gives 409 for both.
 - **400 with the reason** for an unknown class, room, day or start time, a day without a start hour, nothing to change, or a room or start time outside the class's candidates (rooms that meet its needs, R12; start times for its length, R1). Those are the solver's value ranges; every other rule is reported as broken, not refused.
 
@@ -107,7 +115,7 @@ sequenceDiagram
 
 Staff pin the classes that must stay where they are and let the solver plan the rest around them, starting from the current timetable instead of from nothing.
 
-- **Pin or unpin.** `POST /api/timetables/{id}/pins` takes `lessonIds`, `pinned` (true or false) and the loaded `version`. It is saved like a move by hand: drafts only, at the stored version, raising it by one (409 otherwise). An unknown class, an empty list or pinning a class without a time and room is 400. The pin is stored with the assignment (`"pinned": true` in `timetable.solution`); assignments stored before pins existed read as not pinned.
+- **Pin or unpin.** `POST /api/timetables/{id}/pins` takes `lessonIds`, `pinned` (true or false) and the loaded `version`. It is saved like a move by hand: drafts only, at the stored version, raising it by one (409 otherwise), but it writes no event, because no file changes. An unknown class, an empty list or pinning a class without a time and room is 400. The pin is stored with the assignment (`"pinned": true` in `timetable.solution`); assignments stored before pins existed read as not pinned.
 - **Re-solve.** `POST /api/timetables` with `fromTimetableId` starts a new run of the same dataset from that timetable: every class starts where it is (`Assignments.startFrom`), pinned classes carry Timefold's `@PlanningPin` and are never changed by the solver, not even when they break a hard rule (the violation is reported by the score and `GET /violations`). A class whose stored time or room is no longer among its candidates starts unplaced and unpinned. The new run remembers its source (`sourceTimetableId`, column `source_timetable_id`, migration `V9`) and, once solved, how many classes it moved away from it (`moved`, column `moved_count`). An unknown source is 404, a source of another dataset 400, one that is not solved 409.
 - **Stability (R15, `keep-placement`).** Each class whose time or room differs from where the re-solve started costs one soft point times its weight (10), so a class moves only when that pays off elsewhere. A fresh run has no start placement, so the rule matches nothing there.
 - **What changed (F2, F14).** `GET /api/timetables/{id}/changes?against={otherId}` compares two solved runs of the same dataset class by class (`TimetableChanges.compare`, computed on request, not stored): `MOVED` when day, start hour, date or room differ, `ADDED` when placed only in the newer one, `REMOVED` when placed only in the older one; pins alone are ignored. The answer counts the changed classes, distinct teachers and whole groups (`StudentGroup.cohortKey()`), per teacher and per group, and lists the lines by teacher name, day and start hour. Without `against` the run's `sourceTimetableId` is used, else the published run of the dataset; with neither, or `against` the run itself, the answer is empty and has no `against`. Another dataset or a run that is not solved is 400, an unknown id 404. Staff only, since it reads drafts.
@@ -121,7 +129,7 @@ sequenceDiagram
   participant T as Timefold
   Staff->>R: POST /pins {lessonIds, pinned, version}
   R->>S: pin(id, lessonIds, pinned, version)
-  S->>DB: saveEdit(id, version, score, assignments with pins, unassigned)
+  S->>DB: savePins(id, version, score, assignments with pins, unassigned)
   Staff->>R: POST /timetables {datasetId, fromTimetableId}
   R->>S: start(dataset, limit, source)
   S->>DB: source solution
