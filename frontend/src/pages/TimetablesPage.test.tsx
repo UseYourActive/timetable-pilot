@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, exportQuery, type FilterOptions, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -302,6 +302,94 @@ describe('TimetablesPage filters', () => {
     expect(await screen.findByText(/филтрирайте по/)).toHaveTextContent(
       'преподавател, специалност, курс, група, форма на обучение, учебна година, катедра или факултет',
     );
+  });
+});
+
+describe('TimetablesPage clear button and hint of narrowed filters (#499)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const SEARCH = 'Търсене (предмет, зала, преподавател)';
+  const SELECTS = ['Специалност', 'Курс', 'Група', 'Форма на обучение', 'Учебна година', 'Катедра', 'Факултет'];
+  const clear = () => screen.queryByRole('button', { name: 'Изчисти филтрите' });
+  const courses = [1, 2, 3, 4];
+  /** Longer than the 300 ms after which the typed text is sent. */
+  const afterTyping = () => act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+
+  it('clears the teacher, every select and the text with one click and reads the sheets once', async () => {
+    const calls = mockGet();
+    show();
+    await loaded();
+    await choose('Специалност', 'Софтуерни и интернет технологии');
+    await choose('Преподавател', 'доц. Иванов');
+    fireEvent.change(screen.getByLabelText(SEARCH), { target: { value: 'БД' } });
+    await waitFor(() =>
+      expect(last(calls.sheets)).toEqual({ specialty: 'Софтуерни и интернет технологии', teacher: 't1', q: 'БД' }),
+    );
+    const before = { sheets: calls.sheets.length, filters: calls.filters.length };
+
+    fireEvent.click(clear()!);
+    expect(clear()).not.toBeInTheDocument();
+    await afterTyping();
+    expect(calls.sheets.slice(before.sheets).map(sent)).toEqual([{}]);
+    expect(calls.filters.slice(before.filters).map(sent)).toEqual([{}]);
+    for (const label of SELECTS) {
+      // An empty value is the entry "Всички"; the closed field shows only its label.
+      expect(screen.getByRole('combobox', { name: label }).parentElement?.querySelector('input')).toHaveValue('');
+    }
+    expect(screen.getByLabelText('Преподавател')).toHaveValue('');
+    expect(screen.getByLabelText(SEARCH)).toHaveValue('');
+  });
+
+  it('is shown only while a filter or the text is set', async () => {
+    mockGet();
+    show();
+    await loaded();
+    expect(clear()).not.toBeInTheDocument();
+    await choose('Курс', '2');
+    expect(clear()).toBeInTheDocument();
+    await choose('Курс', 'Всички');
+    expect(clear()).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(SEARCH), { target: { value: 'БД' } });
+    expect(clear()).toBeInTheDocument();
+  });
+
+  it('reads nothing again when the text is cleared before it was sent', async () => {
+    const calls = mockGet();
+    show();
+    await loaded();
+    const before = calls.sheets.length;
+    fireEvent.change(screen.getByLabelText(SEARCH), { target: { value: 'БД' } });
+    fireEvent.click(clear()!);
+    await afterTyping();
+    expect(calls.sheets).toHaveLength(before);
+  });
+
+  it('says under a select and under the teacher that other filters narrow them, but not under the chosen one', async () => {
+    const teachers = [...all.teachers, { id: 't2', name: 'доц. Петров' }];
+    mockGet((q) => (q.specialty ? { ...all, courses: [2] } : { ...all, teachers, courses, specialties: ['А', 'Б'] }));
+    show();
+    await loaded();
+    expect(screen.queryByText(/^Показани са/)).not.toBeInTheDocument();
+    await choose('Специалност', 'А');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Курс' })).toHaveAccessibleDescription(
+        'Показани са 1 от 4 — ограничени от другите филтри',
+      ),
+    );
+    expect(screen.getByLabelText('Преподавател')).toHaveAccessibleDescription(
+      'Показани са 1 от 2 — ограничени от другите филтри',
+    );
+    // Not under the specialty, which is chosen, nor under the filters that lost no value.
+    expect(screen.getAllByText(/^Показани са/)).toHaveLength(2);
+  });
+
+  it('says nothing while the answer for the whole timetable is missing, and the selects work', async () => {
+    mockGet((q) => (Object.keys(sent(q)).length ? { ...all, courses: [2] } : 'fail'));
+    show();
+    await loaded();
+    fireEvent.change(screen.getByLabelText(SEARCH), { target: { value: 'БД' } });
+    await expectOptions('Курс', ['Всички', '2']);
+    expect(screen.queryByText(/^Показани са/)).not.toBeInTheDocument();
   });
 });
 
