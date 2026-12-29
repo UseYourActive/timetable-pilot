@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:48:25.600Z",
+  "at": "2026-12-29T01:49:40.945Z",
   "tickets": [
     {
       "issue": 105,
@@ -14,12 +14,12 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #721",
+      "reason": "running: thesis-reviewer on PR #721",
       "also": [
-        "PR #721 is being changed"
+        "PR #721 is approved and waits to be merged; 2 tickets wait for its files"
       ],
-      "state": "[\"running\",null,null,721,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:47:27.559Z"
+      "state": "[\"running\",null,null,721,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 120,
@@ -61,10 +61,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #719: `frontend/src/theme.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
-      "since": "2026-12-29T01:24:05.120Z"
+      "state": "[\"same-file\",null,\"frontend/src/theme.ts\",719,null,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 270,
@@ -101,15 +101,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[172],null,null,null]",
       "since": "2026-12-28T16:38:56.412Z"
-    },
-    {
-      "issue": 323,
-      "title": "One probe instead of many while the plan limit lasts, and a visible notice",
-      "kind": "pr",
-      "reason": "PR #725 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,725,null,null,null,null,null]",
-      "since": "2026-12-29T01:32:29.693Z"
     },
     {
       "issue": 359,
@@ -205,10 +196,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #724: `tools/orchestrator/ci-budgets.json`",
+      "reason": "same file as ticket #580: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",724,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",null,580,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 447,
@@ -231,11 +222,11 @@
     {
       "issue": 457,
       "title": "Narrow the App tokens of the orchestrator and the agent job",
-      "kind": "same-file",
-      "reason": "same file as PR #725: `tools/orchestrator/run.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/run.mjs\",725,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 470,
@@ -258,13 +249,11 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #719",
-      "also": [
-        "PR #719 is being changed"
-      ],
-      "state": "[\"running\",null,null,719,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T01:48:25.600Z"
+      "kind": "pr",
+      "reason": "PR #719 is approved and waits to be merged; 8 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,719,null,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 494,
@@ -378,10 +367,10 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #707: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamStore.java`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamStore.java\",707,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",689,null,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 538,
@@ -395,11 +384,11 @@
     {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
-      "kind": "same-file",
-      "reason": "same file as PR #707: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",707,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 543,
@@ -414,19 +403,19 @@
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
       "kind": "same-file",
-      "reason": "same file as PR #707: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "reason": "same file as ticket #550: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",707,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",null,550,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
       "kind": "same-file",
-      "reason": "same file as PR #707: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "reason": "same file as ticket #540: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",707,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,540,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 551,
@@ -436,15 +425,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[550],null,null,null]",
       "since": "2026-12-28T13:00:37.162Z"
-    },
-    {
-      "issue": 554,
-      "title": "Search on a phone leaves out the course projects of a group",
-      "kind": "pr",
-      "reason": "PR #720 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,720,null,null,null,null,null]",
-      "since": "2026-12-29T01:26:16.864Z"
     },
     {
       "issue": 555,
@@ -476,20 +456,11 @@
     {
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
-      "kind": "same-file",
-      "reason": "same file as PR #707: `frontend/src/pages/ExamsPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.tsx\",707,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
-    },
-    {
-      "issue": 561,
-      "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "pr",
-      "reason": "PR #707 is approved and waits to be merged; 9 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,707,null,null,null,null,null]",
-      "since": "2026-12-29T01:37:06.629Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 562,
@@ -513,10 +484,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as PR #707: `frontend/src/pages/ExamsPage.tsx`",
+      "reason": "same file as ticket #560: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/ExamsPage.tsx\",707,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",null,560,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 568,
@@ -564,42 +535,22 @@
       "since": "2026-12-28T13:43:30.701Z"
     },
     {
-      "issue": 578,
-      "title": "CI: run the browser tests (e2e) only when something they test has changed",
-      "kind": "pr",
-      "reason": "PR #723 is approved and waits to be merged; 4 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,723,null,null,null,null,null]",
-      "since": "2026-12-29T01:31:04.578Z"
-    },
-    {
-      "issue": 579,
-      "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
-      "kind": "pr",
-      "reason": "PR #724 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,724,null,null,null,null,null]",
-      "since": "2026-12-29T01:33:20.762Z"
-    },
-    {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "waits-for",
-      "reason": "waits for ticket #579",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[579],null,null,null]",
-      "since": "2026-12-28T13:43:30.701Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:48:25.600Z"
+      "kind": "pr",
+      "reason": "PR #658 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 592,
@@ -685,29 +636,29 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "same-file",
-      "reason": "same file as PR #725: `tools/orchestrator/decide.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",725,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "same-file",
-      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
       "kind": "waits-for",
-      "reason": "waits for ticket #578, #623",
+      "reason": "waits for ticket #623",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[578,623],null,null,null]",
-      "since": "2026-12-29T01:13:08.812Z"
+      "state": "[\"waits-for\",null,null,null,null,[623],null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 626,
@@ -731,10 +682,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #724: `tools/orchestrator/ci-budgets.json`",
+      "reason": "same file as ticket #580: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",724,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",null,580,null,null,null,null]",
+      "since": "2026-12-29T01:49:40.945Z"
     },
     {
       "issue": 669,
