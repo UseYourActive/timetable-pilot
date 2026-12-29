@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:23:43.081Z",
+  "at": "2026-12-29T02:25:15.863Z",
   "limit": null,
   "tickets": [
     {
@@ -473,11 +473,11 @@
     {
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
-      "kind": "pr",
-      "reason": "PR #742 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,742,null,null,null,null,null]",
-      "since": "2026-12-29T02:18:41.794Z"
+      "state": "[\"next\",null,null,742,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:25:15.863Z"
     },
     {
       "issue": 568,
