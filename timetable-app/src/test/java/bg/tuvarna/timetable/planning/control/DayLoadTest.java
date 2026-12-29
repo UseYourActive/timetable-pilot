@@ -114,4 +114,43 @@ class DayLoadTest {
     assertThat(DayLoad.hasLecturesOnlyWeek(List.of(lecture, sport))).isFalse();
     assertThat(DayLoad.hasLecturesOnlyWeek(List.of(lab))).isFalse();
   }
+
+  @Test
+  void a_day_has_a_single_class_week_when_one_week_has_exactly_one() {
+    var first = lesson().at(MONDAY, 1).build();
+    var second = lesson().at(MONDAY, 3).build();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(), A)).isFalse();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(first), A)).isTrue();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(first, second), A)).isFalse();
+  }
+
+  @Test
+  void odd_and_even_weeks_are_looked_at_separately_for_a_single_class() {
+    var odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 1).build();
+    var even = lesson().weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 1).build();
+    var every = lesson().at(MONDAY, 3).build();
+    var other = lesson().at(MONDAY, 5).build();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(odd, even), A)).isTrue();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(odd, every), A)).isTrue(); // even weeks
+    assertThat(DayLoad.hasSingleClassWeek(List.of(odd, even, every), A)).isFalse();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(every, other, odd), A)).isFalse();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(odd, every, other), A)).isFalse();
+  }
+
+  @Test
+  void a_joined_class_after_the_own_term_is_no_class_of_the_day() {
+    var joined = lesson().groups(A, B).shorterTerms(Map.of(A, 10)).at(MONDAY, 1).build();
+    var untilTen = lesson().groups(A, B).weeks(WeekSet.range(1, 10)).at(MONDAY, 3).build();
+    var afterTen =
+        lesson()
+            .groups(A, B)
+            .weeks(WeekSet.range(11, 15))
+            .shorterTerms(Map.of(A, 10))
+            .at(MONDAY, 5)
+            .build();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(joined, untilTen), A)).isFalse();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(joined, untilTen), B)).isTrue();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(afterTen), A)).isFalse();
+    assertThat(DayLoad.hasSingleClassWeek(List.of(afterTen), B)).isTrue();
+  }
 }

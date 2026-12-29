@@ -102,7 +102,16 @@ class ViolationExplainerTest {
     assertThat(changes.getFirst().worse()).isTrue();
 
     List<RuleChange> back = ViolationExplainer.changes(after, before);
-    assertThat(back).allMatch(change -> !change.worse());
+    // Moving the class back leaves one class on Monday and one on Tuesday: R17 twice, weight 1
+    // here, so -2soft. Every other rule gets better.
+    assertThat(back)
+        .filteredOn(RuleChange::worse)
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.rule()).isEqualTo(Rule.SINGLE_CLASS_DAY);
+          assertThat(change.scoreBefore()).isEqualTo("0");
+          assertThat(change.score()).isEqualTo("-2soft");
+        });
     assertThat(back)
         .filteredOn(change -> change.rule() == Rule.TEACHER_CONFLICT)
         .singleElement()
@@ -137,6 +146,47 @@ class ViolationExplainerTest {
     assertThat(own.score()).isEqualTo("-1hard");
     assertThat(own.examples())
         .containsExactly(A + " – вторник: 9 ч., граница 8 ч. (на специалността)");
+  }
+
+  @Test
+  void a_day_with_a_single_class_names_subgroup_and_day() {
+    Lesson only = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.WEDNESDAY, 5).build();
+
+    ViolationSummary summary =
+        ViolationExplainer.explain(SOLUTIONS.analyze(single(only, ConstraintWeights.defaults())))
+            .stream()
+            .filter(v -> v.rule() == Rule.SINGLE_CLASS_DAY)
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(1);
+    assertThat(summary.examples()).containsExactly(A + " – сряда: само едно занятие");
+  }
+
+  @Test
+  void single_class_days_cost_the_weight_and_nothing_when_the_rule_is_off() {
+    Lesson only = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.WEDNESDAY, 5).build();
+
+    assertThat(SOLUTIONS.analyze(single(only, singleClassDay(Rule.Level.SOFT))).score())
+        .isEqualTo(HardSoftScore.ofSoft(-7));
+    assertThat(SOLUTIONS.analyze(single(only, singleClassDay(Rule.Level.OFF))).score())
+        .isEqualTo(HardSoftScore.ZERO);
+  }
+
+  private static ConstraintWeights singleClassDay(Rule.Level level) {
+    return new ConstraintWeights(
+        Map.of(Rule.SINGLE_CLASS_DAY.id(), new ConstraintWeights.Setting(level, 7)));
+  }
+
+  private static Timetable single(Lesson lesson, ConstraintWeights weights) {
+    return new Timetable(
+        bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+        List.of(HALL),
+        List.of(A),
+        List.of(T1),
+        new ArrayList<>(List.of(lesson)),
+        weights.overrides());
   }
 
   private static ViolationSummary maxDailyHours(Timetable timetable) {
