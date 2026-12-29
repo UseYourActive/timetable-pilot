@@ -92,7 +92,7 @@ changes.
 
 A solved exam run writes an `exam-planning-finished` row with `exam_schedule_id` set (migration V10).
 The service claims it in the same query and with the same lock as `planning-finished`, but fires
-`ExamPlanningFinished(eventId, examScheduleId)` instead, so the weekly exporters do not run for it
+`ExamPlanningFinished(eventId, examScheduleId, failures)` instead, so the weekly exporters do not run for it
 (ticket #258). `ExamCalendarExporter` observes it and reads `GET /api/exam-schedules/{id}` (for the
 session), `GET /api/exam-sessions` (kind and study form of that session) and
 `GET /api/exam-schedules/{id}/exams`. It stores one iCalendar file per group string and per examiner
