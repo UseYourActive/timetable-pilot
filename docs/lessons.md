@@ -354,6 +354,10 @@ The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it lea
 `RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
 **Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
 
+### A browser test compared the final score with the rules of the score before (2026-12-29, PR #765, run 52445688171)
+Since #560 the page keeps the broken rules of the last score until the answer for a new one comes. `main-path.e2e.ts` read the rules once, right after "Готов" appeared, while that answer was 292 ms away: -33 instead of -31. The page was right a moment later, and `main` was green only by luck.
+**Rule:** text read with `allTextContents()` or `textContent()` does not wait. When the page may still show an earlier answer, compare it inside `expect.poll`. To repeat such a race, let a proxy delay the last answer.
+
 ### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
 A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
 **Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
