@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:27:53.482Z",
+  "at": "2026-12-29T04:28:49.688Z",
   "limit": null,
   "tickets": [
     {
@@ -380,13 +380,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #763",
-      "also": [
-        "PR #763 is being changed"
-      ],
-      "state": "[\"running\",null,null,763,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T04:25:02.350Z"
+      "kind": "pr",
+      "reason": "PR #763 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,763,null,null,null,null,null]",
+      "since": "2026-12-29T04:28:49.688Z"
     },
     {
       "issue": 558,
@@ -400,13 +398,11 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #765",
-      "also": [
-        "PR #765 is being changed"
-      ],
-      "state": "[\"running\",null,null,765,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T04:21:19.464Z"
+      "kind": "pr",
+      "reason": "PR #765 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,765,null,null,null,null,null]",
+      "since": "2026-12-29T04:28:49.688Z"
     },
     {
       "issue": 566,
@@ -519,13 +515,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:26:39.006Z"
+      "kind": "pr",
+      "reason": "PR #747 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T04:28:49.688Z"
     },
     {
       "issue": 623,
