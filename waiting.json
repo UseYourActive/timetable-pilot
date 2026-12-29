@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:48:30.251Z",
+  "at": "2026-12-29T16:49:22.248Z",
   "limit": null,
   "tickets": [
     {
@@ -187,11 +187,11 @@
     {
       "issue": 862,
       "title": "Change the room of a class in the grid, and show every place where the held class fits",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: idea-judge starts for the idea judge",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T16:47:10.502Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
+      "since": "2026-12-29T16:49:22.248Z"
     },
     {
       "issue": 863,
@@ -205,11 +205,11 @@
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T16:48:30.251Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T16:49:22.248Z"
     }
   ]
 }
