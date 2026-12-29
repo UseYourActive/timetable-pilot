@@ -118,12 +118,9 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported, onG
     <Stack spacing={3}>
       <Paper sx={{ p: 2, position: 'relative' }}>
         {!loaded && !loadError && <CardProgress label="Зареждане на импортираните данни" />}
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <Typography variant="h6" gutterBottom>
-            Импорт на перфокарти
-          </Typography>
-          <Typography variant="body2">Изберете файл с перфокартите на факултета, за да ги заредите.</Typography>
-        </Paper>
+        <Typography variant="h6" gutterBottom>
+          Импорт на перфокарти
+        </Typography>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
           <TextField label="Име (по избор)" value={name} onChange={(e) => setName(e.target.value)} />
           <Button
