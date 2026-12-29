@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:40:19.394Z",
+  "at": "2026-12-29T20:42:08.994Z",
   "limit": null,
   "tickets": [
     {
@@ -358,31 +358,20 @@
     {
       "issue": 913,
       "title": "Maven sleeps through a whole CI try for the optional prefixes file of Maven Central, and hides the HTTP status",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #915",
-      "also": [
-        "PR #915 is being changed"
-      ],
-      "state": "[\"running\",null,null,915,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T20:39:32.445Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T20:42:08.994Z"
     },
     {
       "issue": 917,
       "title": "Fix the workflow \"Docs site\" on main",
-      "kind": "same-kind",
-      "reason": "no files named, and a debugger is already at work",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"same-kind\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T20:38:20.865Z"
-    },
-    {
-      "issue": 918,
-      "title": "Thesis: take the screenshot of the tab „Изпити“ again, with the button „Състави от импортирани данни“",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T20:40:19.394Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T20:42:08.994Z"
     }
   ]
 }
