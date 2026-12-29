@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:06:04.807Z",
+  "at": "2026-12-29T16:06:55.378Z",
   "limit": null,
   "tickets": [
     {
@@ -187,11 +187,11 @@
     {
       "issue": 855,
       "title": "Release build: ask only Maven Central, not the repositories declared by dependencies",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T16:06:04.807Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T16:06:55.378Z"
     }
   ]
 }
