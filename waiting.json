@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:09:51.346Z",
+  "at": "2026-12-29T00:10:59.943Z",
   "tickets": [
     {
       "issue": 105,
@@ -149,10 +149,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #686: `frontend/src/pages/AvailabilityPage.tsx`",
+      "reason": "same file as PR #705: `frontend/src/pages/SettingsPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/AvailabilityPage.tsx\",686,null,null,null,null,null]",
-      "since": "2026-12-28T23:21:14.225Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SettingsPage.tsx\",705,null,null,null,null,null]",
+      "since": "2026-12-29T00:10:59.943Z"
     },
     {
       "issue": 396,
@@ -461,19 +461,21 @@
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
       "kind": "same-file",
-      "reason": "same file as ticket #564: `timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java`",
+      "reason": "same file as ticket #561: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java\",null,564,null,null,null,null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,561,null,null,null,null]",
+      "since": "2026-12-29T00:10:59.943Z"
     },
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,695,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:09:51.346Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #695",
+      "also": [
+        "PR #695 is being changed"
+      ],
+      "state": "[\"running\",null,null,695,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:10:59.943Z"
     },
     {
       "issue": 543,
@@ -597,11 +599,11 @@
     {
       "issue": 564,
       "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #705 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "state": "[\"pr\",\"checks\",null,705,null,null,null,null,null]",
+      "since": "2026-12-29T00:10:59.943Z"
     },
     {
       "issue": 565,
@@ -888,12 +890,12 @@
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #701",
+      "reason": "running: thesis-reviewer on PR #701",
       "also": [
         "PR #701 is being changed"
       ],
-      "state": "[\"running\",null,null,701,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T00:08:43.739Z"
+      "state": "[\"running\",null,null,701,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T00:10:59.943Z"
     },
     {
       "issue": 669,
