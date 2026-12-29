@@ -325,9 +325,6 @@ export function TimetablesPage({
             options={teachers}
             getOptionLabel={(t) => t.name}
             isOptionEqualToValue={(a, b) => a.id === b.id}
-            clearText="Изчисти"
-            openText="Отвори"
-            closeText="Затвори"
             noOptionsText="Няма преподаватели"
             value={teacher}
             onChange={(_, t) => {
@@ -354,9 +351,6 @@ export function TimetablesPage({
               </li>
             )}
             isOptionEqualToValue={(a, b) => a.id === b.id}
-            clearText="Изчисти"
-            openText="Отвори"
-            closeText="Затвори"
             noOptionsText="Няма зали"
             value={room ?? null}
             onChange={(_, r) => setRoom(r ?? undefined)}

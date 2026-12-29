@@ -1,7 +1,9 @@
+import { ThemeProvider } from '@mui/material';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
+import { theme } from '../theme';
 import { AvailabilityPage, failure } from './AvailabilityPage';
 
 function answer(data: unknown) {
@@ -37,6 +39,20 @@ describe('AvailabilityPage', () => {
         ],
       },
     });
+  });
+
+  it('keeps its own text for a teacher who is not in the list', async () => {
+    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    render(
+      <ThemeProvider theme={theme}>
+        <AvailabilityPage grid={DEFAULT_GRID} />
+      </ThemeProvider>,
+    );
+
+    const input = await screen.findByLabelText('Преподавател');
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: 'zzz' } });
+    expect(screen.getByText('Няма такъв преподавател')).toBeInTheDocument();
   });
 
   it('shows a progress indicator while the teachers load', () => {
