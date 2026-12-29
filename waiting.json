@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:22:52.920Z",
+  "at": "2026-12-29T01:24:05.120Z",
   "tickets": [
     {
       "issue": 105,
@@ -14,12 +14,12 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #721",
+      "reason": "running: thesis-reviewer on PR #721",
       "also": [
         "PR #721 is being changed"
       ],
-      "state": "[\"running\",null,null,721,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"running\",null,null,721,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 120,
@@ -58,22 +58,31 @@
       "since": "2026-12-29T00:40:44.233Z"
     },
     {
+      "issue": 252,
+      "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
+      "kind": "same-file",
+      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
+      "since": "2026-12-29T01:24:05.120Z"
+    },
+    {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
-      "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/App.tsx`",
+      "kind": "waits-for",
+      "reason": "waits for ticket #252",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/App.tsx`",
+      "kind": "waits-for",
+      "reason": "waits for ticket #252",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 316,
@@ -288,10 +297,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as ticket #295: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #558: `frontend/src/components/LessonEditor.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,295,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",null,558,null,null,null,null]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 519,
@@ -359,11 +368,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "pr",
-      "reason": "PR #689 is approved and waits to be merged; 10 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,689,null,null,null,null,null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"next\",null,null,689,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 537,
@@ -525,13 +534,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #714",
-      "also": [
-        "PR #714 is being changed"
-      ],
-      "state": "[\"running\",null,null,714,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T01:22:52.920Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,714,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 570,
@@ -590,11 +597,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 592,
@@ -662,13 +669,11 @@
     {
       "issue": 602,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #718",
-      "also": [
-        "PR #718 is being changed"
-      ],
-      "state": "[\"running\",null,null,718,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "kind": "pr",
+      "reason": "PR #718 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,718,null,null,null,null,null]",
+      "since": "2026-12-29T01:24:05.120Z"
     },
     {
       "issue": 606,
@@ -759,15 +764,6 @@
       "also": [],
       "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
       "since": "2026-12-28T23:21:14.225Z"
-    },
-    {
-      "issue": 691,
-      "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 699,
