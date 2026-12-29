@@ -9,7 +9,10 @@ import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -53,15 +56,19 @@ public class SettingsStore {
 
   /**
    * The dates of part-time study (R9): the saved period, or the configured default, with the
-   * non-teaching days of the academic calendar that fall into it as its holidays.
+   * non-teaching days of the academic calendar that fall into it as its holidays. Both ends come
+   * from one query: between two queries another save can commit, which would give a mixed period.
    */
   @Transactional
   public PartTimePeriod partTimePeriod() {
-    Optional<String> start = saved(PART_TIME_START);
-    Optional<String> end = saved(PART_TIME_END);
-    boolean chosen = start.isPresent() && end.isPresent();
-    LocalDate first = chosen ? LocalDate.parse(start.get()) : partTimeStartDefault;
-    LocalDate last = chosen ? LocalDate.parse(end.get()) : partTimeEndDefault;
+    Map<String, String> saved =
+        settings.find("key in ?1", List.of(PART_TIME_START, PART_TIME_END)).stream()
+            .collect(Collectors.toMap(row -> row.key, row -> row.value));
+    String start = saved.get(PART_TIME_START);
+    String end = saved.get(PART_TIME_END);
+    boolean chosen = start != null && end != null;
+    LocalDate first = chosen ? LocalDate.parse(start) : partTimeStartDefault;
+    LocalDate last = chosen ? LocalDate.parse(end) : partTimeEndDefault;
     return new PartTimePeriod(first, last, calendar.calendar().datesBetween(first, last));
   }
 
