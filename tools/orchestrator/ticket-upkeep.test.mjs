@@ -252,7 +252,7 @@ const github = (answers = {}) => {
     if (method === 'POST' && path === '/{repo}/issues') return { number: 870 + calls.filter(([, p]) => p === path).length - 1, id: 8700 };
     return answer ?? {};
   };
-  const run = (state, extra = {}) => epics.carryOut(state, { call, pause: async () => {}, renew: async () => calls.push(['renew']), log: (l) => lines.push(l), ...extra });
+  const run = (state, extra = {}) => epics.carryOut(state, { call, pause: 0, renew: async () => calls.push(['renew']), log: (l) => lines.push(l), ...extra });
   return { calls, lines, run, linked: () => calls.filter(([, p]) => p?.endsWith('/sub_issues')).map(([, p, b]) => [Number(p.split('/')[3]), b.sub_issue_id]) };
 };
 

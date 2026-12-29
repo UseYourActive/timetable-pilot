@@ -193,7 +193,7 @@ async function linkTicket({ epic, issue, id, reopen }, { call, log }) {
  * prints; an epic that does not exist yet has its title in place of its number there.
  * @returns {Promise<number>} the exit code: 1 when a ticket was left without an epic because GitHub refused the link
  */
-export async function carryOut(state, { call = api, pause = () => new Promise((r) => setTimeout(r, 500)), renew = refresh, dryRun = false, log = console.log } = {}) {
+export async function carryOut(state, { call = api, pause = 500, renew = refresh, dryRun = false, log = console.log } = {}) {
   const issues = [...state.issues];
   const children = new Map(state.children);
   const planned = () => plan({ ...state, issues, children });
@@ -214,7 +214,7 @@ export async function carryOut(state, { call = api, pause = () => new Promise((r
     log(`#${link.issue} belongs to epic ${typeof link.epic === 'number' ? `#${link.epic}` : `"${link.epic}"`}`);
     if (dryRun) continue;
     if (!await linkTicket(link, { call, log })) refused++;
-    await pause(); // GitHub limits rapid changes
+    await new Promise((resolve) => setTimeout(resolve, pause)); // GitHub limits rapid changes
   }
   for (const number of found.unlabelled) {
     log(`#${number} has no labels and goes to the ticket writer`);
