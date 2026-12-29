@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:17:23.947Z",
+  "at": "2026-12-29T21:18:15.294Z",
   "limit": null,
   "tickets": [
     {
@@ -333,11 +333,13 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "next",
-      "reason": "next: thesis-writer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,920,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-29T21:17:23.947Z"
+      "kind": "running",
+      "reason": "running: thesis-writer on PR #920",
+      "also": [
+        "PR #920 is being changed"
+      ],
+      "state": "[\"running\",null,null,920,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-29T21:18:15.294Z"
     }
   ]
 }
