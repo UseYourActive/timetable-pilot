@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:58:53.961Z",
+  "at": "2026-12-29T15:59:43.287Z",
   "limit": null,
   "tickets": [
     {
@@ -77,11 +77,11 @@
     {
       "issue": 429,
       "title": "Compare the Harden-Runner record of the first release with the image job against the host table of ADR 0019",
-      "kind": "next",
-      "reason": "next: backend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T15:58:53.961Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T15:59:43.287Z"
     },
     {
       "issue": 430,
