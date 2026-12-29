@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param date the date of a part-time class (R9), null for a weekly one
  * @param weekNumbers the teaching weeks of the class, ascending (the calendar export turns them
  *     into dates)
+ * @param pinned fixed by staff; a re-solve keeps the class where it is (F2)
  */
 public record SheetEntry(
     String lessonId,
@@ -42,10 +43,47 @@ public record SheetEntry(
     String weeks,
     WeekParity parity,
     @Nullable LocalDate date,
-    List<Integer> weekNumbers) {
+    List<Integer> weekNumbers,
+    boolean pinned) {
 
   public SheetEntry {
     weekNumbers = List.copyOf(weekNumbers);
+  }
+
+  /** A class that is not pinned. */
+  public SheetEntry(
+      String lessonId,
+      DayOfWeek day,
+      int startHour,
+      int hours,
+      String subgroup,
+      LessonType type,
+      String subject,
+      String subjectShort,
+      String teacher,
+      String teacherId,
+      String room,
+      String weeks,
+      WeekParity parity,
+      @Nullable LocalDate date,
+      List<Integer> weekNumbers) {
+    this(
+        lessonId,
+        day,
+        startHour,
+        hours,
+        subgroup,
+        type,
+        subject,
+        subjectShort,
+        teacher,
+        teacherId,
+        room,
+        weeks,
+        parity,
+        date,
+        weekNumbers,
+        false);
   }
 
   /** A class without its week numbers. */
