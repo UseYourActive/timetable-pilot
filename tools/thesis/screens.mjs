@@ -152,6 +152,7 @@ async function proposalShot(page, dataset) {
  * ./mvnw -pl timetable-export -am compile) and shown in FullCalendar with its iCalendar plugin, in the week view of
  * the second teaching week. FullCalendar 6 and ical.js 1 come from --calendar-libs (default ~/.cache/thesis-calendar,
  * filled once by: npm i --prefix ~/.cache/thesis-calendar fullcalendar@6 @fullcalendar/icalendar@6 ical.js@1).
+ * The day ends at 20:00, as the last class does, and the rows fill the height, so that six lines fit into 90 minutes.
  */
 async function calendarShot(browser) {
   const { mkdtempSync } = await import('node:fs');
@@ -179,11 +180,11 @@ async function calendarShot(browser) {
   const week = start.toISOString().slice(0, 10);
   const html = `<!doctype html><html lang="bg"><head><meta charset="utf-8">
 <script src="ical.js"></script><script src="fullcalendar.js"></script><script src="icalendar.js"></script><script src="bg.js"></script>
-<style>body{font-family:Roboto,Arial,sans-serif;margin:16px} .fc-event-title{white-space:normal}</style></head>
+<style>body{font-family:Roboto,Arial,sans-serif;margin:8px 16px} .fc .fc-timegrid-event{font-size:12.5px;line-height:1.05}</style></head>
 <body><div id="cal"></div><script>
 const cal = new FullCalendar.Calendar(document.getElementById('cal'), {
-  initialView: 'timeGridWeek', initialDate: '${week}', locale: 'bg', firstDay: 1, height: 760,
-  slotMinTime: '07:00', slotMaxTime: '21:00', allDaySlot: false, nowIndicator: false, slotEventOverlap: false,
+  initialView: 'timeGridWeek', initialDate: '${week}', locale: 'bg', firstDay: 1, height: 784,
+  slotMinTime: '07:00', slotMaxTime: '20:00', expandRows: true, allDaySlot: false, nowIndicator: false, slotEventOverlap: false,
   headerToolbar: { left: '', center: 'title', right: '' }, hiddenDays: [0, 6],
   eventContent: (arg) => ({ html: '<b>' + arg.timeText + '</b><br>' + arg.event.title
     + (arg.event.extendedProps.location ? '<br>' + arg.event.extendedProps.location : '') }),
