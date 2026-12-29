@@ -224,9 +224,9 @@ public class TimetableStore {
 
   /**
    * Whether the stored export files can show the saved classes and dates. Every change after the
-   * end of the run (a move, other dates, a class not held) writes an event of its own, so the files are right when
-   * there is only the event of the end, and otherwise once the export service has handled all of
-   * them. Until then a file may be older than the last change.
+   * end of the run (a move, other dates, a class not held) writes an event of its own, so the files
+   * are right when there is only the event of the end, and otherwise once the export service has
+   * handled all of them. Until then a file may be older than the last change.
    */
   @Transactional
   public boolean exportIsCurrent(UUID timetableId) {

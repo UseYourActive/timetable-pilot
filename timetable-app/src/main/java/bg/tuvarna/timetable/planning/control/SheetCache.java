@@ -40,8 +40,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>An entry is built again when the version, the status or the publication state of the run
  * differs from the one it was built for, after the first teaching day or the part-time period was
- * saved, after a room was corrected, after a class of its dataset was recorded as not held on a date
- * or the record was withdrawn, and after it was dropped. A run that is solving is never kept:
+ * saved, after a room was corrected, after a class of its dataset was recorded as not held on a
+ * date or the record was withdrawn, and after it was dropped. A run that is solving is never kept:
  * it is built from its live best solution on every request. The least recently used entry goes when
  * more than {@code timetable.sheets.cache-size} runs are kept. Two requests for the same missing
  * entry build it once; the second waits for the first.
@@ -228,8 +228,7 @@ public class SheetCache {
   }
 
   /** Every sheet of a timetable and its teachers, with the dates on which classes are not held. */
-  static Sheets of(
-      Timetable timetable, @Nullable ImportResult dataset, CancelledDates cancelled) {
+  static Sheets of(Timetable timetable, @Nullable ImportResult dataset, CancelledDates cancelled) {
     List<Sheet> sheets =
         dataset == null
             ? SheetBuilder.build(timetable, List.of(), List.of())

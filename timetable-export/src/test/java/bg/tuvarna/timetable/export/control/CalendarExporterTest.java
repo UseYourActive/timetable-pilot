@@ -8,6 +8,7 @@ import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.SheetEntry;
 import bg.tuvarna.timetable.export.entity.CalendarFile;
+import biweekly.component.VEvent;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +44,41 @@ class CalendarExporterTest {
     assertThat(dates(files(other, maritime), "teacher-t1")).hasSize(15).endsWith(WEEK_15);
   }
 
+  @Test
+  void a_marked_date_is_cancelled_for_the_teacher_and_the_group_that_has_it() {
+    LocalDate week12 = LocalDate.of(2026, 11, 30);
+    List<CalendarFile> before = files(maritime, other);
+    other.getEntries().getFirst().cancelledDates(List.of(week12));
+
+    for (List<CalendarFile> files : List.of(files(maritime, other), files(other, maritime))) {
+      assertThat(cancelled(files, CalendarExporter.groupKey(maritime.getKey()))).isEmpty();
+      assertThat(cancelled(files, CalendarExporter.groupKey(other.getKey())))
+          .containsExactly(week12);
+      assertThat(cancelled(files, "teacher-t1")).containsExactly(week12);
+      for (CalendarFile file : before) {
+        assertThat(uids(files, file.key())).isEqualTo(uids(before, file.key()));
+      }
+    }
+
+    other.getEntries().getFirst().cancelledDates(null);
+    List<CalendarFile> withdrawn = files(maritime, other);
+    for (CalendarFile file : before) {
+      assertThat(cancelled(withdrawn, file.key())).isEmpty();
+      assertThat(uids(withdrawn, file.key())).isEqualTo(uids(before, file.key()));
+    }
+  }
+
+  private static List<LocalDate> cancelled(List<CalendarFile> files, String key) {
+    return events(files, key).stream()
+        .filter(event -> event.getStatus() != null && event.getStatus().isCancelled())
+        .map(event -> CalendarBuilderTest.local(event).toLocalDate())
+        .toList();
+  }
+
+  private static List<String> uids(List<CalendarFile> files, String key) {
+    return events(files, key).stream().map(event -> event.getUid().getValue()).toList();
+  }
+
   private static List<CalendarFile> files(Sheet... sheets) {
     ServerClient server = mock(ServerClient.class);
     when(server.settings())
@@ -54,11 +90,15 @@ class CalendarExporterTest {
   }
 
   private static List<LocalDate> dates(List<CalendarFile> files, String key) {
-    String content =
-        files.stream().filter(file -> file.key().equals(key)).findFirst().orElseThrow().content();
-    return CalendarBuilderTest.parse(content).getEvents().stream()
+    return events(files, key).stream()
         .map(event -> CalendarBuilderTest.local(event).toLocalDate())
         .toList();
+  }
+
+  private static List<VEvent> events(List<CalendarFile> files, String key) {
+    String content =
+        files.stream().filter(file -> file.key().equals(key)).findFirst().orElseThrow().content();
+    return CalendarBuilderTest.parse(content).getEvents();
   }
 
   private static Sheet sheet(String key, String code, int lastWeek) {

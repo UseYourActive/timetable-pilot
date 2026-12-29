@@ -7,8 +7,8 @@ import jakarta.enterprise.event.Observes;
 
 /**
  * Has the export files written again when the dates they show change (#543), or when a class is not
- * held on one of them (#887). It observes inside the
- * transaction of the change, so either the change and all events are stored or nothing.
+ * held on one of them (#887). It observes inside the transaction of the change, so either the
+ * change and all events are stored or nothing.
  */
 @ApplicationScoped
 class ChangedDatesObserver {

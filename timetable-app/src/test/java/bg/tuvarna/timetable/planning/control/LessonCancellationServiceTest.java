@@ -13,6 +13,7 @@ import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
+import bg.tuvarna.timetable.planning.entity.CancellationsChanged;
 import bg.tuvarna.timetable.planning.entity.CancelledLesson;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
@@ -28,7 +29,10 @@ import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.control.FixedSettings;
 import bg.tuvarna.timetable.settings.control.SettingsStore;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
+import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.enterprise.event.Event;
+import java.lang.reflect.Proxy;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -55,6 +59,10 @@ class LessonCancellationServiceTest {
       SolverManager.create(SolverConfig.createFromXmlResource("solverConfig.xml"));
   private final MemoryRuns runs = new MemoryRuns();
   private final MemoryCancellations store = new MemoryCancellations();
+  private final SettingsStore settings = FixedSettings.startingOn(LocalDate.of(2026, 9, 14));
+  private final TimetableService timetables = timetables();
+  private final List<UUID> announced = new ArrayList<>();
+  private List<NonTeachingDay> freeDays = List.of();
   private final LessonCancellationService service = service();
 
   @AfterEach
@@ -166,6 +174,48 @@ class LessonCancellationServiceTest {
   }
 
   @Test
+  void every_change_is_announced_once_and_a_request_that_changes_nothing_is_not() {
+    UUID id = published(at(MORNING, 3, HALL.id()));
+    UUID record = cancel(id, MORNING, TUESDAY, "maria").id();
+    assertThat(announced).containsExactly(DATASET);
+
+    cancel(id, MORNING, TUESDAY, "ivan");
+    service.restore(id, UUID.randomUUID());
+    assertThatThrownBy(() -> service.cancel(id, "nope", TUESDAY, "maria"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(announced).hasSize(1);
+
+    cancel(published(at(MORNING, 5, HALL.id())), MORNING, TUESDAY, "ivan");
+    assertThat(announced).hasSize(2);
+    service.restore(id, record);
+    assertThat(announced).containsExactly(DATASET, DATASET, DATASET);
+  }
+
+  @Test
+  void the_sheets_get_only_the_dates_that_apply_to_the_timetable() {
+    UUID id = published(at(MORNING, 3, HALL.id()), at(EVENING, 9, HALL.id()));
+    assertThat(dates(id)).isEmpty();
+    cancel(id, MORNING, TUESDAY, "maria");
+    cancel(id, MORNING, TUESDAY.plusWeeks(2), "maria");
+
+    assertThat(dates(id))
+        .containsOnly(Map.entry(MORNING.id(), Map.of(1, TUESDAY, 3, TUESDAY.plusWeeks(2))));
+    assertThat(dates(stored(PublicationState.draft(), at(MORNING, 3, HALL_2.id()))))
+        .isEqualTo(dates(id));
+    assertThat(dates(stored(PublicationState.draft(), at(MORNING, 5, HALL.id())))).isEmpty();
+    assertThat(dates(stored(PublicationState.draft(), at(EVENING, 3, HALL.id())))).isEmpty();
+    Assignment wednesday = new Assignment(MORNING.id(), DayOfWeek.WEDNESDAY, 3, HALL.id(), false);
+    assertThat(dates(stored(PublicationState.draft(), wednesday))).isEmpty();
+
+    freeDays = List.of(new NonTeachingDay("Празник", TUESDAY, TUESDAY));
+    assertThat(dates(id)).containsOnly(Map.entry(MORNING.id(), Map.of(3, TUESDAY.plusWeeks(2))));
+  }
+
+  private Map<String, Map<Integer, LocalDate>> dates(UUID id) {
+    return service.dates(DATASET, timetables.assignments(id).orElseThrow()).byLesson();
+  }
+
+  @Test
   void only_the_line_of_an_applying_record_is_cancelled() {
     UUID id = published(at(MORNING, 3, HALL.id()), at(EVENING, 9, HALL.id()));
     cancel(id, MORNING, TUESDAY, "maria");
@@ -238,7 +288,7 @@ class LessonCancellationServiceTest {
     return new DatedAbsence(T1.id(), date, LocalTime.MIN, LocalTime.MAX, "Комисия");
   }
 
-  private LessonCancellationService service() {
+  private TimetableService timetables() {
     ImportResult dataset =
         new ImportResult(
             List.of(MORNING, EVENING),
@@ -249,28 +299,45 @@ class LessonCancellationServiceTest {
             List.of(),
             List.of(absent(TUESDAY), absent(TUESDAY.plusDays(1)), absent(TUESDAY.plusWeeks(1))),
             List.of());
-    SettingsStore settings = FixedSettings.startingOn(LocalDate.of(2026, 9, 14));
+    return new TimetableService(
+        solvers,
+        new OneDataset(DATASET, dataset),
+        FixedRooms.of(List.of(HALL, HALL_2)),
+        ConstraintWeights.defaults(),
+        runs,
+        Fixtures.mapper(),
+        settings,
+        DailyHours.of(DailyHoursLimits.DEFAULT),
+        FixedAvailability.none(),
+        PlanningMetrics.unregistered(),
+        30);
+  }
+
+  private LessonCancellationService service() {
     CalendarStore calendar =
         new CalendarStore(null, null, null) {
           @Override
           public AcademicCalendar calendar() {
-            return new AcademicCalendar(List.of());
+            return new AcademicCalendar(freeDays);
           }
         };
-    TimetableService timetables =
-        new TimetableService(
-            solvers,
-            new OneDataset(DATASET, dataset),
-            FixedRooms.of(List.of(HALL, HALL_2)),
-            ConstraintWeights.defaults(),
-            runs,
-            Fixtures.mapper(),
-            settings,
-            DailyHours.of(DailyHoursLimits.DEFAULT),
-            FixedAvailability.none(),
-            PlanningMetrics.unregistered(),
-            30);
-    return new LessonCancellationService(timetables, runs, store, settings, calendar);
+    return new LessonCancellationService(timetables, runs, store, settings, calendar, changed());
+  }
+
+  /** Keeps the dataset of every fired event. */
+  @SuppressWarnings("unchecked")
+  private Event<CancellationsChanged> changed() {
+    return (Event<CancellationsChanged>)
+        Proxy.newProxyInstance(
+            Event.class.getClassLoader(),
+            new Class<?>[] {Event.class},
+            (proxy, method, arguments) -> {
+              if (!method.getName().equals("fire")) {
+                throw new UnsupportedOperationException(method.getName());
+              }
+              announced.add(((CancellationsChanged) arguments[0]).datasetId());
+              return null;
+            });
   }
 
   /** The records in memory; one dataset is enough here. */

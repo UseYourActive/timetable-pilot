@@ -35,9 +35,9 @@ import net.fortuna.ical4j.model.property.immutable.ImmutableStatus;
  * Writes the classes of one group or teacher as an iCalendar file (RFC 5545, ticket #40), with
  * ical4j. Every date of a class is one event in local Europe/Sofia time with the zone's rules in a
  * VTIMEZONE, so a class keeps its hour across the daylight saving change. Its UID is the class and
- * its teaching week (or date), so publishing again updates the event instead of adding a copy.
- * A date on which the class is not held stays in the file as a cancelled event (F2), so a
- * subscribed calendar shows it.
+ * its teaching week (or date), so publishing again updates the event instead of adding a copy. A
+ * date on which the class is not held stays in the file as a cancelled event (F2), so a subscribed
+ * calendar shows it.
  */
 public final class CalendarBuilder {
 
