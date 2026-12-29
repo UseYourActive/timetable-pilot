@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:23:22.447Z",
+  "at": "2026-12-29T17:24:16.211Z",
   "limit": null,
   "tickets": [
     {
@@ -250,11 +250,11 @@
     {
       "issue": 876,
       "title": "Tell students and teachers what changed since the previous published timetable",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-29T17:23:22.447Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-29T17:24:16.211Z"
     },
     {
       "issue": 878,
@@ -264,6 +264,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T17:17:41.784Z"
+    },
+    {
+      "issue": 879,
+      "title": "Show the imported commitments of a teacher with their note, and let staff say when the hours are the ones the teacher asks for",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:24:16.211Z"
     }
   ]
 }
