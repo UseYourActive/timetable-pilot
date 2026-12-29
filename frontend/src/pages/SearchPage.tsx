@@ -39,6 +39,7 @@ import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
 import { localDate, startWeek, teachingWeek } from '../lib/teachingWeek';
+import { narrowedHint, WRAPPED_HINT } from '../lib/narrowedHint';
 import { useFilterOptions } from '../lib/useFilterOptions';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
@@ -323,11 +324,12 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   );
   const listError = runs.length === 0 ? loadError : undefined;
 
-  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>, minWidth?: number) => (
+  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, all: (string | number)[] | undefined, names?: Record<string, string>, minWidth?: number) => (
     <FilterSelect
       label={label}
       value={query[key]}
       values={values}
+      total={all?.length}
       names={names}
       minWidth={minWidth}
       onChange={(v) => choose({ [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v })}
@@ -446,11 +448,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}
             useFlexGap
-            sx={{ flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
+            sx={{ alignItems: { md: 'flex-start' }, flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
           >
-            {select('Специалност', 'specialty', options?.specialties)}
-            {select('Курс', 'course', options?.courses)}
-            {select('Група', 'group', options?.groups)}
+            {select('Специалност', 'specialty', options?.specialties, whole?.specialties)}
+            {select('Курс', 'course', options?.courses, whole?.courses)}
+            {select('Група', 'group', options?.groups, whole?.groups)}
             <Autocomplete
               size="small"
               sx={{ minWidth: { md: 260 } }}
@@ -458,12 +460,19 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
               getOptionLabel={(t) => t.name}
               value={teacher}
               onChange={(_, t) => choose({ teacher: t?.id })}
-              renderInput={(params) => <TextField {...params} label="Преподавател" />}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Преподавател"
+                  helperText={narrowedHint(options?.teachers.length, whole?.teachers.length, !!query.teacher)}
+                  sx={WRAPPED_HINT}
+                />
+              )}
             />
-            {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS, 190)}
-            {select('Учебна година', 'academicYear', options?.academicYears)}
-            {select('Факултет', 'faculty', options?.faculties)}
-            {select('Катедра', 'department', options?.departments)}
+            {select('Форма на обучение', 'studyForm', options?.studyForms, whole?.studyForms, STUDY_FORMS, 190)}
+            {select('Учебна година', 'academicYear', options?.academicYears, whole?.academicYears)}
+            {select('Факултет', 'faculty', options?.faculties, whole?.faculties)}
+            {select('Катедра', 'department', options?.departments, whole?.departments)}
             {hasFilter(query) && (
               <Button onClick={() => choose({ specialty: undefined, course: undefined, group: undefined, teacher: undefined, studyForm: undefined, academicYear: undefined, faculty: undefined, department: undefined })}>
                 Изчисти филтрите
