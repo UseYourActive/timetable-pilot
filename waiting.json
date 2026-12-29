@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:17:25.921Z",
+  "at": "2026-12-29T22:18:42.900Z",
   "limit": null,
   "tickets": [
     {
@@ -197,12 +197,12 @@
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #922",
+      "reason": "running: code-reviewer on PR #922",
       "also": [
         "PR #922 is being changed"
       ],
-      "state": "[\"running\",null,null,922,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T22:16:23.734Z"
+      "state": "[\"running\",null,null,922,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T22:18:42.900Z"
     },
     {
       "issue": 888,
