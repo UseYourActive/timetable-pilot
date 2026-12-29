@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:18:42.900Z",
+  "at": "2026-12-29T22:19:27.104Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 869,
       "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #921",
-      "also": [
-        "PR #921 is being changed"
-      ],
-      "state": "[\"running\",null,null,921,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T22:10:51.121Z"
+      "kind": "pr",
+      "reason": "PR #921 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,921,null,null,null,null,null]",
+      "since": "2026-12-29T22:19:27.104Z"
     },
     {
       "issue": 870,
