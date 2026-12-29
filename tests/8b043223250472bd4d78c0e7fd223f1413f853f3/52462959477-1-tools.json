@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "8b043223250472bd4d78c0e7fd223f1413f853f3",
+  "runId": "52462959477",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/ci/ci.test.mjs:the waits of one call share one budget, so a queue at the first job does not add a second budget",
+      "name": "the waits of one call share one budget, so a queue at the first job does not add a second budget",
+      "file": "tools/ci/ci.test.mjs",
+      "line": 687,
+      "message": "::error::The frontend job is still queued after 0 minutes; no runner was free (look at the mutation shards of this run) 1 !== 3"
+    }
+  ]
+}
