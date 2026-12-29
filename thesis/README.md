@@ -46,7 +46,7 @@ The build checks the spelling of the Bulgarian text with Hunspell and the dictio
 
 The check names a written part that has fewer figures than the column Figures of `outline.md` plans (an error in the final build), and warns when a word of a table is longer than its column holds (Word would break it in the middle).
 
-`node tools/thesis/diagrams.mjs` renders every `.puml` below `diagrams/` to SVG and PNG (PlantUML, downloaded and checked on first use, needs Java) and fails when one does not render, when text would print below 9 pt, when a colour other than black or white is used or when a word is not Bulgarian; CI runs it before the build. A figure names the PNG; the build embeds the SVG next to it as vector. The reasons and the alternatives for the types PlantUML lacks are in [ADR 0016](../docs/decisions/0016-thesis-uml-diagrams.md).
+`node tools/thesis/diagrams.mjs` renders every `.puml` below `diagrams/` to SVG and PNG (PlantUML, downloaded and checked on first use, needs Java) and fails when one does not render, when text would print below 9 pt, when a colour other than black or white is used, when a word is not Bulgarian, when a border cuts through a text or when a start or end symbol is not filled; CI runs it before the build. A figure names the PNG; the build embeds the SVG next to it as vector. The reasons and the alternatives for the types PlantUML lacks are in [ADR 0016](../docs/decisions/0016-thesis-uml-diagrams.md).
 
 The Word file is built from these files and is never edited by hand, except for the last personal changes of the author.
 
