@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:20:13.113Z",
+  "at": "2026-12-29T01:22:52.920Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,13 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,721,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #721",
+      "also": [
+        "PR #721 is being changed"
+      ],
+      "state": "[\"running\",null,null,721,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 120,
@@ -56,31 +58,22 @@
       "since": "2026-12-29T00:40:44.233Z"
     },
     {
-      "issue": 252,
-      "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
-      "kind": "same-file",
-      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
-      "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
-      "since": "2026-12-29T01:20:13.113Z"
-    },
-    {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
-      "kind": "waits-for",
-      "reason": "waits for ticket #252",
+      "kind": "same-file",
+      "reason": "same file as PR #714: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "waits-for",
-      "reason": "waits for ticket #252",
+      "kind": "same-file",
+      "reason": "same file as PR #714: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 316,
@@ -103,11 +96,11 @@
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #725 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:15:20.956Z"
+      "state": "[\"pr\",\"checks\",null,725,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 359,
@@ -194,19 +187,19 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as PR #695: `timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java\",695,null,null,null,null,null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",689,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #724: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",724,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 447,
@@ -230,10 +223,10 @@
       "issue": 457,
       "title": "Narrow the App tokens of the orchestrator and the agent job",
       "kind": "same-file",
-      "reason": "same file as ticket #323: `tools/orchestrator/rehearse-limit.sh`",
+      "reason": "same file as PR #725: `tools/orchestrator/run.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/rehearse-limit.sh\",null,323,null,null,null,null]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/run.mjs\",725,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 470,
@@ -256,11 +249,13 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,719,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #719",
+      "also": [
+        "PR #719 is being changed"
+      ],
+      "state": "[\"running\",null,null,719,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 494,
@@ -293,10 +288,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as PR #713: `frontend/src/components/LessonEditor.tsx`",
+      "reason": "same file as ticket #295: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",713,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,295,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 519,
@@ -374,10 +369,10 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #709: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #707: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",709,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamStore.java\",707,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 538,
@@ -389,15 +384,6 @@
       "since": "2026-12-29T00:33:01.826Z"
     },
     {
-      "issue": 539,
-      "title": "Exams that end after 20:00 are accepted when they run past midnight",
-      "kind": "pr",
-      "reason": "PR #709 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,709,null,null,null,null,null]",
-      "since": "2026-12-29T00:47:23.861Z"
-    },
-    {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
       "kind": "same-file",
@@ -405,15 +391,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",707,null,null,null,null,null]",
       "since": "2026-12-29T00:18:43.453Z"
-    },
-    {
-      "issue": 541,
-      "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "pr",
-      "reason": "PR #695 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,695,null,null,null,null,null]",
-      "since": "2026-12-29T00:44:29.801Z"
     },
     {
       "issue": 543,
@@ -437,10 +414,10 @@
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
       "kind": "same-file",
-      "reason": "same file as PR #709: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java`",
+      "reason": "same file as PR #707: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java\",709,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",707,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 551,
@@ -454,11 +431,13 @@
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,720,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "kind": "running",
+      "reason": "running: designer on PR #720",
+      "also": [
+        "PR #720 is being changed"
+      ],
+      "state": "[\"running\",null,null,720,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 555,
@@ -482,10 +461,10 @@
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "same-file",
-      "reason": "same file as PR #713: `frontend/src/components/LessonEditor.tsx`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",713,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 560,
@@ -500,12 +479,12 @@
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
       "kind": "running",
-      "reason": "running: designer on PR #707",
+      "reason": "running: code-reviewer on PR #707",
       "also": [
-        "next: code-reviewer starts for a review"
+        "PR #707 is being changed"
       ],
-      "state": "[\"running\",null,null,707,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"running\",null,null,707,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 562,
@@ -547,12 +526,12 @@
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
       "kind": "running",
-      "reason": "running: designer on PR #714",
+      "reason": "running: ui-tester on PR #714",
       "also": [
         "PR #714 is being changed"
       ],
-      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"running\",null,null,714,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 570,
@@ -567,10 +546,10 @@
       "issue": 572,
       "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
       "kind": "same-file",
-      "reason": "same file as PR #709: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java`",
+      "reason": "same file as PR #689: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamService.java\",709,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/TimetableServiceTest.java\",689,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 573,
@@ -593,11 +572,11 @@
     {
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #724 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:15:20.956Z"
+      "state": "[\"pr\",\"checks\",null,724,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 580,
@@ -713,10 +692,10 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as ticket #323: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as PR #725: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",null,323,null,null,null,null]",
-      "since": "2026-12-29T01:13:08.812Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",725,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 623,
@@ -758,10 +737,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #724: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
-      "since": "2026-12-29T01:20:13.113Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",724,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 669,
@@ -784,11 +763,11 @@
     {
       "issue": 691,
       "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "pr",
-      "reason": "PR #713 is approved and waits to be merged; 2 tickets wait for its files",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,713,null,null,null,null,null]",
-      "since": "2026-12-29T00:49:08.061Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T01:22:52.920Z"
     },
     {
       "issue": 699,
