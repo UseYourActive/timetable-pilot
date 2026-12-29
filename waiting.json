@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:36:03.310Z",
+  "at": "2026-12-29T06:37:37.040Z",
   "limit": null,
   "tickets": [
     {
@@ -106,13 +106,11 @@
     {
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #792",
-      "also": [
-        "PR #792 is being changed"
-      ],
-      "state": "[\"running\",null,null,792,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T06:36:03.310Z"
+      "kind": "pr",
+      "reason": "PR #792 is approved and waits to be merged; 9 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,792,null,null,null,null,null]",
+      "since": "2026-12-29T06:37:37.040Z"
     },
     {
       "issue": 365,
@@ -307,12 +305,12 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #793",
+      "reason": "running: code-reviewer on PR #793",
       "also": [
         "PR #793 is being changed"
       ],
-      "state": "[\"running\",null,null,793,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T06:36:03.310Z"
+      "state": "[\"running\",null,null,793,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T06:37:37.040Z"
     },
     {
       "issue": 595,
