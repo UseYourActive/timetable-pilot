@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:49:59.388Z",
+  "at": "2026-12-29T00:51:33.043Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "waits-for",
-      "reason": "waits for ticket #591",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[591],null,null,null]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 120,
@@ -164,15 +164,6 @@
       "since": "2026-12-28T22:19:32.233Z"
     },
     {
-      "issue": 418,
-      "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "pr",
-      "reason": "PR #694 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,694,null,null,null,null,null]",
-      "since": "2026-12-29T00:20:24.179Z"
-    },
-    {
       "issue": 429,
       "title": "Compare the Harden-Runner record of the first release with the image job against the host table of ADR 0019",
       "kind": "waits-for",
@@ -274,11 +265,11 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "same-file",
-      "reason": "same file as PR #700: `frontend/src/pages/SearchPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",700,null,null,null,null,null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 494,
@@ -293,10 +284,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #700: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",700,null,null,null,null,null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 499,
@@ -382,11 +373,13 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,689,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:49:59.388Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #689",
+      "also": [
+        "PR #689 is being changed"
+      ],
+      "state": "[\"running\",null,null,689,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 537,
@@ -470,31 +463,22 @@
       "since": "2026-12-28T13:00:37.162Z"
     },
     {
-      "issue": 553,
-      "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "pr",
-      "reason": "PR #700 is approved and waits to be merged; 9 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,700,null,null,null,null,null]",
-      "since": "2026-12-29T00:43:23.037Z"
-    },
-    {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
       "kind": "same-file",
-      "reason": "same file as PR #700: `frontend/src/components/DayView.tsx`",
+      "reason": "same file as ticket #483: `frontend/src/components/DayView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",700,null,null,null,null,null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,483,null,null,null,null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #700: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #483: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",700,null,null,null,null,null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,483,null,null,null,null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 556,
@@ -544,22 +528,13 @@
       "since": "2026-12-29T00:33:01.826Z"
     },
     {
-      "issue": 564,
-      "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
-      "kind": "pr",
-      "reason": "PR #705 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,705,null,null,null,null,null]",
-      "since": "2026-12-29T00:28:18.505Z"
-    },
-    {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #700: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #483: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",700,null,null,null,null,null]",
-      "since": "2026-12-28T23:48:26.558Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,483,null,null,null,null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 567,
@@ -583,12 +558,12 @@
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
       "kind": "running",
-      "reason": "running: designer on PR #714",
+      "reason": "running: frontend-developer on PR #714",
       "also": [
         "PR #714 is being changed"
       ],
-      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T00:49:59.388Z"
+      "state": "[\"running\",null,null,714,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 570,
@@ -652,15 +627,6 @@
       "also": [],
       "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
       "since": "2026-12-29T00:49:59.388Z"
-    },
-    {
-      "issue": 591,
-      "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "pr",
-      "reason": "PR #648 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,648,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
     },
     {
       "issue": 592,
@@ -728,11 +694,11 @@
     {
       "issue": 602,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "waits-for",
-      "reason": "waits for ticket #418",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[418],null,null,null]",
-      "since": "2026-12-28T14:17:38.316Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 606,
@@ -792,10 +758,10 @@
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "same-file",
-      "reason": "same file as PR #694: `tools/ci/maven-plugins.sh`",
+      "reason": "same file as ticket #602: `tools/ci/maven-plugins.sh`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",694,null,null,null,null,null]",
-      "since": "2026-12-28T23:39:56.809Z"
+      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",null,602,null,null,null,null]",
+      "since": "2026-12-29T00:51:33.043Z"
     },
     {
       "issue": 638,
@@ -855,10 +821,10 @@
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
       "kind": "same-file",
-      "reason": "same file as PR #694: `pom.xml`",
+      "reason": "same file as PR #658: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"pom.xml\",694,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",658,null,null,null,null,null]",
+      "since": "2026-12-29T00:51:33.043Z"
     }
   ]
 }
