@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:18:29.187Z",
+  "at": "2026-12-29T12:20:09.618Z",
   "limit": null,
   "tickets": [
     {
@@ -204,12 +204,12 @@
       "issue": 836,
       "title": "Install Chromium in CI without apt-get, so a slow Ubuntu mirror cannot cancel ui-speed, e2e and design",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #837",
+      "reason": "running: code-reviewer on PR #837",
       "also": [
         "PR #837 is being changed"
       ],
-      "state": "[\"running\",null,null,837,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T12:18:29.187Z"
+      "state": "[\"running\",null,null,837,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T12:20:09.618Z"
     }
   ]
 }
