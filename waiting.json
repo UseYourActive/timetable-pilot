@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:26:14.866Z",
+  "at": "2026-12-29T12:29:03.799Z",
   "limit": null,
   "tickets": [
     {
@@ -194,20 +194,22 @@
     {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,838,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T12:26:14.866Z"
+      "kind": "running",
+      "reason": "running: designer on PR #838",
+      "also": [
+        "PR #838 is being changed"
+      ],
+      "state": "[\"running\",null,null,838,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T12:29:03.799Z"
     },
     {
       "issue": 836,
       "title": "Install Chromium in CI without apt-get, so a slow Ubuntu mirror cannot cancel ui-speed, e2e and design",
-      "kind": "pr",
-      "reason": "PR #837 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,837,null,null,null,null,null]",
-      "since": "2026-12-29T12:21:38.258Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T12:29:03.799Z"
     }
   ]
 }
