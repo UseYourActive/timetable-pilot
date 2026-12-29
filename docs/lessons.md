@@ -349,6 +349,10 @@ The parser skipped a comment only where a block began, so `<!-- /requirements:wi
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
 
+### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
+`main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
+**Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.
+
 ### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
 #99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
 **Rule:** an exception belongs in the criterion itself. A criterion must be reachable by its own ticket; the rest is another ticket.
