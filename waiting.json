@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:49:34.231Z",
+  "at": "2026-12-29T14:50:17.032Z",
   "limit": null,
   "tickets": [
     {
@@ -138,22 +138,13 @@
       "since": "2026-12-28T14:07:36.177Z"
     },
     {
-      "issue": 596,
-      "title": "Whole university over time: score and gap hours after 5, 10, 20 and 30 minutes (Q001)",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T14:49:34.231Z"
-    },
-    {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "waits-for",
-      "reason": "waits for ticket #596",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[596],null,null,null]",
-      "since": "2026-12-28T14:10:57.564Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T14:50:17.032Z"
     },
     {
       "issue": 598,
@@ -176,11 +167,11 @@
     {
       "issue": 600,
       "title": "Генериране: suggest a time that fits the size of the data",
-      "kind": "waits-for",
-      "reason": "waits for ticket #596",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[596],null,null,null]",
-      "since": "2026-12-29T02:30:13.138Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T14:50:17.032Z"
     },
     {
       "issue": 626,
@@ -194,11 +185,11 @@
     {
       "issue": 846,
       "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "pr",
-      "reason": "PR #847 waits for its checks",
+      "kind": "next",
+      "reason": "next: debugger starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,847,null,null,null,null,null]",
-      "since": "2026-12-29T14:49:34.231Z"
+      "state": "[\"next\",null,null,847,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T14:50:17.032Z"
     }
   ]
 }
