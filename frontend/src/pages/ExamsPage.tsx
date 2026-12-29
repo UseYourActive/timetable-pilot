@@ -18,16 +18,17 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
-import { api, unwrap, type ConstraintViolation, type Schemas } from '../api/client';
+import { api, unwrap, type ConstraintViolation, type IgnoredWish, type Schemas } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
 import { ExamScheduleView } from '../components/ExamScheduleView';
 import { ExamSessionForm } from '../components/ExamSessionForm';
+import { IgnoredWishes } from '../components/IgnoredWishes';
 import { PublicationActions } from '../components/PublicationActions';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
-import { describeError } from '../lib/errors';
+import { describeDetail, describeError } from '../lib/errors';
 import {
   examStatusLabel,
   FORM_LABEL,
@@ -49,6 +50,8 @@ interface Detail {
   examsError: string;
   violations: ConstraintViolation[];
   violationsError: string;
+  wishes: IgnoredWish[];
+  wishesError: string;
 }
 
 interface Props {
@@ -106,7 +109,7 @@ export function ExamsPage({ staff }: Props) {
   const runId = run?.id;
   const runStatus = run?.status;
   const runScore = run?.score;
-  const [{ exams, examsError, violations, violationsError }, keep] = useRunDetail<Detail>(
+  const [{ exams, examsError, violations, violationsError, wishes, wishesError }, keep] = useRunDetail<Detail>(
     runStatus === 'FAILED' ? undefined : runId,
   );
   const chosenSession = sessionId || sessions?.[0]?.id || '';
@@ -136,6 +139,22 @@ export function ExamsPage({ staff }: Props) {
       current = false;
     };
   }, [runId, runStatus, runScore, staff, keep]);
+
+  // Apart from the details above and without the score: the answer can take 10 seconds and only a solved run has one.
+  useEffect(() => {
+    if (!staff || !runId || runStatus !== 'SOLVED') return;
+    let current = true;
+    api
+      .GET('/api/exam-schedules/{examScheduleId}/ignored-wishes', { params: { path: { examScheduleId: runId } } })
+      .then((r) => current && keep(runId, { wishes: unwrap(r), wishesError: undefined }))
+      .catch(
+        (e: unknown) =>
+          current && keep(runId, { wishesError: `Неспазените желания не могат да бъдат заредени. ${describeDetail(e)}` }),
+      );
+    return () => {
+      current = false;
+    };
+  }, [runId, runStatus, staff, keep]);
 
   async function start() {
     if (starting || !chosenSession || seconds === undefined) return;
@@ -357,11 +376,12 @@ export function ExamsPage({ staff }: Props) {
             {staff && violations && (
               <>
                 <Typography variant="subtitle1" component="h3">
-                  Нарушени правила и неспазени желания
+                  Нарушени правила
                 </Typography>
                 <ViolationsList violations={violations} />
               </>
             )}
+            {staff && run.status === 'SOLVED' && <IgnoredWishes key={run.id} wishes={wishes} error={wishesError} />}
             {examsError && <Alert severity="error">{examsError}</Alert>}
             {exams && <ExamScheduleView exams={exams} />}
           </Stack>

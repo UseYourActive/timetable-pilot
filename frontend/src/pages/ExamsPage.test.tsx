@@ -43,7 +43,9 @@ function mockGet(runs: unknown[] | (() => unknown[]), sessions: unknown[] = [ses
             : runs
           : path.endsWith('/exams')
             ? exams
-            : violations,
+            : path.endsWith('/ignored-wishes')
+              ? []
+              : violations,
     )) as never);
 }
 
@@ -53,11 +55,11 @@ describe('ExamsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('explains the broken rules and ignored wishes of a run to staff', async () => {
+  it('explains the broken rules of a run to staff', async () => {
     mockGet([draft]);
     render(<ExamsPage staff />);
     expect(await screen.findByText(/Нарушени твърди правила: E3 Дни между изпитите на група \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText('Нарушени правила и неспазени желания')).toBeInTheDocument();
+    expect(screen.getByText('Нарушени правила')).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Нежелано време на преподавател/));
     expect(await screen.findByText('Желанието е пренебрегнато: няма друга свободна зала.')).toBeInTheDocument();
     expect(screen.getAllByText('Математика 2').length).toBeGreaterThan(0);
@@ -352,6 +354,7 @@ describe('ExamsPage', () => {
       vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
         if (path === '/api/exam-sessions') return answer([session]);
         if (path === '/api/exam-schedules') return answer(server.runs);
+        if (path.endsWith('/ignored-wishes')) return answer([]);
         return path.endsWith('/exams') ? server.exams() : server.violations();
       }) as never);
       render(<ExamsPage staff />);
@@ -415,7 +418,7 @@ describe('ExamsPage', () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
       expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
       expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
-      expect(screen.queryByText('Нарушени правила и неспазени желания')).not.toBeInTheDocument();
+      expect(screen.queryByText('Нарушени правила')).not.toBeInTheDocument();
       expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
       release();
       await pass(0);
@@ -447,6 +450,134 @@ describe('ExamsPage', () => {
       await pass(2000);
       expect(screen.getByText('Генерирането не успя. Опитайте отново.')).toBeInTheDocument();
       expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('ignored wishes of teachers', () => {
+    const PATH = '/api/exam-schedules/{examScheduleId}/ignored-wishes';
+    const HEADING = 'Неспазени желания на преподаватели';
+    const LOADING = 'Зареждане на неспазените желания';
+    const wishOf = (teacher: string) => ({
+      teacher, kind: 'UNWANTED', wish: `${teacher}: не желае понеделник`, exam: 'Математика 2 – 2027-01-25 08:00, 201', reason: 'Часът е уговорен предварително (E10)',
+    });
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** `answers` gives the wishes of a run by its id; the returned function lists the runs asked for. */
+    function open(runs: () => unknown[], answers: (id: string) => unknown, staff = true) {
+      const get = mockGet(runs);
+      const others = get.getMockImplementation() as unknown as (path: string) => unknown;
+      const asked: string[] = [];
+      get.mockImplementation(((path: string, init?: { params: { path: { examScheduleId: string } } }) => {
+        if (path !== PATH) return others(path);
+        const id = init!.params.path.examScheduleId;
+        asked.push(id);
+        return answers(id);
+      }) as never);
+      render(<ExamsPage staff={staff} />);
+      return asked;
+    }
+
+    function expectOtherParts() {
+      expect(screen.getByText('Математика 2')).toBeInTheDocument();
+      expect(screen.getByText('Нарушени правила')).toBeInTheDocument();
+      expect(screen.getByText(/Нарушени твърди правила: E3/)).toBeInTheDocument();
+    }
+
+    it('shows a loading bar next to the exams and broken rules, then the wishes', async () => {
+      vi.useFakeTimers();
+      let release: () => void = () => undefined;
+      open(
+        () => [draft],
+        () =>
+          new Promise((resolve) => {
+            release = () => resolve({ data: [wishOf('Иванов')], error: undefined, response: new Response() });
+          }),
+      );
+      await pass(0);
+      expect(screen.getByRole('heading', { name: HEADING })).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      expectOtherParts();
+      release();
+      await pass(0);
+      expect(screen.queryByRole('progressbar', { name: LOADING })).not.toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: 'Иванов: не желае понеделник' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['the detail of the server', { detail: 'Желанията се проверяват в момента.' }, /заредени\. Желанията се проверяват в момента\.$/],
+      ['a general sentence without a detail', {}, /заредени\. Сървърът не успя/],
+    ])('shows %s when the list fails, and keeps the rest', async (_, error, text) => {
+      vi.useFakeTimers();
+      open(
+        () => [draft],
+        () => Promise.resolve({ data: undefined, error, response: new Response(null, { status: 500 }) }),
+      );
+      await pass(0);
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('alert')).toHaveTextContent(text);
+      expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
+      expectOtherParts();
+    });
+
+    it.each([
+      ['staff with a run being solved', 'SOLVING', true],
+      ['staff with a failed run', 'FAILED', true],
+      ['visitors', 'SOLVED', false],
+    ])('neither asks nor shows the section for %s', async (_, status, staff) => {
+      vi.useFakeTimers();
+      const asked = open(() => [{ ...regular, status }], () => answer([wishOf('Иванов')]), staff);
+      await pass(4000);
+      expect(screen.getByRole('button', { name: 'Покажи' })).toBeInTheDocument();
+      expect(asked).toEqual([]);
+      expect(screen.queryByText(HEADING)).not.toBeInTheDocument();
+    });
+
+    it('asks once for a solved run while the page refreshes, and once more when a run becomes solved', async () => {
+      vi.useFakeTimers();
+      const second = { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027', status: 'SOLVING' };
+      let runs = [draft, second];
+      const asked = open(() => runs, () => answer([]));
+      await pass(0);
+      expect(asked).toEqual(['r1']);
+      // Even a changed score of the solved run does not ask again.
+      runs = [{ ...draft, score: '0hard/-4soft' }, second];
+      await pass(6000);
+      expect(screen.getByRole('cell', { name: '0hard/-4soft' })).toBeInTheDocument();
+      expect(asked).toEqual(['r1']);
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      await pass(2000);
+      expect(asked).toEqual(['r1']);
+      runs = [draft, { ...second, status: 'SOLVED' }];
+      await pass(2000);
+      expect(asked).toEqual(['r1', 'r2']);
+      expect(screen.getByText('Всички желания на преподавателите са спазени.')).toBeInTheDocument();
+    });
+
+    it('never shows the late answer of one run under another', async () => {
+      vi.useFakeTimers();
+      const release: Record<string, () => void> = {};
+      open(
+        () => [draft, { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' }],
+        (id) =>
+          new Promise((resolve) => {
+            const data = [wishOf(id === 'r1' ? 'Иванов' : 'Петров')];
+            release[id] = () => resolve({ data, error: undefined, response: new Response() });
+          }),
+      );
+      await pass(0);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      await pass(0);
+      release.r1();
+      await pass(0);
+      expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
+      expect(screen.queryByText(/^Иванов: не желае/)).not.toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      expectOtherParts();
+      release.r2();
+      await pass(0);
+      expect(screen.getByText(/^Петров: не желае/)).toBeInTheDocument();
+      expect(screen.queryByText(/^Иванов: не желае/)).not.toBeInTheDocument();
     });
   });
 });
