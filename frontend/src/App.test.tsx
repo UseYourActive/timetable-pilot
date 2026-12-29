@@ -104,6 +104,19 @@ describe('App by role', () => {
     expect(await screen.findByText(/^зимен\.json — .+ — 0hard\/-10soft \(Чернова\)$/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['answers 500', () => json({ status: 500 }, 500), 'Сървърът не успя да изпълни заявката. Опитайте отново по-късно.'],
+    ['cannot be reached', () => Promise.reject(new TypeError('Failed to fetch')), 'Няма връзка със сървъра. Проверете мрежата и опитайте отново.'],
+  ])('tells staff that the names are missing when the list of data %s, and still shows the timetable (#556)', async (_, answer, why) => {
+    serve([run('DRAFT')]);
+    route('GET /api/datasets', answer);
+    route('POST /auth/refresh', () => json(staffSession));
+    render(<App />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(`Имената на данните не могат да бъдат заредени. ${why}`);
+    expect(screen.getByLabelText('Разпис')).toHaveTextContent(/^[\d.]+ г\., .+ — 0hard\/-10soft \(Чернова\)$/);
+    await waitFor(() => expect(calls(`GET /api/timetables/${run('DRAFT').id}/sheets`)).toHaveLength(1));
+  });
+
   it('opens the public search first when the address names no page', async () => {
     window.history.replaceState(null, '', '/');
     serve([run('PUBLISHED')]);

@@ -152,6 +152,21 @@ describe('TimetablesPage names of the timetables (#556)', () => {
       `${at(running.createdAt)} — генерира се`,
     ]);
   });
+
+  it('keeps the field empty under the loading bar until the names of the data have come (D9.2)', async () => {
+    mockGet();
+    const page = (datasetsLoaded: boolean) => (
+      <TimetablesPage {...props} canPublish runs={[first]} datasetsLoaded={datasetsLoaded}
+        datasets={datasetsLoaded ? [{ id: run.datasetId, name: 'зимен.json' }] : []} />
+    );
+    const { rerender } = render(page(false));
+    expect(screen.getByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Разпис')).not.toHaveTextContent(/hard/);
+    expect(screen.queryByText(/Няма генерирани разписи/)).not.toBeInTheDocument();
+    rerender(page(true));
+    expect(screen.getByLabelText('Разпис')).toHaveTextContent(/^зимен\.json — /);
+    await loaded();
+  });
 });
 
 describe('TimetablesPage filters', () => {

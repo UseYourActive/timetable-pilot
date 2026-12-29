@@ -13,8 +13,9 @@ const LONG_NAMES = {
   'without spaces': 'perfokarti_'.padEnd(75, 'x') + '.json',
 };
 
-async function answerAsServer(page: Page, datasetName?: string) {
-  await page.route(/\/(api|auth)\//, (route) => {
+/** `held`: the datasets are answered only when it is done. */
+async function answerAsServer(page: Page, datasetName?: string, held?: Promise<void>) {
+  await page.route(/\/(api|auth)\//, async (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (status: number, body: unknown) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -24,6 +25,7 @@ async function answerAsServer(page: Page, datasetName?: string) {
         : json(401, { title: 'no session' });
     }
     if (path === '/api/timetables') return json(200, [RUN]);
+    if (path === '/api/datasets') await held;
     if (path === '/api/datasets') return json(200, [{ id: RUN.datasetId, name: datasetName, warnings: [] }]);
     if (path === `/api/timetables/${RUN.id}/filters`) return json(200, FILTERS);
     if (path === `/api/timetables/${RUN.id}/sheets`) return json(200, [SHEETS[0]]);
@@ -64,6 +66,30 @@ test.describe('390 × 850', () => {
       await page.goto('/#timetables');
       await expectNameFits(page, /^(Зимен|perfokarti_).+ — .+ — 0hard\/-17439soft \(Публикуван\)$/);
       await testInfo.attach('names', { body: await page.screenshot({ path: testInfo.outputPath('names.png') }), contentType: 'image/png' });
+    });
+  }
+});
+
+test.describe('1440 × 900', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  for (const [kind, name] of [['short', 'ai-sit.json'], ...Object.entries(LONG_NAMES)] as [string, string][]) {
+    test(`the select keeps its width when a name (${kind}) arrives after the timetables (D9.2)`, async ({ page }) => {
+      let release: () => void = () => undefined;
+      await answerAsServer(page, name, new Promise<void>((resolve) => (release = resolve)));
+      const asked = page.waitForRequest('**/api/datasets');
+      await page.goto('/#timetables');
+      await asked;
+      const field = page.getByRole('combobox', { name: 'Разпис', exact: true });
+      await expect(page.getByRole('progressbar', { name: 'Разписите се зареждат' })).toBeVisible();
+      await expect(field).not.toHaveText(/hard/);
+      const before = await field.boundingBox();
+      release();
+      await expect(field).toHaveText(/hard/);
+      const after = await field.boundingBox();
+      expect(after?.x).toBe(before?.x);
+      expect(after?.width).toBe(before?.width);
+      await expectNameFits(page, /hard/);
     });
   }
 });
