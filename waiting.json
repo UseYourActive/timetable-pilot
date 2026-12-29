@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:52:31.163Z",
+  "at": "2026-12-29T20:54:16.759Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 853,
       "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #916",
-      "also": [
-        "PR #916 is being changed"
-      ],
-      "state": "[\"running\",null,null,916,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T20:50:18.502Z"
+      "kind": "pr",
+      "reason": "PR #916 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,916,null,null,null,null,null]",
+      "since": "2026-12-29T20:54:16.759Z"
     },
     {
       "issue": 869,
