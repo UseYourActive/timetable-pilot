@@ -66,3 +66,16 @@ Calendar files (stored in advance) stayed at 1.9 s, login at 0.1 s.
 `timetable_sheets_built_total` ended at 25 for the 25 runs whose sheets were read (one build each). The machine's CPU
 was still the busiest resource at 95.3 % (k6 included), with the server process at 34.4 % (before 69.4 %) and its heap
 at 9.9 % (before 83.7 %); since no scenario crossed a limit, there is no next bottleneck to follow up.
+
+2026-12-29, the list of timetables with many stored runs (#538), 4 cores and 15 GB, the server and database of
+`node tools/workspace/setup.mjs`. **250 stored runs** with 2437 placements each; 20 simultaneous
+`GET /api/timetables` without a login, repeated for up to 25 rounds:
+
+| Reading of the runs | JSON per run | One call, median | 20 at once, median | 20 at once, 95th percentile |
+| --- | --- | --- | --- | --- |
+| before: every row with its `solution` | 270 kB | 517 ms | 4636 ms | 4945 ms (140 calls) |
+| before: every row with its `solution` | 314 kB | not measured | HTTP 500, `Java heap space` | HTTP 500 |
+| after: only the columns of a run | 314 kB | 6 ms | 25 ms | **60 ms** (500 calls, slowest 85 ms) |
+
+With a staff login, whose answer holds all 250 runs, the 95th percentile after the change was 53 ms. The time no
+longer depends on the size of the stored solutions, because lists and lookups of runs do not select them.

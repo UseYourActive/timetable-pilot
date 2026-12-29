@@ -644,13 +644,21 @@ class ExamSchedulesResourceTest {
       statistics.clear();
       List<String> sessions =
           given().get(SCHEDULES).then().statusCode(200).extract().path("sessionId");
-      long loaded =
+      long documents =
           statistics
               .getEntityStatistics("bg.tuvarna.timetable.exams.control.ExamSessionRow")
               .getLoadCount();
 
       assertThat(sessions.stream().filter(session.toString()::equals)).hasSize(20);
-      assertThat(loaded).isEqualTo(sessions.stream().distinct().count());
+      assertThat(statistics.getQueries())
+          .filteredOn(query -> query.contains("ExamSessionRow"))
+          .singleElement()
+          .extracting(statistics::getQueryStatistics)
+          .satisfies(read -> {
+            assertThat(read.getExecutionCount()).isEqualTo(1);
+            assertThat(read.getExecutionRowCount()).isEqualTo(sessions.stream().distinct().count());
+          });
+      assertThat(documents).as("whole session documents loaded (#538)").isZero();
     } finally {
       statistics.setStatisticsEnabled(false);
     }
