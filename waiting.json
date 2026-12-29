@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:00:14.113Z",
+  "at": "2026-12-29T21:01:26.018Z",
   "limit": null,
   "tickets": [
     {
@@ -340,11 +340,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-29T21:00:14.113Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-29T21:01:26.018Z"
     }
   ]
 }
