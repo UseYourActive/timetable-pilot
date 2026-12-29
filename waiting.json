@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:01:29.114Z",
+  "at": "2026-12-29T17:02:13.054Z",
   "limit": null,
   "tickets": [
     {
@@ -201,6 +201,60 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
       "since": "2026-12-29T16:57:18.924Z"
+    },
+    {
+      "issue": 868,
+      "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
+      "kind": "same-file",
+      "reason": "same file as ticket #867: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Moves.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Moves.java\",null,867,null,null,null,null]",
+      "since": "2026-12-29T17:02:13.054Z"
+    },
+    {
+      "issue": 869,
+      "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
+      "kind": "waits-for",
+      "reason": "waits for ticket #868",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[868],null,null,null]",
+      "since": "2026-12-29T17:02:13.054Z"
+    },
+    {
+      "issue": 870,
+      "title": "Изпити: a dialog that moves one exam and shows first which rules change",
+      "kind": "waits-for",
+      "reason": "waits for ticket #868, #869",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[868,869],null,null,null]",
+      "since": "2026-12-29T17:02:13.054Z"
+    },
+    {
+      "issue": 871,
+      "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:02:13.054Z"
+    },
+    {
+      "issue": 872,
+      "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:02:13.054Z"
+    },
+    {
+      "issue": 873,
+      "title": "Prefer rooms in the same building for classes that follow each other",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:02:13.054Z"
     }
   ]
 }
