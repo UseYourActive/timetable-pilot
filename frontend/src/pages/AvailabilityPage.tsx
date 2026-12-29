@@ -63,7 +63,6 @@ export function AvailabilityPage({
 
   useEffect(() => {
     let live = true;
-    setState('loading');
     api
       .GET('/api/teacher-availability')
       .then((r) => {
@@ -76,6 +75,11 @@ export function AvailabilityPage({
       live = false;
     };
   }, [attempt]);
+
+  function retry() {
+    setState('loading');
+    setAttempt((n) => n + 1);
+  }
 
   function choose(name: string | null) {
     setTeacher(name);
@@ -134,7 +138,7 @@ export function AvailabilityPage({
           <Alert
             severity="error"
             action={
-              <Button color="inherit" size="small" onClick={() => setAttempt((n) => n + 1)}>
+              <Button color="inherit" size="small" onClick={retry}>
                 Опитай отново
               </Button>
             }

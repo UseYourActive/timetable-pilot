@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Handler = (request: Request) => Response | Promise<Response>;
@@ -427,6 +427,82 @@ describe('SearchPage', () => {
     expect(groups()).toEqual(upTo(23));
     expect(screen.getByRole('status')).toHaveTextContent('Намерени са 23 разписа.');
     expect(screen.queryByRole('button', { name: /Покажи още/ })).not.toBeInTheDocument();
+  });
+
+  describe('when the filters change while the sheets load (#519)', () => {
+    const BAR = 'Зареждане на разписите';
+    const many = (course: number) =>
+      Array.from({ length: 23 }, (_, i) => ({ ...sheet, key: `sit-${course}-${i + 1}`, course, group: String(i + 1) }));
+    const regions = (course: number) => screen.queryAllByRole('region', { name: new RegExp(`${course} курс група \\d+$`) });
+
+    /** The page opened with course 2; the answers for the sheets of a course come when the test releases them. */
+    async function open() {
+      globalThis.history.replaceState(null, '', '/?course=2#search');
+      serve();
+      server.routes.set(`GET /api/timetables/${RUN}/filters`, () => json({ ...options, courses: [2, 3] }));
+      const release: Record<string, (response: Response) => void> = {};
+      server.routes.set(
+        `GET /api/timetables/${RUN}/sheets`,
+        (request) =>
+          new Promise((resolve) => (release[new URL(request.url).searchParams.get('course') ?? ''] = resolve)),
+      );
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      await waitFor(() => expect(release['2']).toBeDefined());
+      await waitFor(() => expect(calls('/api/term')).toHaveLength(1));
+      return async (course: number, response: Response) => {
+        await waitFor(() => expect(release[course]).toBeDefined());
+        await act(async () => {
+          release[course](response);
+          await new Promise((r) => setTimeout(r, 20));
+        });
+      };
+    }
+    async function chooseCourse3() {
+      fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '3' }));
+    }
+
+    it('takes the loading bar away with the last filter, and the late answer shows no sheets', async () => {
+      const answer = await open();
+      expect(screen.getByRole('progressbar', { name: BAR })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Изчисти филтрите' }));
+      await waitFor(() => expect(screen.queryByRole('progressbar', { name: BAR })).not.toBeInTheDocument());
+      await answer(2, json(many(2)));
+      expect(regions(2)).toHaveLength(0);
+      expect(screen.queryByRole('progressbar', { name: BAR })).not.toBeInTheDocument();
+      expect(screen.getByText(/Изберете поне един филтър/)).toBeInTheDocument();
+    });
+
+    it('shows only the sheets of the second filter when the first answers last', async () => {
+      const answer = await open();
+      await chooseCourse3();
+      await answer(3, json(many(3)));
+      await answer(2, json(many(2)));
+      expect(regions(3)).toHaveLength(10);
+      expect(regions(2)).toHaveLength(0);
+    });
+
+    it('removes the former sheets at once and starts again at the first ones', async () => {
+      const answer = await open();
+      await answer(2, json(many(2)));
+      fireEvent.click(await screen.findByRole('button', { name: 'Покажи още (13 оставащи)' }));
+      expect(regions(2)).toHaveLength(20);
+      await chooseCourse3();
+      expect(regions(2)).toHaveLength(0);
+      expect(screen.getByRole('progressbar', { name: BAR })).toBeInTheDocument();
+      await answer(3, json(many(3)));
+      expect(regions(3)).toHaveLength(10);
+    });
+
+    it('removes the error of the former search at once', async () => {
+      const FAILED = /^Разписите не могат да бъдат заредени\./;
+      const answer = await open();
+      await answer(2, json({ status: 500 }, 500));
+      expect(screen.getByText(FAILED)).toBeInTheDocument();
+      await chooseCourse3();
+      expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: BAR })).toBeInTheDocument();
+    });
   });
 
   it('says clearly when no timetable matches the filters', async () => {

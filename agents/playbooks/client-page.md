@@ -72,6 +72,19 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
   every poll, put those fields into constants and list them (`runId`, `runStatus` in
   `frontend/src/pages/GeneratePage.tsx`). A rule is switched off only in
   `frontend/eslint.config.js`, with its reason; only generated files are left out.
+- An effect that begins by resetting state, such as `setSheets(undefined)` before the call (rule
+  set-state-in-effect of React hooks): React draws the page twice, and late answers and endless progress
+  bars hide there (#519). `npm run lint` fails. Use one of these instead:
+  - Keep the answer with its key: the effect stores `{ key, answer }`, and the page shows it only while its
+    key is the present one, else it is loading (`frontend/src/components/ChangeSummary.tsx`; with an object
+    per request `frontend/src/pages/SearchPage.tsx`; for the details of a run `frontend/src/lib/runDetail.ts`).
+  - Adjust during render for a plain reset, always with the comparison:
+    `if (shownKey !== resetKey) { setShownKey(resetKey); setVisible(ROWS); }` (`frontend/src/components/ShowMore.tsx`).
+  - Return the data and set it in `then`: a function in `useCallback` that an effect calls sets state only in
+    `.then(...)` and `.catch(...)`; in an async function the rule reports it even after an `await`
+    (`refresh` in `frontend/src/App.tsx` and `frontend/src/pages/ExamsPage.tsx`).
+  - Reset in the button, load in the effect: the state starts as `'loading'`, the button sets it again, and the
+    effect only reads (`frontend/src/pages/AvailabilityPage.tsx`, `frontend/src/components/NonTeachingDays.tsx`).
 
 ## Check
 Compare the page with the checks of [`docs/design.md`](../../docs/design.md); an exception names
