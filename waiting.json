@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:24:12.944Z",
+  "at": "2026-12-29T08:25:07.105Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T08:22:36.509Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T08:25:07.105Z"
     },
     {
       "issue": 447,
@@ -186,12 +186,12 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "running",
-      "reason": "running: designer on PR #804",
+      "reason": "running: ui-tester on PR #804",
       "also": [
         "PR #804 is being changed"
       ],
-      "state": "[\"running\",null,null,804,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T08:21:11.732Z"
+      "state": "[\"running\",null,null,804,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T08:25:07.105Z"
     },
     {
       "issue": 519,
