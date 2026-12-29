@@ -20,7 +20,11 @@ Some GitHub runners start an `outbound-proxy` on `127.0.0.2:443`. On Linux a wil
 
 ### The Sonar step gave up while the frontend job was still queued (2026-12-28, [#82](https://github.com/UseYourActive/timetable-pilot/issues/82), run 52212681132)
 All jobs were created at 02:58, but the thirteen mutation shards took the runners first: `frontend` started at 03:13 and `backend-services` at 03:14. The backend job's wait for their artifacts (`tools/ci/wait-artifact.sh`, step limit 5 min) began at 03:07 and ended at 03:13 with the step's timeout, so `backend` was red and Sonar never ran, while every check of the change passed.
-**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. A lasting fix belongs to the wait, not to the change.
+**Rule:** a red `backend` whose failed step is "Client coverage ... uploaded (#196)" without the script's own `::error::` line is a runner queue, no fault of the change: compare the `started_at` of `frontend` and `backend-services` with the step's end before touching code, then start CI again with a new commit. Since #388 the wait names the queue itself (next lesson).
+
+### A wait without a budget of its own cannot say what it waited for (2026-12-28, [#388](https://github.com/UseYourActive/timetable-pilot/issues/388))
+The step limit of 5 minutes counted the time that another job queued for a runner (runs 52206713764 and 52212681132) and cancelled the wait without a reason. Taking the limit away (#327) let the wait go on, but a long queue would then have ended with the cancelled job, again without a reason.
+**Rule:** a wait for another job of the run has its own budget, larger than any queue it may meet and smaller than the limit of its step, and says whether the other job is queued or running. `tools/ci/wait-artifact.sh` logs `is still queued` once a minute and fails after `BUDGET` (1200 s) with the job and its status. When that error says `queued`, no runner was free: leave the code alone and start CI again with a new commit. `tools/ci/ci.test.mjs` keeps the step limit above the budget.
 
 ### A workflow trial that the agents could not start (2026-12-28, [#334](https://github.com/UseYourActive/timetable-pilot/issues/334))
 The ticket asked to start `release.yml` by hand to record its connections; `gh workflow run release.yml --ref <branch>` answered HTTP 403 "Resource not accessible by integration". The agents' token cannot dispatch workflows, and no release had run its image job yet, so there was nothing to record.
@@ -475,7 +479,7 @@ Seven approved PRs waited to be merged, one after the other and about 30 minutes
 
 ### A step timeout cut the wait for a queued job (#327, run 52197712206)
 The Sonar step of the backend job waits for the `backend-services-build` artifact under a 5-minute step timeout, assuming backend-services runs next to it. With the mutation shards on the runners, backend-services waited 18 minutes for a runner, so the backend job failed although every job passed.
-**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the job timeout end a hang, and let the wait stop once the other job has ended.
+**Rule:** a step that waits for another job gets no timeout shorter than that job's queue time plus run time. Let the wait stop once the other job has ended, and let a budget of its own end a hang (#388).
 
 ### SonarCloud refused the report, not the code (#304, run 52251662879)
 The backend job of #304 failed although `verify` ended with BUILD SUCCESS: the Sonar step analysed everything and then logged `Failed to upload report - HTTP code 502`. The change touched only `ci.yml`, a test and docs; every other job passed.
