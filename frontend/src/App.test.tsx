@@ -522,6 +522,86 @@ describe('App by role', () => {
     });
   });
 
+  describe('has one main landmark below the header (#813)', () => {
+    const title = 'Учебен разпис — ТУ Варна (пилот)';
+    /** The title is there but outside `main`, as is every given part of the header. */
+    const expectOutside = (main: HTMLElement, ...parts: HTMLElement[]) => {
+      for (const part of [screen.getByText(title), ...parts]) expect(main).not.toContainElement(part);
+    };
+
+    it.each([
+      ['Моят разпис', 'search', 'Намерете своя разпис'],
+      ['Разписи', 'timetables', 'Преглед на разписите'],
+      ['Изпити', 'exams', 'Нова изпитна сесия'],
+      ['Генериране', 'generate', 'Генериране на разпис (редовно и задочно обучение)'],
+      ['Импорт', 'import', 'Импорт на перфокарти'],
+      ['Преподаватели', 'teachers', 'Заетост и желания на преподавателите'],
+      ['Настройки', 'settings', 'Настройки на семестъра'],
+    ])('with the content of the tab „%s“ in it, and the tabs and „Изход“ outside', async (tab, hash, heading) => {
+      globalThis.history.replaceState(null, '', `/#${hash}`);
+      serve([run('DRAFT')]);
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+
+      const content = await screen.findByRole('heading', { name: heading });
+      expect(screen.getByRole('tab', { name: tab, selected: true })).toBeInTheDocument();
+      // getByRole fails when there is more than one.
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(content);
+      expectOutside(main, screen.getByRole('tablist', { name: 'Раздели' }), screen.getByRole('button', { name: 'Изход' }));
+    });
+
+    it('with „Вход“ of the header outside for a visitor', async () => {
+      serve([run('PUBLISHED')]);
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      const login = await screen.findByRole('button', { name: 'Вход' });
+      expectOutside(screen.getByRole('main'), login, screen.getByRole('tablist', { name: 'Раздели' }));
+    });
+
+    it('with the login of a visitor who opens a staff page in it', async () => {
+      globalThis.history.replaceState(null, '', '/#import');
+      serve([]);
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      const field = await screen.findByLabelText(/Потребителско име/);
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(field);
+      expectOutside(main);
+    });
+
+    it('with the login after an expired session in it', async () => {
+      globalThis.history.replaceState(null, '', '/#import');
+      serve([]);
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+      await screen.findByRole('heading', { name: 'Импорт на перфокарти' });
+
+      route('POST /auth/refresh', unauthorized);
+      route('GET /api/datasets', unauthorized);
+      fireEvent.click(screen.getByRole('tab', { name: 'Генериране' }));
+      expect(await screen.findByText('Сесията изтече. Влезте отново, за да продължите.')).toBeInTheDocument();
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(screen.getByLabelText(/Потребителско име/));
+      expectOutside(main);
+    });
+
+    it('with the loading bar of the session in it', async () => {
+      serve([]);
+      let answer: (response: Response) => void = () => undefined;
+      route('POST /auth/refresh', () => new Promise<Response>((resolve) => (answer = resolve)));
+      render(<App />);
+      const bar = screen.getByRole('progressbar', { name: 'Зареждане' });
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(bar);
+      expectOutside(main, screen.getByRole('tablist', { name: 'Раздели' }));
+
+      await waitFor(() => expect(calls('POST /auth/refresh')).toHaveLength(1));
+      answer(unauthorized());
+      await waitFor(() => expect(screen.queryByRole('progressbar', { name: 'Зареждане' })).not.toBeInTheDocument());
+    });
+  });
+
   describe('with unsaved hours of a teacher (#565)', () => {
     const availability = '/api/teacher-availability';
     const painted = () => screen.findByRole('gridcell', { name: 'вторник, 3. час: Невъзможно' });
@@ -650,6 +730,11 @@ describe('App by role', () => {
 
       expect(await screen.findByText('Сесията изтече. Влезте отново, за да продължите.')).toBeInTheDocument();
       expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+      // The page is still mounted, only hidden, and neither it nor the login brings a second landmark (#813).
+      expect(screen.getByRole('grid', { hidden: true })).not.toBeVisible();
+      const mains = screen.getAllByRole('main', { hidden: true });
+      expect(mains).toHaveLength(1);
+      expect(mains[0]).toContainElement(screen.getByLabelText(/Потребителско име/));
       fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
       fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
       fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
