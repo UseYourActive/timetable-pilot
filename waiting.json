@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:04:12.159Z",
+  "at": "2026-12-29T05:05:15.844Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #770: `frontend/e2e`",
+      "reason": "same file as PR #776: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/e2e\",770,null,null,null,null,null]",
-      "since": "2026-12-29T04:56:06.118Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",776,null,null,null,null,null]",
+      "since": "2026-12-29T05:05:15.844Z"
     },
     {
       "issue": 270,
@@ -105,10 +105,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #747: `tools/workspace/check.mjs`",
+      "reason": "same file as PR #776: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",747,null,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",776,null,null,null,null,null]",
+      "since": "2026-12-29T05:05:15.844Z"
     },
     {
       "issue": 365,
@@ -266,13 +266,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T05:00:50.556Z"
+      "kind": "pr",
+      "reason": "PR #770 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
+      "since": "2026-12-29T05:05:15.844Z"
     },
     {
       "issue": 530,
@@ -439,11 +437,13 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T05:04:12.159Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T05:05:15.844Z"
     },
     {
       "issue": 623,
@@ -484,11 +484,11 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #776 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T05:00:50.556Z"
+      "state": "[\"pr\",\"checks\",null,776,null,null,null,null,null]",
+      "since": "2026-12-29T05:05:15.844Z"
     },
     {
       "issue": 699,
