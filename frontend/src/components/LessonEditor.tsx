@@ -127,69 +127,84 @@ export function useLessonEditor({
   }, [runId]);
   const [selected, setSelected] = useState<SheetEntry>();
   const [target, setTarget] = useState<{ day: string; startHour: number }>();
-  const [preview, setPreview] = useState<MoveResult>();
-  const [checking, setChecking] = useState(false);
   /** The running action of each timetable: its end must not end an action of another one. */
   const [running, setRunning] = useState<Partial<Record<string, EditAction>>>({});
   const runKey = runId ?? '';
   const busy = running[runKey];
   const [error, setError] = useState<EditError>();
-  /** Why the server refused the previewed place, when it did. */
-  const [refused, setRefused] = useState<string>();
   const [message, setMessage] = useState<string>();
   /** Whether the message belongs to the buttons of the held class or to the bar above it (design D8.1). */
   const [aboutClass, setAboutClass] = useState(false);
   const [version, setVersion] = useState(run?.version);
   const [history, setHistory] = useState<SavedMove[]>([]);
 
-  useEffect(() => setVersion(run?.version), [runId, run?.version]);
-  useEffect(() => {
-    setSelected(undefined);
-    setTarget(undefined);
-    setHistory([]);
-    setMessage(undefined);
-    setError(undefined);
-  }, [runId]);
+  // These resets happen while rendering, so nothing is drawn with the values of the former timetable (#518).
+  const [listed, setListed] = useState({ runId, version: run?.version });
+  if (listed.runId !== runId || listed.version !== run?.version) {
+    setListed({ runId, version: run?.version });
+    // The version of the server replaces the one held since the last change by hand.
+    setVersion(run?.version);
+    if (listed.runId !== runId) {
+      setSelected(undefined);
+      setTarget(undefined);
+      setHistory([]);
+      setMessage(undefined);
+      setError(undefined);
+    }
+  }
 
   // The newly read sheets say whether the held class is pinned; a filter may have left the class out.
-  useEffect(() => {
+  const [readSheets, setReadSheets] = useState(sheets);
+  if (readSheets !== sheets) {
+    setReadSheets(sheets);
     setSelected((held) => {
       const read = held && sheets?.flatMap((s) => s.entries).find((e) => e.lessonId === held.lessonId);
       return read ? withPin(held, !!read.pinned) : held;
     });
-  }, [sheets]);
+  }
 
   // The preview of the place the class is held over, asked once the class rests there.
   const heldId = selected?.lessonId;
+  // What is asked, a new object for every change, so an answer is never shown for another place.
+  const [question, setQuestion] = useState({ runId, heldId, target, version });
+  const asking = !!runId && !!heldId && !!target && version !== undefined;
+  if (question.runId !== runId || question.heldId !== heldId || question.target !== target || question.version !== version) {
+    setQuestion({ runId, heldId, target, version });
+    if (asking) setError(undefined);
+  }
+  /** The last question that was answered: with the preview, with the reason of a refusal, or not at all after an error. */
+  const [answered, setAnswered] = useState<{ question: typeof question; preview?: MoveResult; refused?: string }>();
+  const answer = answered?.question === question ? answered : undefined;
+  const preview = answer?.preview;
+  /** Why the server refused the previewed place, when it did. */
+  const refused = answer?.refused;
+  const checking = asking && !answer;
   useEffect(() => {
-    setPreview(undefined);
-    setRefused(undefined);
+    const { runId, heldId, target, version } = question;
     if (!runId || !heldId || !target || version === undefined) return;
     let current = true;
-    setChecking(true);
-    setError(undefined);
     const timer = setTimeout(() => {
       api
         .POST('/api/timetables/{timetableId}/moves', {
           params: { path: { timetableId: runId } },
           body: { lessonId: heldId, day: target.day, startHour: target.startHour, version, preview: true },
         })
-        .then((r) => current && setPreview(unwrap(r)))
+        .then((r) => current && setAnswered({ question, preview: unwrap(r) }))
         .catch((e: unknown) => {
           if (!current) return;
-          if (e instanceof ApiError && e.status === 400) setRefused(describeRefusal(e));
-          else {
+          const refusal = e instanceof ApiError && e.status === 400;
+          setAnswered({ question, refused: refusal ? describeRefusal(e) : undefined });
+          if (!refusal) {
             setAboutClass(true);
             setError(editError(e));
           }
-        })
-        .finally(() => current && setChecking(false));
+        });
     }, PREVIEW_DELAY);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [runId, heldId, target, version]);
+  }, [question]);
 
   const cancel = useCallback(() => {
     setSelected(undefined);

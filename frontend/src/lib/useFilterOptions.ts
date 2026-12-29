@@ -19,25 +19,31 @@ const read = (timetableId: string, query: SheetQuery) =>
 export function useFilterOptions(runId: string | undefined, query: SheetQuery, unscored = false) {
   const [options, setOptions] = useState<FilterOptions>();
   const [whole, setWhole] = useState<{ runId: string; options: FilterOptions }>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(false);
+  // What is asked for, a new object for every change: also a return to a former timetable is a new request.
+  const [request, setRequest] = useState({ runId, query, unscored });
+  if (request.runId !== runId || request.query !== query || request.unscored !== unscored) {
+    setRequest({ runId, query, unscored });
+    // A new timetable has other values; the old ones must not be offered for it.
+    if (request.runId !== runId) setOptions(undefined);
+  }
+  /** The last request that has ended; while it is not the present one, the values are loading. */
+  const [ended, setEnded] = useState<{ request: typeof request; error?: string }>();
   /** For which timetable, and in which state, the whole list was asked last. */
   const asked = useRef<string>(undefined);
 
-  // A new timetable has other values; the old ones must not be offered for it.
-  useEffect(() => setOptions(undefined), [runId]);
-
   // The offered values shrink to those that still give a sheet with the filters already chosen.
   useEffect(() => {
+    const { runId, query, unscored } = request;
     if (!runId) return;
     let current = true;
-    setError(undefined);
-    setLoading(true);
     const narrowed = read(runId, query);
     narrowed
-      .then((o) => current && setOptions(o))
-      .catch((e: unknown) => current && setError(describeError(e)))
-      .finally(() => current && setLoading(false));
+      .then((o) => {
+        if (!current) return;
+        setOptions(o);
+        setEnded({ request });
+      })
+      .catch((e: unknown) => current && setEnded({ request, error: describeError(e) }));
 
     const key = `${runId} ${unscored}`;
     if (asked.current !== key) {
@@ -51,7 +57,13 @@ export function useFilterOptions(runId: string | undefined, query: SheetQuery, u
     return () => {
       current = false;
     };
-  }, [runId, query, unscored]);
+  }, [request]);
 
-  return { options, whole: whole?.runId === runId ? whole?.options : undefined, error, loading };
+  const done = ended?.request === request;
+  return {
+    options,
+    whole: whole?.runId === runId ? whole?.options : undefined,
+    error: done ? ended.error : undefined,
+    loading: !!runId && !done,
+  };
 }

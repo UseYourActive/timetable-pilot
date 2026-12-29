@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -851,6 +852,26 @@ describe('LessonEditor', () => {
       expectChecking();
     });
 
+    it('draws no result of the former place, not even for a moment', async () => {
+      const { previews } = holdPreviews();
+      const drawn: { startHour?: number; score?: string }[] = [];
+      const { result: hook } = renderHook(() => {
+        const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+        useLayoutEffect(() => {
+          drawn.push({ startHour: editor.target?.startHour, score: editor.preview?.score });
+        });
+        return editor;
+      });
+      const held = sheet.entries[0];
+      act(() => hook.current.editing?.onSelect(held));
+      act(() => hook.current.moveTo(held, 'TUESDAY', 5));
+      await waitFor(() => expect(previews).toHaveLength(1));
+      await previews[0].finish('0hard/-1soft');
+      expect(drawn.at(-1)).toEqual({ startHour: 5, score: '0hard/-1soft' });
+
+      act(() => hook.current.moveTo(held, 'TUESDAY', 7));
+      expect(drawn.filter((d) => d.startHour === 7)).toEqual([{ startHour: 7, score: undefined }]);
+    });
   });
 
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {
