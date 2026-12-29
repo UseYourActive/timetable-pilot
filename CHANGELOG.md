@@ -19,6 +19,7 @@ published ones to everybody without a login. The application is in Bulgarian.
 - Subscribe to the calendar of a group or a teacher in Google Calendar, Outlook or Teams; it follows newly published
   timetables and leaves out the non-teaching days.
 - Read the published exam schedules by date, for one group or one teacher („Изпити“).
+- Subscribe to the exam calendars of your own group, shown under „Моите изпити“ after looking up your faculty number.
 
 **For the planning office**
 - Import the export of the perfokartas (JSON). Notes on the data name what cannot be planned well, such as groups with
@@ -50,7 +51,8 @@ published ones to everybody without a login. The application is in Bulgarian.
 ### Known limitations
 - Importing the list of students and giving roles to users have no screen yet: use `PUT /api/datasets/{datasetId}/students`
   and `PUT /auth/users/{username}/roles/{role}`, or the Keycloak console for roles.
-- Calendars of exam schedules can be subscribed to only by address, from `GET /api/exam-schedules/{examScheduleId}/calendars`.
+- The page „Изпити“ does not offer calendars yet. Teachers, and students who do not look up a faculty number, find the
+  addresses of the exam calendars in the answer of `GET /api/exam-schedules/{examScheduleId}/calendars`.
 - In the data of the whole university, twelve subgroups have classes that do not fit into the daily limit of their
   programme, so every timetable of that data breaks the rule for daily hours (#527).
 
