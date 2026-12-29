@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:54:42.917Z",
+  "at": "2026-12-29T22:56:32.481Z",
   "limit": null,
   "tickets": [
     {
@@ -311,6 +311,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",923,null,null,null,null,null]",
       "since": "2026-12-29T22:05:50.177Z"
+    },
+    {
+      "issue": 925,
+      "title": "Fix SonarQube rule java:S1845: Rename field \"built\" to prevent any misunderstanding/clash with field \"BUILT\".",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T22:56:32.481Z"
     }
   ]
 }
