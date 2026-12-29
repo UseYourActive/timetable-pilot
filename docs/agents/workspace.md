@@ -19,6 +19,21 @@ Each run starts on an empty Linux runner. Two commands save the agent from worki
 
 When the server does not start, the setup says so and why, for example `setup failed after 31 s: the server did not start: it ended with 1. Last lines of .run/backend.log: ...` or `the server did not answer at http://localhost:8095/api/time-grid within 120 s`.
 
+## Browser tests
+
+`npm run e2e` in `frontend` opens the public search with real data in Chromium at 390 × 844 (`phone`) and 1400 × 900 (`desktop`) and checks it with every rule that axe has on by default, colour contrast included (`frontend/e2e/search.spec.ts`):
+
+```bash
+node tools/workspace/setup.mjs --frontend
+cd frontend
+npm run e2e:browser   # once: Chromium of the pinned Playwright version
+npm run e2e
+```
+
+Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable. When there is none, it plans the sample for 5 s with `.run/staff-token` (or `E2E_STAFF_TOKEN`) and publishes the result; later runs reuse it. When the server or the client does not answer, it stops at once and names the address and the setup command. `E2E_BASE_URL` chooses another client than `http://localhost:5173`; the CI job `e2e` runs it so on the Compose stack. A violation of impact `serious` or `critical` fails the test, a lesser one is printed. A failed test leaves a trace and a screenshot in `frontend/test-results/`.
+
+The other browser tests have their own commands: `npm run e2e:client` answers the calls itself and needs no server (Q005, CI job `ui-speed`), `npm run e2e:stack` walks the main path on the Compose stack.
+
 ## Which checks belong to which files
 
 | Changed | Checks |
