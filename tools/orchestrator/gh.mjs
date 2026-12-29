@@ -13,7 +13,9 @@ export async function api(path, { method = 'GET', body, allow = [] } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (allow.includes(response.status)) return null;
-  if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
+  if (!response.ok) {
+    throw Object.assign(new Error(`${method} ${path}: ${response.status} ${await response.text()}`), { status: response.status });
+  }
   return response.status === 204 ? null : response.json();
 }
 

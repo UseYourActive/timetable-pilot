@@ -19,7 +19,7 @@ characteristic: Functional suitability, performance efficiency
 
 The workflow `Benchmark` (`.github/workflows/benchmark.yml`, #52) runs on pull requests that change planning code, the solver configuration, the weights in `application.properties` or the sample. It builds `main` and the branch, then solves the sample (`data/ai-sit.json`, 251 weekly classes) with `node tools/benchmark/benchmark.mjs run` for `main` and then for the branch on the same runner: seeds 0, 1 and 2, 60,000 local-search steps each, the weights of `application.properties` of each side. One comment on the pull request, updated on every push, lists hard and soft per seed, the median, the time and the score calculations per second; the job summary has the same table.
 
-Why steps and not time: a time limit gives a different number of steps on a busy shared runner, so the scores of two runs differ even with the same code. With a step limit and a fixed seed the score is the same on every machine (`SolverBenchmarkTest`); only the time varies, and times are compared only inside one job. 60,000 steps take about 17 s per seed on a 4-core machine and reach 0 hard with every seed (3,000 steps leave -24 hard, 40,000 steps -5), so both sides fit into the 5 minutes of the job. A safety limit of 60 s per run marks a run that ends by time as not repeatable.
+Why steps and not time: a time limit gives a different number of steps on a busy shared runner, so the scores of two runs differ even with the same code. With a step limit and a fixed seed the score is the same on every machine (`SolverBenchmarkTest`); only the time varies, and times are compared only inside one job. 60,000 steps take about 10 s per seed on a 4-core machine and reach 0 hard with every seed (#597), so both sides fit into the 5 minutes of the job. A safety limit of 60 s per run marks a run that ends by time as not repeatable.
 
 The verdict follows the rule of the R6 measurement below: worse is a lower median hard, or a median soft below the median soft of `main` minus its spread between seeds; better is the same the other way round. Changed weights are listed, because they change what a soft point means. The job reports and does not fail: a worse result is visible before the merge and needs its reason in the pull request.
 
@@ -91,6 +91,88 @@ Whole university, `SampleSolveRun 300 data/umo/zimen-export.json` with `-Dseed=0
 
 The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439soft), probably because two solvers shared the machine. The 17 hard points left are all R6; #527 looks at them. The runs with three seeds and the generated side against the official timetable after this change are the next entry (#591).
 
+### A better search for the whole university
+
+#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The curve of #596 below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
+
+`SampleSolveRun` on `data/umo/zimen-export.json` (2437 weekly classes), two runs at a time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`), the server stopped. Machine: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. Nothing was unplaced in any run. Repeat with the command of #596; for a variant, put a folder with its own `solverConfig.xml` first on the classpath. `SampleSolveRun` now prints the score calculations per second (`SPEED`).
+
+**Screening, 120 s.** Each row changes one thing against `main`; the last two combine two.
+
+| Setting | Seed | Time | Hard | Soft | Gap hours of subgroups | Gap hours of teachers | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `main`: `<localSearch/>`, so change and swap moves 1 : 1, late acceptance 400 | 0 | 120 s | -17 | -13515 | 3127 | 1181 | 9774 |
+| Late acceptance 50 instead of 400 | 0 | 120 s | -17 | -5244 | 1572 | 680 | 9878 |
+| Ruin and recreate next to change and swap (2 to 6 classes, only the time, weight 0.02 against 1 and 1) | 0 | 120 s | -21 | -13204 | 2946 | 1092 | 16130 |
+| A separate change move for the room only (time 6 : room 1 : swap 3) | 0 | 120 s | -17 | -14254 | 3282 | 1410 | 10745 |
+| Own move `NextToMoveFactory` next to change and swap (2 : 1 : 1) | 0 | 120 s | -17 | -8457 | 1815 | 807 | 8037 |
+| Own move and late acceptance 50 | 0 | 120 s | -17 | -2227 | 491 | 365 | 7938 |
+| **Own move and late acceptance 10 (chosen)** | 0 | 120 s | -17 | -1141 | 114 | 53 | 8235 |
+
+What the table says:
+
+- **Shorter late acceptance.** A move is accepted when it is not worse than the present score or than the score that many steps ago. With 400 steps and 2437 classes the search keeps accepting worse timetables for longer than the run lasts. 50 halves the gap hours without any new move.
+- **Own move.** It puts a class before or after another class of the same subgroup or teacher (three of four), or lets the two change their times (one of four), and gives each a free room in the same step. A random change of only the time rarely lands beside another class, and when it does the old room is often taken. Beside a class of three hours one hour stays free, because classes start with a period. The move skips times at which the teacher or a subgroup is busy with a third class; change and swap still reach every timetable. In an exchange the two new places are not checked against each other: two classes of different length that are close together can overlap afterwards, even in one room, and the conflict rules (R10) then penalise the move. It never takes a pinned class, and only uses the candidate times and rooms of a class (`NextToMoveFactoryTest`).
+- **Ruin and recreate** makes more score calculations per second, but they go into placing the ruined classes again: 4 hard points worse and only 6 % fewer gap hours of subgroups. It misses the rule below by the hard score and by 4 points of the 10 %.
+- **A separate room move** is worse than `main` on both soft (739 points) and gap hours of subgroups (5 % more): the likely cause is that fewer swaps are tried.
+
+**Comparison, 300 s.** `main` and the chosen search ran at the same time for each seed.
+
+| Setting | Seed | Time | Hard | Soft | Gap hours of subgroups | Gap hours of teachers | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `main` | 0 | 300 s | -17 | -9290 | 2501 | 1068 | 7484 |
+| Chosen | 0 | 300 s | -17 | -1031 | 92 | 27 | 5594 |
+| `main` | 1 | 300 s | -17 | -8817 | 2329 | 1019 | 8422 |
+| Chosen | 1 | 300 s | -17 | -1037 | 110 | 37 | 7200 |
+
+**Verdict: better** by the rule of the ticket (for both seeds: hard not lower, soft not lower, at least 10 % fewer gap hours of subgroups). Hard is the same, soft is 89 % and 88 % better, and the gap hours of subgroups are 96 % (2501 to 92) and 95 % (2329 to 110) fewer. All 17 hard points are still R6 in 13 matches (#527). In the run of seed 0 most of the soft score left is R7: -820 in 41 matches; R13 has -184 for subgroups and -27 for teachers, and R8 nothing. The two runs of #596 with the old search had -1950 and -1823 soft after 1800 s, on another machine.
+
+**The sample** (251 classes), `main` and the chosen search on the same machine:
+
+| Seed | 60,000 steps, `main`: hard / soft | 60,000 steps, chosen | 60 s, `main` | 60 s, chosen |
+| --- | --- | --- | --- | --- |
+| 0 | 0 / -1390 | 0 / -62 | 0 / -130 | 0 / -38 |
+| 1 | -1 / -1468 | 0 / -70 | 0 / -116 | 0 / -56 |
+| 2 | 0 / -1554 | 0 / -98 | 0 / -134 | 0 / -92 |
+| Median | 0 / -1468 | 0 / -70 | 0 / -130 | 0 / -56 |
+
+The verdict of the benchmark is "better". A step takes about twice as long as before (about 10 s against 5 s for 60,000 steps), because the shorter memory rejects more moves before it accepts one, so the comparison at 60 s per seed counts: it is better for each seed too.
+
+**What it costs: the sample with part-time classes.** 364 classes (251 weekly, 113 part-time), everything placed in every run. This was measured after the choice, and here the chosen search is about one hard point worse and much better in soft. Same machine, two runs at a time, 30 s each, a run of our own outside the repository that builds the problem like `TimetableService`:
+
+| Seed | `main` | Own move, late acceptance 10 (chosen) | Own move, 50 | Own move, 200 |
+| --- | --- | --- | --- | --- |
+| 0 | -9 / -677 | -10 / -291 | -10 / -235 | -10 / -286 |
+| 1 | -9 / -613 | -10 / -286 | -9 / -262 | -9 / -291 |
+| 2 | -10 / -805 | -10 / -277 | -10 / -237 | -9 / -294 |
+
+On the server (`plan_sample`, 60 s, the default seed) it is -11hard/-236soft against -9hard/-303soft of `main`; the chosen search gave the same score twice, so it had settled there. All hard points are R10 and R11 of the two teachers with fewer free blocks than part-time sessions (#531), and how many blocks they have depends on where the weekly classes go. The likely cause is that a short memory rarely leaves such a placement again. One point is also the spread between the seeds of `main`, and three seeds do not settle it. The choice stays, because it is far ahead on the whole university, which the rule of the ticket measures; a search that keeps both is open.
+
+Not tried: tabu search, simulated annealing, great deluge and an acceptance shorter than 10. The screening is one seed per variant, so it is enough to choose between variants this far apart, not to rank close ones.
+
+**Against the official timetable.** `OfficialScoreRun 300` with `-Dseed=0` and the chosen search, pinned to one physical core; the builds and tests of this change ran on the other core meanwhile. Both sides with the count of #528:
+
+| Rule | Spec | Official: matches / score | Generated: matches / score | Generated - official (matches) |
+| --- | --- | --- | --- | --- |
+| class-start | R1 | 83 / -83hard | 0 / 0 | -83 |
+| lunch-break | R5 | 17 / -17hard | 0 / 0 | -17 |
+| max-daily-hours | R6 | 98 / -189hard | 13 / -17hard | -85 |
+| room-conflict | R10 | 554 / -554hard | 0 / 0 | -554 |
+| teacher-conflict | R10 | 871 / -871hard | 0 / 0 | -871 |
+| student-group-conflict | R10 | 19 / -19hard | 0 / 0 | -19 |
+| room-type | R12 | 290 / -290hard | 0 / 0 | -290 |
+| lectures-only-day | R7 | 316 / -6320soft | 41 / -820soft | -275 |
+| sport-last | R8 | 0 / 0 | 0 / 0 | 0 |
+| teacher-gaps | R13 | 148 / -346soft | 12 / -25soft | -136 |
+| student-gaps | R13 | 204 / -844soft | 34 / -152soft | -170 |
+| **Total** | | **-2023hard / -7510soft** | **-17hard / -997soft** | |
+| Teacher gap hours | R13 | 346 | 25 | -321 |
+| Subgroup gap hours | R13 | 422 | 76 | -346 |
+
+This is the first generated timetable of the whole university with fewer gaps than the official one after 300 s. The caveats of #89 at the end of this file still apply: they make the official gaps look smaller, not larger.
+
+**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528.
+
 ### Whole university over time
 
 #596, 2026-12-29, commit `ab9969e2` (`main` at `0fb4d2a1` and the marks of `SampleSolveRun`; no rule, weight, limit or solver setting changed). `data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`). Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing else was built. Repeat with
@@ -116,7 +198,7 @@ java -Dseed=0 -Dmarks=300,600,1200 -cp "target/test-classes:target/classes:targe
 
 Nothing is unplaced at any mark.
 
-**Recommended time: 1800 s.** The rule: the first mark after which the next one brings no better hard score and less than 5 % better soft score in both runs. No mark fulfils it: the hard score never changes, but the soft score is still about 30 % better at 1800 s than at 1200 s. So 1800 s is the longest time measured, not the time after which waiting stops helping; between 1200 and 1800 s a run still gained about 80 soft points a minute. Where the curve ends is not known.
+**Recommended time: 1800 s**, with the search before #597. The rule: the first mark after which the next one brings no better hard score and less than 5 % better soft score in both runs. No mark fulfils it: the hard score never changes, but the soft score is still about 30 % better at 1800 s than at 1200 s. So 1800 s is the longest time measured, not the time after which waiting stops helping; between 1200 and 1800 s a run still gained about 80 soft points a minute. Where the curve ends is not known.
 
 **Hard points left.** R6 (`max-daily-hours`): 17 points in 13 matches at every mark of both runs. All other hard rules: 0 at every mark. More time after 300 s does not lower the hard score; the 7-hour limits behind these points are the subject of #527.
 
