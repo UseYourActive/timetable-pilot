@@ -70,7 +70,7 @@ Measured on 2026-12-28 for #314 with `docker compose --profile monitoring up -d 
 the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 MiB).
 
 Measured on 2026-12-29 for #316 with `docker stats --no-stream` after planning the sample: each exporter 8 MiB of 48 MiB,
-Prometheus 54 MiB, Keycloak 592 MiB with its metrics on. Prometheus keeps about 200 of their 4300 series.
+Prometheus 54 MiB, Keycloak 592 MiB with its metrics on. Prometheus keeps about 200 of their 2600 series.
 
 ### How it is set up
 

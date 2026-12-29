@@ -70,7 +70,7 @@ and check that only these labels appear; `DiskSpaceResourceTest` checks the two 
 The rows of `db` and `keycloak` are no code of ours (#316). Two exporters (`postgres_exporter`) read the statistics of the
 two PostgreSQL servers, and Keycloak answers `/metrics` on its management port 9000. That port is published nowhere, and
 neither the client's nginx nor Caddy forwards to it. Prometheus keeps only the names that a dashboard or an alert reads
-(`metric_relabel_configs`): about 200 series instead of 4300.
+(`metric_relabel_configs`): about 200 series instead of 2600.
 
 The exporters log in as `statistics`. The service `statistics-user` (`monitoring/postgres/statistics-user.sh`) creates
 this user at every start with the profile: `pg_read_all_stats`, no right on any table, read-only transactions, at most
