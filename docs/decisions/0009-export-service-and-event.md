@@ -71,17 +71,19 @@ An exporter reports its failure to the event (`ExportFailures`) instead of throw
 With the defaults the last try is about 85 minutes after the first. A try may take 10 minutes
 (transaction timeout), so a server that accepts calls but does not answer counts as a failed try too.
 
-One timetable can have several events, because a move by hand writes one too. An event is not claimed
-while an older one of the same timetable is due or in work: with two instances the slower one could
-otherwise store the classes from before the move over the newer files. An older event that waits for
-its next try blocks nothing, since that try reads the classes saved by then.
+One timetable or exam schedule can have several events, because a move by hand writes one too. An event
+is not claimed while an older one of the same timetable or exam schedule (#868) is due or in work: with
+two instances the slower one could otherwise store the classes or exams from before the move over the
+newer files. An older event that waits for its next try blocks nothing, since that try reads what is
+saved by then.
 
 ### A change by hand announces itself too (ticket #533)
 
 `TimetableStore.saveEdit` writes a `planning-finished` event in the transaction that saves a move, so
 the exporters write the HTML and calendar files again; keys and UIDs stay. A preview and a refused move
 save nothing and write no event; pins are saved with `savePins`, which writes none, because no file
-shows them.
+shows them. `ExamStore.saveEdit` does the same for a moved exam with an `exam-planning-finished` event
+(ticket #868).
 
 ### Changed dates announce themselves too (ticket #543)
 

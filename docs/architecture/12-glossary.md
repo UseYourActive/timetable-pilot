@@ -17,6 +17,6 @@
 | Substitution | A dated absence of a teacher and its replacement |
 | Exam session | A regular or resit period with its days and minimum gaps ([ADR 0012](../decisions/0012-exam-planning-model.md)) |
 | Sheet | One page of the official timetable layout: academic year, semester, course, stream, specialty and group |
-| Outbox event | A row of `outbox_event` written with a solved run, a saved move by hand or changed dates; the `planning-finished` event ([ADR 0009](../decisions/0009-export-service-and-event.md)) |
+| Outbox event | A row of `outbox_event` written with a solved run, a saved move by hand or changed dates; the `planning-finished` event, `exam-planning-finished` for an exam schedule ([ADR 0009](../decisions/0009-export-service-and-event.md)) |
 | Exporter | A class that turns a finished run into a file of one format |
 | Realm | The Keycloak configuration `timetable` with its roles `admin` and `staff` |

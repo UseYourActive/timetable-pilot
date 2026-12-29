@@ -18,6 +18,8 @@ tags:
     description: The planning rules with the level and weight set in the configuration file (F3)
   - name: timetables
     description: Solver runs and their results
+  - name: lesson-cancellations
+    description: Weekly classes that are not held on one date (F2), recorded by staff
   - name: settings
     description: Settings edited in the UI
   - name: term
@@ -111,6 +113,45 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CourseProject'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/datasets/{datasetId}/exam-proposal:
+    get:
+      tags: [exams]
+      operationId: proposeExams
+      summary: Proposed exams of a full-time regular session, from the lectures of a dataset (F8)
+      description: >-
+        Staff or admin only. One exam per discipline and whole group with a full-time lecture in the
+        semester, by specialty, course, language, group and discipline. The perfokarta does not say
+        how a discipline is assessed, so staff choose from the list. Nothing is stored; the exams fit
+        the exams of ExamSessionInput unchanged.
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+        - name: semester
+          in: query
+          # Needed, but not marked so: the generated @NotNull would answer 400 without a detail.
+          required: false
+          description: ZIMEN or LETEN. Always send it; without it, or with another value, the answer is 400 and says why.
+          schema:
+            type: string
+            enum: [ZIMEN, LETEN]
+      responses:
+        '200':
+          description: The proposed exams; empty when the semester has no lectures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamProposal'
+        '400':
+          description: The semester is missing or unknown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /api/rooms:
@@ -623,6 +664,84 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/SubstitutionNeed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/lesson-cancellations:
+    get:
+      tags: [lesson-cancellations]
+      operationId: listLessonCancellations
+      summary: The weekly classes recorded as not held on one date (F2)
+      description: |
+        The records belong to the dataset of the timetable, so every timetable of the dataset lists the
+        same ones. `applies` says whether a record holds for this timetable: the class is placed, is a
+        weekly class with the weekday of the date and the recorded first hour, runs in the teaching week
+        of the date, and the date is a teaching day. On a draft this shows before publishing which
+        records would no longer apply.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: Sorted by date, then by first hour
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LessonCancellation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [lesson-cancellations]
+      operationId: cancelLesson
+      summary: Record that a weekly class of the published timetable is not held on one date (F2)
+      description: |
+        The timetable, its score and its version stay as they are. A class and date that are already
+        recorded answer the stored record; when it no longer applied because the class now starts at
+        another hour, its hour is updated. A date in the past is allowed.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonCancellationRequest'
+      responses:
+        '200':
+          description: The stored record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonCancellation'
+        '400':
+          description: >-
+            Unknown, unplaced or part-time class, or a date on which the class is not held: another
+            weekday, a week in which it does not run, before the term start, or a non-teaching day
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/timetables/{timetableId}/lesson-cancellations/{cancellationId}:
+    delete:
+      tags: [lesson-cancellations]
+      operationId: restoreLesson
+      summary: Withdraw a record, so the class is held on the date again (F2)
+      description: Needs no published timetable, so an old record can always be removed.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - name: cancellationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Withdrawn
         '404':
           $ref: '#/components/responses/NotFound'
   /api/timetables/{timetableId}/filters:
@@ -1180,6 +1299,46 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/moves:
+    post:
+      tags: [exams]
+      operationId: moveExam
+      summary: Move one exam to another date, start time, room or both (F2, F8, F15)
+      description: >-
+        Staff or admin only. Applies the change to the stored schedule and calculates the score
+        without solving. A new time moves every placed exam of the same sitting (E9); a new room
+        changes only the named exam. An agreed slot (E10) is refused; every other broken rule is
+        only reported. With preview set nothing is saved. A preview and a save both need a solved
+        draft and the version the editor loaded, otherwise the answer is 409.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamMoveRequest'
+      responses:
+        '200':
+          description: The new score and the rules that got better or worse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveResult'
+        '400':
+          description: Unknown exam or room, a time or room the exam may not take, an agreed slot (E10), or nothing to change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/exam-schedules/{examScheduleId}/calendars:
     get:
       tags: [exams]
@@ -1445,6 +1604,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TeacherPreferenceInput'
+    ExamProposal:
+      type: object
+      description: Exams proposed from the lectures of a dataset; staff choose and correct them
+      required: [semester, exams]
+      properties:
+        semester:
+          type: string
+          enum: [ZIMEN, LETEN]
+        academicYear:
+          type: integer
+          description: First year of the academic year the lectures are from; absent when it is not known or there are no exams
+          example: 2026
+        exams:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExamInput'
     ExamSessionSettings:
       type: object
       required: [kind, studyForm, firstDay, lastDay]
@@ -1667,6 +1842,9 @@ components:
           type: integer
         error:
           type: string
+        version:
+          type: integer
+          description: Grows with every exam moved by hand and saved; a move must send the one it loaded
         publication:
           $ref: '#/components/schemas/Publication'
         publishedAt:
@@ -2317,6 +2495,68 @@ components:
           type: array
           items:
             type: string
+        cancelled:
+          type: boolean
+          description: >-
+            True when the class is recorded as not held on this date, so it needs no substitute; left
+            out otherwise
+    LessonCancellationRequest:
+      type: object
+      required: [lessonId, date]
+      properties:
+        lessonId:
+          type: string
+          description: The weekly class, as in SheetEntry.lessonId
+        date:
+          type: string
+          format: date
+          description: The date on which the class is not held
+    LessonCancellation:
+      type: object
+      required: [id, lessonId, date, dayLabel, start, groups, createdAt, createdBy, applies]
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+        date:
+          type: string
+          format: date
+        dayLabel:
+          type: string
+          description: The weekday of the date
+          example: вторник
+        start:
+          type: string
+          description: Start of the class when it was recorded
+          example: '09:15'
+        end:
+          type: string
+          description: Its end; left out, like subject, typeLabel and teacherName, when the import no longer has the class
+          example: '11:00'
+        subject:
+          type: string
+        typeLabel:
+          type: string
+        teacherName:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: The user who recorded it
+        applies:
+          type: boolean
+          description: Whether the record holds for this timetable
+        reason:
+          type: string
+          description: Why it does not apply, in Bulgarian; left out when it applies
     SolveStatus:
       type: string
       enum: [SOLVING, SOLVED, FAILED]
@@ -2339,6 +2579,29 @@ components:
         version:
           type: integer
           description: The version of the timetable the editor loaded (TimetableStatus.version)
+        preview:
+          type: boolean
+          default: false
+          description: Only calculate; nothing is saved
+    ExamMoveRequest:
+      type: object
+      required: [examId, version]
+      properties:
+        examId:
+          type: string
+          description: The exam to move, as in ScheduledExam.id
+        date:
+          type: string
+          format: date
+          description: New exam day; given together with start, or left out to keep the time
+        start:
+          $ref: '#/components/schemas/ClockTime'
+        roomId:
+          type: string
+          description: New room; left out to keep the room
+        version:
+          type: integer
+          description: The version of the exam schedule the editor loaded (ExamScheduleStatus.version)
         preview:
           type: boolean
           default: false
@@ -2379,7 +2642,7 @@ components:
       properties:
         scoreBefore:
           type: string
-          description: Score of the timetable before the move
+          description: Score of the timetable or exam schedule before the move
         score:
           type: string
           description: Score after the move, such as 0hard/-120soft
@@ -2389,12 +2652,12 @@ components:
           type: integer
         feasible:
           type: boolean
-          description: No hard rule broken and every class placed
+          description: No hard rule broken and every class or exam placed
         saved:
           type: boolean
         version:
           type: integer
-          description: The version of the timetable now; send it with the next move
+          description: The version of the timetable or exam schedule now; send it with the next move
         changes:
           type: array
           description: Rules whose score changed, worse ones first
@@ -2402,7 +2665,7 @@ components:
             $ref: '#/components/schemas/RuleChange'
         violations:
           type: array
-          description: Every rule the timetable breaks after the move, hard ones first
+          description: Every rule the timetable or exam schedule breaks after the move, hard ones first
           items:
             $ref: '#/components/schemas/ConstraintViolation'
     RuleChange:
@@ -2427,9 +2690,14 @@ components:
         worse:
           type: boolean
           description: The move made this rule worse
+        reward:
+          type: boolean
+          description: >-
+            True when the matches count wishes that are met (E12), not violations, so fewer matches
+            are worse; left out or false for every other rule
         examples:
           type: array
-          description: Violations of this rule after the move
+          description: Violations of this rule after the move, or the wishes met when reward is true
           items:
             type: string
     ConstraintViolation:

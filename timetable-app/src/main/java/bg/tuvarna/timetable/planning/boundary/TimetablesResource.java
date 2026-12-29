@@ -40,6 +40,7 @@ import bg.tuvarna.timetable.export.control.RoomSheets;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
+import bg.tuvarna.timetable.planning.control.LessonCancellationService;
 import bg.tuvarna.timetable.planning.control.SheetCache;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.entity.AcademicHour;
@@ -83,16 +84,19 @@ public class TimetablesResource implements TimetablesApi {
       java.time.format.DateTimeFormatter.ofPattern("HH:mm");
 
   private final TimetableService timetables;
+  private final LessonCancellationService cancellations;
   private final SheetCache sheets;
   private final ExportFileStore exportFiles;
   private final SecurityIdentity identity;
 
   public TimetablesResource(
       TimetableService timetables,
+      LessonCancellationService cancellations,
       SheetCache sheets,
       ExportFileStore exportFiles,
       SecurityIdentity identity) {
     this.timetables = timetables;
+    this.cancellations = cancellations;
     this.sheets = sheets;
     this.exportFiles = exportFiles;
     this.identity = identity;
@@ -328,7 +332,10 @@ public class TimetablesResource implements TimetablesApi {
   @Override
   @RolesAllowed({STAFF, ADMIN})
   public List<SubstitutionNeed> listSubstitutions(UUID timetableId) {
-    return timetables.substitutions(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
+    return cancellations
+        .substitutions(timetableId)
+        .orElseThrow(() -> notFound(timetableId))
+        .stream()
         .map(TimetablesResource::substitution)
         .toList();
   }
@@ -351,7 +358,8 @@ public class TimetablesResource implements TimetablesApi {
                     : s.week() == 0
                         ? SubstitutionNeed.StatusEnum.OUTSIDE_TERM
                         : SubstitutionNeed.StatusEnum.NO_CLASS)
-            .groups(List.of());
+            .groups(List.of())
+            .cancelled(s.cancelled() ? true : null);
     Lesson lesson = s.lesson();
     if (lesson != null) {
       List<AcademicHour> hours = lesson.isDated() ? TimeGrid.partTimeHours() : TimeGrid.hours();

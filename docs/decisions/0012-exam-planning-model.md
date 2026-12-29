@@ -69,9 +69,10 @@ One JSON document per session, `ExamSessionInput` (example:
 `session` settings, `exams[]`, `teacherPreferences[]` and optional `nonExamDays[]`. Groups use the
 weekly identity (specialty, course, language, group; subgroup omitted means the whole group).
 The exam list is explicit because the perfokarta export says nothing about assessment forms. The official
-schedules in `data/umo/exams/exams.json` list every exam and can be turned into this format. The
-generator ticket may add a helper that proposes one exam per discipline with a lecture in a stored
-dataset, which staff then edit; the solver input stays the explicit list. The OpenAPI contract for
+schedules in `data/umo/exams/exams.json` list every exam and can be turned into this format. A
+helper proposes one exam per discipline **and whole group** with a full-time lecture in a stored dataset
+(`GET /api/datasets/{datasetId}/exam-proposal`, `ExamProposals`, #883), which staff then edit; the solver input
+stays the explicit list. The OpenAPI contract for
 this document is part of #37.
 
 A resit session is a separate `ExamSchedule` with its own input: only the exams that need a resit,
@@ -102,7 +103,8 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   JSONB in `exam_session`, each run in `exam_schedule` with the solution as placements (exam id,
   date, start time, room) and the publication states of weekly timetables (V10). A solved run
   writes an `exam-planning-finished` event to the shared outbox (`exam_schedule_id` instead of
-  `timetable_id`).
+  `timetable_id`). An exam moved by hand is saved into the same placements, raises the column
+  `version` (V21) and writes such an event again (#868).
 
 ### Consequences
 

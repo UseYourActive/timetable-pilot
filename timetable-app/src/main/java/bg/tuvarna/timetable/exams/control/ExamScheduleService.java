@@ -1,10 +1,13 @@
 package bg.tuvarna.timetable.exams.control;
 
+import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.api.solver.SolverStatus;
+import bg.tuvarna.timetable.exams.entity.ExamMove;
+import bg.tuvarna.timetable.exams.entity.ExamMoveResult;
 import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
@@ -278,15 +281,56 @@ public class ExamScheduleService {
 
   /** The stored schedule of a run as a new object, which only the caller has. */
   private Optional<ExamSchedule> storedSchedule(ExamRun run) {
-    Optional<ExamSchedule> problem =
-        document(run.sessionId()).map(input -> exams.problemToRead(input, rooms.rooms()));
-    problem.ifPresent(schedule -> {
-      store
-          .solutionJson(run.id())
-          .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
-      solutionManager.update(schedule);
-    });
-    return problem;
+    return document(run.sessionId()).map(input -> storedSchedule(run, input));
+  }
+
+  private ExamSchedule storedSchedule(ExamRun run, ExamSessionInput input) {
+    ExamSchedule schedule = exams.problemToRead(input, rooms.rooms());
+    store
+        .solutionJson(run.id())
+        .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
+    solutionManager.update(schedule);
+    return schedule;
+  }
+
+  /**
+   * Moves one exam by hand, with the placed exams of its sitting when the time is new, and
+   * calculates the new score without solving (F2, F8, F15). A preview only calculates; otherwise
+   * the change is saved and the version raised.
+   *
+   * @return the result, or empty when the run does not exist
+   * @throws IllegalArgumentException when the exam may not take the time or room
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the run is not a solved
+   *     draft or the version is not the stored one, also for a preview
+   */
+  public Optional<ExamMoveResult> move(UUID id, ExamMove move, boolean preview) {
+    Optional<ExamRun> run = store.find(id);
+    run.ifPresent(found -> found.requireEditable(move.version()));
+    return run.flatMap(
+        found -> document(found.sessionId()).map(input -> move(found, input, move, preview)));
+  }
+
+  private ExamMoveResult move(ExamRun run, ExamSessionInput input, ExamMove move, boolean preview) {
+    ExamSchedule schedule = storedSchedule(run, input);
+    ScoreAnalysis<HardSoftScore> before = solutionManager.analyze(schedule);
+    ExamMoves.apply(schedule, move, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
+    ScoreAnalysis<HardSoftScore> after = solutionManager.analyze(schedule);
+    int unassigned = unassigned(schedule);
+    String score = after.score().toString();
+    int version = run.version();
+    if (!preview) {
+      String placements = write(ExamPlacements.of(schedule));
+      version =
+          store.saveEdit(run.id(), move.version(), score, placements, unassigned).orElseThrow();
+    }
+    return new ExamMoveResult(
+        before.score().toString(),
+        score,
+        after.score().isFeasible() && unassigned == 0,
+        !preview,
+        version,
+        ExamExplainer.changes(before, after),
+        ExamExplainer.explain(after));
   }
 
   /** The rules a run's schedule breaks, hard ones first (F15). */

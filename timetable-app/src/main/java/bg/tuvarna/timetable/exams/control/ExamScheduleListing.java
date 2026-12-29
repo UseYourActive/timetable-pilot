@@ -27,7 +27,8 @@ record ExamScheduleListing(
     @Nullable OffsetDateTime publishedAt,
     @Nullable String publishedBy,
     @Nullable OffsetDateTime cancelledAt,
-    @Nullable String cancelledBy) {
+    @Nullable String cancelledBy,
+    int version) {
 
   /** The domain record of the run. */
   ExamRun toRun() {
@@ -48,6 +49,7 @@ record ExamScheduleListing(
         unassigned,
         score,
         error,
-        state);
+        state,
+        version);
   }
 }

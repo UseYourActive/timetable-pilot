@@ -25,7 +25,7 @@ When a run is solved, the server saves the result and a `planning-finished` even
 
 ### The `planning-finished` event
 
-One row of `outbox_event` per solved run and one more per saved move by hand (#533). A changed first teaching day, part-time period or academic calendar writes one for each solved draft and published timetable, in the transaction of the change (#543); saving equal values writes none. A preview, a refused move and a pin write none. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
+One row of `outbox_event` per solved run and one more per saved move by hand of a class (#533) or an exam (#868). A changed first teaching day, part-time period or academic calendar writes one for each solved draft and published timetable, in the transaction of the change (#543); saving equal values writes none. A preview, a refused move and a pin write none. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -39,7 +39,7 @@ One row of `outbox_event` per solved run and one more per saved move by hand (#5
 | `tries` | INTEGER | How often a reader has tried the event; 0 when written. |
 | `next_try_at` | TIMESTAMPTZ | When a failed event is due again; empty before the first try and when none follows. |
 
-A reader picks pending events that are due, oldest first (`where state = 'PENDING' and (next_try_at is null or next_try_at <= now()) order by created_at`, index `outbox_event_pending_idx`), handles them and sets `state = 'HANDLED'` and `handled_at` in the same transaction; after a failure it sets `tries` and `next_try_at` instead. An event waits while an older one of the same timetable is due or in work, so two instances never write the files of one timetable in the wrong order; an older event between two tries blocks nothing.
+A reader picks pending events that are due, oldest first (`where state = 'PENDING' and (next_try_at is null or next_try_at <= now()) order by created_at`, index `outbox_event_pending_idx`), handles them and sets `state = 'HANDLED'` and `handled_at` in the same transaction; after a failure it sets `tries` and `next_try_at` instead. An event waits while an older one of the same timetable or exam schedule is due or in work, so two instances never write its files in the wrong order; an older event between two tries blocks nothing.
 
 ## Life of a timetable
 
@@ -118,6 +118,30 @@ sequenceDiagram
 
 - **Which rooms (#867).** Before a move, `GET /api/timetables/{id}/lesson-rooms?lessonId=…&day=…&startHour=…` lists the rooms a weekly class may use (`Lesson.getCandidateRooms`, the rooms a move accepts) with `free`: `LessonRooms` places a copy of the class at the asked time and compares it with every other placed class (`Lesson.clashesWith`, as R10 does), so opposite weeks and touching hours leave a room free, and a shared sports hall always is. Free rooms come first, each part sorted by id. It reads the stored assignments without calculating the score and changes nothing. An unknown or part-time class, an unknown day, a start hour outside R1 or a missing parameter is 400, an unknown timetable 404, one that is not solved 409. Staff only. The grid editor sends `roomId` only when the room differs from the present one.
 
+### A class that is not held on one date (F2)
+
+`POST /api/timetables/{id}/lesson-cancellations` takes a `lessonId` and a `date` and stores one row in `lesson_cancellation` (migration `V22`). The run, its version and its events are not touched.
+
+```mermaid
+sequenceDiagram
+  actor Staff
+  participant R as LessonCancellationsResource
+  participant S as LessonCancellationService
+  participant DB as Stores
+  Staff->>R: POST /lesson-cancellations {lessonId, date}
+  R->>S: cancel(id, lessonId, date, user)
+  S->>DB: lock the dataset, as publishing does
+  S->>DB: find(id): published? else 409
+  S->>S: LessonCancellations.requireHeld (class held on the date? else 400)
+  S->>DB: store the record, or keep the one there (new hour when it changed)
+  S-->>R: the record
+  R-->>Staff: 200, applies = true
+```
+
+- **Locks.** Marking and publishing lock the same dataset row, so a class is never checked against a timetable that is being replaced, and two equal requests leave one record. The constraint `lesson_cancellation_once` guards the same.
+- **One rule.** `LessonCancellations.whyNotApplied` decides whether a record applies to a timetable, or gives the reason in Bulgarian. `GET` and `cancelled` in `/substitutions` use it; it is computed on every read, because another timetable, term start or academic calendar changes the answer.
+- **Dataset, not run.** Class ids are the same in every run of a dataset, so nothing is copied on publishing. `DELETE …/{cancellationId}` finds the record through the dataset of the timetable in the path; a record of another dataset is 404.
+
 ### Pinning classes and re-solving (F2)
 
 Staff pin the classes that must stay where they are and let the solver plan the rest around them, starting from the current timetable instead of from nothing.
@@ -152,10 +176,13 @@ sequenceDiagram
 
 ## Exam schedules through the API (F8, F13, F14, F15)
 
+Staff can start from a proposal: `GET /api/datasets/{datasetId}/exam-proposal?semester=ZIMEN|LETEN` turns the full-time lectures of an imported dataset into a list of exams (`ExamProposals`, #883). It stores nothing; its `exams` fit step 1 unchanged once staff add the session. The rules are in the [exam spec](../specs/exams/exam-planning.md#proposed-exams).
+
 1. `POST /api/exam-sessions` stores an exam session document (`ExamSessionInput`, [exam spec](../specs/exams/exam-planning.md)) as-is in `exam_session` after building its problem once; a missing or wrong field is 400 and the detail names it (`Грешно поле session.firstDay: ...`).
 2. `POST /api/exam-schedules {sessionId, timeLimitSeconds}` starts the `exams` solver in the background (202); `GET /api/exam-schedules/{id}` shows the live score while solving, `POST .../stop` keeps the best schedule so far.
 3. A solved run stores its placements (exam id, date, start, room) in `exam_schedule.solution`, becomes a `DRAFT` and writes one `exam-planning-finished` event in the same transaction. The export service claims it and stores one iCalendar file per group and per examiner of the placed exams in `exam_calendar_file` (#258). A run left solving by a restart is marked failed (`Прекъснато от рестарт`).
 4. `GET .../exams` lists the exams in time order, `GET .../violations` explains the score (hard rules first), `POST .../publish` and `.../cancel` follow the same states as weekly timetables; publishing cancels the older published schedule of the same session, with the same steps: `ExamStore.transition` locks the row of the session first, and the index `exam_schedule_one_published_idx` (`V20`) refuses a second published one (#537). A solved run is read from its stored placements and the session document, never from the academic calendar of today, so a non-teaching day added later leaves it as it was, also in the calendar files; only an import and a new run use the calendar (#534).
 5. `GET .../calendars` lists the stored exam calendars of a run (groups first, then examiners, each by name; empty when none is stored yet). Each `url` is `/api/exam-calendars/<key>`, a subscription address that serves the file of the newest published schedule with that key, so it follows re-publishing and falls back to the older published one after a cancel (404 `Няма публикуван календар <key>` when none is left; 400 for a key of another shape) (#259).
+6. `POST .../moves {examId, date, start, roomId, version, preview}` moves one exam of a solved draft by hand (#868), as `POST /api/timetables/{id}/moves` moves a class: `ExamScheduleService.move` analyses the stored schedule before and after `ExamMoves.apply`, and `ExamExplainer.changes` lists the rules that got worse or better. `ExamStore.saveEdit` saves under a row lock at the loaded `version` (column of `exam_schedule`, `V21`, also in `ExamScheduleStatus`), raises it by one and writes one `exam-planning-finished` event in the same transaction, so the calendar files are written again. Unlike the weekly move, a preview of a published or cancelled schedule is 409 too. What moves with the exam, what is refused and what is only reported is in the [exam spec](../specs/exams/exam-planning.md#moving-an-exam-by-hand).
 
-Access (Q004, ADR 0010): importing, starting, stopping, publishing, cancelling and listing sessions need the role `staff` or `admin` (401 without a login, 403 with another role). Published schedules and their exams, violations and calendar lists are public, and so is every exam calendar address (it serves only published files); anonymous visitors get only published schedules in the list and 401 for any other. Publishing records the user's name. Until the token check of #26 exists, no production request has a login, so only the public reads work there.
+Access (Q004, ADR 0010): proposing exams, importing, starting, moving an exam, stopping, publishing, cancelling and listing sessions need the role `staff` or `admin` (401 without a login, 403 with another role). Published schedules and their exams, violations and calendar lists are public, and so is every exam calendar address (it serves only published files); anonymous visitors get only published schedules in the list and 401 for any other. Publishing records the user's name. Until the token check of #26 exists, no production request has a login, so only the public reads work there.

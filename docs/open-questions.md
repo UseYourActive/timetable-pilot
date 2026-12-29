@@ -37,6 +37,12 @@ What is already known comes from the official schedules: see the [exam findings]
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
 | P3 | May the sample of `data/` (perfokarta export of the faculty) be imported and a timetable of it be published on the public server (#170), so that visitors see a published timetable at once? | since #353 the installation publishes it once (`deploy/sample.sh`); `TIMETABLE_SAMPLE=0` leaves it out | owner, УМО | Owner, 2026-12-28: yes, the sample may be published on the public server, with made-up students. |
 
+## Absence of a teacher
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| A1 | How does the university handle the absence of a teacher today (a substitute, a make-up class, or the class is not held), and who decides? | staff mark the class as not held on that date (#886); substitutes, make-up classes and part-time classes are not recorded | УМО | |
+
 ## Security
 
 | # | Question | Used until answered | Who may know | Answer |
