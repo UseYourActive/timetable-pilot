@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:38:28.418Z",
+  "at": "2026-12-29T11:39:54.149Z",
   "limit": null,
   "tickets": [
     {
@@ -32,13 +32,11 @@
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #830",
-      "also": [
-        "PR #830 is approved and waits to be merged; no ticket waits for its files"
-      ],
-      "state": "[\"running\",null,null,830,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T11:35:58.470Z"
+      "kind": "pr",
+      "reason": "PR #830 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,830,null,null,null,null,null]",
+      "since": "2026-12-29T11:39:54.149Z"
     },
     {
       "issue": 319,
@@ -151,11 +149,13 @@
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,831,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T11:38:28.418Z"
+      "kind": "running",
+      "reason": "running: designer on PR #831",
+      "also": [
+        "PR #831 is being changed"
+      ],
+      "state": "[\"running\",null,null,831,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T11:39:54.149Z"
     },
     {
       "issue": 595,
@@ -232,11 +232,13 @@
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,832,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T11:38:28.418Z"
+      "kind": "running",
+      "reason": "running: designer on PR #832",
+      "also": [
+        "PR #832 is being changed"
+      ],
+      "state": "[\"running\",null,null,832,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T11:39:54.149Z"
     }
   ]
 }
