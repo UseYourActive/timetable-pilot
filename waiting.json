@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:45:24.396Z",
+  "at": "2026-12-29T02:46:55.081Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "pr",
-      "reason": "PR #721 is approved and waits to be merged; 2 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,721,null,null,null,null,null]",
-      "since": "2026-12-29T01:51:27.125Z"
+      "state": "[\"next\",null,null,721,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 120,
@@ -293,11 +293,11 @@
     {
       "issue": 522,
       "title": "[deps] nginx 1.29-alpine to 1.31-alpine in the client image: security update, incomplete notes",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 523,
@@ -446,11 +446,11 @@
     {
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 570,
@@ -464,11 +464,11 @@
     {
       "issue": 572,
       "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 573,
@@ -482,11 +482,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "pr",
-      "reason": "PR #741 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,741,null,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"next\",null,null,741,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 592,
@@ -563,20 +563,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to start",
+      "kind": "running",
+      "reason": "running: docs-keeper",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
-    },
-    {
-      "issue": 622,
-      "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 623,
@@ -600,19 +591,19 @@
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
       "kind": "waits-for",
-      "reason": "waits for ticket #621, #622, #623",
+      "reason": "waits for ticket #621, #623",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[621,622,623],null,null,null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"waits-for\",null,null,null,null,[621,623],null,null,null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "pr",
-      "reason": "PR #730 is approved and waits to be merged; no ticket waits for its files",
+      "kind": "next",
+      "reason": "next: debugger starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,730,null,null,null,null,null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"next\",null,null,730,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 638,
@@ -626,11 +617,11 @@
     {
       "issue": 669,
       "title": "docs/lessons.md: the lesson of #191 still forbids double braces in inline code, which are safe since #604",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to start",
+      "kind": "running",
+      "reason": "running: docs-keeper",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 680,
@@ -653,20 +644,20 @@
     {
       "issue": 711,
       "title": "A run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T02:46:55.081Z"
     },
     {
       "issue": 727,
