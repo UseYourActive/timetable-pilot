@@ -992,6 +992,35 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/exam-schedules/{examScheduleId}/ignored-wishes:
+    get:
+      tags: [exams]
+      operationId: listIgnoredWishes
+      summary: Teacher wishes a solved exam schedule does not meet, each with the reason
+      description: >-
+        Staff or admin only, also for a published schedule. Only a solved run has a list; a run that
+        is still solving or has failed is 409. Working out the reasons has a time limit; the wishes
+        left when it is reached are listed too, and their reason says that it was not checked.
+        Wishes of teachers without an exam in the session come last.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: The ignored wishes; empty when every wish is met
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IgnoredWish'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/exam-schedules/{examScheduleId}/stop:
     post:
       tags: [exams]
@@ -1589,6 +1618,24 @@ components:
           $ref: '#/components/schemas/ClockTime'
         room:
           type: string
+    IgnoredWish:
+      type: object
+      required: [teacher, kind, wish, reason]
+      properties:
+        teacher:
+          type: string
+        kind:
+          type: string
+          enum: [PREFERRED, UNWANTED, UNAVAILABLE]
+        wish:
+          type: string
+          description: The wish in Bulgarian; for PREFERRED all preferred times of the teacher
+        exam:
+          type: string
+          description: The exam that does not meet the wish, with its slot; absent when the teacher has no exam in the session
+        reason:
+          type: string
+          description: Why the wish is not met, in Bulgarian
     # ---------------------------------------------------------------- input
     PerfokartaExport:
       type: object

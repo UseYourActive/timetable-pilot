@@ -25,6 +25,7 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,7 @@ class PreferenceExplainerTest {
   private static final SolutionManager<ExamSchedule, HardSoftScore> ANALYSIS =
       SolutionManager.create(ExamSolving.factory(Duration.ofSeconds(1)));
 
+  private static final Duration LIMIT = Duration.ofSeconds(10);
   private static final Set<DayOfWeek> MONDAY = Set.of(DayOfWeek.MONDAY);
   private static final Set<DayOfWeek> FRIDAY = Set.of(DayOfWeek.FRIDAY);
 
@@ -59,7 +61,11 @@ class PreferenceExplainerTest {
 
   private static List<IgnoredPreference> ignored(ExamSchedule schedule, Set<LocalDate> closed) {
     return PreferenceExplainer.explain(
-        schedule, closed, s -> ANALYSIS.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
+        schedule,
+        closed,
+        s -> ANALYSIS.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW),
+        LIMIT,
+        () -> 0);
   }
 
   @Test
@@ -109,7 +115,7 @@ class PreferenceExplainerTest {
         .satisfies(one -> {
           assertThat(one.teacher()).isEqualTo("T9");
           assertThat(one.kind()).isEqualTo(PreferenceKind.UNWANTED);
-          assertThat(one.wish()).contains("T9", "MONDAY");
+          assertThat(one.wish()).contains("T9", "понеделник");
           assertThat(one.exam()).isNull();
           assertThat(one.reason()).isEqualTo(PreferenceExplainer.NO_EXAM);
         });
@@ -151,7 +157,7 @@ class PreferenceExplainerTest {
         .satisfies(one -> {
           assertThat(one.teacher()).isEqualTo("T2");
           assertThat(one.kind()).isEqualTo(PreferenceKind.PREFERRED);
-          assertThat(one.wish()).contains("T2", "MONDAY");
+          assertThat(one.wish()).contains("T2", "понеделник");
           assertThat(one.exam()).contains("B", "15.01.2027");
           assertThat(one.reason()).startsWith(PreferenceExplainer.HARD).contains("E2", "E3");
         });
@@ -170,7 +176,10 @@ class PreferenceExplainerTest {
         .singleElement()
         .satisfies(v -> {
           assertThat(v.rule()).isEqualTo(ExamRule.TEACHER_UNWANTED);
-          assertThat(v.examples()).singleElement().asString().contains("A", "T1: не желае MONDAY");
+          assertThat(v.examples())
+              .singleElement()
+              .asString()
+              .contains("A", "T1: не желае понеделник");
         });
     assertThat(ignored(schedule))
         .singleElement()
@@ -256,6 +265,21 @@ class PreferenceExplainerTest {
   }
 
   @Test
+  void a_wish_of_an_examiner_in_the_second_room_of_a_sitting_is_listed_with_that_exam() {
+    ExamSchedule schedule =
+        schedule(
+            List.of(
+                wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null),
+                wish("T2", PreferenceKind.PREFERRED, FRIDAY, null, null)),
+            exam("A").sitting("S").pinned().build(),
+            exam("B").examiners("T1", "T2").groups(G2).in(HALL_2).sitting("S").pinned().build());
+    List<IgnoredPreference> ignored = ignored(schedule);
+    assertThat(ignored).extracting(IgnoredPreference::teacher).containsExactly("T1", "T2");
+    assertThat(ignored.get(0).exam()).contains("A");
+    assertThat(ignored.get(1).exam()).contains("B");
+  }
+
+  @Test
   void a_teacher_whose_exam_has_no_slot_yet_still_has_an_exam() {
     Exam unplaced = exam("A").build();
     unplaced.setSlot(null);
@@ -264,5 +288,58 @@ class PreferenceExplainerTest {
                 schedule(
                     List.of(wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null)), unplaced)))
         .isEmpty();
+  }
+
+  /** Three pinned exams of three teachers who all do not want Mondays. */
+  private static ExamSchedule threeIgnored() {
+    return schedule(
+        List.of(
+            wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null),
+            wish("T2", PreferenceKind.UNWANTED, MONDAY, null, null),
+            wish("T3", PreferenceKind.UNWANTED, MONDAY, null, null)),
+        exam("A").pinned().build(),
+        exam("B").examiners("T2").pinned().build(),
+        exam("C").examiners("T3").pinned().build());
+  }
+
+  /** The reasons when the clock shows these times: at the start, then before each wish. */
+  private static List<String> reasonsAt(Duration... times) {
+    Iterator<Duration> clock = List.of(times).iterator();
+    List<IgnoredPreference> ignored =
+        PreferenceExplainer.explain(
+            threeIgnored(),
+            Set.of(),
+            s -> ANALYSIS.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW),
+            LIMIT,
+            () -> clock.next().toNanos());
+    assertThat(ignored).extracting(IgnoredPreference::teacher).containsExactly("T1", "T2", "T3");
+    return ignored.stream().map(IgnoredPreference::reason).toList();
+  }
+
+  @Test
+  void wishes_left_when_the_time_limit_is_reached_are_listed_without_a_reason() {
+    Duration start = Duration.ofSeconds(100);
+    Duration end = start.plus(LIMIT);
+
+    assertThat(reasonsAt(start, start, end, end.plusSeconds(1)))
+        .containsExactly(
+            PreferenceExplainer.FIXED,
+            PreferenceExplainer.NOT_CHECKED,
+            PreferenceExplainer.NOT_CHECKED);
+    Duration justBefore = end.minusNanos(1);
+    assertThat(reasonsAt(start, start, justBefore, justBefore))
+        .containsOnly(PreferenceExplainer.FIXED);
+  }
+
+  @Test
+  void the_weekdays_of_a_wish_are_in_bulgarian() {
+    TeacherPreference wish =
+        wish(
+            "T1",
+            PreferenceKind.UNWANTED,
+            Set.of(DayOfWeek.FRIDAY, DayOfWeek.MONDAY),
+            null,
+            LocalTime.of(12, 0));
+    assertThat(wish).hasToString("T1: не желае понеделник, петък –12:00");
   }
 }

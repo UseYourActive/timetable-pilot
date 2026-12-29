@@ -9,6 +9,7 @@ import bg.tuvarna.timetable.api.model.ExamKind;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
+import bg.tuvarna.timetable.api.model.IgnoredWish;
 import bg.tuvarna.timetable.api.model.Publication;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
@@ -21,6 +22,7 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -130,6 +132,17 @@ public class ExamSchedulesResource implements ExamsApi {
     visible(examScheduleId);
     return schedules.violations(examScheduleId).orElseThrow(() -> notFound(examScheduleId)).stream()
         .map(ExamSchedulesResource::violation)
+        .toList();
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public List<IgnoredWish> listIgnoredWishes(UUID examScheduleId) {
+    return schedules
+        .ignoredWishes(examScheduleId)
+        .orElseThrow(() -> notFound(examScheduleId))
+        .stream()
+        .map(ExamSchedulesResource::ignoredWish)
         .toList();
   }
 
@@ -286,6 +299,15 @@ public class ExamSchedulesResource implements ExamsApi {
         .matches(v.matches())
         .score(v.score())
         .examples(v.examples());
+  }
+
+  static IgnoredWish ignoredWish(IgnoredPreference wish) {
+    return new IgnoredWish()
+        .teacher(wish.teacher())
+        .kind(IgnoredWish.KindEnum.fromValue(wish.kind().name()))
+        .wish(wish.wish())
+        .exam(wish.exam())
+        .reason(wish.reason());
   }
 
   private static NotFoundException notFound(UUID id) {
