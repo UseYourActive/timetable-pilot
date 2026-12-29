@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:19:16.194Z",
+  "at": "2026-12-29T21:22:46.050Z",
   "limit": null,
   "tickets": [
     {
@@ -168,10 +168,10 @@
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "same-file",
-      "reason": "same file as PR #908: `thesis/chapters/3.3-design-decisions.md`",
+      "reason": "same file as PR #920: `thesis/presentation/slides.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/3.3-design-decisions.md\",908,null,null,null,null,null]",
-      "since": "2026-12-29T20:59:29.305Z"
+      "state": "[\"same-file\",null,\"thesis/presentation/slides.md\",920,null,null,null,null,null]",
+      "since": "2026-12-29T21:22:46.050Z"
     },
     {
       "issue": 882,
@@ -331,13 +331,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #920",
-      "also": [
-        "PR #920 is being changed"
-      ],
-      "state": "[\"running\",null,null,920,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T21:18:15.294Z"
+      "kind": "pr",
+      "reason": "PR #920 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,920,null,null,null,null,null]",
+      "since": "2026-12-29T21:22:46.050Z"
     }
   ]
 }
