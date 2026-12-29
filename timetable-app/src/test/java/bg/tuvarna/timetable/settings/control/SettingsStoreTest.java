@@ -96,4 +96,36 @@ class SettingsStoreTest {
     assertThat(store.termStart()).isEqualTo(LocalDate.parse("2026-10-05"));
     assertThat(QuarkusTransaction.requiringNew().call(() -> settings.count())).isEqualTo(1);
   }
+
+  @Test
+  void a_period_of_366_days_is_saved_and_one_of_367_is_refused() {
+    LocalDate start = LocalDate.parse("2027-01-11");
+    store.savePartTimePeriod(start, start.plusDays(365));
+    assertThat(store.partTimePeriod().end()).isEqualTo(start.plusDays(365));
+
+    assertThatThrownBy(() -> store.savePartTimePeriod(start, start.plusDays(366)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Задочно обучение")
+        .hasMessageContaining("366 дни");
+    assertThat(store.partTimePeriod().end()).isEqualTo(start.plusDays(365));
+  }
+
+  @Test
+  void the_default_period_can_be_saved() {
+    forget_the_saved_date();
+    PartTimePeriod configured = store.partTimePeriod();
+    store.savePartTimePeriod(configured.start(), configured.end());
+    assertThat(store.partTimePeriod()).isEqualTo(configured);
+  }
+
+  @Test
+  void a_period_over_the_limit_that_is_already_stored_can_still_be_read() {
+    forget_the_saved_date();
+    QuarkusTransaction.requiringNew()
+        .run(() -> {
+          settings.persist(new AppSettingRow(SettingsStore.PART_TIME_START, "2027-01-11"));
+          settings.persist(new AppSettingRow(SettingsStore.PART_TIME_END, "2028-01-12"));
+        });
+    assertThat(store.partTimePeriod().end()).isEqualTo(LocalDate.parse("2028-01-12"));
+  }
 }

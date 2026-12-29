@@ -707,4 +707,29 @@ class ExamSchedulesResourceTest {
         .statusCode(400)
         .body("detail", containsString("Изпит e1"));
   }
+
+  @Test
+  @Order(16)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_session_over_366_days_is_400_and_nothing_is_stored() {
+    String lastDay = "\"lastDay\": \"2027-03-12\"";
+    String week = week(Map.of());
+    assertThat(week).contains(lastDay);
+    // 367 days, and the year 2927 typed for 2027.
+    for (String end : List.of("2028-03-08", "2927-03-12")) {
+      refused(
+          week.replace(lastDay, "\"lastDay\": \"" + end + "\""),
+          "Изпитна сесия",
+          end,
+          "най-много 366 дни");
+    }
+
+    given()
+        .contentType(ContentType.JSON)
+        .body(week.replace(lastDay, "\"lastDay\": \"2028-03-07\""))
+        .post(SESSIONS)
+        .then()
+        .statusCode(201)
+        .body("lastDay", equalTo("2028-03-07"));
+  }
 }
