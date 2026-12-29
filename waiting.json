@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:17:48.035Z",
+  "at": "2026-12-29T20:21:14.609Z",
   "limit": null,
   "tickets": [
     {
@@ -241,13 +241,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #908",
-      "also": [
-        "PR #908 is being changed"
-      ],
-      "state": "[\"running\",null,null,908,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T20:17:48.035Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,908,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T20:21:14.609Z"
     },
     {
       "issue": 892,
@@ -351,15 +349,6 @@
       "since": "2026-12-29T20:09:13.852Z"
     },
     {
-      "issue": 911,
-      "title": "CI: Maven sleeps through its whole try while it reads the repository prefixes from Maven Central",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T20:14:24.251Z"
-    },
-    {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
       "kind": "waits-for",
@@ -367,6 +356,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[884],null,null,null]",
       "since": "2026-12-29T20:12:28.407Z"
+    },
+    {
+      "issue": 913,
+      "title": "Maven sleeps through a whole CI try for the optional prefixes file of Maven Central, and hides the HTTP status",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T20:21:14.609Z"
     }
   ]
 }
