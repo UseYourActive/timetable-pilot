@@ -7,6 +7,7 @@ The text of the thesis, in Bulgarian, and everything needed to turn it into the 
 | `template.docx` | The official template with instructions. Its styles are used for the final file. It decides whenever something else disagrees |
 | `template.md` | The same text, for reading and searching |
 | `outline.md` | Chapters with page targets, facts to use, and when each can be written |
+| `author-list.md` | What only the author can write or decide before printing, ordered by page |
 | `rules.md` | The rules of the template in short, and how we write |
 | `cover.json` | Details for the title page |
 | `chapters/` | One Markdown file per section |

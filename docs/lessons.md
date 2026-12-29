@@ -349,6 +349,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 The parser skipped a comment only where a block began, so `<!-- /requirements:withdrawn -->` directly below the last line of 3.1 became part of that paragraph.
 **Rule:** a line that starts with `<!--` ends a paragraph and a list item (`tools/thesis/sections.mjs`), and the check fails on any `<!--` left in printed text. Test a comment after a paragraph, a list and a table without an empty line between.
 
+### Tall figures were cut at the end of the page and every check was green ([#119](https://github.com/UseYourActive/timetable-pilot/issues/119), found on the page images)
+The build limited the width of a figure but not its height, so eight diagrams ran out of the page, and LibreOffice drew the `hsl()` colours of one chart black. No test looked at the height or at the PDF.
+**Rule:** `docx.mjs` limits the height too, `diagrams.mjs` counts it for the 9 pt, and charts write colours as hex. After a change of figures or layout, look at every page of the PDF as an image.
+
 ### The diagram check passed overlapping labels and icon visibility ([#110](https://github.com/UseYourActive/timetable-pilot/issues/110), found in review)
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.

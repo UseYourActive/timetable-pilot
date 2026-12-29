@@ -50,7 +50,7 @@ test("charts show the numbers they are given", () => {
   assert.match(heat, />2<\/text>/);
   assert.match(heat, /понеделник/);
   const rhythm = rhythmSvg(weekRhythm(SHEETS));
-  assert.match(rhythm, /2 \(33,3%\)/);
+  assert.match(rhythm, /2 \(33,3 %\)/);
   assert.match(rhythm, /дял от 6 клетки/);
   assert.match(positionsSvg(POSITIONS), /UniTime/);
 });

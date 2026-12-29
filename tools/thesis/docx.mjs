@@ -357,7 +357,7 @@ const UPDATE_HINT = run("Обновете полетата, за да се по�
 function lists(writer) {
   writer.paragraph("Supplement Heading", run("Списък на фигурите"));
   writer.paragraph("table of figures", field('TOC \\h \\z \\c "Фигура"', UPDATE_HINT));
-  writer.paragraph("Supplement Heading", run("Списък на таблиците"), "<w:keepNext/>");
+  writer.paragraph("Supplement Heading", run("Списък на таблиците"), "<w:pageBreakBefore/>");
   writer.paragraph("table of figures", field('TOC \\h \\z \\c "Таблица"', UPDATE_HINT));
 }
 

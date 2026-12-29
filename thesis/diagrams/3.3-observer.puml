@@ -1,5 +1,5 @@
 @startuml
-' Фиг. 3.x Шаблонът Observer в услугата за експортиране.
+' Фиг. 3.x Шаблонът Observer в услугата за експорт.
 ' латиница: OutboxPoller OutboxClaimer PlanningFinished ExamPlanningFinished ExamCalendarExporter onExamPlanningFinished examScheduleId ExportDispatcher Exporter HtmlExporter CalendarExporter Event fire handleNext tick poll onPlanningFinished format mediaType export eventId timetableId UUID String int Optional record Observes CDI event
 !include style.iuml
 skinparam ranksep 40

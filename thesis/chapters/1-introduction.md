@@ -2,6 +2,7 @@
 section: '1'
 title: Увод
 pages: 1.5
+checked: 2026-12-29
 sources: [docs/annotation.md, thesis/chapters/2.1-problem-analysis.md, thesis/chapters/2.3-conclusions.md, thesis/chapters/2.4-aim-and-tasks.md, data/umo/zimen/cells.json, data/umo/zimen/index.json, data/ai-sit.json, docs/reference/exam-findings.md, docs/open-questions.md]
 ---
 

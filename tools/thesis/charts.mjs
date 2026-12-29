@@ -145,7 +145,7 @@ export function rhythmSvg(counts) {
     return [
       text(left - 10, y + bh / 2, label, { anchor: "end" }),
       `<rect x="${left}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${i === 0 ? "#9fb7d1" : "#2f5d8a"}"/>`,
-      text(left + w + 8, y + bh / 2, `${value} (${share}%)`, { anchor: "start", size: 12 }),
+      text(left + w + 8, y + bh / 2, `${value} (${share} %)`, { anchor: "start", size: 12 }),
     ].join("\n");
   });
   const bottom = top + rows.length * (bh + gap);

@@ -2,6 +2,7 @@
 section: 'А'
 title: Изходен код
 pages: 12
+checked: 2026-12-29
 sources: [timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/PlanningConstraint.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/constraints/RoomConflict.java, timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Lesson.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Timetable.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/boundary/OutboxPoller.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java, docs/architecture/access.md, docs/decisions/0008-constraints-as-strategies.md, docs/decisions/0009-export-service-and-event.md, timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java]
 ---
 
