@@ -38,8 +38,17 @@ import {
   type ScheduledExam,
 } from '../lib/exams';
 import { progress, publicationLabel } from '../lib/format';
+import { useRunDetail } from '../lib/runDetail';
 
 type Session = Schemas['ExamSessionSummary'];
+
+/** The answers about the shown run; an error stands next to the last good answer. */
+interface Detail {
+  exams: ScheduledExam[];
+  examsError: string;
+  violations: ConstraintViolation[];
+  violationsError: string;
+}
 
 interface Props {
   /** Staff and admin enter, generate and publish sessions; visitors read published schedules. */
@@ -63,9 +72,6 @@ export function ExamsPage({ staff }: Props) {
   const [startError, setStartError] = useState<string>();
   const [stopError, setStopError] = useState<string>();
   const [starting, setStarting] = useState(false);
-  const [exams, setExams] = useState<ScheduledExam[]>();
-  const [violations, setViolations] = useState<ConstraintViolation[]>();
-  const [detailError, setDetailError] = useState<string>();
   const [stopping, setStopping] = useState<string>();
   const { visible, more } = useShowMore(runs?.length ?? 0);
   const [, setTick] = useState(0);
@@ -99,25 +105,36 @@ export function ExamsPage({ staff }: Props) {
   const runId = run?.id;
   const runStatus = run?.status;
   const runScore = run?.score;
+  const [{ exams, examsError, violations, violationsError }, keep] = useRunDetail<Detail>(
+    runStatus === 'FAILED' ? undefined : runId,
+  );
   const chosenSession = sessionId || sessions?.[0]?.id || '';
 
   useEffect(() => {
-    setExams(undefined);
-    setViolations(undefined);
-    setDetailError(undefined);
     if (!runId || runStatus === 'FAILED') return;
+    let current = true;
     const path = { examScheduleId: runId };
     api
       .GET('/api/exam-schedules/{examScheduleId}/exams', { params: { path } })
-      .then((r) => setExams(unwrap(r)))
-      .catch((e: unknown) => setDetailError(`Изпитите не могат да бъдат заредени. ${describeError(e)}`));
+      .then((r) => current && keep(runId, { exams: unwrap(r), examsError: undefined }))
+      .catch(
+        (e: unknown) =>
+          current && keep(runId, { examsError: `Изпитите не могат да бъдат заредени. ${describeError(e)}` }),
+      );
     if (staff) {
       api
         .GET('/api/exam-schedules/{examScheduleId}/violations', { params: { path } })
-        .then((r) => setViolations(unwrap(r)))
-        .catch((e: unknown) => setDetailError(`Нарушените правила не могат да бъдат заредени. ${describeError(e)}`));
+        .then((r) => current && keep(runId, { violations: unwrap(r), violationsError: undefined }))
+        .catch(
+          (e: unknown) =>
+            current &&
+            keep(runId, { violationsError: `Нарушените правила не могат да бъдат заредени. ${describeError(e)}` }),
+        );
     }
-  }, [runId, runStatus, runScore, staff]);
+    return () => {
+      current = false;
+    };
+  }, [runId, runStatus, runScore, staff, keep]);
 
   async function start() {
     if (starting || !chosenSession) return;
@@ -327,7 +344,7 @@ export function ExamsPage({ staff }: Props) {
 
       {run && (
         <Paper sx={{ p: 2, position: 'relative' }}>
-          {run.status !== 'FAILED' && !exams && !detailError && <CardProgress label="Зареждане на изпитите" />}
+          {run.status !== 'FAILED' && !exams && !examsError && <CardProgress label="Зареждане на изпитите" />}
           <Stack spacing={2}>
             <Typography variant="h6" component="h2">
               {runName(run)}
@@ -342,7 +359,7 @@ export function ExamsPage({ staff }: Props) {
             {staff && run.unassigned ? (
               <Alert severity="warning">Неразпределени изпити: {run.unassigned}</Alert>
             ) : null}
-            {detailError && <Alert severity="error">{detailError}</Alert>}
+            {staff && violationsError && <Alert severity="error">{violationsError}</Alert>}
             {staff && violations && (
               <>
                 <Typography variant="subtitle1" component="h3">
@@ -351,6 +368,7 @@ export function ExamsPage({ staff }: Props) {
                 <ViolationsList violations={violations} />
               </>
             )}
+            {examsError && <Alert severity="error">{examsError}</Alert>}
             {exams && <ExamScheduleView exams={exams} />}
           </Stack>
         </Paper>

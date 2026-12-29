@@ -224,4 +224,44 @@ describe('GeneratePage', () => {
     expect(within(button).getByRole('progressbar', { name: 'Спиране' })).toBeInTheDocument();
     expect(button).toBeDisabled();
   });
+
+  it('keeps the broken rules and the substitutions during a run until the answer for a new score comes', async () => {
+    const rule = { rule: 'H1', constraint: 'Заета зала', hard: true, matches: 9, score: '-9hard', examples: ['зала 201'] };
+    const release: ((matches: number) => void)[] = [];
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      path.endsWith('/substitutions')
+        ? Promise.resolve({ data: [], error: undefined, response: new Response() })
+        : new Promise((resolve) =>
+            release.push((matches) => resolve({ data: [{ ...rule, matches }], error: undefined, response: new Response() })),
+          )) as never);
+    const page = (run: TimetableStatus) => (
+      <GeneratePage
+        datasets={[dataset]}
+        runs={[run, OLD]}
+        selectedRun={run.id}
+        onSelectRun={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const solving = { ...NEW, status: 'SOLVING', score: '-9hard/0soft' } as TimetableStatus;
+    const { rerender } = render(page(solving));
+    release[0](9);
+    const accordion = await screen.findByRole('button', { name: /Заета зала — 9 пъти/ });
+    await screen.findByText('Няма отсъствия с дати.');
+    fireEvent.click(accordion);
+
+    rerender(page({ ...solving, score: '-4hard/0soft' }));
+    expect(release).toHaveLength(2);
+    expect(accordion).toBeInTheDocument();
+    expect(accordion).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Няма отсъствия с дати.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: /^Зареждане/ })).not.toBeInTheDocument();
+
+    release[1](4);
+    expect(await screen.findByRole('button', { name: /Заета зала — 4 пъти/ })).toHaveAttribute('aria-expanded', 'true');
+
+    rerender(page(OLD));
+    expect(screen.queryByRole('button', { name: /Заета зала/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на обяснението' })).toBeInTheDocument();
+  });
 });
