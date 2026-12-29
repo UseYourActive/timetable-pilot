@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:54:16.759Z",
+  "at": "2026-12-29T20:59:29.305Z",
   "limit": null,
   "tickets": [
     {
@@ -177,10 +177,10 @@
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "same-file",
-      "reason": "same file as PR #909: `thesis/chapters/3.1-requirements.md`",
+      "reason": "same file as PR #908: `thesis/chapters/3.3-design-decisions.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/3.1-requirements.md\",909,null,null,null,null,null]",
-      "since": "2026-12-29T20:09:13.852Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/3.3-design-decisions.md\",908,null,null,null,null,null]",
+      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 882,
@@ -194,11 +194,11 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "pr",
-      "reason": "PR #909 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,909,null,null,null,null,null]",
-      "since": "2026-12-29T20:52:31.163Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 885,
@@ -213,10 +213,10 @@
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
       "kind": "same-file",
-      "reason": "same file as PR #909: `thesis/chapters/4.4-user-interface.md`",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.4-user-interface.md\",909,null,null,null,null,null]",
-      "since": "2026-12-29T20:09:13.852Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 888,
@@ -239,13 +239,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #908",
-      "also": [
-        "PR #908 is being changed"
-      ],
-      "state": "[\"running\",null,null,908,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T20:51:48.222Z"
+      "kind": "pr",
+      "reason": "PR #908 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,908,null,null,null,null,null]",
+      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 892,
@@ -280,10 +278,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #909: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #908: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/ReSolveResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",909,null,null,null,null,null]",
-      "since": "2026-12-29T20:09:13.852Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/ReSolveResourceTest.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 897,
@@ -343,10 +341,10 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #909: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",909,null,null,null,null,null]",
-      "since": "2026-12-29T20:09:13.852Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 912,
