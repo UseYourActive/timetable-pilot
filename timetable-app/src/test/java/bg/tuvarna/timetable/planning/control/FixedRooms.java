@@ -10,7 +10,7 @@ public final class FixedRooms {
 
   public static RoomCatalog of(List<Room> rooms) {
     List<Room> copy = List.copyOf(rooms);
-    return new RoomCatalog(null) {
+    return new RoomCatalog(null, null) {
       @Override
       public List<Room> rooms() {
         return copy;

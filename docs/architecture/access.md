@@ -40,6 +40,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | getDataset | GET | /api/datasets/{datasetId} | staff |
 | listCourseProjects | GET | /api/datasets/{datasetId}/course-projects | staff |
 | listRooms | GET | /api/rooms | staff |
+| updateRoom | PUT | /api/rooms/{roomId} | staff |
 | getSettings | GET | /api/settings | staff |
 | updateSettings | PUT | /api/settings | staff |
 | listNonTeachingDays | GET | /api/non-teaching-days | staff |

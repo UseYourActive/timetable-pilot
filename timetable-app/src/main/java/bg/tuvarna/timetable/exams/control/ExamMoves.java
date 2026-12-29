@@ -166,7 +166,8 @@ final class ExamMoves {
   }
 
   /**
-   * Checks that the exam may take this room: one of its candidates (E7), and no agreed room that
+   * Checks that the exam may take this room: one of its candidates (E7), which a closed
+   * room never is, and no agreed room that
    * differs (E10).
    *
    * @throws IllegalArgumentException with the reason when it may not
@@ -177,8 +178,11 @@ final class ExamMoves {
       return now;
     }
     Room room = find(schedule.getRooms(), roomId);
-    if (room == null) {
+    if (room == null || room.isShared()) {
       throw new IllegalArgumentException("Няма зала за изпити " + roomId);
+    }
+    if (room.closed()) {
+      throw new IllegalArgumentException("Зала " + roomId + " е затворена");
     }
     if (agreed.rooms().contains(exam.getId())) {
       throw new IllegalArgumentException(

@@ -19,8 +19,10 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -61,7 +63,9 @@ public final class ExamProblemBuilder {
 
   /**
    * The problem to put stored placements back into. Exams that end after 20:00 are not refused, so
-   * schedules stored before they were (#539) still open.
+   * schedules stored before they were (#539) still open. Its rooms are the whole catalogue, so an
+   * exam is found in its room after that was closed or corrected (#891); the candidates are those
+   * of a new run.
    */
   static ExamSchedule buildToRead(
       ExamSessionInput input, List<Room> rooms, ExamGaps gaps, ExamConstraintWeights weights) {
@@ -73,46 +77,53 @@ public final class ExamProblemBuilder {
       List<Room> rooms,
       ExamGaps gaps,
       ExamConstraintWeights weights,
-      boolean refuseLate) {
+      boolean toPlan) {
     ExamSessionInput.Session in = input.session();
     ExamSession session = session(in, gaps);
     List<ExamSlot> slots = slots(in, input.nonExamDays() == null ? List.of() : input.nonExamDays());
     if (slots.isEmpty()) {
       throw new IllegalArgumentException("The session has no exam day");
     }
-    List<Room> usable = usable(rooms);
+    List<Room> usable = usable(Room.open(rooms));
+    List<Room> known = toPlan ? usable : rooms;
     List<Exam> exams = new ArrayList<>();
     Set<String> ids = new HashSet<>();
     for (ExamInput exam : input.exams()) {
       if (!ids.add(exam.id())) {
         throw new IllegalArgumentException("Duplicate exam id " + exam.id());
       }
-      exams.add(exam(exam, in.kind(), slots, usable, refuseLate));
+      exams.add(exam(exam, in.kind(), slots, usable, known, toPlan));
     }
     return new ExamSchedule(
         session,
         slots,
-        usable,
+        known,
         exams,
         preferences(input.teacherPreferences()),
         weights.overrides());
   }
 
   /**
-   * Refuses names that lead nowhere: a fixed room that no exam can use (rule E10) and a regular
+   * Refuses names that lead nowhere: a fixed room that no exam can use or that is closed (rule E10) and a regular
    * exam that is not in the document (rule E16). Only the import asks for this; {@link #build}
    * stays lenient, so sessions stored before the check still open.
    *
    * @throws IllegalArgumentException naming every such exam, its field and the value
    */
   static void requireKnownNames(ExamSessionInput input, List<Room> rooms) {
-    Set<String> roomIds = usable(rooms).stream().map(Room::id).collect(Collectors.toSet());
+    Map<String, Room> usable =
+        usable(rooms).stream().collect(Collectors.toMap(Room::id, Function.identity()));
     Set<String> examIds = input.exams().stream().map(ExamInput::id).collect(Collectors.toSet());
     List<String> errors = new ArrayList<>();
     for (ExamInput exam : input.exams()) {
       String room = exam.fixed() == null ? null : exam.fixed().room();
-      if (room != null && !roomIds.contains(room)) {
-        errors.add("Изпит " + exam.id() + ": fixed.room „" + room + "“ не е зала за изпити");
+      if (room != null) {
+        Room fixed = usable.get(room);
+        if (fixed == null) {
+          errors.add("Изпит " + exam.id() + ": fixed.room „" + room + "“ не е зала за изпити");
+        } else if (fixed.closed()) {
+          errors.add("Изпит " + exam.id() + ": fixed.room „" + room + "“ е затворена");
+        }
       }
       String regular = exam.resitOf();
       if (regular != null && regular.equals(exam.id())) {
@@ -190,7 +201,8 @@ public final class ExamProblemBuilder {
       ExamKind sessionKind,
       List<ExamSlot> slots,
       List<Room> rooms,
-      boolean refuseLate) {
+      List<Room> known,
+      boolean toPlan) {
     if (in.examiners().isEmpty()) {
       throw new IllegalArgumentException("Exam " + in.id() + " has no examiner");
     }
@@ -199,7 +211,7 @@ public final class ExamProblemBuilder {
     int latestStart = DAY_END.toSecondOfDay() / 60 - Exam.minutes(duration);
     List<ExamSlot> fitting =
         slots.stream().filter(slot -> slot.startMinute() <= latestStart).toList();
-    if (fitting.isEmpty() && refuseLate) {
+    if (fitting.isEmpty() && toPlan) {
       throw new IllegalArgumentException(
           "Изпит "
               + in.id()
@@ -232,7 +244,7 @@ public final class ExamProblemBuilder {
     ExamSessionInput.FixedSlot fixed = in.fixed();
     if (fixed != null) {
       ExamSlot slot =
-          (refuseLate ? fitting : slots)
+          (toPlan ? fitting : slots)
               .stream()
                   .filter(s -> s.date().equals(fixed.date()) && s.start().equals(fixed.start()))
                   .findFirst()
@@ -242,7 +254,7 @@ public final class ExamProblemBuilder {
       Room room =
           fixed.room() == null
               ? null
-              : rooms.stream().filter(r -> r.id().equals(fixed.room())).findFirst().orElse(null);
+              : known.stream().filter(r -> r.id().equals(fixed.room())).findFirst().orElse(null);
       exam.keepSlot(slot);
       exam.place(slot, room, room != null);
       if (room == null) {

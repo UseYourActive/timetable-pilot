@@ -37,6 +37,9 @@ public final class Moves {
               .filter(candidate -> candidate.id().equals(roomId))
               .findFirst()
               .orElseThrow(() -> new IllegalArgumentException("Няма зала " + roomId));
+      if (room.closed()) {
+        throw new IllegalArgumentException("Зала " + roomId + " е затворена");
+      }
       if (!lesson.getCandidateRooms().contains(room)) {
         throw new IllegalArgumentException(
             "Зала "

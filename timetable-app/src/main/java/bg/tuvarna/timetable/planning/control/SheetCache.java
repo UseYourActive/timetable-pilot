@@ -6,6 +6,7 @@ import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.RoomsChanged;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timetable;
@@ -37,7 +38,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>An entry is built again when the version, the status or the publication state of the run
  * differs from the one it was built for, after the first teaching day or the part-time period was
- * saved, and after it was dropped. A run that is solving is never kept: it is built from its live
+ * saved, after a room was corrected, and after it was dropped. A run that is solving is never kept: it is built from its live
  * best solution on every request. The least recently used entry goes when more than {@code
  * timetable.sheets.cache-size} runs are kept. Two requests for the same missing entry build it
  * once; the second waits for the first.
@@ -171,7 +172,7 @@ public class SheetCache {
     }
   }
 
-  /** Forgets every run: their dates came from settings that changed. */
+  /** Forgets every run: what they show came from settings or rooms that changed. */
   public void dropAll() {
     generation.incrementAndGet();
     synchronized (entries) {
@@ -181,6 +182,11 @@ public class SheetCache {
 
   /** The saved settings change the dates of every sheet; heard after their commit. */
   void onSettingsChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) SettingsChanged event) {
+    dropAll();
+  }
+
+  /** A corrected room changes the type and seats on its sheet; heard after the commit. */
+  void onRoomsChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) RoomsChanged event) {
     dropAll();
   }
 
