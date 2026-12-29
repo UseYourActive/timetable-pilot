@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:55:48.401Z",
+  "at": "2026-12-29T05:57:41.716Z",
   "limit": null,
   "tickets": [
     {
@@ -215,12 +215,12 @@
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #781",
+      "reason": "running: code-reviewer on PR #781",
       "also": [
         "PR #781 is being changed"
       ],
-      "state": "[\"running\",null,null,781,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:55:48.401Z"
+      "state": "[\"running\",null,null,781,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:57:41.716Z"
     },
     {
       "issue": 498,
@@ -279,20 +279,20 @@
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #789 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:45:40.877Z"
+      "state": "[\"pr\",\"checks\",null,789,null,null,null,null,null]",
+      "since": "2026-12-29T05:57:41.716Z"
     },
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "same-file",
-      "reason": "same file as ticket #538: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #789: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",null,538,null,null,null,null]",
-      "since": "2026-12-29T05:44:14.356Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",789,null,null,null,null,null]",
+      "since": "2026-12-29T05:57:41.716Z"
     },
     {
       "issue": 555,
@@ -325,10 +325,10 @@
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as ticket #538: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #498: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,538,null,null,null,null]",
-      "since": "2026-12-29T05:55:48.401Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,498,null,null,null,null]",
+      "since": "2026-12-29T05:57:41.716Z"
     },
     {
       "issue": 592,
@@ -435,10 +435,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #538: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #252: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,538,null,null,null,null]",
-      "since": "2026-12-29T05:44:14.356Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
+      "since": "2026-12-29T05:57:41.716Z"
     },
     {
       "issue": 737,
