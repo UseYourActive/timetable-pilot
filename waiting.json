@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:28:31.237Z",
+  "at": "2026-12-29T10:30:16.660Z",
   "limit": null,
   "tickets": [
     {
@@ -266,13 +266,11 @@
     {
       "issue": 821,
       "title": "Fix the agent runs for the regular work of improver",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #823",
-      "also": [
-        "PR #823 is being changed"
-      ],
-      "state": "[\"running\",null,null,823,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T10:28:31.237Z"
+      "kind": "pr",
+      "reason": "PR #823 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,823,null,null,null,null,null]",
+      "since": "2026-12-29T10:30:16.660Z"
     }
   ]
 }
