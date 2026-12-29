@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:31:49.139Z",
+  "at": "2026-12-29T22:32:32.975Z",
   "limit": null,
   "tickets": [
     {
@@ -147,33 +147,24 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 869,
-      "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T22:31:49.139Z"
-    },
-    {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "waits-for",
-      "reason": "waits for ticket #869",
+      "kind": "same-file",
+      "reason": "same file as PR #922: `thesis/chapters/4.4-user-interface.md`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[869],null,null,null]",
-      "since": "2026-12-29T18:42:56.872Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.4-user-interface.md\",922,null,null,null,null,null]",
+      "since": "2026-12-29T22:32:32.975Z"
     },
     {
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #924",
+      "reason": "running: code-reviewer on PR #924",
       "also": [
         "PR #924 is being changed"
       ],
-      "state": "[\"running\",null,null,924,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T22:26:34.188Z"
+      "state": "[\"running\",null,null,924,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T22:32:32.975Z"
     },
     {
       "issue": 882,
@@ -289,10 +280,10 @@
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
       "kind": "waits-for",
-      "reason": "waits for ticket #869, #870",
+      "reason": "waits for ticket #870",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[869,870],null,null,null]",
-      "since": "2026-12-29T18:42:56.872Z"
+      "state": "[\"waits-for\",null,null,null,null,[870],null,null,null]",
+      "since": "2026-12-29T22:32:32.975Z"
     },
     {
       "issue": 903,
