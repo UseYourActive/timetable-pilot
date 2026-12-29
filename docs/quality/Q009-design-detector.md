@@ -19,7 +19,7 @@ keeps one comment `<!-- design-scan -->` on the pull request with one row per ru
 change the client, `tools/design/` or `ci.yml` is not scanned (`designChanged` in `tools/ci/changes.mjs`); `main` and
 manual runs always are.
 
-**Measure:** the rules with the verdict *useful* find nothing on the pages (goal of epic #219, after #218).
+**Measure:** the rules with the verdict *block* or *useful* find nothing on the pages (goal of epic #219, after #218).
 
 ## One command
 `cd frontend && npm run design:scan` (`tools/design/scan.mjs`) against the stack of `node tools/e2e/stack.mjs`.
