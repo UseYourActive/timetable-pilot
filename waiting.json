@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:28:13.444Z",
+  "at": "2026-12-29T05:29:28.228Z",
   "limit": null,
   "tickets": [
     {
@@ -212,11 +212,11 @@
     {
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
-      "kind": "pr",
-      "reason": "PR #781 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,781,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "state": "[\"next\",null,null,781,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T05:29:28.228Z"
     },
     {
       "issue": 498,
@@ -266,11 +266,13 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "next",
-      "reason": "next: solver-engineer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T05:28:13.444Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #770",
+      "also": [
+        "PR #770 is being changed"
+      ],
+      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T05:29:28.228Z"
     },
     {
       "issue": 530,
@@ -286,13 +288,11 @@
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #778",
-      "also": [
-        "PR #778 is approved and waits to be merged; 4 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,778,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:28:13.444Z"
+      "kind": "pr",
+      "reason": "PR #778 is approved and waits to be merged; 4 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,778,null,null,null,null,null]",
+      "since": "2026-12-29T05:29:28.228Z"
     },
     {
       "issue": 538,
@@ -315,11 +315,11 @@
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "pr",
-      "reason": "PR #775 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,775,null,null,null,null,null]",
-      "since": "2026-12-29T05:22:44.061Z"
+      "state": "[\"next\",null,null,775,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T05:29:28.228Z"
     },
     {
       "issue": 555,
@@ -360,11 +360,13 @@
     {
       "issue": 573,
       "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,780,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:26:28.516Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #780",
+      "also": [
+        "PR #780 is being changed"
+      ],
+      "state": "[\"running\",null,null,780,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:29:28.228Z"
     },
     {
       "issue": 592,
