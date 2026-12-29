@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:33:01.826Z",
+  "at": "2026-12-29T00:35:33.592Z",
   "tickets": [
     {
       "issue": 105,
@@ -491,12 +491,12 @@
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
       "kind": "running",
-      "reason": "running: designer on PR #700",
+      "reason": "running: code-reviewer on PR #700",
       "also": [
-        "next: code-reviewer starts for a review"
+        "PR #700 is being changed"
       ],
-      "state": "[\"running\",null,null,700,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"running\",null,null,700,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:35:33.592Z"
     },
     {
       "issue": 554,
@@ -546,11 +546,11 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "pr",
-      "reason": "PR #707 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,707,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"next\",null,null,707,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:35:33.592Z"
     },
     {
       "issue": 562,
@@ -875,15 +875,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[535],null,null,null]",
       "since": "2026-12-29T00:20:24.179Z"
-    },
-    {
-      "issue": 712,
-      "title": "Client: a run with only unplaced classes is labelled „Готов, с нарушения“",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
-      "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T00:33:01.826Z"
     },
     {
       "issue": 715,
