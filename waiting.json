@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:51:50.563Z",
+  "at": "2026-12-29T06:52:51.294Z",
   "limit": null,
   "tickets": [
     {
@@ -64,15 +64,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
       "since": "2026-12-29T01:24:05.120Z"
-    },
-    {
-      "issue": 316,
-      "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
     },
     {
       "issue": 319,
@@ -158,11 +149,11 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T06:52:51.294Z"
     },
     {
       "issue": 446,
@@ -203,11 +194,11 @@
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T06:52:51.294Z"
     },
     {
       "issue": 499,
