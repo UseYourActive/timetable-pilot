@@ -453,6 +453,40 @@ describe('ExamsPage', () => {
     });
   });
 
+  it('keeps the exams and broken rules of the chosen run when the run before it answers last', async () => {
+    const release: Record<string, () => void> = {};
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: { examScheduleId: string } } }) => {
+      if (path === '/api/exam-sessions') return answer([session]);
+      if (path === '/api/exam-schedules') return answer([draft, { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' }]);
+      if (path.endsWith('/ignored-wishes')) return answer([]);
+      const id = init.params.path.examScheduleId;
+      const name = id === 'r1' ? 'първия' : 'втория';
+      const isExams = path.endsWith('/exams');
+      const data = isExams
+        ? [{ ...exams[0], discipline: `Изпит на ${name}` }]
+        : [{ ...violations[1], constraint: `Правило на ${name}` }];
+      return new Promise((resolve) => {
+        release[`${id} ${isExams ? 'exams' : 'violations'}`] = () =>
+          resolve({ data, error: undefined, response: new Response() });
+      });
+    }) as never);
+    const answerFor = (id: string) =>
+      act(async () => {
+        release[`${id} exams`]();
+        release[`${id} violations`]();
+        await new Promise((r) => setTimeout(r));
+      });
+    render(<ExamsPage staff />);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Покажи' }))[1]);
+    await answerFor('r2');
+    await answerFor('r1');
+
+    expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
+    expect(screen.getByText('Изпит на втория')).toBeInTheDocument();
+    expect(screen.getByText(/Правило на втория/)).toBeInTheDocument();
+    expect(screen.queryByText(/на първия/)).not.toBeInTheDocument();
+  });
+
   describe('ignored wishes of teachers', () => {
     const PATH = '/api/exam-schedules/{examScheduleId}/ignored-wishes';
     const HEADING = 'Неспазени желания на преподаватели';

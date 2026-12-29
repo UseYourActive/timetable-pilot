@@ -75,4 +75,15 @@ describe('ExamScheduleView', () => {
     expect(screen.getAllByText(/^Изпит /)).toHaveLength(50);
     expect(screen.getByRole('button', { name: 'Покажи още (10 оставащи)' })).toBeInTheDocument();
   });
+
+  it('keeps the rows already opened when only the exams are loaded again', () => {
+    const many = (start: string) => Array.from({ length: 120 }, (_, i) => ({ ...exams[0], id: `m${i}`, discipline: `Изпит ${i + 1}`, start }));
+    const { rerender } = render(<ExamScheduleView exams={many('08:00')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи още (70 оставащи)' }));
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(100);
+    rerender(<ExamScheduleView exams={many('14:00')} />);
+    expect(screen.getAllByText('14:00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(100);
+    expect(screen.getByRole('button', { name: 'Покажи още (20 оставащи)' })).toBeInTheDocument();
+  });
 });

@@ -69,6 +69,20 @@ describe('AvailabilityPage', () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  it('shows the progress indicator instead of the error while the teachers are loaded again', async () => {
+    let resolve: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'GET')
+      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')))
+      .mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    render(<AvailabilityPage grid={DEFAULT_GRID} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Опитай отново' }));
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на преподавателите' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    resolve({ data: [{ teacher: 'ДОЦ А', slots: [] }], error: undefined, response: new Response() });
+    expect(await screen.findByLabelText('Преподавател')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
   it('says in Bulgarian that saving failed', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
     vi.spyOn(api, 'PUT').mockReturnValue(

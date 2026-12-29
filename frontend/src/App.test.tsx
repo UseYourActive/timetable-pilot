@@ -745,6 +745,34 @@ describe('App by role', () => {
     expect(screen.queryByText(/Все още няма публикувани разписи/)).not.toBeInTheDocument();
   });
 
+  it('reads the lists again on every change of page, and every 2 s only while a run is being solved', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    serve([run('DRAFT')]);
+    route('POST /auth/refresh', () => json(staffSession));
+    render(<App />);
+    const read = () => [calls('GET /api/timetables').length, calls('GET /api/datasets').length];
+    const settle = () => act(() => vi.advanceTimersByTimeAsync(100));
+    await screen.findByRole('tab', { name: 'Импорт' });
+    await waitFor(() => expect(read()[1]).toBeGreaterThan(0));
+    await settle();
+    let [runs, datasets] = read();
+    for (const name of ['Импорт', 'Генериране']) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      await settle();
+      expect(read()).toEqual([++runs, ++datasets]);
+    }
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(read()).toEqual([runs, datasets]);
+
+    // The change of page brings the running timetable; from then on both lists are read every 2 s.
+    route('GET /api/timetables', () => json([{ ...run('DRAFT'), status: 'SOLVING' }]));
+    fireEvent.click(screen.getByRole('tab', { name: 'Импорт' }));
+    await settle();
+    expect(read()).toEqual([++runs, ++datasets]);
+    await act(() => vi.advanceTimersByTimeAsync(4100));
+    expect(read()).toEqual([runs + 2, datasets + 2]);
+  });
+
   describe('when the server stops answering during a run (#570)', () => {
     const OUTDATED = /^Състоянието не може да бъде обновено; показано е последното известно\./;
     const solving = { ...run('DRAFT'), status: 'SOLVING' };

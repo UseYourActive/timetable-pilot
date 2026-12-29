@@ -123,34 +123,45 @@ export function App() {
   }, [session.status]);
 
   const ready = session.status === 'visitor' || session.status === 'signed-in';
-  const loadRuns = useCallback(async () => {
-    setRuns(unwrap(await readRenewed(() => api.GET('/api/timetables'))));
-    setRunsLoadedFor(staff);
-  }, [staff]);
-  const loadDatasets = useCallback(async () => {
-    try {
-      setDatasets(staff ? unwrap(await readRenewed(() => api.GET('/api/datasets'))) : []);
-      setDatasetsLoadedFor(staff);
-      setDatasetsError(undefined);
-    } catch (e) {
-      setDatasetsError(loadFailure(e));
-      throw e;
-    }
-  }, [staff]);
-  const refresh = useCallback(async () => {
-    try {
-      await loadRuns().catch((e: unknown) => {
-        // Now more than the datasets failed: one message for all of it.
-        setDatasetsError(undefined);
-        throw e;
-      });
-      await loadDatasets();
-      setLoadError(undefined);
-    } catch (e) {
-      setLoadError(loadFailure(e));
-      throw e;
-    }
-  }, [loadRuns, loadDatasets]);
+  // These three set state only in `then` and `catch`, so an effect may call them (rule set-state-in-effect).
+  const loadRuns = useCallback(
+    () =>
+      readRenewed(() => api.GET('/api/timetables')).then((r) => {
+        setRuns(unwrap(r));
+        setRunsLoadedFor(staff);
+      }),
+    [staff],
+  );
+  const loadDatasets = useCallback(
+    () =>
+      (staff ? readRenewed(() => api.GET('/api/datasets')).then((r) => unwrap(r)) : Promise.resolve([]))
+        .then((read) => {
+          setDatasets(read);
+          setDatasetsLoadedFor(staff);
+          setDatasetsError(undefined);
+        })
+        .catch((e: unknown) => {
+          setDatasetsError(loadFailure(e));
+          throw e;
+        }),
+    [staff],
+  );
+  const refresh = useCallback(
+    () =>
+      loadRuns()
+        .catch((e: unknown) => {
+          // Now more than the datasets failed: one message for all of it.
+          setDatasetsError(undefined);
+          throw e;
+        })
+        .then(loadDatasets)
+        .then(() => setLoadError(undefined))
+        .catch((e: unknown) => {
+          setLoadError(loadFailure(e));
+          throw e;
+        }),
+    [loadRuns, loadDatasets],
+  );
 
   useEffect(() => {
     void api

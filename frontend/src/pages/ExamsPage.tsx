@@ -80,15 +80,19 @@ export function ExamsPage({ staff }: Props) {
   const { visible, more } = useShowMore(runs?.length ?? 0);
   const [, setTick] = useState(0);
 
-  const refresh = useCallback(async () => {
-    try {
-      setRuns(unwrap(await api.GET('/api/exam-schedules', { params: { query: { includeCancelled: staff } } })));
-      if (staff) setSessions(unwrap(await api.GET('/api/exam-sessions')));
-      setLoadError(undefined);
-    } catch (e) {
-      setLoadError(describeError(e));
-    }
-  }, [staff]);
+  // Sets state only in `then` and `catch`, so an effect may call it (rule set-state-in-effect).
+  const refresh = useCallback(
+    () =>
+      api
+        .GET('/api/exam-schedules', { params: { query: { includeCancelled: staff } } })
+        .then((r) => {
+          setRuns(unwrap(r));
+          return staff ? api.GET('/api/exam-sessions').then((s) => setSessions(unwrap(s))) : undefined;
+        })
+        .then(() => setLoadError(undefined))
+        .catch((e: unknown) => setLoadError(describeError(e))),
+    [staff],
+  );
 
   useEffect(() => {
     void refresh();

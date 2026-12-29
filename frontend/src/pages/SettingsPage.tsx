@@ -53,11 +53,10 @@ export function SettingsPage() {
    * Reads the settings. Only the first answer fills the fields; a later one, after the non-teaching days
    * were saved, brings the new free days and leaves what is typed. The warning about outdated free days
    * stays until the answer is there. An answer that a newer request has overtaken is ignored.
+   * The progress is shown by `load`, so the effect below resets no state: at first it is loading anyway.
    */
-  const load = useCallback(() => {
+  const read = useCallback(() => {
     const request = ++lastRequest.current;
-    if (filled.current) setRefreshing(true);
-    else setState('loading');
     api
       .GET('/api/settings')
       .then((r) => {
@@ -83,7 +82,14 @@ export function SettingsPage() {
       });
   }, [fill]);
 
-  useEffect(load, [load]);
+  useEffect(read, [read]);
+
+  /** Reads the settings again and shows the progress. */
+  function load() {
+    if (filled.current) setRefreshing(true);
+    else setState('loading');
+    read();
+  }
 
   // The pressed retry button is disabled and then removed, which drops the keyboard focus. Give it back
   // to the button, or move it to the new free days, unless the user has gone on to another field.

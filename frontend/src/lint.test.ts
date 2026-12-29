@@ -1,6 +1,7 @@
 // @vitest-environment node
 // The linter of the client (#331) finds the faults it is there for: planted code with a wrong hook
-// dependency and a button without a name each gives a finding, and the same code repaired gives none.
+// dependency, a button without a name and an effect that begins with a reset each gives a finding, and the same
+// code repaired gives none.
 import { ESLint } from 'eslint';
 
 const PLANTED = 'src/components/Planted.tsx';
@@ -38,6 +39,28 @@ export function PlantedIcon({ onDelete }: { onDelete: () => void }) {
 }
 `;
 
+const RESET_IN_EFFECT = `import { useEffect, useState } from 'react';
+export function Planted({ id, load }: { id: string; load: (id: string) => Promise<string> }) {
+  const [name, setName] = useState<string>();
+  useEffect(() => {
+    setName(undefined);
+    load(id).then(setName, () => undefined);
+  }, [id, load]);
+  return <p>{name ?? '…'}</p>;
+}
+`;
+
+/** The same component, with the answer kept together with its key. */
+const ANSWER_WITH_KEY = `import { useEffect, useState } from 'react';
+export function Planted({ id, load }: { id: string; load: (id: string) => Promise<string> }) {
+  const [answer, setAnswer] = useState<{ id: string; name: string }>();
+  useEffect(() => {
+    load(id).then((name) => setAnswer({ id, name }), () => undefined);
+  }, [id, load]);
+  return <p>{answer?.id === id ? answer.name : '…'}</p>;
+}
+`;
+
 describe('the linter of the client', () => {
   it('finds a hook that misses a dependency', async () => {
     expect(await rulesFor(WRONG_DEPENDENCY)).toContain('react-hooks/exhaustive-deps');
@@ -46,6 +69,11 @@ describe('the linter of the client', () => {
   it('finds a button and a Material UI icon button without a name', async () => {
     const rules = await rulesFor(NAMELESS_BUTTON);
     expect(rules.filter((r) => r === 'jsx-a11y/control-has-associated-label')).toHaveLength(2);
+  }, 60_000);
+
+  it('finds an effect that begins with a reset, and nothing once the answer is kept with its key', async () => {
+    expect(await rulesFor(RESET_IN_EFFECT)).toEqual(['react-hooks/set-state-in-effect']);
+    expect(await rulesFor(ANSWER_WITH_KEY)).toEqual([]);
   }, 60_000);
 
   it('says nothing about the same code once it is repaired', async () => {

@@ -10,10 +10,11 @@ interface Props {
   timetableId: string;
 }
 
-type State =
-  | { kind: 'loading' }
+/** What the server answered, with the timetable it belongs to: it is never shown for another one. */
+type Answer = { timetableId: string } & (
   | { kind: 'failed' }
-  | { kind: 'ready'; changes: Changes; againstCreatedAt?: string };
+  | { kind: 'ready'; changes: Changes; againstCreatedAt?: string }
+);
 
 /** Picks the singular or the plural form for a count. */
 function count(n: number, one: string, many: string): string {
@@ -33,14 +34,13 @@ export function changeSentence(changes: Pick<Changes, 'changed' | 'teachers' | '
 /**
  * The size of a correction before publishing (F2, F14): the totals of
  * `GET /api/timetables/{timetableId}/changes`, compared with the source of a re-solve or else with
- * the published timetable of the dataset. Loads once when it is shown; never blocks publishing.
+ * the published timetable of the dataset. Loads once for each timetable; never blocks publishing.
  */
 export function ChangeSummary({ timetableId }: Props) {
-  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [answer, setAnswer] = useState<Answer>();
 
   useEffect(() => {
     let live = true;
-    setState({ kind: 'loading' });
     void (async () => {
       try {
         const changes = unwrap(
@@ -57,9 +57,9 @@ export function ChangeSummary({ timetableId }: Props) {
             // The totals matter more than the time of the other timetable.
           }
         }
-        if (live) setState({ kind: 'ready', changes, againstCreatedAt });
+        if (live) setAnswer({ timetableId, kind: 'ready', changes, againstCreatedAt });
       } catch {
-        if (live) setState({ kind: 'failed' });
+        if (live) setAnswer({ timetableId, kind: 'failed' });
       }
     })();
     return () => {
@@ -67,7 +67,7 @@ export function ChangeSummary({ timetableId }: Props) {
     };
   }, [timetableId]);
 
-  if (state.kind === 'loading') {
+  if (answer?.timetableId !== timetableId) {
     return (
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 2 }}>
         <CircularProgress size={16} aria-label="Изчисляване на промените" />
@@ -75,14 +75,14 @@ export function ChangeSummary({ timetableId }: Props) {
       </Stack>
     );
   }
-  if (state.kind === 'failed') {
+  if (answer.kind === 'failed') {
     return (
       <Alert severity="warning" sx={{ mt: 2 }}>
         Промените не можаха да бъдат изчислени. Публикуването остава възможно.
       </Alert>
     );
   }
-  const { changes, againstCreatedAt } = state;
+  const { changes, againstCreatedAt } = answer;
   if (!changes.against) {
     return (
       <Typography sx={{ mt: 2 }} data-testid="change-summary">
