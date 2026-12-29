@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:10:37.503Z",
+  "at": "2026-12-29T21:12:07.472Z",
   "limit": null,
   "tickets": [
     {
@@ -221,13 +221,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #908",
-      "also": [
-        "PR #908 is being changed"
-      ],
-      "state": "[\"running\",null,null,908,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T21:09:00.529Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,908,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T21:12:07.472Z"
     },
     {
       "issue": 892,
