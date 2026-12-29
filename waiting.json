@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:54:04.387Z",
+  "at": "2026-12-29T01:55:52.266Z",
   "limit": null,
   "tickets": [
     {
@@ -644,11 +644,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "next",
+      "reason": "next: backend-developer starts to continue",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:51:27.125Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:55:52.266Z"
     },
     {
       "issue": 625,
@@ -750,6 +750,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[569,119],null,null,null]",
       "since": "2026-12-29T01:35:58.777Z"
+    },
+    {
+      "issue": 735,
+      "title": "CI: a changed file with a Cyrillic name in thesis/ starts every slow job",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T01:55:52.266Z"
     }
   ]
 }
