@@ -1,7 +1,8 @@
 import { Box, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
 import type { Sheet, SheetEntry, TimeGrid } from '../api/client';
-import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
+import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
+import { ClassDetails } from './ClassDetails';
 
 interface Day {
   key: string;
@@ -45,7 +46,8 @@ export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
  */
 export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: Sheet; grid: TimeGrid; week?: TeachingWeek }) {
   const days = useMemo(() => sheetDays(sheet, week), [sheet, week]);
-  const hours = hoursOf(grid, isPartTime(sheet));
+  const partTime = isPartTime(sheet);
+  const hours = hoursOf(grid, partTime);
   // As in SheetView: the Bulgarian and the English group of a specialty must be told apart.
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (
@@ -68,14 +70,19 @@ export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: She
                 <ListItem key={`${entry.lessonId}-${i}`} disableGutters divider>
                   <ListItemText
                     primary={`${classTime(entry, hours)} · ${entry.subject} (${entry.typeLabel})`}
-                    secondary={[
-                      entry.room && `зала ${entry.room}`,
-                      entry.teacher,
-                      entry.subgroup !== '*' && `подгрупа ${entry.subgroup}`,
-                      entry.weeks,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    secondary={
+                      <ClassDetails
+                        cancelled={cancelledText(entry, partTime ? undefined : week)}
+                        details={[
+                          entry.room && `зала ${entry.room}`,
+                          entry.teacher,
+                          entry.subgroup !== '*' && `подгрупа ${entry.subgroup}`,
+                          entry.weeks,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      />
+                    }
                   />
                 </ListItem>
               ))}

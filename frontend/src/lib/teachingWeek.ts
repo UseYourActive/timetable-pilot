@@ -109,6 +109,17 @@ export function runsIn(entry: SheetEntry, week: TeachingWeek): boolean {
   return entry.weekNumbers?.includes(week.number) ?? false;
 }
 
+/**
+ * "Отпада на 15.09, 22.09" for a weekly class that is not held on these dates (F2), or undefined. With a week
+ * only its own date counts; without one, every date of the term in the ascending order of the server.
+ */
+export function cancelledText(entry: SheetEntry, week?: TeachingWeek): string | undefined {
+  // The server may write a missing list as null, whatever the contract says.
+  const all = entry.cancelledDates ?? [];
+  const dates = week ? all.filter((date) => date === week.dates[entry.day]) : all;
+  return dates.length > 0 ? `Отпада на ${dates.map(dayAndMonth).join(', ')}` : undefined;
+}
+
 /** "понеделник, 12.10" */
 export function datedLabel(label: string, day: string, week: TeachingWeek): string {
   const date = week.dates[day];
