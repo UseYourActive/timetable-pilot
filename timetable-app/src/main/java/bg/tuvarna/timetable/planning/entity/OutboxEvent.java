@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  * @param createdAt when the event was written
  * @param state whether a reader has handled it
  * @param handledAt when it was handled, null while pending
- * @param requestId the request number of the run (ticket #314), null when it had none
+ * @param requestId the number of the request that planned or moved (ticket #314), null when none
  */
 public record OutboxEvent(
     UUID id,
