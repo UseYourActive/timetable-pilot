@@ -412,7 +412,8 @@ paths:
       description: >-
         With fromTimetableId the run re-solves that solved timetable of the same dataset (F2): its
         classes start where they are, pinned classes never move, and the rest stay unless moving
-        them pays off (R15). A source of another dataset is 400, one that is not solved is 409.
+        them pays off (R15). A class whose room or time is no longer allowed, for example in a closed
+        room, starts unplaced and unpinned. A source of another dataset is 400, one that is not solved is 409.
       requestBody:
         required: true
         content:

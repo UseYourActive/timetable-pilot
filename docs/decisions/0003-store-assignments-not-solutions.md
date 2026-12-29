@@ -29,7 +29,8 @@ Runs, imports and results must survive restarts (twelve-factor VI) and be explai
   assignments, so nothing else is stored.
 * A corrected room (#891) also changes the violations of old and published timetables, because they are
   rebuilt from the catalogue of today: fewer seats can break R12 where nothing was broken. The score
-  stored with a run stays as it was until the next change by hand.
+  stored with a published timetable stays as it was, because it cannot be edited; the score of a draft is
+  calculated again at the next move or pin by hand.
 * A closed room stays in the list that stored results are read with, so no class or exam loses its
   place. It is only no candidate any more: a re-solve and a move by hand do not put anything there.
   For the same reason the room of a stored exam is looked up in the whole catalogue, not among the rooms
