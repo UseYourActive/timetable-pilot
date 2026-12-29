@@ -116,6 +116,8 @@ sequenceDiagram
 - **Drafts only.** A published or cancelled timetable can be previewed but not changed (409); a run that is solving or has failed gives 409 for both.
 - **400 with the reason** for an unknown class, room, day or start time, a day without a start hour, nothing to change, or a room or start time outside the class's candidates (rooms that meet its needs, R12; start times for its length, R1). Those are the solver's value ranges; every other rule is reported as broken, not refused.
 
+- **Which rooms (#867).** Before a move, `GET /api/timetables/{id}/lesson-rooms?lessonId=…&day=…&startHour=…` lists the rooms a weekly class may use (`Lesson.getCandidateRooms`, the rooms a move accepts) with `free`: `LessonRooms` places a copy of the class at the asked time and compares it with every other placed class (`Lesson.clashesWith`, as R10 does), so opposite weeks and touching hours leave a room free, and a shared sports hall always is. Free rooms come first, each part sorted by id. It reads the stored assignments without calculating the score and changes nothing. An unknown or part-time class, an unknown day, a start hour outside R1 or a missing parameter is 400, an unknown timetable 404, one that is not solved 409. Staff only. The grid editor sends `roomId` only when the room differs from the present one.
+
 ### Pinning classes and re-solving (F2)
 
 Staff pin the classes that must stay where they are and let the solver plan the rest around them, starting from the current timetable instead of from nothing.
