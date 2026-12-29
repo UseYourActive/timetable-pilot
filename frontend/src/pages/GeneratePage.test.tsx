@@ -50,6 +50,69 @@ describe('GeneratePage', () => {
     expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd1', timeLimitSeconds: 60 } });
   });
 
+  const university = { id: 'd2', name: 'Целият университет', lessons: 2437 } as DatasetSummary;
+  const timeField = () => screen.getByRole('spinbutton', { name: 'Време (секунди)' });
+  function choose(name: RegExp) {
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Данни' }));
+    fireEvent.click(screen.getByRole('option', { name }));
+  }
+
+  it('suggests a time for the chosen data, follows a change of the data and sends the suggestion (#600)', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show({ datasets: [dataset, university] });
+    expect(timeField()).toHaveValue(60);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 251 занятия: 1 мин');
+    choose(/Целият университет/);
+    expect(timeField()).toHaveValue(1800);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 30 мин');
+    choose(/АИ СИТ/);
+    expect(timeField()).toHaveValue(60);
+    choose(/Целият университет/);
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 1800 } });
+  });
+
+  it('keeps the typed time when other data is chosen, and sends it (#600)', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show({ datasets: [dataset, university] });
+    fireEvent.change(timeField(), { target: { value: '30' } });
+    choose(/Целият университет/);
+    expect(timeField()).toHaveValue(30);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 30 мин');
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 30 } });
+  });
+
+  it('leaves an emptied time empty when other data is chosen, and the error replaces the hint (#600)', () => {
+    show({ datasets: [dataset, university] });
+    fireEvent.change(timeField(), { target: { value: '' } });
+    choose(/Целият университет/);
+    expect(timeField()).toHaveValue(null);
+    expect(timeField()).toHaveAccessibleDescription('Въведете цяло число от 1 до 3600.');
+    expect(screen.queryByText(/^Предложено/)).not.toBeInTheDocument();
+  });
+
+  it('suggests nothing while the data loads, then takes the suggestion of the data that came (#600)', () => {
+    const page = (datasets: DatasetSummary[], loaded: boolean) => (
+      <GeneratePage
+        datasets={datasets}
+        loaded={loaded}
+        runs={[]}
+        onSelectRun={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const { rerender } = render(page([], false));
+    expect(timeField()).toHaveValue(60);
+    expect(timeField()).toBeDisabled();
+    expect(screen.queryByText(/Предложено/)).not.toBeInTheDocument();
+    rerender(page([university], true));
+    expect(timeField()).toHaveValue(1800);
+    rerender(page([], true));
+    expect(screen.getByText('Първо импортирайте перфокарти.')).toBeInTheDocument();
+    expect(screen.queryByText(/Предложено/)).not.toBeInTheDocument();
+  });
+
   it('sends the time typed after the field was emptied', () => {
     const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
     show();
