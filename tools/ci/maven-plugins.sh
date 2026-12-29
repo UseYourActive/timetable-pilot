@@ -22,6 +22,11 @@
 # call the last option wins for both, and Maven still reports success.
 # One try is both calls under one `timeout`: first the provider, so that unformatted code, which ends the second call,
 # cannot keep it from being fetched, then everything else. A failure of either is a failed try.
+# `./mvnw` first downloads Maven itself when the machine lacks it, and writes other words than Maven when that fails:
+# `Error: <reason>` and `Failed to install the Maven distribution`, after `Warning: <reason>, retrying in <n>s` for a
+# fault that can pass (429, 5xx, a lost connection). Such a try is a failed download too (#635): on run 52321560554 this
+# script took it for a failure of the build and the next step failed on the same 429. A 404 or a wrong checksum is left
+# to the build, also when a passing fault came before it, since waiting does not repair them.
 # All tries and waits together stay within MAVEN_BUDGET seconds (default 1200, #292): each try is ended by `timeout`
 # when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
 # script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
@@ -71,6 +76,13 @@ out_of_budget() {
   echo "Maven Central kept failing (see tools/ci/maven-plugins.sh and docs/lessons.md); the change itself was not built" >&2
   exit 1
 }
+# The wrapper could not download Maven itself, and its last error is one that can pass.
+wrapper_download_failed() {
+  grep -q '^Failed to install the Maven distribution' <<<"$log" && grep -qE 'retrying in [0-9]+s$' <<<"$log" \
+    && ! grep -E '^Error: ' <<<"$log" | grep -vE 'HTTP 429( |$)' | grep -qE 'HTTP 4[0-9][0-9]( |$)|Failed to validate'
+}
+# The first $1 lines with a reason: `[ERROR]` of Maven, `Error:` of the wrapper.
+reasons() { grep -m"$1" -E 'ERROR|^Error: ' <<<"$log"; }
 try=1
 for wait in $waits 0; do
   left=$(( budget_ms - $(spent) ))
@@ -90,11 +102,12 @@ for wait in $waits 0; do
 [ERROR] Try $try ended after $limit s by timeout: Could not resolve the plugins in time"
   fi
   # Any other failure (code that is not formatted, say) is for the real build to report, without waiting.
-  if ! grep -qE 'Could not (transfer|resolve)|could not be resolved|HTTP Status: 429|No plugin found for prefix' <<<"$log"; then
-    echo "Maven plugins resolved on try $try; the build will report: $(grep -m1 ERROR <<<"$log")"
+  if ! grep -qE 'Could not (transfer|resolve)|could not be resolved|HTTP Status: 429|No plugin found for prefix' <<<"$log" \
+    && ! wrapper_download_failed; then
+    echo "Maven plugins resolved on try $try; the build will report: $(reasons 1)"
     exit 0
   fi
-  grep -m3 ERROR <<<"$log" >&2
+  reasons 3 >&2
   # A try that the budget ended used it up, however late the clock is read afterwards.
   if [ "$by_budget" = 1 ] && { [ "$status" = 124 ] || [ "$status" = 137 ]; }; then out_of_budget "$try"; fi
   if [ "$wait" = 0 ]; then
