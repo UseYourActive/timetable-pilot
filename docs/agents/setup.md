@@ -8,7 +8,7 @@
 6. **Pages:** Settings > Pages > Source: GitHub Actions.
 
 ## Rights of the App token per workflow
-Each step that creates a token of the App names the rights its script needs with `permission-<name>` inputs; without any, the token carries every right of the installation. Every token may also read the metadata of the repository. A missing right shows as HTTP 403 in the run: add that one input and change its row here. `tools/github/workflows.test.mjs` compares this table and `.github/zizmor.yml` with the workflows.
+Each step that creates a token of the App names the rights its script needs with `permission-<name>` inputs; without any, the token carries every right of the installation. Every token may also read the metadata of the repository. A missing right shows as HTTP 403 in the run: add that one input and change its row here. `tools/github/workflows.test.mjs` compares this table with the workflows and accepts no token with every right.
 
 | Workflow | Step | Rights | Calls that need the write rights |
 | --- | --- | --- | --- |
