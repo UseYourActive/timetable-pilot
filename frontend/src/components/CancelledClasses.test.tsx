@@ -45,6 +45,13 @@ const refusal = (status: number, detail?: string) =>
   Promise.resolve({ data: undefined, error: detail ? { detail } : '', response: response(status) }) as never;
 const offline = () => Promise.reject(new TypeError('Failed to fetch')) as never;
 
+/** Runs a step of the test and lets the answers that are ready reach the page. */
+const settle = (step: () => void = () => undefined) =>
+  act(async () => {
+    step();
+    await new Promise((done) => setTimeout(done, 0));
+  });
+
 interface Answers {
   records?: () => Promise<never>;
   sheets?: () => Promise<never>;
@@ -111,7 +118,7 @@ describe('CancelledClasses', () => {
     render(card());
     expect(screen.getByRole('progressbar', { name: 'Зареждане на отпадналите занятия' })).toBeInTheDocument();
     expect(screen.queryByText(/^Няма отпаднали занятия/)).not.toBeInTheDocument();
-    await act(async () => finish(await answer([])));
+    await settle(() => finish(answer([])));
     expect(screen.getByText(/^Няма отпаднали занятия/)).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
@@ -138,7 +145,7 @@ describe('CancelledClasses', () => {
     const remove = vi.spyOn(api, 'DELETE').mockImplementation((() => {
       stored = stored.filter((r) => r.id !== 'c2');
       return Promise.resolve({ data: undefined, error: undefined, response: response(204) });
-    }) as never);
+    }));
     render(card());
     const [first, second] = await screen.findAllByRole('table');
     expect(first).toHaveAccessibleName('За ново решение');
@@ -164,7 +171,7 @@ describe('CancelledClasses', () => {
   it('shows no card for a draft without records, but says when they could not be read', async () => {
     const get = mockGet();
     const { container, unmount } = render(card(RUN, 'DRAFT'));
-    await act(async () => undefined);
+    await settle();
     expect(get).toHaveBeenCalledTimes(1);
     expect(container).toBeEmptyDOMElement();
     unmount();
@@ -181,7 +188,7 @@ describe('CancelledClasses', () => {
     const { rerender } = render(draft(1));
     await screen.findByText('л. Бази от данни');
     rerender(draft(2));
-    await act(async () => undefined);
+    await settle();
     expect(get).toHaveBeenCalledTimes(2);
   });
 
@@ -192,7 +199,7 @@ describe('CancelledClasses', () => {
     const remove = vi.spyOn(api, 'DELETE').mockImplementation((() => {
       stored = [];
       return Promise.resolve({ data: undefined, error: undefined, response: response(204) });
-    }) as never);
+    }));
     render(card(RUN, 'PUBLISHED', onChanged));
     fireEvent.click(await screen.findByRole('button', { name: /^Възстанови: / }));
     const dialog = await screen.findByRole('dialog', { name: 'Възстановяване на занятие' });
@@ -213,7 +220,7 @@ describe('CancelledClasses', () => {
   ])('keeps the record and says why it was not withdrawn (%#)', async (fails, reason) => {
     const onChanged = vi.fn();
     mockGet({ records: () => answer([record()]) });
-    vi.spyOn(api, 'DELETE').mockImplementation(fails as never);
+    vi.spyOn(api, 'DELETE').mockImplementation(fails);
     render(card(RUN, 'PUBLISHED', onChanged));
     fireEvent.click(await screen.findByRole('button', { name: /^Възстанови: / }));
     const dialog = await screen.findByRole('dialog');
@@ -258,7 +265,7 @@ describe('CancelledClasses, the dialog that marks a class', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: MARK }));
     expect(within(dialog).getByRole('button', { name: MARK })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Затвори' })).toBeDisabled();
-    await act(async () => finish());
+    await settle(() => finish());
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith(expect.any(String), {
       params: { path: { timetableId: RUN } }, body: { lessonId: 'l1', date: '2026-09-15' },
@@ -346,7 +353,7 @@ describe('CancelledClasses, the dialog that marks a class', () => {
     const dialog = await chooseTuesday();
     fireEvent.click(within(dialog).getByRole('button', { name: MARK }));
     rerender(card(OTHER));
-    await act(async () => finish());
+    await settle(() => finish());
     expect(await screen.findByText(/^Няма отпаднали занятия/)).toBeInTheDocument();
     expect(screen.queryByText('л. Бази от данни')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -357,8 +364,8 @@ describe('CancelledClasses, the dialog that marks a class', () => {
     mockGet({ records: () => new Promise<never>((done) => waiting.push(done)) });
     const { rerender } = render(card());
     rerender(card(OTHER));
-    await act(async () => waiting[1](await answer([])));
-    await act(async () => waiting[0](await answer([record()])));
+    await settle(() => waiting[1](answer([])));
+    await settle(() => waiting[0](answer([record()])));
     expect(screen.getByText(/^Няма отпаднали занятия/)).toBeInTheDocument();
     expect(screen.queryByText('л. Бази от данни')).not.toBeInTheDocument();
   });

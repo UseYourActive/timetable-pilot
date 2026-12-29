@@ -1225,7 +1225,7 @@ describe('TimetablesPage classes that are not held on a date (#889)', () => {
     createdBy: 'staff', applies: true,
   };
   const page = (r: Partial<TimetableStatus>, canPublish: boolean) => (
-    <TimetablesPage runs={[{ ...run, ...r } as TimetableStatus]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish={canPublish} />
+    <TimetablesPage runs={[{ ...run, ...r }]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish={canPublish} />
   );
 
   /** Answers every path and counts the calls for the records and for the sheets. */
@@ -1260,7 +1260,7 @@ describe('TimetablesPage classes that are not held on a date (#889)', () => {
 
   it('reads the sheets again after a record was withdrawn', async () => {
     const count = mockRecords();
-    vi.spyOn(api, 'DELETE').mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) } as never);
+    vi.spyOn(api, 'DELETE').mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
     render(page({ publication: 'PUBLISHED' }, true));
     fireEvent.click(await screen.findByRole('button', { name: /^Възстанови: / }));
     const before = count('sheets');
