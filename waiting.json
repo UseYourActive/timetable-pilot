@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:29:54.545Z",
+  "at": "2026-12-29T09:30:44.367Z",
   "limit": null,
   "tickets": [
     {
@@ -285,28 +285,28 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #807: `frontend/src/App.tsx`",
+      "reason": "same file as PR #812: `frontend/src/App.test.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",807,null,null,null,null,null]",
-      "since": "2026-12-29T09:09:58.786Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.test.tsx\",812,null,null,null,null,null]",
+      "since": "2026-12-29T09:30:44.367Z"
     },
     {
       "issue": 808,
       "title": "Unreliable test in frontend/src/App.test.tsx (7e775e66f639)",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #812 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-29T09:26:38.464Z"
+      "state": "[\"pr\",\"checks\",null,812,null,null,null,null,null]",
+      "since": "2026-12-29T09:30:44.367Z"
     },
     {
       "issue": 811,
       "title": "Give the pages of the client a main landmark, which axe misses on the public search",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T09:29:54.545Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T09:30:44.367Z"
     }
   ]
 }
