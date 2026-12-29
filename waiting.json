@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:09:02.448Z",
+  "at": "2026-12-29T07:10:06.495Z",
   "limit": null,
   "tickets": [
     {
@@ -195,12 +195,12 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "running",
-      "reason": "running: designer on PR #796",
+      "reason": "running: ui-tester on PR #796",
       "also": [
         "PR #796 is being changed"
       ],
-      "state": "[\"running\",null,null,796,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T07:06:18.286Z"
+      "state": "[\"running\",null,null,796,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T07:10:06.495Z"
     },
     {
       "issue": 499,
@@ -241,11 +241,13 @@
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,797,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T07:09:02.448Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #797",
+      "also": [
+        "PR #797 is being changed"
+      ],
+      "state": "[\"running\",null,null,797,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T07:10:06.495Z"
     },
     {
       "issue": 555,
