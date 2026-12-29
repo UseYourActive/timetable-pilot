@@ -22,6 +22,7 @@ import {
   type FilterOptions,
   type Sheet,
   type SheetQuery,
+  type StudentExams,
   type Term,
   type TimeGrid,
   type TimetableStatus,
@@ -31,6 +32,7 @@ import { CardProgress } from '../components/CardProgress';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
+import { StudentExamList } from '../components/StudentExamList';
 import { TeacherWeek } from '../components/TeacherWeek';
 import { WeekSwitcher } from '../components/WeekSwitcher';
 import { groupCalendarKey } from '../lib/calendarKey';
@@ -49,6 +51,7 @@ const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'редовно', PART_
 export const NOT_FOUND_NUMBER =
   'Няма публикуван разпис за този факултетен номер. Проверете номера или потърсете по специалност, курс и група.';
 export const NOT_FOUND_FILTERS = 'Няма разписи с тези филтри. Махнете някой филтър или изберете друга стойност.';
+const TOO_MANY = { 429: 'Твърде много опити за кратко време. Опитайте отново след минута.' };
 
 interface Props {
   runs: TimetableStatus[];
@@ -84,6 +87,8 @@ export async function loadExampleNumbers(): Promise<string[]> {
     return [];
   }
 }
+
+const isNotFound = (e: unknown) => e instanceof ApiError && e.status === 404;
 
 /** The newest published timetable: the one visitors search. */
 function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
@@ -121,10 +126,13 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
 
   const [number, setNumber] = useState('');
   const [student, setStudent] = useState<{ timetableId: string; sheets: Sheet[] }>();
+  /** The exams of the student, or why they could not be loaded; undefined also when the server knows none. */
+  const [exams, setExams] = useState<{ found: StudentExams } | { error: string }>();
   const [numberError, setNumberError] = useState<string>();
   const [numberMissing, setNumberMissing] = useState(false);
   const [looking, setLooking] = useState(false);
   const countRef = useRef<HTMLParagraphElement>(null);
+  const examsRef = useRef<HTMLHeadingElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const [minHeight, setMinHeight] = useState<number>();
 
@@ -237,6 +245,13 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     void countRef.current?.scrollIntoView?.({ block: 'start' });
   }, [student, termPending]);
 
+  // Exams without a timetable (part-time students) are below the filters too, so they come into view the same way.
+  useEffect(() => {
+    if (student || !exams || !('found' in exams)) return;
+    examsRef.current?.focus({ preventScroll: true });
+    void examsRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [student, exams]);
+
   const teacher = useMemo(
     () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
     [options, query.teacher],
@@ -258,6 +273,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const choose = (patch: SheetQuery) => {
     holdPage();
     setStudent(undefined);
+    setExams(undefined);
     setNumberError(undefined);
     setQuery((q) => ({ ...q, ...patch }));
   };
@@ -272,24 +288,25 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     setLooking(true);
     holdPage();
     setNumberError(undefined);
-    try {
-      const found = unwrap(
-        await api.GET('/api/students/{facultyNumber}/timetable', { params: { path: { facultyNumber } } }),
-      );
+    setExams(undefined);
+    const params = { path: { facultyNumber } };
+    const [timetable, studentExams] = await Promise.allSettled([
+      api.GET('/api/students/{facultyNumber}/timetable', { params }).then((r) => unwrap(r)),
+      api.GET('/api/students/{facultyNumber}/exams', { params }).then((r) => unwrap(r)),
+    ]);
+    if (timetable.status === 'fulfilled') {
       setMinHeight(undefined);
-      setStudent({ timetableId: found.timetableId, sheets: found.sheets });
-    } catch (e) {
+      setStudent({ timetableId: timetable.value.timetableId, sheets: timetable.value.sheets });
+    } else {
       // Again, because the user can have scrolled while the answer was on its way.
       holdPage();
       setStudent(undefined);
-      setNumberError(
-        e instanceof ApiError && e.status === 404
-          ? NOT_FOUND_NUMBER
-          : describeError(e, { 429: 'Твърде много опити за кратко време. Опитайте отново след минута.' }),
-      );
-    } finally {
-      setLooking(false);
+      setNumberError(isNotFound(timetable.reason) ? NOT_FOUND_NUMBER : describeError(timetable.reason, TOO_MANY));
     }
+    if (studentExams.status === 'fulfilled') setExams({ found: studentExams.value });
+    // Without exams for the number the result of the timetable speaks for itself.
+    else if (!isNotFound(studentExams.reason)) setExams({ error: describeError(studentExams.reason, TOO_MANY) });
+    setLooking(false);
   };
 
   const weekNumber = useMemo(
@@ -338,6 +355,26 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       onWeek={setChosenWeek}
       onWholeTerm={setWholeTerm}
     />
+  );
+
+  const examSection = exams && (
+    <Paper sx={{ p: 2 }}>
+      <Typography
+        ref={examsRef}
+        tabIndex={-1}
+        variant="h6"
+        component="h2"
+        gutterBottom
+        sx={{ scrollMarginTop: (t) => t.spacing(2) }}
+      >
+        Моите изпити
+      </Typography>
+      {'found' in exams ? (
+        <StudentExamList exams={exams.found.exams} calendars={exams.found.calendars} today={localDate(new Date())} />
+      ) : (
+        <Alert severity="warning">Изпитите не могат да бъдат заредени. {exams.error}</Alert>
+      )}
+    </Paper>
   );
 
   return (
@@ -468,6 +505,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           )}
         </Paper>
       )}
+      {/* Without a timetable of the student, the sheets below belong to the filters. */}
+      {!student && examSection}
       {byTeacher && switcher}
       {teacherSheets && (
         <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} week={week} />
@@ -520,6 +559,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           Покажи още ({shown.length - visible} оставащи)
         </Button>
       )}
+      {student && examSection}
     </Stack>
   );
 }

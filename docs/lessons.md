@@ -21,7 +21,7 @@ The ticket asked to start `release.yml` by hand to record its connections; `gh w
 **Rule:** before changing the token of a step, search its script for `user.login` and names ending in `[bot]`. A fake GitHub takes the author from the token the workflow really passes.
 
 ### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
-The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
+The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI until #523) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 does not take a directory as a test argument; Node 26.15.1 runs the tests in it again (tried in #523), but `engines` still allows Node 24.
 **Rule:** name test files or a glob, never a directory, as the argument of `node --test`, in docs and in ticket criteria: `node --test "tools/thesis/*.test.mjs"`. `tools/docs/node-test.mjs` reports the directory form in the Markdown files of `docs/`, `agents/`, `thesis/` and in `AGENTS.md`.
 
 ### Text from a pull request almost became a trusted ticket (#327 review)
@@ -355,7 +355,7 @@ The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it lea
 **Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
 
 ### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
-A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
+A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200. The same race came back in `AvailabilityPage.test.tsx`, where an effect takes back the `beforeunload` question after a save (#494, run 52442913782): 2 of 150 repeats failed under load.
 **Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
 
 ### An effect on mount took back the first click (#331, run 52321560554)
