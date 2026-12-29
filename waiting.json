@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:58:04.972Z",
+  "at": "2026-12-29T03:59:07.089Z",
   "limit": null,
   "tickets": [
     {
@@ -526,11 +526,13 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,738,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T03:58:04.972Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T03:59:07.089Z"
     },
     {
       "issue": 625,
