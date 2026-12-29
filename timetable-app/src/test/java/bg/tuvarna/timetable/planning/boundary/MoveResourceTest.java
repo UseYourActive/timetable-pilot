@@ -19,6 +19,9 @@ import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.settings.control.CalendarStore;
+import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
+import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -27,6 +30,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -53,6 +57,7 @@ class MoveResourceTest {
   @Inject TimetableService service;
   @Inject ObjectMapper mapper;
   @Inject ExportFileStore exportFiles;
+  @Inject CalendarStore calendar;
   @Inject EntityManager entityManager;
 
   private UUID datasetId;
@@ -238,6 +243,26 @@ class MoveResourceTest {
     exportFiles.save(html(id, "<p>new file</p>"));
     markEventsHandled(id);
     assertThat(export(id)).isEqualTo("<p>new file</p>");
+  }
+
+  @Test
+  void after_a_new_non_teaching_day_the_old_export_file_is_not_served() {
+    UUID id = solved(solutionJson);
+    exportFiles.save(html(id, "<p>old file</p>"));
+    markEventsHandled(id);
+    assertThat(export(id)).isEqualTo("<p>old file</p>");
+    AcademicCalendar before = calendar.calendar();
+    try {
+      calendar.replace(List.of(NonTeachingDay.of("Ректорски ден", LocalDate.of(2026, 9, 9), null)));
+      assertThat(export(id)).startsWith("<!DOCTYPE html>");
+
+      // Once the export service has handled the event of the change, its file is served again.
+      exportFiles.save(html(id, "<p>new file</p>"));
+      markEventsHandled(id);
+      assertThat(export(id)).isEqualTo("<p>new file</p>");
+    } finally {
+      calendar.replace(before.days());
+    }
   }
 
   @Test

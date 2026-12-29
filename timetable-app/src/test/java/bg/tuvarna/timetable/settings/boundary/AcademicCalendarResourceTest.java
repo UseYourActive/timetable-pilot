@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import bg.tuvarna.timetable.SimultaneousSaves;
+import bg.tuvarna.timetable.planning.control.StoredRuns;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import io.quarkus.test.junit.QuarkusTest;
@@ -34,6 +35,7 @@ class AcademicCalendarResourceTest {
   private static final String PATH = "/api/non-teaching-days";
 
   @Inject CalendarStore store;
+  @Inject StoredRuns storedRuns;
 
   private AcademicCalendar seeded;
 
@@ -212,5 +214,38 @@ class AcademicCalendarResourceTest {
         .statusCode(200)
         .body("[0].name", equalTo(longest));
     assertThat(storedDays()).containsExactly("2026-12-08");
+  }
+
+  @Test
+  void a_new_day_announces_the_published_and_draft_timetables_once() {
+    StoredRuns.Runs runs = storedRuns.create();
+    List<Map<String, String>> days =
+        List.of(
+            Map.of("name", "Ректорски ден", "firstDay", "2026-11-20"),
+            Map.of("name", "Ваканция", "firstDay", "2026-12-21", "lastDay", "2027-01-03"));
+
+    save(days).then().statusCode(200);
+    assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(2, 2, 1, 0, 0));
+
+    // The same list again, also in another order, is no change.
+    save(days).then().statusCode(200);
+    save(days.reversed()).then().statusCode(200);
+    assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(2, 2, 1, 0, 0));
+
+    save(List.of()).then().statusCode(200);
+    assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(3, 3, 1, 0, 0));
+  }
+
+  @Test
+  void a_refused_list_announces_no_timetable() {
+    StoredRuns.Runs runs = storedRuns.create();
+    Map<String, String> holiday = Map.of("name", "Коледа", "firstDay", "2026-12-25");
+
+    save(List.of(holiday, holiday)).then().statusCode(400);
+    save(List.of(Map.of("name", "Ремонт", "firstDay", "2026-08-31", "lastDay", "2027-09-01")))
+        .then()
+        .statusCode(400);
+
+    assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(1, 1, 1, 0, 0));
   }
 }

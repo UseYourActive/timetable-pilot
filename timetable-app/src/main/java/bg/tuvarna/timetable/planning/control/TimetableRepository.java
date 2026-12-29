@@ -1,5 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,6 +22,17 @@ class TimetableRepository implements PanacheRepositoryBase<TimetableRow, UUID> {
   /** One run without its solution. */
   Optional<TimetableListing> listing(UUID id) {
     return find("id", id).project(TimetableListing.class).firstResultOptional();
+  }
+
+  /** The solved runs in one of the publication states, without loading them. */
+  List<UUID> solvedIn(List<Publication> states) {
+    return getEntityManager()
+        .createQuery(
+            "select t.id from TimetableRow t where t.status = :solved and t.publication in :states",
+            UUID.class)
+        .setParameter("solved", RunStatus.SOLVED.name())
+        .setParameter("states", states.stream().map(Publication::name).toList())
+        .getResultList();
   }
 
   /** Only the stored assignments of one run, when it has any. */
