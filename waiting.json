@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:20:43.761Z",
+  "at": "2026-12-29T06:21:28.142Z",
   "limit": null,
   "tickets": [
     {
@@ -286,13 +286,11 @@
     {
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #791",
-      "also": [
-        "PR #791 is approved and waits to be merged; 7 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,791,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T06:20:43.761Z"
+      "kind": "pr",
+      "reason": "PR #791 is approved and waits to be merged; 7 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,791,null,null,null,null,null]",
+      "since": "2026-12-29T06:21:28.142Z"
     },
     {
       "issue": 566,
