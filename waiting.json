@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:09:55.815Z",
+  "at": "2026-12-29T21:10:37.503Z",
   "limit": null,
   "tickets": [
     {
@@ -145,15 +145,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T05:39:35.784Z"
-    },
-    {
-      "issue": 853,
-      "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T21:09:55.815Z"
     },
     {
       "issue": 869,
