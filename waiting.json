@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:20:07.536Z",
+  "at": "2026-12-29T23:21:53.400Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "pr",
-      "reason": "PR #929 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,929,null,null,null,null,null]",
-      "since": "2026-12-29T23:13:15.783Z"
+      "state": "[\"next\",null,null,929,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T23:21:53.400Z"
     },
     {
       "issue": 882,
