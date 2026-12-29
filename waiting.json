@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:44:38.552Z",
+  "at": "2026-12-29T16:45:28.280Z",
   "limit": null,
   "tickets": [
     {
@@ -174,22 +174,22 @@
       "since": "2026-12-29T15:46:50.229Z"
     },
     {
-      "issue": 858,
-      "title": "CI: a stalled Maven download still uses up the whole budget and names no file",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T16:40:17.858Z"
-    },
-    {
       "issue": 860,
       "title": "tools/ci/maven-plugins.sh says what Maven was doing when the time limit ends a try",
-      "kind": "next",
-      "reason": "next: debugger starts to start",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-29T16:44:38.552Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-29T16:45:28.280Z"
+    },
+    {
+      "issue": 861,
+      "title": "The epic about the agents is full: GitHub allows 100 sub-issues, and the upkeep stops at the next ticket",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T16:45:28.280Z"
     }
   ]
 }
