@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:30:01.142Z",
+  "at": "2026-12-29T20:31:03.125Z",
   "limit": null,
   "tickets": [
     {
@@ -195,12 +195,12 @@
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
       "kind": "running",
-      "reason": "running: designer on PR #909",
+      "reason": "running: ui-tester on PR #909",
       "also": [
         "PR #909 is being changed"
       ],
-      "state": "[\"running\",null,null,909,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T20:27:42.037Z"
+      "state": "[\"running\",null,null,909,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T20:31:03.125Z"
     },
     {
       "issue": 885,
@@ -241,11 +241,13 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,908,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T20:30:01.142Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #908",
+      "also": [
+        "PR #908 is being changed"
+      ],
+      "state": "[\"running\",null,null,908,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T20:31:03.125Z"
     },
     {
       "issue": 892,
