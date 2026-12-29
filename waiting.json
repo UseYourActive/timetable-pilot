@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:32:54.510Z",
+  "at": "2026-12-29T04:33:56.492Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "pr",
-      "reason": "PR #767 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,767,null,null,null,null,null]",
-      "since": "2026-12-29T04:30:07.248Z"
+      "state": "[\"next\",null,null,767,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:33:56.492Z"
     },
     {
       "issue": 171,
@@ -230,13 +230,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #764",
-      "also": [
-        "PR #764 is being changed"
-      ],
-      "state": "[\"running\",null,null,764,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T04:32:54.510Z"
+      "kind": "pr",
+      "reason": "PR #764 is approved and waits to be merged; 8 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,764,null,null,null,null,null]",
+      "since": "2026-12-29T04:33:56.492Z"
     },
     {
       "issue": 498,
@@ -296,12 +294,12 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #770",
+      "reason": "running: thesis-reviewer on PR #770",
       "also": [
         "PR #770 is being changed"
       ],
-      "state": "[\"running\",null,null,770,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:32:54.510Z"
+      "state": "[\"running\",null,null,770,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T04:33:56.492Z"
     },
     {
       "issue": 530,
@@ -315,11 +313,13 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,752,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T04:32:54.510Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #752",
+      "also": [
+        "PR #752 is being changed"
+      ],
+      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T04:33:56.492Z"
     },
     {
       "issue": 537,
@@ -435,12 +435,12 @@
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #741",
+      "reason": "running: code-reviewer on PR #741",
       "also": [
-        "PR #741 is being changed"
+        "PR #741 is approved and waits to be merged; 2 tickets wait for its files"
       ],
-      "state": "[\"running\",null,null,741,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:32:54.510Z"
+      "state": "[\"running\",null,null,741,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T04:33:56.492Z"
     },
     {
       "issue": 592,
@@ -526,11 +526,13 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,738,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:32:54.510Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:33:56.492Z"
     },
     {
       "issue": 625,
