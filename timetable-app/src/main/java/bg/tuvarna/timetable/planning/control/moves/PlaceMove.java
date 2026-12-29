@@ -11,8 +11,8 @@ import java.util.Objects;
 
 /**
  * One step of the search that gives up to three classes a time and a room at once (#597, #852).
- * With a change of only the time, the class usually meets another class in its old room, so the step
- * makes the score worse and is lost.
+ * With a change of only the time, the class usually meets another class in its old room, so the
+ * step makes the score worse and is lost.
  */
 final class PlaceMove extends AbstractMove<Timetable> {
 
