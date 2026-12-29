@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:50:03.057Z",
+  "at": "2026-12-29T02:51:04.040Z",
   "limit": null,
   "tickets": [
     {
@@ -53,10 +53,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as ticket #711: `frontend/src/lib/format.ts`",
+      "reason": "same file as PR #746: `frontend/src/lib/format.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",null,711,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 252,
@@ -125,10 +125,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #675: `frontend/package.json`",
+      "reason": "same file as PR #747: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",747,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 365,
@@ -143,10 +143,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as ticket #711: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as ticket #494: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",null,711,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",null,494,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 396,
@@ -242,10 +242,10 @@
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "same-file",
-      "reason": "same file as ticket #568: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #746: `frontend/src/lib/exams.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,568,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/exams.ts\",746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 498,
@@ -269,10 +269,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as ticket #711: `frontend/src/components/LessonEditor.tsx`",
+      "reason": "same file as PR #746: `frontend/src/components/LessonEditor.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",null,711,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 519,
@@ -286,11 +286,11 @@
     {
       "issue": 522,
       "title": "[deps] nginx 1.29-alpine to 1.31-alpine in the client image: security update, incomplete notes",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T02:50:03.057Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 523,
@@ -404,28 +404,28 @@
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
       "kind": "same-file",
-      "reason": "same file as ticket #568: `frontend/src/App.tsx`",
+      "reason": "same file as PR #746: `frontend/src/lib/format.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,568,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "same-file",
-      "reason": "same file as ticket #711: `frontend/src/components/LessonEditor.tsx`",
+      "reason": "same file as PR #746: `frontend/src/components/LessonEditor.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",null,711,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
       "kind": "same-file",
-      "reason": "same file as ticket #711: `frontend/src/lib/exams.ts`",
+      "reason": "same file as PR #746: `frontend/src/lib/exams.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/lib/exams.ts\",null,711,null,null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/exams.ts\",746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 566,
@@ -475,11 +475,13 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,741,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T02:50:03.057Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #741",
+      "also": [
+        "PR #741 is being changed"
+      ],
+      "state": "[\"running\",null,null,741,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 592,
@@ -558,7 +560,9 @@
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
       "kind": "running",
       "reason": "running: docs-keeper",
-      "also": [],
+      "also": [
+        "PR #747 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
       "since": "2026-12-29T02:46:55.081Z"
     },
@@ -566,12 +570,12 @@
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #738",
+      "reason": "running: code-reviewer on PR #738",
       "also": [
-        "next: code-reviewer starts for a review"
+        "PR #738 is being changed"
       ],
-      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T02:50:03.057Z"
+      "state": "[\"running\",null,null,738,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 625,
@@ -641,11 +645,11 @@
     {
       "issue": 711,
       "title": "A run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #746 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "state": "[\"pr\",\"checks\",null,746,null,null,null,null,null]",
+      "since": "2026-12-29T02:51:04.040Z"
     },
     {
       "issue": 715,
