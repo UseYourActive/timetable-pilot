@@ -44,6 +44,10 @@ class TimetableRow {
   @Column(name = "lesson_count", nullable = false)
   int lessonCount;
 
+  /** Classes without a time or room. */
+  @Column(name = "unassigned", nullable = false)
+  int unassigned;
+
   @Column(name = "score", length = 100)
   @Nullable String score;
 
@@ -93,6 +97,7 @@ class TimetableRow {
     this.finishedAt = run.finishedAt();
     this.timeLimitSeconds = run.timeLimitSeconds();
     this.lessonCount = run.lessonCount();
+    this.unassigned = run.unassigned();
     this.score = run.score();
     this.error = run.error();
     this.sourceTimetableId = run.sourceTimetableId();
@@ -117,7 +122,7 @@ class TimetableRow {
             Publication.valueOf(stored), publishedAt, publishedBy, cancelledAt, cancelledBy);
   }
 
-  /** The domain record of this row; the unassigned count is only known while solving. */
+  /** The domain record of this row. */
   TimetableRun toRun() {
     return new TimetableRun(
         id,
@@ -127,7 +132,7 @@ class TimetableRow {
         finishedAt,
         timeLimitSeconds,
         lessonCount,
-        0,
+        unassigned,
         score,
         error,
         publicationState(),
