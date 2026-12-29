@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { MARKER, annotations, blocking, byRule, comment } from './report.mjs';
-import { VERDICTS } from './rules.mjs';
+import { MARKER, annotations, blocking, byRule, comment, gateProblems } from './report.mjs';
+import { EXCUSED, VERDICTS, excuseProblems } from './rules.mjs';
 
 const finding = (antipattern, name, snippet, selector = 'p') => ({ antipattern, name, snippet, selector, severity: 'warning' });
 const VERDICTS_OF_TEST = {
@@ -85,8 +85,43 @@ test('only findings of rules with the verdict block are blocking', () => {
   ]);
   assert.deepEqual(blocking(HINTS, VERDICTS_OF_TEST), [], 'useful, off and new rules never block');
   const each = [...Object.keys(VERDICTS), 'odd-rule'].map((id) => finding(id, id, 'x'));
-  assert.deepEqual(blocking([{ page: 'Импорт', role: 'planner', viewport: 'phone', findings: each }]).map((f) => f.antipattern).sort(), ['low-contrast', 'tiny-text']);
-  for (const id of ['nested-cards', 'line-length']) assert.equal(VERDICTS[id].verdict, 'useful', id);
+  assert.deepEqual(blocking([{ page: 'Импорт', role: 'planner', viewport: 'phone', findings: each }]).map((f) => f.antipattern).sort(), ['line-length', 'low-contrast', 'nested-cards', 'tiny-text']);
+});
+
+const NESTED = [
+  { page: 'Импорт', role: 'planner', viewport: 'desktop', findings: [finding('nested-cards', 'Nested cards', 'Card inside card', 'section > div')] },
+];
+const EXCUSE = { rule: 'nested-cards', page: 'Импорт', selector: 'section > div', reason: 'D4.1 exception: the inner card is a preview' };
+
+test('a nested card blocks, unless an excuse names the same rule, page and selector', () => {
+  assert.deepEqual(blocking(NESTED), NESTED[0].findings, 'the real verdicts and excuses');
+  assert.deepEqual(blocking(NESTED, VERDICTS, [EXCUSE]), []);
+  for (const other of [{ rule: 'line-length' }, { page: 'Изпити' }, { selector: 'section' }]) {
+    const excused = [{ ...EXCUSE, ...other }];
+    assert.deepEqual(blocking(NESTED, VERDICTS, excused), NESTED[0].findings, JSON.stringify(other));
+    assert.equal(gateProblems({ results: NESTED, excused }).length, 1, JSON.stringify(other));
+  }
+});
+
+test('an excused finding passes the gate, gives no annotation and is listed in the comment as excused', () => {
+  const scan = { results: NESTED, excused: [EXCUSE] };
+  assert.deepEqual(gateProblems(scan), []);
+  assert.deepEqual(annotations(scan), []);
+  const md = comment(scan);
+  assert.match(md, /Nothing blocks the pull request\./);
+  assert.match(md, /\nExcused [^\n]*:\n\n- `nested-cards` 1× on Импорт \(section > div\): D4\.1 exception: the inner card is a preview\n/);
+  assert.doesNotMatch(comment({ results: HINTS, excused: [EXCUSE] }), /Excused/, 'an excuse that matches nothing is not listed');
+});
+
+test('every excuse has a rule, a page, a selector and a reason that names a rule of docs/design.md', () => {
+  assert.deepEqual(excuseProblems(EXCUSED), []);
+  assert.deepEqual(excuseProblems([EXCUSE]), []);
+  const { reason, ...without } = EXCUSE;
+  assert.ok(reason);
+  assert.deepEqual(excuseProblems([without]), ['excuse 1 has no reason']);
+  assert.deepEqual(excuseProblems([EXCUSE, { ...EXCUSE, reason: ' ' }]), ['excuse 2 has no reason']);
+  assert.deepEqual(excuseProblems([{ ...EXCUSE, reason: 'it looks better' }]), ['excuse 1: the reason names no rule of docs/design.md']);
+  assert.deepEqual(excuseProblems([{ ...EXCUSE, rule: 'nested-card' }]), ['excuse 1: nested-card is no rule of VERDICTS']);
 });
 
 test('a crash of the detector is visible in the comment and as a warning, never as an error', () => {
@@ -142,8 +177,8 @@ test('--gate ends with 1 for a blocking finding, a crash, no page view and a mis
   }
 });
 
-test('--gate ends with 0 when all findings are of useful or switched-off rules', (t) => {
-  const findings = ['nested-cards', 'line-length', 'straggler', 'flat-type-hierarchy'].map((id) => finding(id, id, 'x'));
+test('--gate ends with 0 when all findings are of switched-off or new rules', (t) => {
+  const findings = ['odd-rule', 'straggler', 'flat-type-hierarchy'].map((id) => finding(id, id, 'x'));
   const { status, stderr } = gate(t, JSON.stringify({ crash: null, results: [{ page: 'Импорт', role: 'planner', viewport: 'phone', findings }] }));
   assert.equal(status, 0, stderr);
   assert.equal(stderr, '');
@@ -166,6 +201,7 @@ test('the job design runs only when the client changes, and its gate fails the p
 });
 
 test('the gate step of ci.yml fails for a failed planted-fault test and for a red scan, and passes otherwise', (t) => {
+  const harmless = [{ ...HINTS[0], findings: [finding('straggler', 'Straggler', 'x'), finding('odd-rule', 'Odd', 'x')] }];
   const script = STEPS.at(-1).split(/\n {8}run: \|\n/)[1].replace(/^ {10}/gm, '');
   const run = (planted, results) => {
     const cwd = mkdtempSync(join(tmpdir(), 'design-step-'));
@@ -176,9 +212,10 @@ test('the gate step of ci.yml fails for a failed planted-fault test and for a re
     writeFileSync(join(cwd, 'design-scan/findings.json'), JSON.stringify({ crash: null, results }));
     return spawnSync('bash', ['-e', '-c', script], { cwd, env: { ...process.env, PLANTED: planted }, encoding: 'utf8' }).status;
   };
-  assert.equal(run('success', HINTS), 0);
+  assert.equal(run('success', harmless), 0);
   assert.equal(run('success', RESULTS), 1);
-  for (const planted of ['failure', 'skipped', '']) assert.equal(run(planted, HINTS), 1, planted);
+  assert.equal(run('success', NESTED), 1);
+  for (const planted of ['failure', 'skipped', '']) assert.equal(run(planted, harmless), 1, planted);
 });
 
 test('the comment, the summary, the artifact and the end of the stack come also after a failed step', () => {

@@ -254,9 +254,11 @@ Kept on purpose:
 ## What a script measures
 
 The job `design` of `ci.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
-client and comments its findings ([Q009](quality/Q009-design-detector.md)). Low contrast (`low-contrast`, D2) and
-too small text (`tiny-text`, D3.2) block the merge. Nested cards and line length (D4) are a hint; taste stays with
-the reviewer.
+client and comments its findings ([Q009](quality/Q009-design-detector.md)). All four useful rules
+block the merge: low contrast (`low-contrast`, D2), too small text (`tiny-text`, D3.2), a card inside a card
+(`nested-cards`, D4.1) and too long lines (`line-length`, D4.2). A case that this guide allows on purpose is written
+above under "Kept on purpose" and in `EXCUSED` of `tools/design/rules.mjs`; there is none now. Taste stays with the
+reviewer.
 
 ## How the guide changes
 

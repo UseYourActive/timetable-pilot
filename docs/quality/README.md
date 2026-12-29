@@ -19,4 +19,4 @@ containers, with requests per second, answer times, errors and the first bottlen
 | Q006 | [Exam solver quality](Q006-exam-solver-quality.md) | accepted |
 | Q007 | [Own SonarQube quality gate and rules](Q007-sonarqube-rules.md) | accepted |
 | Q008 | [Many visitors at the same time](Q008-load.md) | accepted |
-| Q009 | [Design check of the rendered pages](Q009-design-detector.md) | accepted, `low-contrast` and `tiny-text` block |
+| Q009 | [Design check of the rendered pages](Q009-design-detector.md) | accepted, `low-contrast`, `tiny-text`, `nested-cards` and `line-length` block |
