@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:10:48.210Z",
+  "at": "2026-12-29T01:13:08.812Z",
   "tickets": [
     {
       "issue": 105,
@@ -103,11 +103,11 @@
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
-      "kind": "same-file",
-      "reason": "same file as PR #665: `tools/orchestrator/decide.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 359,
@@ -182,15 +182,6 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 432,
-      "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "pr",
-      "reason": "PR #665 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
-      "since": "2026-12-29T00:55:24.267Z"
-    },
-    {
       "issue": 435,
       "title": "Owner: publish the first release (0.1.0), so release.yml runs the image job with Harden-Runner",
       "kind": "needs-owner",
@@ -212,10 +203,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #578: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,578,null,null,null,null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 447,
@@ -265,11 +256,13 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "pr",
-      "reason": "PR #719 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,719,null,null,null,null,null]",
-      "since": "2026-12-29T01:00:20.828Z"
+      "kind": "running",
+      "reason": "running: designer on PR #719",
+      "also": [
+        "PR #719 is being changed"
+      ],
+      "state": "[\"running\",null,null,719,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 494,
@@ -373,11 +366,13 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,689,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:10:48.210Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #689",
+      "also": [
+        "PR #689 is being changed"
+      ],
+      "state": "[\"running\",null,null,689,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 537,
@@ -589,20 +584,20 @@
     {
       "issue": 578,
       "title": "CI: run the browser tests (e2e) only when something they test has changed",
-      "kind": "same-file",
-      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
-      "kind": "same-file",
-      "reason": "same file as PR #665: `tools/orchestrator/ci-budgets.json`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",665,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 580,
@@ -716,28 +711,28 @@
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/orchestrator/decide.mjs`",
+      "reason": "same file as ticket #323: `tools/orchestrator/decide.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/decide.mjs\",null,323,null,null,null,null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #578: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T22:35:09.764Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,578,null,null,null,null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
       "kind": "waits-for",
-      "reason": "waits for ticket #432, #578, #623",
+      "reason": "waits for ticket #578, #623",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[432,578,623],null,null,null]",
-      "since": "2026-12-28T15:15:58.104Z"
+      "state": "[\"waits-for\",null,null,null,null,[578,623],null,null,null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 626,
@@ -761,10 +756,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #665: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #578: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
-      "since": "2026-12-28T23:15:14.801Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,578,null,null,null,null]",
+      "since": "2026-12-29T01:13:08.812Z"
     },
     {
       "issue": 669,
