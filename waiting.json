@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:48:31.732Z",
+  "at": "2026-12-29T17:49:22.462Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 873,
       "title": "Prefer rooms in the same building for classes that follow each other",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T17:48:31.732Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T17:49:22.462Z"
     },
     {
       "issue": 874,
