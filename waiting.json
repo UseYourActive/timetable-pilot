@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:10:08.972Z",
+  "at": "2026-12-29T16:13:37.187Z",
   "limit": null,
   "tickets": [
     {
@@ -77,13 +77,11 @@
     {
       "issue": 429,
       "title": "Compare the Harden-Runner record of the first release with the image job against the host table of ADR 0019",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #854",
-      "also": [
-        "PR #854 is being changed"
-      ],
-      "state": "[\"running\",null,null,854,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T16:09:26.660Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T16:13:37.187Z"
     },
     {
       "issue": 430,
