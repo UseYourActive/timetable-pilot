@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:11:53.283Z",
+  "at": "2026-12-29T08:13:30.414Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #802: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #446: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",802,null,null,null,null,null]",
-      "since": "2026-12-29T07:52:39.337Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,446,null,null,null,null]",
+      "since": "2026-12-29T08:13:30.414Z"
     },
     {
       "issue": 270,
@@ -149,11 +149,11 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "same-file",
-      "reason": "same file as PR #802: `tools/ci/changes.mjs`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",802,null,null,null,null,null]",
-      "since": "2026-12-29T07:52:39.337Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T08:13:30.414Z"
     },
     {
       "issue": 447,
@@ -320,11 +320,11 @@
     {
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
-      "kind": "pr",
-      "reason": "PR #802 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,802,null,null,null,null,null]",
-      "since": "2026-12-29T08:05:25.228Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T08:13:30.414Z"
     },
     {
       "issue": 761,
