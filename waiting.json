@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:22:53.534Z",
+  "at": "2026-12-29T22:23:44.242Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,13 @@
     {
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,922,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T22:22:53.534Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #922",
+      "also": [
+        "PR #922 is being changed"
+      ],
+      "state": "[\"running\",null,null,922,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T22:23:44.242Z"
     },
     {
       "issue": 888,
