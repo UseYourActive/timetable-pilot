@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:01:43.229Z",
+  "at": "2026-12-29T08:02:47.345Z",
   "limit": null,
   "tickets": [
     {
@@ -320,11 +320,13 @@
     {
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,802,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T08:01:43.229Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #802",
+      "also": [
+        "PR #802 is being changed"
+      ],
+      "state": "[\"running\",null,null,802,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T08:02:47.345Z"
     },
     {
       "issue": 761,
