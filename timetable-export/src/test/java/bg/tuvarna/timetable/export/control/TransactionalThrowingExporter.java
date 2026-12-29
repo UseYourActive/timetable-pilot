@@ -6,10 +6,17 @@ import java.util.UUID;
 
 /**
  * A test format that is itself transactional and throws, so the interceptor marks the transaction
- * it runs in rollback-only.
+ * it runs in rollback-only. Only while a test turns it on.
  */
 @ApplicationScoped
 public class TransactionalThrowingExporter implements Exporter {
+
+  private volatile boolean failing;
+
+  /** Turns the failure on or off. */
+  public void failing(boolean on) {
+    failing = on;
+  }
 
   @Override
   public String format() {
@@ -24,6 +31,9 @@ public class TransactionalThrowingExporter implements Exporter {
   @Override
   @Transactional
   public String export(UUID timetableId) {
-    throw new IllegalStateException("this transactional exporter always fails");
+    if (failing) {
+      throw new IllegalStateException("this transactional exporter fails");
+    }
+    return "not failing";
   }
 }

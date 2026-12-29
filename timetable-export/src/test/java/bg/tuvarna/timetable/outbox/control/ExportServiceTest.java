@@ -2,6 +2,9 @@ package bg.tuvarna.timetable.outbox.control;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import bg.tuvarna.timetable.api.model.ExamKind;
@@ -16,6 +19,7 @@ import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
 import bg.tuvarna.timetable.export.control.RejectedFormatExporter;
 import bg.tuvarna.timetable.export.control.ServerClient;
 import bg.tuvarna.timetable.export.control.ThrowingExporter;
+import bg.tuvarna.timetable.export.control.TransactionalThrowingExporter;
 import bg.tuvarna.timetable.outbox.boundary.OutboxPoller;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -26,6 +30,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
+import jakarta.ws.rs.ProcessingException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -65,6 +70,10 @@ class ExportServiceTest {
   @Inject OutboxPoller poller;
   @Inject OutboxClaimer claimer;
   @Inject CountingExporter counting;
+  @Inject ThrowingExporter throwing;
+  @Inject TransactionalThrowingExporter transactionalThrowing;
+  @Inject RejectedFormatExporter rejected;
+  @Inject RetryPolicy retries;
   @Inject EntityManager em;
   @Inject UserTransaction tx;
   @Inject ObjectMapper json;
@@ -79,6 +88,9 @@ class ExportServiceTest {
     when(server.timeGrid()).thenReturn(grid);
     when(server.settings()).thenReturn(new Settings().termStartDate(LocalDate.of(2026, 9, 28)));
     counting.reset();
+    throwing.failTimes(0);
+    transactionalThrowing.failing(false);
+    rejected.failing(false);
     tx.begin();
     em.createNativeQuery("delete from export_file").executeUpdate();
     em.createNativeQuery("delete from calendar_file").executeUpdate();
@@ -104,6 +116,7 @@ class ExportServiceTest {
 
   @Test
   void the_export_logs_under_the_request_number_of_the_outbox_event() throws Exception {
+    throwing.failAlways();
     UUID timetableId = UUID.randomUUID();
     pendingEvent(timetableId, "planning-run-0042");
     List<ExtLogRecord> lines = new CopyOnWriteArrayList<>();
@@ -159,6 +172,7 @@ class ExportServiceTest {
 
   @Test
   void an_exporter_that_throws_does_not_stop_the_others() throws Exception {
+    throwing.failAlways();
     UUID timetableId = UUID.randomUUID();
     UUID eventId = pendingEvent(timetableId);
 
@@ -168,11 +182,13 @@ class ExportServiceTest {
     assertThat(storedContent(timetableId, "broken")).isEmpty();
     assertThat(storedContent(timetableId, "html")).isPresent();
     assertThat(storedContent(timetableId, "count")).contains("call 1");
-    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertWaitsAfter(eventId, 1);
   }
 
   @Test
   void an_exporter_whose_file_the_database_rejects_does_not_stop_the_others() throws Exception {
+    rejected.failing(true);
+    transactionalThrowing.failing(true);
     UUID timetableId = UUID.randomUUID();
     UUID eventId = pendingEvent(timetableId);
 
@@ -185,7 +201,7 @@ class ExportServiceTest {
     assertThat(storedContent(timetableId, "tx-broken")).isEmpty();
     assertThat(storedContent(timetableId, "html")).isPresent();
     assertThat(storedContent(timetableId, "count")).contains("call 1");
-    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertWaitsAfter(eventId, 1);
     assertThat(poller.poll()).isZero();
   }
 
@@ -280,7 +296,7 @@ class ExportServiceTest {
 
     assertThat(calendars(timetableId)).isEmpty();
     assertThat(storedContent(timetableId, "html")).isPresent();
-    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertWaitsAfter(eventId, 1);
   }
 
   @Test
@@ -298,6 +314,162 @@ class ExportServiceTest {
 
     assertThat(poller.poll()).isZero();
     assertThat(state(eventId)).isEqualTo("PENDING");
+  }
+
+  // ---------------------------------------------------------------- new tries (#541)
+
+  @Test
+  void a_server_that_answers_at_the_second_try_leads_to_all_files() throws Exception {
+    ProcessingException down = new ProcessingException("server down");
+    List<Sheet> sheets = server.sheets(UUID.randomUUID());
+    Settings settings = server.settings();
+    doThrow(down).when(server).sheets(any());
+    doThrow(down).when(server).settings();
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+    assertThat(storedContent(timetableId, "html")).isEmpty();
+    assertThat(calendars(timetableId)).isEmpty();
+    assertWaitsAfter(eventId, 1);
+    assertThat(poller.poll()).as("not before the wait is over").isZero();
+
+    doReturn(sheets).when(server).sheets(any());
+    doReturn(settings).when(server).settings();
+    makeDue(eventId);
+    assertThat(poller.poll()).isEqualTo(1);
+    assertThat(storedContent(timetableId, "html")).isPresent();
+    assertThat(calendars(timetableId)).isNotEmpty();
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertThat(tries(eventId)).isEqualTo(2);
+  }
+
+  @Test
+  void an_exam_schedule_is_exported_at_the_second_try() throws Exception {
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    List<ScheduledExam> exams = server.scheduledExams(scheduleId);
+    doThrow(new ProcessingException("server down")).when(server).scheduledExams(scheduleId);
+    UUID eventId = pendingExamEvent(scheduleId);
+    poller.poll();
+    assertWaitsAfter(eventId, 1);
+
+    doReturn(exams).when(server).scheduledExams(scheduleId);
+    makeDue(eventId);
+    poller.poll();
+
+    assertThat(examCalendars(scheduleId)).hasSize(4);
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
+  @Test
+  void a_newer_event_is_exported_while_an_older_one_waits() throws Exception {
+    throwing.failTimes(1);
+    UUID older = pendingEvent(UUID.randomUUID(), OffsetDateTime.now(ZoneOffset.UTC).minusHours(1));
+    poller.poll();
+    UUID newerTimetable = UUID.randomUUID();
+    UUID newer = pendingEvent(newerTimetable);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(state(newer)).isEqualTo("HANDLED");
+    assertThat(storedContent(newerTimetable, "html")).isPresent();
+    assertWaitsAfter(older, 1);
+  }
+
+  @Test
+  void an_exporter_that_always_fails_leaves_the_other_files_and_its_event_is_given_up()
+      throws Exception {
+    throwing.failAlways();
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+
+    for (int tries = 1; tries < retries.maxTries(); tries++) {
+      assertThat(poller.poll()).isEqualTo(1);
+      assertWaitsAfter(eventId, tries);
+      makeDue(eventId);
+    }
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(state(eventId)).isEqualTo("GIVEN_UP");
+    assertThat(tries(eventId)).isEqualTo(retries.maxTries()).isEqualTo(10);
+    assertThat(storedContent(timetableId, "broken")).isEmpty();
+    assertThat(storedContent(timetableId, "html")).isPresent();
+    assertThat(storedContent(timetableId, "count")).isPresent();
+    assertThat(calendars(timetableId)).isNotEmpty();
+    assertThat(poller.poll()).as("never tried again").isZero();
+    assertThat(claimer.oldestWaiting()).as("no longer waiting").isEmpty();
+  }
+
+  @Test
+  void two_workers_never_handle_the_same_try_together() throws Exception {
+    throwing.failTimes(1);
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+
+    assertThat(triesOfTwoWorkers()).isEqualTo(1);
+    assertWaitsAfter(eventId, 1);
+    assertThat(counting.calls()).containsExactly(timetableId);
+
+    makeDue(eventId);
+    assertThat(triesOfTwoWorkers()).isEqualTo(1);
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertThat(tries(eventId)).isEqualTo(2);
+    assertThat(counting.calls()).containsExactly(timetableId, timetableId);
+  }
+
+  /** Lets two workers look for an event at the same moment; how many of them found one. */
+  private int triesOfTwoWorkers() throws Exception {
+    CountDownLatch start = new CountDownLatch(1);
+    Callable<Optional<?>> worker =
+        () -> {
+          start.await();
+          return claimer.handleNext();
+        };
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    try {
+      Future<Optional<?>> one = pool.submit(worker);
+      Future<Optional<?>> two = pool.submit(worker);
+      start.countDown();
+      return (one.get().isPresent() ? 1 : 0) + (two.get().isPresent() ? 1 : 0);
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  /** The event has failed that often and waits as long as the policy says. */
+  private void assertWaitsAfter(UUID eventId, int tries) {
+    assertThat(state(eventId)).isEqualTo("PENDING");
+    assertThat(tries(eventId)).isEqualTo(tries);
+    double wait = retries.waitAfter(tries).orElseThrow().toSeconds();
+    assertThat(secondsToNextTry(eventId)).isBetween(wait - 5, wait);
+  }
+
+  @Transactional
+  int tries(UUID eventId) {
+    return ((Number)
+            em.createNativeQuery("select tries from outbox_event where id = ?1")
+                .setParameter(1, eventId)
+                .getSingleResult())
+        .intValue();
+  }
+
+  @Transactional
+  double secondsToNextTry(UUID eventId) {
+    return ((Number)
+            em.createNativeQuery(
+                    "select extract(epoch from next_try_at - now()) from outbox_event where id = ?1")
+                .setParameter(1, eventId)
+                .getSingleResult())
+        .doubleValue();
+  }
+
+  /** Ends the wait of an event. */
+  private void makeDue(UUID eventId) throws Exception {
+    tx.begin();
+    em.createNativeQuery("update outbox_event set next_try_at = now() where id = ?1")
+        .setParameter(1, eventId)
+        .executeUpdate();
+    tx.commit();
   }
 
   // ---------------------------------------------------------------- exam schedules (#258)
@@ -455,7 +627,7 @@ class ExportServiceTest {
   }
 
   @Test
-  void a_failing_server_call_writes_no_exam_calendar_and_the_event_is_handled() throws Exception {
+  void a_failing_server_call_writes_no_exam_calendar_and_the_event_waits() throws Exception {
     UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
     when(server.scheduledExams(scheduleId))
         .thenThrow(new jakarta.ws.rs.ProcessingException("server down"));
@@ -464,7 +636,7 @@ class ExportServiceTest {
     assertThat(poller.poll()).isEqualTo(1);
 
     assertThat(examCalendars(scheduleId)).isEmpty();
-    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertWaitsAfter(eventId, 1);
   }
 
   @Test
@@ -477,7 +649,7 @@ class ExportServiceTest {
     poller.poll();
 
     assertThat(examCalendars(scheduleId)).isEmpty();
-    assertThat(state(eventId)).isEqualTo("HANDLED");
+    assertWaitsAfter(eventId, 1);
   }
 
   @Test
@@ -585,6 +757,7 @@ class ExportServiceTest {
 
   @Test
   void the_metrics_show_the_duration_and_the_failures_of_the_exports() throws Exception {
+    throwing.failAlways();
     String before = metrics();
     pendingEvent(UUID.randomUUID());
 
@@ -689,7 +862,9 @@ class ExportServiceTest {
   @Transactional
   long fileCount(UUID timetableId) {
     return ((Number)
-            em.createNativeQuery("select count(*) from export_file where timetable_id = ?1")
+            em.createNativeQuery(
+                    "select count(*) from export_file where timetable_id = ?1"
+                        + " and format in ('html', 'count')")
                 .setParameter(1, timetableId)
                 .getSingleResult())
         .longValue();

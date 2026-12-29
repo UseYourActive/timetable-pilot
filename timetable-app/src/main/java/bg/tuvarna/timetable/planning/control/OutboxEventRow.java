@@ -41,6 +41,14 @@ class OutboxEventRow {
   @Column(name = "trace_parent", length = TraceParent.MAX_LENGTH)
   @Nullable String traceParent;
 
+  /** How often the export service has tried the event (ticket #541). */
+  @Column(name = "tries", nullable = false)
+  int tries;
+
+  /** When the next try is due; null before the first try and when none follows. */
+  @Column(name = "next_try_at")
+  @Nullable OffsetDateTime nextTryAt;
+
   /** For Hibernate. */
   protected OutboxEventRow() {}
 
