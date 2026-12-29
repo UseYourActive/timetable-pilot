@@ -255,6 +255,7 @@ export function App() {
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
             runs={runs}
+            datasets={datasets}
             runsLoaded={runsLoaded}
             selectedRun={selectedRun}
             onSelectRun={selectRun}

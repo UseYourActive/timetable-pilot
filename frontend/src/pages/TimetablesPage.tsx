@@ -15,6 +15,7 @@ import {
   api,
   exportHtml,
   unwrap,
+  type DatasetSummary,
   type FilterOptions,
   type Sheet,
   type SheetQuery,
@@ -27,7 +28,7 @@ import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
 import { describeError } from '../lib/errors';
-import { formatDateTime, publicationLabel } from '../lib/format';
+import { timetableLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -55,10 +56,15 @@ function showLoading(tab: Window | null) {
 /** How the codes of the study form are shown; they are sent as they are. */
 const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
 
+/** Text that breaks into lines, also inside a file name without spaces. */
+const WRAPPED = { whiteSpace: 'normal', overflowWrap: 'anywhere' };
+
 type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
+  /** The imported data, for the names staff read; visitors get none. */
+  datasets?: Pick<DatasetSummary, 'id' | 'name'>[];
   /** False until the list of timetables has arrived; until then the page does not say that there is none. */
   runsLoaded?: boolean;
   selectedRun?: string;
@@ -76,6 +82,7 @@ interface Props {
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
 export function TimetablesPage({
   runs,
+  datasets,
   runsLoaded = true,
   selectedRun,
   onSelectRun,
@@ -272,14 +279,14 @@ export function TimetablesPage({
             label="Разпис"
             value={runId ?? ''}
             onChange={(e) => onSelectRun(e.target.value)}
-            sx={{ minWidth: { md: 260 } }}
+            // A long name wraps, so its time is not cut off on a phone; `&&` wins over the nowrap of the Select.
+            sx={{ minWidth: { md: 260 }, '&& .MuiSelect-select': WRAPPED }}
           >
             {runs
               .filter((r) => r.status !== 'FAILED')
               .map((r) => (
-                <MenuItem key={r.id} value={r.id}>
-                  {formatDateTime(r.createdAt)} — {r.score ?? 'генерира се'}
-                  {publicationLabel(r) ? ` (${publicationLabel(r)})` : ''}
+                <MenuItem key={r.id} value={r.id} sx={WRAPPED}>
+                  {timetableLabel(r, canPublish, datasets)}
                 </MenuItem>
               ))}
           </TextField>

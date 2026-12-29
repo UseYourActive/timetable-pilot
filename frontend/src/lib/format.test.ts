@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SheetEntry, TimetableStatus } from '../api/client';
 import { exportQuery } from '../api/client';
-import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel, withReadableDates } from './format';
+import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel, timetableLabel, withReadableDates } from './format';
 
 const entry = (over: Partial<SheetEntry>): SheetEntry => ({
   lessonId: 'l1',
@@ -82,6 +82,52 @@ describe('grid and status helpers', () => {
   it('keeps only the view filters that are set for the export', () => {
     expect(exportQuery({})).toEqual({});
     expect(exportQuery({ specialty: 'СИТ', course: 3, q: '' })).toEqual({ specialty: 'СИТ', course: 3 });
+  });
+});
+
+describe('timetableLabel', () => {
+  const CREATED = '2026-12-01T10:00:00Z';
+  const PUBLISHED = '2026-12-02T11:30:00Z';
+  const at = (iso: string) => new Date(iso).toLocaleString('bg-BG');
+  const solved: TimetableStatus = {
+    id: 'r',
+    datasetId: 'd',
+    status: 'SOLVED',
+    lessons: 10,
+    createdAt: CREATED,
+    score: '-9hard/-2056soft',
+    publication: 'PUBLISHED',
+    publishedAt: PUBLISHED,
+  };
+  const datasets = [{ id: 'other', name: 'летен.json' }, { id: 'd', name: 'зимен.json' }];
+
+  it('tells a visitor only when the timetable was published', () => {
+    expect(timetableLabel(solved, false)).toBe(`Публикуван на ${at(PUBLISHED)}`);
+    // Without a time of publishing there is still no score.
+    expect(timetableLabel({ ...solved, publishedAt: undefined }, false)).toBe(`Създаден на ${at(CREATED)}`);
+  });
+
+  it('tells staff the data, creation time, score and state', () => {
+    expect(timetableLabel(solved, true, datasets)).toBe(`зимен.json — ${at(CREATED)} — -9hard/-2056soft (Публикуван)`);
+  });
+
+  it.each([
+    ['not in the list', [datasets[0]]],
+    ['not loaded', undefined],
+    ['named with blanks only', [{ id: 'd', name: '  ' }]],
+  ])('starts with the creation time when the data is %s', (_, known) => {
+    expect(timetableLabel(solved, true, known)).toBe(`${at(CREATED)} — -9hard/-2056soft (Публикуван)`);
+  });
+
+  it.each([undefined, '-9hard/-2056soft'])('says that a timetable is being generated, with the score %s so far', (score) => {
+    const running = { ...solved, status: 'SOLVING', score, publication: undefined } as TimetableStatus;
+    expect(timetableLabel(running, true, datasets)).toBe(`зимен.json — ${at(CREATED)} — генерира се`);
+  });
+
+  it('does not call an ended run without a score a running one', () => {
+    expect(timetableLabel({ ...solved, score: undefined, publication: 'DRAFT' }, true, datasets)).toBe(
+      `зимен.json — ${at(CREATED)} — без оценка (Чернова)`,
+    );
   });
 });
 
