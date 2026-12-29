@@ -121,6 +121,9 @@ public class ExamStore {
   @Transactional
   public Optional<ExamRun> transition(
       UUID id, Publication.Action action, String by, OffsetDateTime at) {
+    if (action == Publication.Action.PUBLISH) {
+      schedules.lockSession(id);
+    }
     Optional<ExamScheduleRow> found =
         schedules.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
@@ -140,6 +143,8 @@ public class ExamStore {
           .forEach(older ->
               older.setPublication(
                   older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      // The unique index allows no second published row, not even until the commit.
+      schedules.flush();
     }
     row.setPublication(next.publication());
     return Optional.of(next);

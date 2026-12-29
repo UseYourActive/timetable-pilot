@@ -20,6 +20,14 @@ test("the diagrams of the physical schema equal the migrations and show every ta
   assert.deepEqual([...drawn].sort(), [...tables.keys()].sort());
 });
 
+test("a unique index for some rows only is named with its condition", () => {
+  const dir = mkdtempSync(join(tmpdir(), "schema-"));
+  writeFileSync(join(dir, "V1__a.sql"), "CREATE TABLE room (id UUID PRIMARY KEY, state TEXT);\nCREATE UNIQUE INDEX room_one_idx ON room (id)\n  WHERE state = 'X';\n");
+  const tables = readSchema(dir);
+  assert.deepEqual(tables.get("room").indexes, [{ name: "room_one_idx", unique: true, columns: ["id"], where: "state = 'X'" }]);
+  assert.match(schemaMarkdown(tables), /уникален индекс `room_one_idx` \(id\) само за редовете с `state = 'X'`/);
+});
+
 test("migrations are read in Flyway order with later changes of columns, keys and indexes", () => {
   const dir = mkdtempSync(join(tmpdir(), "schema-"));
   writeFileSync(join(dir, "V10__b.sql"), "ALTER TABLE a ALTER COLUMN b DROP NOT NULL, ADD COLUMN c UUID REFERENCES a (id) ON DELETE SET NULL;\nCREATE INDEX a_c_idx ON a (c);\n");
