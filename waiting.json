@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:10:06.495Z",
+  "at": "2026-12-29T07:11:36.254Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #798 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T06:52:51.294Z"
+      "state": "[\"pr\",\"checks\",null,798,null,null,null,null,null]",
+      "since": "2026-12-29T07:11:36.254Z"
     },
     {
       "issue": 446,
@@ -194,13 +194,11 @@
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #796",
-      "also": [
-        "PR #796 is being changed"
-      ],
-      "state": "[\"running\",null,null,796,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T07:10:06.495Z"
+      "kind": "pr",
+      "reason": "PR #796 is approved and waits to be merged; 7 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,796,null,null,null,null,null]",
+      "since": "2026-12-29T07:11:36.254Z"
     },
     {
       "issue": 499,
