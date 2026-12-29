@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:29:25.730Z",
+  "at": "2026-12-29T02:30:13.138Z",
   "limit": null,
   "tickets": [
     {
@@ -471,15 +471,6 @@
       "since": "2026-12-29T01:35:58.777Z"
     },
     {
-      "issue": 567,
-      "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T02:29:25.730Z"
-    },
-    {
       "issue": 568,
       "title": "The back button leaves the application instead of returning to the last tab",
       "kind": "same-file",
@@ -602,10 +593,10 @@
       "issue": 600,
       "title": "Генериране: suggest a time that fits the size of the data",
       "kind": "waits-for",
-      "reason": "waits for ticket #596, #567",
+      "reason": "waits for ticket #596",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[596,567],null,null,null]",
-      "since": "2026-12-28T14:10:57.564Z"
+      "state": "[\"waits-for\",null,null,null,null,[596],null,null,null]",
+      "since": "2026-12-29T02:30:13.138Z"
     },
     {
       "issue": 606,
