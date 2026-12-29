@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:55:52.266Z",
+  "at": "2026-12-29T01:57:01.922Z",
   "limit": null,
   "tickets": [
     {
@@ -141,10 +141,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #719: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #736: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",719,null,null,null,null,null]",
-      "since": "2026-12-29T01:00:20.828Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",736,null,null,null,null,null]",
+      "since": "2026-12-29T01:57:01.922Z"
     },
     {
       "issue": 396,
@@ -455,11 +455,11 @@
     {
       "issue": 560,
       "title": "Изпити: while a schedule is generated, the list vanishes and the filters are lost with every better score",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #736 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T01:51:27.125Z"
+      "state": "[\"pr\",\"checks\",null,736,null,null,null,null,null]",
+      "since": "2026-12-29T01:57:01.922Z"
     },
     {
       "issue": 562,
@@ -483,10 +483,10 @@
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
       "kind": "same-file",
-      "reason": "same file as ticket #560: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as PR #736: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",null,560,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",736,null,null,null,null,null]",
+      "since": "2026-12-29T01:57:01.922Z"
     },
     {
       "issue": 568,
@@ -510,10 +510,10 @@
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #714: `frontend/src/App.tsx`",
+      "reason": "same file as PR #736: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",736,null,null,null,null,null]",
+      "since": "2026-12-29T01:57:01.922Z"
     },
     {
       "issue": 572,
@@ -644,11 +644,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T01:55:52.266Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T01:57:01.922Z"
     },
     {
       "issue": 625,
@@ -671,13 +671,11 @@
     {
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #730",
-      "also": [
-        "PR #730 is being changed"
-      ],
-      "state": "[\"running\",null,null,730,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:54:04.387Z"
+      "kind": "pr",
+      "reason": "PR #730 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,730,null,null,null,null,null]",
+      "since": "2026-12-29T01:57:01.922Z"
     },
     {
       "issue": 638,
@@ -754,11 +752,11 @@
     {
       "issue": 735,
       "title": "CI: a changed file with a Cyrillic name in thesis/ starts every slow job",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T01:55:52.266Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T01:57:01.922Z"
     }
   ]
 }
