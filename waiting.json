@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:49:22.248Z",
+  "at": "2026-12-29T16:50:12.483Z",
   "limit": null,
   "tickets": [
     {
@@ -187,11 +187,11 @@
     {
       "issue": 862,
       "title": "Change the room of a class in the grid, and show every place where the held class fits",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-29T16:49:22.248Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-29T16:50:12.483Z"
     },
     {
       "issue": 863,
