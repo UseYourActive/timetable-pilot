@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:07:45.404Z",
+  "at": "2026-12-29T17:10:06.985Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "pr",
-      "reason": "PR #866 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,866,null,null,null,null,null]",
-      "since": "2026-12-29T17:04:05.002Z"
+      "state": "[\"next\",null,null,866,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T17:10:06.985Z"
     },
     {
       "issue": 867,
@@ -221,20 +221,20 @@
     {
       "issue": 871,
       "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "running",
-      "reason": "running: idea-judge",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
-      "since": "2026-12-29T17:04:05.002Z"
-    },
-    {
-      "issue": 872,
-      "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
       "kind": "idea",
       "reason": "idea: waits for its turn, one idea at a time",
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:02:13.054Z"
+      "since": "2026-12-29T17:10:06.985Z"
+    },
+    {
+      "issue": 872,
+      "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
+      "kind": "next",
+      "reason": "next: idea-judge starts for the idea judge",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
+      "since": "2026-12-29T17:10:06.985Z"
     },
     {
       "issue": 873,
