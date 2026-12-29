@@ -122,11 +122,15 @@ Notes:
   E11 and E12 are soft, so no wish outweighs a hard rule. E12 rewards rather than penalises (the
   ticket asks for one rule that rewards and one that penalises); with one examiner both give the
   same order of schedules.
-* The explanation (`ExamService.ignoredPreferences`, `PreferenceExplainer`) lists every wish the
+* The explanation (`GET /api/exam-schedules/{examScheduleId}/ignored-wishes`, staff only and only for a solved run, #550;
+  `ExamService.ignoredPreferences`, `PreferenceExplainer`) lists every wish the
   schedule does not meet and why: the slot was agreed in advance (E10), no slot of the session meets
   it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), the
   solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Met preferred times are not listed as
   violations.
+* Working out the reasons takes almost a second per wish on a real session, so it stops after
+  `timetable.exams.ignored-wishes.time-limit` (default `PT10S`, checked before each wish) or 50 wishes. The wishes left are
+  still listed, with the reason that they were not checked (#550).
 * Planned, not built in #36: E8 also uses dated `additionalMemberships` from the perfokarta when a dataset is linked to the
   session (assumption, #36).
 * E15 is a tie-breaker, kept far below the other soft weights. Not built in #34: it pulls exams
@@ -163,6 +167,9 @@ Notes:
 | 8 | Given `PREFERRED` mornings, then a morning exam earns weight 5 and an afternoon exam nothing | `ExamRulesTest.E12_TeacherPreferred`, `PreferenceExplainerTest` (#36) |
 | 8a | Given a wish that conflicts with a hard rule, then it is ignored and the explanation names it and the rule | `PreferenceExplainerTest.a_wish_that_conflicts_with_a_hard_rule_is_ignored_and_explained` (#36) |
 | 8b | Given a wish of a teacher without an exam, then the session is imported and the ignored wishes name the teacher and the reason | `PreferenceExplainerTest`, `ExamSchedulesResourceTest` (#532) |
+| 8c | Given a solved schedule, when staff ask for its ignored wishes, then each comes with its reason, and with its exam when the teacher has one, and the exams stay the same; visitors get 401, other roles 403, also when it is published | `ExamSchedulesResourceTest` (#550) |
+| 8d | Given a run that is solving or has failed, when staff ask for its ignored wishes, then 409 says why | `ExamRunsTest`, `ExamSchedulesResourceTest` (#550) |
+| 8e | Given three ignored wishes and a time limit reached after the first, then all three are listed, the last two as not checked | `PreferenceExplainerTest` (#550) |
 | 9 | Given `exam-min-days-between.level=OFF`, then E3 never penalises | `ExamConstraintWeightsTest.level_off_switches_the_rule_off` (#34) |
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 10a | Given an unknown `fixed.room` or `resitOf`, when the session is submitted, then 400 names the exam and the value and nothing is stored | `ExamProblemBuilderTest`, `ExamSchedulesResourceTest` (#532) |

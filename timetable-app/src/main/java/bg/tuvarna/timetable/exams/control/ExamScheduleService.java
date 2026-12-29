@@ -10,6 +10,8 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
+import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.Publication;
@@ -269,15 +271,16 @@ public class ExamScheduleService {
     if (best != null) {
       return Optional.of(best);
     }
-    Optional<ExamRun> run = store.find(id);
-    if (run.isEmpty()) {
-      return Optional.empty();
-    }
+    return store.find(id).flatMap(this::storedSchedule);
+  }
+
+  /** The stored schedule of a run as a new object, which only the caller has. */
+  private Optional<ExamSchedule> storedSchedule(ExamRun run) {
     Optional<ExamSchedule> problem =
-        document(run.get().sessionId()).map(input -> exams.problemToRead(input, rooms.rooms()));
+        document(run.sessionId()).map(input -> exams.problemToRead(input, rooms.rooms()));
     problem.ifPresent(schedule -> {
       store
-          .solutionJson(id)
+          .solutionJson(run.id())
           .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
       solutionManager.update(schedule);
     });
@@ -287,6 +290,21 @@ public class ExamScheduleService {
   /** The rules a run's schedule breaks, hard ones first (F15). */
   public Optional<List<ExamViolation>> violations(UUID id) {
     return schedule(id).map(exams::explain);
+  }
+
+  /**
+   * The teachers' wishes a solved run does not meet, each with the reason (F9, F15). They are
+   * worked out on a schedule of their own, never on the live one that the solver and other requests
+   * share.
+   *
+   * @throws RunNotSolvedException when the run is still solving or has failed
+   */
+  public Optional<List<IgnoredPreference>> ignoredWishes(UUID id) {
+    Optional<ExamRun> run = store.find(id);
+    if (run.isPresent() && run.get().status() != RunStatus.SOLVED) {
+      throw new RunNotSolvedException(run.get().status());
+    }
+    return run.flatMap(this::storedSchedule).map(exams::ignoredPreferences);
   }
 
   private Optional<ExamSessionInput> document(UUID sessionId) {
