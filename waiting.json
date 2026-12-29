@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:51:18.481Z",
+  "at": "2026-12-29T03:52:04.149Z",
   "limit": null,
   "tickets": [
     {
@@ -322,13 +322,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #752",
-      "also": [
-        "PR #752 is being changed"
-      ],
-      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T03:46:39.116Z"
+      "kind": "pr",
+      "reason": "PR #752 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
+      "since": "2026-12-29T03:52:04.149Z"
     },
     {
       "issue": 537,
@@ -461,13 +459,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #741",
-      "also": [
-        "PR #741 is being changed"
-      ],
-      "state": "[\"running\",null,null,741,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T03:51:18.481Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,741,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T03:52:04.149Z"
     },
     {
       "issue": 592,
@@ -665,13 +661,13 @@
     {
       "issue": 762,
       "title": "Security: Missing regular expression anchor (js/regex/missing-regexp-anchor)",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [
         "blocked: waits for the ticket writer to correct it"
       ],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T03:46:39.116Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T03:52:04.149Z"
     }
   ]
 }
