@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T13:59:57.711Z",
+  "at": "2026-12-29T14:00:45.842Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 842,
       "title": "PlanningTooLong must not fire for a normal 30-minute run of the whole university",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T13:59:57.711Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T14:00:45.842Z"
     }
   ]
 }
