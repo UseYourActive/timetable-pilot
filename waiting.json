@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:52:04.149Z",
+  "at": "2026-12-29T03:54:02.702Z",
   "limit": null,
   "tickets": [
     {
@@ -12,22 +12,13 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 119,
-      "title": "Thesis: complete check",
-      "kind": "pr",
-      "reason": "PR #721 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,721,null,null,null,null,null]",
-      "since": "2026-12-29T03:30:27.186Z"
-    },
-    {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "waits-for",
-      "reason": "waits for ticket #119",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[119],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 171,
@@ -304,11 +295,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "same-file",
-      "reason": "same file as PR #721: `thesis/chapters/4.3-algorithms.md`",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",721,null,null,null,null,null]",
-      "since": "2026-12-29T01:07:32.807Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 530,
@@ -332,10 +323,10 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #754: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",754,null,null,null,null,null]",
-      "since": "2026-12-29T03:13:49.516Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",752,null,null,null,null,null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 538,
@@ -358,29 +349,20 @@
     {
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "same-file",
-      "reason": "same file as PR #754: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",754,null,null,null,null,null]",
-      "since": "2026-12-29T03:13:49.516Z"
-    },
-    {
-      "issue": 550,
-      "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
-      "kind": "pr",
-      "reason": "PR #754 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,754,null,null,null,null,null]",
-      "since": "2026-12-29T03:33:20.170Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "waits-for",
-      "reason": "waits for ticket #550",
+      "kind": "same-file",
+      "reason": "same file as PR #764: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[550],null,null,null]",
-      "since": "2026-12-28T13:00:37.162Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",764,null,null,null,null,null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 555,
@@ -439,31 +421,24 @@
       "since": "2026-12-29T03:41:55.647Z"
     },
     {
-      "issue": 572,
-      "title": "Tests that rule weights, daily hours and part-time availability really reach the solver",
-      "kind": "pr",
-      "reason": "PR #749 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,749,null,null,null,null,null]",
-      "since": "2026-12-29T03:21:54.201Z"
-    },
-    {
       "issue": 573,
       "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "waits-for",
-      "reason": "waits for ticket #572",
+      "kind": "same-file",
+      "reason": "same file as PR #752: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[572],null,null,null]",
-      "since": "2026-12-28T13:43:30.701Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",752,null,null,null,null,null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,741,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T03:52:04.149Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #741",
+      "also": [
+        "PR #741 is being changed"
+      ],
+      "state": "[\"running\",null,null,741,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 592,
@@ -540,22 +515,22 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T03:51:18.481Z"
+      "kind": "pr",
+      "reason": "PR #747 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "pr",
-      "reason": "PR #738 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
-      "since": "2026-12-29T03:36:44.994Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 625,
@@ -625,11 +600,11 @@
     {
       "issue": 728,
       "title": "Thesis diagrams: titles of states clear of borders and arrows, and a check for filled start and end symbols",
-      "kind": "waits-for",
-      "reason": "waits for ticket #119",
+      "kind": "same-file",
+      "reason": "same file as ticket #120: `thesis/sources.md`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[119],null,null,null]",
-      "since": "2026-12-29T02:45:24.396Z"
+      "state": "[\"same-file\",null,\"thesis/sources.md\",null,120,null,null,null,null]",
+      "since": "2026-12-29T03:54:02.702Z"
     },
     {
       "issue": 737,
@@ -661,13 +636,13 @@
     {
       "issue": 762,
       "title": "Security: Missing regular expression anchor (js/regex/missing-regexp-anchor)",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [
         "blocked: waits for the ticket writer to correct it"
       ],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T03:52:04.149Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T03:54:02.702Z"
     }
   ]
 }
