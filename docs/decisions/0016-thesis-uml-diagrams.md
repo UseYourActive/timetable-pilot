@@ -39,7 +39,13 @@ because UML 2.5.1 draws an action (§16.2.4) and a state (§14.2.4) as a rounded
 `node tools/thesis/diagrams.mjs` renders all `.puml` below `thesis/diagrams` to SVG and PNG and fails when PlantUML
 reports an error, when a text would print below 9 pt (font px × 0.75 × min(1, 601.6 px / width)), when a colour other
 than black or white is used, when a word is not Bulgarian (UML keywords, stereotypes, acronyms, names from code
-and a `' латиница:` list are allowed), or when the border of a drawn rectangle cuts through a text.
+and a `' латиница:` list are allowed), when the border of a drawn rectangle cuts through a text, or when a start or
+end symbol is not filled.
+Start and end symbols are filled, as UML 2.5.1 draws the initial pseudostate and the final state (state machines) and
+the initial and final node (activities): a filled circle, and a circle around a filled one. The theme plain draws both
+hollow, so `style.iuml` fills them for all diagrams (`StateStartColor`, `ActivityStartColor` and the `circle` block of its
+`<style>`); a diagram needs no style of its own. The renderer (`checkSvg`) recognises them by their radius in the SVG, 10 px for
+the start symbol and 6 px for the inside of the end symbol, and names each one that is not black, also in the examples.
 Required interfaces are drawn with a solid line to the socket (`A --( I`), never dashed (`..(`), as UML 2.5.1 §11.6.4.
 
 ### Consequences
@@ -55,3 +61,8 @@ Required interfaces are drawn with a solid line to the socket (`A --( I`), never
 - Bad: PlantUML centres a port or interface label on its port, so a label can lie on the border of its classifier.
   The label is then padded with non-breaking spaces on one side (`"вход\u00a0…"`) to move it fully outside;
   the border check finds the cases that need it.
+- Bad: PlantUML draws the title bar of a composite state 5 px less high when an arrow enters the state from above, so the title
+  sits tight under the border. An empty first line moves it down (`state "\nSOLVED" as SOLVED`), and non-breaking
+  spaces behind it move it to the left, away from an arrow (`state "\nИзгледи за всички\u00a0…" as P`, typed as the
+  character U+00A0). `tools/thesis/diagrams.test.mjs` checks both diagrams that need it: `3.7-navigation` and
+  `3.4-state-timetable`.
