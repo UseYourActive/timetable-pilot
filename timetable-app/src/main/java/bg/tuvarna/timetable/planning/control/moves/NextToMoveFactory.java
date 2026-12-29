@@ -128,6 +128,10 @@ public final class NextToMoveFactory implements MoveIteratorFactory<Timetable, P
       return related.getOrDefault(lesson, List.of());
     }
 
+    private boolean canUse(Lesson lesson, Timeslot time) {
+      return times.getOrDefault(lesson, Set.of()).contains(time);
+    }
+
     PlaceMove next(Random random) {
       for (int i = 0; i < TRIES; i++) {
         Lesson lesson = movable.get(random.nextInt(movable.size()));
@@ -153,7 +157,7 @@ public final class NextToMoveFactory implements MoveIteratorFactory<Timetable, P
       int start =
           after ? there.startHour() + other.getHours() : there.startHour() - lesson.getHours();
       Timeslot time = new Timeslot(there.day(), start, there.date());
-      if (!times.get(lesson).contains(time)) {
+      if (!canUse(lesson, time)) {
         // Classes start with a period, so beside a class of three hours one hour stays free.
         time = new Timeslot(there.day(), after ? start + 1 : start - 1, there.date());
       }
@@ -174,7 +178,7 @@ public final class NextToMoveFactory implements MoveIteratorFactory<Timetable, P
 
     /** The class at that time in a free room; null when the time is not allowed or not free. */
     private @Nullable Place place(Lesson lesson, Timeslot time, Lesson leaving, Random random) {
-      if (time.equals(lesson.getTimeslot()) || !times.get(lesson).contains(time)) {
+      if (time.equals(lesson.getTimeslot()) || !canUse(lesson, time)) {
         return null;
       }
       for (Lesson other : related(lesson)) {

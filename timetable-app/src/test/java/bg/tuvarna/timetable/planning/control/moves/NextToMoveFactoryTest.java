@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -204,7 +203,7 @@ class NextToMoveFactoryTest {
     PlaceMove move = new PlaceMove(List.of(new Place(moved, FRIDAY_9, HALL_2)));
 
     assertThat(move.isMoveDoable(director(moved))).isTrue();
-    move.doMoveOnly(director(moved));
+    move.doMoveOnGenuineVariables(director(moved));
 
     assertThat(moved.getTimeslot()).isEqualTo(FRIDAY_9);
     assertThat(moved.getRoom()).isEqualTo(HALL_2);
@@ -268,7 +267,7 @@ class NextToMoveFactoryTest {
             List.of(),
             List.of(),
             List.of(lessons),
-            ConstraintWeightOverrides.of(Map.of()));
+            ConstraintWeightOverrides.none());
     return (ScoreDirector<Timetable>)
         Proxy.newProxyInstance(
             getClass().getClassLoader(),
