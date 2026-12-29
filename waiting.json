@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:14:16.684Z",
+  "at": "2026-12-29T02:15:24.128Z",
   "limit": null,
   "tickets": [
     {
@@ -493,11 +493,13 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,714,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:14:16.684Z"
+      "kind": "running",
+      "reason": "running: designer on PR #714",
+      "also": [
+        "PR #714 is being changed"
+      ],
+      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T02:15:24.128Z"
     },
     {
       "issue": 570,
@@ -529,13 +531,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #741",
-      "also": [
-        "PR #741 is being changed"
-      ],
-      "state": "[\"running\",null,null,741,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T02:14:16.684Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,741,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T02:15:24.128Z"
     },
     {
       "issue": 586,
@@ -630,13 +630,11 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #733",
-      "also": [
-        "PR #733 is being changed"
-      ],
-      "state": "[\"running\",null,null,733,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T02:12:20.038Z"
+      "kind": "pr",
+      "reason": "PR #733 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,733,null,null,null,null,null]",
+      "since": "2026-12-29T02:15:24.128Z"
     },
     {
       "issue": 623,
