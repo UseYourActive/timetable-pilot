@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:30:27.186Z",
+  "at": "2026-12-29T03:33:20.170Z",
   "limit": null,
   "tickets": [
     {
@@ -374,13 +374,11 @@
     {
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #754",
-      "also": [
-        "PR #754 is being changed"
-      ],
-      "state": "[\"running\",null,null,754,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T03:30:27.186Z"
+      "kind": "pr",
+      "reason": "PR #754 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,754,null,null,null,null,null]",
+      "since": "2026-12-29T03:33:20.170Z"
     },
     {
       "issue": 551,
@@ -559,7 +557,7 @@
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
       "kind": "pr",
-      "reason": "PR #747 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #747 is approved and waits to be merged; 2 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
       "since": "2026-12-29T03:30:27.186Z"
@@ -597,7 +595,7 @@
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "pr",
-      "reason": "PR #730 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #730 is approved and waits to be merged; 1 ticket waits for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,730,null,null,null,null,null]",
       "since": "2026-12-29T03:11:03.818Z"
@@ -633,7 +631,7 @@
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
       "kind": "pr",
-      "reason": "PR #751 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #751 is approved and waits to be merged; 2 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,751,null,null,null,null,null]",
       "since": "2026-12-29T03:10:12.638Z"
@@ -666,15 +664,6 @@
       "since": "2026-12-29T01:58:50.846Z"
     },
     {
-      "issue": 757,
-      "title": "Quick check fails offline for timetable-export: the workspace lacks its Quarkus deployment artifacts",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T03:27:31.833Z"
-    },
-    {
       "issue": 758,
       "title": "Quick check: run the thesis listing tests when a class cited in the thesis changes",
       "kind": "idea",
@@ -682,6 +671,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T03:26:28.007Z"
+    },
+    {
+      "issue": 759,
+      "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
+      "kind": "same-file",
+      "reason": "same file as PR #751: `tools/workspace/check.mjs`",
+      "also": [],
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",751,null,null,null,null,null]",
+      "since": "2026-12-29T03:33:20.170Z"
     }
   ]
 }
