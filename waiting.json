@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:42:56.872Z",
+  "at": "2026-12-29T18:46:02.491Z",
   "limit": null,
   "tickets": [
     {
@@ -232,11 +232,13 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,898,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T18:42:56.872Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #898",
+      "also": [
+        "PR #898 is being changed"
+      ],
+      "state": "[\"running\",null,null,898,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T18:46:02.491Z"
     },
     {
       "issue": 887,
