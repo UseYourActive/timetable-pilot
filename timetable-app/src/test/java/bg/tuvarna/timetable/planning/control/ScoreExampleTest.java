@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The small example of thesis section 4.3: one Monday of two subgroups, scored with the weight of
  * R13 from application.properties (2 per idle hour): at the start, after one change move, after one
- * swap move and after three change moves of the solver.
+ * swap move and after three change moves or two exchanges of times of the solver.
  */
 class ScoreExampleTest {
 
@@ -94,5 +94,24 @@ class ScoreExampleTest {
     // start.
     assertThat(score()).isEqualTo(HardSoftScore.of(0, -2));
     assertThat(score()).isGreaterThan(HardSoftScore.of(0, -4));
+  }
+
+  @Test
+  void two_exchanges_of_times_reach_the_same_position_without_a_worse_one() {
+    // NextToMoveFactory exchanges the times and each class keeps its room.
+    exchangeTimes(lecture, labB);
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -4));
+
+    exchangeTimes(lecture, labA);
+    assertThat(lecture.getTimeslot()).isEqualTo(new Timeslot(MONDAY, 3));
+    assertThat(labA.getTimeslot()).isEqualTo(new Timeslot(MONDAY, 5));
+    assertThat(labB.getTimeslot()).isEqualTo(new Timeslot(MONDAY, 1));
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -2));
+  }
+
+  private static void exchangeTimes(Lesson first, Lesson second) {
+    Timeslot time = first.getTimeslot();
+    first.setTimeslot(second.getTimeslot());
+    second.setTimeslot(time);
   }
 }

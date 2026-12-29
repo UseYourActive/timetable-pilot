@@ -203,7 +203,7 @@ export function charts(m, samples) {
     rows: hard.map((r) => `${r.spec} ${r.rule}`),
     series: ['официален', 'генериран'],
     values: hard.map((r) => [r.official, r.generated]),
-    note: `${OWN}; брой нарушения; Q001, OfficialScoreRun от 29.12.2026 г. (#528)`,
+    note: `${OWN}; брой нарушения; Q001, OfficialScoreRun от 29.12.2026 г. (#597)`,
   });
   const soft = o.rules.filter((r) => r.level === 'soft');
   files['5-official-soft'] = barsSvg({
@@ -211,7 +211,7 @@ export function charts(m, samples) {
     rows: [...soft.map((r) => `${r.spec} ${r.rule}`), 'R13 часове, преподаватели', 'R13 часове, подгрупи'],
     series: ['официален', 'генериран'],
     values: [...soft.map((r) => [r.official, r.generated]), [o.gapHours.teacher.official, o.gapHours.teacher.generated], [o.gapHours.subgroup.official, o.gapHours.subgroup.generated]],
-    note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 29.12.2026 г. (#528)`,
+    note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 29.12.2026 г. (#597)`,
   });
   const e = m.exams;
   const days = ['0', '1', '2', '3', '4', '5', '6', '7+'];
