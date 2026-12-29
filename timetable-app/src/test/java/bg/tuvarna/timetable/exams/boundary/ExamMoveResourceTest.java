@@ -600,8 +600,11 @@ class ExamMoveResourceTest {
       assertThat(answer.getList("times")).isEmpty();
       assertThat(answer.getString("timeRefusal")).contains(agreed.getValue(), "E10");
       assertThat(answer.getList("rooms")).isNotEmpty();
-      assertThat(answer.getString("roomRefusal")).isNull();
+      assertThat(answer.getMap("")).as("absent, not null").doesNotContainKey("roomRefusal");
     }
+    assertThat(offered(withoutRoom, "sit2-db").getMap(""))
+        .as("nothing is agreed")
+        .containsOnlyKeys("times", "rooms", "movedTogether");
   }
 
   @Test
