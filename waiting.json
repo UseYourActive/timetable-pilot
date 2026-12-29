@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:09:29.118Z",
+  "at": "2026-12-29T10:10:30.692Z",
   "limit": null,
   "tickets": [
     {
@@ -32,11 +32,13 @@
     {
       "issue": 185,
       "title": "Room sheets with occupancy per room",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,819,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T10:09:29.118Z"
+      "kind": "running",
+      "reason": "running: designer on PR #819",
+      "also": [
+        "PR #819 is being changed"
+      ],
+      "state": "[\"running\",null,null,819,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T10:10:30.692Z"
     },
     {
       "issue": 270,
@@ -170,12 +172,12 @@
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
       "kind": "running",
-      "reason": "running: designer on PR #817",
+      "reason": "running: ui-tester on PR #817",
       "also": [
         "PR #817 is being changed"
       ],
-      "state": "[\"running\",null,null,817,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T10:06:05.356Z"
+      "state": "[\"running\",null,null,817,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T10:10:30.692Z"
     },
     {
       "issue": 527,
