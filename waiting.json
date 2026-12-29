@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:58:25.143Z",
+  "at": "2026-12-29T04:59:44.060Z",
   "limit": null,
   "tickets": [
     {
@@ -266,11 +266,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "pr",
-      "reason": "PR #770 waits for its checks",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
-      "since": "2026-12-29T04:56:06.118Z"
+      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T04:59:44.060Z"
     },
     {
       "issue": 530,
@@ -446,22 +446,22 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T04:56:06.118Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T04:59:44.060Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,738,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:58:25.143Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:59:44.060Z"
     },
     {
       "issue": 625,
@@ -493,11 +493,11 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to continue",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T04:56:06.118Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T04:59:44.060Z"
     },
     {
       "issue": 699,
