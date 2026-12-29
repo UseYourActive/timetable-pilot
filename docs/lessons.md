@@ -425,6 +425,10 @@ A parameter was overwritten because names ignore upper and lower case, and Bulga
 Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
 **Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.
 
+### A page asked for everything twice, and its test failed at random (#559, run 52407100664)
+Two tests that hold an answer back failed only on a busy runner. 300 ms after opening, the search field of `TimetablesPage` stored an equal but new `query` object, so the page read the sheets again and dropped the answer that the test was holding.
+**Rule:** an update of a state that effects depend on returns the same object when nothing changed. When a held answer is never shown, count the requests before making a wait longer. The test 'reads the sheets once when the page opens' covers it.
+
 ### A stand-in `fetch` in Vitest never got called
 `openapi-fetch` takes `globalThis.fetch` when the client is created, at import time, and builds a `Request` from `/api/...`, which Node refuses ("Failed to parse URL") although a browser accepts it. Every call failed before it reached the stub.
 **Rule:** replace `fetch` and `Request` inside `vi.hoisted` before the imports, and resolve relative URLs against `window.location` (see `frontend/src/App.test.tsx`). For a single page, `vi.spyOn(api, 'GET')` stays simpler.

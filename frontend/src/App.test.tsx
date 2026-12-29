@@ -409,8 +409,8 @@ describe('App by role', () => {
       route(sheets, () => json([sheet]));
       route('POST /auth/refresh', () => json(staffSession));
       render(<App />);
-      // The page asks for the sheets a second time when its search field settles; only then is a count reliable.
-      await waitFor(() => expect(calls(sheets)).toHaveLength(2));
+      // The page asks for the sheets once; a second request (the search field settling, #559) would spoil the counts below.
+      await waitFor(() => expect(calls(sheets)).toHaveLength(1));
       fireEvent.click(await lesson());
 
       route(lists, list);
