@@ -249,7 +249,7 @@ taskset -c 0,1 java -Dseed=0 -cp "target/test-classes:target/classes:target/quar
   bg.tuvarna.timetable.planning.control.OfficialScoreRun 300
 ```
 
-Days are those of a subgroup with at least one class in teaching weeks 3 and 4 together. The official data has no times for sport, so its numbers compare with the columns without sport. R7: score (matches).
+Days are those of a subgroup with at least one class in teaching weeks 3 and 4 together. The official data has no times for sport, so its numbers compare with the columns without sport; for the same reason its 235 matches of R17 look worse than they are. R7: score (matches).
 
 | | Seed | Hard | Soft | Single-class days without sport | With sport | Short nights without / with sport | Gap hours of subgroups | Gap hours of teachers | R7 | Unplaced | Score calculations per second |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -273,7 +273,16 @@ So 3 and 10 were not measured. The generated timetable now has fewer single-clas
 
 The curve of [#853](#whole-university-over-time-with-the-new-search) and the time it recommends belong to the version without this rule; they were not measured again. Two seeds show the direction, not the spread, and a time limit does not repeat exactly.
 
-SAMPLE
+**The sample** (251 weekly classes) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
+
+| Seed | `main`, 60 s: hard / soft | Weight 5, 60 s: hard / soft | R17 in it: score (matches) |
+| --- | --- | --- | --- |
+| 0 | 0 / -38 | 0 / -433 | -265 (53) |
+| 1 | 0 / -56 | 0 / -368 | -230 (46) |
+| 2 | 0 / -92 | 0 / -356 | -250 (50) |
+
+The soft score is lower because the rule counts what was not counted before; -38 and -433 do not compare. In a department's file most subgroups have few classes, so many days with one class cannot be avoided. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-433soft, 0hard/-368soft and 0hard/-370soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -62, -70 and -98.
+
 ### Whole university over time with the new search
 
 #853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed. The curve was measured before R17 ([#881](#days-with-a-single-class-r17)) and has no points of that rule.

@@ -6,40 +6,41 @@
   "weights" : {
     "keep-placement" : "SOFT:10",
     "lectures-only-day" : "SOFT:20",
+    "single-class-day" : "SOFT:5",
     "sport-last" : "SOFT:20",
     "student-gaps" : "SOFT:2"
   },
   "runs" : [ {
     "seed" : 0,
     "hard" : 0,
-    "soft" : -62,
-    "score" : "0hard/-62soft",
-    "millis" : 12185,
-    "scoreCalculations" : 316397,
-    "scoreCalculationsPerSecond" : 25991,
+    "soft" : -433,
+    "score" : "0hard/-433soft",
+    "millis" : 11654,
+    "scoreCalculations" : 458049,
+    "scoreCalculationsPerSecond" : 39327,
     "timedOut" : false
   }, {
     "seed" : 1,
     "hard" : 0,
-    "soft" : -70,
-    "score" : "0hard/-70soft",
-    "millis" : 10646,
-    "scoreCalculations" : 307341,
-    "scoreCalculationsPerSecond" : 28890,
+    "soft" : -368,
+    "score" : "0hard/-368soft",
+    "millis" : 11173,
+    "scoreCalculations" : 457128,
+    "scoreCalculationsPerSecond" : 40935,
     "timedOut" : false
   }, {
     "seed" : 2,
     "hard" : 0,
-    "soft" : -98,
-    "score" : "0hard/-98soft",
-    "millis" : 9970,
-    "scoreCalculations" : 305526,
-    "scoreCalculationsPerSecond" : 30684,
+    "soft" : -370,
+    "score" : "0hard/-370soft",
+    "millis" : 10724,
+    "scoreCalculations" : 444074,
+    "scoreCalculationsPerSecond" : 41428,
     "timedOut" : false
   } ],
   "median" : {
     "hard" : 0.0,
-    "soft" : -70.0,
-    "millis" : 10646.0
+    "soft" : -370.0,
+    "millis" : 11173.0
   }
 }
