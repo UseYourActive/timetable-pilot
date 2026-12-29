@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:25:44.990Z",
+  "at": "2026-12-29T16:26:47.872Z",
   "limit": null,
   "tickets": [
     {
@@ -77,11 +77,11 @@
     {
       "issue": 430,
       "title": "Decide on Harden-Runner block mode for the release workflow after two recorded releases",
-      "kind": "next",
-      "reason": "next: architect starts to start",
+      "kind": "running",
+      "reason": "running: architect",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"architect\",\"run\"]",
-      "since": "2026-12-29T16:25:44.990Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"architect\",null]",
+      "since": "2026-12-29T16:26:47.872Z"
     },
     {
       "issue": 450,
