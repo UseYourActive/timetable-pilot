@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:28:50.486Z",
+  "at": "2026-12-29T07:30:14.394Z",
   "limit": null,
   "tickets": [
     {
@@ -150,21 +150,21 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "running",
-      "reason": "running: backend-developer on PR #798",
+      "reason": "running: security-reviewer on PR #798",
       "also": [
         "PR #798 is being changed"
       ],
-      "state": "[\"running\",null,null,798,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T07:14:30.120Z"
+      "state": "[\"running\",null,null,798,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T07:30:14.394Z"
     },
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #638: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,638,null,null,null,null]",
+      "since": "2026-12-29T07:30:14.394Z"
     },
     {
       "issue": 447,
@@ -332,19 +332,10 @@
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
       "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/paths.mjs`",
+      "reason": "same file as ticket #638: `tools/ci/paths.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T06:11:06.344Z"
-    },
-    {
-      "issue": 625,
-      "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "pr",
-      "reason": "PR #782 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,782,null,null,null,null,null]",
-      "since": "2026-12-29T07:22:19.072Z"
+      "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",null,638,null,null,null,null]",
+      "since": "2026-12-29T07:30:14.394Z"
     },
     {
       "issue": 626,
@@ -358,11 +349,11 @@
     {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
-      "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/changes.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T07:30:14.394Z"
     },
     {
       "issue": 699,
@@ -377,10 +368,10 @@
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
       "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #638: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,638,null,null,null,null]",
+      "since": "2026-12-29T07:30:14.394Z"
     },
     {
       "issue": 761,
