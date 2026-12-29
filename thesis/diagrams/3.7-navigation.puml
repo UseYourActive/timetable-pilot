@@ -1,14 +1,7 @@
 @startuml
 !include style.iuml
-' UML 2.5.1: състоянието е със заоблени ъгли (ADR 0016), началното псевдосъстояние е запълнен кръг
+' UML 2.5.1: състоянието е със заоблени ъгли (ADR 0016)
 skinparam roundCorner 20
-<style>
-stateDiagram {
-  start {
-    BackgroundColor #000000
-  }
-}
-</style>
 ' Навигация между изгледите на клиента (App.tsx); адресът пази изгледа (#generate)
 state "Изгледи на служителя" as S {
   state Импорт
