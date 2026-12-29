@@ -7,9 +7,11 @@ import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.config.solver.SolverManagerConfig;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.entity.Publication;
@@ -23,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -52,8 +55,9 @@ class ExamRunsTest {
     ExamSessionInfo blank = service.importSession(ExamSolveFixtures.synthetic(), "  ");
     ExamSessionInfo named = service.importSession(ExamSolveFixtures.synthetic(), "  Зимна  ");
 
-    assertThat(unnamed.name()).isEqualTo("REGULAR FULL_TIME 25.01.2027");
-    assertThat(blank.name()).isEqualTo("REGULAR FULL_TIME 25.01.2027");
+    String settings = "Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г.";
+    assertThat(unnamed.name()).isEqualTo(settings);
+    assertThat(blank.name()).isEqualTo(settings);
     assertThat(named.name()).isEqualTo("Зимна");
     assertThat(named.exams()).isEqualTo(EXAMS);
     assertThat(named.kind()).hasToString("REGULAR");
@@ -62,6 +66,44 @@ class ExamRunsTest {
     assertThat(named.lastDay()).isEqualTo(LocalDate.of(2027, 2, 12));
     assertThat(named.importedAt()).isNotNull();
     assertThat(service.sessions()).containsExactly(named, blank, unnamed);
+  }
+
+  @Test
+  void a_part_time_resit_session_without_a_name_is_called_so_in_bulgarian() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    ExamSessionInput.Session s = input.session();
+    ExamSessionInput resit =
+        new ExamSessionInput(
+            input.synthetic(),
+            new ExamSessionInput.Session(
+                ExamKind.RESIT,
+                StudyForm.PART_TIME,
+                s.academicYear(),
+                s.semester(),
+                s.firstDay(),
+                s.lastDay(),
+                s.weekdays(),
+                s.startTimes(),
+                s.minDaysBetween()),
+            input.nonExamDays(),
+            input.exams());
+
+    assertThat(service.importSession(resit, null).name())
+        .isEqualTo("Поправителна сесия, задочно обучение, 25.01.2027 г.–12.02.2027 г.");
+  }
+
+  @Test
+  void the_document_of_a_session_is_read_once_for_twenty_schedules() {
+    ExamSessionInfo session = service.importSession(ExamSolveFixtures.synthetic(), "Зимна");
+    ExamSessionInfo other = service.importSession(ExamSolveFixtures.synthetic(), "Друга");
+    for (int i = 0; i < 20; i++) {
+      store.create(ExamRun.started(UUID.randomUUID(), session.id(), now(), 60, EXAMS));
+    }
+
+    assertThat(service.sessionsOf(service.list(true)))
+        .containsExactly(Map.entry(session.id(), session));
+    assertThat(store.documentsRead).containsExactly(session.id()).doesNotContain(other.id());
+    assertThat(service.sessionsOf(List.of())).isEmpty();
   }
 
   @Test
@@ -465,6 +507,7 @@ class ExamRunsTest {
     final Map<UUID, StoredSession> sessions = new LinkedHashMap<>();
     final Map<UUID, ExamRun> runs = new LinkedHashMap<>();
     final Map<UUID, String> solutions = new LinkedHashMap<>();
+    final List<UUID> documentsRead = new ArrayList<>();
     boolean failNextFinish;
 
     MemoryExams() {
@@ -478,7 +521,14 @@ class ExamRunsTest {
 
     @Override
     public synchronized Optional<StoredSession> session(UUID id) {
+      documentsRead.add(id);
       return Optional.ofNullable(sessions.get(id));
+    }
+
+    @Override
+    public synchronized List<StoredSession> sessions(Set<UUID> ids) {
+      documentsRead.addAll(ids);
+      return ids.stream().map(sessions::get).toList();
     }
 
     @Override
