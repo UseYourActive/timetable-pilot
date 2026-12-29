@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:51:24.462Z",
+  "at": "2026-12-29T14:56:23.632Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 600,
       "title": "Генериране: suggest a time that fits the size of the data",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #848 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T14:51:24.462Z"
+      "state": "[\"pr\",\"checks\",null,848,null,null,null,null,null]",
+      "since": "2026-12-29T14:56:23.632Z"
     },
     {
       "issue": 626,
@@ -185,13 +185,11 @@
     {
       "issue": 846,
       "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "running",
-      "reason": "running: debugger on PR #847",
-      "also": [
-        "PR #847 is being changed"
-      ],
-      "state": "[\"running\",null,null,847,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T14:51:24.462Z"
+      "kind": "pr",
+      "reason": "PR #847 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,847,null,null,null,null,null]",
+      "since": "2026-12-29T14:56:23.632Z"
     }
   ]
 }
