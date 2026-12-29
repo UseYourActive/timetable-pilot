@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:31:16.988Z",
+  "at": "2026-12-29T06:32:53.233Z",
   "limit": null,
   "tickets": [
     {
@@ -259,20 +259,20 @@
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
-      "kind": "pr",
-      "reason": "PR #789 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,789,null,null,null,null,null]",
-      "since": "2026-12-29T06:18:42.355Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T06:32:53.233Z"
     },
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "same-file",
-      "reason": "same file as PR #789: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #788: `timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",789,null,null,null,null,null]",
-      "since": "2026-12-29T05:57:41.716Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/settings/control/SettingsStore.java\",788,null,null,null,null,null]",
+      "since": "2026-12-29T06:32:53.233Z"
     },
     {
       "issue": 555,
