@@ -1,10 +1,12 @@
 package bg.tuvarna.timetable.exams.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.SqlRecorder;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -64,8 +66,60 @@ class ExamStoreTest {
                 2,
                 "0hard/-3soft",
                 null,
-                PublicationState.draft()));
+                PublicationState.draft(),
+                0));
     assertThat(store.solutionJson(run.id())).contains("[]");
+  }
+
+  private ExamRun solved() {
+    OffsetDateTime at = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+    ExamRun run = ExamRun.started(UUID.randomUUID(), session("Преместване").id(), at, 60, 11);
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, at, "0hard/-3soft", "[]", null, 11);
+    return run;
+  }
+
+  @Test
+  void a_saved_edit_raises_the_version_and_writes_one_event() {
+    UUID id = solved().id();
+
+    assertThat(store.saveEdit(id, 0, "-1hard/0soft", "[1]", 10)).contains(1);
+
+    ExamRun saved = store.find(id).orElseThrow();
+    assertThat(saved.version()).isEqualTo(1);
+    assertThat(saved.score()).isEqualTo("-1hard/0soft");
+    assertThat(saved.unassigned()).isEqualTo(10);
+    assertThat(store.solutionJson(id)).contains("[1]");
+    assertThat(store.eventTypes(id))
+        .containsExactly("exam-planning-finished", "exam-planning-finished");
+    assertThat(store.saveEdit(UUID.randomUUID(), 0, "0hard/0soft", "[]", 0)).isEmpty();
+  }
+
+  @Test
+  void a_refused_edit_changes_nothing() {
+    UUID id = solved().id();
+    ExamRun before = store.find(id).orElseThrow();
+
+    assertThatThrownBy(() -> store.saveEdit(id, 1, "0hard/0soft", "[1]", 0))
+        .isInstanceOf(EditConflictException.class);
+
+    assertThat(store.find(id)).contains(before);
+    assertThat(store.solutionJson(id)).contains("[]");
+    assertThat(store.eventTypes(id)).hasSize(1);
+  }
+
+  @Test
+  void when_storing_fails_neither_the_edit_nor_the_event_is_there() {
+    UUID id = solved().id();
+    ExamRun before = store.find(id).orElseThrow();
+
+    // The database refuses a document that is no JSON when the transaction writes the row.
+    assertThatThrownBy(() -> store.saveEdit(id, 0, "0hard/0soft", "{broken", 0))
+        .isInstanceOf(RuntimeException.class);
+
+    assertThat(store.find(id)).contains(before);
+    assertThat(store.solutionJson(id)).contains("[]");
+    assertThat(store.eventTypes(id)).hasSize(1);
   }
 
   @Test

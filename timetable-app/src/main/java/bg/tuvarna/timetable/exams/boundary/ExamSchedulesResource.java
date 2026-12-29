@@ -6,11 +6,14 @@ import bg.tuvarna.timetable.api.model.CalendarLink;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
 import bg.tuvarna.timetable.api.model.ExamKind;
+import bg.tuvarna.timetable.api.model.ExamMoveRequest;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
 import bg.tuvarna.timetable.api.model.IgnoredWish;
+import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
 import bg.tuvarna.timetable.commons.boundary.ExamMappers;
@@ -19,6 +22,9 @@ import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.exams.control.ExamPlacements;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamMove;
+import bg.tuvarna.timetable.exams.entity.ExamMoveResult;
+import bg.tuvarna.timetable.exams.entity.ExamRuleChange;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
@@ -33,6 +39,7 @@ import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.NotFoundException;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -189,6 +196,15 @@ public class ExamSchedulesResource implements ExamsApi {
         .orElseThrow(() -> notFound(examScheduleId));
   }
 
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public MoveResult moveExam(UUID examScheduleId, ExamMoveRequest request) {
+    return schedules
+        .move(examScheduleId, move(request), Boolean.TRUE.equals(request.getPreview()))
+        .map(ExamSchedulesResource::moveResult)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
   // ------------------------------------------------------------------ access
 
   private boolean isStaff() {
@@ -261,7 +277,8 @@ public class ExamSchedulesResource implements ExamsApi {
             .createdAt(run.createdAt())
             .finishedAt(run.finishedAt())
             .timeLimitSeconds(run.timeLimitSeconds())
-            .error(run.error());
+            .error(run.error())
+            .version(run.version());
     PublicationState publication = run.publication();
     if (publication != null) {
       status
@@ -299,6 +316,44 @@ public class ExamSchedulesResource implements ExamsApi {
         .matches(v.matches())
         .score(v.score())
         .examples(v.examples());
+  }
+
+  private static ExamMove move(ExamMoveRequest request) {
+    String start = request.getStart();
+    return new ExamMove(
+        request.getExamId(),
+        request.getDate(),
+        start == null ? null : LocalTime.parse(start),
+        request.getRoomId(),
+        request.getVersion());
+  }
+
+  private static MoveResult moveResult(ExamMoveResult result) {
+    HardSoftScore score = HardSoftScore.parseScore(result.score());
+    return new MoveResult()
+        .scoreBefore(result.scoreBefore())
+        .score(result.score())
+        .hardScore((int) score.hardScore())
+        .softScore((int) score.softScore())
+        .feasible(result.feasible())
+        .saved(result.saved())
+        .version(result.version())
+        .changes(result.changes().stream().map(ExamSchedulesResource::ruleChange).toList())
+        .violations(result.violations().stream().map(ExamSchedulesResource::violation).toList());
+  }
+
+  private static RuleChange ruleChange(ExamRuleChange change) {
+    return new RuleChange()
+        .constraint(change.rule().description())
+        .rule(change.rule().specRule())
+        .hard(change.hard())
+        .matchesBefore(change.matchesBefore())
+        .matches(change.matches())
+        .scoreBefore(change.scoreBefore())
+        .score(change.score())
+        .worse(change.worse())
+        .reward(change.reward())
+        .examples(change.examples());
   }
 
   static IgnoredWish ignoredWish(IgnoredPreference wish) {

@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.exams.entity;
 
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
@@ -22,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  * @param score the best score so far, such as "0hard/-12soft"
  * @param error why it failed
  * @param publication draft, published or cancelled once solved; empty while solving or failed
+ * @param version grows by one with every exam moved by hand and saved
  */
 public record ExamRun(
     UUID id,
@@ -34,7 +36,11 @@ public record ExamRun(
     int unassigned,
     @Nullable String score,
     @Nullable String error,
-    @Nullable PublicationState publication) {
+    @Nullable PublicationState publication,
+    int version) {
+
+  /** What the messages to staff call an exam run. */
+  private static final String SUBJECT = "Изпитният график";
 
   /** A run that has just started. */
   public static ExamRun started(
@@ -50,7 +56,8 @@ public record ExamRun(
         examCount,
         null,
         null,
-        null);
+        null,
+        0);
   }
 
   /** Whether everybody may see it: only a published schedule is public (Q004). */
@@ -61,6 +68,23 @@ public record ExamRun(
   /** Whether it was withdrawn; it is kept but listed only when asked for. */
   public boolean isCancelled() {
     return publication != null && publication.state() == Publication.CANCELLED;
+  }
+
+  /**
+   * Checks that an exam of this run may be moved by hand (F2, F15).
+   *
+   * @param loadedVersion the version the editor loaded
+   * @throws EditConflictException when the run is not a solved draft, or the version is another one
+   */
+  public void requireEditable(int loadedVersion) {
+    PublicationState current = publication;
+    Publication state = current == null ? Publication.DRAFT : current.state();
+    if (status != RunStatus.SOLVED || state != Publication.DRAFT) {
+      throw EditConflictException.notADraft(SUBJECT, status, state);
+    }
+    if (loadedVersion != version) {
+      throw EditConflictException.staleVersion(SUBJECT, loadedVersion, version);
+    }
   }
 
   /**
@@ -87,7 +111,8 @@ public record ExamRun(
         unassigned,
         score,
         error,
-        next);
+        next,
+        version);
   }
 
   /** The same run with a newer score and unassigned count. */
@@ -103,6 +128,7 @@ public record ExamRun(
         newUnassigned,
         newScore,
         error,
-        publication);
+        publication,
+        version);
   }
 }

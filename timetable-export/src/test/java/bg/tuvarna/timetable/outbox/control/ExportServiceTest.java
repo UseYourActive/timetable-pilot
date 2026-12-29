@@ -483,6 +483,63 @@ class ExportServiceTest {
     assertWaitsAfter(older, 1);
   }
 
+  @Test
+  void the_event_of_an_exam_move_waits_for_the_export_of_its_schedule_that_is_running()
+      throws Exception {
+    UUID sessionId = UUID.randomUUID();
+    UUID scheduleId = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    UUID otherId = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    List<ScheduledExam> exams = server.scheduledExams(scheduleId);
+    CountDownLatch running = new CountDownLatch(1);
+    CountDownLatch moved = new CountDownLatch(1);
+    when(server.scheduledExams(scheduleId))
+        .thenAnswer(call -> {
+          running.countDown();
+          assertThat(moved.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+          return exams;
+        });
+    UUID first = pendingExamEvent(scheduleId);
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<Optional<Record>> export = pool.submit(() -> claimer.handleNext());
+      assertThat(running.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+      UUID move = pendingExamEvent(scheduleId);
+      UUID other = pendingExamEvent(otherId);
+
+      assertThat(poller.poll()).as("only the other schedule").isEqualTo(1);
+      assertThat(state(other)).isEqualTo("HANDLED");
+      assertThat(state(move)).isEqualTo("PENDING");
+
+      moved.countDown();
+      assertThat(export.get()).isPresent();
+      assertThat(state(first)).isEqualTo("HANDLED");
+      assertThat(poller.poll()).isEqualTo(1);
+      assertThat(state(move)).isEqualTo("HANDLED");
+    } finally {
+      moved.countDown();
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  void the_event_of_an_exam_move_does_not_wait_for_an_older_one_between_two_tries()
+      throws Exception {
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    List<ScheduledExam> exams = server.scheduledExams(scheduleId);
+    when(server.scheduledExams(scheduleId))
+        .thenThrow(new IllegalStateException("server down"))
+        .thenReturn(exams);
+    UUID older = pendingExamEvent(scheduleId);
+    poller.poll();
+    assertWaitsAfter(older, 1);
+    UUID move = pendingExamEvent(scheduleId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(state(move)).isEqualTo("HANDLED");
+    assertWaitsAfter(older, 1);
+  }
+
   /** Lets two workers look for an event at the same moment; how many of them found one. */
   private int triesOfTwoWorkers() throws Exception {
     CountDownLatch start = new CountDownLatch(1);
