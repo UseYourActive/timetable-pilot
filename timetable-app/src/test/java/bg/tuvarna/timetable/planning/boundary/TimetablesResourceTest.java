@@ -13,14 +13,23 @@ import static org.hamcrest.Matchers.notNullValue;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.entity.ExportFile;
+import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.Assignment;
+import bg.tuvarna.timetable.planning.entity.DatedAbsence;
+import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +61,8 @@ class TimetablesResourceTest {
   private static final String REQUEST_NUMBER = "planning-run-0001";
 
   @Inject TimetableStore store;
+  @Inject TimetableService service;
+  @Inject ObjectMapper mapper;
   @Inject ExportFileStore exportFiles;
 
   private String datasetId;
@@ -364,6 +375,70 @@ class TimetablesResourceTest {
         .body("status", hasItem("OUTSIDE_TERM"))
         .body("find { it.date == '2026-09-09' }.week", equalTo(0));
     given().get("/api/timetables/" + UUID.randomUUID() + "/substitutions").then().statusCode(404);
+  }
+
+  /** The solver avoids such a place (#531), so the run is stored with the class on that date. */
+  @Test
+  @Order(5)
+  void a_part_time_class_missed_before_the_term_needs_a_substitute() throws Exception {
+    LocalDate termStart =
+        LocalDate.parse(given().get("/api/settings").jsonPath().getString("termStartDate"));
+    UUID id = UUID.randomUUID();
+    OffsetDateTime now = OffsetDateTime.now();
+    store.create(
+        new TimetableRun(
+            id, UUID.fromString(datasetId), RunStatus.SOLVING, now, null, 60, 0, 0, null, null));
+    List<DatedAbsence> absences = service.dataset(id).orElseThrow().absences();
+    Assignment missed =
+        service.solution(id).orElseThrow().getLessons().stream()
+            .flatMap(lesson ->
+                lesson.getCandidateTimeslots().stream()
+                    .filter(slot -> isMissedBefore(termStart, lesson, slot, absences))
+                    .map(slot ->
+                        new Assignment(
+                            lesson.getId(),
+                            slot.day(),
+                            slot.startHour(),
+                            lesson.getCandidateRooms().getFirst().id(),
+                            false,
+                            slot.date())))
+            .findFirst()
+            .orElseThrow();
+    store.finish(
+        id,
+        RunStatus.SOLVED,
+        now.plusSeconds(1),
+        "0hard/0soft",
+        mapper.writeValueAsString(List.of(missed)),
+        null);
+
+    JsonPath needs =
+        given()
+            .get("/api/timetables/" + id + "/substitutions")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
+    String ofTheClass = "findAll { it.lessonId == '" + missed.lessonId() + "' }";
+    assertThat(needs.getList(ofTheClass + ".status", String.class))
+        .isNotEmpty()
+        .containsOnly("NEEDED");
+    assertThat(needs.getList(ofTheClass + ".date", String.class))
+        .containsOnly(String.valueOf(missed.date()));
+    assertThat(needs.getList(ofTheClass + ".week", Integer.class)).containsOnly(0);
+    assertThat(needs.getList("findAll { it.lessonId == null }.status", String.class))
+        .contains("OUTSIDE_TERM");
+  }
+
+  private static boolean isMissedBefore(
+      LocalDate termStart, Lesson lesson, Timeslot slot, List<DatedAbsence> absences) {
+    LocalDate date = slot.date();
+    return date != null
+        && date.isBefore(termStart)
+        && absences.stream()
+            .anyMatch(absence ->
+                absence.teacherId().equals(lesson.getTeacher().id())
+                    && absence.overlaps(date, slot.startHour(), lesson.getHours()));
   }
 
   @Test

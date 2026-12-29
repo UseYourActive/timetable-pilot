@@ -555,7 +555,10 @@ paths:
       summary: Classes that need a substitute because of teachers' dated absences
       description: |
         One-off commitments with calendar dates do not block the weekly timetable. Each class of the
-        absent teacher on that date (weekday, teaching week and overlapping hours) needs a substitute.
+        absent teacher held on that date at overlapping hours needs a substitute: a weekly class by
+        its weekday and teaching week, a part-time class by its own date, also before the term starts.
+        An absence without such a class stays in the list as NO_CLASS, or as OUTSIDE_TERM when the
+        date is outside the term.
       parameters:
         - $ref: '#/components/parameters/TimetableId'
       responses:
