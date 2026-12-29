@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:02:51.698Z",
+  "at": "2026-12-29T14:03:44.883Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 843,
       "title": "PlanningTooLong fires for a normal 30-minute run of the whole university",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T14:02:51.698Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T14:03:44.883Z"
     }
   ]
 }
