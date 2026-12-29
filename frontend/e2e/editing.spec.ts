@@ -11,7 +11,7 @@ import { loginAsStaff, staffToken } from './staff';
  * staff.ts. Every run plans a draft of its own, since the published timetable of the global setup cannot be edited.
  */
 const PLAN_SECONDS = 5;
-/** The page draws the first ten sheets; a class is chosen from them. */
+/** The page draws the first ten sheets, and ten more with each „Покажи още“. */
 const SHOWN_SHEETS = 10;
 
 interface Place {
@@ -19,9 +19,14 @@ interface Place {
   startHour: number;
 }
 
-/** A class, another place, and the arrow keys that lead there. */
-interface Move {
+/** A class of a weekly sheet, and the position of that sheet on the page. */
+interface Shown {
   entry: SheetEntry;
+  sheet: number;
+}
+
+/** A class, another place, and the arrow keys that lead there. */
+interface Move extends Shown {
   keys: string[];
   to: Place;
 }
@@ -73,10 +78,20 @@ const breaksHardRule = (result: MoveResult) => result.changes.some((c) => c.hard
 const steps = (from: number, to: number, forward: string, back: string): string[] =>
   Array.from({ length: Math.abs(to - from) }, () => (to > from ? forward : back));
 
-/** Every move of the classes on the drawn weekly sheets, those with the fewest keys first; hours step as in the editor (R1). */
+/**
+ * The classes of all weekly sheets, in the order of the page; a sheet with dates is not edited by hand. The sheets
+ * drawn at first have only four of them in the sample, too few for every plan to offer what a test needs (#852).
+ */
+const weeklyClasses = (sheets: Sheet[]): Shown[] =>
+  sheets.flatMap(({ days, entries }, sheet) => (days.some((d) => d.date) ? [] : entries.map((entry) => ({ entry, sheet }))));
+
+/** How often „Покажи още“ is pressed until a sheet is drawn. */
+const pagesBefore = (sheet: number) => Math.floor(sheet / SHOWN_SHEETS);
+
+/** Every move of the weekly classes, on the sheets drawn first and with the fewest keys first; hours step as in the editor (R1). */
 function movesOf(sheets: Sheet[], grid: TimeGrid): Move[] {
   const days = grid.days.map((d) => d.day);
-  const movesOfEntry = (entry: SheetEntry): Move[] => {
+  const movesOfClass = ({ entry, sheet }: Shown): Move[] => {
     const starts = ((entry.hours >= 3 ? grid.longClassStartHours : grid.classStartHours) ?? []).filter(
       (s) => s + entry.hours - 1 <= grid.hours.length,
     );
@@ -85,17 +100,16 @@ function movesOf(sheets: Sheet[], grid: TimeGrid): Move[] {
     return days.flatMap((day, d) =>
       starts.map((startHour, s) => ({
         entry,
+        sheet,
         to: { day, startHour },
         keys: [...steps(days.indexOf(entry.day), d, 'ArrowDown', 'ArrowUp'), ...steps(now, s, 'ArrowRight', 'ArrowLeft')],
       })),
     );
   };
-  return sheets
-    .slice(0, SHOWN_SHEETS)
-    .filter((sheet) => !sheet.days.some((d) => d.date))
-    .flatMap((sheet) => sheet.entries.flatMap(movesOfEntry))
+  return weeklyClasses(sheets)
+    .flatMap(movesOfClass)
     .filter((move) => move.keys.length > 0)
-    .sort((a, b) => a.keys.length - b.keys.length);
+    .sort((a, b) => pagesBefore(a.sheet) - pagesBefore(b.sheet) || a.keys.length - b.keys.length);
 }
 
 /** Whether no other class shares the hours of this one at a place, on every sheet that has it: its cell is its own there. */
@@ -125,14 +139,17 @@ async function firstMove(request: APIRequestContext, id: string, moves: Move[], 
   return undefined;
 }
 
-/** The first drawn weekly class with a second room that is free at its own hour, and that room. */
-async function classWithFreeRoom(request: APIRequestContext, id: string, sheets: Sheet[]): Promise<{ entry: SheetEntry; room: LessonRoom } | undefined> {
-  const drawn = sheets.slice(0, SHOWN_SHEETS).filter((s) => !s.days.some((d) => d.date)).flatMap((s) => s.entries);
-  for (const entry of drawn) {
+/** The first weekly class with a second room that is free at its own hour, and that room. */
+async function classWithFreeRoom(
+  request: APIRequestContext,
+  id: string,
+  sheets: Sheet[],
+): Promise<(Shown & { room: LessonRoom }) | undefined> {
+  for (const { entry, sheet } of weeklyClasses(sheets)) {
     const query = new URLSearchParams({ lessonId: entry.lessonId, day: entry.day, startHour: String(entry.startHour) });
     const rooms = await read<LessonRoom[]>(request, `/api/timetables/${id}/lesson-rooms?${query}`);
     const room = rooms.find((r) => r.free && r.id !== entry.room);
-    if (room) return { entry, room };
+    if (room) return { entry, room, sheet };
   }
   return undefined;
 }
@@ -141,12 +158,14 @@ const lesson = (page: Page, { lessonId }: SheetEntry) => page.locator(`[data-les
 
 const editorOf = (page: Page) => page.getByRole('region', { name: 'Редактиране на разписа' });
 
-async function openDraft(page: Page, id: string): Promise<Locator> {
+/** Opens a draft and draws its sheets up to the one at a position. */
+async function openDraft(page: Page, id: string, sheet: number): Promise<Locator> {
   await loginAsStaff(page);
   await page.goto('/#timetables');
   await page.getByRole('combobox', { name: 'Разпис' }).click();
   await page.locator(`[role="option"][data-value="${id}"]`).click();
   await expect(editorOf(page)).toBeVisible();
+  for (let i = 0; i < pagesBefore(sheet); i++) await page.getByRole('button', { name: /^Покажи още/ }).click();
   return editorOf(page);
 }
 
@@ -238,10 +257,10 @@ test.describe.serial('editing a draft by hand', () => {
     const move =
       (await firstMove(request, draft.id, free, (r) => !breaksHardRule(r))) ?? (await firstMove(request, draft.id, free, () => true));
     if (!move) throw new Error(`The server allows none of ${free.length} moves to a free place in the draft ${draft.id}`);
-    const { entry, to } = move;
+    const { entry, sheet, to } = move;
     const from = { day: entry.day, startHour: entry.startHour };
 
-    const editor = await openDraft(page, draft.id);
+    const editor = await openDraft(page, draft.id, sheet);
     await expectInCell(page, entry, from);
     await select(page, entry);
     const preview = await moveWithKeys(page, move);
@@ -267,10 +286,10 @@ test.describe.serial('editing a draft by hand', () => {
   test('only the room of a class is changed, and the undo brings the old room back', async ({ page, request }) => {
     const onlyServer = watchApi(page);
     const found = await classWithFreeRoom(request, draft.id, await sheetsOf(request, draft.id));
-    if (!found) throw new Error(`No drawn class of the draft ${draft.id} has a second free room at its hour`);
-    const { entry, room } = found;
+    if (!found) throw new Error(`No weekly class of the draft ${draft.id} has a second free room at its hour`);
+    const { entry, room, sheet } = found;
 
-    const editor = await openDraft(page, draft.id);
+    const editor = await openDraft(page, draft.id, sheet);
     await select(page, entry);
     const rooms = editor.getByRole('combobox', { name: 'Нова зала' });
     await expect(rooms).toBeEnabled();
@@ -305,9 +324,9 @@ test.describe.serial('editing a draft by hand', () => {
     const taken = movesOf(sheets, grid).filter(({ entry, to }) => !entry.pinned && !isAlone(entry, to, sheets));
     const move = await firstMove(request, draft.id, taken, breaksHardRule);
     if (!move) throw new Error(`None of ${taken.length} moves onto another class breaks a hard rule in the draft ${draft.id}`);
-    const { entry, to } = move;
+    const { entry, sheet, to } = move;
 
-    await openDraft(page, draft.id);
+    await openDraft(page, draft.id, sheet);
     await select(page, entry);
     const preview = await moveWithKeys(page, move);
     expect(breaksHardRule(preview), 'the page sees the broken hard rule').toBe(true);

@@ -6,20 +6,30 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.timefold.solver.core.api.domain.solution.ConstraintWeightOverrides;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
+import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** The options of the manual benchmark {@link SampleSolveRun} (#220). */
@@ -86,6 +96,93 @@ class SampleSolveRunTest {
     Timetable second = factory.buildSolver().solve(SampleSolveRun.problem(result, limits));
 
     assertThat(first.getScore()).isNotNull().isEqualTo(second.getScore());
+  }
+
+  private static ImportResult imported(PerfokartaExport export) {
+    return new LessonAssembler(Fixtures.settings(), Fixtures.rooms()).assemble(export);
+  }
+
+  private static Timetable problem(ImportResult result, boolean partTime) {
+    return SampleSolveRun.problem(result, SampleSolveRun.dailyHoursLimits(null), partTime);
+  }
+
+  @Test
+  void with_the_option_the_part_time_classes_are_planned_as_on_the_server() {
+    ImportResult result = imported(Fixtures.sampleExport());
+    Timetable problem = problem(result, SampleSolveRun.partTime("true"));
+
+    assertThat(problem.getLessons()).hasSize(364);
+    assertThat(SampleSolveRun.classes(problem)).isEqualTo("CLASSES 364: 251 weekly, 113 part-time");
+    // 6 September is a Sunday, so only the moved holiday of 7 September takes a teaching date.
+    assertThat(problem.getPartTimePeriods())
+        .containsExactly(
+            new PartTimePeriod(
+                LocalDate.of(2026, 8, 31),
+                LocalDate.of(2026, 9, 19),
+                Set.of(LocalDate.of(2026, 9, 6), LocalDate.of(2026, 9, 7)),
+                LocalDate.of(2026, 9, 14)));
+    assertThat(problem.getPartTimePeriods().getFirst().teachingDates())
+        .hasSize(17)
+        .doesNotContain(LocalDate.of(2026, 9, 7));
+    assertThat(problem.dailyHours()).isEqualTo(SampleSolveRun.dailyHoursLimits(null));
+    // The whole day of 12.09 is one of the absences behind the 25 blocks in PartTimeCapacityTest.
+    assertThat(problem.getLessons())
+        .filteredOn(lesson -> lesson.getTeacher().name().equals("Ирена Петрова Иванова"))
+        .isNotEmpty()
+        .allMatch(lesson -> lesson.getTeacher().isAbsent(LocalDate.of(2026, 9, 12), 2, 3));
+  }
+
+  @Test
+  void the_run_names_the_teachers_with_too_few_blocks() {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+    SampleSolveRun.shortfalls(
+        problem(imported(Fixtures.sampleExport()), true),
+        new PrintStream(out, true, StandardCharsets.UTF_8));
+
+    assertThat(out.toString(StandardCharsets.UTF_8).lines())
+        .containsExactly(
+            "SHORT 2 teachers without enough part-time blocks",
+            "SHORT Ирена Петрова Иванова: 32 задочни занятия, а свободните 3-часови блока в"
+                + " периода са 25",
+            "SHORT Герман Петев Копчев: 35 задочни занятия, а свободните 3-часови блока в"
+                + " периода са 34");
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = "false")
+  void without_the_option_only_the_weekly_classes_are_planned(@Nullable String value) {
+    ImportResult result = imported(Fixtures.sampleExport());
+    Timetable problem = problem(result, SampleSolveRun.partTime(value));
+
+    assertThat(problem.getLessons())
+        .extracting(Lesson::getId)
+        .containsExactlyElementsOf(result.lessons().stream().map(LessonSpec::id).toList());
+    assertThat(SampleSolveRun.classes(problem)).isEqualTo("CLASSES 251: 251 weekly, 0 part-time");
+    assertThat(problem.getPartTimePeriods()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"yes", "TRUE", "1", ""})
+  void a_wrong_part_time_value_stops_the_run_with_the_option_and_the_value(String wrong) {
+    assertThatThrownBy(() -> SampleSolveRun.partTime(wrong))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("-Dpart-time: \"" + wrong + "\" is neither true nor false");
+  }
+
+  @Test
+  void an_export_without_part_time_classes_has_none_with_the_option() throws IOException {
+    PerfokartaExport university =
+        Fixtures.mapper()
+            .readValue(new File("../data/umo/zimen-export.json"), PerfokartaExport.class);
+    Timetable problem = problem(imported(university), true);
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+    SampleSolveRun.shortfalls(problem, new PrintStream(out, true, StandardCharsets.UTF_8));
+
+    assertThat(SampleSolveRun.classes(problem)).endsWith(" weekly, 0 part-time");
+    assertThat(out.toString(StandardCharsets.UTF_8)).startsWith("SHORT 0 teachers");
   }
 
   private static Timetable timetable() {
