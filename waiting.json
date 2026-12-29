@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:00:20.828Z",
+  "at": "2026-12-29T01:03:21.549Z",
   "tickets": [
     {
       "issue": 105,
@@ -463,11 +463,11 @@
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T01:00:20.828Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T01:03:21.549Z"
     },
     {
       "issue": 555,
@@ -553,13 +553,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #714",
-      "also": [
-        "PR #714 waits for its checks"
-      ],
-      "state": "[\"running\",null,null,714,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:58:19.256Z"
+      "kind": "pr",
+      "reason": "PR #714 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,714,null,null,null,null,null]",
+      "since": "2026-12-29T01:03:21.549Z"
     },
     {
       "issue": 570,
@@ -618,11 +616,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
-      "since": "2026-12-29T00:55:24.267Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:03:21.549Z"
     },
     {
       "issue": 592,
