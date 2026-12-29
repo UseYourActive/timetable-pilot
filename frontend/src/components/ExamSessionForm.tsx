@@ -143,7 +143,8 @@ export function ExamSessionForm({ onImported }: Props) {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640 }}>
+      {/* Narrower than the form: at 640 px a line of this small text has more than 80 characters (Q009). */}
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>
         Изберете файла на сесията (JSON с изпитите, настройките и желанията на преподавателите) или съставете
         редовна сесия за редовно обучение от импортираните перфокарти. Датите и дните между изпитите се
         попълват преди създаването на сесията.

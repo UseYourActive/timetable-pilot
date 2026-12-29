@@ -13,6 +13,9 @@ import { loginAsStaff, staffToken } from './staff';
 const SESSION_FILE = fileURLToPath(new URL('../../data/synthetic/exam-session-regular.json', import.meta.url));
 const SESSION = JSON.parse(readFileSync(SESSION_FILE, 'utf8')) as Schemas['ExamSessionInput'];
 const PLAN_SECONDS = 10;
+/** The sample perfokartas; the workspace setup imports them under this name, the main path of the CI stack under another. */
+const DATASET = 'ai-sit.json';
+const DATASET_FILE = fileURLToPath(new URL(`../../data/${DATASET}`, import.meta.url));
 /** Course 2, group 1 of the specialty „Софтуерни и интернет технологии“, as the server names it. */
 const GROUP = 'Софтуерни и интернет технологии 2к. 1';
 const GROUP_EXAMS = SESSION.exams.filter((e) =>
@@ -30,6 +33,19 @@ async function schedule(request: APIRequestContext, id: string): Promise<Schemas
   const response = await request.get(`/api/exam-schedules/${id}`, { headers: auth() });
   expect(response.status(), `GET /api/exam-schedules/${id}`).toBe(200);
   return (await response.json()) as Schemas['ExamScheduleStatus'];
+}
+
+/** Imports the sample under its own name, unless the server has it already. */
+async function ensureDataset(request: APIRequestContext): Promise<void> {
+  const listed = await request.get('/api/datasets', { headers: auth() });
+  expect(listed.status(), 'GET /api/datasets').toBe(200);
+  if (((await listed.json()) as Schemas['DatasetSummary'][]).some((d) => d.name === DATASET)) return;
+  const imported = await request.post('/api/datasets', {
+    params: { name: DATASET },
+    headers: { ...auth(), 'content-type': 'application/json' },
+    data: readFileSync(DATASET_FILE),
+  });
+  expect(imported.status(), `POST /api/datasets?name=${DATASET}`).toBe(201);
 }
 
 test.describe.serial('an exam session from the file to the visitor', () => {
@@ -148,6 +164,7 @@ test('staff make a session from the imported data and generate its schedule', as
     await page.keyboard.press('Enter');
     await expect(page.getByRole('listbox')).toHaveCount(0);
   };
+  await ensureDataset(request);
   await loginAsStaff(page);
   await page.getByRole('tab', { name: 'Изпити' }).click();
 
