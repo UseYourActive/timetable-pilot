@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:56:12.975Z",
+  "at": "2026-12-29T00:57:20.129Z",
   "tickets": [
     {
       "issue": 105,
@@ -508,13 +508,11 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #707",
-      "also": [
-        "PR #707 is being changed"
-      ],
-      "state": "[\"running\",null,null,707,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T00:49:59.388Z"
+      "kind": "pr",
+      "reason": "PR #707 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,707,null,null,null,null,null]",
+      "since": "2026-12-29T00:57:20.129Z"
     },
     {
       "issue": 562,
@@ -555,13 +553,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #714",
-      "also": [
-        "PR #714 is being changed"
-      ],
-      "state": "[\"running\",null,null,714,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "kind": "pr",
+      "reason": "PR #714 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,714,null,null,null,null,null]",
+      "since": "2026-12-29T00:57:20.129Z"
     },
     {
       "issue": 570,
