@@ -16,7 +16,7 @@ with the sample by the main path of the browser tests, and opens every page (М�
 visitor; all seven tabs as a planner) at **1280 × 800** and **390 × 844**. The detector of
 [Impeccable](https://github.com/pbakaus/impeccable) measures each page as the browser shows it and the job
 keeps one comment `<!-- design-scan -->` on the pull request with one row per rule. A pull request that does not
-change the client, `tools/design/` or `ci.yml` is not scanned (`designChanged` in `tools/ci/changes.mjs`); `main` and
+change the client, `tools/design/`, `.nvmrc` or `ci.yml` is not scanned (`designChanged` in `tools/ci/changes.mjs`); `main` and
 manual runs always are.
 
 **Measure:** the rules with the verdict *block* or *useful* find nothing on the pages (goal of epic #219, after #218).

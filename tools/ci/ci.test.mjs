@@ -35,6 +35,12 @@ test('shared files run every job that can test them', () => {
   assert.deepEqual(runs(['mvnw']), FILTERED);
 });
 
+test('the Node version of CI runs every slow job (#606)', () => {
+  const chosen = choose(['.nvmrc']);
+  for (const job of ['backend', 'container', 'mutation']) assert.equal(chosen[job], true, job);
+  assert.deepEqual(runs(['.nvmrc']), FILTERED);
+});
+
 test('the authentication service and the black-box tests run backend or container, not mutation', () => {
   assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring', 'e2e']);
   assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring', 'e2e']);
@@ -108,8 +114,8 @@ test('the alert rules are tested when they, the configuration of Prometheus or t
   assert.equal(alertsChanged(['monitoring/grafana/dashboards/overview.json', 'timetable-app/pom.xml', 'compose.yaml']), false);
 });
 
-test('the design scan runs when the client, the scan or the workflow changes, and only then (#446)', () => {
-  for (const file of ['frontend/src/pages/ImportPage.tsx', 'tools/design/rules.mjs', '.github/workflows/ci.yml']) {
+test('the design scan runs when the client, the scan, the Node version or the workflow changes, and only then (#446)', () => {
+  for (const file of ['frontend/src/pages/ImportPage.tsx', 'tools/design/rules.mjs', '.nvmrc', '.github/workflows/ci.yml']) {
     assert.equal(designChanged([file]), true, file);
     assert.equal(designChanged(['docs/spec.md', file]), true, `${file} next to a document`);
   }

@@ -29,8 +29,8 @@ export const ALERT_FILES = [/^monitoring\/prometheus\//, /^\.github\/workflows\/
 /** @param {string[]} files @returns {boolean} must the job `alerts` run */
 export const alertsChanged = (files) => files.some((f) => ALERT_FILES.some((re) => re.test(f)));
 
-/** The job `design` (#446) scans the rendered pages: when the client, the scan or the workflow changes. */
-export const DESIGN_FILES = [/^frontend\//, /^tools\/design\//, /^\.github\/workflows\/ci\.yml$/];
+/** The job `design` (#446) scans the rendered pages: when the client, the scan, the Node version or the workflow changes. */
+export const DESIGN_FILES = [/^frontend\//, /^tools\/design\//, /^\.nvmrc$/, /^\.github\/workflows\/ci\.yml$/];
 
 /** @param {string[]} files @returns {boolean} must the job `design` run */
 export const designChanged = (files) => files.some((f) => DESIGN_FILES.some((re) => re.test(f)));
