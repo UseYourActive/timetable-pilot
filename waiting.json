@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:27:47.171Z",
+  "at": "2026-12-29T01:29:08.165Z",
   "tickets": [
     {
       "issue": 105,
@@ -105,11 +105,13 @@
     {
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,725,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:27:47.171Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #725",
+      "also": [
+        "PR #725 is being changed"
+      ],
+      "state": "[\"running\",null,null,725,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T01:29:08.165Z"
     },
     {
       "issue": 359,
@@ -570,20 +572,24 @@
     {
       "issue": 578,
       "title": "CI: run the browser tests (e2e) only when something they test has changed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,723,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:27:47.171Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #723",
+      "also": [
+        "PR #723 is being changed"
+      ],
+      "state": "[\"running\",null,null,723,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T01:29:08.165Z"
     },
     {
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,724,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:27:47.171Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #724",
+      "also": [
+        "PR #724 is being changed"
+      ],
+      "state": "[\"running\",null,null,724,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T01:29:08.165Z"
     },
     {
       "issue": 580,
