@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:01:48.846Z",
+  "at": "2026-12-29T04:03:00.792Z",
   "limit": null,
   "tickets": [
     {
@@ -394,13 +394,11 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "running",
-      "reason": "running: designer on PR #765",
-      "also": [
-        "PR #765 is being changed"
-      ],
-      "state": "[\"running\",null,null,765,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T03:58:04.972Z"
+      "kind": "pr",
+      "reason": "PR #765 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,765,null,null,null,null,null]",
+      "since": "2026-12-29T04:03:00.792Z"
     },
     {
       "issue": 566,
@@ -515,11 +513,13 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T04:01:48.846Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T04:03:00.792Z"
     },
     {
       "issue": 623,
