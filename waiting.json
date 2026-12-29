@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:44:44.673Z",
+  "at": "2026-12-29T03:46:39.116Z",
   "limit": null,
   "tickets": [
     {
@@ -284,11 +284,11 @@
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to continue",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T03:36:44.994Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T03:46:39.116Z"
     },
     {
       "issue": 527,
@@ -320,11 +320,13 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,752,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T03:44:44.673Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #752",
+      "also": [
+        "PR #752 is being changed"
+      ],
+      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T03:46:39.116Z"
     },
     {
       "issue": 537,
@@ -392,11 +394,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "pr",
-      "reason": "PR #763 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,763,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"next\",null,null,763,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T03:46:39.116Z"
     },
     {
       "issue": 558,
@@ -455,13 +457,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [
-        "blocked: waits for the ticket writer to correct it"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,741,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:46:39.116Z"
     },
     {
       "issue": 592,
@@ -655,11 +655,11 @@
     {
       "issue": 762,
       "title": "Security: Missing regular expression anchor (js/regex/missing-regexp-anchor)",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T03:44:44.673Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T03:46:39.116Z"
     }
   ]
 }
