@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:30:42.864Z",
+  "at": "2026-12-29T05:32:25.096Z",
   "limit": null,
   "tickets": [
     {
@@ -105,10 +105,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #776: `frontend/package.json`",
+      "reason": "same file as PR #675: `frontend/package.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",776,null,null,null,null,null]",
-      "since": "2026-12-29T05:05:15.844Z"
+      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
+      "since": "2026-12-29T05:32:25.096Z"
     },
     {
       "issue": 365,
@@ -279,13 +279,11 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #779",
-      "also": [
-        "PR #779 is being changed"
-      ],
-      "state": "[\"running\",null,null,779,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:26:28.516Z"
+      "kind": "pr",
+      "reason": "PR #779 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,779,null,null,null,null,null]",
+      "since": "2026-12-29T05:32:25.096Z"
     },
     {
       "issue": 537,
@@ -445,31 +443,24 @@
       "since": "2026-12-29T05:21:07.734Z"
     },
     {
-      "issue": 621,
-      "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 is approved and waits to be merged; 4 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T05:22:44.061Z"
-    },
-    {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "pr",
-      "reason": "PR #782 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,782,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #782",
+      "also": [
+        "PR #782 is being changed"
+      ],
+      "state": "[\"running\",null,null,782,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:32:25.096Z"
     },
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "waits-for",
-      "reason": "waits for ticket #621",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[621],null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T05:32:25.096Z"
     },
     {
       "issue": 638,
@@ -481,15 +472,6 @@
       "since": "2026-12-29T05:21:07.734Z"
     },
     {
-      "issue": 680,
-      "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "pr",
-      "reason": "PR #776 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,776,null,null,null,null,null]",
-      "since": "2026-12-29T05:15:24.445Z"
-    },
-    {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
@@ -497,15 +479,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
       "since": "2026-12-29T04:54:07.158Z"
-    },
-    {
-      "issue": 727,
-      "title": "Security: Executing a command with a relative path (java/relative-path-command)",
-      "kind": "pr",
-      "reason": "PR #777 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,777,null,null,null,null,null]",
-      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 737,
@@ -519,11 +492,11 @@
     {
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
-      "kind": "same-file",
-      "reason": "same file as PR #747: `tools/workspace/check.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",747,null,null,null,null,null]",
-      "since": "2026-12-29T04:00:17.740Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:32:25.096Z"
     },
     {
       "issue": 761,
