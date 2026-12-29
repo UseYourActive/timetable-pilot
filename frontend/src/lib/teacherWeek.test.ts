@@ -36,9 +36,25 @@ describe('teacherDays', () => {
       groups([
         sheet('1', [entry({})]),
         sheet('1', [entry({})], { language: 'ENGLISH' }),
-        sheet('1', [entry({})], { specialtyShort: 'КСТ', course: 3 }),
+        sheet('1', [entry({})], { specialty: 'Компютърни системи и технологии', specialtyShort: 'КСТ', course: 3 }),
       ]),
     ).toEqual([['СИТ, 2 курс: група 1', 'СИТ (ENGLISH), 2 курс: група 1', 'КСТ, 3 курс: група 1']]);
+  });
+
+  it('writes the full names of two specialties with the same abbreviation, in every class', () => {
+    const supply = { specialty: 'Електроснабдяване и електрообзавеждане (задочно)', specialtyShort: 'ЕЕЗ' };
+    const engineering = { specialty: 'Електротехника и електротехнологии (задочно)', specialtyShort: 'ЕЕЗ' };
+    const alone = entry({ lessonId: 'alone', startHour: 5 });
+    expect(
+      groups([sheet('1', [entry({})], supply), sheet('1', [entry({}), alone], engineering), sheet('1', [entry({})])]),
+    ).toEqual([
+      [
+        'Електроснабдяване и електрообзавеждане (задочно), 2 курс: група 1',
+        'Електротехника и електротехнологии (задочно), 2 курс: група 1',
+        'СИТ, 2 курс: група 1',
+      ],
+      ['Електротехника и електротехнологии (задочно), 2 курс: група 1'],
+    ]);
   });
 
   it('names the subgroups of a class that is not held for the whole group', () => {

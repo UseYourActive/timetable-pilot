@@ -4,7 +4,10 @@ import { DAYS } from './teachingWeek';
 /** One class of a teacher, with everybody who attends it. */
 export interface TeacherClass {
   entry: SheetEntry;
-  /** One text per specialty, course and language: "СИТ, 2 курс: група 1, група 2 (подгрупа а)". */
+  /**
+   * One text per specialty, course and language: "СИТ, 2 курс: група 1, група 2 (подгрупа а)".
+   * Specialties with the same abbreviation are written with their full names.
+   */
   groups: string[];
 }
 
@@ -25,12 +28,24 @@ interface Joined {
 
 const ALL_SUBGROUPS = '*';
 
-function groupLabels(attending: Joined['attending']): string[] {
+/** The abbreviations that stand for more than one specialty in these sheets, such as "ЕЕЗ" in the sample. */
+function sharedAbbreviations(sheets: readonly Sheet[]): Set<string> {
+  const names = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const { specialty, specialtyShort } of sheets) {
+    if ((names.get(specialtyShort) ?? specialty) !== specialty) shared.add(specialtyShort);
+    names.set(specialtyShort, specialty);
+  }
+  return shared;
+}
+
+function groupLabels(attending: Joined['attending'], shared: ReadonlySet<string>): string[] {
   const byCourse = new Map<string, string[]>();
   for (const [sheet, subgroups] of attending) {
     // As in DayView: the Bulgarian and the English group of a specialty must be told apart.
     const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
-    const course = `${sheet.specialtyShort}${language}, ${sheet.course} курс`;
+    const specialty = shared.has(sheet.specialtyShort) ? sheet.specialty : sheet.specialtyShort;
+    const course = `${specialty}${language}, ${sheet.course} курс`;
     const names = [...subgroups].sort((a, b) => a.localeCompare(b, 'bg'));
     const only = subgroups.has(ALL_SUBGROUPS)
       ? ''
@@ -70,12 +85,13 @@ export function teacherDays(sheets: readonly Sheet[]): TeacherDay[] {
       joined.attending.set(sheet, subgroups.add(entry.subgroup));
     }
   }
+  const shared = sharedAbbreviations(sheets);
   const days = new Map<string, TeacherDay>();
   for (const { entry, label, attending } of [...lessons.values()].sort(inOrder)) {
     const key = entry.date ?? entry.day;
     // The server writes a missing date as null, whatever the contract says.
     const day = days.get(key) ?? { key, label, date: entry.date ?? undefined, classes: [] };
-    day.classes.push({ entry, groups: groupLabels(attending) });
+    day.classes.push({ entry, groups: groupLabels(attending, shared) });
     days.set(key, day);
   }
   return [...days.values()];
