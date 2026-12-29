@@ -28,8 +28,10 @@ import { MovePanel, useLessonEditor } from '../components/LessonEditor';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
+import { hasFilter } from '../lib/address';
 import { describeError } from '../lib/errors';
 import { timetableLabel } from '../lib/format';
+import { narrowedHint, WRAPPED_HINT } from '../lib/narrowedHint';
 import { useFilterOptions } from '../lib/useFilterOptions';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
@@ -210,6 +212,7 @@ export function TimetablesPage({
     label: string,
     key: keyof SheetQuery,
     values: (string | number)[] | undefined,
+    all: (string | number)[] | undefined,
     names?: Record<string, string>,
     minWidth?: number,
   ) => (
@@ -217,11 +220,19 @@ export function TimetablesPage({
       label={label}
       value={query[key]}
       values={values}
+      total={all?.length}
       names={names}
       minWidth={minWidth}
       onChange={(v) => setQuery((q) => ({ ...q, [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v }))}
     />
   );
+
+  const clearFilters = () => {
+    setChosenTeacher(undefined);
+    setText('');
+    // The same object when only text was typed that is not in the query yet: nothing has to be read again.
+    setQuery((q) => (hasFilter(q) || q.q ? {} : q));
+  };
 
   const title = (
     <Typography variant="h6" component="h1" gutterBottom>
@@ -263,7 +274,7 @@ export function TimetablesPage({
           direction={{ xs: 'column', md: 'row' }}
           spacing={2}
           useFlexGap
-          sx={{ alignItems: { xs: 'stretch', md: 'center' }, flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
+          sx={{ alignItems: { xs: 'stretch', md: 'flex-start' }, flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
         >
           <TextField
             select
@@ -297,15 +308,22 @@ export function TimetablesPage({
               setChosenTeacher(t ?? undefined);
               setQuery((q) => ({ ...q, teacher: t?.id }));
             }}
-            renderInput={(params) => <TextField {...params} label="Преподавател" />}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Преподавател"
+                helperText={narrowedHint(options?.teachers.length, whole?.teachers.length, !!query.teacher)}
+                sx={WRAPPED_HINT}
+              />
+            )}
           />
-          {select('Специалност', 'specialty', options?.specialties)}
-          {select('Курс', 'course', options?.courses)}
-          {select('Група', 'group', options?.groups)}
-          {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS, 190)}
-          {select('Учебна година', 'academicYear', options?.academicYears)}
-          {select('Катедра', 'department', options?.departments)}
-          {select('Факултет', 'faculty', options?.faculties)}
+          {select('Специалност', 'specialty', options?.specialties, whole?.specialties)}
+          {select('Курс', 'course', options?.courses, whole?.courses)}
+          {select('Група', 'group', options?.groups, whole?.groups)}
+          {select('Форма на обучение', 'studyForm', options?.studyForms, whole?.studyForms, STUDY_FORMS, 190)}
+          {select('Учебна година', 'academicYear', options?.academicYears, whole?.academicYears)}
+          {select('Катедра', 'department', options?.departments, whole?.departments)}
+          {select('Факултет', 'faculty', options?.faculties, whole?.faculties)}
           <TextField
             size="small"
             label="Търсене (предмет, зала, преподавател)"
@@ -329,6 +347,8 @@ export function TimetablesPage({
               HTML експорт
             </Button>
           )}
+          {/* Last, so no field moves when it appears (D9.2). */}
+          {(hasFilter(query) || text !== '') && <Button onClick={clearFilters}>Изчисти филтрите</Button>}
         </Stack>
         {datasetsError && (
           <Alert severity="error" sx={{ mt: 2 }}>
