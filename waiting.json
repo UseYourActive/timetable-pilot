@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:19:29.052Z",
+  "at": "2026-12-29T10:20:23.414Z",
   "limit": null,
   "tickets": [
     {
@@ -41,11 +41,11 @@
     {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
-      "kind": "same-file",
-      "reason": "same file as PR #817: `frontend/src/App.tsx`",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",817,null,null,null,null,null]",
-      "since": "2026-12-29T09:58:32.356Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-29T10:20:23.414Z"
     },
     {
       "issue": 295,
@@ -169,11 +169,11 @@
     {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "pr",
-      "reason": "PR #817 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,817,null,null,null,null,null]",
-      "since": "2026-12-29T10:13:31.918Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T10:20:23.414Z"
     },
     {
       "issue": 527,
