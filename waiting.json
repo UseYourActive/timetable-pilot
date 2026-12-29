@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:21:54.201Z",
+  "at": "2026-12-29T03:24:18.134Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,13 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,721,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T03:21:54.201Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #721",
+      "also": [
+        "next: code-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,721,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T03:24:18.134Z"
     },
     {
       "issue": 120,
