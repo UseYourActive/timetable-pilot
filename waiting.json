@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:30:07.248Z",
+  "at": "2026-12-29T04:31:02.582Z",
   "limit": null,
   "tickets": [
     {
@@ -295,11 +295,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "pr",
-      "reason": "PR #770 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"next\",null,null,770,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:31:02.582Z"
     },
     {
       "issue": 530,
@@ -351,11 +351,13 @@
     {
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,768,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:30:07.248Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #768",
+      "also": [
+        "PR #768 is being changed"
+      ],
+      "state": "[\"running\",null,null,768,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T04:31:02.582Z"
     },
     {
       "issue": 551,
@@ -432,11 +434,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "pr",
-      "reason": "PR #741 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,741,null,null,null,null,null]",
-      "since": "2026-12-29T04:18:41.288Z"
+      "state": "[\"next\",null,null,741,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:31:02.582Z"
     },
     {
       "issue": 592,
