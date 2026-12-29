@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:43:36.183Z",
+  "at": "2026-12-29T17:44:45.513Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 872,
       "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T17:43:36.183Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T17:44:45.513Z"
     },
     {
       "issue": 873,
