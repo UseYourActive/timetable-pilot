@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:29:48.345Z",
+  "at": "2026-12-29T17:30:38.811Z",
   "limit": null,
   "tickets": [
     {
@@ -203,11 +203,11 @@
     {
       "issue": 871,
       "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T17:29:48.345Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T17:30:38.811Z"
     },
     {
       "issue": 872,
