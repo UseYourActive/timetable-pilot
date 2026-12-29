@@ -433,7 +433,7 @@ test('every PR gets the dependency review against main and zizmor, and zizmor mu
 test('every finding accepted in the zizmor config has its reason above it', () => {
   const lines = read('.github/zizmor.yml').split('\n');
   const rules = lines.map((l, i) => [l, i]).filter(([l]) => /^ {2}[\w-]+:$/.test(l));
-  assert.ok(rules.length >= 2, 'the accepted rules were read');
+  assert.deepEqual(rules.map(([rule]) => rule.trim()), ['dangerous-triggers:'], 'the accepted rules were read, and there is no other');
   for (const [rule, i] of rules) assert.match(lines[i - 1], /^ {2}# \S/, `${rule.trim()} has a reason`);
 });
 
@@ -733,11 +733,18 @@ test('accepted reads the files of one rule only', () => {
   assert.deepEqual(accepted(config, 'c'), []);
 });
 
-test('every token of the agent App is narrow, except in the files that zizmor.yml accepts, and each of those has a wide one', () => {
+test('zizmor.yml has no github-app rule, which means that no file may have a wide token (#457)', () => {
+  const config = read('.github/zizmor.yml');
+  assert.doesNotMatch(config, /github-app/);
+  assert.deepEqual(accepted(config, 'github-app'), []);
+  assert.deepEqual(accepted(config, 'dangerous-triggers'), ['gate-guard.yml', 'orchestrator.yml', 'unreliable-tests.yml'], 'the other rule is still read');
+});
+
+test('every token of the agent App is narrow, in every workflow', () => {
   const files = tokensByFile();
   assert.ok(files.size > 10, 'the token steps were read');
   const wide = [...files].filter(([, tokens]) => tokens.some(isWide)).map(([f]) => f);
-  assert.deepEqual(wide.sort(), accepted(read('.github/zizmor.yml'), 'github-app').sort());
+  assert.deepEqual(wide, []);
 });
 
 test('no token asks for a right that the agent App does not have', () => {
@@ -758,13 +765,25 @@ test('held-updates may only write issues, and dependency-analysis says why it ma
   assert.match(read('.github/workflows/dependency-analysis.yml'), /permission-workflows: write # Dependabot PRs of github-actions change workflow files/);
 });
 
+test('the tokens of the orchestrator and the agent job have exactly the rights that their scripts use (#457)', () => {
+  const files = tokensByFile();
+  const rights = (file, id) => files.get(file).find((t) => t.id === id).rights;
+  assert.deepEqual(rights('orchestrator.yml', 'app'), {
+    actions: 'write', checks: 'read', contents: 'write', issues: 'write', 'pull-requests': 'write', statuses: 'read', workflows: 'write',
+  });
+  // prepare.mjs only reads issues and PRs; branch.sh and checkpoint.sh fetch and push
+  assert.deepEqual(rights('agent.yml', 'app'), { contents: 'write', issues: 'read', 'pull-requests': 'read', workflows: 'write' });
+  assert.deepEqual(rights('agent.yml', 'last'), {
+    actions: 'write', contents: 'write', issues: 'write', 'pull-requests': 'write', statuses: 'write', workflows: 'write',
+  });
+});
+
 test('the table in docs/agents/setup.md lists the rights of every token and the call that needs each write right', () => {
   const section = read('docs/agents/setup.md').split('## Rights of the App token per workflow\n')[1].split('\n## ')[0];
   const rows = section.split('\n').filter((l) => l.startsWith('| `')).map((l) => l.split('|').slice(1, -1).map((cell) => cell.trim()));
   // A level that depends on the run is listed as the highest one
   const level = (value) => (/\bwrite\b/.test(value) ? 'write' : 'read');
-  const rightsOf = (token) => (isWide(token) ? 'all (until #457)'
-    : Object.entries(token.rights).map(([name, value]) => `${name}: ${level(value)}`).sort().join(', '));
+  const rightsOf = (token) => Object.entries(token.rights).map(([name, value]) => `${name}: ${level(value)}`).sort().join(', ');
   const real = [...tokensByFile()].flatMap(([file, tokens]) => tokens.map((t) => `\`${file}\` \`${t.id}\` ${rightsOf(t)}`));
   assert.deepEqual(rows.map((row) => row.slice(0, 3).join(' ')).sort(), real.sort());
   for (const [file, , rights, calls] of rows) {
