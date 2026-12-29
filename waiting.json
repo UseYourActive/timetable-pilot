@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:59:18.253Z",
+  "at": "2026-12-29T19:00:21.944Z",
   "limit": null,
   "tickets": [
     {
@@ -233,12 +233,12 @@
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #898",
+      "reason": "running: code-reviewer on PR #898",
       "also": [
         "PR #898 is being changed"
       ],
-      "state": "[\"running\",null,null,898,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T18:59:18.253Z"
+      "state": "[\"running\",null,null,898,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T19:00:21.944Z"
     },
     {
       "issue": 887,
@@ -371,11 +371,11 @@
     {
       "issue": 906,
       "title": "A request refused by the generated validation answers 400 without `detail`, so staff see only „HTTP 400“",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T18:59:18.253Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T19:00:21.944Z"
     }
   ]
 }
