@@ -93,7 +93,7 @@ The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439so
 
 ### A better search for the whole university
 
-#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The curve of #596 below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
+#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The [curve of #596](#whole-university-over-time) below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
 
 `SampleSolveRun` on `data/umo/zimen-export.json` (2437 weekly classes), two runs at a time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`), the server stopped. Machine: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. Nothing was unplaced in any run. Repeat with the command of #596; for a variant, put a folder with its own `solverConfig.xml` first on the classpath. `SampleSolveRun` now prints the score calculations per second (`SPEED`).
 
@@ -171,7 +171,7 @@ Not tried: tabu search, simulated annealing, great deluge and an acceptance shor
 
 This is the first generated timetable of the whole university with fewer gaps than the official one after 300 s. The caveats of #89 at the end of this file still apply: they make the official gaps look smaller, not larger.
 
-**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528.
+**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528. The curve and the time were measured again in [the entry of #853](#whole-university-over-time-with-the-new-search).
 
 ### The hard points of part-time classes
 
@@ -236,6 +236,8 @@ The limits of the rule are 250 gap hours of subgroups for seed 0 and 232 for see
 **Sample without part-time classes, 60 s**, chosen search, seeds 0, 1 and 2: 0hard/-38soft, 0hard/-56soft, 0hard/-92soft, median -56 soft (limit -130), nothing unplaced.
 
 ### Whole university over time
+
+**The recommended time of this entry is replaced by [the entry of #853](#whole-university-over-time-with-the-new-search)**, which measured the curve again with the search in use. The numbers below stay as a record of the search before #597.
 
 #596, 2026-12-29, commit `ab9969e2` (`main` at `0fb4d2a1` and the marks of `SampleSolveRun`; no rule, weight, limit or solver setting changed). `data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`). Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing else was built. Repeat with
 
