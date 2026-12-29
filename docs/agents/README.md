@@ -60,6 +60,18 @@ Approved PRs land together (`train.mjs`). The orchestrator merges the first eigh
 
 A higher number finishes sooner and reaches the limit of the plan sooner.
 
+### What an agent is given
+Before a run `prepare.mjs` reads the ticket, its epic and the PR from GitHub and writes two files; `context.mjs` builds the text. What is over is linked, not copied, because every further step of a run counts again what the agent has read.
+
+| File | Content |
+| --- | --- |
+| `.agent/context.md` | The ticket and all trusted comments in full |
+| | Of its epic: "The whole picture", "Goal", "Not part of it", "Done when", a link, and the list of its tickets with their state. An epic without one of these sections is copied in full |
+| | Of its PR: the description, the newest review of each role in full, and one line with verdict, commit and link for each older one. A review that no role wrote, for example by the owner, always stays in full |
+| `.agent/progress.md` | The progress notes of the earlier runs; `context.md` only names the file |
+
+Reviews, comments and epics of accounts that are not trusted are left out. `node tools/orchestrator/context.mjs <pr>` (with `GH_TOKEN` and `GITHUB_REPOSITORY`) prints the part with the reviews of a PR and its length: for #279, with 38 reviews, 16,255 characters instead of 133,767.
+
 ### A later review of the same PR
 A reviewer that reviewed the PR before is told the commit it saw: `prepare.mjs` finds the last review of the same role by the agents' bot (`lastReview` in `run-result.mjs`; a review starts with `**<role>:`), and `buildPrompt` names its commit. The code, security and thesis reviewers and the UI tester then work in this order:
 
@@ -78,7 +90,7 @@ The idea agent rests until 2027-01-15, a week after the thesis is handed in, so 
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
 
 ## Epics
-Every ticket belongs to an epic, the bigger goal it helps to reach. The orchestrator starts no ticket without one; it asks the upkeep to link it first, and what fits nowhere belongs to "Epic: small improvements". Finished tickets and ideas have an epic too; an open idea gets it from the ticket writer. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. An epic also stores for which tickets its text was written. When tickets were added or finished since then, the ticket writer brings the text up to date, at most every six hours. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. Only the ticket writer creates tickets directly. Other agents hand in work for another ticket with their result, and it becomes an idea for the ticket writer. A ticket without any label would never start, so every finished run and the regular upkeep look for one and make it an idea. A builder gets the goal of the epic and the list of its other tickets together with its own ticket.
+Every ticket belongs to an epic, the bigger goal it helps to reach. The orchestrator starts no ticket without one; it asks the upkeep to link it first, and what fits nowhere belongs to "Epic: small improvements". Finished tickets and ideas have an epic too; an open idea gets it from the ticket writer. Epics are parent issues of GitHub with the label `epic`, and their page shows the progress. Each one gives the whole picture in the sections of the [template](https://github.com/UseYourActive/timetable-pilot/blob/main/docs/templates/epic.md); a script checks that none is missing. An epic also stores for which tickets its text was written. When tickets were added or finished since then, the ticket writer brings the text up to date, at most every six hours. The texts of the first epics are in `tools/orchestrator/epics/`. The ticket writer links its tickets; `epics.mjs` links the others by label or milestone every two hours, and closes an epic a day after its last ticket. Only the ticket writer creates tickets directly. Other agents hand in work for another ticket with their result, and it becomes an idea for the ticket writer. A ticket without any label would never start, so every finished run and the regular upkeep look for one and make it an idea. An agent gets the aim of the epic and the list of its tickets together with its own ticket (see [What an agent is given](#what-an-agent-is-given)).
 
 ## Fields of a ticket
 GitHub shows fields beside the text of a ticket, and its filters and lists are only as good as they are. `tools/orchestrator/fields.mjs` fills the empty ones in every run of the upkeep (every two hours, after `epics.mjs`), for open and finished tickets alike. It only fills what is empty: it never changes the text of a ticket, a type or milestone already set, or the state, so no closed ticket is opened and a second run changes nothing. The summary of the run counts how many tickets have each field; a field that stays empty is listed there with its reason.
