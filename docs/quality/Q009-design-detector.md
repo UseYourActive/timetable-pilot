@@ -55,6 +55,9 @@ Findings of *useful* and *new* rules are a hint. A red job: repair the page, or 
 it). The gate skips exactly this rule, page and selector, and the comment lists the finding as "excused". The list is
 empty: #218 repaired every case, and the scan of 29 December 2026 (20 page views, run 52487406992) found neither rule.
 
+**Limit of `nested-cards`:** measured on Импорт, an inner outlined `Paper` that holds only a title is not reported; with
+one sentence more it is. The review against D4.1 still has to look for such a frame.
+
 ## Licence, dependencies, network
 - **Licence:** Apache 2.0, the npm launcher `impeccable` and the engine `@impeccable/cli-linux-x64` alike.
 - **Version:** `impeccable` **4.13.21** (dist-tag `latest`, not the `beta` 4.13.22) pinned exactly in
