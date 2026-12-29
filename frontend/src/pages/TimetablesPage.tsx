@@ -23,12 +23,14 @@ import {
   type TimetableStatus,
 } from '../api/client';
 import { CardProgress } from '../components/CardProgress';
+import { CoverageNote } from '../components/CoverageNote';
 import { MovePanel, useLessonEditor } from '../components/LessonEditor';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
 import { describeError } from '../lib/errors';
 import { timetableLabel } from '../lib/format';
+import { useFilterOptions } from '../lib/useFilterOptions';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -98,15 +100,12 @@ export function TimetablesPage({
   onChanged = () => undefined,
   onReload = () => Promise.resolve(),
 }: Props) {
-  const [options, setOptions] = useState<FilterOptions>();
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
   // The sheets with the timetable they belong to, so they are never shown under the name of another one.
   const [answer, setAnswer] = useState<{ runId: string; sheets: Sheet[] }>();
   const [error, setError] = useState<string>();
-  const [filtersError, setFiltersError] = useState<string>();
   const [sheetsLoading, setSheetsLoading] = useState(false);
-  const [filtersLoading, setFiltersLoading] = useState(false);
   // The chosen teacher as last offered, so it stays shown when a narrowed /filters answer leaves it out.
   const [chosenTeacher, setChosenTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
@@ -118,6 +117,7 @@ export function TimetablesPage({
   const sheets = answer?.runId === runId ? answer?.sheets : undefined;
   // A run without a score is still being solved; the sheets are read again once it has one.
   const unscored = run?.score === undefined || run?.score === null;
+  const { options, whole, error: filtersError, loading: filtersLoading } = useFilterOptions(runId, query, unscored);
   // Read the sheets again after a change by hand.
   const [reload, setReload] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -128,7 +128,7 @@ export function TimetablesPage({
    * it through, and gets the export as a `blob:` URL once it has loaded with the login token.
    */
   async function exportToTab(timetableId: string) {
-    const tab = window.open('', '_blank');
+    const tab = globalThis.open('', '_blank');
     showLoading(tab);
     setExporting(true);
     setExportError(undefined);
@@ -136,7 +136,7 @@ export function TimetablesPage({
       const blob = await exportHtml(timetableId, query);
       const url = URL.createObjectURL(blob);
       if (tab) tab.location.href = url;
-      else window.open(url, '_blank');
+      else globalThis.open(url, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_LIFETIME);
     } catch (e) {
       tab?.close();
@@ -172,25 +172,6 @@ export function TimetablesPage({
     const timer = setTimeout(() => setQuery((q) => (q.q === typed ? q : { ...q, q: typed })), 300);
     return () => clearTimeout(timer);
   }, [text]);
-
-  // A new timetable has other values; the old ones must not be offered for it.
-  useEffect(() => setOptions(undefined), [runId]);
-
-  // The offered values shrink to those that still give a sheet with the filters already chosen.
-  useEffect(() => {
-    if (!runId) return;
-    let current = true;
-    setFiltersError(undefined);
-    setFiltersLoading(true);
-    api
-      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
-      .then((r) => current && setOptions(unwrap(r)))
-      .catch((e: unknown) => current && setFiltersError(describeError(e)))
-      .finally(() => current && setFiltersLoading(false));
-    return () => {
-      current = false;
-    };
-  }, [runId, query]);
 
   useEffect(() => setVisible(PAGE), [runId, query]);
 
@@ -276,6 +257,7 @@ export function TimetablesPage({
       <Paper sx={{ p: 2, position: 'relative' }}>
         {loading && <CardProgress label="Разписите се зареждат" />}
         {title}
+        <CoverageNote departments={whole?.departments} />
         {/* On a phone every field takes the full width, so a long run name cannot widen the page. */}
         <Stack
           direction={{ xs: 'column', md: 'row' }}

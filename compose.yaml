@@ -8,6 +8,9 @@ name: timetable
 services:
   db:
     image: postgres:17-alpine
+    # The image's own command. Only with COMPOSE_PROFILES=monitoring it also counts the time of every query (#316):
+    # $1 instead of the values, and no commands such as ALTER ROLE, whose text could hold a password.
+    command: postgres${COMPOSE_PROFILES:+ -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track_utility=off}
     environment:
       POSTGRES_DB: timetable
       POSTGRES_USER: ${POSTGRES_USER:-timetable}
@@ -44,6 +47,10 @@ services:
     # here: compose.override.yaml adds the development users, for local work only.
     image: quay.io/keycloak/keycloak:26.8.4
     command: ["start", "--import-realm"]
+    env_file:
+      # Metrics (#316) only with COMPOSE_PROFILES=monitoring: the file of that name; without it there is no such file.
+      - path: ./monitoring/keycloak/${COMPOSE_PROFILES:-off}.env
+        required: false
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
@@ -169,7 +176,9 @@ services:
       auth: { condition: service_healthy, restart: true }
     restart: unless-stopped
 
-  # ---- Monitoring (#311, ADR 0018): only with `docker compose --profile monitoring up -d --wait`.
+  # ---- Monitoring (#311, ADR 0018): only with `COMPOSE_PROFILES=monitoring docker compose up -d --wait`.
+  # `--profile monitoring` starts the same containers, but Compose shows only the variable to the services db and
+  # keycloak above: without it there are no slowest queries and no numbers of Keycloak (#316).
   prometheus:
     # Collects the numbers of the server over the internal network (monitoring/prometheus/prometheus.yml).
     profiles: [monitoring]
@@ -282,6 +291,74 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
+    restart: unless-stopped
+
+  statistics-user:
+    # Creates the user of the two exporters below, which may read only statistics (#316), and ends.
+    profiles: [monitoring]
+    image: postgres:17-alpine
+    entrypoint: ["sh", "/statistics-user.sh"]
+    environment:
+      DB_USER: ${POSTGRES_USER:-timetable}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-timetable}
+      KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER:-keycloak}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      # No default here: compose.override.yaml gives a local one, deploy/lib.sh generates one on a server.
+      STATISTICS_PASSWORD: ${STATISTICS_PASSWORD:-}
+    volumes:
+      - ./monitoring/postgres/statistics-user.sh:/statistics-user.sh:ro
+    # The image declares a volume there; without this every start would leave an empty one behind.
+    tmpfs: [/var/lib/postgresql/data]
+    mem_limit: 64m
+    depends_on:
+      db: { condition: service_healthy }
+      keycloak-db: { condition: service_healthy }
+    restart: "no"
+
+  db-exporter:
+    # Size, connections and slowest queries of the timetable database for Prometheus, on no port of this computer.
+    profiles: [monitoring]
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    command:
+      - --collector.stat_statements
+      - --collector.stat_statements.include_query
+      - --collector.stat_statements.query_length=200
+      # The 200 queries with the most time in all; the dashboard takes the ten slowest per call of them.
+      - --collector.stat_statements.limit=200
+      - --collector.stat_statements.exclude_databases=postgres
+      - --collector.stat_statements.exclude_users=statistics
+      - --no-collector.stat_user_tables
+      - --no-collector.statio_user_tables
+      - --no-collector.wal
+    environment: &exporter
+      DATA_SOURCE_URI: db:5432/postgres?sslmode=disable
+      DATA_SOURCE_USER: statistics
+      DATA_SOURCE_PASS: ${STATISTICS_PASSWORD:-}
+    mem_limit: 48m
+    depends_on:
+      statistics-user: { condition: service_completed_successfully }
+    healthcheck: &exporter-health
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9187/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  keycloak-db-exporter:
+    # Size and connections of Keycloak's database.
+    profiles: [monitoring]
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    command:
+      - --no-collector.stat_user_tables
+      - --no-collector.statio_user_tables
+      - --no-collector.wal
+    environment:
+      <<: *exporter
+      DATA_SOURCE_URI: keycloak-db:5432/postgres?sslmode=disable
+    mem_limit: 48m
+    depends_on:
+      statistics-user: { condition: service_completed_successfully }
+    healthcheck: *exporter-health
     restart: unless-stopped
 
 volumes:

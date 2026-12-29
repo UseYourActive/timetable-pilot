@@ -29,7 +29,7 @@ test('the names of a /q/metrics answer and of the documented meters', () => {
   assert.ok(namesOfExposition(EXPOSITION).has('jvm_memory_used_bytes'));
   assert.ok(!namesOfExposition(EXPOSITION).has('HELP'));
   const documented = documentedNames(CONCEPTS);
-  for (const n of ['timetable_planning_runs_total', 'timetable_planning_duration_seconds_count', 'timetable_export_failures_total', 'timetable_login_total']) {
+  for (const n of ['timetable_planning_runs_total', 'timetable_planning_duration_seconds_count', 'timetable_export_failures_total', 'timetable_login_total', 'pg_database_size_bytes', 'keycloak_user_events_total']) {
     assert.ok(documented.has(n), n);
   }
 });
@@ -47,7 +47,7 @@ test('the check finds a panel without title, unit or description, or with an unk
 
 test('the dashboards in the repository pass the check against the names of /q/metrics', () => {
   const dashboards = loadDashboards();
-  assert.deepEqual(dashboards.map((d) => d.dashboard.uid).sort(), ['timetable-export-login', 'timetable-overview', 'timetable-planning']);
+  assert.deepEqual(dashboards.map((d) => d.dashboard.uid).sort(), ['timetable-databases', 'timetable-export-login', 'timetable-overview', 'timetable-planning']);
   assert.deepEqual(check(dashboards, published()), []);
 });
 

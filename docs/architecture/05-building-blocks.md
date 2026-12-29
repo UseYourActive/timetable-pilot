@@ -24,6 +24,11 @@ flowchart LR
   auth -->|traces| collector
   collector -->|traces| tempo[tempo<br/>Tempo 2, profile monitoring]
   grafana -->|queries traces| tempo
+  prometheus -->|scrapes the management port| keycloak
+  prometheus --> dbExporter[db-exporter<br/>postgres_exporter, profile monitoring] -->|reads statistics| db
+  prometheus --> keycloakDbExporter[keycloak-db-exporter<br/>postgres_exporter, profile monitoring] -->|reads statistics| keycloakDb
+  statisticsUser[statistics-user<br/>script, profile monitoring] -->|creates the user of the exporters| db
+  statisticsUser --> keycloakDb
 ```
 
 | Compose service | Maven or npm module | Task | Decision |
@@ -40,6 +45,9 @@ flowchart LR
 | `loki` | settings in `monitoring/loki` | Keeps the JSON log lines of the services 7 days; search by request number; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | `collector` | settings in `monitoring/collector` | Reads the Docker log files of the services and sends the JSON lines to Loki; passes the traces of `server`, `export` and `auth` on to Tempo; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 | `tempo` | settings in `monitoring/tempo` | Keeps the traces of the services 3 days; a trace links to its log lines in Loki; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `statistics-user` | script in `monitoring/postgres` | Creates the database user of the exporters, who may read statistics and no table, and ends; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `db-exporter` | — | Size, connections and slowest queries of `db` for Prometheus; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
+| `keycloak-db-exporter` | — | Size and connections of `keycloak-db` for Prometheus; only with the profile `monitoring` | [ADR 0018](../decisions/0018-monitoring-stack.md) |
 
 Three modules are libraries, not containers: `timetable-api` (the OpenAPI contract, generates the JAX-RS interfaces and
 DTOs), `timetable-render` (`HtmlRenderer`, the official sheet layout shared by the server and the export service) and

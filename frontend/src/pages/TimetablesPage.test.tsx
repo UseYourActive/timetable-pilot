@@ -267,7 +267,7 @@ describe('TimetablesPage filters', () => {
   });
 
   it('sends the chosen filters only with the HTML export request', async () => {
-    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as never);
+    vi.spyOn(globalThis, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as never);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     const calls = mockGet();
     show();
@@ -417,6 +417,96 @@ describe('TimetablesPage messages lie in the card of the filters (design D8.1)',
   });
 });
 
+describe('TimetablesPage note about the departments of the data (#498)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const SIT = 'Софтуерни и интернет технологии';
+  const OTHER = '33333333-3333-3333-3333-333333333333';
+  const page = (selectedRun = RUN, first = run) => (
+    <TimetablesPage runs={[first, { ...run, id: OTHER }]} selectedRun={selectedRun} onSelectRun={() => undefined} grid={DEFAULT_GRID} />
+  );
+  const whole = (calls: Calls) => calls.filters.filter((q) => Object.keys(sent(q)).length === 0);
+
+  it('names the only department in one note above the filters', async () => {
+    mockGet(() => ({ ...all, departments: [SIT] }));
+    render(page());
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(/само занятията .* „Софтуерни и интернет технологии“/);
+    expect(note.compareDocumentPosition(screen.getByLabelText('Разпис'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('names three departments', async () => {
+    mockGet(() => ({ ...all, departments: ['А', 'Б', 'В'] }));
+    render(page());
+    expect(await screen.findByRole('note')).toHaveTextContent('от катедрите „А“, „Б“ и „В“.');
+  });
+
+  it.each([
+    ['no department', []],
+    ['six departments', ['А', 'Б', 'В', 'Г', 'Д', 'Е']],
+  ])('shows no note for %s', async (_, departments) => {
+    mockGet(() => ({ ...all, departments }));
+    render(page());
+    await loaded();
+    await expectOptions('Катедра', ['Всички', ...departments]);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('keeps the note and asks no second time when filters are chosen, but asks for another timetable', async () => {
+    const calls = mockGet((q) => ({ ...all, departments: q.course ? ['Математика'] : [SIT] }));
+    const { rerender } = render(page());
+    const text = (await screen.findByRole('note')).textContent;
+    await choose('Курс', '2');
+    await expectOptions('Катедра', ['Всички', 'Математика']);
+    expect(screen.getByRole('note')).toHaveTextContent(text);
+    fireEvent.change(screen.getByLabelText('Търсене (предмет, зала, преподавател)'), { target: { value: 'БД' } });
+    await waitFor(() => expect(last(calls.filters)).toEqual({ course: 2, q: 'БД' }));
+    expect(whole(calls)).toHaveLength(1);
+
+    // The filters stay chosen, so the whole timetable needs a call of its own.
+    rerender(page(OTHER));
+    await waitFor(() => expect(whole(calls)).toHaveLength(2));
+    expect(await screen.findByRole('note')).toHaveTextContent(text);
+  });
+
+  it('asks again when a running timetable gets its first result', async () => {
+    let departments: string[] = [];
+    const calls = mockGet(() => ({ ...all, departments }));
+    const solving = { ...run, status: 'SOLVING', score: undefined } as TimetableStatus;
+    const { rerender } = render(page(RUN, solving));
+    await loaded();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    departments = [SIT];
+    rerender(page(RUN, { ...solving, score: '0hard/-5soft' }));
+    expect(await screen.findByRole('note')).toHaveTextContent(SIT);
+    expect(whole(calls)).toHaveLength(2);
+  });
+
+  it('shows the sheets, one error and no note when the call fails', async () => {
+    mockGet(() => 'fail');
+    render(page());
+    await loaded();
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Филтрите не могат да бъдат обновени/);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('shows no error when only the call for the whole of another timetable fails', async () => {
+    let fail = false;
+    const calls = mockGet((q) => (fail && !q.course ? 'fail' : { ...all, departments: [SIT] }));
+    const { rerender } = render(page());
+    await screen.findByRole('note');
+    await choose('Курс', '2');
+    fail = true;
+    rerender(page(OTHER));
+    await waitFor(() => expect(whole(calls)).toHaveLength(2));
+    await loaded();
+    await expectOptions('Катедра', ['Всички', SIT]);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
 describe('exportQuery', () => {
   it('copies the new filters and leaves out empty ones', () => {
     expect(exportQuery({})).toEqual({});
@@ -438,7 +528,7 @@ describe('TimetablesPage HTML export (#356)', () => {
       close: vi.fn(),
       document: document.implementation.createHTMLDocument(''),
     };
-    const open = vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    const open = vi.spyOn(globalThis, 'open').mockReturnValue(tab as never);
     const blobs: Blob[] = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
       blobs.push(blob as Blob);
@@ -500,7 +590,7 @@ describe('TimetablesPage HTML export (#356)', () => {
         throw new DOMException('Blocked', 'SecurityError');
       },
     };
-    vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    vi.spyOn(globalThis, 'open').mockReturnValue(tab as never);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/export-1');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     mockGet();

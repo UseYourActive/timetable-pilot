@@ -8,13 +8,17 @@ const NEVER_READ = [/^thesis\//, /^site\//, /^agents\//, /^\.agent\//, /^[^/]+\.
 // outside the modules that a Java test reads and fails when one of them would leave its job out.
 const PAPERWORK = [...NEVER_READ, /^docs\/(?!architecture\/access\.md$)/, /^tools\/(?!ci\/)/];
 
+// container and monitoring. The smoke checks of the monitoring profile (scripts/smoke.ps1) run tools/monitoring/, and
+// its dashboards.mjs reads the metrics that 08-concepts.md documents, so both count.
+const STACK = [...NEVER_READ, /^docs\/(?!architecture\/(access|08-concepts)\.md$)/, /^tools\/(?!(ci|monitoring)\/)/];
+
 export const UNRELATED = {
   // The backend job also analyses the client with its coverage, so frontend/ counts; the tests
   // of timetable-auth start Keycloak with keycloak/realm and keycloak/dev, so keycloak/ counts too.
   backend: [...PAPERWORK, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^timetable-it\//],
-  container: PAPERWORK,
+  container: STACK,
   // The monitoring checks run for every change that runs container (#432).
-  monitoring: PAPERWORK,
+  monitoring: STACK,
   // The browser tests (#578) start the stack with tools/e2e/. They build it without running the Java
   // tests, so no document can change their result, the access table included.
   e2e: [...NEVER_READ, /^docs\//, /^tools\/(?!(ci|e2e)\/)/],
