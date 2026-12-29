@@ -30,7 +30,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | `frontend/` code | Type check, ESLint and `vitest related` for the changed files; ESLint checks the whole client when `eslint.config.js` or `package.json` changed |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
-| `docs/lessons.md` | The test of its form (`tools/docs/lessons.test.mjs`) |
+| `docs/lessons.md`, `docs/lessons/` | The test of the form of the lessons (`tools/docs/lessons.test.mjs`) |
 | `*.sh` | `bash -n` |
 | `.github/workflows/*.yml` | actionlint (skipped when Docker is missing) |
 | Other docs, thesis text, tickets | Nothing, no server build; CI checks them |

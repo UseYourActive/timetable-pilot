@@ -152,7 +152,7 @@ export function plan(files, exists = existsSync, sources = javaSources) {
   const roles = playbooks || files.some((f) => /^agents\/(roles|mcp)\//.test(f)
     || ['.github/workflows/agent.yml', '.github/workflows/dependency-analysis.yml', 'tools/orchestrator/run-result.mjs'].includes(f));
   const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : []),
-    ...(files.includes('docs/lessons.md') ? [LESSONS_TEST] : []),
+    ...(files.some((f) => f === 'docs/lessons.md' || f.startsWith('docs/lessons/')) ? [LESSONS_TEST] : []),
     ...(workflows.length ? [WORKFLOWS_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });

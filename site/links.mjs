@@ -5,8 +5,8 @@ import { posix } from 'node:path';
 
 const MAIN = 'https://github.com/UseYourActive/timetable-pilot/blob/main';
 /** Files in docs that are no pages. */
-export const NOT_PAGES = ['templates/**', 'blueprint.md'];
-const noPage = (path) => path.startsWith('templates/') || path === 'blueprint.md';
+export const NOT_PAGES = ['templates/**', 'lessons/**', 'blueprint.md'];
+const noPage = (path) => path.startsWith('templates/') || path.startsWith('lessons/') || path === 'blueprint.md';
 
 /**
  * @param {string} href a link as written in the page

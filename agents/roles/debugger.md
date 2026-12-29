@@ -15,7 +15,7 @@ The failing logs, the progress notes and the earlier fix commits: they show what
 1. Write down at least two possible causes, and find evidence for one before changing code.
 2. Reproduce the failure with the smallest possible test or command. When it is about the timetable itself, look at it with the MCP tool `timetable` (`plan_sample`, `explain_result`, `show_sheet`); when it is about stored data, read the workspace database with the MCP tool `database`; confirm the fix with `node tools/workspace/check.mjs`.
 3. Fix the cause. When the earlier approach is wrong, revert it and take another.
-4. Look in `docs/lessons.md` for a known cause first. When the cause could happen again elsewhere, add it there with the rule that follows.
+4. Look for a known cause first: run `node tools/docs/lessons.mjs`, then open what fits. When the cause could happen again elsewhere, add a lesson with the rule that follows, as a file of its own in `docs/lessons/`.
 5. Leave the scope of the ticket as it is. If it is impossible as written, return `blocked` with the evidence you found.
 
 ## Finished when
