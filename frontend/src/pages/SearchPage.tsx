@@ -98,9 +98,9 @@ function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
 }
 
 function writeAddress(query: SheetQuery) {
-  const { pathname, hash } = window.location;
+  const { pathname, hash } = globalThis.location;
   // The state holds the number App gave the entry.
-  window.history.replaceState(window.history.state, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
+  globalThis.history.replaceState(globalThis.history.state, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
 }
 
 /**
@@ -116,7 +116,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const runId = run?.id;
   const hasRun = run !== undefined;
 
-  const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(window.location.search));
+  const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(globalThis.location.search));
   const [options, setOptions] = useState<FilterOptions>();
   const [sheets, setSheets] = useState<Sheet[]>();
   const [loading, setLoading] = useState(false);
@@ -181,12 +181,12 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
 
   useEffect(() => {
     const onPop = () => {
-      const { hash, search } = window.location;
+      const { hash, search } = globalThis.location;
       // On the way to another tab this page closes; it must not search once more before.
       if (!hash || hash === '#search') setQuery(queryFromAddress(search));
     };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    globalThis.addEventListener('popstate', onPop);
+    return () => globalThis.removeEventListener('popstate', onPop);
   }, []);
 
   useEffect(() => {
@@ -265,8 +265,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   // until the next lookup brings its result into view.
   const holdPage = () =>
     setMinHeight(
-      pageRef.current && window.scrollY > 0
-        ? Math.ceil(window.innerHeight - pageRef.current.getBoundingClientRect().top)
+      pageRef.current && globalThis.scrollY > 0
+        ? Math.ceil(globalThis.innerHeight - pageRef.current.getBoundingClientRect().top)
         : undefined,
     );
 

@@ -9,7 +9,7 @@ const server = vi.hoisted(() => {
   const NodeRequest = globalThis.Request;
   globalThis.Request = class extends NodeRequest {
     constructor(input: RequestInfo | URL, init?: RequestInit) {
-      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+      super(typeof input === 'string' ? new URL(input, globalThis.location.href) : input, init);
     }
   };
   globalThis.fetch = (async (input: Request) => {
@@ -76,7 +76,7 @@ describe('App by role', () => {
     server.routes.clear();
     server.calls.length = 0;
     // These tests are about the timetables page; the start page without a hash is the public search.
-    window.history.replaceState(null, '', '/#timetables');
+    globalThis.history.replaceState(null, '', '/#timetables');
   });
   afterEach(() => vi.useRealTimers());
 
@@ -118,7 +118,7 @@ describe('App by role', () => {
   });
 
   it('opens the public search first when the address names no page', async () => {
-    window.history.replaceState(null, '', '/');
+    globalThis.history.replaceState(null, '', '/');
     serve([run('PUBLISHED')]);
     route('POST /auth/refresh', unauthorized);
     render(<App />);
@@ -126,7 +126,7 @@ describe('App by role', () => {
     expect(await screen.findByRole('heading', { name: 'Намерете своя разпис' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Моят разпис', selected: true })).toBeInTheDocument();
     expect(screen.getByLabelText('Факултетен номер')).toBeInTheDocument();
-    expect(window.location.hash).toBe('#search');
+    expect(globalThis.location.hash).toBe('#search');
   });
 
   it('tells a visitor when nothing is published yet', async () => {
@@ -245,7 +245,7 @@ describe('App by role', () => {
   });
 
   it('sends a visitor who opens a staff page to login and then to that page', async () => {
-    window.history.replaceState(null, '', '/#settings');
+    globalThis.history.replaceState(null, '', '/#settings');
     serve([]);
     route('POST /auth/refresh', unauthorized);
     route('POST /auth/login', () => json(staffSession));
@@ -257,11 +257,11 @@ describe('App by role', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
 
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Настройки' })).toHaveAttribute('aria-selected', 'true'));
-    expect(window.location.hash).toBe('#settings');
+    expect(globalThis.location.hash).toBe('#settings');
   });
 
   it('shows the loading bar on Generate after login until the datasets of the planner have come', async () => {
-    window.history.replaceState(null, '', '/#generate');
+    globalThis.history.replaceState(null, '', '/#generate');
     serve([run('DRAFT')]);
     route('POST /auth/refresh', unauthorized);
     route('POST /auth/login', () => json(staffSession));
@@ -288,7 +288,7 @@ describe('App by role', () => {
   });
 
   it('sends a user whose session expired to login and back to the same page', async () => {
-    window.history.replaceState(null, '', '/#generate');
+    globalThis.history.replaceState(null, '', '/#generate');
     serve([run('DRAFT')]);
     route('POST /auth/refresh', () => json(staffSession));
     render(<App />);
@@ -307,11 +307,11 @@ describe('App by role', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
 
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Импорт' })).toHaveAttribute('aria-selected', 'true'));
-    expect(window.location.hash).toBe('#import');
+    expect(globalThis.location.hash).toBe('#import');
   });
 
   it('logs out back to the published timetables', async () => {
-    window.history.replaceState(null, '', '/#generate');
+    globalThis.history.replaceState(null, '', '/#generate');
     serve([run('DRAFT')]);
     route('POST /auth/refresh', () => json(staffSession));
     route('POST /auth/logout', () => new Response(null, { status: 204 }));
@@ -320,7 +320,7 @@ describe('App by role', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Изход' }));
     expect(await screen.findByRole('button', { name: 'Вход' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Генериране' })).not.toBeInTheDocument();
-    expect(window.location.hash).toBe('#timetables');
+    expect(globalThis.location.hash).toBe('#timetables');
     expect(calls('POST /auth/logout')).toHaveLength(1);
   });
 
@@ -379,11 +379,11 @@ describe('App by role', () => {
     expect(screen.getByRole('tab', { name: 'Настройки' })).toBeInTheDocument();
     fireEvent.click(tab);
     await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
-    expect(window.location.hash).toBe('#teachers');
+    expect(globalThis.location.hash).toBe('#teachers');
   });
 
   it('hides „Преподаватели“ from a visitor and sends #teachers to login', async () => {
-    window.history.replaceState(null, '', '/#teachers');
+    globalThis.history.replaceState(null, '', '/#teachers');
     serve([]);
     route('POST /auth/refresh', unauthorized);
     render(<App />);
@@ -398,26 +398,26 @@ describe('App by role', () => {
     const opened = (name: string) => waitFor(() => expect(tab(name)).toHaveAttribute('aria-selected', 'true'));
 
     it('goes back through the opened tabs and forward again', async () => {
-      window.history.replaceState(null, '', '/#search');
+      globalThis.history.replaceState(null, '', '/#search');
       serve([]);
       route('POST /auth/refresh', () => json(staffSession));
       render(<App />);
       await screen.findByRole('tab', { name: 'Импорт' });
-      const before = window.history.length;
+      const before = globalThis.history.length;
       fireEvent.click(tab('Разписи'));
       fireEvent.click(tab('Импорт'));
-      expect(window.history.length).toBe(before + 2);
+      expect(globalThis.history.length).toBe(before + 2);
 
-      window.history.back();
+      globalThis.history.back();
       await opened('Разписи');
-      window.history.back();
+      globalThis.history.back();
       await opened('Моят разпис');
       expect(await screen.findByRole('heading', { name: 'Намерете своя разпис' })).toBeInTheDocument();
-      window.history.forward();
+      globalThis.history.forward();
       await opened('Разписи');
-      window.history.forward();
+      globalThis.history.forward();
       await opened('Импорт');
-      expect(window.location.hash).toBe('#import');
+      expect(globalThis.location.hash).toBe('#import');
     });
 
     it('adds no entry when the open tab is chosen again', async () => {
@@ -426,16 +426,16 @@ describe('App by role', () => {
       render(<App />);
       await screen.findByRole('tab', { name: 'Изпити' });
       fireEvent.click(tab('Изпити'));
-      const before = window.history.length;
+      const before = globalThis.history.length;
       fireEvent.click(tab('Изпити'));
-      expect(window.history.length).toBe(before);
-      expect(window.location.hash).toBe('#exams');
+      expect(globalThis.history.length).toBe(before);
+      expect(globalThis.location.hash).toBe('#exams');
     });
 
     it('keeps the search filters over another tab and back, and never writes the faculty number', async () => {
-      window.history.replaceState(null, '', '/#search');
-      const push = vi.spyOn(window.history, 'pushState');
-      const replace = vi.spyOn(window.history, 'replaceState');
+      globalThis.history.replaceState(null, '', '/#search');
+      const push = vi.spyOn(globalThis.history, 'pushState');
+      const replace = vi.spyOn(globalThis.history, 'replaceState');
       serve([run('PUBLISHED')]);
       route('GET /api/timetables/11111111-1111-1111-1111-111111111111/filters', () =>
         json({ teachers: [], specialties: [], courses: [2], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [] }),
@@ -450,19 +450,19 @@ describe('App by role', () => {
       await screen.findByText(/Няма публикуван разпис за този факултетен номер/);
       fireEvent.mouseDown(await screen.findByLabelText('Курс'));
       fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
-      await waitFor(() => expect(window.location.search).toBe('?course=2'));
+      await waitFor(() => expect(globalThis.location.search).toBe('?course=2'));
 
       fireEvent.click(await screen.findByRole('tab', { name: 'Изпити' }));
       await opened('Изпити');
-      window.history.back();
+      globalThis.history.back();
       await opened('Моят разпис');
       await waitFor(() => expect(screen.getByLabelText('Курс')).toHaveTextContent('2'));
-      expect(window.location.search).toBe('?course=2');
+      expect(globalThis.location.search).toBe('?course=2');
 
       const written = [...push.mock.calls, ...replace.mock.calls];
       expect(push).toHaveBeenCalledTimes(1);
       expect(JSON.stringify(written)).not.toContain('21621001');
-      expect(window.location.href).not.toContain('21621001');
+      expect(globalThis.location.href).not.toContain('21621001');
       push.mockRestore();
       replace.mockRestore();
     });
@@ -470,23 +470,23 @@ describe('App by role', () => {
     it('follows back and forward between entries that also differ in the filters', async () => {
       // Chrome sends no hashchange here, jsdom does; without it the test sees what Chrome does.
       const swallow = (e: Event) => e.stopImmediatePropagation();
-      window.addEventListener('hashchange', swallow);
+      globalThis.addEventListener('hashchange', swallow);
       serve([]);
       route('POST /auth/refresh', unauthorized);
       render(<App />);
       fireEvent.click(await screen.findByRole('tab', { name: 'Моят разпис' }));
-      window.history.replaceState(window.history.state, '', '/?course=2#search');
-      window.history.back();
+      globalThis.history.replaceState(globalThis.history.state, '', '/?course=2#search');
+      globalThis.history.back();
       await opened('Разписи');
-      expect(window.location.search).toBe('');
-      window.history.forward();
+      expect(globalThis.location.search).toBe('');
+      globalThis.history.forward();
       await opened('Моят разпис');
-      expect(window.location.search).toBe('?course=2');
-      window.removeEventListener('hashchange', swallow);
+      expect(globalThis.location.search).toBe('?course=2');
+      globalThis.removeEventListener('hashchange', swallow);
     });
 
     it('shows the login and no staff data when a visitor goes back to a staff page after logout', async () => {
-      window.history.replaceState(null, '', '/#import');
+      globalThis.history.replaceState(null, '', '/#import');
       serve([]);
       const dataset = {
         id: 'd', name: 'зимен.json', importedAt: '2026-12-01T10:00:00Z', teachers: 5, perfokartas: 6, rows: 7,
@@ -498,14 +498,14 @@ describe('App by role', () => {
       render(<App />);
       expect(await screen.findByText('зимен.json')).toBeInTheDocument();
       fireEvent.click(tab('Настройки'));
-      const before = window.history.length;
+      const before = globalThis.history.length;
       fireEvent.click(screen.getByRole('button', { name: 'Изход' }));
       await opened('Разписи');
-      expect(window.history.length).toBe(before);
+      expect(globalThis.history.length).toBe(before);
 
-      window.history.back();
+      globalThis.history.back();
       expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
-      expect(window.location.hash).toBe('#import');
+      expect(globalThis.location.hash).toBe('#import');
       expect(screen.queryByText('зимен.json')).not.toBeInTheDocument();
     });
 
@@ -516,7 +516,7 @@ describe('App by role', () => {
       fireEvent.click(await screen.findByRole('tab', { name: 'Изпити' }));
       fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
       expect(await screen.findByText('Вход за служители')).toBeInTheDocument();
-      window.history.back();
+      globalThis.history.back();
       await screen.findByRole('tab', { name: 'Разписи', selected: true });
       expect(screen.queryByText('Вход за служители')).not.toBeInTheDocument();
     });
@@ -531,7 +531,7 @@ describe('App by role', () => {
 
     /** Paints an hour on „Преподаватели“, opened at once or by its tab from the page `from`. */
     async function paintAnHour(from = '#teachers') {
-      window.history.replaceState(null, '', `/${from}`);
+      globalThis.history.replaceState(null, '', `/${from}`);
       serve([run('DRAFT')]);
       route('GET /api/time-grid', () => json(DEFAULT_GRID));
       route(`GET ${availability}`, () => json([{ teacher: 'ДОЦ А', slots: [] }]));
@@ -555,18 +555,18 @@ describe('App by role', () => {
       await closed();
       expect(await painted()).toBeInTheDocument();
       expect(tab).toHaveFocus();
-      expect(window.location.hash).toBe('#teachers');
+      expect(globalThis.location.hash).toBe('#teachers');
 
       fireEvent.click(tab);
       await press('Откажи промените');
       await closed();
-      expect(window.location.hash).toBe('#import');
+      expect(globalThis.location.hash).toBe('#import');
       expect(calls(`PUT ${availability}`)).toHaveLength(0);
 
       // The hours are given up, so the next change of tab does not ask.
       fireEvent.click(screen.getByRole('tab', { name: 'Настройки' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(window.location.hash).toBe('#settings');
+      expect(globalThis.location.hash).toBe('#settings');
     });
 
     it('saves and then changes the tab; a failed save stays on the page', async () => {
@@ -577,12 +577,12 @@ describe('App by role', () => {
       expect(await screen.findByText(/^Не е записано\./)).toBeInTheDocument();
       await closed();
       expect(await painted()).toBeInTheDocument();
-      expect(window.location.hash).toBe('#teachers');
+      expect(globalThis.location.hash).toBe('#teachers');
 
       route(`PUT ${availability}`, async (r) => json(await r.json()));
       fireEvent.click(screen.getByRole('tab', { name: 'Импорт' }));
       await press('Запиши');
-      await waitFor(() => expect(window.location.hash).toBe('#import'));
+      await waitFor(() => expect(globalThis.location.hash).toBe('#import'));
       expect(await calls(`PUT ${availability}`).at(-1)?.json()).toEqual({
         teacher: 'ДОЦ А',
         slots: [{ day: 'TUESDAY', hour: 3, kind: 'UNAVAILABLE' }],
@@ -606,28 +606,28 @@ describe('App by role', () => {
 
     it('asks when another page is typed into the address', async () => {
       await paintAnHour();
-      window.location.hash = '#import';
+      globalThis.location.hash = '#import';
       await press('Остани');
       await closed();
-      expect(window.location.hash).toBe('#teachers');
+      expect(globalThis.location.hash).toBe('#teachers');
       expect(await painted()).toBeInTheDocument();
     });
 
     it('asks before „back“ and keeps the entries of the history, whatever the answer', async () => {
       await paintAnHour('#settings');
-      window.history.back();
+      globalThis.history.back();
       await press('Остани');
       await closed();
-      expect(window.location.hash).toBe('#teachers');
+      expect(globalThis.location.hash).toBe('#teachers');
       expect(await painted()).toBeInTheDocument();
 
-      window.history.back();
+      globalThis.history.back();
       await press('Откажи промените');
-      await waitFor(() => expect(window.location.hash).toBe('#settings'));
+      await waitFor(() => expect(globalThis.location.hash).toBe('#settings'));
       expect(await screen.findByRole('tab', { name: 'Настройки', selected: true })).toBeInTheDocument();
-      window.history.forward();
+      globalThis.history.forward();
       await screen.findByRole('tab', { name: 'Преподаватели', selected: true });
-      expect(window.location.hash).toBe('#teachers');
+      expect(globalThis.location.hash).toBe('#teachers');
     });
 
     it('keeps the hours behind the login when the session has expired at the save', async () => {
@@ -659,7 +659,7 @@ describe('App by role', () => {
 
     /** Opens the import page with one older dataset and sends a file that the server answers with `answer`. */
     async function importFile(answer: Handler) {
-      window.history.replaceState(null, '', '/#import');
+      globalThis.history.replaceState(null, '', '/#import');
       serve([run('DRAFT')]);
       let stored: unknown[] = [old];
       route('GET /api/datasets', () => json(stored));
@@ -682,7 +682,7 @@ describe('App by role', () => {
       const message = await screen.findByText(/^Данните „зимен\.json“ са импортирани: 27 преподаватели, 251 седмични занятия\./);
       expect(message.closest('[role="alert"]')).toHaveClass('MuiAlert-colorSuccess');
       expect(message).not.toHaveTextContent('Няма бележки по данните.');
-      expect(window.location.hash).toBe('#import');
+      expect(globalThis.location.hash).toBe('#import');
       expect(screen.getByRole('tab', { name: 'Импорт' })).toHaveAttribute('aria-selected', 'true');
       await waitFor(() => expect(notes()).toEqual(['true', 'false']));
       expect(screen.getByText('Седмиците на 60 занятия са съкратени')).toBeVisible();
@@ -691,13 +691,13 @@ describe('App by role', () => {
     it('says that there are no notes', async () => {
       await importFile(() => json({ ...fresh, warnings: [] }, 201));
       expect(await screen.findByText(/251 седмични занятия\. Няма бележки по данните\.$/)).toBeInTheDocument();
-      expect(window.location.hash).toBe('#import');
+      expect(globalThis.location.hash).toBe('#import');
     });
 
     it('opens Generate with the new data chosen by „Към генериране“', async () => {
       await importFile(() => json(fresh, 201));
       fireEvent.click(await screen.findByRole('button', { name: 'Към генериране' }));
-      expect(window.location.hash).toBe('#generate');
+      expect(globalThis.location.hash).toBe('#generate');
       expect(await screen.findByRole('combobox', { name: 'Данни' })).toHaveTextContent('зимен.json');
     });
 
@@ -716,7 +716,7 @@ describe('App by role', () => {
       await importFile(() => json({ status: 400 }, 400));
       expect(await screen.findByText(/^Данните не са импортирани\./)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Към генериране' })).not.toBeInTheDocument();
-      expect(window.location.hash).toBe('#import');
+      expect(globalThis.location.hash).toBe('#import');
     });
   });
 
