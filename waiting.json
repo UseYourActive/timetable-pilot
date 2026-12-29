@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:49:11.512Z",
+  "at": "2026-12-29T10:49:58.738Z",
   "limit": null,
   "tickets": [
     {
@@ -257,11 +257,11 @@
     {
       "issue": 827,
       "title": "Fix the agent runs for the regular work of improver",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T10:49:11.512Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T10:49:58.738Z"
     }
   ]
 }
