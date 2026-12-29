@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:44:31.095Z",
+  "at": "2026-12-29T11:45:42.313Z",
   "limit": null,
   "tickets": [
     {
@@ -140,20 +140,11 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "same-file",
-      "reason": "same file as PR #831: `frontend/src/pages/TimetablesPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",831,null,null,null,null,null]",
-      "since": "2026-12-29T11:31:00.917Z"
-    },
-    {
-      "issue": 566,
-      "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
-      "kind": "pr",
-      "reason": "PR #831 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,831,null,null,null,null,null]",
-      "since": "2026-12-29T11:44:31.095Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T11:45:42.313Z"
     },
     {
       "issue": 595,
