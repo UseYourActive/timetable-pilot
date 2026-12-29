@@ -1,5 +1,8 @@
 package bg.tuvarna.timetable.planning.control;
 
+import static bg.tuvarna.timetable.planning.control.LessonMother.A;
+import static bg.tuvarna.timetable.planning.control.LessonMother.B;
+import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
@@ -9,9 +12,12 @@ import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.WeekSet;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -285,5 +291,101 @@ class OfficialTimetableTest {
 
     // hours 3-6 are free for the teacher and for subgroup 1а
     assertThat(gaps).isEqualTo(new OfficialScoreRun.Gaps(4, 4));
+  }
+
+  // ---------------------------------------------------------------- the days of the subgroups
+
+  private static Timetable week(Lesson... lessons) {
+    return new Timetable(
+        TimeGrid.timeslots(),
+        List.of(LessonMother.HALL),
+        List.of(A, B),
+        List.of(LessonMother.T1),
+        List.of(lessons),
+        ConstraintWeights.defaults().overrides());
+  }
+
+  @Test
+  void single_class_days_are_counted_per_subgroup_and_week() throws Exception {
+    JsonNode raw =
+        export(
+            List.of(
+                teacher(
+                    "t1",
+                    "pk1",
+                    List.of(
+                        row("1а", 0, official("MONDAY", 1, 2, "НУК320")),
+                        row("1а", 0, official("MONDAY", 3, 2, "НУК320")),
+                        row("1а", 0, official("TUESDAY", 5, 2, "НУК320")),
+                        row("1б", 0, official("MONDAY", 5, 2, "НУК320"))))),
+            false);
+
+    StudentDays days = StudentDays.of(build(raw).timetable(), false);
+
+    // weeks 3 and 4: 1а has a full Monday and a single Tuesday, 1б a single Monday
+    assertThat(days).isEqualTo(new StudentDays(6, 4, 0));
+    assertThat(run(raw, 0, NO_SOLVER))
+        .contains("single-class days, without sport: official 4 of 6 (66.7 %)")
+        .contains("short nights, without sport: official 0");
+  }
+
+  @Test
+  void single_class_days_look_at_odd_and_even_weeks_and_the_own_term() {
+    Lesson odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(DayOfWeek.MONDAY, 1).build();
+    Lesson every = lesson().at(DayOfWeek.MONDAY, 3).build();
+    Lesson ended =
+        lesson().groups(A, B).shorterTerms(Map.of(A, 2)).at(DayOfWeek.FRIDAY, 3).build();
+
+    assertThat(StudentDays.of(week(odd, every), false)).isEqualTo(new StudentDays(2, 1, 0));
+    // only 1б still has the joined class in weeks 3 and 4
+    assertThat(StudentDays.of(week(ended), false)).isEqualTo(new StudentDays(2, 2, 0));
+  }
+
+  @Test
+  void a_short_night_is_a_late_evening_before_a_start_at_7_15() {
+    Lesson late = lesson().at(DayOfWeek.MONDAY, 11).build(); // hours 11 and 12, until 19:00
+    Lesson early = lesson().at(DayOfWeek.TUESDAY, 1).build();
+    Lesson hourElevenOnly = lesson().hours(1).at(DayOfWeek.MONDAY, 11).build();
+    Lesson later = lesson().at(DayOfWeek.TUESDAY, 3).build();
+    Lesson oddEarly =
+        lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(DayOfWeek.TUESDAY, 1).build();
+    Lesson otherGroup = lesson().groups(B).at(DayOfWeek.TUESDAY, 1).build();
+
+    assertThat(StudentDays.of(week(late, early), false).shortNights()).isEqualTo(2);
+    assertThat(StudentDays.of(week(late, oddEarly), false).shortNights()).isEqualTo(1);
+    assertThat(StudentDays.of(week(hourElevenOnly, early), false).shortNights()).isZero();
+    assertThat(StudentDays.of(week(late, later), false).shortNights()).isZero();
+    assertThat(StudentDays.of(week(late, otherGroup), false).shortNights()).isZero();
+  }
+
+  @Test
+  void an_evening_on_friday_is_no_short_night() {
+    Lesson friday = lesson().at(DayOfWeek.FRIDAY, 11).build();
+    Lesson monday = lesson().at(DayOfWeek.MONDAY, 1).build();
+
+    assertThat(StudentDays.of(week(friday, monday), false).shortNights()).isZero();
+  }
+
+  @Test
+  void sport_counts_only_when_it_is_asked_for() {
+    Lesson lab = lesson().type(LessonType.LAB).at(DayOfWeek.MONDAY, 1).build();
+    Lesson sport = lesson().type(LessonType.SPORT).at(DayOfWeek.MONDAY, 11).build();
+    Lesson early = lesson().at(DayOfWeek.TUESDAY, 1).build();
+    Timetable timetable = week(lab, sport, early);
+
+    assertThat(StudentDays.of(timetable, false)).isEqualTo(new StudentDays(4, 4, 0));
+    assertThat(StudentDays.of(timetable, true)).isEqualTo(new StudentDays(4, 2, 2));
+  }
+
+  @Test
+  void a_timetable_without_classes_has_no_days_and_a_share_of_zero() throws Exception {
+    String out = run(cases(), 5, (problem, seconds) -> problem);
+
+    assertThat(out.lines().filter(l -> l.startsWith("single-class days")))
+        .hasSize(2)
+        .allMatch(l -> l.endsWith("generated 0 of 0 (0.0 %)"));
+    assertThat(out.lines().filter(l -> l.startsWith("short nights")))
+        .hasSize(2)
+        .allMatch(l -> l.endsWith("generated 0"));
   }
 }
