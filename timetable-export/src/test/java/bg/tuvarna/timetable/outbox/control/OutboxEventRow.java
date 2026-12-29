@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import org.hibernate.annotations.ColumnDefault;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,6 +44,13 @@ class OutboxEventRow {
 
   @Column(name = "trace_parent", length = 55)
   @Nullable String traceParent;
+
+  @Column(name = "tries", nullable = false)
+  @ColumnDefault("0")
+  int tries;
+
+  @Column(name = "next_try_at")
+  @Nullable OffsetDateTime nextTryAt;
 
   /** For Hibernate. */
   protected OutboxEventRow() {}

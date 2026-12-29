@@ -21,11 +21,11 @@ sequenceDiagram
   Server-->>Client: JSON
 ```
 
-When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances one event is handled once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` (the calendar exporter: one iCalendar file per group and teacher in `calendar_file`) and marks the event `HANDLED`. `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, or before the file exists, the server renders it on request.
+When a run is solved, the server saves the result and a `planning-finished` event to the `outbox_event` table in one transaction ([ADR 0009](../decisions/0009-export-service-and-event.md)): either both are stored or neither. A failed or interrupted run writes no event. The export service (`timetable-export`, its own container) claims each event with `FOR UPDATE SKIP LOCKED`, so with several instances each try of an event happens once; it fires a CDI `PlanningFinished` event, calls every exporter on its own, each in its own transaction (one that fails, also in the database, is rolled back and logged, the others still run), stores each file in `export_file` (the calendar exporter: one iCalendar file per group and teacher in `calendar_file`) and marks the event `HANDLED`. If an exporter failed, the event is tried again with growing waits and marked `GIVEN_UP` after the highest number of tries (#541). `GET /api/timetables/{id}/export` without a filter serves the stored HTML file; with a filter, or before the file exists, the server renders it on request.
 
 ### The `planning-finished` event
 
-One row of `outbox_event` per solved run. Other modules read it from the database; events stay there across restarts until a reader marks them handled.
+One row of `outbox_event` per solved run. Other modules read it from the database; events stay there across restarts until a reader marks them handled or gives them up.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -34,10 +34,12 @@ One row of `outbox_event` per solved run. Other modules read it from the databas
 | `timetable_id` | UUID | The solved run (`timetable.id`); its status, score and assignments are in `timetable`. Deleting the run deletes its events. Empty for an exam event. |
 | `exam_schedule_id` | UUID | The solved exam run (`exam_schedule.id`); empty for a weekly event. A check makes exactly one of the two set. |
 | `created_at` | TIMESTAMPTZ | When the event was written: the run's `finished_at`. |
-| `state` | VARCHAR(20) | `PENDING` when written; `HANDLED` once a reader has handled it. |
-| `handled_at` | TIMESTAMPTZ | When it was handled; empty while pending. |
+| `state` | VARCHAR(20) | `PENDING` when written; `HANDLED` once a reader has handled it; `GIVEN_UP` after the highest number of failed tries. |
+| `handled_at` | TIMESTAMPTZ | When it was handled; empty while pending and when given up. |
+| `tries` | INTEGER | How often a reader has tried the event; 0 when written. |
+| `next_try_at` | TIMESTAMPTZ | When a failed event is due again; empty before the first try and when none follows. |
 
-A reader picks pending events oldest first (`where state = 'PENDING' order by created_at`, index `outbox_event_pending_idx`), handles them and sets `state = 'HANDLED'` and `handled_at` in the same transaction.
+A reader picks pending events that are due, oldest first (`where state = 'PENDING' and (next_try_at is null or next_try_at <= now()) order by created_at`, index `outbox_event_pending_idx`), handles them and sets `state = 'HANDLED'` and `handled_at` in the same transaction; after a failure it sets `tries` and `next_try_at` instead.
 
 ## Life of a timetable
 
