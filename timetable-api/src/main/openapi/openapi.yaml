@@ -168,6 +168,43 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Room'
+  /api/rooms/{roomId}:
+    put:
+      tags: [rooms]
+      operationId: updateRoom
+      summary: Correct a room, confirm it, and close or reopen it
+      description: >-
+        Stores the values and marks the room as confirmed, also when no value changed. New runs do
+        not use a closed room; stored timetables and exam schedules keep their classes and exams
+        in it. The last save counts.
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          description: The id of the room, such as "408 ТВ" (URL-encoded)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomUpdate'
+      responses:
+        '200':
+          description: The room after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        '400':
+          description: A missing or invalid value; nothing is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/settings:
     get:
       tags: [settings]
@@ -375,7 +412,8 @@ paths:
       description: >-
         With fromTimetableId the run re-solves that solved timetable of the same dataset (F2): its
         classes start where they are, pinned classes never move, and the rest stay unless moving
-        them pays off (R15). A source of another dataset is 400, one that is not solved is 409.
+        them pays off (R15). A class whose room or time is no longer allowed, for example in a closed
+        room, starts unplaced and unpinned. A source of another dataset is 400, one that is not solved is 409.
       requestBody:
         required: true
         content:
@@ -2138,7 +2176,7 @@ components:
           type: string
     Room:
       type: object
-      required: [id, name, capacity, type, hasProjector, hasPc]
+      required: [id, name, capacity, type, hasProjector, hasPc, confirmed, closed]
       properties:
         id:
           type: string
@@ -2154,6 +2192,37 @@ components:
           type: boolean
         department:
           type: string
+        confirmed:
+          type: boolean
+          description: A person has checked the values of the room; false for a seeded guess
+        closed:
+          type: boolean
+          description: New weekly and exam runs do not use the room
+        closedReason:
+          type: string
+          description: Why the room is closed; only for a closed room
+    RoomUpdate:
+      type: object
+      required: [type, capacity, hasProjector, hasPc, closed]
+      properties:
+        type:
+          $ref: '#/components/schemas/RoomType'
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: Seats
+        hasProjector:
+          type: boolean
+        hasPc:
+          type: boolean
+        closed:
+          type: boolean
+          description: New weekly and exam runs do not use the room
+        closedReason:
+          type: string
+          maxLength: 200
+          description: Why the room is closed; not stored when closed is false or the text is blank
     RoomType:
       type: string
       enum: [LECTURE_HALL, SEMINAR_ROOM, COMPUTER_LAB, SPORTS_HALL]

@@ -47,7 +47,8 @@ visitors). They then ask `SheetCache` for the unfiltered sheets of the run and o
    without a score calculation (`TimetableService.assignments`), then `SheetBuilder`. Parallel requests for it wait for
    that one build. Each build raises `timetable_sheets_built_total`.
 4. Publishing and cancelling drop the entry; saving the first teaching day, the part-time period or the academic calendar
-   fires `SettingsChanged` when a value changes and drops all entries after the commit. At most `timetable.sheets.cache-size` runs (default 8)
+   fires `SettingsChanged` when a value changes and drops all entries after the commit; a corrected, closed or reopened
+   room does the same with `RoomsChanged`, which also makes `DatasetService` forget the imports it keeps (#891). At most `timetable.sheets.cache-size` runs (default 8)
    are kept; the least recently read goes first.
 
 ## Editing, pinning and re-solving (F2, F15)

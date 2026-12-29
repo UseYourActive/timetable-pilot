@@ -41,6 +41,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | listCourseProjects | GET | /api/datasets/{datasetId}/course-projects | staff |
 | proposeExams | GET | /api/datasets/{datasetId}/exam-proposal | staff |
 | listRooms | GET | /api/rooms | staff |
+| updateRoom | PUT | /api/rooms/{roomId} | staff |
 | getSettings | GET | /api/settings | staff |
 | updateSettings | PUT | /api/settings | staff |
 | listNonTeachingDays | GET | /api/non-teaching-days | staff |

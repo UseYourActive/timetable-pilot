@@ -31,11 +31,23 @@ public final class Assignments {
 
   /**
    * Places the classes of an unsolved timetable as stored. Assignments of classes or rooms that no
-   * longer exist are skipped, so those classes stay unplaced.
+   * longer exist are skipped, so those classes stay unplaced. A room the class may no longer take,
+   * such as a closed one (#891), becomes a candidate of that class, so the timetable can be scored.
    *
    * @return the number of assignments applied
    */
   public static int apply(Timetable timetable, List<Assignment> assignments) {
+    int applied = place(timetable, assignments);
+    for (Lesson lesson : timetable.getLessons()) {
+      Room room = lesson.getRoom();
+      if (room != null) {
+        lesson.keepRoom(room);
+      }
+    }
+    return applied;
+  }
+
+  private static int place(Timetable timetable, List<Assignment> assignments) {
     Map<String, Lesson> lessons =
         timetable.getLessons().stream()
             .collect(Collectors.toMap(Lesson::getId, Function.identity()));
@@ -64,7 +76,7 @@ public final class Assignments {
    * @return the number of classes placed at the start
    */
   public static int startFrom(Timetable timetable, List<Assignment> assignments) {
-    apply(timetable, assignments);
+    place(timetable, assignments);
     int placed = 0;
     for (Lesson lesson : timetable.getLessons()) {
       if (lesson.isAssigned()

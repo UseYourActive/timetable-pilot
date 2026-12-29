@@ -252,4 +252,22 @@ class ExamMovesTest {
     assertThatThrownBy(() -> new ExamMove("A", null, null, null, 0))
         .hasMessageContaining("Посочете");
   }
+
+  @Test
+  void a_closed_room_and_a_sports_hall_are_refused() {
+    Room closed = new Room("103 Е", RoomType.LECTURE_HALL, 100, true, true, null, true);
+    Room sports = new Room("Спортна", RoomType.SPORTS_HALL, 100, true, true, null);
+    ExamSchedule read =
+        new ExamSchedule(
+            fullTime(4, 1),
+            List.of(slot(0, 9)),
+            List.of(HALL, closed, sports),
+            List.of(single),
+            ExamSolveFixtures.defaultWeights().overrides());
+
+    assertThatThrownBy(() -> ExamMoves.requireRoom(read, single, "103 Е", NONE))
+        .hasMessage("Зала 103 Е е затворена");
+    assertThatThrownBy(() -> ExamMoves.requireRoom(read, single, "Спортна", NONE))
+        .hasMessage("Няма зала за изпити Спортна");
+  }
 }

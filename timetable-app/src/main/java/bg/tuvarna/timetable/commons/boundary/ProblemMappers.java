@@ -5,6 +5,7 @@ import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidNullException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -68,11 +69,23 @@ public class ProblemMappers {
         path.append('[').append(ref.getIndex()).append(']');
       }
     }
-    String reason =
-        e instanceof InvalidNullException
-            ? "Списъкът съдържа празен елемент (null)."
-            : e.getOriginalMessage();
+    String reason = reason(e);
     return path.isEmpty() ? reason : "Грешно поле " + path + ": " + reason;
+  }
+
+  private static String reason(JsonMappingException e) {
+    if (e instanceof InvalidNullException) {
+      return "Списъкът съдържа празен елемент (null).";
+    }
+    // A value that is not in an enum of the contract.
+    if (e instanceof ValueInstantiationException value && value.getType().isEnumType()) {
+      return "непозволена стойност.";
+    }
+    if (e instanceof MismatchedInputException
+        && e.getOriginalMessage().startsWith("Missing required creator property")) {
+      return "липсва задължително поле.";
+    }
+    return e.getOriginalMessage();
   }
 
   public static Response problem(Response.Status status, @Nullable String detail) {

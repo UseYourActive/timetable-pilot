@@ -13,7 +13,7 @@
 | Hard, soft, off | Levels of a rule: must hold (else the result is invalid); lowers the quality; not checked |
 | Score | The weighted sum of broken rules per level, given by Timefold |
 | Run (`timetable`, `exam_schedule`) | One solving of a dataset; draft, published or cancelled ([flows](flows.md#life-of-a-timetable)) |
-| Pin | A class fixed by hand that re-solving does not move |
+| Pin | A class fixed by hand that re-solving does not move, unless its room or time is no longer allowed (a closed room) |
 | Substitution | A dated absence of a teacher and its replacement |
 | Exam session | A regular or resit period with its days and minimum gaps ([ADR 0012](../decisions/0012-exam-planning-model.md)) |
 | Sheet | One page of the official timetable layout: academic year, semester, course, stream, specialty and group |

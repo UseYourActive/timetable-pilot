@@ -1,5 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
+import static bg.tuvarna.timetable.planning.control.FixedRooms.closed;
+import static bg.tuvarna.timetable.planning.control.FixedRooms.with;
 import static bg.tuvarna.timetable.planning.control.LessonMother.HALL;
 import static bg.tuvarna.timetable.planning.control.LessonMother.HALL_2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.LAB;
@@ -9,17 +11,25 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
+import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ProblemBuilderTest {
@@ -149,5 +159,44 @@ class ProblemBuilderTest {
         .extracting(Timeslot::startHour)
         .containsOnly(2, 8);
     assertThat(problem.getTimeslots()).hasSize(40 + 34);
+  }
+
+  @Test
+  void a_closed_room_is_left_out_of_every_step_of_the_candidates() {
+    LessonSpec fitting = lesson().requires(RoomType.LECTURE_HALL).spec();
+    assertThat(ProblemBuilder.candidateRooms(fitting, with(ROOMS, closed(HALL))))
+        .containsExactly(HALL_2);
+    LessonSpec named = lesson().allowedRooms("408 ТВ", "105 ТВ").students(90).spec();
+    assertThat(ProblemBuilder.candidateRooms(named, with(ROOMS, closed(LAB))))
+        .containsExactly(SEMINAR);
+    LessonSpec typed = lesson().requires(RoomType.LECTURE_HALL).students(500).spec();
+    assertThat(ProblemBuilder.candidateRooms(typed, with(ROOMS, closed(HALL_2))))
+        .containsExactly(HALL);
+    LessonSpec noSuchType = lesson().requires(RoomType.SPORTS_HALL).spec();
+    assertThat(ProblemBuilder.candidateRooms(noSuchType, with(ROOMS, closed(LAB))))
+        .containsExactly(HALL, HALL_2, SEMINAR);
+  }
+
+  @Test
+  void a_class_whose_only_named_room_is_closed_gets_the_open_rooms_and_breaks_the_room_rule() {
+    LessonSpec spec = lesson().allowedRooms("408 ТВ").spec();
+    List<Room> rooms = with(ROOMS, closed(LAB));
+    List<Room> candidates = ProblemBuilder.candidateRooms(spec, rooms);
+    assertThat(candidates).containsExactly(HALL, HALL_2, SEMINAR);
+
+    Timetable problem =
+        ProblemBuilder.build(
+            List.of(spec), List.of(), rooms, ConstraintWeights.defaults().overrides());
+    assertThat(problem.getRooms()).as("the full list, for reading").isEqualTo(rooms);
+    Lesson placed = problem.getLessons().getFirst();
+    placed.setTimeslot(placed.getCandidateTimeslots().getFirst());
+    placed.setRoom(candidates.getFirst());
+    try (SolverManager<Timetable, UUID> manager =
+        SolverManager.create(SolverConfig.createFromXmlResource("solverConfig.xml"))) {
+      SolutionManager<Timetable, HardSoftScore> scores = SolutionManager.create(manager);
+      assertThat(ViolationExplainer.explain(scores.analyze(problem)))
+          .extracting(ViolationSummary::rule)
+          .contains(Rule.ROOM_REQUEST);
+    }
   }
 }
