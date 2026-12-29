@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:15:10.800Z",
+  "at": "2026-12-29T22:16:23.734Z",
   "limit": null,
   "tickets": [
     {
@@ -196,11 +196,13 @@
     {
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,922,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T22:15:10.800Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #922",
+      "also": [
+        "PR #922 is being changed"
+      ],
+      "state": "[\"running\",null,null,922,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T22:16:23.734Z"
     },
     {
       "issue": 888,
@@ -268,11 +270,11 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "pr",
-      "reason": "PR #923 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,923,null,null,null,null,null]",
-      "since": "2026-12-29T22:05:50.177Z"
+      "state": "[\"next\",null,null,923,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T22:16:23.734Z"
     },
     {
       "issue": 900,
