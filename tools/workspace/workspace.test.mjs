@@ -234,9 +234,11 @@ test('a changed role, MCP file, agent workflow, playbook or prompt runs the role
 });
 
 test('changed lessons run the test of their form (#586)', () => {
-  const checks = plan(['docs/lessons.md'], only('tools/docs/lessons.test.mjs'));
-  assert.deepEqual(names(checks), ['tool tests']);
-  assert.deepEqual(checks[0].args, ['--test', 'tools/docs/lessons.test.mjs']);
+  for (const file of ['docs/lessons.md', 'docs/lessons/ci/621-a-new-one.md']) {
+    const checks = plan([file], only('tools/docs/lessons.test.mjs'));
+    assert.deepEqual(names(checks), ['tool tests'], file);
+    assert.deepEqual(checks[0].args, ['--test', 'tools/docs/lessons.test.mjs'], file);
+  }
 });
 
 test('docs or tickets alone need no server build', () => {

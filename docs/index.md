@@ -26,7 +26,7 @@ Exam sessions go the same way, with [rules of their own](specs/exams/exam-planni
 | how the system is built | [Architecture](architecture/README.md), [flows](architecture/flows.md), [database](architecture/database.md) |
 | why it is built this way | [Decisions](decisions/README.md) |
 | how good and how fast it has to be | [Quality targets](quality/README.md) |
-| who writes the code | [Agents](agents/README.md) and what they [learned from mistakes](lessons.md) |
+| who writes the code | [Agents](agents/README.md) and what they [learned from mistakes](lessons.md) ([all lessons](all-lessons.md)) |
 | what is finished, being built and waiting for the owner | [Project status](status.md) |
 | what is not decided yet | [Open questions](open-questions.md) |
 | how to start it, contribute or report a security problem | [README](https://github.com/UseYourActive/timetable-pilot/blob/main/README.md), [contributing](https://github.com/UseYourActive/timetable-pilot/blob/main/CONTRIBUTING.md), [security policy](https://github.com/UseYourActive/timetable-pilot/blob/main/SECURITY.md) |
