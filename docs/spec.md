@@ -53,7 +53,7 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | R10 | No conflicts: room, teacher, student group (subgroup), respecting odd/even weeks | Hard |
 | R11 | Teachers' fixed commitments (`additionalMemberships`) block their time, and so do the hours staff mark as impossible for a teacher (F6, `teacher-unavailable`). A commitment with dates blocks only the part-time classes of those dates; the weekly classes stay and are listed in „Замествания“, as is a part-time class that is still held on such a date | Hard |
 | R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
-| R13 | Minimize gaps for teachers and student groups | Soft |
+| R13 | Minimize gaps for teachers and student groups: the idle academic hours between the classes of a day, in the week that has the most of them (as R6). Classes that share no week make no gap; lunch is not a gap; part-time classes of one date all count together | Soft |
 | R14 | Teacher notes (`zabelejka`, `personalRequests`) become constraints through the AI model (slice 2) | Soft by default |
 | R15 | A re-solve keeps classes at the time and room they had in the timetable it started from, unless moving them pays off (F2); weight 10, matches nothing in a fresh run | Soft |
 | R16 | Teachers' wishes entered by staff (F6, `teacher-preference`): every hour of a class in an hour marked unwanted, or outside the preferred hours when a teacher has any, counts once; the explanation names the ignored wishes. A teacher without entries is planned as before | Soft |
