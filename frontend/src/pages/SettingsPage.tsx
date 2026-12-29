@@ -14,10 +14,13 @@ function fieldDate(iso?: string): string {
 
 const DATE_HINT = 'Във вида ДД.ММ.ГГГГ, например 14.09.2026.';
 
+const UNREADABLE = `Датата не е разпозната. ${DATE_HINT}`;
+
 /**
  * Settings: the first teaching day (used to place dated absences in teaching weeks) and the period of
  * part-time study (R9): classes Monday to Saturday from its start to its end date, never on a
- * non-teaching day of the academic calendar, which is edited in the card below (F6). Under it the
+ * non-teaching day of the academic calendar, which is edited in the card below (F6). The server always
+ * has such a period, so all three dates are required. Under it the
  * planning rules with their configured level and weight, read-only (F3). One card per task (D4.1).
  */
 export function SettingsPage() {
@@ -27,6 +30,7 @@ export function SettingsPage() {
   const [date, setDate] = useState('');
   const [partTimeStart, setPartTimeStart] = useState('');
   const [partTimeEnd, setPartTimeEnd] = useState('');
+  /** The fields are read-only meanwhile: the answer fills them and would take what is typed. */
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
@@ -37,6 +41,13 @@ export function SettingsPage() {
   const retried = useRef(false);
   const retryButton = useRef<HTMLButtonElement>(null);
   const freeDays = useRef<HTMLParagraphElement>(null);
+
+  /** Shows the stored dates in the fields. */
+  const fill = useCallback((s: Schemas['Settings']) => {
+    setDate(fieldDate(s.termStartDate));
+    setPartTimeStart(fieldDate(s.partTimeStartDate));
+    setPartTimeEnd(fieldDate(s.partTimeEndDate));
+  }, []);
 
   /**
    * Reads the settings. Only the first answer fills the fields; a later one, after the non-teaching days
@@ -57,9 +68,7 @@ export function SettingsPage() {
         setRefreshError('');
         if (filled.current) return;
         filled.current = true;
-        setDate(fieldDate(s.termStartDate));
-        setPartTimeStart(fieldDate(s.partTimeStartDate));
-        setPartTimeEnd(fieldDate(s.partTimeEndDate));
+        fill(s);
         setState('ready');
       })
       .catch((e: unknown) => {
@@ -72,7 +81,7 @@ export function SettingsPage() {
         setLoadError(describeError(e));
         setState('failed');
       });
-  }, []);
+  }, [fill]);
 
   useEffect(load, [load]);
 
@@ -90,35 +99,34 @@ export function SettingsPage() {
   }
 
   const termStart = parseDate(date);
-  const start = partTimeStart.trim() ? parseDate(partTimeStart) : undefined;
-  const end = partTimeEnd.trim() ? parseDate(partTimeEnd) : undefined;
+  const start = parseDate(partTimeStart);
+  const end = parseDate(partTimeEnd);
   const errors = {
-    term: !date.trim() ? 'Въведете първия учебен ден.' : !termStart ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
-    start: partTimeStart.trim() && !start ? `Датата не е разпозната. ${DATE_HINT}` : undefined,
-    end:
-      partTimeEnd.trim() && !end
-        ? `Датата не е разпозната. ${DATE_HINT}`
-        : Boolean(partTimeStart.trim()) !== Boolean(partTimeEnd.trim())
-          ? 'Въведете и двете дати на задочния период („от“ и „до“) или изтрийте и двете.'
-          : start && end && end < start
-            ? 'Краят е преди началото. Въведете по-късна дата.'
-            : undefined,
+    term: !date.trim() ? 'Въведете първия учебен ден.' : !termStart ? UNREADABLE : undefined,
+    start: !partTimeStart.trim() ? 'Въведете началото на задочния период.' : !start ? UNREADABLE : undefined,
+    end: !partTimeEnd.trim()
+      ? 'Въведете края на задочния период.'
+      : !end
+        ? UNREADABLE
+        : start && end < start
+          ? 'Краят е преди началото. Въведете по-късна дата.'
+          : undefined,
   };
   const valid = !errors.term && !errors.start && !errors.end;
 
   async function save(e?: FormEvent) {
     e?.preventDefault();
-    if (!valid || !termStart) return;
+    if (!valid || !termStart || !start || !end) return;
     setMessage(undefined);
     setSaving(true);
     try {
-      const partTime = start && end ? { partTimeStartDate: start, partTimeEndDate: end } : {};
       const s = unwrap(
         await api.PUT('/api/settings', {
-          body: { termStartDate: termStart, ...partTime },
+          body: { termStartDate: termStart, partTimeStartDate: start, partTimeEndDate: end },
         }),
       );
       setSettings(s);
+      fill(s);
       setRefreshError('');
       setMessage({ ok: true, text: 'Записано.' });
     } catch (err) {
@@ -158,6 +166,7 @@ export function SettingsPage() {
             label="Първи учебен ден на семестъра"
             value={date}
             disabled={state !== 'ready'}
+            slotProps={{ input: { readOnly: saving } }}
             onChange={(e) => setDate(e.target.value)}
             error={state === 'ready' && !!errors.term}
             helperText={
@@ -171,18 +180,20 @@ export function SettingsPage() {
               label="Задочно обучение: от"
               value={partTimeStart}
               disabled={state !== 'ready'}
+              slotProps={{ input: { readOnly: saving } }}
               onChange={(e) => setPartTimeStart(e.target.value)}
-              error={!!errors.start}
-              helperText={errors.start ?? 'ДД.ММ.ГГГГ'}
+              error={state === 'ready' && !!errors.start}
+              helperText={(state === 'ready' && errors.start) || 'ДД.ММ.ГГГГ'}
               fullWidth
             />
             <TextField
               label="до"
               value={partTimeEnd}
               disabled={state !== 'ready'}
+              slotProps={{ input: { readOnly: saving } }}
               onChange={(e) => setPartTimeEnd(e.target.value)}
-              error={!!errors.end}
-              helperText={errors.end ?? 'ДД.ММ.ГГГГ'}
+              error={state === 'ready' && !!errors.end}
+              helperText={(state === 'ready' && errors.end) || 'ДД.ММ.ГГГГ'}
               fullWidth
             />
           </Stack>
