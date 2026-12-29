@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:13:31.918Z",
+  "at": "2026-12-29T10:14:15.239Z",
   "limit": null,
   "tickets": [
     {
@@ -33,12 +33,12 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "running",
-      "reason": "running: designer on PR #819",
+      "reason": "running: ui-tester on PR #819",
       "also": [
         "PR #819 is being changed"
       ],
-      "state": "[\"running\",null,null,819,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T10:10:30.692Z"
+      "state": "[\"running\",null,null,819,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T10:14:15.239Z"
     },
     {
       "issue": 270,
@@ -288,11 +288,11 @@
     {
       "issue": 816,
       "title": "Keep the reviews of a PR when a builder only merged main into it",
-      "kind": "pr",
-      "reason": "PR #818 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,818,null,null,null,null,null]",
-      "since": "2026-12-29T10:12:01.449Z"
+      "state": "[\"next\",null,null,818,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T10:14:15.239Z"
     }
   ]
 }
