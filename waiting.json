@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:41:48.169Z",
+  "at": "2026-12-29T23:42:58.764Z",
   "limit": null,
   "tickets": [
     {
@@ -149,20 +149,20 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "pr",
-      "reason": "PR #929 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,929,null,null,null,null,null]",
-      "since": "2026-12-29T23:38:07.138Z"
+      "state": "[\"next\",null,null,929,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T23:42:58.764Z"
     },
     {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #931 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T23:17:46.932Z"
+      "state": "[\"pr\",\"checks\",null,931,null,null,null,null,null]",
+      "since": "2026-12-29T23:42:58.764Z"
     },
     {
       "issue": 885,
