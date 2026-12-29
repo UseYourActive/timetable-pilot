@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:33:07.723Z",
+  "at": "2026-12-29T11:35:58.470Z",
   "limit": null,
   "tickets": [
     {
@@ -33,12 +33,12 @@
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
       "kind": "running",
-      "reason": "running: designer on PR #830",
+      "reason": "running: ui-tester on PR #830",
       "also": [
         "PR #830 is being changed"
       ],
-      "state": "[\"running\",null,null,830,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T11:33:07.723Z"
+      "state": "[\"running\",null,null,830,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T11:35:58.470Z"
     },
     {
       "issue": 319,
