@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:54:02.702Z",
+  "at": "2026-12-29T03:55:27.664Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "next",
-      "reason": "next: thesis-writer starts to start",
+      "kind": "running",
+      "reason": "running: thesis-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 171,
@@ -295,11 +295,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 530,
@@ -313,11 +313,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "pr",
-      "reason": "PR #752 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
-      "since": "2026-12-29T03:52:04.149Z"
+      "state": "[\"next\",null,null,752,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 537,
@@ -349,11 +349,11 @@
     {
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 551,
@@ -376,13 +376,11 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #763",
-      "also": [
-        "PR #763 is being changed"
-      ],
-      "state": "[\"running\",null,null,763,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T03:47:54.284Z"
+      "kind": "pr",
+      "reason": "PR #763 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,763,null,null,null,null,null]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 558,
@@ -515,11 +513,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 is approved and waits to be merged; 3 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T03:54:02.702Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 623,
@@ -580,13 +578,11 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #751",
-      "also": [
-        "PR #751 is being changed"
-      ],
-      "state": "[\"running\",null,null,751,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T03:51:18.481Z"
+      "kind": "pr",
+      "reason": "PR #751 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,751,null,null,null,null,null]",
+      "since": "2026-12-29T03:55:27.664Z"
     },
     {
       "issue": 727,
@@ -632,17 +628,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"thesis/chapters\",752,null,null,null,null,null]",
       "since": "2026-12-29T03:39:09.191Z"
-    },
-    {
-      "issue": 762,
-      "title": "Security: Missing regular expression anchor (js/regex/missing-regexp-anchor)",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [
-        "blocked: waits for the ticket writer to correct it"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T03:54:02.702Z"
     }
   ]
 }
