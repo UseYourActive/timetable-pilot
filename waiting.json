@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:10:26.488Z",
+  "at": "2026-12-29T05:12:29.143Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as ticket #530: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #779: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,530,null,null,null,null]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",779,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 252,
@@ -177,10 +177,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #625: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,625,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 447,
@@ -212,20 +212,20 @@
     {
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
-      "kind": "same-file",
-      "reason": "same file as PR #738: `.github/workflows/server-install.yml`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",738,null,null,null,null,null]",
-      "since": "2026-12-29T01:58:50.846Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #775: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #779: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",775,null,null,null,null,null]",
-      "since": "2026-12-29T05:00:50.556Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",779,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 499,
@@ -275,38 +275,38 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #779 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:04:12.159Z"
+      "state": "[\"pr\",\"checks\",null,779,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #778 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:04:12.159Z"
+      "state": "[\"pr\",\"checks\",null,778,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
       "kind": "same-file",
-      "reason": "same file as ticket #537: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #778: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableRepository.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",null,537,null,null,null,null]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableRepository.java\",778,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "same-file",
-      "reason": "same file as PR #777: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
+      "reason": "same file as PR #778: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",777,null,null,null,null,null]",
-      "since": "2026-12-29T05:10:26.488Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",778,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 551,
@@ -332,10 +332,10 @@
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "same-file",
-      "reason": "same file as ticket #530: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #779: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,530,null,null,null,null]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",779,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 566,
@@ -446,49 +446,42 @@
       "since": "2026-12-29T05:07:30.585Z"
     },
     {
-      "issue": 623,
-      "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "pr",
-      "reason": "PR #738 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
-      "since": "2026-12-29T05:04:12.159Z"
-    },
-    {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "waits-for",
-      "reason": "waits for ticket #623",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[623],null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
       "kind": "waits-for",
-      "reason": "waits for ticket #621, #623",
+      "reason": "waits for ticket #621",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[621,623],null,null,null]",
-      "since": "2026-12-29T02:46:55.081Z"
+      "state": "[\"waits-for\",null,null,null,null,[621],null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #625: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,625,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,776,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:10:26.488Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #776",
+      "also": [
+        "PR #776 is being changed"
+      ],
+      "state": "[\"running\",null,null,776,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 699,
@@ -512,10 +505,10 @@
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
       "kind": "same-file",
-      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #625: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
-      "since": "2026-12-29T01:58:50.846Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,625,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 759,
@@ -530,19 +523,19 @@
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
       "kind": "same-file",
-      "reason": "same file as PR #770: `thesis/chapters`",
+      "reason": "same file as PR #778: `thesis/chapters`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters\",770,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"same-file\",null,\"thesis/chapters\",778,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     },
     {
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
       "kind": "same-file",
-      "reason": "same file as ticket #537: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "reason": "same file as PR #778: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",null,537,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",778,null,null,null,null,null]",
+      "since": "2026-12-29T05:12:29.143Z"
     }
   ]
 }
