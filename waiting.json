@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:32:00.086Z",
+  "at": "2026-12-29T11:33:07.723Z",
   "limit": null,
   "tickets": [
     {
@@ -32,11 +32,13 @@
     {
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,830,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T11:32:00.086Z"
+      "kind": "running",
+      "reason": "running: designer on PR #830",
+      "also": [
+        "PR #830 is being changed"
+      ],
+      "state": "[\"running\",null,null,830,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T11:33:07.723Z"
     },
     {
       "issue": 319,
@@ -222,19 +224,19 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #813: `frontend/src/App.tsx`",
+      "reason": "same file as PR #832: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,813,null,null,null,null]",
-      "since": "2026-12-29T11:31:00.917Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",832,null,null,null,null,null]",
+      "since": "2026-12-29T11:33:07.723Z"
     },
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #832 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T11:26:28.962Z"
+      "state": "[\"pr\",\"checks\",null,832,null,null,null,null,null]",
+      "since": "2026-12-29T11:33:07.723Z"
     }
   ]
 }
