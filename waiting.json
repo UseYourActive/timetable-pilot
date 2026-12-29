@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:13:26.150Z",
+  "at": "2026-12-29T07:14:30.120Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,798,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T07:13:26.150Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #798",
+      "also": [
+        "PR #798 is being changed"
+      ],
+      "state": "[\"running\",null,null,798,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T07:14:30.120Z"
     },
     {
       "issue": 446,
@@ -349,11 +351,13 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,782,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T07:13:26.150Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #782",
+      "also": [
+        "PR #782 is being changed"
+      ],
+      "state": "[\"running\",null,null,782,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T07:14:30.120Z"
     },
     {
       "issue": 626,
