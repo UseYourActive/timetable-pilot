@@ -337,7 +337,7 @@ finished in a day (#99).
 
   In the run of the fourth split `planning-constraints` still waited for the plugins of Maven Central after 12 minutes, so the
   run has eight measured shards. The split was above the limit without it too: `exams-rest` 377 s, and `planning-constraints-rest`, which has only the weight of
-  an average shard, 361 s. A shard takes the coverage times one plus its weight (the quotient above), and 76 to 98 s for the
+  an average shard, 361 s. A shard takes the coverage times one plus its weight (the quotient above), and 63 to 104 s for the
   rest. The coverage took 75 to 110 s from machine to machine in the five runs. With nine exactly equal shards (weight 1.53)
   on machines drawn at random from these measurements, the slowest shard has a median of about 364 s, and only about a
   quarter of the runs stay within 360 s. So nine shards with these faults and tests take a little more than 6 minutes.
