@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:07:56.571Z",
+  "at": "2026-12-29T08:09:47.090Z",
   "limit": null,
   "tickets": [
     {
@@ -330,12 +330,12 @@
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #803",
+      "reason": "running: code-reviewer on PR #803",
       "also": [
-        "PR #803 is being changed"
+        "PR #803 is approved and waits to be merged; 1 ticket waits for its files"
       ],
-      "state": "[\"running\",null,null,803,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T08:07:56.571Z"
+      "state": "[\"running\",null,null,803,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T08:09:47.090Z"
     }
   ]
 }
