@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:33:56.492Z",
+  "at": "2026-12-29T04:35:06.579Z",
   "limit": null,
   "tickets": [
     {
@@ -14,11 +14,13 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,767,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:33:56.492Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #767",
+      "also": [
+        "PR #767 is being changed"
+      ],
+      "state": "[\"running\",null,null,767,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 171,
@@ -51,10 +53,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #766: `frontend/package.json`",
+      "reason": "same file as PR #765: `frontend/e2e`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",766,null,null,null,null,null]",
-      "since": "2026-12-29T03:58:04.972Z"
+      "state": "[\"same-file\",null,\"frontend/e2e\",765,null,null,null,null,null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 270,
@@ -114,10 +116,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #766: `frontend/package.json`",
+      "reason": "same file as PR #764: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",766,null,null,null,null,null]",
-      "since": "2026-12-29T03:58:04.972Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",764,null,null,null,null,null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 365,
@@ -186,10 +188,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #766: `.github/workflows/design.yml`",
+      "reason": "same file as PR #741: `tools/orchestrator/ci-budgets.json`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/design.yml\",766,null,null,null,null,null]",
-      "since": "2026-12-29T03:58:04.972Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",741,null,null,null,null,null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 447,
@@ -275,11 +277,11 @@
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "pr",
-      "reason": "PR #766 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,766,null,null,null,null,null]",
-      "since": "2026-12-29T04:26:39.006Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 527,
@@ -434,13 +436,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #741",
-      "also": [
-        "PR #741 is approved and waits to be merged; 2 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,741,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T04:33:56.492Z"
+      "kind": "pr",
+      "reason": "PR #741 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,741,null,null,null,null,null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 592,
@@ -517,22 +517,22 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 is approved and waits to be merged; 3 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T04:28:49.688Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #738",
+      "reason": "running: code-reviewer on PR #738",
       "also": [
         "PR #738 is being changed"
       ],
-      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:33:56.492Z"
+      "state": "[\"running\",null,null,738,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T04:35:06.579Z"
     },
     {
       "issue": 625,
