@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:53:09.596Z",
+  "at": "2026-12-29T22:54:42.917Z",
   "limit": null,
   "tickets": [
     {
@@ -159,12 +159,12 @@
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #924",
+      "reason": "running: code-reviewer on PR #924",
       "also": [
         "PR #924 is being changed"
       ],
-      "state": "[\"running\",null,null,924,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T22:53:09.596Z"
+      "state": "[\"running\",null,null,924,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T22:54:42.917Z"
     },
     {
       "issue": 882,
