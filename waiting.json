@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:57:20.129Z",
+  "at": "2026-12-29T00:58:19.256Z",
   "tickets": [
     {
       "issue": 105,
@@ -553,11 +553,13 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "pr",
-      "reason": "PR #714 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,714,null,null,null,null,null]",
-      "since": "2026-12-29T00:57:20.129Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #714",
+      "also": [
+        "PR #714 waits for its checks"
+      ],
+      "state": "[\"running\",null,null,714,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:58:19.256Z"
     },
     {
       "issue": 570,
@@ -688,11 +690,11 @@
     {
       "issue": 602,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #718 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T00:52:47.434Z"
+      "state": "[\"pr\",\"checks\",null,718,null,null,null,null,null]",
+      "since": "2026-12-29T00:58:19.256Z"
     },
     {
       "issue": 606,
@@ -752,10 +754,10 @@
       "issue": 635,
       "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
       "kind": "same-file",
-      "reason": "same file as ticket #602: `tools/ci/maven-plugins.sh`",
+      "reason": "same file as PR #718: `tools/ci/maven-plugins.sh`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",null,602,null,null,null,null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "state": "[\"same-file\",null,\"tools/ci/maven-plugins.sh\",718,null,null,null,null,null]",
+      "since": "2026-12-29T00:58:19.256Z"
     },
     {
       "issue": 638,
