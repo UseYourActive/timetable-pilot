@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:35:15.926Z",
+  "at": "2026-12-29T07:36:15.778Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #798",
+      "reason": "running: code-reviewer on PR #798",
       "also": [
         "PR #798 is being changed"
       ],
-      "state": "[\"running\",null,null,798,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T07:30:14.394Z"
+      "state": "[\"running\",null,null,798,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T07:36:15.778Z"
     },
     {
       "issue": 446,
@@ -196,11 +196,13 @@
     {
       "issue": 499,
       "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,799,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T07:35:15.926Z"
+      "kind": "running",
+      "reason": "running: designer on PR #799",
+      "also": [
+        "PR #799 is being changed"
+      ],
+      "state": "[\"running\",null,null,799,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T07:36:15.778Z"
     },
     {
       "issue": 518,
@@ -271,12 +273,12 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #793",
+      "reason": "running: code-reviewer on PR #793",
       "also": [
         "PR #793 is being changed"
       ],
-      "state": "[\"running\",null,null,793,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T07:33:13.947Z"
+      "state": "[\"running\",null,null,793,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T07:36:15.778Z"
     },
     {
       "issue": 595,
