@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -752,6 +752,96 @@ test('a try that starts with the whole budget left still ends the script when /p
   assert.equal(run.status, 1);
   assert.equal(run.tries, 1);
   assert.match(run.err, /within 1 s \(1 tries\)/);
+});
+
+// #860: on run 52559700724 two tries hung for 480 s each and the log said nothing about what Maven was doing.
+// The `mvnw` of these tests runs `body` in the first call of every try. `java` in it is a script that writes `before`,
+// answers QUIT with a dump and hangs; the kernel names a process after its script only without `env` in the first line.
+const DUMP = ['2026-12-29 12:00:00', 'Full thread dump OpenJDK 64-Bit Server VM (21.0.9+10-LTS mixed mode, sharing):', '"main" #1 prio=5', '\tat org.eclipse.aether.Fake.get(Fake.java:1)', 'JNI global refs: 1, weak refs: 0'];
+const stalled = ({ body = '"$dir/java"', before = [], onTerm = '', env = {} } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'stall-'));
+  const repo = join(dir, 'repository');
+  mkdirSync(repo);
+  writeFileSync(join(repo, 'old.pom.1.tmp'), '');
+  utimesSync(join(repo, 'old.pom.1.tmp'), new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+  writeFileSync(join(dir, 'dump'), `${DUMP.join('\n')}\n`);
+  writeFileSync(join(dir, 'before'), before.map((line) => `${line}\n`).join(''));
+  writeFileSync(join(dir, 'java'), `#!/bin/bash
+trap 'cat "${dir}/dump"' QUIT
+${onTerm}
+cat "${dir}/before"
+while :; do sleep 30 & wait; done
+`);
+  writeFileSync(join(dir, 'mvnw'), `#!/bin/bash
+dir="${dir}"
+ps -o pgid= -p $$ >> "$dir/groups"
+${body}
+`);
+  chmodSync(join(dir, 'java'), 0o755);
+  chmodSync(join(dir, 'mvnw'), 0o755);
+  const started = Date.now();
+  const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: join(dir, 'mvnw'), MAVEN_REPO: repo, MAVEN_WAITS: '0.1', ...env }, encoding: 'utf8', timeout: 30000 });
+  const seconds = (Date.now() - started) / 1000;
+  const groups = readFileSync(join(dir, 'groups'), 'utf8').split('\n').map((line) => line.trim()).filter(Boolean);
+  // A zombie has ended; only its parent has not asked for its result yet.
+  const left = groups.flatMap((group) => spawnSync('ps', ['-eo', 'pgid=,stat=,args='], { encoding: 'utf8' }).stdout.split('\n')
+    .filter((line) => new RegExp(`^\\s*${group}\\s+[^Z]`).test(line)));
+  return { status: run.status, out: run.stdout, err: run.stderr, seconds, left };
+};
+const DIAGNOSTICS = /Last lines that|Maven wrote nothing|nfinished download|hread dump|::group::/;
+
+for (const [name, env, tries] of [['MAVEN_TRY', { MAVEN_TRY: '1' }, 2], ['MAVEN_BUDGET', { MAVEN_BUDGET: '1' }, 1]]) {
+  test(`a hanging try that ${name} ended leaves the whole thread dump in a group of the log`, () => {
+    const run = stalled({ env });
+    assert.equal(run.status, 1);
+    const groups = [...run.err.matchAll(/^::group::.*\n([\s\S]*?)\n::endgroup::$/gm)].map((match) => match[1].trim());
+    assert.deepEqual(groups, Array(tries).fill(DUMP.join('\n')), run.err);
+    assert.deepEqual(run.left, []);
+  });
+}
+
+test('an ended try shows its last 20 lines, then its unfinished downloads, then the dump', () => {
+  const run = stalled({
+    before: Array.from({ length: 30 }, (_, i) => `line ${i + 1}.`),
+    body: 'touch "$dir/repository/new.pom.2.tmp"; "$dir/java"',
+    env: { MAVEN_BUDGET: '1' },
+  });
+  assert.deepEqual(run.err.match(/^line \d+\.$/gm), Array.from({ length: 20 }, (_, i) => `line ${i + 11}.`));
+  assert.match(run.err, /line 30\.\nUnfinished downloads of try 1:\n\S+\/new\.pom\.2\.tmp \(0 bytes, .*\)\n::group::/);
+  assert.doesNotMatch(run.err, /old\.pom/);
+});
+
+test('without output, download and Java process the script says so and tries again', () => {
+  const run = stalled({ body: '[ -e "$dir/second" ] || { touch "$dir/second"; sleep 20; }', env: { MAVEN_TRY: '1' } });
+  assert.equal(run.status, 0, run.err);
+  assert.match(run.out, /resolved on try 2$/m);
+  assert.match(run.err, /Maven wrote nothing in try 1\nNo unfinished download of try 1 in .*\nNo thread dump: no Java process was running at the end of try 1\n/);
+  assert.doesNotMatch(run.err, /::group::/);
+});
+
+test('a Java process that does not handle QUIT yet is not ended by the question for its dump', () => {
+  const run = stalled({ body: 'printf "#!/bin/bash\\nsleep 20 & wait\\n" > "$dir/java"; "$dir/java"; echo "ended with $?"', env: { MAVEN_BUDGET: '1' } });
+  assert.equal(run.status, 1);
+  assert.match(run.err, /Try 1 ended after \S+ s by timeout/);
+  assert.doesNotMatch(run.err, /ended with/);
+});
+
+test('a try that succeeds or fails by itself prints no diagnostics and does not wait for the helper of the dump', () => {
+  for (const [body, status] of [['exit 0', 0], ['echo "[ERROR] HTTP Status: 429"; exit 1', 1], ['echo "[ERROR] format violations"; exit 1', 0]]) {
+    const run = stalled({ body, env: { MAVEN_WAITS: '0' } });
+    assert.equal(run.status, status, run.err);
+    assert.doesNotMatch(run.err + run.out, DIAGNOSTICS);
+    assert.ok(run.seconds < 2, `took ${run.seconds} s`);
+    assert.deepEqual(run.left, []);
+  }
+});
+
+test('a Java process that ignores the end of its try is killed within the 5 s after the limit', () => {
+  const run = stalled({ onTerm: "trap '' TERM", env: { MAVEN_BUDGET: '1' } });
+  assert.equal(run.status, 1);
+  assert.deepEqual(run.left, []);
+  assert.ok(run.seconds < 6.5, `took ${run.seconds} s`);
+  assert.match(run.err, /::group::/);
 });
 
 test('the default budget is 1200 s', () => {
