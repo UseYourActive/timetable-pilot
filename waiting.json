@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:33:07.107Z",
+  "at": "2026-12-29T10:37:49.055Z",
   "limit": null,
   "tickets": [
     {
@@ -32,11 +32,13 @@
     {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
-      "kind": "pr",
-      "reason": "PR #825 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,825,null,null,null,null,null]",
-      "since": "2026-12-29T10:32:23.401Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #825",
+      "also": [
+        "PR #825 is being changed"
+      ],
+      "state": "[\"running\",null,null,825,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T10:37:49.055Z"
     },
     {
       "issue": 295,
@@ -253,15 +255,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/e2e/search.spec.ts\",825,null,null,null,null,null]",
       "since": "2026-12-29T10:32:23.401Z"
-    },
-    {
-      "issue": 821,
-      "title": "Fix the agent runs for the regular work of improver",
-      "kind": "pr",
-      "reason": "PR #823 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,823,null,null,null,null,null]",
-      "since": "2026-12-29T10:33:07.107Z"
     }
   ]
 }
