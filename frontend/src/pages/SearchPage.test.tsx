@@ -397,9 +397,6 @@ describe('SearchPage', () => {
     render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
     expect(await screen.findByRole('region', { name: /2 курс група 1$/ })).toBeInTheDocument();
 
-    // A chosen filter replaces the address of the current entry, so "back" needs one made by the browser,
-    // as when a link to the same page is followed.
-    globalThis.history.pushState(null, '', '/?course=2#search');
     fireEvent.mouseDown(await screen.findByLabelText('Курс'));
     fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '3' }));
     expect(await screen.findByRole('region', { name: /3 курс група 1$/ })).toBeInTheDocument();
@@ -410,6 +407,164 @@ describe('SearchPage', () => {
     expect(screen.queryByRole('region', { name: /3 курс група 1$/ })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Курс')).toHaveTextContent('2');
     expect(globalThis.location.search).toBe('?course=2');
+  });
+
+  describe('in the history of the browser (#699)', () => {
+    const HINT = /Изберете поне един филтър/;
+    const search = () => globalThis.location.search;
+    const length = () => globalThis.history.length;
+    const region = (name: RegExp) => screen.findByRole('region', { name });
+    const field = (name: string) => screen.getByRole('combobox', { name });
+
+    /** Opens the page on an entry of its own, so no test reaches an entry of another one. */
+    async function open(address = '/#search') {
+      globalThis.history.pushState(null, '', address);
+      const before = length();
+      serve();
+      server.routes.set(`GET /api/timetables/${RUN}/filters`, () => json({ ...options, courses: [2, 3], groups: ['1', '2'] }));
+      // The name of the sheet says with which filters it was asked for; group 7 stands for no group.
+      server.routes.set(`GET /api/timetables/${RUN}/sheets`, (request) => {
+        const asked = new URL(request.url).searchParams;
+        const course = Number(asked.get('course') ?? 6);
+        const group = asked.get('group') ?? '7';
+        return json([{ ...sheet, key: `sit-${course}-${group}`, course, group }]);
+      });
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      // The options have arrived when nothing loads any more.
+      await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+      return before;
+    }
+    async function choose(label: string, option: string) {
+      fireEvent.mouseDown(field(label));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: option }));
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    }
+    const lookUp = (number: string) => {
+      fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: number } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    };
+
+    it('adds one entry for each chosen filter; "back" undoes them one by one and "forward" brings them again', async () => {
+      const before = await open();
+      await choose('Курс', '2');
+      await choose('Група', '1');
+      expect(await region(/2 курс група 1$/)).toBeInTheDocument();
+      expect(length()).toBe(before + 2);
+
+      globalThis.history.back();
+      expect(await region(/2 курс група 7$/)).toBeInTheDocument();
+      expect(search()).toBe('?course=2');
+      expect(field('Група')).not.toHaveTextContent('1');
+      globalThis.history.back();
+      expect(await screen.findByText(HINT)).toBeInTheDocument();
+      expect(search()).toBe('');
+      expect(screen.queryByRole('region', { name: /курс група/ })).not.toBeInTheDocument();
+
+      globalThis.history.forward();
+      expect(await region(/2 курс група 7$/)).toBeInTheDocument();
+      expect(field('Курс')).toHaveTextContent('2');
+      globalThis.history.forward();
+      expect(await region(/2 курс група 1$/)).toBeInTheDocument();
+      expect(search()).toBe('?course=2&group=1');
+      expect(field('Курс')).toHaveTextContent('2');
+      expect(field('Група')).toHaveTextContent('1');
+      expect(length()).toBe(before + 2);
+    });
+
+    it('clears all filters in one entry, and "back" brings all of them again', async () => {
+      const before = await open('/?course=2&group=1&teacher=t1#search');
+      fireEvent.click(screen.getByRole('button', { name: 'Изчисти филтрите' }));
+      expect(await screen.findByText(HINT)).toBeInTheDocument();
+      expect(length()).toBe(before + 1);
+      expect(search()).toBe('');
+
+      globalThis.history.back();
+      expect(await region(/2 курс група 1$/)).toBeInTheDocument();
+      expect(search()).toBe('?course=2&group=1&teacher=t1');
+      expect(field('Курс')).toHaveTextContent('2');
+      expect(field('Група')).toHaveTextContent('1');
+      expect(field('Преподавател')).toHaveValue('доц. Иванов');
+    });
+
+    it('adds one entry when a filter is cleared with „Всички“', async () => {
+      const before = await open('/?course=2&group=1#search');
+      await choose('Група', 'Всички');
+      expect(await region(/2 курс група 7$/)).toBeInTheDocument();
+      expect(length()).toBe(before + 1);
+      globalThis.history.back();
+      expect(await region(/2 курс група 1$/)).toBeInTheDocument();
+    });
+
+    it('adds one entry for a chosen teacher and one for a cleared one', async () => {
+      const before = await open();
+      await choose('Преподавател', 'доц. Иванов');
+      expect(length()).toBe(before + 1);
+      expect(search()).toBe('?teacher=t1');
+      act(() => field('Преподавател').focus());
+      fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+      expect(length()).toBe(before + 2);
+      expect(search()).toBe('');
+
+      globalThis.history.back();
+      await waitFor(() => expect(field('Преподавател')).toHaveValue('доц. Иванов'));
+      globalThis.history.back();
+      await waitFor(() => expect(field('Преподавател')).toHaveValue(''));
+    });
+
+    it.each([
+      ['/', ''],
+      ['/#search', ''],
+      ['/?course=2&group=1#search', '?course=2&group=1'],
+      ['/?course=9&x=1', ''],
+      ['/?course=9&x=1&group=1#search', '?group=1'],
+    ])('adds no entry when the page opens on %s, and tidies the address', async (address, tidied) => {
+      const before = await open(address);
+      expect(length()).toBe(before);
+      expect(search()).toBe(tidied);
+      expect(globalThis.location.hash).toBe('#search');
+    });
+
+    it('adds no entry when the value already chosen is chosen again', async () => {
+      const before = await open('/?course=2&teacher=t1#search');
+      await choose('Курс', '2');
+      await choose('Преподавател', 'доц. Иванов');
+      expect(length()).toBe(before);
+      expect(search()).toBe('?course=2&teacher=t1');
+    });
+
+    it('shows the sheets of the former filters after "back" instead of the timetable of a student', async () => {
+      const before = await open();
+      const student = { ...sheet, key: 'sit-4-5', course: 4, group: '5' };
+      server.routes.set('GET /api/students/21621234/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [student] }));
+      server.routes.set('GET /api/students/21621234/exams', () => json({ group: 'СИТ', exams: [], calendars: [] }));
+      await choose('Курс', '2');
+      await choose('Група', '1');
+      lookUp('21621234');
+      expect(await region(/4 курс група 5$/)).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Моите изпити' })).toBeInTheDocument();
+      expect(length()).toBe(before + 2);
+      expect(globalThis.location.href).not.toContain('21621234');
+
+      globalThis.history.back();
+      expect(await region(/2 курс група 7$/)).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /4 курс група 5$/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Моите изпити' })).not.toBeInTheDocument();
+      expect(globalThis.location.href).not.toContain('21621234');
+    });
+
+    it('removes the message of a failed lookup with "back"', async () => {
+      const before = await open();
+      await choose('Курс', '2');
+      lookUp('000');
+      expect(await screen.findByText(NOT_FOUND_NUMBER)).toBeInTheDocument();
+      expect(length()).toBe(before + 1);
+      expect(search()).toBe('?course=2');
+
+      globalThis.history.back();
+      expect(await screen.findByText(HINT)).toBeInTheDocument();
+      expect(screen.queryByText(NOT_FOUND_NUMBER)).not.toBeInTheDocument();
+      expect(search()).toBe('');
+    });
   });
 
   it('shows the next sheets with „Покажи още“ until all are shown', async () => {

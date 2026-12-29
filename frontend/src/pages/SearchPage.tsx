@@ -13,7 +13,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   ApiError,
@@ -39,6 +39,7 @@ import { WeekSwitcher } from '../components/WeekSwitcher';
 import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
+import { pushEntry } from '../lib/historyEntry';
 import { localDate, startWeek, teachingWeek } from '../lib/teachingWeek';
 import { narrowedHint, WRAPPED_HINT } from '../lib/narrowedHint';
 import { useFilterOptions } from '../lib/useFilterOptions';
@@ -104,16 +105,22 @@ function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
     .sort((a, b) => (b.publishedAt ?? b.createdAt ?? '').localeCompare(a.publishedAt ?? a.createdAt ?? ''))[0];
 }
 
-function writeAddress(query: SheetQuery) {
+function pageAddress(query: SheetQuery): string {
   const { pathname, hash } = globalThis.location;
-  // The state holds the number App gave the entry.
-  globalThis.history.replaceState(globalThis.history.state, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
+  return `${pathname}${addressFromQuery(query)}${hash || '#search'}`;
+}
+
+/** Tidies the address of the present entry; a new entry would delete the way "forward". */
+function tidyAddress(query: SheetQuery) {
+  // The state holds the number of the entry (historyEntry.ts).
+  globalThis.history.replaceState(globalThis.history.state, '', pageAddress(query));
 }
 
 /**
  * Public start page (F10–F12): a visitor finds the own timetable by faculty number or by filters,
  * reads it as a grid or, on a phone, by day, and subscribes to its calendar. The filters live in
- * the address so a link can be shared; the faculty number does not, so it stays out of the history.
+ * the address so a link can be shared, and each change of them is a new entry in the history, so "back" undoes it
+ * (#699); the faculty number is in neither.
  * The sheets show one teaching week, at first the one of today, or the whole term (F4, F6).
  */
 export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) {
@@ -163,7 +170,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const { links: calendars, error: calendarsError } =
     calendarRun && calendarAnswer?.runId === calendarRun ? calendarAnswer : {};
 
-  useEffect(() => writeAddress(query), [query]);
+  useEffect(() => tidyAddress(query), [query]);
 
   useEffect(() => {
     if (!runId) return;
@@ -196,15 +203,40 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     };
   }, [hasRun]);
 
+  // Without the old result or message the page can be too short for its scroll position, and the browser would move it
+  // (#552). So call this before either is removed: the page keeps the height down to the lower edge of the screen,
+  // until the next lookup brings its result into view.
+  const holdPage = useCallback(
+    () =>
+      setMinHeight(
+        pageRef.current && globalThis.scrollY > 0
+          ? Math.ceil(globalThis.innerHeight - pageRef.current.getBoundingClientRect().top)
+          : undefined,
+      ),
+    [],
+  );
+
+  /** Shows the sheets of these filters instead of what a lookup by number brought. */
+  const showQuery = useCallback(
+    (next: SheetQuery) => {
+      holdPage();
+      setStudent(undefined);
+      setExams(undefined);
+      setNumberError(undefined);
+      setQuery(next);
+    },
+    [holdPage],
+  );
+
   useEffect(() => {
     const onPop = () => {
       const { hash, search } = globalThis.location;
       // On the way to another tab this page closes; it must not search once more before.
-      if (!hash || hash === '#search') setQuery(queryFromAddress(search));
+      if (!hash || hash === '#search') showQuery(queryFromAddress(search));
     };
     globalThis.addEventListener('popstate', onPop);
     return () => globalThis.removeEventListener('popstate', onPop);
-  }, []);
+  }, [showQuery]);
 
   useEffect(() => {
     const { runId, query } = request;
@@ -271,22 +303,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
     : undefined;
 
-  // Without the old result or message the page can be too short for its scroll position, and the browser would move it
-  // (#552). So call this before either is removed: the page keeps the height down to the lower edge of the screen,
-  // until the next lookup brings its result into view.
-  const holdPage = () =>
-    setMinHeight(
-      pageRef.current && globalThis.scrollY > 0
-        ? Math.ceil(globalThis.innerHeight - pageRef.current.getBoundingClientRect().top)
-        : undefined,
-    );
-
   const choose = (patch: SheetQuery) => {
-    holdPage();
-    setStudent(undefined);
-    setExams(undefined);
-    setNumberError(undefined);
-    setQuery((q) => ({ ...q, ...patch }));
+    const next = { ...query, ...patch };
+    // Here and not in the function given to `setQuery`: React may call that one twice, which would make two entries.
+    if (addressFromQuery(next) !== addressFromQuery(query)) pushEntry(pageAddress(next));
+    showQuery(next);
   };
 
   const lookUp = async (event: FormEvent) => {

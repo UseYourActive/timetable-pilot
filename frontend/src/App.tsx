@@ -1,9 +1,10 @@
 import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typography } from '@mui/material';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
 import { continueAsVisitor, getSession, isStaff, logout, readRenewed, renew, useSession } from './auth/session';
 import { describeError, keepNumber } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
+import { currentEntry, entryNumber, numberEntry, pushEntry, reachEntry } from './lib/historyEntry';
 import { AvailabilityPage, type AskFirst } from './pages/AvailabilityPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { GeneratePage } from './pages/GeneratePage';
@@ -26,12 +27,6 @@ const PAGES: Page[] = ['search', 'timetables', 'exams', ...STAFF_PAGES];
 function pageFromHash(): Page {
   const name = globalThis.location.hash.slice(1);
   return (PAGES as string[]).includes(name) ? (name as Page) : 'search';
-}
-
-/** The place of the present entry among those of the application; undefined when the browser made the entry. */
-function entryNumber(): number | undefined {
-  const state = globalThis.history.state as { entry?: number } | null;
-  return state?.entry;
 }
 
 /**
@@ -68,18 +63,16 @@ export function App() {
     () => localStorage.getItem('timetable.selectedRun') ?? undefined,
   );
 
-  const entry = useRef(0);
   useEffect(() => {
-    entry.current = entryNumber() ?? 0;
-    globalThis.history.replaceState({ entry: entry.current }, '');
+    reachEntry(entryNumber() ?? 0);
+    numberEntry(currentEntry());
   }, []);
 
   /** For a page the user chooses: a new entry in the history, so "back" returns to the page before (#568). */
   const openPage = (next: Page) => {
     if (next === page) return;
     setPageState(next);
-    entry.current += 1;
-    globalThis.history.pushState({ entry: entry.current }, '', `#${next}`);
+    pushEntry(`#${next}`);
   };
   /** For a page the program chooses, after logout or without login: no new entry. */
   const replacePage = (next: Page) => {
@@ -97,11 +90,11 @@ export function App() {
     const onMove = () => {
       const next = pageFromHash();
       // An address typed by the user is a new entry without a number; the same address again is the same entry.
-      const reached = entryNumber() ?? entry.current + (next === page ? 0 : 1);
-      globalThis.history.replaceState({ entry: reached }, '');
-      const steps = reached - entry.current;
+      const reached = entryNumber() ?? currentEntry() + (next === page ? 0 : 1);
+      numberEntry(reached);
+      const steps = reached - currentEntry();
       if (!askFirst || next === page) {
-        entry.current = reached;
+        reachEntry(reached);
         setPageState(next);
         setLoginWanted(false);
         return;

@@ -460,11 +460,62 @@ describe('App by role', () => {
       expect(globalThis.location.search).toBe('?course=2');
 
       const written = [...push.mock.calls, ...replace.mock.calls];
-      expect(push).toHaveBeenCalledTimes(1);
+      // One entry for the chosen filter (#699) and one for the tab, none for the lookup.
+      expect(push).toHaveBeenCalledTimes(2);
       expect(JSON.stringify(written)).not.toContain('21621001');
       expect(globalThis.location.href).not.toContain('21621001');
       push.mockRestore();
       replace.mockRestore();
+    });
+
+    const searchWithCourses = () => {
+      serve([run('PUBLISHED')]);
+      route('GET /api/timetables/11111111-1111-1111-1111-111111111111/filters', () =>
+        json({ teachers: [], specialties: [], courses: [2, 3], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [], rooms: [] }),
+      );
+    };
+    const chooseCourse = async (course: string) => {
+      fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+      fireEvent.click(await within(await screen.findByRole('listbox')).findByRole('option', { name: course }));
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    };
+
+    it('goes back from another tab to the chosen filter and then to the search without it (#699)', async () => {
+      globalThis.history.pushState(null, '', '/#search');
+      searchWithCourses();
+      route('POST /auth/refresh', unauthorized);
+      render(<App />);
+      await chooseCourse('2');
+      fireEvent.click(tab('Изпити'));
+      await opened('Изпити');
+
+      globalThis.history.back();
+      await opened('Моят разпис');
+      await waitFor(() => expect(screen.getByLabelText('Курс')).toHaveTextContent('2'));
+      expect(globalThis.location.search).toBe('?course=2');
+      globalThis.history.back();
+      expect(await screen.findByText(/Изберете поне един филтър/)).toBeInTheDocument();
+      expect(tab('Моят разпис')).toHaveAttribute('aria-selected', 'true');
+      expect(globalThis.location.search).toBe('');
+    });
+
+    it('counts the entries of the filters and of the tabs together, so a move can be taken back (#699)', async () => {
+      globalThis.history.pushState(null, '', '/#search');
+      searchWithCourses();
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Импорт' });
+      const entry = () => (globalThis.history.state as { entry: number }).entry;
+      const first = entry();
+      await chooseCourse('2');
+      expect(entry()).toBe(first + 1);
+      await chooseCourse('3');
+      expect(entry()).toBe(first + 2);
+      globalThis.history.back();
+      await waitFor(() => expect(screen.getByLabelText('Курс')).toHaveTextContent('2'));
+      expect(entry()).toBe(first + 1);
+      fireEvent.click(tab('Импорт'));
+      expect(entry()).toBe(first + 2);
     });
 
     it('follows back and forward between entries that also differ in the filters', async () => {
