@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.exams.entity;
 
+import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -90,7 +91,7 @@ public record TeacherPreference(
   @Override
   public String toString() {
     List<String> days = new ArrayList<>();
-    weekdays.stream().sorted().map(Enum::name).forEach(days::add);
+    weekdays.stream().sorted().map(TimeGrid::dayLabel).forEach(days::add);
     dates.stream().sorted().map(DATE::format).forEach(days::add);
     String when =
         (days.isEmpty() ? "всеки ден" : String.join(", ", days))

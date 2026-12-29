@@ -313,6 +313,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A green build that ran no test (2026-12-29, [#715](https://github.com/UseYourActive/timetable-pilot/issues/715))
+Two playbooks ran a component test with `-Pfast -Dtest=SettingsResourceTest`. The profile leaves out `@Tag("component")` even when `-Dtest` names the class, Maven still says `BUILD SUCCESS`, and `-q` hid the line `Tests run: 0`. The quick check listed such classes as if they had passed.
+**Rule:** a green build with `-Dtest` proves nothing until `Tests run:` is above 0 for the class you named: run component tests without `-Pfast` and without `-q`. `tools/docs/playbooks.test.mjs` refuses such a command in a playbook, and the quick check names component tests as left to CI.
+
 ### Back changed the address but not the tab, only in Chrome (2026-12-29, [#568](https://github.com/UseYourActive/timetable-pilot/issues/568))
 The client followed the address with `hashchange`. Chrome sends none when two entries of the history differ in the query string as well as in the hash (`#import` and `?course=2#search`); jsdom does, so the tests were green.
 **Rule:** follow the history with `popstate`, and try back and forward in a real browser, also between entries with different filters. The test "follows back and forward between entries that also differ in the filters" covers it.
@@ -459,6 +463,14 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 **Rule:** every new `control` class gets its own plain unit test, even when a component test already covers it end to end; dependencies that need a database or a solver are replaced by small in-memory stand-ins. For metrics: a `SimpleMeterRegistry`, asserting counts, durations and gauge values.
 
 ## Thesis
+
+### A figure label used twice sent the reader to the wrong figure (2026-12-29, #119 review)
+`{#fig:coverage}` stood in 2.2 and in 5.4, so the text of 5.4.7 named figure 2.8 for the chart below it, and the build reported 0 errors.
+**Rule:** the thesis check now fails on a label that is used twice. Facts kept in two data files (the module of a requirement in `4.5-realisation.json` and `test-cases.json`) need a test that compares them.
+
+### Tall figures were cut at the end of the page and every check was green ([#119](https://github.com/UseYourActive/timetable-pilot/issues/119), found on the page images)
+The build limited the width of a figure but not its height, so eight diagrams ran out of the page, and LibreOffice drew the `hsl()` colours of one chart black. No test looked at the height or at the PDF.
+**Rule:** `docx.mjs` limits the height too, `diagrams.mjs` counts it for the 9 pt, and charts write colours as hex. After a change of figures or layout, look at every page of the PDF as an image.
 
 ### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
 `main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.

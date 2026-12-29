@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -35,18 +36,22 @@ public class ExamService {
   private final ExamGaps gaps;
   private final ExamConstraintWeights weights;
   private final @Nullable CalendarStore calendar;
+  private final Duration ignoredWishesLimit;
 
   @Inject
   public ExamService(
       @Named("exams") SolverManager<ExamSchedule, UUID> solverManager,
       ExamGaps gaps,
       ExamConstraintWeights weights,
-      @Nullable CalendarStore calendar) {
+      @Nullable CalendarStore calendar,
+      @ConfigProperty(name = "timetable.exams.ignored-wishes.time-limit", defaultValue = "PT10S")
+          Duration ignoredWishesLimit) {
     this.solverManager = solverManager;
     this.solutionManager = SolutionManager.create(solverManager);
     this.gaps = gaps;
     this.weights = weights;
     this.calendar = calendar;
+    this.ignoredWishesLimit = ignoredWishesLimit;
   }
 
   /** Without an academic calendar: only the closed days of the session document count. */
@@ -54,7 +59,7 @@ public class ExamService {
       SolverManager<ExamSchedule, UUID> solverManager,
       ExamGaps gaps,
       ExamConstraintWeights weights) {
-    this(solverManager, gaps, weights, null);
+    this(solverManager, gaps, weights, null, Duration.ofSeconds(10));
   }
 
   /**
@@ -110,14 +115,17 @@ public class ExamService {
 
   /**
    * The teachers' wishes the schedule does not meet, each with the reason (F9). A non-teaching day
-   * of today's calendar is never named as the better slot.
+   * of today's calendar is never named as the better slot. Moves the exams of the schedule while it
+   * works, so nobody else may use it meanwhile.
    */
   public List<IgnoredPreference> ignoredPreferences(ExamSchedule schedule) {
     ExamSession session = schedule.getSession();
     return PreferenceExplainer.explain(
         schedule,
         Set.copyOf(nonTeachingDays(session.firstDay(), session.lastDay())),
-        s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW));
+        s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW),
+        ignoredWishesLimit,
+        System::nanoTime);
   }
 
   /** Every broken rule with its level, count and example exams, hard ones first (F15). */

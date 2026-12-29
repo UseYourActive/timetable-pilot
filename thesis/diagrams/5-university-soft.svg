@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="216" viewBox="0 0 640 216" font-family="DejaVu Sans" font-size="13">
 <rect width="640" height="216" fill="#ffffff"/>
-<text x="320" y="14.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Целият университет (300 s): мека оценка по зърно (по модул)</text>
+<text x="320" y="14.0" font-size="12" text-anchor="middle" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Целият университет (300 s): препоръчителна оценка по зърно (по модул)</text>
 <rect x="120" y="28" width="14" height="12" fill="#2f5d8a"/>
 <text x="140" y="34.0" font-size="11" text-anchor="start" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">предишна версия</text>
 <rect x="320" y="28" width="14" height="12" fill="#9fb7d1"/>
