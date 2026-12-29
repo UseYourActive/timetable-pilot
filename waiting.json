@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:35:37.252Z",
+  "at": "2026-12-29T21:36:21.478Z",
   "limit": null,
   "tickets": [
     {
@@ -222,10 +222,10 @@
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
       "kind": "pr",
-      "reason": "PR #908 is approved and waits to be merged; 7 tickets wait for its files",
+      "reason": "PR #908 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,908,null,null,null,null,null]",
-      "since": "2026-12-29T21:34:07.747Z"
+      "state": "[\"pr\",\"checks\",null,908,null,null,null,null,null]",
+      "since": "2026-12-29T21:36:21.478Z"
     },
     {
       "issue": 892,
@@ -327,15 +327,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",908,null,null,null,null,null]",
       "since": "2026-12-29T20:59:29.305Z"
-    },
-    {
-      "issue": 912,
-      "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T21:35:37.252Z"
     }
   ]
 }
