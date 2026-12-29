@@ -34,6 +34,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 | `docs/lessons.md`, `docs/lessons/` | The test of the form of the lessons (`tools/docs/lessons.test.mjs`) |
 | `*.sh` | `bash -n` |
 | `.github/workflows/*.yml` | actionlint (skipped when Docker is missing) |
+| `.nvmrc`, `frontend/Dockerfile`, `.github/workflows/*.yml` | The test of the Node version (`tools/github/node-version.test.mjs`): every `setup-node` step reads `.nvmrc`, and the client image has the same major version |
 | Other docs, other files of the thesis, tickets | Nothing, no server build; CI checks them |
 
 Setup builds only api, render, requests and app. For export and auth it fetches the libraries (`go-offline` of the Quarkus plugin, with the version of the root `pom.xml`), so their first check runs offline too; when that fails, the reason is in `.run/setup.log` and the setup goes on. When Maven offline still misses a library (`in offline mode ... has not been downloaded`, or in the words of the Quarkus build `either its POM could not be resolved`), the check runs that build once more online, which takes about 20 s longer. When the online run cannot fetch it either, the result is "could not run" (exit 2) with the name of the artifact; a real problem that it finds is a failure (exit 1).

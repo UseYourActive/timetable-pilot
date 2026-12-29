@@ -35,6 +35,12 @@ test('shared files run every job that can test them', () => {
   assert.deepEqual(runs(['mvnw']), FILTERED);
 });
 
+test('the Node version of CI runs every slow job (#606)', () => {
+  const chosen = choose(['.nvmrc']);
+  for (const job of ['backend', 'container', 'mutation']) assert.equal(chosen[job], true, job);
+  assert.deepEqual(runs(['.nvmrc']), FILTERED);
+});
+
 test('the authentication service and the black-box tests run backend or container, not mutation', () => {
   assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring', 'e2e']);
   assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring', 'e2e']);

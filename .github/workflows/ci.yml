@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Jobs for the changed files
         id: choose
         env:
@@ -376,7 +376,7 @@ jobs:
             **/pom.xml
             tools/ci/maven-plugins.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Build the modules of the images (verify, so the saved Maven cache holds its plugins)
@@ -421,7 +421,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
@@ -453,7 +453,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - name: Chromium of the pinned Playwright version
@@ -478,7 +478,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
         id: plantuml
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -537,7 +537,7 @@ jobs:
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.changes.outputs.thesis == 'true'
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Build and check the thesis, the same steps as the site (pages.yml)
         if: steps.changes.outputs.thesis == 'true'
         uses: ./.github/actions/thesis
@@ -559,7 +559,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: site/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run validate
       - name: Generated pages are up to date
@@ -661,7 +661,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Every shard finished
         run: test '${{ needs.mutation-shard.result }}' = success
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -700,7 +700,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Every job succeeded or was left out on purpose
         env:
           NEEDS: ${{ toJSON(needs) }}
