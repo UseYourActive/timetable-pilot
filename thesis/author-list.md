@@ -1,6 +1,6 @@
 # List for the author
 
-What is left before the thesis is printed, ordered by page. The pages are those of the PDF built on 2026-12-29 (262 pages, 230 of them
+What is left before the thesis is printed, ordered by page. The pages are those of the PDF built on 2026-12-29 (262 pages, 231 of them
 before the appendices and the list of sources); they move a little when text changes, so search for `[АВТОР`. Handing in: **2027-01-08**, printed and bound.
 
 ## Places in the text
