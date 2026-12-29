@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:42:08.994Z",
+  "at": "2026-12-29T20:42:58.988Z",
   "limit": null,
   "tickets": [
     {
@@ -356,22 +356,13 @@
       "since": "2026-12-29T20:12:28.407Z"
     },
     {
-      "issue": 913,
-      "title": "Maven sleeps through a whole CI try for the optional prefixes file of Maven Central, and hides the HTTP status",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T20:42:08.994Z"
-    },
-    {
       "issue": 917,
       "title": "Fix the workflow \"Docs site\" on main",
-      "kind": "next",
-      "reason": "next: debugger starts to start",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-29T20:42:08.994Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-29T20:42:58.988Z"
     }
   ]
 }
