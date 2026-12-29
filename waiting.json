@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:04:08.438Z",
+  "at": "2026-12-29T15:06:55.901Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 600,
       "title": "Генериране: suggest a time that fits the size of the data",
-      "kind": "running",
-      "reason": "running: designer on PR #848",
-      "also": [
-        "PR #848 is being changed"
-      ],
-      "state": "[\"running\",null,null,848,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T15:04:08.438Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T15:06:55.901Z"
     },
     {
       "issue": 626,
