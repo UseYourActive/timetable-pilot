@@ -1,8 +1,10 @@
 // Checks the playbooks in agents/playbooks: every file they name exists, each is short and has the
-// same sections, AGENTS.md lists each one, and each curl to a protected endpoint sends the token. Pure functions here; playbooks.test.mjs runs them.
+// same sections, AGENTS.md lists each one, each curl to a protected endpoint sends the token, and no Maven command names a
+// component test that its profile skips. Pure functions here; playbooks.test.mjs runs them.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { componentTests, javaSources } from '../workspace/check.mjs';
 
 export const DIR = 'agents/playbooks';
 /** The access rules of the API; AccessRulesTest keeps the table equal to the contract and the code. */
@@ -57,17 +59,22 @@ export function accessRules(text) {
 }
 
 /**
- * The curl calls in code blocks and code spans, each up to the next curl or the end of its command.
- * A command that continues on the next line with a backslash is one; comments are left out.
+ * The command lines in code blocks and code spans. A command that continues on the next line with a
+ * backslash is one line; comments are left out.
  */
-export function curls(text) {
+function commandLines(text) {
   const blocks = /^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```/gm;
   const code = [
     ...[...text.matchAll(blocks)].map((m) => m[1]),
     ...[...text.replace(blocks, '').matchAll(/`([^`\n]+)`/g)].map((m) => m[1]),
   ];
   return code.flatMap((c) => c.replace(/\\\n\s*/g, ' ').split('\n'))
-    .map((line) => line.replace(/(^|\s)#.*$/, ''))
+    .map((line) => line.replace(/(^|\s)#.*$/, ''));
+}
+
+/** The curl calls of a text, each up to the next curl or the end of its command. */
+export function curls(text) {
+  return commandLines(text)
     .flatMap((line) => line.split(/(?=\bcurl\s)/).filter((part) => /^curl\s/.test(part)));
 }
 
@@ -96,8 +103,24 @@ export function tokenProblems(file, text, rules) {
   return found;
 }
 
+/**
+ * The component tests that a Maven command of a playbook names together with the profile `fast`, which
+ * skips them while the build stays green. `component` holds the names of the component test classes.
+ */
+export function skippedTestProblems(file, text, component) {
+  const found = [];
+  for (const command of commandLines(text).flatMap((line) => line.split(/&&|[;|]/))) {
+    if (!/\bmvnw\b/.test(command) || !/\s(?:-P|--activate-profiles)[\s=]*["']?(?:[\w.-]+,)*fast\b/.test(command)) continue;
+    const named = command.match(/\s["']?-Dtest=(\S+)/)?.[1].replace(/["']/g, '').split(',') ?? [];
+    for (const name of named.map((n) => n.replace(/#.*$/, '').split('.').pop())) {
+      if (component.has(name)) found.push(`${file}: mvnw with -Pfast skips the component test ${name}; leave out -Pfast`);
+    }
+  }
+  return found;
+}
+
 /** Problems of one playbook; empty when it is fine. */
-export function problems(file, text, exists = existsSync, rules = []) {
+export function problems(file, text, exists = existsSync, rules = [], component = new Set()) {
   const found = [];
   const lines = text.replace(/\n$/, '').split('\n').length;
   if (lines >= MAX_LINES) found.push(`${file}: ${lines} lines, fewer than ${MAX_LINES} allowed`);
@@ -113,7 +136,7 @@ export function problems(file, text, exists = existsSync, rules = []) {
   for (const path of namedPaths(text, file)) {
     if (!exists(path)) found.push(`${file}: names ${path}, which does not exist`);
   }
-  return [...found, ...tokenProblems(file, text, rules)];
+  return [...found, ...tokenProblems(file, text, rules), ...skippedTestProblems(file, text, component)];
 }
 
 /** Problems of the index in AGENTS.md: each playbook listed once, nothing listed that is missing. */
@@ -140,17 +163,19 @@ export function repoExists(root = '.') {
   return (p) => existsSync(join(root, p)) || ignored(p);
 }
 
-/** All problems of the playbooks in the working directory. */
+/** All problems of the playbooks of the repository. */
 export function checkAll(root = '.') {
   const dir = join(root, DIR);
   const files = readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort();
   const exists = repoExists(root);
   const rules = accessRules(readFileSync(join(root, ACCESS), 'utf8'));
+  const component = componentTests(javaSources(root));
   return {
     files,
     problems: [
       ...(rules.length ? [] : [`${ACCESS}: no table of access rules found`]),
-      ...files.flatMap((f) => problems(`${DIR}/${f}`, readFileSync(join(dir, f), 'utf8'), exists, rules)),
+      ...(component.size ? [] : ['no test class with @Tag("component") found']),
+      ...files.flatMap((f) => problems(`${DIR}/${f}`, readFileSync(join(dir, f), 'utf8'), exists, rules, component)),
       ...indexProblems(readFileSync(join(root, 'AGENTS.md'), 'utf8'), files),
     ],
   };
