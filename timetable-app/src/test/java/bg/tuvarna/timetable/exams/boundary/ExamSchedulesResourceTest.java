@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.control.ExamService;
 import bg.tuvarna.timetable.exams.control.ExamSessionInput;
 import bg.tuvarna.timetable.exams.control.ExamStore;
+import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
@@ -546,5 +547,65 @@ class ExamSchedulesResourceTest {
     return service.schedule(id).orElseThrow().getExams().stream()
         .map(exam -> exam.assignedSlot().date())
         .toList();
+  }
+
+  /** A week in which every exam starts at 23:00 and so ends after midnight. */
+  private static String lateWeek() {
+    return week(Map.of())
+        .replace("\"minDaysBetween\": 1", "\"minDaysBetween\": 1, \"startTimes\": [\"23:00\"]");
+  }
+
+  @Test
+  @Order(13)
+  @TestSecurity(user = "maria", roles = "staff")
+  void an_exam_that_cannot_end_by_20_is_400_and_nothing_is_stored() {
+    refused(lateWeek(), "Изпит e1", "20:00");
+  }
+
+  @Test
+  @Order(14)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_duration_over_6_hours_is_400_names_the_field_and_nothing_is_stored() {
+    int before = given().get(SESSIONS).then().statusCode(200).extract().path("size()");
+    for (int hours : List.of(7, 20)) {
+      given()
+          .contentType(ContentType.JSON)
+          .body(changed("\"durationHours\": 3,", "\"durationHours\": " + hours + ","))
+          .post(SESSIONS)
+          .then()
+          .statusCode(400)
+          .body(containsString("durationHours"));
+    }
+    given().get(SESSIONS).then().statusCode(200).body("size()", equalTo(before));
+  }
+
+  @Test
+  @Order(15)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_schedule_stored_with_late_exams_still_opens_but_is_not_planned_again() {
+    UUID sessionId = UUID.randomUUID();
+    OffsetDateTime at = OffsetDateTime.now();
+    store.saveSession(new ExamStore.StoredSession(sessionId, "Късна", at, 5, lateWeek()));
+    UUID id = UUID.randomUUID();
+    store.create(ExamRun.started(id, sessionId, at, 1, 5));
+    String placement =
+        "[{\"examId\": \"e1\", \"date\": \"2027-03-09\", \"start\": \"23:00\", \"roomId\": \"517 Е\"}]";
+    store.finish(id, RunStatus.SOLVED, at, "0hard/0soft", placement, null, 4);
+
+    given().get(SESSIONS).then().statusCode(200).body("id", hasItem(sessionId.toString()));
+    given()
+        .get(SCHEDULES + "/" + id + "/exams")
+        .then()
+        .statusCode(200)
+        .body("size()", equalTo(5))
+        .body("find { it.id == 'e1' }.start", equalTo("23:00"));
+    given().get(SCHEDULES + "/" + id + "/violations").then().statusCode(200);
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"sessionId\":\"" + sessionId + "\"}")
+        .post(SCHEDULES)
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Изпит e1"));
   }
 }
