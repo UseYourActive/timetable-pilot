@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:12:54.833Z",
+  "at": "2026-12-29T00:14:56.834Z",
   "tickets": [
     {
       "issue": 105,
@@ -175,13 +175,11 @@
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [
-        "blocked: waits for the ticket writer to correct it"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T00:08:43.739Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,694,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:14:56.834Z"
     },
     {
       "issue": 429,
@@ -260,11 +258,11 @@
     {
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
-      "kind": "pr",
-      "reason": "PR #704 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,704,null,null,null,null,null]",
-      "since": "2026-12-29T00:09:51.346Z"
+      "state": "[\"next\",null,null,704,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:14:56.834Z"
     },
     {
       "issue": 457,
@@ -395,11 +393,13 @@
     {
       "issue": 529,
       "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,702,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T00:12:54.833Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #702",
+      "also": [
+        "PR #702 is being changed"
+      ],
+      "state": "[\"running\",null,null,702,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:14:56.834Z"
     },
     {
       "issue": 530,
@@ -930,11 +930,11 @@
     {
       "issue": 706,
       "title": "Генериране: a run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T00:11:46.892Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T00:14:56.834Z"
     }
   ]
 }
