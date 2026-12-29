@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:18:45.783Z",
+  "at": "2026-12-29T23:20:07.536Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,13 @@
     {
       "issue": 888,
       "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,928,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T23:18:45.783Z"
+      "kind": "running",
+      "reason": "running: designer on PR #928",
+      "also": [
+        "PR #928 is being changed"
+      ],
+      "state": "[\"running\",null,null,928,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T23:20:07.536Z"
     },
     {
       "issue": 889,
@@ -239,11 +241,13 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,923,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T23:18:45.783Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #923",
+      "also": [
+        "PR #923 is being changed"
+      ],
+      "state": "[\"running\",null,null,923,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T23:20:07.536Z"
     },
     {
       "issue": 900,
