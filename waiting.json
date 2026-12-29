@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:11:46.892Z",
+  "at": "2026-12-29T00:12:54.833Z",
   "tickets": [
     {
       "issue": 105,
@@ -395,11 +395,11 @@
     {
       "issue": 529,
       "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
-      "kind": "pr",
-      "reason": "PR #702 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,702,null,null,null,null,null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"next\",null,null,702,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:12:54.833Z"
     },
     {
       "issue": 530,
@@ -422,11 +422,13 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,689,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:11:46.892Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #689",
+      "also": [
+        "PR #689 is being changed"
+      ],
+      "state": "[\"running\",null,null,689,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:12:54.833Z"
     },
     {
       "issue": 537,
@@ -514,13 +516,11 @@
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #700",
-      "also": [
-        "PR #700 is being changed"
-      ],
-      "state": "[\"running\",null,null,700,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T00:08:43.739Z"
+      "kind": "pr",
+      "reason": "PR #700 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,700,null,null,null,null,null]",
+      "since": "2026-12-29T00:12:54.833Z"
     },
     {
       "issue": 554,
@@ -885,13 +885,11 @@
     {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #701",
-      "also": [
-        "PR #701 is being changed"
-      ],
-      "state": "[\"running\",null,null,701,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:11:46.892Z"
+      "kind": "pr",
+      "reason": "PR #701 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,701,null,null,null,null,null]",
+      "since": "2026-12-29T00:12:54.833Z"
     },
     {
       "issue": 669,
