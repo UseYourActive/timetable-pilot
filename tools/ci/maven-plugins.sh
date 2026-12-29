@@ -28,7 +28,7 @@
 # script took it for a failure of the build and the next step failed on the same 429. A 404 or a wrong checksum is left
 # to the build, also when a passing fault came before it, since waiting does not repair them.
 # All tries and waits together stay within MAVEN_BUDGET seconds (default 1200, #292): each try is ended by `timeout`
-# when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
+# after MAVEN_TRY seconds or when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
 # script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
 # fails this step with a reason instead of getting the job cancelled.
 # The budget is measured on a monotonic clock, like `timeout` and `sleep` measure theirs: the first field of
@@ -38,8 +38,16 @@
 # This script is part of the Maven cache key (`cache-dependency-path` of setup-java in ci.yml, #304): changing it,
 # say to fetch another plugin or version, gives a new key, so the first job on main saves a new cache that went
 # through it. Without that, main kept an entry saved before the script existed and every PR fetched its plugins.
-# MVNW, MAVEN_WAITS (seconds between the tries), MAVEN_TRY (most seconds of one try, default the whole budget) and
-# MAVEN_UPTIME (the file read instead of /proc/uptime) exist for tools/ci/ci.test.mjs.
+# A download that goes silent must not use up the budget (#846): on run 52536117155 one did, so there was no second try
+# and the log did not name the file. Two limits prevent that:
+# - 60 s without any data, `aether.transport.http.requestTimeout` in .mvn/maven.config, for every Maven call. Maven's
+#   default is 30 minutes, longer than the budget. It limits the silence, not the length of a download, so a slow file
+#   still arrives; Maven then names the file with "Could not transfer artifact ... Read timed out".
+# - 480 s for one try (MAVEN_TRY), for what the first limit does not see: the wrapper that downloads Maven itself, or
+#   several slow files in a row. It is more than the six to seven minutes that Maven's own retries take on HTTP 429, and
+#   two full tries with the first wait (2 x 480 + 60 = 1020 s) still fit into the budget.
+# MVNW, MAVEN_WAITS (seconds between the tries), MAVEN_TRY and MAVEN_UPTIME (the file read instead of /proc/uptime) can
+# be set for tools/ci/ci.test.mjs.
 set -u
 mvnw="${MVNW:-./mvnw}"
 waits="${MAVEN_WAITS:-60 120 240}"
@@ -69,7 +77,7 @@ else
 fi
 start=$(now)
 budget_ms=$(ms "$budget")
-try_ms=$(ms "${MAVEN_TRY:-$budget}")
+try_ms=$(ms "${MAVEN_TRY:-480}")
 spent() { echo $(( $(now) - start )); }
 out_of_budget() {
   echo "Maven plugins could not be resolved within $budget s ($1 tries)" >&2

@@ -37,6 +37,7 @@ import { ViolationsList } from '../components/ViolationsList';
 import { describeError } from '../lib/errors';
 import { formatDateTime, progress, statusLabel } from '../lib/format';
 import { useRunDetail } from '../lib/runDetail';
+import { suggestedSeconds } from '../lib/suggestedSeconds';
 
 interface Props {
   datasets: DatasetSummary[];
@@ -82,7 +83,8 @@ export function GeneratePage({
   onChanged,
 }: Props) {
   const [datasetId, setDatasetId] = useState<string>('');
-  const [seconds, setSeconds] = useState<number | undefined>(60);
+  /** What the planner typed, undefined inside while it is not a valid time; until then the suggestion counts. */
+  const [typedTime, setTypedTime] = useState<{ seconds: number | undefined }>();
   const [error, setError] = useState<string>();
   const [stopError, setStopError] = useState<string>();
   const [starting, setStarting] = useState(false);
@@ -98,6 +100,9 @@ export function GeneratePage({
     runStatus === 'FAILED' ? undefined : runId,
   );
   const chosenDataset = datasetId || datasets[0]?.id || '';
+  const lessons = datasets.find((d) => d.id === chosenDataset)?.lessons;
+  const suggestion = suggestedSeconds(lessons ?? 0);
+  const seconds = typedTime ? typedTime.seconds : suggestion;
 
   useEffect(() => {
     const timer = setInterval(() => setTick((t) => t + 1), 1000);
@@ -205,7 +210,12 @@ export function GeneratePage({
                 </MenuItem>
               ))}
             </TextField>
-            <SecondsField value={seconds} onChange={setSeconds} disabled={loading} />
+            <SecondsField
+              value={seconds}
+              onChange={(typed) => setTypedTime({ seconds: typed })}
+              disabled={loading}
+              hint={lessons === undefined ? ' ' : `Предложено за ${lessons} занятия: ${suggestion / 60} мин`}
+            />
             <Button
               type="submit"
               variant="contained"

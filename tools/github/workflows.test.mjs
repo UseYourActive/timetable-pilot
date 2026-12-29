@@ -431,6 +431,35 @@ test('every release job starts with Harden-Runner in audit mode, pinned, without
   assert.doesNotMatch(release, /harden-runner[\s\S]*egress-policy: block/, 'nothing is blocked during the trial');
 });
 
+/** What is wrong with the Maven commands of a workflow that publishes: each must ask only the repositories we chose (#856). */
+export function transitiveRepositoryProblems(yaml) {
+  // An option in a comment or in the next command of the same line does not count.
+  const commands = mavenCommands(yaml.replace(/(^|\s)#.*|&&|;/gm, '\n'));
+  if (!commands.length) return ['no ./mvnw command found'];
+  return commands
+    .filter((c) => !c.line.split(/\s+/).includes('--ignore-transitive-repositories'))
+    .map((c) => `without --ignore-transitive-repositories: ./mvnw ${c.line}`);
+}
+
+test('transitiveRepositoryProblems reports a Maven command without the option, and a workflow without a Maven command', () => {
+  const step = (run) => `    steps:\n      - run: ${run}\n`;
+  const good = './mvnw -B --ignore-transitive-repositories package';
+  assert.deepEqual(transitiveRepositoryProblems(step(good)), []);
+  const without = ['without --ignore-transitive-repositories: ./mvnw -B package'];
+  assert.deepEqual(transitiveRepositoryProblems(step('./mvnw -B package')), without);
+  assert.deepEqual(transitiveRepositoryProblems(step(good) + step('./mvnw -B package')), without, 'every command counts');
+  assert.deepEqual(transitiveRepositoryProblems(step(`./mvnw -B package && ${good}`)), without, 'each command of a line counts');
+  assert.deepEqual(transitiveRepositoryProblems(step('./mvnw -B package # --ignore-transitive-repositories')), without);
+  assert.deepEqual(transitiveRepositoryProblems(step('docker buildx bake')), ['no ./mvnw command found']);
+  assert.deepEqual(transitiveRepositoryProblems(`      # ${good}\n`), ['no ./mvnw command found'], 'a comment builds nothing');
+});
+
+// #856, ADR 0019: POMs of dependencies declare repositories that we never chose; without the option a file that Maven
+// Central lacks could come from one of them into a signed image.
+test('every Maven command of a release ignores the repositories that dependencies declare', () => {
+  assert.deepEqual(transitiveRepositoryProblems(read('.github/workflows/release.yml')), []);
+});
+
 // #332: a moved tag or branch could change what a workflow runs without a change in this repository, so every action
 // and reused workflow from elsewhere is pinned by a full commit, with the version (or branch) in a comment for people.
 /** The `uses:` references of a workflow or action file that are not pinned by a commit with a comment naming its version. */
