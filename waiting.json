@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:43:23.037Z",
+  "at": "2026-12-29T00:44:29.801Z",
   "tickets": [
     {
       "issue": 105,
@@ -382,11 +382,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "pr",
-      "reason": "PR #689 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
-      "since": "2026-12-29T00:24:41.030Z"
+      "state": "[\"next\",null,null,689,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:44:29.801Z"
     },
     {
       "issue": 537,
@@ -429,13 +429,11 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #695",
-      "also": [
-        "PR #695 is being changed"
-      ],
-      "state": "[\"running\",null,null,695,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "kind": "pr",
+      "reason": "PR #695 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,695,null,null,null,null,null]",
+      "since": "2026-12-29T00:44:29.801Z"
     },
     {
       "issue": 543,
