@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:19:41.146Z",
+  "at": "2026-12-29T18:20:26.858Z",
   "limit": null,
   "tickets": [
     {
@@ -259,11 +259,11 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #898 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T18:06:41.289Z"
+      "state": "[\"pr\",\"checks\",null,898,null,null,null,null,null]",
+      "since": "2026-12-29T18:20:26.858Z"
     },
     {
       "issue": 887,
@@ -296,10 +296,10 @@
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
       "kind": "same-file",
-      "reason": "same file as PR #890: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #898: `thesis/chapters/4.1-physical-model.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",890,null,null,null,null,null]",
-      "since": "2026-12-29T18:06:41.289Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",898,null,null,null,null,null]",
+      "since": "2026-12-29T18:20:26.858Z"
     },
     {
       "issue": 892,
@@ -316,10 +316,10 @@
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
       "kind": "same-file",
-      "reason": "same file as PR #890: `thesis/chapters/4.1-physical-model.md`",
+      "reason": "same file as PR #898: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",890,null,null,null,null,null]",
-      "since": "2026-12-29T18:11:28.445Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",898,null,null,null,null,null]",
+      "since": "2026-12-29T18:20:26.858Z"
     },
     {
       "issue": 895,
@@ -334,10 +334,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #890: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #898: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",890,null,null,null,null,null]",
-      "since": "2026-12-29T18:16:43.076Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",898,null,null,null,null,null]",
+      "since": "2026-12-29T18:20:26.858Z"
     },
     {
       "issue": 897,
