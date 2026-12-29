@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:07:32.807Z",
+  "at": "2026-12-29T01:10:48.210Z",
   "tickets": [
     {
       "issue": 105,
@@ -373,11 +373,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "pr",
-      "reason": "PR #689 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
-      "since": "2026-12-29T00:56:12.975Z"
+      "state": "[\"next\",null,null,689,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:10:48.210Z"
     },
     {
       "issue": 537,
@@ -616,13 +616,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:07:32.807Z"
+      "kind": "pr",
+      "reason": "PR #658 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
+      "since": "2026-12-29T01:10:48.210Z"
     },
     {
       "issue": 592,
