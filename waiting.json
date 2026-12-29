@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:10:06.985Z",
+  "at": "2026-12-29T17:11:10.897Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,13 @@
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,866,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T17:10:06.985Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #866",
+      "also": [
+        "PR #866 is being changed"
+      ],
+      "state": "[\"running\",null,null,866,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T17:11:10.897Z"
     },
     {
       "issue": 867,
@@ -230,11 +232,11 @@
     {
       "issue": 872,
       "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-29T17:10:06.985Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-29T17:11:10.897Z"
     },
     {
       "issue": 873,
@@ -253,6 +255,24 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T17:07:45.404Z"
+    },
+    {
+      "issue": 875,
+      "title": "Let staff correct the rooms (seats, type, equipment) and close a room that cannot be used",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:11:10.897Z"
+    },
+    {
+      "issue": 876,
+      "title": "Tell students and teachers what changed since the previous published timetable",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:11:10.897Z"
     }
   ]
 }
