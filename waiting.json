@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:46:53.467Z",
+  "at": "2026-12-29T05:49:44.875Z",
   "limit": null,
   "tickets": [
     {
@@ -266,11 +266,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "pr",
-      "reason": "PR #770 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
-      "since": "2026-12-29T05:37:56.584Z"
+      "state": "[\"next\",null,null,770,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T05:49:44.875Z"
     },
     {
       "issue": 538,
