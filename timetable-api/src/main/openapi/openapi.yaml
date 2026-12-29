@@ -463,6 +463,58 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/timetables/{timetableId}/lesson-rooms:
+    get:
+      tags: [timetables]
+      operationId: listLessonRooms
+      summary: The rooms one weekly class may use, and which of them are free at a time (F2, F5, F15)
+      description: |
+        The rooms that fit the class (R12), which are the rooms `POST /moves` accepts for it. A room is
+        free when no other placed class has it on that day at overlapping hours in a common week; a
+        sports hall is shared, so it is always free. Nothing is changed and no score is calculated.
+        All three query parameters are needed. They are not marked as required, because the generated
+        validation would then answer a missing one without the reason in Bulgarian.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - name: lessonId
+          in: query
+          required: false
+          description: The class, as in SheetEntry.lessonId; no path parameter, because it may contain a slash
+          schema:
+            type: string
+        - name: day
+          in: query
+          required: false
+          description: The day asked about, such as MONDAY
+          schema:
+            type: string
+        - name: startHour
+          in: query
+          required: false
+          description: The first academic hour asked about (1-based)
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The free rooms first, then the others, each part sorted by id
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LessonRoom'
+        '400':
+          description: >-
+            Unknown or part-time class, unknown day, a start hour the class may not use (R1), or a
+            missing parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/timetables/{timetableId}/pins:
     post:
       tags: [timetables]
@@ -2291,6 +2343,20 @@ components:
           type: boolean
           default: false
           description: Only calculate; nothing is saved
+    LessonRoom:
+      type: object
+      required: [id, type, capacity, free]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/RoomType'
+        capacity:
+          type: integer
+          description: Seats
+        free:
+          type: boolean
+          description: Whether no other class has the room at the time asked about
     PinRequest:
       type: object
       required: [lessonIds, pinned, version]

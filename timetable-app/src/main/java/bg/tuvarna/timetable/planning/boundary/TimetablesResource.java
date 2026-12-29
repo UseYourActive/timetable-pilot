@@ -11,6 +11,7 @@ import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.FilterOptions;
 import bg.tuvarna.timetable.api.model.GenerateRequest;
 import bg.tuvarna.timetable.api.model.GroupChangeCount;
+import bg.tuvarna.timetable.api.model.LessonRoom;
 import bg.tuvarna.timetable.api.model.LessonType;
 import bg.tuvarna.timetable.api.model.MoveRequest;
 import bg.tuvarna.timetable.api.model.MoveResult;
@@ -47,6 +48,7 @@ import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonChange;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
+import bg.tuvarna.timetable.planning.entity.RoomChoice;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
@@ -246,6 +248,33 @@ public class TimetablesResource implements TimetablesApi {
         .move(timetableId, move(request), Boolean.TRUE.equals(request.getPreview()))
         .map(TimetablesResource::moveResult)
         .orElseThrow(() -> notFound(timetableId));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public List<LessonRoom> listLessonRooms(
+      UUID timetableId,
+      @Nullable String lessonId,
+      @Nullable String day,
+      @Nullable Integer startHour) {
+    if (lessonId == null || day == null || startHour == null) {
+      throw new IllegalArgumentException(
+          "Посочете занятие (lessonId), ден (day) и начален час (startHour)");
+    }
+    return timetables
+        .lessonRooms(timetableId, lessonId, new Timeslot(day(day), startHour))
+        .orElseThrow(() -> notFound(timetableId))
+        .stream()
+        .map(TimetablesResource::lessonRoom)
+        .toList();
+  }
+
+  private static LessonRoom lessonRoom(RoomChoice choice) {
+    return new LessonRoom()
+        .id(choice.room().id())
+        .type(RoomType.fromValue(choice.room().type().name()))
+        .capacity(choice.room().capacity())
+        .free(choice.free());
   }
 
   static Move move(MoveRequest request) {

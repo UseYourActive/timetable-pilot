@@ -57,6 +57,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | publishTimetable | POST | /api/timetables/{timetableId}/publish | staff |
 | cancelTimetable | POST | /api/timetables/{timetableId}/cancel | staff |
 | moveLesson | POST | /api/timetables/{timetableId}/moves | staff |
+| listLessonRooms | GET | /api/timetables/{timetableId}/lesson-rooms | staff |
 | pinLessons | POST | /api/timetables/{timetableId}/pins | staff |
 | getViolations | GET | /api/timetables/{timetableId}/violations | staff |
 | getTimetableChanges | GET | /api/timetables/{timetableId}/changes | staff |
