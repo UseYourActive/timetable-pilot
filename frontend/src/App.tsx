@@ -49,6 +49,8 @@ export function App() {
   const runsLoaded = runsLoadedFor === staff;
   const [grid, setGrid] = useState<TimeGrid>(DEFAULT_GRID);
   const [loadError, setLoadError] = useState<string>();
+  // Only the datasets failed: the timetables are there, but without the names of their data (#556).
+  const [datasetsError, setDatasetsError] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string | undefined>(
     () => localStorage.getItem('timetable.selectedRun') ?? undefined,
   );
@@ -112,18 +114,26 @@ export function App() {
     setRuns(unwrap(await api.GET('/api/timetables')));
     setRunsLoadedFor(staff);
   }, [staff]);
+  const loadDatasets = useCallback(async () => {
+    try {
+      setDatasets(staff ? unwrap(await api.GET('/api/datasets')) : []);
+      setDatasetsLoadedFor(staff);
+      setDatasetsError(undefined);
+    } catch (e) {
+      setDatasetsError(describeError(e));
+      throw e;
+    }
+  }, [staff]);
   const refresh = useCallback(async () => {
     try {
       await loadRuns();
-      if (staff) setDatasets(unwrap(await api.GET('/api/datasets')));
-      else setDatasets([]);
-      setDatasetsLoadedFor(staff);
+      await loadDatasets();
       setLoadError(undefined);
     } catch (e) {
       setLoadError(describeError(e));
       throw e;
     }
-  }, [staff, loadRuns]);
+  }, [loadRuns, loadDatasets]);
 
   useEffect(() => {
     void api
@@ -255,6 +265,9 @@ export function App() {
         {!showLogin && ready && page === 'timetables' && (
           <TimetablesPage
             runs={runs}
+            datasets={datasets}
+            datasetsLoaded={datasetsLoaded}
+            datasetsError={datasetsError}
             runsLoaded={runsLoaded}
             selectedRun={selectedRun}
             onSelectRun={selectRun}

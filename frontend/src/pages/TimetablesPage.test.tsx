@@ -123,6 +123,52 @@ async function loaded() {
   await screen.findByText(/^1 разпис —/);
 }
 
+describe('TimetablesPage names of the timetables (#556)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const at = (iso: string) => new Date(iso).toLocaleString('bg-BG');
+  const first = { ...run, score: '-9hard/-2056soft', publishedAt: '2026-12-02T10:00:00Z' };
+  const second = { ...first, id: 'r2', datasetId: 'd2', createdAt: '2026-12-03T10:00:00Z', publishedAt: '2026-12-04T10:00:00Z' };
+  const props = { selectedRun: RUN, onSelectRun: () => undefined, grid: DEFAULT_GRID };
+
+  it('shows a visitor the time of publishing and no score', async () => {
+    mockGet();
+    render(<TimetablesPage {...props} runs={[first, second]} />);
+    const names = await options('Разпис');
+    expect(names).toEqual([`Публикуван на ${at(first.publishedAt)}`, `Публикуван на ${at(second.publishedAt)}`]);
+    expect(names.join()).not.toMatch(/hard|soft/);
+  });
+
+  it('shows staff the data first, then creation time, score and state', async () => {
+    mockGet();
+    const running = { ...second, id: 'r3', status: 'SOLVING', score: undefined, publication: undefined } as TimetableStatus;
+    render(
+      <TimetablesPage {...props} canPublish runs={[first, second, running]} datasets={[{ id: run.datasetId, name: 'зимен.json' }]} />,
+    );
+    expect(await options('Разпис')).toEqual([
+      `зимен.json — ${at(first.createdAt)} — -9hard/-2056soft (Публикуван)`,
+      // Data that is not in the list leaves no empty name.
+      `${at(second.createdAt)} — -9hard/-2056soft (Публикуван)`,
+      `${at(running.createdAt)} — генерира се`,
+    ]);
+  });
+
+  it('keeps the field empty under the loading bar until the names of the data have come (D9.2)', async () => {
+    mockGet();
+    const page = (datasetsLoaded: boolean) => (
+      <TimetablesPage {...props} canPublish runs={[first]} datasetsLoaded={datasetsLoaded}
+        datasets={datasetsLoaded ? [{ id: run.datasetId, name: 'зимен.json' }] : []} />
+    );
+    const { rerender } = render(page(false));
+    expect(screen.getByRole('progressbar', { name: 'Разписите се зареждат' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Разпис')).not.toHaveTextContent(/hard/);
+    expect(screen.queryByText(/Няма генерирани разписи/)).not.toBeInTheDocument();
+    rerender(page(true));
+    expect(screen.getByLabelText('Разпис')).toHaveTextContent(/^зимен\.json — /);
+    await loaded();
+  });
+});
+
 describe('TimetablesPage filters', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -655,7 +701,8 @@ describe('TimetablesPage shows only the sheets of the chosen timetable (#559)', 
     await loaded();
 
     rerender(page(RUN, [{ ...solving, score: '0hard/-5soft' }]));
-    expect(await screen.findByText(/0hard\/-5soft/)).toBeInTheDocument();
+    // The score so far is not in the name of a running timetable (#556).
+    expect(screen.getByLabelText('Разпис')).toHaveTextContent(/ — генерира се \(Чернова\)$/);
     expect(screen.getByText(new RegExp(FORMER))).toBeInTheDocument();
     expect(count()).toBe(1);
 
