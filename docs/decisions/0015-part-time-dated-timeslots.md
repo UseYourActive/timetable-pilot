@@ -53,7 +53,7 @@ works for both.
 
 - Good: no second solver, no cross-solution clash checks; ConstraintVerifier tests cover both forms.
 - Good: the stored assignment needs one more nullable column, the date.
-- Bad: the value range of a part-time class grows with the period (18 dates × 2 blocks); fine for
+- Bad: the value range of a part-time class grows with the period (17 teaching dates × 2 blocks); fine for
   the 41 sample rows.
 - Bad: when the data gives a teacher more part-time sessions than free blocks, clashes are
   unavoidable; `PartTimeCapacity` lists such teachers as the cause of the teacher-conflict and
