@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:18:22.268Z",
+  "at": "2026-12-29T03:19:36.944Z",
   "limit": null,
   "tickets": [
     {
@@ -632,15 +632,6 @@
       "since": "2026-12-29T00:18:43.453Z"
     },
     {
-      "issue": 711,
-      "title": "A run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T03:18:22.268Z"
-    },
-    {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
       "kind": "pr",
@@ -675,15 +666,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
       "since": "2026-12-29T01:58:50.846Z"
-    },
-    {
-      "issue": 755,
-      "title": "Playbook rest-endpoint.md: its command for the component test runs no test",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T03:18:22.268Z"
     }
   ]
 }
