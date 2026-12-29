@@ -304,23 +304,24 @@ finished in a day (#99).
   59 to 62 min in all, of which the planted faults 20 to 22; the fixed cost of a shard had a median of 2.7 min (2.1 to 3.7),
   1.4 of them for the coverage. The split was made four times, each judged by the CI runs of the PR (job times without
   waiting, in seconds). The first three runs planted 1779 faults, as 52426388824 with 14 shards on the same server code; the
-  fourth and the last, 52441974045, planted 1784, on a newer `main`, as 52434513224 with 14 shards:
+  fourth and 52441974045 planted 1784, on a newer `main`, as 52434513224 with 14 shards; the last 1794, on a still newer
+  one, as 52442054182 with 14 shards:
 
-  | Shard | 1: joined only (52430025666) | 2: `others` with 110 faults of datasets (52432490560) | 3 (52433817681) | 3 again (52436490184) | 4, as in `ci.yml` (52439160201, does not count) | 4 again (52441974045) |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | `planning-service` | 312 | 287 | 297 | 298 | 332 | 323 |
-  | `planning-rest` | 278 | 313 | 283 | 389 | 279 | 284 |
-  | `planning-constraints` | 283 | 285 | 338 | 348 | cancelled after 807 | 226 |
-  | `planning-constraints-rs` | 280 | 268 | 341 | 278 | 317 | 303 |
-  | `planning-constraints-rest` | 350 | 280 | 342 | 298 | 361 | 291 |
-  | `exams-constraints` | 317 | 369 | 269 | 353 | 290 | 364 |
-  | `exams-rest` | 288 | 278 | 322 | 382 | 377 | 275 |
-  | `datasets` | 368 | 305 | 274 | 249 | 314 | 256 |
-  | `others` | 250 | 425 | 348 | 360 | 278 | 360 |
-  | slowest finished shard | 368 | 425 | 348 | 389 | 377 | 364 |
-  | average finished shard | 303 | 312 | 313 | 328 | 318 | 298 |
-  | all shards, in minutes | 45.4 | 46.8 | 46.9 | 49.2 | not complete | 44.7 |
-  | `backend` | 359 | 322 | 275 | 301 | 266 | 287 |
+  | Shard | 1: joined only (52430025666) | 2: `others` with 110 faults of datasets (52432490560) | 3 (52433817681) | 3 again (52436490184) | 4, as in `ci.yml` (52439160201, does not count) | 4 again (52441974045) | 4 again (52444858034) |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | `planning-service` | 312 | 287 | 297 | 298 | 332 | 323 | 283 |
+  | `planning-rest` | 278 | 313 | 283 | 389 | 279 | 284 | 277 |
+  | `planning-constraints` | 283 | 285 | 338 | 348 | cancelled after 807 | 226 | 306 |
+  | `planning-constraints-rs` | 280 | 268 | 341 | 278 | 317 | 303 | 374 |
+  | `planning-constraints-rest` | 350 | 280 | 342 | 298 | 361 | 291 | 291 |
+  | `exams-constraints` | 317 | 369 | 269 | 353 | 290 | 364 | 259 |
+  | `exams-rest` | 288 | 278 | 322 | 382 | 377 | 275 | 377 |
+  | `datasets` | 368 | 305 | 274 | 249 | 314 | 256 | 411 |
+  | `others` | 250 | 425 | 348 | 360 | 278 | 360 | 305 |
+  | slowest finished shard | 368 | 425 | 348 | 389 | 377 | 364 | 411 |
+  | average finished shard | 303 | 312 | 313 | 328 | 318 | 298 | 320 |
+  | all shards, in minutes | 45.4 | 46.8 | 46.9 | 49.2 | not complete | 44.7 | 48.1 |
+  | `backend` | 359 | 322 | 275 | 301 | 266 | 287 | 304 |
 
   The slowest shard may take 6.5 minutes (390 s), without the wait for a machine, in the median of the runs with the class
   lists now in `ci.yml`. A run in which a shard did not finish, or waited more than 60 s in the step "Build plugins from
@@ -330,9 +331,12 @@ finished in a day (#99).
   | --- | --- | --- | --- |
   | 52439160201 | `exams-rest`, 377 s, of eight finished shards | 800 s | no: `planning-constraints` was cancelled, waiting for Maven Central |
   | 52441974045 | `exams-constraints`, 364 s | 25 s | yes: all nine shards and `mutation` are green |
+  | 52444858034 | `datasets`, 411 s | 26 s | yes: all nine shards and `mutation` are green |
 
-  So the median is 364 s, within the limit. All shards of run 52441974045 together took 44.7 min, 14.6 less than the 59.3 of
-  run 52298394456.
+  So the median of the slowest shards is 387.5 s (364 and 411), just within the limit; two runs are few, and the second alone
+  is above it. There `datasets` was hardly heavier than the average shard (190 s of planted faults for 119 s of coverage, weight
+  1.6), but got the slowest machine measured so far. All shards together took 44.7 and 48.1 min, 14.6 and 11.2 less than the
+  59.3 of run 52298394456.
 
   While the split was made, the limit was still 360 s, so the changes followed that number. The first two splits were above
   it, with 368 s (`datasets`), then 425 (`others`) and 369 (`exams-constraints`). The second was planned
