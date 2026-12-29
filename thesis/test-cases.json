@@ -363,7 +363,7 @@
       "input": "Познат номер; непознат и грешен номер; номер на чернова.",
       "steps": "`StudentsResourceTest`, `StudentTimetablesTest`; за изпитите `StudentExamsResourceTest`, `StudentExamLookupTest`.",
       "expected": "Листът на собствената подгрупа и изпитите на групата и подгрупата; за непознат номер и за чернова – един и същ отговор 404 без данни.",
-      "actual": "Тестовете минават в CI: за занятията в изпълнение 52256369600 на commit 6b6c13c, а за изпитите в изпълнение 52286714776 на commit 5035d8f (задачата `backend`). Изгледът „Моят разпис“ показва занятията; изпитите се получават през програмния интерфейс.",
+      "actual": "Тестовете минават в CI: за занятията в изпълнение 52256369600 на commit 6b6c13c, а за изпитите в изпълнение 52286714776 на commit 5035d8f (задачата `backend`). Изгледът „Моят разпис“ показва занятията и предстоящите изпити (`SearchPage.test.tsx`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentsResourceTest.java",
