@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:22:31.919Z",
+  "at": "2026-12-29T00:23:29.907Z",
   "tickets": [
     {
       "issue": 105,
@@ -193,13 +193,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #665",
-      "also": [
-        "PR #665 is being changed"
-      ],
-      "state": "[\"running\",null,null,665,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T00:08:43.739Z"
+      "kind": "pr",
+      "reason": "PR #665 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
+      "since": "2026-12-29T00:23:29.907Z"
     },
     {
       "issue": 435,
@@ -892,6 +890,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[535],null,null,null]",
       "since": "2026-12-29T00:20:24.179Z"
+    },
+    {
+      "issue": 712,
+      "title": "Client: a run with only unplaced classes is labelled „Готов, с нарушения“",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T00:23:29.907Z"
     }
   ]
 }
