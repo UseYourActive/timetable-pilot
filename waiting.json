@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:43:32.588Z",
+  "at": "2026-12-29T01:44:35.455Z",
   "tickets": [
     {
       "issue": 105,
@@ -256,11 +256,13 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,719,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:43:32.588Z"
+      "kind": "running",
+      "reason": "running: designer on PR #719",
+      "also": [
+        "PR #719 is being changed"
+      ],
+      "state": "[\"running\",null,null,719,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T01:44:35.455Z"
     },
     {
       "issue": 494,
@@ -528,13 +530,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #714",
-      "also": [
-        "PR #714 is being changed"
-      ],
-      "state": "[\"running\",null,null,714,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T01:42:23.510Z"
+      "kind": "resting",
+      "reason": "plan limit or a stop: rests until about 02:13 UTC",
+      "also": [],
+      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T01:44:35.455Z"
     },
     {
       "issue": 570,
@@ -796,6 +796,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[569,119],null,null,null]",
       "since": "2026-12-29T01:35:58.777Z"
+    },
+    {
+      "issue": 731,
+      "title": "Thesis diagrams: draw the start and end symbols filled, as UML does",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T01:44:35.455Z"
     }
   ]
 }
