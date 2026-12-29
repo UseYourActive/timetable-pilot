@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:15:29.103Z",
+  "at": "2026-12-29T10:17:02.111Z",
   "limit": null,
   "tickets": [
     {
@@ -32,13 +32,11 @@
     {
       "issue": 185,
       "title": "Room sheets with occupancy per room",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #819",
-      "also": [
-        "PR #819 is being changed"
-      ],
-      "state": "[\"running\",null,null,819,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T10:14:15.239Z"
+      "kind": "pr",
+      "reason": "PR #819 is approved and waits to be merged; 6 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,819,null,null,null,null,null]",
+      "since": "2026-12-29T10:17:02.111Z"
     },
     {
       "issue": 270,
@@ -289,12 +287,12 @@
       "issue": 816,
       "title": "Keep the reviews of a PR when a builder only merged main into it",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #818",
+      "reason": "running: code-reviewer on PR #818",
       "also": [
-        "PR #818 is being changed"
+        "PR #818 is approved and waits to be merged; no ticket waits for its files"
       ],
-      "state": "[\"running\",null,null,818,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T10:15:29.103Z"
+      "state": "[\"running\",null,null,818,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T10:17:02.111Z"
     }
   ]
 }
