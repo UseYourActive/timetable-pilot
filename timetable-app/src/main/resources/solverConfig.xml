@@ -27,5 +27,32 @@
       </changeMoveSelector>
     </queuedEntityPlacer>
   </constructionHeuristic>
-  <localSearch/>
+  <!--
+    Measured for the whole university in docs/quality/Q001-solver-quality.md (#597).
+    Moves: half of them are the two general kinds Timefold takes by default (change, swap), which reach
+    every timetable. The other half put a class directly beside another class of the same subgroup or
+    teacher, together with a free room: that closes a gap in one step, and a random change rarely does.
+    Late acceptance compares with the score 50 steps ago, not 400 (the default): with 2,400 classes and
+    a few minutes the longer memory keeps accepting worse timetables until the time is over.
+  -->
+  <localSearch>
+    <unionMoveSelector>
+      <changeMoveSelector>
+        <fixedProbabilityWeight>1</fixedProbabilityWeight>
+      </changeMoveSelector>
+      <swapMoveSelector>
+        <fixedProbabilityWeight>1</fixedProbabilityWeight>
+      </swapMoveSelector>
+      <moveIteratorFactory>
+        <fixedProbabilityWeight>2</fixedProbabilityWeight>
+        <moveIteratorFactoryClass>bg.tuvarna.timetable.planning.control.moves.NextToMoveFactory</moveIteratorFactoryClass>
+      </moveIteratorFactory>
+    </unionMoveSelector>
+    <acceptor>
+      <lateAcceptanceSize>50</lateAcceptanceSize>
+    </acceptor>
+    <forager>
+      <acceptedCountLimit>1</acceptedCountLimit>
+    </forager>
+  </localSearch>
 </solver>
