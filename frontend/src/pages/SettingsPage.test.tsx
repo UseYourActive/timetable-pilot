@@ -107,21 +107,72 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('does not save, and says why, when only one date of the period is given', async () => {
+  it.each([
+    ['both dates', ['Задочно обучение: от', 'до']],
+    ['only the first date', ['Задочно обучение: от']],
+    ['only the last date', ['до']],
+  ])('asks for each missing date and does not save when %s of the period are empty', async (_, emptied) => {
     mockGet();
     const put = vi.spyOn(api, 'PUT').mockReturnValue(answer(settings));
     render(<SettingsPage />);
+    await waitFor(() => expect(screen.getByLabelText('до')).toHaveValue('19.09.2026'));
 
-    const to = await screen.findByLabelText('до');
-    await waitFor(() => expect(to).toHaveValue('19.09.2026'));
-    fireEvent.change(to, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+    // Spaces count as empty.
+    for (const label of emptied) fireEvent.change(screen.getByLabelText(label), { target: { value: ' ' } });
 
-    expect(await screen.findByText(/Въведете и двете дати/)).toBeInTheDocument();
-    expect(to).toBeInvalid();
+    const hints = [
+      ['Задочно обучение: от', 'Въведете началото на задочния период.'],
+      ['до', 'Въведете края на задочния период.'],
+    ];
+    for (const [label, hint] of hints) {
+      const field = screen.getByLabelText(label);
+      if (emptied.includes(label)) {
+        expect(field).toBeInvalid();
+        expect(field).toHaveAccessibleDescription(hint);
+      } else {
+        expect(field).toBeValid();
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      }
+    }
     expect(screen.getByRole('button', { name: 'Запази' })).toBeDisabled();
-    expect(screen.queryByText('Записано.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/изтрийте/i)).not.toBeInTheDocument();
+
+    // Enter in a field submits the form without the button.
+    const form = screen.getByLabelText('до').closest('form');
+    if (!form) throw new Error('The fields are not in a form');
+    fireEvent.submit(form);
     expect(put).not.toHaveBeenCalled();
+    expect(screen.queryByText('Записано.')).not.toBeInTheDocument();
+  });
+
+  it('sends all three dates, keeps the fields read-only meanwhile and then shows the dates of the answer', async () => {
+    mockGet();
+    let reply: (v: unknown) => void = () => undefined;
+    const put = vi.spyOn(api, 'PUT').mockReturnValue(new Promise((r) => (reply = r)) as never);
+    render(<SettingsPage />);
+    const labels = ['Първи учебен ден на семестъра', 'Задочно обучение: от', 'до'];
+    await waitFor(() => expect(screen.getByLabelText('до')).toHaveValue('19.09.2026'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+    expect(put).toHaveBeenCalledWith('/api/settings', {
+      body: { termStartDate: '2026-09-14', partTimeStartDate: '2026-08-31', partTimeEndDate: '2026-09-19' },
+    });
+    for (const label of labels) expect(screen.getByLabelText(label)).toHaveAttribute('readonly');
+
+    const stored = {
+      ...settings,
+      termStartDate: '2026-09-21',
+      partTimeStartDate: '2026-09-02',
+      partTimeEndDate: '2026-09-26',
+    };
+    reply({ data: stored, error: undefined, response: new Response() });
+    expect(await screen.findByText('Записано.')).toBeInTheDocument();
+    expect(labels.map((l) => screen.getByLabelText<HTMLInputElement>(l).value)).toEqual([
+      '21.09.2026',
+      '02.09.2026',
+      '26.09.2026',
+    ]);
+    for (const label of labels) expect(screen.getByLabelText(label)).not.toHaveAttribute('readonly');
   });
 
   it('lets staff enter a range, add the public holidays of a year and save the list', async () => {
