@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:49:48.950Z",
+  "at": "2026-12-29T11:51:17.022Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #833 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T11:46:34.803Z"
+      "state": "[\"pr\",\"checks\",null,833,null,null,null,null,null]",
+      "since": "2026-12-29T11:51:17.022Z"
     },
     {
       "issue": 595,
@@ -213,10 +213,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #832: `frontend/src/App.tsx`",
+      "reason": "same file as PR #833: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",832,null,null,null,null,null]",
-      "since": "2026-12-29T11:33:07.723Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",833,null,null,null,null,null]",
+      "since": "2026-12-29T11:51:17.022Z"
     },
     {
       "issue": 813,
