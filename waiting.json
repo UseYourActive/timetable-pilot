@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:32:24.365Z",
+  "at": "2026-12-29T21:33:07.374Z",
   "limit": null,
   "tickets": [
     {
@@ -334,10 +334,10 @@
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
       "kind": "pr",
-      "reason": "PR #920 is approved and waits to be merged; 2 tickets wait for its files",
+      "reason": "PR #920 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,920,null,null,null,null,null]",
-      "since": "2026-12-29T21:32:24.365Z"
+      "state": "[\"pr\",\"checks\",null,920,null,null,null,null,null]",
+      "since": "2026-12-29T21:33:07.374Z"
     }
   ]
 }
