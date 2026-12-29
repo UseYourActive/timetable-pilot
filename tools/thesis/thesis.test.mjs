@@ -266,6 +266,15 @@ test("check: objects that are not mentioned or do not exist", () => {
   assert.ok(anonymous.some((m) => m.endsWith("figure has no id, so the text cannot mention it")));
 });
 
+test("check: a label used twice, in one section or in two", () => {
+  const twice = `${GOOD}\nКакто показва @fig:flow.\n\n![Поток](images/wide.png){#fig:flow}\n`;
+  const one = section(twice);
+  const found = messages(run([one, { ...section(twice), file: "chapters/2.2.md" }]));
+  assert.ok(found.includes("chapters/2.2.md:14: error: fig:flow is already the label of an object in chapters/2.1-analiz.md:14"), found.join("\n"));
+  const same = messages(run([section(`${twice}\n![Пак](images/wide.png){#fig:flow}\n`)]));
+  assert.ok(same.some((m) => m.endsWith("error: fig:flow is already the label of an object in chapters/2.1-analiz.md:14")), same.join("\n"));
+});
+
 test("check: missing sources", () => {
   const found = messages(run([section(`${GOOD}\nСпоред [@uml; @missing].\n`)], { exists: (p) => p !== "docs/spec.md" }));
   assert.ok(found.includes("chapters/2.1-analiz.md:12: error: source missing is not in sources.md"), found.join("\n"));

@@ -672,7 +672,7 @@
     },
     "НФИ-04": {
       "decision": "Клиент React и Material UI (ADR 0004)",
-      "component": "frontend"
+      "component": "клиент"
     },
     "ФИ-01": {
       "decision": "Импорт на JSON документа; съхранени назначения (ADR 0003)",
@@ -768,7 +768,7 @@
     },
     "ФИ-24": {
       "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
-      "component": "timetable-export"
+      "component": "export, timetable-export"
     },
     "ФИ-25": {
       "decision": "Договор първо (OpenAPI)",
@@ -776,7 +776,7 @@
     },
     "ФИ-26": {
       "decision": "Услуга за удостоверяване с Keycloak (ADR 0010)",
-      "component": "timetable-auth"
+      "component": "commons, timetable-auth"
     },
     "ФИ-27": {
       "decision": "Жизнен цикъл на разписа",
@@ -816,11 +816,11 @@
     },
     "НФИ-10": {
       "decision": "Клиент React и Material UI (ADR 0004)",
-      "component": "frontend"
+      "component": "commons, клиент"
     },
     "НФИ-11": {
       "decision": "Клиент React и Material UI (ADR 0004)",
-      "component": "frontend"
+      "component": "клиент"
     },
     "НФИ-12": {
       "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
@@ -828,11 +828,11 @@
     },
     "НФИ-13": {
       "decision": "Локални портове и Dev Services (ADR 0005)",
-      "component": "всички"
+      "component": "разгръщане"
     },
     "НФИ-14": {
       "decision": "Правила като стратегии (ADR 0008)",
-      "component": "planning"
+      "component": "planning, timetable-export"
     },
     "НФИ-15": {
       "decision": "Прагове в CI",

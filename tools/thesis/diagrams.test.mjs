@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -69,4 +69,17 @@ test("a missing file is not tried again, and the last answer is named after the 
   await assert.rejects(download("u", { ...limited, wait: async (ms) => waits.push(ms) }), /failed: 429 u/);
   assert.equal(limited.calls.length, 6);
   assert.deepEqual(waits, [1000, 2000, 4000, 8000, 16000]);
+});
+
+test("initial and final nodes of the rendered diagrams are filled, as UML 2.5.1 draws them (#119)", () => {
+  const dir = new URL("../../thesis/diagrams/", import.meta.url);
+  let nodes = 0;
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".svg"))) {
+    // PlantUML draws the initial node with radius 10 and the inside of the final node with radius 6
+    for (const [node, fill] of readFileSync(new URL(file, dir), "utf8").matchAll(/<ellipse [^>]*rx="(?:10|6)" ry="(?:10|6)" fill="([^"]*)"[^>]*>/g)) {
+      nodes++;
+      assert.match(fill, /^#0{3}(0{3})?$/, `${file}: ${node}`);
+    }
+  }
+  assert.ok(nodes > 20, `${nodes} nodes found`);
 });
