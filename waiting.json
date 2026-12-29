@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:30:49.294Z",
+  "at": "2026-12-29T23:35:49.572Z",
   "limit": null,
   "tickets": [
     {
@@ -224,10 +224,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #923: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java`",
+      "reason": "same file as PR #929: `thesis/chapters/4.2-modules.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableService.java\",923,null,null,null,null,null]",
-      "since": "2026-12-29T22:05:50.177Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",929,null,null,null,null,null]",
+      "since": "2026-12-29T23:35:49.572Z"
     },
     {
       "issue": 897,
