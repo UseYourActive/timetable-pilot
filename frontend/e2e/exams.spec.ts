@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Response } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Response } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Schemas } from '../src/api/client';
@@ -13,6 +13,9 @@ import { loginAsStaff, staffToken } from './staff';
 const SESSION_FILE = fileURLToPath(new URL('../../data/synthetic/exam-session-regular.json', import.meta.url));
 const SESSION = JSON.parse(readFileSync(SESSION_FILE, 'utf8')) as Schemas['ExamSessionInput'];
 const PLAN_SECONDS = 10;
+/** The sample perfokartas; the workspace setup imports them under this name, the main path of the CI stack under another. */
+const DATASET = 'ai-sit.json';
+const DATASET_FILE = fileURLToPath(new URL(`../../data/${DATASET}`, import.meta.url));
 /** Course 2, group 1 of the specialty „Софтуерни и интернет технологии“, as the server names it. */
 const GROUP = 'Софтуерни и интернет технологии 2к. 1';
 const GROUP_EXAMS = SESSION.exams.filter((e) =>
@@ -30,6 +33,19 @@ async function schedule(request: APIRequestContext, id: string): Promise<Schemas
   const response = await request.get(`/api/exam-schedules/${id}`, { headers: auth() });
   expect(response.status(), `GET /api/exam-schedules/${id}`).toBe(200);
   return (await response.json()) as Schemas['ExamScheduleStatus'];
+}
+
+/** Imports the sample under its own name, unless the server has it already. */
+async function ensureDataset(request: APIRequestContext): Promise<void> {
+  const listed = await request.get('/api/datasets', { headers: auth() });
+  expect(listed.status(), 'GET /api/datasets').toBe(200);
+  if (((await listed.json()) as Schemas['DatasetSummary'][]).some((d) => d.name === DATASET)) return;
+  const imported = await request.post('/api/datasets', {
+    params: { name: DATASET },
+    headers: { ...auth(), 'content-type': 'application/json' },
+    data: readFileSync(DATASET_FILE),
+  });
+  expect(imported.status(), `POST /api/datasets?name=${DATASET}`).toBe(201);
 }
 
 test.describe.serial('an exam session from the file to the visitor', () => {
@@ -121,4 +137,98 @@ test.describe.serial('an exam session from the file to the visitor', () => {
       await onlyServer();
     });
   });
+});
+
+/** The second way to a session (#884): from the imported perfokartas. The draft stays unpublished, so visitors never see it. */
+test('staff make a session from the imported data and generate its schedule', async ({ page, request }) => {
+  test.setTimeout(PLAN_LIMIT_MS + 60_000);
+  const onlyServer = watchApi(page);
+  const name = `e2e от данни ${Date.now()}`;
+  // The list and the form are used with the keyboard alone: no click until the session is created.
+  const tabTo = async (control: Locator) => {
+    for (let i = 0; i < 20; i++) {
+      if (await control.evaluate((e) => e === document.activeElement)) return;
+      await page.keyboard.press('Tab');
+    }
+    await expect(control, 'reached with Tab').toBeFocused();
+  };
+  const choose = async (select: string, option: string | RegExp) => {
+    await tabTo(page.getByRole('combobox', { name: select, exact: true }));
+    await page.keyboard.press('Enter');
+    const wanted = page.getByRole('option', { name: option }).first();
+    await expect(wanted).toBeVisible();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 60 && !(await wanted.evaluate((e) => e === document.activeElement)); i++) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  };
+  await ensureDataset(request);
+  await loginAsStaff(page);
+  await page.getByRole('tab', { name: 'Изпити' }).click();
+
+  // The fields keep their place when the exams arrive (design D9.2).
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/exam-proposal*', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await tabTo(page.getByRole('button', { name: 'Състави от импортирани данни' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('progressbar', { name: 'Зареждане на предложените изпити' })).toBeVisible();
+  const place = async () => (await page.getByRole('combobox', { name: 'Импорт' }).boundingBox())!.y;
+  const whileLoading = await place();
+  release();
+  await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
+  expect(await place(), 'the select „Импорт“ moves when the exams arrive').toBe(whileLoading);
+  await page.unroute('**/exam-proposal*');
+  await expect(page.getByLabel(/^Студенти: /).first()).toHaveCSS('text-align', 'right');
+  await choose('Импорт', /^ai-sit\.json/);
+  await expect(page.getByText(/^Избрани: 0 от \d+$/)).toBeVisible();
+  await choose('Специалност', /^Софтуерни и интернет технологии$/);
+  await choose('Курс', /^2$/);
+  await tabTo(page.getByRole('checkbox', { name: 'Избери всички показани' }));
+  await page.keyboard.press('Space');
+  await expect(page.getByText(/^Избрани: 19 от \d+$/)).toBeVisible();
+  await expectNoSeriousViolations(page);
+
+  // On a phone the table scrolls inside its card and not the page (design D5.4).
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 780 });
+  const table = page.getByRole('table').filter({ hasText: 'Дисциплина' });
+  const widths = await table.evaluate((t) => ({
+    page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    table: t.parentElement!.scrollWidth - t.parentElement!.clientWidth,
+  }));
+  expect(widths.page, 'the page scrolls sideways').toBe(0);
+  expect(widths.table, 'the table scrolls in its card').toBeGreaterThan(0);
+  await page.setViewportSize(desktop);
+
+  // Past the 19 rows of three fields each.
+  for (let row = 0; row < 19; row++) for (let field = 0; field < 3; field++) await page.keyboard.press('Tab');
+  await tabTo(page.getByLabel('Първи ден'));
+  await page.keyboard.type('11.01.2027');
+  await tabTo(page.getByLabel('Последен ден'));
+  await page.keyboard.type('30.01.2027');
+  await tabTo(page.getByLabel('Име (по желание)'));
+  await page.keyboard.type(name);
+  const created = page.waitForResponse(posted('/api/exam-sessions'));
+  await tabTo(page.getByRole('button', { name: 'Създай сесията' }));
+  await page.keyboard.press('Enter');
+  expect((await created).status(), 'POST /api/exam-sessions').toBe(201);
+  await expect(page.getByRole('combobox', { name: 'Импорт' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Сесия' })).toContainText(name);
+
+  await page.getByLabel('Време (секунди)').fill(String(PLAN_SECONDS));
+  const answer = page.waitForResponse(posted('/api/exam-schedules'));
+  await page.getByRole('button', { name: 'Генерирай' }).click();
+  const started = await answer;
+  expect(started.status(), 'POST /api/exam-schedules').toBe(202);
+  const answered = (await started.json()) as Schemas['ExamScheduleStatus'];
+  await untilSolved('exam schedule', answered, () => schedule(request, answered.id));
+  const exams = await request.get(`/api/exam-schedules/${answered.id}/exams`, { headers: auth() });
+  expect((await exams.json()) as Schemas['ScheduledExam'][]).toHaveLength(19);
+  await onlyServer();
 });

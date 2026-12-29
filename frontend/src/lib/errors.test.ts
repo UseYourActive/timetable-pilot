@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/client';
-import { describeDetail, describeError, keepNumber, NO_CONNECTION, withRequestNumber } from './errors';
+import { describeDetail, describeError, isBulgarian, keepNumber, NO_CONNECTION, withRequestNumber } from './errors';
 
 describe('describeError', () => {
   it('says there is no connection when fetch itself failed', () => {
@@ -70,5 +70,17 @@ describe('request number (#383)', () => {
     expect(keepNumber(first, undefined)).toBeUndefined();
     expect(keepNumber(undefined, again)).toBe(again);
     expect(keepNumber(SERVER_FAILED, again)).toBe(again);
+  });
+});
+
+describe('isBulgarian', () => {
+  it('accepts a Bulgarian reason, also with the name of a field', () => {
+    expect(isBulgarian('session.lastDay е преди session.firstDay')).toBe(true);
+    expect(isBulgarian('Твърде дълъг период „Изпитна сесия“')).toBe(true);
+  });
+
+  it('refuses an English reason, also behind Bulgarian words', () => {
+    expect(isBulgarian('The session has no exam day')).toBe(false);
+    expect(isBulgarian('Грешно поле exams[0].students: Numeric value (1) out of range of int')).toBe(false);
   });
 });

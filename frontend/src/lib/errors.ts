@@ -32,6 +32,11 @@ export function describeDetail(e: unknown): string {
   return e instanceof ApiError && !e.message.startsWith('HTTP ') ? withRequestNumber(e.message, e) : describeError(e);
 }
 
+/** Whether a reason of the server is Bulgarian throughout: names of fields may be Latin, an English phrase may not. */
+export function isBulgarian(text: string): boolean {
+  return /[а-я]/i.test(text) && !/[a-z]{2,} [a-z]{2,}/i.test(text);
+}
+
 /**
  * A Bulgarian sentence for a failed call, without codes (design D8.2), and the number of the request. The server's problem details
  * are not shown, since some are in English or name internal values; the HTTP status decides the
