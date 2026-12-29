@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:30:08.448Z",
+  "at": "2026-12-29T08:33:44.197Z",
   "limit": null,
   "tickets": [
     {
@@ -295,11 +295,11 @@
     {
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "pr",
-      "reason": "PR #805 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,805,null,null,null,null,null]",
-      "since": "2026-12-29T08:24:12.944Z"
+      "state": "[\"next\",null,null,805,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T08:33:44.197Z"
     },
     {
       "issue": 626,
