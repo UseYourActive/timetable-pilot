@@ -7,6 +7,7 @@ import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.localsearch.LocalSearchPhaseConfig;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.termination.TerminationConfig;
+import ai.timefold.solver.core.impl.solver.DefaultSolver;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
@@ -45,6 +46,8 @@ import org.jspecify.annotations.Nullable;
  * <p>{@code -Dmarks=300,600,1200} (#596) also prints the best timetable after each of these seconds
  * and at the end: score, every rule and the gap hours. One run gives the whole curve; the analysis
  * is made after the solve, so it takes no solver time.
+ *
+ * <p>The line {@code SPEED} (#597) has the score calculations per second of the run.
  */
 final class SampleSolveRun {
 
@@ -123,6 +126,9 @@ final class SampleSolveRun {
             + (steps == null ? "" : ", steps " + steps)
             + ", limits "
             + describe(limits));
+    if (solver instanceof DefaultSolver<Timetable> speed) {
+      System.out.println("SPEED " + speed.getScoreCalculationSpeed() + " score calculations/s");
+    }
     ViolationExplainer.explain(
             SolutionManager.<Timetable, HardSoftScore>create(factory).analyze(solved))
         .forEach(v ->
