@@ -157,11 +157,12 @@ export function plan(files, exists = existsSync, sources = javaSources) {
   for (const file of shell) {
     if (exists(file)) checks.push({ name: `syntax ${file}`, cmd: 'bash', args: ['-n', file] });
   }
-  if (workflows.length) {
+  const present = workflows.filter((f) => exists(f)); // a removed workflow has no syntax
+  if (present.length) {
     checks.push({
       name: 'workflow syntax',
       cmd: 'docker',
-      args: ['run', '--rm', '-v', `${process.cwd()}:/repo`, '-w', '/repo', 'rhysd/actionlint:1.7.7', '-color=false', ...workflows],
+      args: ['run', '--rm', '-v', `${process.cwd()}:/repo`, '-w', '/repo', 'rhysd/actionlint:1.7.7', '-color=false', ...present],
       optional: 'docker',
     });
   }

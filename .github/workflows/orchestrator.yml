@@ -1,11 +1,12 @@
 name: Orchestrator
-# Decides the next step (tools/orchestrator/decide.mjs). CI, an agent run, a label or the pulse starts it.
+# Decides the next step (tools/orchestrator/decide.mjs). CI, CodeQL, an agent run, a label or the pulse starts it.
+# It finds a failed job by itself, also while others run; these starts come often enough for that (#624, first-failure.mjs).
 on:
   workflow_dispatch:
   issues:
     types: [labeled, closed]
   workflow_run:
-    workflows: [CI, Gate guard, Agent]
+    workflows: [CI, Gate guard, CodeQL, Agent]
     types: [completed]
 permissions: {}
 concurrency:
