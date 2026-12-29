@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { loginAt } from './session';
+import { settled } from './settled';
 
 /** The rules of WCAG 2.0, 2.1 and 2.2 up to level AA (axe-core tags). */
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
@@ -20,14 +21,7 @@ const STAFF_PAGES = [
 ];
 
 async function expectNoViolations(page: Page, name: string): Promise<void> {
-  // Wait until the page has its data: no loading bar of the app or of a page is left.
-  await expect(page.getByRole('progressbar', { name: /^Зареждане|се зареждат/ })).toHaveCount(0);
-  // A control that changes state once the data came (Запази on Настройки turns enabled) fades its colours for
-  // 250 ms; axe measured the contrast in the middle of it (#cbcfd6 on #536788, 3.66:1, CI run 52233237497).
-  // Wait until every finite transition and animation has ended; endless ones (a running plan's bar) never do.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.effect?.getComputedTiming().iterations === Infinity),
-  );
+  await settled(page);
   const result = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
   const found = result.violations.map(
     (v) => `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,

@@ -1076,3 +1076,51 @@ describe('TimetablesPage starts afresh for another timetable or filter (#518)', 
     await expectOffered('Катедра', ONLY_ALL);
   });
 });
+
+describe('TimetablesPage when the list cannot be refreshed (#570)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const page = (props: Partial<Parameters<typeof TimetablesPage>[0]>) => (
+    <TimetablesPage runs={[run]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} {...props} />
+  );
+  const OUTDATED = /^Състоянието не може да бъде обновено; показано е последното известно\./;
+
+  it('shows one warning with the reason, keeps the sheets, and removes it after the next answer', async () => {
+    mockGet();
+    const { rerender } = render(page({}));
+    await loaded();
+    rerender(page({ loadError: 'Няма връзка със сървъра.' }));
+    const warning = screen.getByRole('alert');
+    expect(warning).toHaveTextContent(
+      'Състоянието не може да бъде обновено; показано е последното известно. Няма връзка със сървъра.',
+    );
+    expect(warning).toHaveClass('MuiAlert-colorWarning');
+    expect(screen.getByText(/^1 разпис —/)).toBeInTheDocument();
+    rerender(page({}));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not claim that the timetable is still being generated while the state is unknown', async () => {
+    mockGet();
+    const GENERATING = 'Разписът още се генерира: показва се най-доброто решение досега.';
+    const solving = { ...run, status: 'SOLVING' as const, score: '0hard/-5soft' };
+    const { rerender } = render(page({ runs: [solving] }));
+    expect(await screen.findByText(GENERATING)).toBeInTheDocument();
+    rerender(page({ runs: [solving], loadError: 'Няма връзка.' }));
+    expect(screen.getByText(OUTDATED)).toBeInTheDocument();
+    expect(screen.queryByText(GENERATING)).not.toBeInTheDocument();
+  });
+
+  it('gives only the message about the names when only the datasets failed', async () => {
+    mockGet();
+    render(page({ canPublish: true, loadError: 'Няма връзка.', datasetsError: 'Няма връзка.' }));
+    await loaded();
+    expect(screen.getByText('Имената на данните не могат да бъдат заредени. Няма връзка.')).toBeInTheDocument();
+    expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+  });
+
+  it('keeps the present error without timetables', () => {
+    render(page({ runs: [], loadError: 'Няма връзка със сървъра.' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Разписите не могат да бъдат заредени. Няма връзка със сървъра.');
+  });
+});

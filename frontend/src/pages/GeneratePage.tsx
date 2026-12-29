@@ -29,6 +29,7 @@ import {
 } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
+import { OutdatedWarning } from '../components/OutdatedWarning';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
@@ -43,6 +44,8 @@ interface Props {
   loaded?: boolean;
   /** Why the runs or datasets could not be loaded, in Bulgarian. */
   loadError?: string;
+  /** Set when only the datasets failed; the runs are up to date then. */
+  datasetsError?: string;
   runs: TimetableStatus[];
   selectedRun?: string;
   onSelectRun: (id: string) => void;
@@ -72,6 +75,7 @@ export function GeneratePage({
   datasets,
   loaded = true,
   loadError,
+  datasetsError,
   runs,
   selectedRun,
   onSelectRun,
@@ -212,6 +216,11 @@ export function GeneratePage({
             </Button>
           </Stack>
         )}
+        {datasets.length > 0 && datasetsError && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            Списъкът с данни не може да бъде обновен; показан е последният известен. {datasetsError}
+          </Alert>
+        )}
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {error}
@@ -224,6 +233,8 @@ export function GeneratePage({
           <Typography variant="h6" gutterBottom>
             Генерирани разписи
           </Typography>
+          {/* When the datasets are missing or only they failed, the card above already gives the reason. */}
+          {datasets.length > 0 && loadError && !datasetsError && <OutdatedWarning reason={loadError} sx={{ my: 2 }} />}
           <TableContainer>
             <Table>
               <TableHead>

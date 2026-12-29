@@ -745,6 +745,109 @@ describe('App by role', () => {
     expect(screen.queryByText(/Все още няма публикувани разписи/)).not.toBeInTheDocument();
   });
 
+  describe('when the server stops answering during a run (#570)', () => {
+    const OUTDATED = /^Състоянието не може да бъде обновено; показано е последното известно\./;
+    const solving = { ...run('DRAFT'), status: 'SOLVING' };
+    const dataset = { id: solving.datasetId, name: 'зимен.json', lessons: 251, warnings: [] };
+    const offline = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    const nextPoll = () => act(() => vi.advanceTimersByTimeAsync(2100));
+
+    async function follow(page: 'generate' | 'timetables') {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      globalThis.history.replaceState(null, '', `/#${page}`);
+      serve([solving]);
+      route('GET /api/datasets', () => json([dataset]));
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+      await screen.findByText(page === 'generate' ? 'Генерирани разписи' : /^зимен\.json — /);
+      // The datasets have come too: only then is a failure one of a list already shown.
+      await waitFor(() => expect(calls('GET /api/datasets').length).toBeGreaterThan(0));
+      await nextPoll();
+      expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+    }
+
+    it.each(['generate', 'timetables'] as const)('warns on #%s and removes the warning with the next answer', async (page) => {
+      await follow(page);
+      route('GET /api/timetables', offline);
+      await nextPoll();
+      expect(await screen.findAllByText(OUTDATED)).toHaveLength(1);
+      expect(screen.getByText(OUTDATED)).toHaveTextContent('Няма връзка със сървъра. Проверете мрежата и опитайте отново.');
+      expect(screen.getByText(page === 'generate' ? 'Генерирани разписи' : /^зимен\.json — /)).toBeInTheDocument();
+
+      route('GET /api/timetables', () => json([solving]));
+      await nextPoll();
+      await waitFor(() => expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument());
+    });
+
+    it('replaces the message about the names when the timetables fail as well', async () => {
+      await follow('timetables');
+      const NAMES = /^Имената на данните не могат да бъдат заредени\./;
+      route('GET /api/datasets', offline);
+      await nextPoll();
+      expect(await screen.findByText(NAMES)).toBeInTheDocument();
+      expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+      route('GET /api/timetables', offline);
+      await nextPoll();
+      expect(await screen.findByText(OUTDATED)).toBeInTheDocument();
+      expect(screen.queryByText(NAMES)).not.toBeInTheDocument();
+    });
+
+    it.each(['generate', 'timetables'] as const)(
+      'reads the list again on #%s when the refused session could be renewed, and asks for no login',
+      async (page) => {
+        await follow(page);
+        const solved = run('DRAFT');
+        route('GET /api/timetables', () => json([solved]));
+        await nextPoll();
+        // No run is solving any more, so nothing asks again by itself.
+        const before = calls('GET /api/timetables').length;
+        const renewals = calls('POST /auth/refresh').length;
+        route('GET /api/timetables', () =>
+          calls('GET /api/timetables').length === before + 1 ? unauthorized() : json([solved]),
+        );
+        fireEvent.click(screen.getByRole('tab', { name: page === 'generate' ? 'Разписи' : 'Генериране' }));
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+        expect(calls('GET /api/timetables')).toHaveLength(before + 2);
+        expect(calls('POST /auth/refresh')).toHaveLength(renewals + 1);
+        expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Сесията изтече/)).not.toBeInTheDocument();
+      },
+    );
+
+    it('says that the session could not be renewed, not that it has ended, while the renewal gets no answer', async () => {
+      await follow('generate');
+      route('GET /api/timetables', unauthorized);
+      route('POST /auth/refresh', offline);
+      const before = calls('GET /api/timetables').length;
+      await nextPoll();
+      expect(await screen.findByText(OUTDATED)).toHaveTextContent(
+        'Сесията не можа да бъде подновена. Проверете мрежата и опитайте отново.',
+      );
+      // Not asked twice in one go: without a new token the answer would be the same.
+      expect(calls('GET /api/timetables')).toHaveLength(before + 1);
+    });
+
+    it('leads to the login when the session has ended, and shows no warning after it', async () => {
+      await follow('generate');
+      route('GET /api/timetables', unauthorized);
+      route('POST /auth/refresh', unauthorized);
+      route('POST /auth/login', () => json(staffSession));
+      await nextPoll();
+      expect(await screen.findByText('Сесията изтече. Влезте отново, за да продължите.')).toBeInTheDocument();
+      expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+
+      // The first answer after the login is still on its way: the ended session is no reason to warn any more.
+      route('GET /api/timetables', () => new Promise(() => undefined));
+      fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+      fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+      expect(await screen.findByText('Генерирани разписи')).toBeInTheDocument();
+      expect(screen.queryByText(OUTDATED)).not.toBeInTheDocument();
+    });
+  });
+
   describe('after a colleague changed the draft on the screen (#557)', () => {
     const id = '11111111-1111-1111-1111-111111111111';
     const lists = 'GET /api/timetables';
