@@ -339,6 +339,14 @@ test('a file that no listing copies does not run the test of the listings (#761)
   assert.equal(listingTests(['thesis/outline.md']), 0);
 });
 
+test('a migration or a chapter runs the test of the schema in the thesis', () => {
+  const schemaTest = 'tools/thesis/schema.test.mjs';
+  const toolTests = (file) => plan([file], only(schemaTest, file)).filter((c) => c.name === 'tool tests').flatMap((c) => c.args);
+  assert.deepEqual(toolTests('timetable-app/src/main/resources/db/migration/V99__x.sql'), ['--test', schemaTest]);
+  assert.deepEqual(toolTests('thesis/chapters/4.1-physical-model.md'), ['--test', schemaTest]);
+  assert.deepEqual(toolTests('thesis/outline.md'), []);
+});
+
 test('the cited paths are those of the listings, not the sources of a chapter (#761)', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'cited-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

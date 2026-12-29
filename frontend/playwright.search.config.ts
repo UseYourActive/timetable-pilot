@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Browser tests with real data, `npm run e2e`: the public search at phone and desktop width (#252), and an exam session
- * from its file to the visitor (#270), which runs once and chooses its widths itself. They need the
+ * Browser tests with real data, `npm run e2e`: the public search at phone and desktop width (#252), an exam session
+ * from its file to the visitor (#270), which runs once and chooses its widths itself, and editing a timetable by hand
+ * (#295), a task for desktop width only. They need the
  * workspace server and the client dev server (`node tools/workspace/setup.mjs --frontend`); E2E_BASE_URL points them
  * at another client, for example the running containers. global-setup.ts makes sure a timetable is published.
  * PLAYWRIGHT_CHROMIUM=/usr/bin/chromium uses a browser of the system, as in playwright.config.ts.
@@ -11,7 +12,7 @@ export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/global-setup.ts',
   outputDir: 'test-results',
-  // The solver of the exam test must not take the processor from the search tests.
+  // The solver of the exam and editing tests must not take the processor from the search tests.
   workers: 1,
   forbidOnly: !!process.env.CI,
   // No retries: a test that passes only on the second try is a flaky test, not a green one.
@@ -35,6 +36,11 @@ export default defineConfig({
       name: 'exams',
       testMatch: 'exams.spec.ts',
       // A missing field is reported by its own step, not by the long limit of the test, which waits for the solver.
+      use: { viewport: { width: 1400, height: 900 }, actionTimeout: 15_000 },
+    },
+    {
+      name: 'editing',
+      testMatch: 'editing.spec.ts',
       use: { viewport: { width: 1400, height: 900 }, actionTimeout: 15_000 },
     },
   ],

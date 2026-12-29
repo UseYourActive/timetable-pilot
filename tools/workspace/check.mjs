@@ -15,6 +15,7 @@ const LESSONS_TEST = 'tools/docs/lessons.test.mjs';
 const WORKFLOWS_TEST = 'tools/github/workflows.test.mjs';
 const NODE_VERSION_TEST = 'tools/github/node-version.test.mjs';
 const LISTINGS_TEST = 'tools/thesis/thesis.test.mjs';
+const SCHEMA_TEST = 'tools/thesis/schema.test.mjs';
 
 /** The server modules of pom.xml; api, render and requests are used by the modules after them. */
 export const SERVER_MODULES = ['timetable-api', 'timetable-render', 'timetable-requests', 'timetable-app', 'timetable-export', 'timetable-auth', 'timetable-it'];
@@ -177,11 +178,14 @@ export function plan(files, exists = existsSync, sources = javaSources, cited = 
   // A listing of the thesis copies lines of a source file: a change of either can break it or make it far longer.
   const citedFiles = new Set(files.length ? cited() : []);
   const listings = files.some((f) => f.startsWith('thesis/chapters/') || f === 'tools/thesis/sections.mjs' || citedFiles.has(f));
+  // Section 4.1 of the thesis shows the schema and names the newest migration.
+  const schema = files.some((f) => /\/db\/migration\/[^/]+\.sql$/.test(f) || f.startsWith('thesis/chapters/'));
   // CI and the client image must have the same major version of Node (#606).
   const nodeVersion = workflows.length > 0 || files.some((f) => f === '.nvmrc' || f === 'frontend/Dockerfile');
   const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : []),
     ...(files.some((f) => f === 'docs/lessons.md' || f.startsWith('docs/lessons/')) ? [LESSONS_TEST] : []),
     ...(listings ? [LISTINGS_TEST] : []),
+    ...(schema ? [SCHEMA_TEST] : []),
     ...(workflows.length ? [WORKFLOWS_TEST] : []),
     ...(nodeVersion ? [NODE_VERSION_TEST] : [])])]
     .filter((f) => exists(f));

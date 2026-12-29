@@ -19,6 +19,16 @@ export function migrationFiles(dir = MIGRATIONS) {
     .sort((a, b) => Number(/^V(\d+)/.exec(a)[1]) - Number(/^V(\d+)/.exec(b)[1]));
 }
 
+/**
+ * The ranges of migrations in a text („V1 до V20“, „V1–V20“) that do not end at the newest one, each as "<line>: <range>".
+ * A new migration makes them false, and no generated table shows it.
+ */
+export function staleRanges(text, newest = Number(/^V(\d+)/.exec(migrationFiles().at(-1))[1])) {
+  return text.split("\n").flatMap((line, i) => [...line.matchAll(/V1\s*(?:до|[-–—])\s*V(\d+)/gu)]
+    .filter((match) => Number(match[1]) !== newest)
+    .map((match) => `${i + 1}: ${match[0]}`));
+}
+
 /** Splits at commas that are not inside parentheses. */
 function splitTop(text) {
   const parts = [];

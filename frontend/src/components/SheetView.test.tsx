@@ -172,10 +172,19 @@ describe('SheetView with pinned classes (#558)', () => {
 
   it('marks only the pinned class of an editable sheet, with an icon and in words', () => {
     render(<SheetView sheet={pinned} grid={DEFAULT_GRID} editing={editing} />);
-    const lecture = screen.getByRole('button', { name: 'л. Програмни среди, Р. Радков, 608 Е, закрепено' });
+    const lecture = screen.getByRole('button', { name: 'л. ПС Р. Радков 608 Е, Програмни среди, закрепено' });
     expect(within(lecture).getByTestId('PushPinIcon')).toBeInTheDocument();
-    const lab = screen.getByRole('button', { name: 'л.у. Програмни среди, Р. Радков, 404 ТВ' });
+    const lab = screen.getByRole('button', { name: '(четна седм.) б) л.у. ПС - 404 ТВ, Програмни среди, Р. Радков' });
     expect(within(lab).queryByTestId('PushPinIcon')).toBeNull();
+  });
+
+  it('names a class with all the text its cell shows (WCAG 2.5.3, #295)', () => {
+    render(<SheetView sheet={sheet} grid={DEFAULT_GRID} editing={editing} />);
+    const classes = screen.getAllByRole('button');
+    expect(classes).toHaveLength(sheet.entries.length);
+    for (const button of classes) {
+      expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+    }
   });
 
   it('renders a read-only sheet as without the pin', () => {

@@ -30,13 +30,15 @@ npm run e2e:browser   # once: Chromium of the pinned Playwright version
 npm run e2e
 ```
 
-Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable. When there is none, it plans the sample for 5 s with `.run/staff-token` (or `E2E_STAFF_TOKEN`) and publishes the result; later runs reuse it. When the server or the client does not answer, it stops at once and names the address and the setup command. `E2E_BASE_URL` chooses another client than `http://localhost:5173`; the CI job `e2e` runs it so on the Compose stack, with a token of the development planner in `E2E_STAFF_TOKEN`. A violation of impact `serious` or `critical` fails the test, a lesser one is printed. A failed test leaves a trace and a screenshot in `frontend/test-results/`.
+Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable. When there is none, it plans the sample for 5 s with `.run/staff-token` (or `E2E_STAFF_TOKEN`) and publishes the result; later runs reuse it. When the server or the client does not answer, it stops at once and names the address and the setup command. `E2E_BASE_URL` chooses another client than `http://localhost:5173`; the CI job `e2e` runs it so on the Compose stack, with a token of the development planner in `E2E_STAFF_TOKEN`. A violation of impact `serious` or `critical` fails the test, and so does one of the rules `landmark-one-main` and `region` whatever its impact (#813); any other is printed. A failed test leaves a trace and a screenshot in `frontend/test-results/`.
 
 `frontend/e2e/exams.spec.ts` (`npm run e2e -- exams.spec.ts`) follows an exam session through the real server: staff import `data/synthetic/exam-session-regular.json` with the form, plan it for 10 s and publish it at desktop width; then a visitor without a login reads it at 390 × 844 by date and by group, and axe checks the page. At the end the test cancels the schedule it published, so it can run again; the imported session and the cancelled schedule stay in the database.
 
-The workspace has no authentication service, so the login of this test is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The test fails when anything else than the server answers a call under `/api/`. Without a token it stops at once and names the setup command.
+`frontend/e2e/editing.spec.ts` (`npm run e2e -- editing.spec.ts`) changes a timetable by hand at desktop width, with the keyboard: staff move a class of a draft, read the rules that change, save, undo and pin it; then they save a move that breaks a hard rule, which needs the tick in the dialog. A new plan from this draft must keep the pinned classes. Every run plans a draft of its own for 5 s, and the published timetable stays as it was; the drafts stay in the database. axe checks the page with a held class.
 
-The server accepts changes only from a page at `http://localhost:5173` (`quarkus.http.cors.origins`): a dev server on another port gets 403 for the import.
+The workspace has no authentication service, so the login of these two tests is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The tests fail when anything else than the server answers a call under `/api/`. Without a token they stop at once and name the setup command.
+
+The server accepts changes only from a page at `http://localhost:5173` (`quarkus.http.cors.origins`): a dev server on another port gets 403 for the import and for every change by hand.
 
 The other browser tests have their own commands: `npm run e2e:client` answers the calls itself and needs no server (Q005, CI job `ui-speed`), `npm run e2e:stack` walks the main path on the Compose stack.
 
@@ -51,6 +53,7 @@ The other browser tests have their own commands: `npm run e2e:client` answers th
 | `frontend/` code | Type check, ESLint and `vitest related` for the changed files; ESLint checks the whole client when `eslint.config.js` or `package.json` changed |
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
 | A file that a listing of the thesis copies (`include=`), `thesis/chapters/`, `tools/thesis/sections.mjs` | The test of the listings (`tools/thesis/thesis.test.mjs`), besides the other checks of the file: it names a listing whose file or text is gone, or that copies more than 60 lines |
+| A migration (`db/migration/*.sql`), `thesis/chapters/` | The test of the schema in the thesis (`tools/thesis/schema.test.mjs`), besides the other checks of the file: the generated tables and diagrams of 4.1 equal the migrations, and every range such as „V1 до V20“ ends at the newest one |
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `docs/lessons.md`, `docs/lessons/` | The test of the form of the lessons (`tools/docs/lessons.test.mjs`) |
 | `*.sh` | `bash -n` |

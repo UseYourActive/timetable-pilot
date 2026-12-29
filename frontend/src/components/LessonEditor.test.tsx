@@ -126,7 +126,7 @@ function Harness({
   );
 }
 
-const lesson = () => screen.getByRole('button', { name: /^л\.у\. Програмни среди/ });
+const lesson = () => screen.getByRole('button', { name: /^л\.у\. ПС - 404 ТВ, Програмни среди/ });
 const moves = (calls: { path: string; body: Body }[], preview: boolean) =>
   calls.filter((c) => c.path.endsWith('/moves') && Boolean(c.body.preview) === preview).map((c) => c.body);
 

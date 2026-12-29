@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
 import { entryLines, formatPercent, hourParts, ROOM_TYPES } from '../lib/format';
+import { colors } from '../theme';
 import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 
 /**
@@ -41,10 +42,11 @@ const EDIT_STYLES = {
   '& .entry[data-lesson]': { cursor: 'grab' },
   '& .entry[data-lesson]:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
   '& .entry.selected': { backgroundColor: 'action.selected' },
-  '& td.target-good': { backgroundColor: 'success.light' },
-  '& td.target-bad': { backgroundColor: 'error.light' },
+  // Not success.light and error.light: the text on them does not reach 4.5:1 (#295).
+  '& td.target-good': { backgroundColor: colors.availability.PREFERRED },
+  '& td.target-bad': { backgroundColor: colors.availability.UNAVAILABLE },
   '& td.target-checking': { backgroundColor: 'action.hover' },
-  '& td.target-refused': { backgroundColor: 'error.light' },
+  '& td.target-refused': { backgroundColor: colors.availability.UNAVAILABLE },
   '& td.target-failed': { backgroundColor: 'action.hover' },
   '& .target-label': { fontWeight: 'bold' },
   '& .pin': { fontSize: 14, float: 'right' },
@@ -368,6 +370,15 @@ function RoomCells({ values, className }: { values: string[]; className: string 
   ));
 }
 
+/**
+ * The name of a class that can be moved: what its cell shows, as WCAG 2.5.3 asks, then the full subject and the
+ * teacher when the cell leaves them out.
+ */
+function entryName(entry: SheetEntry): string {
+  const shown = entryLines(entry).join(' ');
+  return [shown, ...[entry.subject, entry.teacher].filter((text) => !shown.includes(text))].join(', ');
+}
+
 function Cell({
   cell,
   sheet,
@@ -420,13 +431,14 @@ function Cell({
               tabIndex: 0,
               role: 'button',
               'aria-pressed': selected,
-              'aria-label': `${entry.typeLabel} ${entry.subject}, ${entry.teacher}, ${entry.room}${pinned}`,
+              'aria-label': `${entryName(entry)}${pinned}`,
             })}
           >
             {pinned && <PushPinIcon className="pin" />}
             {entryLines(entry).map((line, j) => (
               <div key={j} className="line">
-                {line}
+                {/* The space keeps the words of two lines apart where the text is read as one (#295). */}
+                {`${line} `}
               </div>
             ))}
           </div>

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { FIGURES, generatedPart, migrationFiles, readSchema, schemaDiagram, schemaMarkdown, SECTION } from "./schema.mjs";
+import { FIGURES, generatedPart, migrationFiles, readSchema, schemaDiagram, schemaMarkdown, SECTION, staleRanges } from "./schema.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const diagrams = join(here, "..", "..", "thesis", "diagrams");
@@ -18,6 +18,18 @@ test("the diagrams of the physical schema equal the migrations and show every ta
   for (const name of Object.keys(FIGURES)) assert.equal(readFileSync(join(diagrams, `${name}.puml`), "utf8"), schemaDiagram(tables, name), name);
   const drawn = Object.values(FIGURES).flatMap((figure) => figure.tables);
   assert.deepEqual([...drawn].sort(), [...tables.keys()].sort());
+});
+
+test("every range of migrations in the thesis ends at the newest migration: correct it, and explain what the new one adds", () => {
+  const thesis = join(here, "..", "..", "thesis");
+  const files = readdirSync(thesis, { recursive: true }).filter((name) => /\.(md|puml|json)$/.test(name));
+  assert.ok(files.some((name) => /V1\s*до\s*V\d/u.test(readFileSync(join(thesis, name), "utf8"))), "no range found: does the text word it in another way?");
+  assert.deepEqual(files.flatMap((name) => staleRanges(readFileSync(join(thesis, name), "utf8")).map((range) => `thesis/${name}:${range}`)), []);
+});
+
+test("a range that ends before or after the newest migration is stale, a single migration is not", () => {
+  assert.deepEqual(staleRanges("миграциите (V1 до V17)\nв V1–V18 и V1-V19\nколоната (миграция V16)", 18), ["1: V1 до V17", "2: V1-V19"]);
+  assert.deepEqual(staleRanges("V1 до V18, V1–V18", 18), []);
 });
 
 test("a unique index for some rows only is named with its condition", () => {
