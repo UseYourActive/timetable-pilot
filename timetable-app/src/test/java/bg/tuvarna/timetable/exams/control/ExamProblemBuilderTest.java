@@ -8,6 +8,7 @@ import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.control.ExamSessionInput.ExamInput;
 import bg.tuvarna.timetable.exams.control.ExamSessionInput.Session;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
+import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
@@ -264,5 +265,117 @@ class ExamProblemBuilderTest {
     assertThat(schedule.getPreferences())
         .extracting(TeacherPreference::teacher)
         .containsExactly("Ивановв");
+  }
+
+  /** One exam in a session of one day with the given start times. */
+  private static ExamSessionInput timed(
+      @Nullable Integer hours, ExamSessionInput.@Nullable FixedSlot fixed, LocalTime... starts) {
+    return new ExamSessionInput(
+        false,
+        new Session(
+            ExamKind.REGULAR,
+            StudyForm.FULL_TIME,
+            2026,
+            "ZIMEN",
+            MONDAY,
+            MONDAY,
+            null,
+            List.of(starts),
+            null),
+        List.of(),
+        List.of(
+            new ExamInput(
+                "late-exam",
+                "Математика",
+                List.of(),
+                List.of("T1"),
+                30,
+                null,
+                hours,
+                null,
+                null,
+                null,
+                fixed,
+                null,
+                null)));
+  }
+
+  private static List<LocalTime> usedStarts(ExamSchedule schedule) {
+    return schedule.getExams().getFirst().getCandidateSlots().stream()
+        .map(ExamSlot::start)
+        .toList();
+  }
+
+  @Test
+  void a_start_time_from_which_the_exam_runs_past_midnight_is_refused() {
+    assertThatThrownBy(() -> build(timed(null, null, LocalTime.of(23, 0))))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Изпит late-exam: 2 ак. ч. не завършват до 20:00 от нито един начален час");
+  }
+
+  @Test
+  void a_duration_that_runs_past_midnight_is_refused() {
+    assertThatThrownBy(() -> build(timed(20, null)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContainingAll("late-exam", "20 ак. ч.");
+  }
+
+  @Test
+  void only_the_start_times_that_end_by_20_are_used() {
+    assertThat(usedStarts(build(timed(2, null, LocalTime.of(9, 0), LocalTime.of(19, 0)))))
+        .containsExactly(LocalTime.of(9, 0));
+    assertThat(usedStarts(build(timed(2, null, LocalTime.of(9, 0), LocalTime.of(23, 0)))))
+        .containsExactly(LocalTime.of(9, 0));
+  }
+
+  @Test
+  void an_exam_may_end_at_exactly_20_but_not_a_minute_later() {
+    // Two academic hours and the break between them are 105 minutes.
+    assertThat(usedStarts(build(timed(2, null, LocalTime.of(18, 15)))))
+        .containsExactly(LocalTime.of(18, 15));
+    assertThatThrownBy(() -> build(timed(2, null, LocalTime.of(18, 16))))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void a_fixed_slot_that_runs_past_midnight_is_refused() {
+    var fixed = new ExamSessionInput.FixedSlot(MONDAY, LocalTime.of(23, 0), null);
+    assertThatThrownBy(() -> build(timed(2, fixed, LocalTime.of(9, 0), LocalTime.of(23, 0))))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("late-exam");
+  }
+
+  @Test
+  void the_example_and_the_official_sessions_keep_every_slot() {
+    var official = ExamSolveFixtures.official();
+    for (ExamSessionInput input :
+        List.of(
+            ExamSolveFixtures.synthetic(),
+            OfficialExams.fullTimeRegular(official),
+            OfficialExams.fullTimeResit(official),
+            OfficialExams.partTime(official))) {
+      ExamSchedule schedule = build(input);
+      assertThat(schedule.getExams())
+          .hasSameSizeAs(input.exams())
+          .allSatisfy(exam -> assertThat(exam.getCandidateSlots()).isEqualTo(schedule.getSlots()));
+    }
+  }
+
+  @Test
+  void a_stored_schedule_that_runs_past_midnight_can_still_be_read() {
+    LocalTime late = LocalTime.of(23, 0);
+    ExamSchedule free =
+        ExamSolveFixtures.service().problemToRead(timed(2, null, late), Fixtures.rooms());
+    String room = free.getExams().getFirst().getCandidateRooms().getFirst().id();
+    var stored = List.of(new ExamPlacement("late-exam", MONDAY, late, room));
+    ExamPlacements.apply(free, stored);
+    assertThat(ExamPlacements.of(free)).isEqualTo(stored);
+    // The late start is never offered as a better slot for a wish.
+    assertThat(usedStarts(free)).isEmpty();
+
+    var fixed = new ExamSessionInput.FixedSlot(MONDAY, late, "517 Е");
+    ExamSchedule agreed =
+        ExamSolveFixtures.service().problemToRead(timed(2, fixed, late), Fixtures.rooms());
+    assertThat(agreed.getExams().getFirst().assignedSlot().start()).isEqualTo(late);
   }
 }

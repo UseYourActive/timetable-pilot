@@ -31,8 +31,9 @@ public final class ExamPlacements {
 
   /**
    * Puts the exams of a problem built with {@link ExamService#problemToRead} where the placements
-   * say. A placement whose exam, slot or room is no longer among the candidates is skipped, so the
-   * exam stays unplaced; a pinned exam (E10) keeps its agreed place.
+   * say. The slot is looked up in the whole session, because an older schedule may hold an exam
+   * that ends after 20:00 (#539). A placement whose exam, slot or room is not found is skipped, so
+   * the exam stays unplaced; a pinned exam (E10) keeps its agreed place.
    */
   public static void apply(ExamSchedule schedule, List<ExamPlacement> placements) {
     Map<String, Exam> exams =
@@ -43,7 +44,7 @@ public final class ExamPlacements {
         continue;
       }
       ExamSlot slot =
-          exam.getCandidateSlots().stream()
+          schedule.getSlots().stream()
               .filter(s -> s.date().equals(placement.date()) && s.start().equals(placement.start()))
               .findFirst()
               .orElse(null);
