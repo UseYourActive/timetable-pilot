@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:05:17.134Z",
+  "at": "2026-12-29T07:06:18.286Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,13 @@
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,796,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T07:05:17.134Z"
+      "kind": "running",
+      "reason": "running: designer on PR #796",
+      "also": [
+        "PR #796 is being changed"
+      ],
+      "state": "[\"running\",null,null,796,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T07:06:18.286Z"
     },
     {
       "issue": 499,
