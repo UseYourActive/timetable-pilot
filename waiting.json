@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:09:27.135Z",
+  "at": "2026-12-29T05:10:26.488Z",
   "limit": null,
   "tickets": [
     {
@@ -303,10 +303,10 @@
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "same-file",
-      "reason": "same file as ticket #727: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
+      "reason": "same file as PR #777: `timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",null,727,null,null,null,null]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"same-file\",null,\"timetable-it/src/test/java/bg/tuvarna/timetable/it/TimetableServiceIT.java\",777,null,null,null,null,null]",
+      "since": "2026-12-29T05:10:26.488Z"
     },
     {
       "issue": 551,
@@ -484,11 +484,11 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "pr",
-      "reason": "PR #776 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,776,null,null,null,null,null]",
-      "since": "2026-12-29T05:05:15.844Z"
+      "state": "[\"next\",null,null,776,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T05:10:26.488Z"
     },
     {
       "issue": 699,
@@ -502,11 +502,11 @@
     {
       "issue": 727,
       "title": "Security: Executing a command with a relative path (java/relative-path-command)",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #777 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:04:12.159Z"
+      "state": "[\"pr\",\"checks\",null,777,null,null,null,null,null]",
+      "since": "2026-12-29T05:10:26.488Z"
     },
     {
       "issue": 737,
