@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:17:00.960Z",
+  "at": "2026-12-29T02:17:51.902Z",
   "limit": null,
   "tickets": [
     {
@@ -357,10 +357,10 @@
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
       "kind": "pr",
-      "reason": "PR #689 waits for its checks",
+      "reason": "PR #689 is approved and waits to be merged; 10 tickets wait for its files",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,689,null,null,null,null,null]",
-      "since": "2026-12-29T02:12:20.038Z"
+      "state": "[\"pr\",\"approved\",null,689,null,null,null,null,null]",
+      "since": "2026-12-29T02:17:51.902Z"
     },
     {
       "issue": 537,
