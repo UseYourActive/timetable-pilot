@@ -35,6 +35,7 @@ test("a PNG figure with an SVG next to it is embedded as vector with the PNG as 
 });
 
 test("layout: a high figure fits on a page with its caption, and nothing is left alone at the end of a page", () => {
+  const template = loadTemplate(templateBuffer);
   const png = Buffer.from(readFileSync(join(sample, "images/wide.png")));
   png.writeUInt32BE(400, 16);
   png.writeUInt32BE(1249, 20);

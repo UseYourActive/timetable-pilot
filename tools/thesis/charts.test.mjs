@@ -177,5 +177,5 @@ test("score run of 4.3: the recorded points and the phase ends of the server log
 test("colours of the heatmap are written as hex, because LibreOffice draws hsl() black", () => {
   assert.equal(blue(100), "#ffffff");
   assert.equal(blue(50), "#337acc");
-  assert.doesNotMatch(figures()["2.1-classes-by-hour"], /hsl\(/);
+  assert.doesNotMatch(figures().files["2.1-classes-by-hour"], /hsl\(/);
 });
