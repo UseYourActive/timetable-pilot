@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:50:29.541Z",
+  "at": "2026-12-29T15:54:47.686Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,13 @@
     {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,849,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T15:50:29.541Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #849",
+      "also": [
+        "PR #849 is being changed"
+      ],
+      "state": "[\"running\",null,null,849,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T15:54:47.686Z"
     },
     {
       "issue": 598,
