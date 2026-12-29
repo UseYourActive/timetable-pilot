@@ -1,3 +1,4 @@
+import { bgBG } from '@mui/material/locale';
 import { createTheme } from '@mui/material/styles';
 
 /**
@@ -56,69 +57,71 @@ export const SPACING = 8;
 
 export const FONT_FAMILY = '"Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif';
 
-export const theme = createTheme({
-  spacing: SPACING,
-  shape: { borderRadius: 4 },
-  palette: {
-    mode: 'light',
-    primary: { main: colors.primary, contrastText: '#ffffff' },
-    secondary: { main: colors.secondary, contrastText: colors.text },
-    error: { main: colors.error, contrastText: '#ffffff' },
-    warning: { main: colors.warning, contrastText: '#ffffff' },
-    info: { main: colors.info, contrastText: '#ffffff' },
-    success: { main: colors.success, contrastText: '#ffffff' },
-    text: { primary: colors.text, secondary: colors.textSecondary },
-    background: { default: colors.page, paper: colors.paper },
-    divider: colors.divider,
-  },
-  typography: {
-    fontFamily: FONT_FAMILY,
-    fontSize: 14,
-    htmlFontSize: 16,
-    // Page title, section title (the title of a card), small title inside a card.
-    h5: { fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.3 },
-    h6: { fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.4 },
-    subtitle1: { fontSize: '1rem', fontWeight: 600 },
-    body1: { fontSize: '1rem', lineHeight: 1.5 },
-    body2: { fontSize: '0.875rem', lineHeight: 1.45 },
-    caption: { fontSize: '0.8125rem' },
-    // Bulgarian words in capitals are hard to read; buttons keep the case of the sentence.
-    button: { textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' },
-  },
-  components: {
-    MuiAppBar: { defaultProps: { elevation: 0 } },
-    MuiPaper: { defaultProps: { variant: 'outlined' } },
-    // An accordion sits inside a card: it is a row with a divider, not a second frame (design D4.1,
-    // detector rule nested-cards, #218).
-    MuiAccordion: {
-      defaultProps: { variant: 'elevation', elevation: 0, square: true },
-      styleOverrides: { root: { backgroundColor: 'transparent' } },
+export const theme = createTheme(
+  {
+    spacing: SPACING,
+    shape: { borderRadius: 4 },
+    palette: {
+      mode: 'light',
+      primary: { main: colors.primary, contrastText: '#ffffff' },
+      secondary: { main: colors.secondary, contrastText: colors.text },
+      error: { main: colors.error, contrastText: '#ffffff' },
+      warning: { main: colors.warning, contrastText: '#ffffff' },
+      info: { main: colors.info, contrastText: '#ffffff' },
+      success: { main: colors.success, contrastText: '#ffffff' },
+      text: { primary: colors.text, secondary: colors.textSecondary },
+      background: { default: colors.page, paper: colors.paper },
+      divider: colors.divider,
     },
-    MuiButton: { defaultProps: { disableElevation: true } },
-    MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
-    MuiTextField: { defaultProps: { size: 'small' } },
-    MuiFormControl: { defaultProps: { size: 'small' } },
-    MuiOutlinedInput: { styleOverrides: { notchedOutline: { borderColor: colors.controlBorder } } },
-    MuiTable: { defaultProps: { size: 'small' } },
-    MuiTableCell: {
-      styleOverrides: { head: { fontWeight: 600, backgroundColor: colors.tableHead } },
+    typography: {
+      fontFamily: FONT_FAMILY,
+      fontSize: 14,
+      htmlFontSize: 16,
+      // Page title, section title (the title of a card), small title inside a card.
+      h5: { fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.3 },
+      h6: { fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.4 },
+      subtitle1: { fontSize: '1rem', fontWeight: 600 },
+      body1: { fontSize: '1rem', lineHeight: 1.5 },
+      body2: { fontSize: '0.875rem', lineHeight: 1.45 },
+      caption: { fontSize: '0.8125rem' },
+      // Bulgarian words in capitals are hard to read; buttons keep the case of the sentence.
+      button: { textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' },
     },
-    // An Alert is a Paper and would take its outline: a message inside a card is a coloured box, not a
-    // second card (design D8.1, detector rule nested-cards, #218).
-    MuiAlert: { defaultProps: { variant: 'standard', closeText: 'Затвори' }, styleOverrides: { root: { border: 'none' } } },
-    // The built-in texts of these components are English (buttons, tooltips and the empty list).
-    MuiAutocomplete: {
-      defaultProps: { noOptionsText: 'Няма съвпадения', clearText: 'Изчисти', openText: 'Отвори', closeText: 'Затвори' },
-    },
-    MuiLink: { defaultProps: { underline: 'always' } },
-    // The built-in focus circle of a switch that is off is white on a white card. The ring lies inside the
-    // button, because the switch cuts off what is outside of it.
-    MuiSwitch: {
-      styleOverrides: {
-        switchBase: {
-          '&.Mui-focusVisible': { outline: `2px solid ${colors.primary}`, outlineOffset: -2 },
+    components: {
+      MuiAppBar: { defaultProps: { elevation: 0 } },
+      MuiPaper: { defaultProps: { variant: 'outlined' } },
+      // An accordion sits inside a card: it is a row with a divider, not a second frame (design D4.1,
+      // detector rule nested-cards, #218).
+      MuiAccordion: {
+        defaultProps: { variant: 'elevation', elevation: 0, square: true },
+        styleOverrides: { root: { backgroundColor: 'transparent' } },
+      },
+      MuiButton: { defaultProps: { disableElevation: true } },
+      MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
+      MuiTextField: { defaultProps: { size: 'small' } },
+      MuiFormControl: { defaultProps: { size: 'small' } },
+      MuiOutlinedInput: { styleOverrides: { notchedOutline: { borderColor: colors.controlBorder } } },
+      MuiTable: { defaultProps: { size: 'small' } },
+      MuiTableCell: {
+        styleOverrides: { head: { fontWeight: 600, backgroundColor: colors.tableHead } },
+      },
+      // An Alert is a Paper and would take its outline: a message inside a card is a coloured box, not a
+      // second card (design D8.1, detector rule nested-cards, #218).
+      MuiAlert: { defaultProps: { variant: 'standard' }, styleOverrides: { root: { border: 'none' } } },
+      MuiLink: { defaultProps: { underline: 'always' } },
+      // The built-in focus circle of a switch that is off is white on a white card. The ring lies inside the
+      // button, because the switch cuts off what is outside of it.
+      MuiSwitch: {
+        styleOverrides: {
+          switchBase: {
+            '&.Mui-focusVisible': { outline: `2px solid ${colors.primary}`, outlineOffset: -2 },
+          },
         },
       },
     },
   },
-});
+  // The texts of the library (buttons, tooltips, empty and loading lists) in Bulgarian.
+  bgBG,
+  // Later arguments win: "Няма налични опции" of bgBG does not say that the typed text matches nothing.
+  { components: { MuiAutocomplete: { defaultProps: { noOptionsText: 'Няма съвпадения' } } } },
+);

@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ScheduledExam } from '../lib/exams';
+import { theme } from '../theme';
 import { ExamScheduleView } from './ExamScheduleView';
 
 const exams: ScheduledExam[] = [
@@ -51,6 +53,23 @@ describe('ExamScheduleView', () => {
     choose('Група', 'СИТ 2 к. гр. 1');
     expect(screen.getByText('Математика 2')).toBeInTheDocument();
     expect(screen.queryByText('Програмиране')).not.toBeInTheDocument();
+  });
+
+  it('says in Bulgarian that no group or teacher matches the typed text', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ExamScheduleView exams={exams} />
+      </ThemeProvider>,
+    );
+    for (const label of ['Група', 'Преподавател']) {
+      const input = screen.getByLabelText(label);
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: 'zzz' } });
+      expect(screen.getByText('Няма съвпадения')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Затвори' })).toBeInTheDocument();
+      act(() => input.blur());
+      expect(screen.queryByText('Няма съвпадения')).not.toBeInTheDocument();
+    }
   });
 
   it('says when the filters leave nothing and when there are no exams', () => {
