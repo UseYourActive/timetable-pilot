@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:39:35.784Z",
+  "at": "2026-12-29T05:41:31.611Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #785: `tools/workspace/setup.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "state": "[\"same-file\",null,\"tools/workspace/setup.mjs\",785,null,null,null,null,null]",
+      "since": "2026-12-29T05:41:31.611Z"
     },
     {
       "issue": 270,
@@ -105,10 +105,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as ticket #759: `tools/workspace/check.mjs`",
+      "reason": "same file as PR #785: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",null,759,null,null,null,null]",
-      "since": "2026-12-29T05:34:55.317Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",785,null,null,null,null,null]",
+      "since": "2026-12-29T05:41:31.611Z"
     },
     {
       "issue": 365,
@@ -168,10 +168,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #759: `timetable-export/pom.xml`",
+      "reason": "same file as ticket #316: `compose.yaml`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,759,null,null,null,null]",
-      "since": "2026-12-29T05:33:35.449Z"
+      "state": "[\"same-file\",null,\"compose.yaml\",null,316,null,null,null,null]",
+      "since": "2026-12-29T05:41:31.611Z"
     },
     {
       "issue": 446,
@@ -431,10 +431,10 @@
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
       "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/paths.mjs`",
+      "reason": "same file as PR #785: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",785,null,null,null,null,null]",
+      "since": "2026-12-29T05:41:31.611Z"
     },
     {
       "issue": 625,
@@ -486,20 +486,20 @@
     {
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #785 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:33:35.449Z"
+      "state": "[\"pr\",\"checks\",null,785,null,null,null,null,null]",
+      "since": "2026-12-29T05:41:31.611Z"
     },
     {
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
       "kind": "same-file",
-      "reason": "same file as PR #778: `thesis/chapters`",
+      "reason": "same file as PR #785: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters\",778,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",785,null,null,null,null,null]",
+      "since": "2026-12-29T05:41:31.611Z"
     },
     {
       "issue": 772,
