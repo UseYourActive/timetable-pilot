@@ -36,7 +36,7 @@
     ]
   },
   "official": {
-    "source": "docs/quality/Q001-solver-quality.md, section 'A better search for the whole university' (#597, 2026-12-29), the chosen search; R13 with the count per week (#528), so soft and gapHours are not comparable with the block university",
+    "source": "docs/quality/Q001-solver-quality.md, section 'Days with a single class (R17)' (#881, 2026-12-29), weight 5, seed 0; R13 with the count per week (#528) and R17, so soft and gapHours are not comparable with the block university",
     "command": "cd timetable-app; java -Dseed=0 -cp \"target/test-classes:target/classes:target/quarkus-app/lib/main/*\" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300",
     "rules": [
       { "rule": "class-start", "spec": "R1", "level": "hard", "official": 83, "generated": 0 },
@@ -46,13 +46,14 @@
       { "rule": "teacher-conflict", "spec": "R10", "level": "hard", "official": 871, "generated": 0 },
       { "rule": "student-group-conflict", "spec": "R10", "level": "hard", "official": 19, "generated": 0 },
       { "rule": "room-type", "spec": "R12", "level": "hard", "official": 290, "generated": 0 },
-      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 316, "generated": 41 },
+      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 316, "generated": 56 },
       { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 0 },
-      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 148, "generated": 12 },
-      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 204, "generated": 34 }
+      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 148, "generated": 19 },
+      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 204, "generated": 55 },
+      { "rule": "single-class-day", "spec": "R17", "level": "soft", "official": 235, "generated": 18 }
     ],
-    "totals": { "official": { "hard": -2023, "soft": -7510 }, "generated": { "hard": -17, "soft": -997 } },
-    "gapHours": { "teacher": { "official": 346, "generated": 25 }, "subgroup": { "official": 422, "generated": 76 } }
+    "totals": { "official": { "hard": -2023, "soft": -8685 }, "generated": { "hard": -17, "soft": -1488 } },
+    "gapHours": { "teacher": { "official": 346, "generated": 38 }, "subgroup": { "official": 422, "generated": 120 } }
   },
   "exams": {
     "source": "docs/quality/Q006-exam-solver-quality.md, Status (OfficialExamSessionRun)",
