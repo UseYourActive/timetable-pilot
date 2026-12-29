@@ -214,7 +214,7 @@ class TeacherCommitmentsResourceTest {
     Logger root = Logger.getLogger("");
     root.addHandler(handler);
     try {
-      // All days are taken, so the violations name the commitment.
+      // Every hour of the week is taken, so the class breaks R11.
       List<Map<String, Object>> week = new ArrayList<>();
       for (DayOfWeek day : DayOfWeek.values()) {
         Map<String, Object> entry = entry(OTHER, "07:00 - 21:00", MARKER);
@@ -234,7 +234,7 @@ class TeacherCommitmentsResourceTest {
       String run = solve(UUID.fromString(dataset));
 
       String violations = answer("/api/timetables/" + run + "/violations");
-      assertThat(violations).contains(OTHER);
+      assertThat(violations).contains("\"rule\":\"R11\"", TEACHER);
       assertThat(violations).doesNotContain(MARKER);
       assertThat(answer("/api/timetables/" + run + "/sheets")).doesNotContain(MARKER);
       assertThat(answer("/api/timetables/" + run + "/export")).doesNotContain(MARKER);
