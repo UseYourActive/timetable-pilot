@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 
 import bg.tuvarna.timetable.SimultaneousSaves;
+import bg.tuvarna.timetable.planning.control.StoredRuns;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
 class SettingsResourceTest {
 
   @Inject EntityManager em;
+  @Inject StoredRuns storedRuns;
 
   @Test
   void first_teaching_day_defaults_to_the_configuration_and_can_be_changed() {
@@ -192,5 +194,47 @@ class SettingsResourceTest {
   private void forgetSavedSettings() {
     QuarkusTransaction.requiringNew()
         .run(() -> em.createNativeQuery("delete from app_setting").executeUpdate());
+  }
+
+  @Test
+  void changed_dates_announce_the_published_and_draft_timetables_once_per_save() {
+    forgetSavedSettings();
+    StoredRuns.Runs runs = storedRuns.create();
+    try {
+      // The defaults, saved for the first time, are the dates that are already in force.
+      save(dates("2026-09-14", "2026-08-31", "2026-09-19")).then().statusCode(200);
+      assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(1, 1, 1, 0, 0));
+
+      // Term start and part-time period together: one event, not one per date.
+      Map<String, String> next = dates("2026-09-21", "2027-01-11", "2027-01-30");
+      save(next).then().statusCode(200);
+      assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(2, 2, 1, 0, 0));
+
+      save(next).then().statusCode(200);
+      save(Map.of("termStartDate", "2026-09-21")).then().statusCode(200);
+      assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(2, 2, 1, 0, 0));
+
+      save(Map.of("termStartDate", "2026-09-28")).then().statusCode(200);
+      assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(3, 3, 1, 0, 0));
+
+      save(dates("2026-09-28", "2027-01-11", "2027-01-31")).then().statusCode(200);
+      assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(4, 4, 1, 0, 0));
+    } finally {
+      forgetSavedSettings();
+    }
+  }
+
+  @Test
+  void refused_settings_announce_no_timetable() {
+    StoredRuns.Runs runs = storedRuns.create();
+
+    save(dates("2026-10-05", "2027-01-30", "2027-01-11")).then().statusCode(400);
+    save(dates("2026-10-05", "2026-08-31", "2027-09-01")).then().statusCode(400);
+    save(Map.of("termStartDate", "2026-10-05", "partTimeStartDate", "2026-08-31"))
+        .then()
+        .statusCode(400);
+    save(Map.of()).then().statusCode(400);
+
+    assertThat(storedRuns.events(runs)).isEqualTo(StoredRuns.counts(1, 1, 1, 0, 0));
   }
 }

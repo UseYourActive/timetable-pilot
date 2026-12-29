@@ -9,6 +9,7 @@ import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -81,31 +82,53 @@ public class SettingsStore {
   @Transactional
   public void save(
       LocalDate termStart, @Nullable LocalDate partTimeStart, @Nullable LocalDate partTimeEnd) {
+    Map<String, String> dates = new LinkedHashMap<>();
     if (partTimeStart != null && partTimeEnd != null) {
-      savePartTimePeriod(partTimeStart, partTimeEnd);
+      dates.putAll(partTimeDates(partTimeStart, partTimeEnd));
     }
-    saveTermStart(termStart);
+    dates.put(TERM_START, termStart.toString());
+    store(dates);
   }
 
   /** Saves the part-time period, replacing any saved one; its free days come from the calendar. */
   @Transactional
   public void savePartTimePeriod(LocalDate start, LocalDate end) {
+    store(partTimeDates(start, end));
+  }
+
+  private static Map<String, String> partTimeDates(LocalDate start, LocalDate end) {
     if (end.isBefore(start)) {
       throw new IllegalArgumentException(
           "Задочният период завършва преди да започне: " + start + " – " + end);
     }
     PeriodLimit.check("Задочно обучение", start, end);
-    lock.take(SaveLock.Saved.SETTINGS);
-    save(PART_TIME_START, start.toString());
-    save(PART_TIME_END, end.toString());
-    changed();
+    return Map.of(PART_TIME_START, start.toString(), PART_TIME_END, end.toString());
   }
 
-  /** Tells the observers that the dates changed; transactional ones hear it after the commit. */
-  private void changed() {
-    if (changed != null) {
+  /**
+   * Stores the dates and tells the observers once, and only when a date in force has changed:
+   * saving the same dates again must not export every timetable again (#543).
+   */
+  private void store(Map<String, String> dates) {
+    lock.take(SaveLock.Saved.SETTINGS);
+    boolean same =
+        dates.entrySet().stream().allMatch(date -> date.getValue().equals(inForce(date.getKey())));
+    dates.forEach(this::save);
+    if (!same && changed != null) {
       changed.fire(new SettingsChanged());
     }
+  }
+
+  /** The saved date, or the configured default. */
+  private String inForce(String key) {
+    LocalDate configured =
+        switch (key) {
+          case TERM_START -> termStartDefault;
+          case PART_TIME_START -> partTimeStartDefault;
+          case PART_TIME_END -> partTimeEndDefault;
+          default -> throw new IllegalArgumentException(key);
+        };
+    return saved(key).orElse(configured.toString());
   }
 
   private void save(String key, String value) {
@@ -128,9 +151,7 @@ public class SettingsStore {
   /** Saves the first teaching day, replacing any saved one. */
   @Transactional
   public void saveTermStart(LocalDate date) {
-    lock.take(SaveLock.Saved.SETTINGS);
-    save(TERM_START, date.toString());
-    changed();
+    store(Map.of(TERM_START, date.toString()));
   }
 
   private Optional<String> saved(String key) {

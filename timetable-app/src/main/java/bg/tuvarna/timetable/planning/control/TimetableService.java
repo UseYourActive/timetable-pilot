@@ -342,9 +342,9 @@ public class TimetableService {
     return problem;
   }
 
-  /** Whether the stored export files can show the saved classes of a run (ADR 0009). */
-  public boolean exportIsCurrent(TimetableRun run) {
-    return store.exportIsCurrent(run);
+  /** Whether the stored export files can show the saved classes and dates of a run (ADR 0009). */
+  public boolean exportIsCurrent(UUID id) {
+    return store.exportIsCurrent(id);
   }
 
   /** The constraints a run's solution breaks, hard ones first. */

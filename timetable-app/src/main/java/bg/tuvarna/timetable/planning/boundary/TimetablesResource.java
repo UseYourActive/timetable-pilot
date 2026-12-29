@@ -419,8 +419,9 @@ public class TimetablesResource implements TimetablesApi {
     SheetFilter filter =
         new SheetFilter(
             teacher, specialty, course, group, q, studyForm, academicYear, department, faculty);
-    // After a move the stored file is old until the export service has written it again (#533).
-    if (filter.isEmpty() && timetables.exportIsCurrent(run)) {
+    // After a move (#533) or a change of the dates (#543) the stored file is old until the export
+    // service has written it again.
+    if (filter.isEmpty() && timetables.exportIsCurrent(run.id())) {
       var stored = exportFiles.find(timetableId, ExportFile.HTML);
       if (stored.isPresent()) {
         return stored.get().content();

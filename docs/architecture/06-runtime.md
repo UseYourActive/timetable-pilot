@@ -31,7 +31,7 @@ the import already reports rule warnings ([spec](../spec.md)).
 
 ## Planning finished and export (F12)
 
-The server writes the result, or a move by hand, and a `planning-finished` event in one transaction; the export service claims it and
+The server writes the result, a move by hand or changed dates (#543) and the `planning-finished` events in one transaction; the export service claims it and
 calls every exporter on its own. Diagram and event table: [flows, "From generation to export"](flows.md#from-generation-to-export).
 Decision: [ADR 0009](../decisions/0009-export-service-and-event.md).
 
@@ -47,7 +47,7 @@ visitors). They then ask `SheetCache` for the unfiltered sheets of the run and o
    without a score calculation (`TimetableService.assignments`), then `SheetBuilder`. Parallel requests for it wait for
    that one build. Each build raises `timetable_sheets_built_total`.
 4. Publishing and cancelling drop the entry; saving the first teaching day, the part-time period or the academic calendar
-   fires `SettingsChanged` and drops all entries after the commit. At most `timetable.sheets.cache-size` runs (default 8)
+   fires `SettingsChanged` when a value changes and drops all entries after the commit. At most `timetable.sheets.cache-size` runs (default 8)
    are kept; the least recently read goes first.
 
 ## Editing, pinning and re-solving (F2, F15)
