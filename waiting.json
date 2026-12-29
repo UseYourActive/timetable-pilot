@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:28:49.688Z",
+  "at": "2026-12-29T04:30:07.248Z",
   "limit": null,
   "tickets": [
     {
@@ -14,13 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #767",
-      "also": [
-        "PR #767 is being changed"
-      ],
-      "state": "[\"running\",null,null,767,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T04:25:02.350Z"
+      "kind": "pr",
+      "reason": "PR #767 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,767,null,null,null,null,null]",
+      "since": "2026-12-29T04:30:07.248Z"
     },
     {
       "issue": 171,
@@ -353,11 +351,11 @@
     {
       "issue": 544,
       "title": "Empty list entries, long names and the character U+0000 answer 500 instead of 400",
-      "kind": "pr",
-      "reason": "PR #768 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,768,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"next\",null,null,768,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:30:07.248Z"
     },
     {
       "issue": 551,
