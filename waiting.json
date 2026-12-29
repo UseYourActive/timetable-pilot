@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:21:07.734Z",
+  "at": "2026-12-29T05:22:44.061Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "next",
-      "reason": "next: backend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:18:47.881Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 319,
@@ -266,11 +266,13 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,770,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #770",
+      "also": [
+        "PR #770 is being changed"
+      ],
+      "state": "[\"running\",null,null,770,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 530,
@@ -284,11 +286,11 @@
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "pr",
-      "reason": "PR #778 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,778,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"next\",null,null,778,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 538,
@@ -311,13 +313,11 @@
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #775",
-      "also": [
-        "PR #775 is being changed"
-      ],
-      "state": "[\"running\",null,null,775,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T05:16:51.473Z"
+      "kind": "pr",
+      "reason": "PR #775 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,775,null,null,null,null,null]",
+      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 555,
@@ -439,13 +439,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:21:07.734Z"
+      "kind": "pr",
+      "reason": "PR #747 is approved and waits to be merged; 4 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 625,
@@ -495,13 +493,11 @@
     {
       "issue": 727,
       "title": "Security: Executing a command with a relative path (java/relative-path-command)",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #777",
-      "also": [
-        "PR #777 is being changed"
-      ],
-      "state": "[\"running\",null,null,777,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:18:47.881Z"
+      "kind": "pr",
+      "reason": "PR #777 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,777,null,null,null,null,null]",
+      "since": "2026-12-29T05:22:44.061Z"
     },
     {
       "issue": 737,
