@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:14:30.120Z",
+  "at": "2026-12-29T07:16:10.945Z",
   "limit": null,
   "tickets": [
     {
@@ -351,13 +351,11 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #782",
-      "also": [
-        "PR #782 is being changed"
-      ],
-      "state": "[\"running\",null,null,782,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T07:14:30.120Z"
+      "kind": "pr",
+      "reason": "PR #782 is approved and waits to be merged; 5 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,782,null,null,null,null,null]",
+      "since": "2026-12-29T07:16:10.945Z"
     },
     {
       "issue": 626,
