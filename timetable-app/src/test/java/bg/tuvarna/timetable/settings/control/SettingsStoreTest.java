@@ -13,6 +13,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -127,5 +130,30 @@ class SettingsStoreTest {
           settings.persist(new AppSettingRow(SettingsStore.PART_TIME_END, "2028-01-12"));
         });
     assertThat(store.partTimePeriod().end()).isEqualTo(LocalDate.parse("2028-01-12"));
+  }
+
+  /** The start of one save with the end of another is no period, and answered 400 (#772). */
+  @Test
+  void a_period_read_during_saves_is_never_a_mix_of_two() throws Exception {
+    LocalDate septemberStart = LocalDate.parse("2026-08-31");
+    LocalDate septemberEnd = LocalDate.parse("2026-09-19");
+    LocalDate januaryStart = LocalDate.parse("2027-01-11");
+    LocalDate januaryEnd = LocalDate.parse("2027-01-30");
+    store.savePartTimePeriod(septemberStart, septemberEnd);
+    try (ExecutorService thread = Executors.newSingleThreadExecutor()) {
+      Future<?> saves =
+          thread.submit(() -> {
+            for (int i = 0; i < 300; i++) {
+              store.savePartTimePeriod(januaryStart, januaryEnd);
+              store.savePartTimePeriod(septemberStart, septemberEnd);
+            }
+          });
+      do {
+        PartTimePeriod read = store.partTimePeriod();
+        assertThat(read.end())
+            .isEqualTo(read.start().equals(januaryStart) ? januaryEnd : septemberEnd);
+      } while (!saves.isDone());
+      saves.get();
+    }
   }
 }
