@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:48:41.137Z",
+  "at": "2026-12-29T19:52:22.051Z",
   "limit": null,
   "tickets": [
     {
@@ -206,12 +206,10 @@
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #905",
-      "also": [
-        "PR #905 is being changed"
-      ],
-      "state": "[\"running\",null,null,905,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T19:46:30.655Z"
+      "reason": "running: code-reviewer on PR #905",
+      "also": [],
+      "state": "[\"running\",null,null,905,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T19:52:22.051Z"
     },
     {
       "issue": 884,
