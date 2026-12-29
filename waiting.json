@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:02:12.940Z",
+  "at": "2026-12-29T23:03:10.215Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 888,
       "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T23:02:12.940Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T23:03:10.215Z"
     },
     {
       "issue": 889,
@@ -248,11 +248,13 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,923,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T23:02:12.940Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #923",
+      "also": [
+        "PR #923 is being changed"
+      ],
+      "state": "[\"running\",null,null,923,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T23:03:10.215Z"
     },
     {
       "issue": 900,
