@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:29:21.931Z",
+  "at": "2026-12-29T08:30:08.448Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,13 @@
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,804,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T08:29:21.931Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #804",
+      "also": [
+        "PR #804 is being changed"
+      ],
+      "state": "[\"running\",null,null,804,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T08:30:08.448Z"
     },
     {
       "issue": 519,
