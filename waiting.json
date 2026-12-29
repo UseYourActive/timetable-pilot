@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:14:46.707Z",
+  "at": "2026-12-29T06:16:00.697Z",
   "limit": null,
   "tickets": [
     {
@@ -268,13 +268,11 @@
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #789",
-      "also": [
-        "PR #789 is being changed"
-      ],
-      "state": "[\"running\",null,null,789,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T06:11:06.344Z"
+      "kind": "pr",
+      "reason": "PR #789 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,789,null,null,null,null,null]",
+      "since": "2026-12-29T06:16:00.697Z"
     },
     {
       "issue": 543,
@@ -297,11 +295,13 @@
     {
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,791,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T06:14:46.707Z"
+      "kind": "running",
+      "reason": "running: designer on PR #791",
+      "also": [
+        "PR #791 is being changed"
+      ],
+      "state": "[\"running\",null,null,791,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T06:16:00.697Z"
     },
     {
       "issue": 566,
@@ -396,13 +396,11 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #782",
-      "also": [
-        "PR #782 is being changed"
-      ],
-      "state": "[\"running\",null,null,782,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T05:36:48.097Z"
+      "kind": "pr",
+      "reason": "PR #782 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,782,null,null,null,null,null]",
+      "since": "2026-12-29T06:16:00.697Z"
     },
     {
       "issue": 626,
