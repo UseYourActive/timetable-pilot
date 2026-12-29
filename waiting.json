@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:18:42.355Z",
+  "at": "2026-12-29T06:20:43.761Z",
   "limit": null,
   "tickets": [
     {
@@ -33,19 +33,19 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #791: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "reason": "same file as PR #792: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #791: `frontend/src/components/SheetView.tsx`",
+      "reason": "same file as PR #792: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 270,
@@ -68,11 +68,13 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,786,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T06:18:42.355Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #786",
+      "also": [
+        "PR #786 is being changed"
+      ],
+      "state": "[\"running\",null,null,786,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 319,
@@ -104,11 +106,11 @@
     {
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #792 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T06:12:22.114Z"
+      "state": "[\"pr\",\"checks\",null,792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 365,
@@ -123,10 +125,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as ticket #252: `frontend/vite.config.ts`",
+      "reason": "same file as PR #792: `frontend/src/pages/AvailabilityPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",null,252,null,null,null,null]",
-      "since": "2026-12-29T05:55:48.401Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/AvailabilityPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 396,
@@ -213,10 +215,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #791: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #792: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 499,
@@ -231,10 +233,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as PR #791: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #792: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 519,
@@ -276,48 +278,48 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #791: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #792: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
       "kind": "running",
-      "reason": "running: designer on PR #791",
+      "reason": "running: ui-tester on PR #791",
       "also": [
-        "PR #791 is being changed"
+        "PR #791 is approved and waits to be merged; 7 tickets wait for its files"
       ],
-      "state": "[\"running\",null,null,791,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T06:16:00.697Z"
+      "state": "[\"running\",null,null,791,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #791: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #792: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #791: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #792: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",791,null,null,null,null,null]",
-      "since": "2026-12-29T05:59:20.128Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #793 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-29T06:12:22.114Z"
+      "state": "[\"pr\",\"checks\",null,793,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 595,
@@ -413,10 +415,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #364: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #792: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,364,null,null,null,null]",
-      "since": "2026-12-29T06:12:22.114Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",792,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 737,
@@ -431,19 +433,21 @@
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
       "kind": "same-file",
-      "reason": "same file as PR #786: `thesis/chapters`",
+      "reason": "same file as PR #793: `thesis/chapters`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters\",786,null,null,null,null,null]",
-      "since": "2026-12-29T05:43:12.327Z"
+      "state": "[\"same-file\",null,\"thesis/chapters\",793,null,null,null,null,null]",
+      "since": "2026-12-29T06:20:43.761Z"
     },
     {
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,788,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T06:18:42.355Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #788",
+      "also": [
+        "PR #788 is being changed"
+      ],
+      "state": "[\"running\",null,null,788,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T06:20:43.761Z"
     }
   ]
 }
