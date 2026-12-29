@@ -596,6 +596,7 @@ class TimetableServiceEditTest {
         FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
         DailyHours.of(DailyHoursLimits.DEFAULT),
         FixedAvailability.none(),
+        FixedCommitments.none(),
         PlanningMetrics.unregistered(),
         30);
   }

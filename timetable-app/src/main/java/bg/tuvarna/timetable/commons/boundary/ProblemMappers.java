@@ -6,10 +6,18 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidNullException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.stream.Collectors;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import org.jspecify.annotations.Nullable;
 
@@ -86,6 +94,28 @@ public class ProblemMappers {
       return "липсва задължително поле.";
     }
     return e.getOriginalMessage();
+  }
+
+  /** Every limit of the contract that a request breaks, in Bulgarian. */
+  public static String describe(ConstraintViolationException e) {
+    return e.getConstraintViolations().stream()
+        .map(ProblemMappers::describe)
+        .sorted()
+        .collect(Collectors.joining(" "));
+  }
+
+  private static String describe(ConstraintViolation<?> violation) {
+    String path = violation.getPropertyPath().toString();
+    String reason =
+        switch (violation.getConstraintDescriptor().getAnnotation()) {
+          case NotNull missing -> "липсва задължително поле.";
+          case Min limit -> "стойността трябва да е поне " + limit.value() + ".";
+          case Max limit -> "стойността трябва да е най-много " + limit.value() + ".";
+          case Size limit -> "текстът може да е най-много " + limit.max() + " знака.";
+          case Pattern shape -> "стойността не е в очаквания вид (час се пише като 09:00).";
+          default -> violation.getMessage();
+        };
+    return "Грешно поле " + path.substring(path.lastIndexOf('.') + 1) + ": " + reason;
   }
 
   public static Response problem(Response.Status status, @Nullable String detail) {

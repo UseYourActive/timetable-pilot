@@ -352,6 +352,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/teacher-commitments:
+    get:
+      tags: [teachers]
+      operationId: listTeacherCommitments
+      summary: The weekly commitments of the teachers of the newest dataset, with the notes of the perfokarta; for staff only
+      responses:
+        '200':
+          description: The teachers with weekly commitments, sorted by name; empty without a dataset
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeacherWeeklyCommitments'
+    put:
+      tags: [teachers]
+      operationId: updateTeacherCommitment
+      summary: Store or take back the decision „Не е заетост“ for one weekly commitment; a lifted one does not block new runs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherCommitmentDecision'
+      responses:
+        '200':
+          description: The commitment after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyCommitment'
+        '400':
+          description: A missing or unreadable field, no such commitment in the newest dataset, or one that cannot be lifted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/constraints:
     get:
       tags: [constraints]
@@ -2561,6 +2598,59 @@ components:
           type: string
           enum: [UNAVAILABLE, UNWANTED, PREFERRED]
           description: UNAVAILABLE is a hard rule (teacher-unavailable, R11), UNWANTED and PREFERRED a soft one (teacher-preference, R16)
+    TeacherWeeklyCommitments:
+      type: object
+      required: [teacher, commitments]
+      properties:
+        teacher:
+          type: string
+          description: Teacher name as in the perfokarta export
+        commitments:
+          type: array
+          description: Sorted by day and hours
+          items:
+            $ref: '#/components/schemas/WeeklyCommitment'
+    WeeklyCommitment:
+      type: object
+      required: [day, from, to, kind, notes, liftable, lifted]
+      properties:
+        day:
+          $ref: '#/components/schemas/Weekday'
+        from:
+          $ref: '#/components/schemas/ClockTime'
+        to:
+          $ref: '#/components/schemas/ClockTime'
+        kind:
+          type: string
+          description: What the commitment is, as in the perfokarta (syvet)
+        notes:
+          type: array
+          description: The different notes of the teacher (zabelejka), in the order of the file; for a person to read
+          items:
+            type: string
+        liftable:
+          type: boolean
+          description: True for „ДРУГА ЗАЕТОСТ“; councils and other kinds always block
+        lifted:
+          type: boolean
+          description: True when staff decided „Не е заетост“, so it does not block the teacher
+    TeacherCommitmentDecision:
+      type: object
+      required: [teacher, day, from, to, lifted]
+      properties:
+        teacher:
+          type: string
+          maxLength: 200
+          description: Teacher name; the decision is kept by name, day and hours, so a new import keeps it
+        day:
+          $ref: '#/components/schemas/Weekday'
+        from:
+          $ref: '#/components/schemas/ClockTime'
+        to:
+          $ref: '#/components/schemas/ClockTime'
+        lifted:
+          type: boolean
+          description: True stores „Не е заетост“, false takes it back
     SubstitutionNeed:
       type: object
       required: [date, dayLabel, week, teacherId, teacherName, reason, from, to, status, groups]

@@ -135,6 +135,12 @@ erDiagram
     timestamp created_at
     varchar created_by
   }
+  lifted_commitment {
+    varchar teacher_name
+    varchar day
+    varchar start_time
+    varchar end_time
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has

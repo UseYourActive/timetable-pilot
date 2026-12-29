@@ -14,6 +14,7 @@ import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.datasets.entity.RoomRequest;
+import bg.tuvarna.timetable.datasets.entity.WeeklyCommitment;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
@@ -116,6 +117,9 @@ public final class LessonAssembler {
   /** A perfokarta with the year it belongs to. */
   private record Card(PkYear year, Perfokarta perfokarta) {}
 
+  /** What makes a weekly commitment one entry: the reason of the block is its kind. */
+  private record CommitmentKey(String teacher, BlockedTime block) {}
+
   /** Mutable state of one assembly. */
   private final class Run {
     private final List<LessonSpec> lessons = new ArrayList<>();
@@ -124,6 +128,9 @@ public final class LessonAssembler {
     private final List<CourseProjectItem> projects = new ArrayList<>();
     private final List<DatedAbsence> absences = new ArrayList<>();
     private final Set<String> warnings = new LinkedHashSet<>();
+
+    /** The notes of each weekly commitment: teacher name and block. */
+    private final Map<CommitmentKey, Set<String>> commitments = new LinkedHashMap<>();
 
     /** The perfokartas read so far: id and the teacher whose classes they became. */
     private final Map<String, String> teacherByCard = new HashMap<>();
@@ -153,6 +160,7 @@ public final class LessonAssembler {
             if (!blocked.contains(block.get())) {
               blocked.add(block.get());
             }
+            commitment(name, block.get(), membership);
           } else if (!dated.isEmpty()) {
             dated.stream().filter(a -> !absences.contains(a)).forEach(absences::add);
           } else {
@@ -179,6 +187,16 @@ public final class LessonAssembler {
       for (Card card : cards) {
         perfokarta(teacher, card.year(), card.perfokarta());
       }
+    }
+
+    /** Keeps the note of a commitment; the same kind, day and hours are one entry. */
+    private void commitment(String teacherName, BlockedTime block, PkMembership membership) {
+      BlockedTime entry =
+          new BlockedTime(block.day(), block.from(), block.to(), block.reason().strip());
+      Set<String> notes =
+          commitments.computeIfAbsent(
+              new CommitmentKey(teacherName.strip(), entry), key -> new LinkedHashSet<>());
+      Memberships.note(membership).ifPresent(notes::add);
     }
 
     /**
@@ -456,7 +474,14 @@ public final class LessonAssembler {
           List.copyOf(warnings),
           settings.specialties(),
           absences,
-          partTimeLessons);
+          partTimeLessons,
+          commitments.entrySet().stream().map(e -> weekly(e.getKey(), e.getValue())).toList());
+    }
+
+    private WeeklyCommitment weekly(CommitmentKey key, Set<String> notes) {
+      BlockedTime block = key.block();
+      return new WeeklyCommitment(
+          key.teacher(), block.day(), block.from(), block.to(), block.reason(), List.copyOf(notes));
     }
 
     // ---------------------------------------------------------------- one weekly class

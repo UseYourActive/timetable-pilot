@@ -20,7 +20,8 @@ public class SaveLock {
     CALENDAR(1),
     AVAILABILITY(2),
     STUDENTS(3),
-    SETTINGS(4);
+    SETTINGS(4),
+    COMMITMENTS(5);
 
     /** Second key of the lock; fixed, so servers of two versions agree on it. */
     final int key;
