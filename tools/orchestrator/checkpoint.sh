@@ -6,5 +6,5 @@ start=$(git rev-parse HEAD)
 while sleep 120; do
   if [ -f .agent/checks-running ] && [ "$SECONDS" -lt 900 ]; then continue; fi
   [ "$(git rev-parse HEAD)" = "$start" ] ||
-    git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+    bash "$(dirname "$0")/push.sh"
 done

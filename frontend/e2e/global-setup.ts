@@ -1,25 +1,13 @@
 import type { FullConfig } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import type { DatasetSummary, TimetableStatus } from '../src/api/client';
+import { SETUP, staffToken } from './staff';
 
-const TOKEN_FILE = fileURLToPath(new URL('../../.run/staff-token', import.meta.url));
-const SETUP = 'node tools/workspace/setup.mjs --frontend';
 const DATASET = 'ai-sit.json';
 /** The sample is planned for a few seconds; it may keep some hard rules broken, which the search does not mind. */
 const PLAN_SECONDS = 5;
 const PLAN_LIMIT_MS = 120_000;
 /** One call; a server that is away must be reported within 30 s, not by a timeout of each test. */
 const CALL_LIMIT_MS = 10_000;
-
-function staffToken(): string {
-  if (process.env.E2E_STAFF_TOKEN) return process.env.E2E_STAFF_TOKEN;
-  try {
-    return readFileSync(TOKEN_FILE, 'utf8').trim();
-  } catch (cause) {
-    throw new Error(`No staff token to plan a timetable with: set E2E_STAFF_TOKEN or run ${SETUP}`, { cause });
-  }
-}
 
 /** Publishes a timetable of the sample for the public search, unless one is published already. */
 export default async function globalSetup(config: FullConfig): Promise<void> {

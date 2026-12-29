@@ -234,7 +234,7 @@ jobs:
           git add -A
           git diff --cached --quiet || git commit -qm "wip: save unfinished work"
           if [ "$(git rev-parse HEAD)" != "$START" ]; then
-            git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+            bash .control/tools/orchestrator/push.sh # waits for a push of checkpoint.sh that is on its way (#821)
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Finish
