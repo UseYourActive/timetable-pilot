@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:31:02.582Z",
+  "at": "2026-12-29T04:32:54.510Z",
   "limit": null,
   "tickets": [
     {
@@ -231,12 +231,12 @@
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
       "kind": "running",
-      "reason": "running: designer on PR #764",
+      "reason": "running: ui-tester on PR #764",
       "also": [
         "PR #764 is being changed"
       ],
-      "state": "[\"running\",null,null,764,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T04:27:53.482Z"
+      "state": "[\"running\",null,null,764,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T04:32:54.510Z"
     },
     {
       "issue": 498,
@@ -295,11 +295,13 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,770,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:31:02.582Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #770",
+      "also": [
+        "PR #770 is being changed"
+      ],
+      "state": "[\"running\",null,null,770,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:32:54.510Z"
     },
     {
       "issue": 530,
@@ -313,13 +315,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #752",
-      "also": [
-        "PR #752 is being changed"
-      ],
-      "state": "[\"running\",null,null,752,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T04:25:02.350Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,752,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T04:32:54.510Z"
     },
     {
       "issue": 537,
@@ -434,11 +434,13 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,741,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:31:02.582Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #741",
+      "also": [
+        "PR #741 is being changed"
+      ],
+      "state": "[\"running\",null,null,741,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:32:54.510Z"
     },
     {
       "issue": 592,
@@ -524,11 +526,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "pr",
-      "reason": "PR #738 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
-      "since": "2026-12-29T04:27:53.482Z"
+      "state": "[\"next\",null,null,738,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T04:32:54.510Z"
     },
     {
       "issue": 625,
