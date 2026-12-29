@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:13:00.868Z",
+  "at": "2026-12-29T18:15:43.390Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "pr",
-      "reason": "PR #890 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,890,null,null,null,null,null]",
-      "since": "2026-12-29T18:05:51.283Z"
+      "state": "[\"next\",null,null,890,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T18:15:43.390Z"
     },
     {
       "issue": 869,
