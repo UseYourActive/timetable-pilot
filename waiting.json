@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:12:58.981Z",
+  "at": "2026-12-29T21:14:01.766Z",
   "limit": null,
   "tickets": [
     {
@@ -333,11 +333,13 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,920,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T21:12:58.981Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #920",
+      "also": [
+        "PR #920 is being changed"
+      ],
+      "state": "[\"running\",null,null,920,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T21:14:01.766Z"
     }
   ]
 }
