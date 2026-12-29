@@ -29,6 +29,7 @@ setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
 ensure_settings() {
   _add_setting() { grep -q "^$1=" "$ENV_FILE" || { printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; log "added $1 to $ENV_FILE"; }; }
   _add_setting GRAFANA_ADMIN_PASSWORD "$(openssl rand -hex 24)"
+  _add_setting STATISTICS_PASSWORD "$(openssl rand -hex 24)"
   _add_setting TIMETABLE_MONITORING 1
   _add_setting TIMETABLE_MONITORING_MIN_MB "$MONITORING_MIN_MB"
 }
@@ -49,11 +50,13 @@ monitoring_on() {
 }
 
 # docker compose for one release directory and one image version, with the profile monitoring when it is on.
+# The profile is given as COMPOSE_PROFILES, which compose.yaml also reads: only then db counts its queries and Keycloak
+# has metrics (#316).
 compose_in() {
-  local dir="$1" version="$2" profile=(); shift 2
-  if monitoring_on; then profile=(--profile monitoring); fi
-  TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
-    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "${profile[@]}" "$@"
+  local dir="$1" version="$2" profiles=""; shift 2
+  if monitoring_on; then profiles=monitoring; fi
+  COMPOSE_PROFILES="$profiles" TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
+    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "$@"
 }
 
 # The services of the profile monitoring, one per line, read from the Compose files of the release, so a service that

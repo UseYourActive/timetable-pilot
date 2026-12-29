@@ -127,26 +127,30 @@ jobs:
         run: |
           sudo .github/scripts/monitoring-containers.sh on
           prom() { sudo docker exec timetable-prometheus-1 wget -qO- "http://127.0.0.1:9090/api/v1/$1"; }
-          jobs='[.data.activeTargets[] | select(.health == "up") | .labels.job] | sort == ["auth", "export", "node", "prometheus", "server"]'
+          jobs='[.data.activeTargets[] | select(.health == "up") | .labels.job] | sort == ["auth", "db", "export", "keycloak", "keycloak-db", "node", "prometheus", "server"]'
           for _ in $(seq 1 24); do prom targets | jq -e "$jobs" >/dev/null && break; sleep 5; done
           prom targets | jq -e "$jobs"
           # Disk, memory and processor of the machine.
           for m in node_filesystem_avail_bytes node_memory_MemAvailable_bytes node_cpu_seconds_total; do
             prom "query?query=count($m)" | jq -e --arg m "$m" '(.data.result | length == 1) or error("no \($m)")'
           done
+          # Both databases answer the statistics user (#316), which has a password of its own.
+          prom 'query?query=sum(pg_up)' | jq -e '.data.result[0].value[1] == "2"'
+          prom 'query?query=count(pg_stat_statements_calls_total)' | jq -e '.data.result | length == 1'
+          test "$(sudo sed -n 's/^STATISTICS_PASSWORD=//p' /etc/timetable/timetable.env | tr -d '\n' | wc -c)" -ge 40
           # Grafana answers on 127.0.0.1 only, to its generated password, with the dashboards of #313.
           pw="$(sudo sed -n 's/^GRAFANA_ADMIN_PASSWORD=//p' /etc/timetable/timetable.env)"
           test "${#pw}" -ge 40
           curl -fsS http://127.0.0.1:3000/api/health
           test "$(curl -s -o /dev/null -w '%{http_code}' -u admin:admin http://127.0.0.1:3000/api/search)" = 401
-          curl -fsS -K - http://127.0.0.1:3000/api/search <<<"user = \"admin:$pw\"" | jq -e 'length >= 3'
-      - name: No path of the public address leads to Grafana, Prometheus, Loki or Tempo (#318)
+          curl -fsS -K - http://127.0.0.1:3000/api/search <<<"user = \"admin:$pw\"" | jq -e 'length >= 4'
+      - name: No path of the public address leads to Grafana, Prometheus, Loki, Tempo or the numbers of Keycloak (#318, #316)
         run: |
           for path in /grafana/ /grafana/login /login /api/health /api/search /api/datasources /prometheus/ /graph \
                       '/api/v1/query?query=up' /api/v1/targets /-/ready /metrics /federate /loki/api/v1/labels /ready \
-                      /tempo/ /api/traces/1 /api/echo /status/config; do
+                      /tempo/ /api/traces/1 /api/echo /status/config /auth/metrics /q/metrics /realms/master/metrics; do
             body="$(curl -sk "https://localhost$path")"
-            if grep -qiE 'grafana|prometheus|loki|\btempo\b|"status": *"success"' <<<"$body"; then
+            if grep -qiE 'grafana|prometheus|loki|\btempo\b|"status": *"success"|jvm_memory|agroal_|keycloak_user|pg_up' <<<"$body"; then
               echo "$path answers from the monitoring:"; head -c 300 <<<"$body"; exit 1
             fi
           done

@@ -67,6 +67,8 @@ TIMETABLE_LISTEN_2=${TIMETABLE_LISTEN_2:-}
 TIMETABLE_MONITORING=${TIMETABLE_MONITORING:-1}
 TIMETABLE_MONITORING_MIN_MB=${TIMETABLE_MONITORING_MIN_MB:-$MONITORING_MIN_MB}
 GRAFANA_ADMIN_PASSWORD=$(secret)
+# The user \`statistics\` of both databases, with which the monitoring reads their statistics and no table (#316).
+STATISTICS_PASSWORD=$(secret)
 EOF
   umask 022
   log "passwords created in $ENV_FILE"
