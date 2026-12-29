@@ -2,9 +2,9 @@
 // paths that cannot affect it; any other file, a file nobody thought of included, runs the job.
 // Jobs under a minute always run. Outside a pull request (main, manual runs) everything runs.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { UNRELATED } from './paths.mjs';
-import { fingerprint, passedBefore } from './reuse.mjs';
+import { fingerprintOfHead, MUTATION, passedBefore } from './reuse.mjs';
 
 /** The jobs whose `if:` reads the output of the `changes` job. */
 export const FILTERED = ['backend', 'container', 'monitoring', 'e2e', 'mutation'];
@@ -51,9 +51,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // The same files have passed the mutation tests before: their result stands (reuse.mjs).
   let print = '';
   if (chosen.mutation) {
-    const tree = execFileSync('git', ['ls-tree', '-r', 'HEAD'], { encoding: 'utf8', maxBuffer: 1e8 });
-    print = fingerprint(tree, readFileSync('.github/workflows/ci.yml', 'utf8'));
-    if (await passedBefore(print, { repository: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN })) {
+    print = fingerprintOfHead(MUTATION);
+    if (await passedBefore(MUTATION, print, { repository: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN })) {
       console.log(`The mutation tests have passed with exactly these files: ${print}`);
       chosen = { ...chosen, mutation: false };
     }
