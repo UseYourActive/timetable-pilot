@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:18:41.794Z",
+  "at": "2026-12-29T02:21:29.272Z",
   "limit": null,
   "tickets": [
     {
@@ -628,11 +628,11 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "pr",
-      "reason": "PR #733 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,733,null,null,null,null,null]",
-      "since": "2026-12-29T02:15:24.128Z"
+      "state": "[\"next\",null,null,733,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:21:29.272Z"
     },
     {
       "issue": 623,
