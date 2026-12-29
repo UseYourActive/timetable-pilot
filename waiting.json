@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:54:07.158Z",
+  "at": "2026-12-29T04:56:06.118Z",
   "limit": null,
   "tickets": [
     {
@@ -10,15 +10,6 @@
       "also": [],
       "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 120,
-      "title": "Thesis: presentation for the defence",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
     },
     {
       "issue": 171,
@@ -51,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #747: `frontend/e2e`",
+      "reason": "same file as PR #770: `frontend/e2e`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/e2e\",747,null,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"same-file\",null,\"frontend/e2e\",770,null,null,null,null,null]",
+      "since": "2026-12-29T04:56:06.118Z"
     },
     {
       "issue": 270,
@@ -275,13 +266,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T04:51:56.718Z"
+      "kind": "pr",
+      "reason": "PR #770 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
+      "since": "2026-12-29T04:56:06.118Z"
     },
     {
       "issue": 530,
@@ -295,13 +284,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #752",
-      "also": [
-        "PR #752 is being changed"
-      ],
-      "state": "[\"running\",null,null,752,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T04:51:56.718Z"
+      "kind": "pr",
+      "reason": "PR #752 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
+      "since": "2026-12-29T04:56:06.118Z"
     },
     {
       "issue": 537,
@@ -333,11 +320,11 @@
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T04:56:06.118Z"
     },
     {
       "issue": 555,
@@ -459,11 +446,13 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T04:50:08.496Z"
+      "kind": "running",
+      "reason": "running: docs-keeper on PR #747",
+      "also": [
+        "PR #747 is being changed"
+      ],
+      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T04:56:06.118Z"
     },
     {
       "issue": 623,
@@ -504,11 +493,11 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T04:56:06.118Z"
     },
     {
       "issue": 699,
