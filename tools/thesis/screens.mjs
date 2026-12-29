@@ -109,6 +109,9 @@ async function cardOnTop(page, name) {
   await card.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 16));
 }
 
+/** The option of a select for this dataset: its name, then a bracket that starts with `detail`. */
+const optionOf = (dataset, detail = '') => new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(${detail}`);
+
 const shots = [];
 async function shot(page, name, options = {}) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
@@ -122,11 +125,34 @@ async function shot(page, name, options = {}) {
 }
 
 /**
+ * The second way to an exam session (#884): the exams proposed from the imported sample, filtered to one specialty and
+ * course and all ticked. The session is not created, so the pictures of the visitor stay as they are.
+ */
+async function proposalShot(page, dataset) {
+  const choose = async (select, option) => {
+    await page.getByRole('combobox', { name: select, exact: true }).click();
+    await page.getByRole('option', { name: option }).first().click();
+    await page.getByRole('listbox').waitFor({ state: 'detached' });
+  };
+  await page.getByRole('button', { name: 'Състави от импортирани данни' }).click();
+  await page.getByText(/^Избрани: 0 от \d+$/).waitFor();
+  await choose('Импорт', optionOf(dataset));
+  await page.getByText(/^Избрани: 0 от \d+$/).waitFor();
+  await choose('Специалност', /^Софтуерни и интернет технологии$/);
+  await choose('Курс', /^2$/);
+  await page.getByRole('checkbox', { name: 'Избери всички показани' }).click();
+  await page.getByText('Избрани: 19 от 104', { exact: true }).waitFor();
+  await cardOnTop(page, 'Нова изпитна сесия');
+  await shot(page, 'exams-proposal');
+}
+
+/**
  * The published timetable of the example group in a calendar. The workspace runs no export service, so the .ics is
  * written by its CalendarBuilder through tools/thesis/GroupCalendar.java (classpath of timetable-export, built with
  * ./mvnw -pl timetable-export -am compile) and shown in FullCalendar with its iCalendar plugin, in the week view of
  * the second teaching week. FullCalendar 6 and ical.js 1 come from --calendar-libs (default ~/.cache/thesis-calendar,
  * filled once by: npm i --prefix ~/.cache/thesis-calendar fullcalendar@6 @fullcalendar/icalendar@6 ical.js@1).
+ * The day ends at 20:00, as the last class does, and the rows fill the height, so that six lines fit into 90 minutes.
  */
 async function calendarShot(browser) {
   const { mkdtempSync } = await import('node:fs');
@@ -154,11 +180,11 @@ async function calendarShot(browser) {
   const week = start.toISOString().slice(0, 10);
   const html = `<!doctype html><html lang="bg"><head><meta charset="utf-8">
 <script src="ical.js"></script><script src="fullcalendar.js"></script><script src="icalendar.js"></script><script src="bg.js"></script>
-<style>body{font-family:Roboto,Arial,sans-serif;margin:16px} .fc-event-title{white-space:normal}</style></head>
+<style>body{font-family:Roboto,Arial,sans-serif;margin:8px 16px} .fc .fc-timegrid-event{font-size:12.5px;line-height:1.05}</style></head>
 <body><div id="cal"></div><script>
 const cal = new FullCalendar.Calendar(document.getElementById('cal'), {
-  initialView: 'timeGridWeek', initialDate: '${week}', locale: 'bg', firstDay: 1, height: 760,
-  slotMinTime: '07:00', slotMaxTime: '21:00', allDaySlot: false, nowIndicator: false, slotEventOverlap: false,
+  initialView: 'timeGridWeek', initialDate: '${week}', locale: 'bg', firstDay: 1, height: 784,
+  slotMinTime: '07:00', slotMaxTime: '20:00', expandRows: true, allDaySlot: false, nowIndicator: false, slotEventOverlap: false,
   headerToolbar: { left: '', center: 'title', right: '' }, hiddenDays: [0, 6],
   eventContent: (arg) => ({ html: '<b>' + arg.timeText + '</b><br>' + arg.event.title
     + (arg.event.extendedProps.location ? '<br>' + arg.event.extendedProps.location : '') }),
@@ -262,7 +288,7 @@ async function main() {
       await page.goto(`${BASE}/#generate`);
       await page.getByRole('heading', { name: /Генериране на разпис/ }).waitFor();
       await page.getByRole('combobox', { name: 'Данни' }).click();
-      await page.getByRole('option', { name: new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(251`) }).first().click();
+      await page.getByRole('option', { name: optionOf(dataset, '251') }).first().click();
       await page.getByLabel('Време (секунди)').fill(String(SECONDS));
       await page.getByRole('button', { name: 'Генерирай' }).click();
       const started = page.locator('tr.Mui-selected');
@@ -316,6 +342,7 @@ async function main() {
       await page.goto(`${BASE}/#exams`);
       await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();
       await shot(page, 'exams-staff');
+      await proposalShot(page, dataset);
       await staff.close();
     }
 

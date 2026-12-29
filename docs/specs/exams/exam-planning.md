@@ -74,6 +74,11 @@ full-time regular session from an imported dataset, so staff do not write them b
 * The order is specialty, course, language, group (2 before 10), discipline. The ids (`exam-1`, `exam-2`, ...) follow
   it, so the same dataset always gives the same answer.
 
+In the client staff choose from this list on the tab „Изпити“, card „Нова изпитна сесия“, button „Състави от импортирани
+данни“ (`ExamProposalPicker`, `ExamProposalTable`, #884). Nothing is ticked at first; only the ticked exams, with the
+corrected examiners and students, are sent to `POST /api/exam-sessions` as a `REGULAR` `FULL_TIME` session with the
+semester and academic year of the proposal. Ticks are not stored: they are lost when staff leave the page or choose another dataset or semester.
+
 Limits: the perfokarta does not say how a discipline is assessed, so the list also has disciplines without an exam
 (`data/ai-sit.json`: 104 exams of 45 disciplines, of which 21 have an official exam under the same name). Names are
 compared as written. Shared sittings, part-time studies, resits and wishes of teachers stay in the session file.
@@ -235,3 +240,4 @@ A preview and a save are both 409 when the run is not a solved draft (solving, f
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
 | 18 | Given the sample dataset, when staff ask for the exams of `ZIMEN`, then 104 exams are proposed, nothing is stored, and with a first and last day they are imported unchanged | `ExamProposalsTest`, `ExamProposalResourceTest` (#883) |
+| 19 | Given the proposed exams, when staff tick those of one specialty and course and give the dates, then exactly these exams become a session whose schedule is solved | `ExamProposalPicker.test.tsx`, `ExamSessionForm.test.tsx`, `frontend/e2e/exams.spec.ts` (#884) |

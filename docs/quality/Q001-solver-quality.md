@@ -93,7 +93,7 @@ The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439so
 
 ### A better search for the whole university
 
-#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The curve of #596 below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
+#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The [curve of #596](#whole-university-over-time) below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
 
 `SampleSolveRun` on `data/umo/zimen-export.json` (2437 weekly classes), two runs at a time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`), the server stopped. Machine: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. Nothing was unplaced in any run. Repeat with the command of #596; for a variant, put a folder with its own `solverConfig.xml` first on the classpath. `SampleSolveRun` now prints the score calculations per second (`SPEED`).
 
@@ -146,7 +146,7 @@ The verdict of the benchmark is "better". A step takes about twice as long as be
 | 1 | -9 / -613 | -10 / -286 | -9 / -262 | -9 / -291 |
 | 2 | -10 / -805 | -10 / -277 | -10 / -237 | -9 / -294 |
 
-On the server (`plan_sample`, 60 s, the default seed) it is -11hard/-236soft against -9hard/-303soft of `main`; the chosen search gave the same score twice, so it had settled there. All hard points are R10 and R11 of the two teachers with fewer free blocks than part-time sessions (#531), and how many blocks they have depends on where the weekly classes go. The likely cause is that a short memory rarely leaves such a placement again. One point is also the spread between the seeds of `main`, and three seeds do not settle it. The choice stays, because it is far ahead on the whole university, which the rule of the ticket measures; a search that keeps both is open.
+On the server (`plan_sample`, 60 s, the default seed) it is -11hard/-236soft against -9hard/-303soft of `main`; the chosen search gave the same score twice, so it had settled there. All hard points are R10 and R11 of the two teachers with fewer free blocks than part-time sessions (#531), and how many blocks they have depends on where the weekly classes go. The likely cause is that a short memory rarely leaves such a placement again. One point is also the spread between the seeds of `main`, and three seeds do not settle it. The choice stays, because it is far ahead on the whole university, which the rule of the ticket measures. The search that keeps both was found in #852 ([the next entry](#the-hard-points-of-part-time-classes)).
 
 Not tried: tabu search, simulated annealing, great deluge and an acceptance shorter than 10. The screening is one seed per variant, so it is enough to choose between variants this far apart, not to rank close ones.
 
@@ -171,9 +171,130 @@ Not tried: tabu search, simulated annealing, great deluge and an acceptance shor
 
 This is the first generated timetable of the whole university with fewer gaps than the official one after 300 s. The caveats of #89 at the end of this file still apply: they make the official gaps look smaller, not larger.
 
-**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528.
+**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528. The curve and the time were measured again in [the entry of #853](#whole-university-over-time-with-the-new-search).
+
+### The hard points of part-time classes
+
+#852, 2026-12-29. **Result: a variant fulfils every point of the rule and is in `solverConfig.xml`.** The ten seeds confirm that the search of #597 loses hard points with part-time classes (1.3 on average); one more move of our own, `planning/control/moves/FreeBlockMoveFactory`, wins them back and more. No rule, level, weight or limit changed.
+
+**The best possible hard score of this sample is -8.** Each part-time session needs a 3-hour block in which its teacher is free. И. Иванова has 32 sessions and 25 free blocks, Г. Копчев 35 sessions and 34 blocks, both counted before any weekly class is placed (`PartTimeCapacityTest`). Each session too many (7 + 1) either shares a block with another class of the teacher (R10) or stands in a blocked time (R11), and both cost at least one point. Every block of Копчев that a weekly class takes in the first term week (14 to 19 September) costs one more.
+
+**How it was measured.** `SampleSolveRun` has the new option `-Dpart-time=true`: it adds the part-time classes of the file, built as on the server (period 2026-08-31 to 2026-09-19, 2026-09-07 free, term start 2026-09-14, absences of the teachers), and prints the number of classes and the teachers with too few blocks. Two runs at a time, each pinned to its own physical core, the server stopped and no build running. Machine: Intel Xeon 6975P-C, 2 physical cores with 2 threads each, 15 GB, Linux 7.0.0-1021-aws, Java 21.0.13. On this machine the threads of one core are 0 and 2, and 1 and 3 (`lscpu -e` shows it), so `taskset -c 0,2` and `taskset -c 1,3`. Repeat with
+
+```bash
+cd timetable-app
+taskset -c 0,2 java -Dpart-time=true -Dseed=5 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.SampleSolveRun 60
+```
+
+For another search, put a folder with its own `solverConfig.xml` first on the classpath: the one before #597 has an empty `<localSearch/>`, the one of #597 is this file without `FreeBlockMoveFactory`.
+
+**Decision, seeds 5 to 14, 60 s**, 364 classes (251 weekly, 113 part-time), hard / soft. The first two columns ran together, the third directly after them:
+
+| Seed | Before #597 | Search of #597 | Chosen: #597 and the new move |
+| --- | --- | --- | --- |
+| 5 | -9 / -370 | -10 / -239 | -8 / -299 |
+| 6 | -9 / -317 | -11 / -222 | -8 / -339 |
+| 7 | -10 / -319 | -10 / -274 | -8 / -307 |
+| 8 | -8 / -403 | -10 / -283 | -9 / -286 |
+| 9 | -10 / -323 | -11 / -252 | -8 / -345 |
+| 10 | -10 / -300 | -10 / -265 | -8 / -281 |
+| 11 | -9 / -396 | -11 / -244 | -8 / -307 |
+| 12 | -9 / -364 | -10 / -277 | -9 / -258 |
+| 13 | -8 / -455 | -10 / -277 | -8 / -267 |
+| 14 | -9 / -475 | -11 / -265 | -9 / -275 |
+| **Mean hard** | -9.10 | -10.40 | -8.30 |
+| **Mean soft** | -372 | -260 | -296 |
+| Unplaced classes, all runs | 0 | 0 | 0 |
+| Score calculations per second, median | 22651 | 20040 | 19218 |
+
+The chosen search reaches the bound of -8 in 7 of 10 runs. The search of #597 leaves Копчев with 31 or 32 free blocks, the chosen one with 33 or 34; И. Иванова has 25 in every run. Its soft score is lower than that of the search of #597 (mean -296 against -260): the weekly classes that leave a block get a less good time. It is still better than before #597, and a hard point counts first.
+
+**Why the short memory loses points.** To give Копчев another block, a weekly class must first leave it. That step only costs: the class leaves a good place and the block is still empty. Late acceptance over 400 steps accepts such a detour, over 10 steps rarely. The new move does both at once: a part-time class that clashes goes to another block, and up to two weekly classes that stand there get another free time and room. It never takes a pinned class and only uses the candidate times and rooms of a class (`FreeBlockMoveFactoryTest`). Without part-time classes it offers no moves.
+
+**Screening, seeds 0 to 4, 60 s**, hard / soft; other seeds than those of the decision:
+
+| Variant | 0 | 1 | 2 | 3 | 4 | Mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| #597 with late acceptance 50 instead of 10 | -10 / -223 | -9 / -242 | -10 / -225 | -9 / -268 | -10 / -246 | -9.6 / -241 |
+| #597 and the new move, weight 0.2 (chosen) | -8 / -263 | -9 / -277 | -8 / -304 | -9 / -267 | -8 / -343 | -8.4 / -291 |
+| #597 and the new move, weight 1 | -8 / -284 | -9 / -278 | -8 / -325 | -8 / -274 | -9 / -313 | -8.4 / -295 |
+
+Both weights have the same mean hard score; 0.2 was chosen because it makes more score calculations per second and changes the search of #597 least. Late acceptance 50 ran last, after the choice, for comparison. Late acceptance 200 was not repeated at 60 s; its 30 s runs are in the entry of #597.
+
+**Whole university, 300 s**, 2437 weekly classes and no part-time ones, both searches at the same time for each seed:
+
+| Seed | Setting | Hard | Soft | Gap hours of subgroups | Gap hours of teachers | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | Search of #597 | -17 | -1001 | 78 | 25 | 0 | 6859 |
+| 0 | Chosen | -17 | -1003 | 80 | 23 | 0 | 6760 |
+| 1 | Search of #597 | -17 | -1043 | 112 | 39 | 0 | 6609 |
+| 1 | Chosen | -17 | -1041 | 112 | 37 | 0 | 6723 |
+
+The limits of the rule are 250 gap hours of subgroups for seed 0 and 232 for seed 1. The new move does nothing here, so the differences between the two searches are the spread of runs with a time limit.
+
+**Sample without part-time classes, 60 s**, chosen search, seeds 0, 1 and 2: 0hard/-38soft, 0hard/-56soft, 0hard/-92soft, median -56 soft (limit -130), nothing unplaced.
+
+### Whole university over time with the new search
+
+#853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed.
+
+`data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing was built or tested meanwhile. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
+
+```bash
+cd timetable-app
+taskset -c 0,1 java -Dseed=0 -Dmarks=60,120,300,600,1200 \
+  -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.SampleSolveRun 1800 ../data/umo/zimen-export.json
+```
+
+Rules: score (matches). The row of 1800 s is the block `END`.
+
+| Seed | Seconds | Hard | Soft | Better soft than the mark before | R6 | R7 | R8 | R13 teachers | R13 subgroups | Teacher gap hours | Subgroup gap hours | Unplaced |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 60 | -17 | -1299 | | -17 (13) | -860 (43) | 0 | -123 (55) | -316 (71) | 123 | 158 | 0 |
+| 0 | 120 | -17 | -1062 | 18.2 % | -17 (13) | -820 (41) | 0 | -34 (16) | -208 (45) | 34 | 104 | 0 |
+| 0 | 300 | -17 | -991 | 6.7 % | -17 (13) | -820 (41) | 0 | -23 (11) | -148 (32) | 23 | 74 | 0 |
+| 0 | 600 | -17 | -935 | 5.7 % | -17 (13) | -800 (40) | 0 | -19 (9) | -116 (30) | 19 | 58 | 0 |
+| 0 | 1200 | -17 | -917 | 1.9 % | -17 (13) | -800 (40) | 0 | -13 (6) | -104 (26) | 13 | 52 | 0 |
+| 0 | 1800 | -17 | -917 | 0.0 % | -17 (13) | -800 (40) | 0 | -13 (6) | -104 (26) | 13 | 52 | 0 |
+| 1 | 60 | -17 | -1395 | | -17 (13) | -840 (42) | -20 (1) | -115 (55) | -420 (88) | 115 | 210 | 0 |
+| 1 | 120 | -17 | -1119 | 19.8 % | -17 (13) | -820 (41) | 0 | -45 (23) | -254 (53) | 45 | 127 | 0 |
+| 1 | 300 | -17 | -1027 | 8.2 % | -17 (13) | -780 (39) | 0 | -31 (16) | -216 (45) | 31 | 108 | 0 |
+| 1 | 600 | -17 | -988 | 3.8 % | -17 (13) | -780 (39) | 0 | -20 (10) | -188 (38) | 20 | 94 | 0 |
+| 1 | 1200 | -17 | -970 | 1.8 % | -17 (13) | -780 (39) | 0 | -14 (7) | -176 (35) | 14 | 88 | 0 |
+| 1 | 1800 | -17 | -966 | 0.4 % | -17 (13) | -780 (39) | 0 | -12 (7) | -174 (35) | 12 | 87 | 0 |
+
+The first placement was finished before 60 s in both runs, and nothing is unplaced at any mark. The runs made 7656 (seed 0) and 7944 (seed 1) score calculations per second.
+
+**Why 600 s.** The rule is the one of #596: the first mark after which the next one brings no better hard score and less than 5 % better soft score in both runs. The hard score is the same at every mark, so the soft score decides:
+
+| Mark | Next mark | Seed 0: better soft | Seed 1: better soft | Less than 5 % in both |
+| --- | --- | --- | --- | --- |
+| 60 | 120 | 18.2 % | 19.8 % | no |
+| 120 | 300 | 6.7 % | 8.2 % | no |
+| 300 | 600 | 5.7 % | 3.8 % | no |
+| **600** | 1200 | 1.9 % | 1.8 % | **yes** |
+| 1200 | 1800 | 0.0 % | 0.4 % | yes |
+
+No later step brings 5 % or more again. The step from 300 to 600 s misses the limit in one run only, by 0.7 points (56 of 991 soft points), so 300 s is nearly as good. After 600 s another 20 minutes bring 18 and 22 soft points. With the old search 1800 s was too short to see the end of the curve; now the curve is almost flat after 600 s.
+
+**Hard points left by rule.** R6 (`max-daily-hours`): 17 points in 13 matches at every mark of both runs, the 7-hour limits that cannot be kept with whole classes (#527). All other hard rules: 0 at every mark. More time does not lower the hard score.
+
+**Gap hours against the official timetable**, both sides with the count of #528:
+
+| | Seed 0, 600 s | Seed 1, 600 s | Seed 0, 1800 s | Seed 1, 1800 s | Official |
+| --- | --- | --- | --- | --- | --- |
+| Subgroup gap hours | 58 | 94 | 52 | 87 | 422 |
+| Teacher gap hours | 19 | 20 | 13 | 12 | 346 |
+
+At the recommended time subgroups have 364 and 328 gap hours fewer than in the official timetable, and teachers 327 and 326 fewer. Waiting until 1800 s saves 6 and 7 more for subgroups, and 6 and 8 for teachers. The caveats of "vs official" at the end of this file apply: overlapping classes and the missing 98 sport classes make the official gaps look smaller, not larger.
+
+Two seeds show the direction, not the spread. A time limit does not repeat exactly, and a slower machine needs longer for the same result.
 
 ### Whole university over time
+
+**The recommended time of this entry is replaced by [the entry of #853](#whole-university-over-time-with-the-new-search)**, which measured the curve again with the search in use. The numbers below stay as a record of the search before #597.
 
 #596, 2026-12-29, commit `ab9969e2` (`main` at `0fb4d2a1` and the marks of `SampleSolveRun`; no rule, weight, limit or solver setting changed). `data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`). Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing else was built. Repeat with
 

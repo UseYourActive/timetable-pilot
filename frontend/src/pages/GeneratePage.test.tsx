@@ -63,13 +63,13 @@ describe('GeneratePage', () => {
     expect(timeField()).toHaveValue(60);
     expect(timeField()).toHaveAccessibleDescription('Предложено за 251 занятия: 1 мин');
     choose(/Целият университет/);
-    expect(timeField()).toHaveValue(1800);
-    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 30 мин');
+    expect(timeField()).toHaveValue(600);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 10 мин');
     choose(/АИ СИТ/);
     expect(timeField()).toHaveValue(60);
     choose(/Целият университет/);
     fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
-    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 1800 } });
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 600 } });
   });
 
   it('keeps the typed time when other data is chosen, and sends it (#600)', () => {
@@ -78,7 +78,7 @@ describe('GeneratePage', () => {
     fireEvent.change(timeField(), { target: { value: '30' } });
     choose(/Целият университет/);
     expect(timeField()).toHaveValue(30);
-    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 30 мин');
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 10 мин');
     fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
     expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 30 } });
   });
@@ -107,7 +107,7 @@ describe('GeneratePage', () => {
     expect(timeField()).toBeDisabled();
     expect(screen.queryByText(/Предложено/)).not.toBeInTheDocument();
     rerender(page([university], true));
-    expect(timeField()).toHaveValue(1800);
+    expect(timeField()).toHaveValue(600);
     rerender(page([], true));
     expect(screen.getByText('Първо импортирайте перфокарти.')).toBeInTheDocument();
     expect(screen.queryByText(/Предложено/)).not.toBeInTheDocument();

@@ -176,7 +176,7 @@ sequenceDiagram
 
 ## Exam schedules through the API (F8, F13, F14, F15)
 
-Staff can start from a proposal: `GET /api/datasets/{datasetId}/exam-proposal?semester=ZIMEN|LETEN` turns the full-time lectures of an imported dataset into a list of exams (`ExamProposals`, #883). It stores nothing; its `exams` fit step 1 unchanged once staff add the session. The rules are in the [exam spec](../specs/exams/exam-planning.md#proposed-exams).
+Staff can start from a proposal: `GET /api/datasets/{datasetId}/exam-proposal?semester=ZIMEN|LETEN` turns the full-time lectures of an imported dataset into a list of exams (`ExamProposals`, #883). It stores nothing; its `exams` fit step 1 unchanged once staff add the session. In the client staff tick and correct them on the tab „Изпити“ (`ExamProposalPicker`, #884). The rules are in the [exam spec](../specs/exams/exam-planning.md#proposed-exams).
 
 1. `POST /api/exam-sessions` stores an exam session document (`ExamSessionInput`, [exam spec](../specs/exams/exam-planning.md)) as-is in `exam_session` after building its problem once; a missing or wrong field is 400 and the detail names it (`Грешно поле session.firstDay: ...`).
 2. `POST /api/exam-schedules {sessionId, timeLimitSeconds}` starts the `exams` solver in the background (202); `GET /api/exam-schedules/{id}` shows the live score while solving, `POST .../stop` keeps the best schedule so far.

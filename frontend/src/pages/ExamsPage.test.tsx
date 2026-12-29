@@ -69,7 +69,7 @@ describe('ExamsPage', () => {
     mockGet([]);
     const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, status: 'SOLVING' }));
     render(<ExamsPage staff />);
-    expect(await screen.findByText('Още няма изпитни графици. Импортирайте сесия и я генерирайте.')).toBeInTheDocument();
+    expect(await screen.findByText('Още няма изпитни графици. Импортирайте или съставете сесия и я генерирайте.')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Генерирай' }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 60 } }),
@@ -308,7 +308,7 @@ describe('ExamsPage', () => {
     render(<ExamsPage staff />);
     expect(screen.getByRole('progressbar', { name: 'Зареждане на изпитните сесии' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
-    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте или съставете изпитна сесия.')).not.toBeInTheDocument();
   });
 
   it('tells staff that the sessions could not be loaded, not to import again, and loads them on request', async () => {
@@ -320,7 +320,7 @@ describe('ExamsPage', () => {
         : (working as (p: string) => unknown)(path)) as never);
     render(<ExamsPage staff />);
     expect(await screen.findByText(/Изпитните сесии не могат да бъдат заредени\. Сървърът не успя/)).toBeInTheDocument();
-    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте или съставете изпитна сесия.')).not.toBeInTheDocument();
 
     get.mockImplementation(working);
     fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
@@ -330,7 +330,7 @@ describe('ExamsPage', () => {
   it('asks staff to import once the server answered without sessions', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([]));
     render(<ExamsPage staff />);
-    expect(await screen.findByText('Първо импортирайте изпитна сесия.')).toBeInTheDocument();
+    expect(await screen.findByText('Първо импортирайте или съставете изпитна сесия.')).toBeInTheDocument();
   });
 
   describe('while a run is solved', () => {

@@ -7,9 +7,10 @@ describe('suggestedSeconds', () => {
     [251, 60],
     [300, 60],
     [301, 120],
-    [1000, 660],
+    [1000, 240],
     // The recommended time of Q001 for the whole university.
-    [2437, 1800],
+    [2437, 600],
+    // The limit of the contract.
     [100000, 3600],
   ])('suggests for %i classes %i seconds', (lessons, seconds) => {
     expect(suggestedSeconds(lessons)).toBe(seconds);
@@ -24,6 +25,6 @@ describe('suggestedSeconds', () => {
       before = seconds;
     }
     expect(wrong).toEqual([]);
-    expect(before).toBe(3600);
+    expect(before).toBe(1560);
   });
 });
