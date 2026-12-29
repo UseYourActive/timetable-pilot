@@ -208,7 +208,7 @@ class EarlierPlacesResourceTest {
 
   /**
    * The earlier places by class. Every entry of a class, on the sheets of groups and of rooms, has
-   * the same one, or none of them has the field.
+   * the same one, or none of them has the field. Part-time classes are on no room sheet.
    */
   private static Map<String, Object> earlier(RequestSpecification reader, UUID id) {
     Map<String, Object> places = new HashMap<>();
@@ -234,7 +234,8 @@ class EarlierPlacesResourceTest {
         }
       });
       if (path.equals("/room-sheets")) {
-        assertThat(found).isEqualTo(places);
+        assertThat(classes.keySet())
+            .allSatisfy(lesson -> assertThat(found.get(lesson)).isEqualTo(places.get(lesson)));
       }
       places.putAll(found);
     }
