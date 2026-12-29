@@ -29,6 +29,7 @@ import {
 } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
+import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
@@ -77,7 +78,7 @@ export function GeneratePage({
   onChanged,
 }: Props) {
   const [datasetId, setDatasetId] = useState<string>('');
-  const [seconds, setSeconds] = useState(60);
+  const [seconds, setSeconds] = useState<number | undefined>(60);
   const [error, setError] = useState<string>();
   const [stopError, setStopError] = useState<string>();
   const [starting, setStarting] = useState(false);
@@ -123,7 +124,7 @@ export function GeneratePage({
   }, [runId, runStatus, runScore, keep]);
 
   async function start() {
-    if (starting) return;
+    if (starting || seconds === undefined) return;
     setError(undefined);
     setStarting(true);
     try {
@@ -180,7 +181,8 @@ export function GeneratePage({
             }}
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}
-            sx={{ alignItems: { xs: 'stretch', md: 'center' } }}
+            // At the top, so the row stays in place when the time shows its error.
+            sx={{ alignItems: { xs: 'stretch', md: 'flex-start' } }}
           >
             <TextField
               select
@@ -199,19 +201,12 @@ export function GeneratePage({
                 </MenuItem>
               ))}
             </TextField>
-            <TextField
-              type="number"
-              label="Време (секунди)"
-              value={seconds}
-              disabled={loading}
-              onChange={(e) => setSeconds(Math.max(1, Math.min(3600, Number(e.target.value))))}
-              sx={{ width: { md: 160 } }}
-            />
+            <SecondsField value={seconds} onChange={setSeconds} disabled={loading} />
             <Button
               type="submit"
               variant="contained"
               startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
-              disabled={loading || starting}
+              disabled={loading || starting || seconds === undefined}
             >
               Генерирай
             </Button>

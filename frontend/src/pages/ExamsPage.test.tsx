@@ -74,6 +74,35 @@ describe('ExamsPage', () => {
     );
   });
 
+  it('sends the time typed after the field was emptied', async () => {
+    mockGet([]);
+    const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, status: 'SOLVING' }));
+    render(<ExamsPage staff />);
+    const time = await screen.findByRole('spinbutton', { name: 'Време (секунди)' });
+    await waitFor(() => expect(time).toBeEnabled());
+    expect(time).toHaveValue(60);
+    fireEvent.change(time, { target: { value: '' } });
+    expect(time).toHaveValue(null);
+    fireEvent.change(time, { target: { value: '30' } });
+    const button = screen.getByRole('button', { name: 'Генерирай' });
+    fireEvent.click(button);
+    expect(post).toHaveBeenCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 30 } });
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it.each(['', '0', '3601', '1.5'])('explains the time "%s" at its field and sends nothing', async (text) => {
+    mockGet([]);
+    const post = vi.spyOn(api, 'POST');
+    render(<ExamsPage staff />);
+    const time = await screen.findByRole('spinbutton', { name: 'Време (секунди)' });
+    await waitFor(() => expect(time).toBeEnabled());
+    fireEvent.change(time, { target: { value: text } });
+    expect(time).toHaveAccessibleDescription('Въведете цяло число от 1 до 3600.');
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    fireEvent.submit(time.closest('form')!);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
     // A promise, as newer browsers return it: an effect that passes it on breaks the page.
     const scroll = vi.fn<() => unknown>(() => Promise.resolve());

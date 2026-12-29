@@ -42,6 +42,36 @@ describe('GeneratePage', () => {
     expect(screen.queryByRole('progressbar', { name: 'Зареждане на данните' })).not.toBeInTheDocument();
   });
 
+  it('sends 60 seconds when the time is not changed', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show();
+    expect(screen.getByRole('spinbutton', { name: 'Време (секунди)' })).toHaveValue(60);
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd1', timeLimitSeconds: 60 } });
+  });
+
+  it('sends the time typed after the field was emptied', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show();
+    const time = screen.getByRole('spinbutton', { name: 'Време (секунди)' });
+    fireEvent.change(time, { target: { value: '' } });
+    expect(time).toHaveValue(null);
+    fireEvent.change(time, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd1', timeLimitSeconds: 30 } });
+  });
+
+  it.each(['', '0', '3601', '1.5'])('explains the time "%s" at its field and sends nothing', (text) => {
+    const post = vi.spyOn(api, 'POST');
+    show();
+    const time = screen.getByRole('spinbutton', { name: 'Време (секунди)' });
+    fireEvent.change(time, { target: { value: text } });
+    expect(time).toHaveAccessibleDescription('Въведете цяло число от 1 до 3600.');
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    fireEvent.submit(time.closest('form')!);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('says in Bulgarian why a run could not be started when the server fails', async () => {
     vi.spyOn(api, 'POST').mockResolvedValue({
       error: { detail: 'Internal Server Error' },
