@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:00:17.740Z",
+  "at": "2026-12-29T04:01:48.846Z",
   "limit": null,
   "tickets": [
     {
@@ -515,11 +515,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T04:00:17.740Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T04:01:48.846Z"
     },
     {
       "issue": 623,
@@ -576,15 +576,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",764,null,null,null,null,null]",
       "since": "2026-12-29T03:41:55.647Z"
-    },
-    {
-      "issue": 715,
-      "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T04:00:17.740Z"
     },
     {
       "issue": 727,
