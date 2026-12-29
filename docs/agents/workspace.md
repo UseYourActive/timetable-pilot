@@ -4,7 +4,7 @@ Each run starts on an empty Linux runner. Two commands save the agent from worki
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `node tools/workspace/setup.mjs` | Installs the client packages when needed (see below), generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, fetches the libraries of export and auth for the quick check, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
+| `node tools/workspace/setup.mjs` | Installs the client packages when needed (see below), generates the client, builds both server modules (`-Pfast`, with `ArchitectureTest` so the test runner is fetched too), fetches the libraries of export and auth for the quick check, starts its own Postgres (`timetable-agent-db`, port 55432) and the server from a copy of the jar in `.run/app`, imports `data/ai-sit.json`, checks that the server answers and makes the read-only user of the [database tool](database-tool.md) | about 50 s with the caches |
 | `node tools/workspace/setup.mjs --wait` | Waits for a setup started in the background and prints its line | |
 | `node tools/workspace/setup.mjs --frontend` | Also starts the client dev server on port 5173 (the UI tester and the designer) | |
 | `node tools/workspace/setup.mjs --stop` | Stops the server, the client and the database | |
