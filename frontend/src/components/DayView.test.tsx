@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Sheet, SheetEntry } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -41,6 +41,22 @@ describe('DayView', () => {
     expect(screen.getByRole('heading', { name: '03.10.2026 г.' })).toBeInTheDocument();
     expect(screen.getByText('зала 301 Е · гл. ас. Петров · подгрупа а · седм. 1-7')).toBeInTheDocument();
     expect(screen.getByText('Забележка: Занятията са в НУК')).toBeInTheDocument();
+  });
+
+  it('lists the course projects under the days and before the note', () => {
+    const projects = ['к.пр. Web програмиране - 408ТВ - доц. Иванов', 'к.пр. Бази от данни - 301 Е - гл. ас. Петров'];
+    render(<DayView sheet={{ ...partTime, electives: projects }} grid={DEFAULT_GRID} />);
+    const headings = screen.getAllByRole('heading', { level: 4 });
+    expect(headings.map((h) => h.textContent)).toEqual(['03.10.2026 г.', '10.10.2026 г.', 'Курсови проекти']);
+    const list = screen.getByRole('list', { name: 'Курсови проекти' });
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(projects);
+    const note = screen.getByText(/^Забележка:/);
+    expect(list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no heading for course projects when the group has none', () => {
+    render(<DayView sheet={partTime} grid={DEFAULT_GRID} />);
+    expect(screen.queryByText(/Курсови проекти/)).not.toBeInTheDocument();
   });
 
   it('starts the name of a weekday with a capital letter', () => {
