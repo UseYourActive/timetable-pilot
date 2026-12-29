@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:54:15.458Z",
+  "at": "2026-12-29T05:55:48.401Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #775: `frontend/src/lib/format.ts`",
+      "reason": "same file as ticket #558: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",775,null,null,null,null,null]",
-      "since": "2026-12-29T05:44:14.356Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",null,558,null,null,null,null]",
+      "since": "2026-12-29T05:55:48.401Z"
     },
     {
       "issue": 252,
@@ -125,10 +125,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #775: `frontend/src/api/client.ts`",
+      "reason": "same file as ticket #252: `frontend/vite.config.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",775,null,null,null,null,null]",
-      "since": "2026-12-29T05:00:50.556Z"
+      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",null,252,null,null,null,null]",
+      "since": "2026-12-29T05:55:48.401Z"
     },
     {
       "issue": 396,
@@ -214,20 +214,22 @@
     {
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
-      "kind": "pr",
-      "reason": "PR #781 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,781,null,null,null,null,null]",
-      "since": "2026-12-29T05:45:40.877Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #781",
+      "also": [
+        "PR #781 is being changed"
+      ],
+      "state": "[\"running\",null,null,781,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:55:48.401Z"
     },
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #775: `frontend/src/api/client.ts`",
+      "reason": "same file as ticket #558: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",775,null,null,null,null,null]",
-      "since": "2026-12-29T05:44:14.356Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,558,null,null,null,null]",
+      "since": "2026-12-29T05:55:48.401Z"
     },
     {
       "issue": 499,
@@ -293,15 +295,6 @@
       "since": "2026-12-29T05:44:14.356Z"
     },
     {
-      "issue": 551,
-      "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "pr",
-      "reason": "PR #775 is approved and waits to be merged; 4 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,775,null,null,null,null,null]",
-      "since": "2026-12-29T05:35:43.661Z"
-    },
-    {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
@@ -332,19 +325,10 @@
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #775: `frontend/src/lib/errors.ts`",
+      "reason": "same file as ticket #538: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/lib/errors.ts\",775,null,null,null,null,null]",
-      "since": "2026-12-29T05:00:50.556Z"
-    },
-    {
-      "issue": 573,
-      "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "pr",
-      "reason": "PR #780 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,780,null,null,null,null,null]",
-      "since": "2026-12-29T05:34:55.317Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,538,null,null,null,null]",
+      "since": "2026-12-29T05:55:48.401Z"
     },
     {
       "issue": 592,
