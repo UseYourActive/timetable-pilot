@@ -173,11 +173,11 @@ export function charts(m, samples) {
   const sum = sampleSummary(samples);
   const seeds = sum[0].runs.map((r) => r.seed);
   files['5-sample-seeds'] = barsSvg({
-    title: 'Примерни данни: мека оценка по зърно при 60 000 стъпки (по модул)',
+    title: 'Примерни данни: препоръчителна оценка по зърно при 60 000 стъпки (по модул)',
     rows: seeds.map((s) => `зърно ${s}`),
     series: sum.map((s, i) => `изпълнение ${i + 1}`),
     values: seeds.map((_, i) => sum.map((s) => s.runs[i].soft)),
-    note: `${OWN}; thesis/data/5-benchmark-sample-*.json; твърдата оценка е ${sum.map((s) => s.medianHard).join(' и ')} (медиана)`,
+    note: `${OWN}; thesis/data/5-benchmark-sample-*.json; задължителната оценка е ${sum.map((s) => s.medianHard).join(' и ')} (медиана)`,
   });
   const u = m.university;
   const uSeeds = [...new Set(u.runs.map((r) => r.seed))];
@@ -190,7 +190,7 @@ export function charts(m, samples) {
     note: `${OWN}; Q001, измервания #220 и #591 от 26 и 28.12.2026 г.; по-къса лента е по-добре`,
   });
   files['5-university-soft'] = barsSvg({
-    title: `Целият университет (${u.limitSeconds} s): мека оценка по зърно (по модул)`,
+    title: `Целият университет (${u.limitSeconds} s): препоръчителна оценка по зърно (по модул)`,
     rows: uSeeds.map((s) => `зърно ${s}`),
     series: ['предишна версия', 'текуща версия'],
     values: uSeeds.map((s) => [pick(s, 'previous', 'soft'), pick(s, 'current', 'soft')]),

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { brokenWords } from "./check.mjs";
 import { columnRoom, columnWidths, TABLE_WIDTH, tableWords } from "./docx.mjs";
 import {
-  scoreRun,
+  blue, scoreRun,
   classesByHour, constraintBenchmark, COVERAGE, coverageSvg, emptyPositions, figures, heatmapSvg, kindsSvg, planningSvg, POSITIONS, positionsSvg, rhythmSvg, weekRhythm,
 } from "./charts.mjs";
 
@@ -50,7 +50,7 @@ test("charts show the numbers they are given", () => {
   assert.match(heat, />2<\/text>/);
   assert.match(heat, /понеделник/);
   const rhythm = rhythmSvg(weekRhythm(SHEETS));
-  assert.match(rhythm, /2 \(33,3%\)/);
+  assert.match(rhythm, /2 \(33,3 %\)/);
   assert.match(rhythm, /дял от 6 клетки/);
   assert.match(positionsSvg(POSITIONS), /UniTime/);
 });
@@ -172,4 +172,10 @@ test("score run of 4.3: the recorded points and the phase ends of the server log
     `до ${String(last.soft).replace("-", "−")} в края`,
   ]) assert.ok(chapter.includes(quoted), `4.3 says: ${quoted}`);
   assert.throws(() => scoreRun("nothing"), /not found/);
+});
+
+test("colours of the heatmap are written as hex, because LibreOffice draws hsl() black", () => {
+  assert.equal(blue(100), "#ffffff");
+  assert.equal(blue(50), "#337acc");
+  assert.doesNotMatch(figures().files["2.1-classes-by-hour"], /hsl\(/);
 });

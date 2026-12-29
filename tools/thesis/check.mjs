@@ -127,6 +127,15 @@ export function check({ sections, sources, outline, template, exists, lastChange
   }
   const targets = outlinePages(outline);
   const { objects } = number(sections);
+  // A label used twice: every reference would show the number of only one of the two objects.
+  const labelled = new Map();
+  for (const { file, blocks } of sections) {
+    for (const { id, line } of blocks) {
+      if (!id) continue;
+      if (labelled.has(id)) add(file, line, "error", `${id} is already the label of an object in ${labelled.get(id)}`);
+      else labelled.set(id, `${file}:${line}`);
+    }
+  }
   const mentioned = new Set(sections.flatMap((s) => references(s.text)));
   const cited = new Set();
   const sentences = templateSentences(template);

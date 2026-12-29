@@ -2,6 +2,7 @@
 section: 'А'
 title: Изходен код
 pages: 12
+checked: 2026-12-29 1cfa4b48
 sources: [timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/PlanningConstraint.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/constraints/RoomConflict.java, timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Lesson.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Timetable.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java, timetable-export/src/main/java/bg/tuvarna/timetable/outbox/boundary/OutboxPoller.java, timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java, docs/architecture/access.md, docs/decisions/0008-constraints-as-strategies.md, docs/decisions/0009-export-service-and-event.md, timetable-export/src/main/java/bg/tuvarna/timetable/export/control/ExportDispatcher.java]
 ---
 
@@ -11,7 +12,7 @@ sources: [timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/Plan
 
 ## Правилата като стратегии
 
-Всяко правило на планирането е отделен клас, който изпълнява общия интерфейс от @lst:app-constraint. Интерфейсът задава име на правилото и метод, който строи поток от ограничения (constraint stream) на Timefold Solver. Нивото (твърдо или меко) и теглото не са в кода на правилото, а идват от конфигурацията, затова всяко правило наказва с тегло едно. Методът `forExams` разделя правилата на седмичния разпис от тези на изпитния график. Решението и отхвърлените алтернативи са описани в раздел 3.3.
+Всяко правило на планирането е отделен клас, който изпълнява общия интерфейс от @lst:app-constraint. Интерфейсът задава име на правилото и метод, който строи поток от ограничения (constraint stream) на Timefold Solver. Нивото (задължително или препоръчително) и теглото не са в кода на правилото, а идват от конфигурацията, затова всяко правило наказва с тегло едно. Методът `forExams` разделя правилата на седмичния разпис от тези на изпитния график. Решението и отхвърлените алтернативи са описани в раздел 3.3.
 
 Listing: Общият интерфейс на правилата, `PlanningConstraint.java` {#lst:app-constraint}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/PlanningConstraint.java from="public interface PlanningConstraint {" to="return false;"
@@ -45,7 +46,7 @@ Listing: Задачата и решението, `Timetable.java` {#lst:app-time
 
 ## Събитията след планирането
 
-Когато планирането завърши успешно, сървърът записва резултата и събитие `planning-finished` в една транзакция (@lst:app-finish). Така или и двете са записани, или нито едното: няма решение без събитие и събитие без решение. Събитието носи номера на заявката, която е стартирала планирането, за да се свържат записите в дневника. Този начин (transactional outbox) е избран вместо брокер на съобщения, защото не изисква още един работещ компонент.
+Когато планирането завърши успешно, сървърът записва резултата и събитие `planning-finished` в една транзакция (@lst:app-finish). Така или и двете са записани, или нито едното: няма решение без събитие и събитие без решение. Събитието носи номера на заявката, която е стартирала планирането, за да се свържат записите в журнала. Този начин (transactional outbox) е избран вместо брокер на съобщения, защото не изисква още един работещ компонент.
 
 Listing: Резултатът и събитието в една транзакция, `TimetableStore.java` {#lst:app-finish}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="Records the end of a run, with the number" to="announce(id, finishedAt);"
@@ -57,7 +58,7 @@ Listing: Записването на събитието, `TimetableStore.java` {
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="private void announce(" to="RequestNumber.current()));"
 ```
 
-Услугата за експорт чете събитията от същата таблица (@lst:app-claim). Заявката заключва най-старото чакащо събитие с `FOR UPDATE SKIP LOCKED`, затова втори екземпляр на услугата го прескача и всеки опит за обработка на събитие се прави веднъж. Докато трае транзакцията на вземането, редът остава заключен. Всеки експорт записва своя файл в собствена транзакция: експорт, който завърши с грешка, се отменя и записва в дневника, а останалите продължават. Накрая методът от @lst:app-settle отбелязва събитието като обработено, а след грешка го оставя да чака следващия си опит или, след последния, го отбелязва като изоставено. Ако услугата спре, преди да го отбележи, транзакцията на вземането се отменя и събитието остава чакащо за следващата проверка.
+Услугата за експорт чете събитията от същата таблица (@lst:app-claim). Заявката заключва най-старото чакащо събитие с `FOR UPDATE SKIP LOCKED`, затова втори екземпляр на услугата го прескача и всеки опит за обработка на събитие се прави веднъж. Докато трае транзакцията на вземането, редът остава заключен. Всеки експорт записва своя файл в собствена транзакция: експорт, който завърши с грешка, се отменя и записва в журнала, а останалите продължават. Накрая методът от @lst:app-settle отбелязва събитието като обработено, а след грешка го оставя да чака следващия си опит или, след последния, го отбелязва като изоставено. Ако услугата спре, преди да го отбележи, транзакцията на вземането се отменя и събитието остава чакащо за следващата проверка.
 
 Listing: Вземането на едно събитие, `OutboxClaimer.java` {#lst:app-claim}
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="public Optional<Record> handleNext()" to="return Optional.of(event);"

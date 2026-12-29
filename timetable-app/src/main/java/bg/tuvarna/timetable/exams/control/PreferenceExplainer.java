@@ -9,6 +9,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,7 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +32,9 @@ import org.jspecify.annotations.Nullable;
  * the schedule there. The reason names the rules that would get worse at the best such slot: a hard
  * rule, or soft rules (other wishes, spread) that weigh more than the wish. Wishes of a teacher who
  * examines nothing in the session, often a mistyped name, come last.
+ *
+ * <p>A real session needs almost a second per wish, so the work has a time limit, checked before
+ * each wish: the wishes left when it is reached are listed without a reason ({@link #NOT_CHECKED}).
  */
 public final class PreferenceExplainer {
 
@@ -50,11 +56,16 @@ public final class PreferenceExplainer {
    * @param schedule a schedule; it is left as it was
    * @param closed dates that are never named as a better day
    * @param analyze scores a schedule (shallow analysis is enough)
+   * @param limit how long reasons are worked out
+   * @param nanoTime a clock that never steps back, as {@link System#nanoTime}
    */
   public static List<IgnoredPreference> explain(
       ExamSchedule schedule,
       Set<LocalDate> closed,
-      Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze) {
+      Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze,
+      Duration limit,
+      LongSupplier nanoTime) {
+    long start = nanoTime.getAsLong();
     if (schedule.getPreferences().isEmpty()) {
       return List.of();
     }
@@ -70,9 +81,13 @@ public final class PreferenceExplainer {
                     TeacherPreference::teacher, LinkedHashMap::new, Collectors.toList()));
     List<Ignored> found = new ArrayList<>();
     for (List<Exam> sitting : sittings.values()) {
-      Exam exam = sitting.getFirst();
-      int hours = exam.getDurationHours();
-      for (String teacher : exam.getExaminers()) {
+      // Each room of a sitting may have its own examiners; an examiner of several counts once.
+      Map<String, Exam> examOf = new LinkedHashMap<>();
+      sitting.forEach(part -> part.getExaminers().forEach(name -> examOf.putIfAbsent(name, part)));
+      for (Map.Entry<String, Exam> entry : examOf.entrySet()) {
+        String teacher = entry.getKey();
+        Exam exam = entry.getValue();
+        int hours = exam.getDurationHours();
         List<TeacherPreference> wishes = byTeacher.getOrDefault(teacher, List.of());
         for (TeacherPreference wish : wishes) {
           if (wish.kind() != PreferenceKind.PREFERRED && wish.overlaps(exam)) {
@@ -81,6 +96,7 @@ public final class PreferenceExplainer {
                     teacher,
                     wish.kind(),
                     wish.toString(),
+                    exam,
                     sitting,
                     slot -> !closed.contains(slot.date()) && !wish.overlaps(slot, hours)));
           }
@@ -93,6 +109,7 @@ public final class PreferenceExplainer {
                   teacher,
                   PreferenceKind.PREFERRED,
                   TeacherPreference.describe(preferred),
+                  exam,
                   sitting,
                   slot ->
                       !closed.contains(slot.date())
@@ -102,7 +119,8 @@ public final class PreferenceExplainer {
     }
     List<IgnoredPreference> ignored = new ArrayList<>();
     if (!found.isEmpty()) {
-      explainMissed(schedule, found, analyze, ignored);
+      explainMissed(
+          schedule, found, analyze, () -> nanoTime.getAsLong() - start < limit.toNanos(), ignored);
     }
     ignored.addAll(withoutExam(schedule));
     return ignored;
@@ -126,19 +144,20 @@ public final class PreferenceExplainer {
       ExamSchedule schedule,
       List<Ignored> found,
       Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze,
+      BooleanSupplier timeLeft,
       List<IgnoredPreference> ignored) {
     ScoreAnalysis<HardSoftScore> base = analyze.apply(schedule);
     for (Ignored one : found) {
       String reason =
-          ignored.size() < MAX_EXPLAINED
-              ? reason(schedule, one.sitting(), one.meets(), analyze, base)
+          ignored.size() < MAX_EXPLAINED && timeLeft.getAsBoolean()
+              ? reason(schedule, one.exam(), one.sitting(), one.meets(), analyze, base)
               : NOT_CHECKED;
       ignored.add(
           new IgnoredPreference(
               one.teacher(),
               one.kind(),
               one.wish(),
-              ExamExplainer.describeFact(one.sitting().getFirst()),
+              ExamExplainer.describeFact(one.exam()),
               reason));
     }
   }
@@ -148,16 +167,17 @@ public final class PreferenceExplainer {
       String teacher,
       PreferenceKind kind,
       String wish,
+      Exam exam,
       List<Exam> sitting,
       Predicate<ExamSlot> meets) {}
 
   private static String reason(
       ExamSchedule schedule,
+      Exam exam,
       List<Exam> sitting,
       Predicate<ExamSlot> meets,
       Function<ExamSchedule, ScoreAnalysis<HardSoftScore>> analyze,
       ScoreAnalysis<HardSoftScore> base) {
-    Exam exam = sitting.getFirst();
     if (sitting.stream().anyMatch(Exam::isPinned) || exam.getCandidateSlots().size() == 1) {
       return FIXED;
     }

@@ -259,11 +259,11 @@ The mutation score fell below 80 % through several merged PRs, and only the nigh
 **Rule:** a threshold that matters is checked on the PR that can break it.
 
 ### A rate limit of Maven Central turned a PR red (#231)
-The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed.
-**Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`.
-Four tries within 7 s were still not enough on #170: the same job failed with `429` after the last try.
-**Rule:** keep a downloaded tool in the Actions cache (`tools/thesis/.cache` in the `tools` and `thesis` jobs of `ci.yml`), so Maven Central is asked once per version, and spread the tries over half a minute (six tries, 1 to 16 s).
+The `tools` job downloads the PlantUML jar for `tools/thesis/diagrams.test.mjs`. Maven Central answered `429` once, and a ticket that never touched the thesis failed. Four tries within 7 s were still not enough on #170.
+**Rule:** a tool that downloads from the network tries again on `429`, `5xx` and lost connections, with growing waits (`download` in `tools/thesis/diagrams.mjs`), and a test proves it with a stand-in `fetch`. Keep a downloaded tool in the Actions cache (`tools/thesis/.cache` in the `tools` and `thesis` jobs of `ci.yml`), so Maven Central is asked once per version, and spread the tries over half a minute (six tries, 1 to 16 s).
 The Maven wrapper has the same weakness: it fetches Maven itself into `~/.m2/wrapper` (in no cache) and stops after 3 tries in 3 s, which failed the `install` job of #170. That job now runs `./mvnw -v` first with waits of 15, 45 and 90 s.
+On run 52321560554 (`backend-services`, PR #491) the same 429 passed `tools/ci/maven-plugins.sh`: it searched the log for the words of Maven (`[ERROR]`, `Could not transfer`), but the wrapper writes `Error: Failed to download ...` and `Failed to install the Maven distribution`. The script ended with exit code 0 and an empty reason, and the next step failed (#635).
+**Rule:** a script that decides by the text of a log knows the words of every program that can fail in it, here the wrapper as well as Maven, and its tests use the exact lines of each.
 
 ## Data and domain
 
@@ -312,6 +312,10 @@ R6 now joins `DailyHoursLimits`. A ConstraintVerifier test that gives only lesso
 the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
+
+### Back changed the address but not the tab, only in Chrome (2026-12-29, [#568](https://github.com/UseYourActive/timetable-pilot/issues/568))
+The client followed the address with `hashchange`. Chrome sends none when two entries of the history differ in the query string as well as in the hash (`#import` and `?course=2#search`); jsdom does, so the tests were green.
+**Rule:** follow the history with `popstate`, and try back and forward in a real browser, also between entries with different filters. The test "follows back and forward between entries that also differ in the filters" covers it.
 
 ### Weekly classes got the hours of the part-time grid ([#553](https://github.com/UseYourActive/timetable-pilot/issues/553), found with real answers)
 The contract says that `date` is absent for a weekly class, but the server writes `"date": null`. A check `date !== undefined` took every weekly class for a dated one, and the tests passed because their data left the field out.
@@ -460,6 +464,14 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 Appendix А copies code between two text marks. A new claim query no longer contained the end mark, so the tools check failed, while the quick check of the Java files was green. In `TimetableStore` the end mark had moved into another method: that listing silently grew over half of the class.
 **Rule:** after changing a class, search `thesis/chapters` for its file name; correct the marks and the text around each listing, and run `node --test tools/thesis/thesis.test.mjs`. Search the chapters and `thesis/diagrams/*.puml` for the name of the changed behaviour too (here `planning-finished` and „събитие“): the review found a state diagram and two sections that still gave the solver as the only source of the event.
 
+### A figure label used twice sent the reader to the wrong figure (2026-12-29, #119 review)
+`{#fig:coverage}` stood in 2.2 and in 5.4, so the text of 5.4.7 named figure 2.8 for the chart below it, and the build reported 0 errors.
+**Rule:** the thesis check now fails on a label that is used twice. Facts kept in two data files (the module of a requirement in `4.5-realisation.json` and `test-cases.json`) need a test that compares them.
+
+### Tall figures were cut at the end of the page and every check was green ([#119](https://github.com/UseYourActive/timetable-pilot/issues/119), found on the page images)
+The build limited the width of a figure but not its height, so eight diagrams ran out of the page, and LibreOffice drew the `hsl()` colours of one chart black. No test looked at the height or at the PDF.
+**Rule:** `docx.mjs` limits the height too, `diagrams.mjs` counts it for the 9 pt, and charts write colours as hex. After a change of figures or layout, look at every page of the PDF as an image.
+
 ### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
 `main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
 **Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.
@@ -508,7 +520,7 @@ All five main links of the home page led to a 404: `README.md` files become fold
 
 ### Issue titles would have run as code on the site ([#191](https://github.com/UseYourActive/timetable-pilot/pull/191), found in review)
 The status page wrote issue titles into Markdown and escaped `|`, `<` and `>`, but not `{` and `}`. VitePress compiles every page as a Vue template, so a title with an expression in double braces would run in the build, holding the token, and in every visitor's browser; one that does not parse stops the deploy. Anyone can open an issue on a public repository.
-**Rule:** text from GitHub or any other outside source that goes into a page passes through `escape` in `tools/docs/status.mjs`, which also turns braces into `&#123;` and `&#125;`. Test it with a title that holds `1+1` in double braces. Docs themselves never write double braces, not even in inline code: VitePress compiles inline code too, so `npm run build` in `site/` fails.
+**Rule:** text from GitHub or any other outside source that goes into a page passes through `escape` in `tools/docs/status.mjs`, which also turns braces into `&#123;` and `&#125;`. Test it with a title that holds `1+1` in double braces. In the docs themselves, double braces are safe in inline code and code blocks, and never stand in normal text (#604).
 
 ### Escaping only the pipe in Markdown table cells ([#154](https://github.com/UseYourActive/timetable-pilot/issues/154), CodeQL)
 Two table writers changed `|` to `\|` but left `\` alone, so a text with `\|` became `\\|`: an escaped backslash and a bare pipe, which splits the cell. CodeQL reported it as `js/incomplete-sanitization`.
