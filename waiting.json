@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:31:48.720Z",
+  "at": "2026-12-29T16:39:26.111Z",
   "limit": null,
   "tickets": [
     {
@@ -122,13 +122,11 @@
     {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #849",
-      "also": [
-        "PR #849 is being changed"
-      ],
-      "state": "[\"running\",null,null,849,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T16:28:57.756Z"
+      "kind": "pr",
+      "reason": "PR #849 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,849,null,null,null,null,null]",
+      "since": "2026-12-29T16:39:26.111Z"
     },
     {
       "issue": 598,
@@ -174,6 +172,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[852],null,null,null]",
       "since": "2026-12-29T15:46:50.229Z"
+    },
+    {
+      "issue": 858,
+      "title": "CI: a stalled Maven download still uses up the whole budget and names no file",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T16:39:26.111Z"
     }
   ]
 }
