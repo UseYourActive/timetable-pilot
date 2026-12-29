@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:23:43.058Z",
+  "at": "2026-12-29T10:27:00.179Z",
   "limit": null,
   "tickets": [
     {
@@ -30,15 +30,6 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 185,
-      "title": "Room sheets with occupancy per room",
-      "kind": "pr",
-      "reason": "PR #819 is approved and waits to be merged; 6 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,819,null,null,null,null,null]",
-      "since": "2026-12-29T10:17:02.111Z"
-    },
-    {
       "issue": 270,
       "title": "Browser test: plan the example exam session, publish it and read it as a visitor",
       "kind": "running",
@@ -51,10 +42,10 @@
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
       "kind": "same-file",
-      "reason": "same file as PR #819: `frontend/src/components/SheetView.tsx`",
+      "reason": "same file as ticket #270: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",819,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,270,null,null,null,null]",
+      "since": "2026-12-29T10:27:00.179Z"
     },
     {
       "issue": 319,
@@ -96,10 +87,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #819: `frontend/src/api/client.ts`",
+      "reason": "same file as ticket #270: `frontend/vite.config.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",819,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
+      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",null,270,null,null,null,null]",
+      "since": "2026-12-29T10:27:00.179Z"
     },
     {
       "issue": 396,
@@ -177,19 +168,19 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #819: `frontend/src/pages/SearchPage.test.tsx`",
+      "reason": "same file as ticket #295: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",819,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,295,null,null,null,null]",
+      "since": "2026-12-29T10:27:00.179Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #819: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #270: `frontend/src/components/ExamScheduleView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",819,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/ExamScheduleView.tsx\",null,270,null,null,null,null]",
+      "since": "2026-12-29T10:27:00.179Z"
     },
     {
       "issue": 595,
@@ -258,37 +249,30 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as PR #819: `frontend/src/pages/SearchPage.test.tsx`",
+      "reason": "same file as ticket #270: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.test.tsx\",819,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,270,null,null,null,null]",
+      "since": "2026-12-29T10:27:00.179Z"
     },
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
       "kind": "same-file",
-      "reason": "same file as PR #819: `frontend/src/App.test.tsx`",
+      "reason": "same file as ticket #270: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.test.tsx\",819,null,null,null,null,null]",
-      "since": "2026-12-29T10:00:20.003Z"
-    },
-    {
-      "issue": 816,
-      "title": "Keep the reviews of a PR when a builder only merged main into it",
-      "kind": "pr",
-      "reason": "PR #818 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,818,null,null,null,null,null]",
-      "since": "2026-12-29T10:17:51.993Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,270,null,null,null,null]",
+      "since": "2026-12-29T10:27:00.179Z"
     },
     {
       "issue": 821,
       "title": "Fix the agent runs for the regular work of improver",
-      "kind": "pr",
-      "reason": "PR #823 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,823,null,null,null,null,null]",
-      "since": "2026-12-29T10:23:43.058Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #823",
+      "also": [
+        "PR #823 is being changed"
+      ],
+      "state": "[\"running\",null,null,823,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T10:27:00.179Z"
     }
   ]
 }
