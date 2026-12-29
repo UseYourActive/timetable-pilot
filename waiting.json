@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:02:58.825Z",
+  "at": "2026-12-29T17:04:05.002Z",
   "limit": null,
   "tickets": [
     {
@@ -167,22 +167,22 @@
     {
       "issue": 860,
       "title": "tools/ci/maven-plugins.sh says what Maven was doing when the time limit ends a try",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,865,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T17:02:58.825Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #865",
+      "also": [
+        "PR #865 is being changed"
+      ],
+      "state": "[\"running\",null,null,865,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T17:04:05.002Z"
     },
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #866",
-      "also": [
-        "PR #866 is being changed"
-      ],
-      "state": "[\"running\",null,null,866,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T17:00:38.396Z"
+      "kind": "pr",
+      "reason": "PR #866 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,866,null,null,null,null,null]",
+      "since": "2026-12-29T17:04:05.002Z"
     },
     {
       "issue": 867,
@@ -223,11 +223,11 @@
     {
       "issue": 871,
       "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-29T17:02:58.825Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-29T17:04:05.002Z"
     },
     {
       "issue": 872,
