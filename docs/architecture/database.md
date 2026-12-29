@@ -53,6 +53,8 @@ erDiagram
     uuid exam_schedule_id FK
     varchar request_id
     varchar trace_parent
+    integer tries
+    timestamp next_try_at
   }
   export_file {
     uuid id PK

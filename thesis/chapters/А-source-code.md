@@ -52,13 +52,19 @@ Listing: Резултатът и събитието в една транзакц
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="Records the end of a run, with the number" to="RequestNumber.current()));"
 ```
 
-Услугата за експорт чете събитията от същата таблица (@lst:app-claim). Заявката заключва най-старото чакащо събитие с `FOR UPDATE SKIP LOCKED`, затова втори екземпляр на услугата го прескача и всяко събитие се обработва веднъж. Докато трае транзакцията на вземането, редът остава заключен. Всеки експорт записва своя файл в собствена транзакция: експорт, който завърши с грешка, се отменя и записва в дневника, а останалите продължават. Накрая събитието се отбелязва като обработено. Ако услугата спре, преди да го отбележи, транзакцията на вземането се отменя и събитието остава чакащо за следващата проверка.
+Услугата за експорт чете събитията от същата таблица (@lst:app-claim). Заявката заключва най-старото чакащо събитие с `FOR UPDATE SKIP LOCKED`, затова втори екземпляр на услугата го прескача и всеки опит за обработка на събитие се прави веднъж. Докато трае транзакцията на вземането, редът остава заключен. Всеки експорт записва своя файл в собствена транзакция: експорт, който завърши с грешка, се отменя и записва в дневника, а останалите продължават. Накрая методът от @lst:app-settle отбелязва събитието като обработено, а след грешка го оставя да чака следващия си опит или, след последния, го отбелязва като изоставено. Ако услугата спре, преди да го отбележи, транзакцията на вземането се отменя и събитието остава чакащо за следващата проверка.
 
 Listing: Вземането на едно събитие, `OutboxClaimer.java` {#lst:app-claim}
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="public Optional<Record> handleNext()" to="return Optional.of(event);"
 ```
 
-Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
+Методът `handle`, който @lst:app-claim извиква, изпраща събитието на експортите и предава на `settle` кои от тях са паднали (@lst:app-settle). Изходът се записва в същата транзакция, която държи реда заключен. Времето до следващия опит идва от `RetryPolicy`; когато опитите са свършили, то е празно.
+
+Listing: Изходът от един опит, `OutboxClaimer.java` {#lst:app-settle}
+```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="private void settle(" to="given up after %d tries"
+```
+
+Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Тя пропуска събитията, чийто следващ опит още не е дошъл. Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
 
 Listing: Заявката, която заключва най-старото чакащо събитие, `OutboxClaimer.java` {#lst:app-claim-sql}
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="static final String CLAIM =" to="for update skip locked"

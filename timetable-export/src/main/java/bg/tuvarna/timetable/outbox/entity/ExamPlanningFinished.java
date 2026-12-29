@@ -8,8 +8,9 @@ import java.util.UUID;
  *
  * @param eventId id of the outbox event
  * @param examScheduleId the exam run that finished
+ * @param failures where an exporter reports that it failed, so the event is tried again (#541)
  */
-public record ExamPlanningFinished(UUID eventId, UUID examScheduleId) {
+public record ExamPlanningFinished(UUID eventId, UUID examScheduleId, ExportFailures failures) {
 
   /** The {@code event_type} the server writes when an exam run is solved. */
   public static final String TYPE = "exam-planning-finished";

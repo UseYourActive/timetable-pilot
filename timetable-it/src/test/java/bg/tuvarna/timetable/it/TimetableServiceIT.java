@@ -17,6 +17,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -31,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -43,9 +43,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * service run next to it (ADR 0009) and store the HTML file once, without any call from the server.
  * Keycloak runs the production realm (#26); only the secret of the client timetable-export is fixed
  * here. The export service and this test both log in as that client, whose tokens carry the role
- * staff.
+ * staff. Containers that do not depend on each other start at the same time.
  */
-@Testcontainers
+@Testcontainers(parallel = true)
 class TimetableServiceIT {
 
   private static final Network NETWORK = Network.newNetwork();
@@ -73,6 +73,8 @@ class TimetableServiceIT {
           .withCommand("start-dev", "--import-realm")
           // Every token names this issuer, also those this test fetches through the mapped port.
           .withEnv("KC_HOSTNAME", "http://keycloak:8080")
+          // The quick compiler alone: the same start with half the processor time (#432).
+          .withEnv("JAVA_OPTS_APPEND", "-XX:TieredStopAtLevel=1")
           .withCopyToContainer(
               Transferable.of(realmWithExportSecret()),
               "/opt/keycloak/data/import/timetable-realm.json")
@@ -83,11 +85,7 @@ class TimetableServiceIT {
 
   @Container
   private static final GenericContainer<?> APP =
-      new GenericContainer<>(
-              new ImageFromDockerfile("timetable-app-it", false)
-                  .withFileFromPath("quarkus-app", APP_DIR)
-                  .withFileFromPath(
-                      "Dockerfile", APP_DIR.resolve("../../src/main/docker/Dockerfile.jvm")))
+      new GenericContainer<>(image("timetable-app-it", APP_DIR))
           .withNetwork(NETWORK)
           .withNetworkAliases("app")
           .dependsOn(POSTGRES, KEYCLOAK)
@@ -102,13 +100,36 @@ class TimetableServiceIT {
   @Container private static final GenericContainer<?> EXPORT_1 = exportService();
   @Container private static final GenericContainer<?> EXPORT_2 = exportService();
 
+  /**
+   * Builds the image of a packaged service from its Dockerfile, as compose.yaml does. The Docker
+   * command builds with BuildKit and shares its layers with Compose; the builder behind the Docker
+   * API, which Testcontainers uses, took 20 to 30 s for the same image (#432).
+   */
+  private static String image(String name, Path quarkusApp) {
+    Path target = quarkusApp.toAbsolutePath().getParent();
+    Path dockerfile = target.resolveSibling("src/main/docker/Dockerfile.jvm");
+    try {
+      Process build =
+          new ProcessBuilder(
+                  "docker", "build", "-t", name, "-f", dockerfile.toString(), target.toString())
+              .redirectErrorStream(true)
+              .start();
+      String log = new String(build.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+      if (build.waitFor() != 0) {
+        throw new IllegalStateException("docker build of " + name + " failed:\n" + log);
+      }
+      return name + ":latest";
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("docker build of " + name + " was interrupted", e);
+    }
+  }
+
   /** One instance of the export service; it reads the server's database and REST API. */
   private static GenericContainer<?> exportService() {
-    return new GenericContainer<>(
-            new ImageFromDockerfile("timetable-export-it", false)
-                .withFileFromPath("quarkus-app", EXPORT_DIR)
-                .withFileFromPath(
-                    "Dockerfile", EXPORT_DIR.resolve("../../src/main/docker/Dockerfile.jvm")))
+    return new GenericContainer<>(image("timetable-export-it", EXPORT_DIR))
         .withNetwork(NETWORK)
         .dependsOn(APP)
         .withEnv("QUARKUS_DATASOURCE_JDBC_URL", "jdbc:postgresql://db:5432/timetable")

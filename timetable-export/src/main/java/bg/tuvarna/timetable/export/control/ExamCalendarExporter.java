@@ -26,12 +26,13 @@ import org.jboss.logging.Logger;
  * Observes {@link ExamPlanningFinished} and stores one iCalendar file per student group and per
  * examiner of the placed exams (ticket #258, ADR 0009). The key of a calendar is a hash of the
  * session's kind, its study form and the group or examiner, so every run of the same kind of
- * session has the same keys. Runs in its own transaction; a failure is logged and leaves the event
- * to be marked handled, as {@link CalendarExporter} does.
+ * session has the same keys. Runs in its own transaction; a failure is logged and reported to the
+ * event, which is tried again later (ticket #541), as {@link CalendarExporter} does.
  */
 @ApplicationScoped
 public class ExamCalendarExporter {
 
+  private static final String FORMAT = "exam-ical";
   private static final Logger LOG = Logger.getLogger(ExamCalendarExporter.class);
 
   private final ServerClient server;
@@ -49,13 +50,14 @@ public class ExamCalendarExporter {
   public void onExamPlanningFinished(@Observes ExamPlanningFinished event) {
     try {
       metrics.record(
-          "exam-ical",
+          FORMAT,
           () ->
               QuarkusTransaction.requiringNew()
                   .run(
                       () -> writer.replace(event.examScheduleId(), files(event.examScheduleId()))));
     } catch (RuntimeException e) {
       LOG.errorf(e, "Exam calendar export failed for exam schedule %s", event.examScheduleId());
+      event.failures().add(FORMAT);
     }
   }
 

@@ -217,7 +217,7 @@ agent can repeat: a test (file and name), a command with its output, or a screen
 ## Length of CI
 PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be finished in a day.
 
-**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container` and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does. A document that a test reads, such as `docs/architecture/access.md`, counts as code; `tools/ci/ci.test.mjs` finds these files. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. All other jobs always run. On `main` and manual runs every job is chosen.
+**Which jobs run.** The `changes` job (`tools/ci/changes.mjs`) decides from the changed files whether `backend`, `backend-services`, `container`, `monitoring` and the mutation tests run. `tools/ci/paths.mjs` lists only the paths that cannot affect a job; any other file runs it, a new or unknown one included. `backend-services` runs exactly when `backend` does, and `monitoring` exactly when `container` does. A document that a test reads, such as `docs/architecture/access.md`, counts as code; `tools/ci/ci.test.mjs` finds these files. `alerts` runs only for `monitoring/prometheus/` and `ci.yml`. All other jobs always run. On `main` and manual runs every job is chosen.
 
 **The gate.** `ci-ok` (`tools/ci/gate.mjs`) accepts a skipped job only when `changes` succeeded and said that it was not needed.
 
@@ -225,10 +225,22 @@ PRs are merged after a common test on the newest `main`, so the slowest check se
 
 **The shards.** The mutation tests run in 14 parallel `mutation-shard` jobs, each with a list of classes in `ci.yml`: 6 for planning, 5 for exams, 2 for datasets, and `others` for every other component. The `*-rest` shards and `others` take what the lists leave, so a new class needs no new line. `tools/github/workflows.test.mjs` checks that every class belongs to exactly one shard. The `mutation` job sums the reports and applies the 80 % of `timetable-app/pom.xml` to the sum (`tools/ci/mutation-score.mjs`). Every shard first builds and measures the coverage of all tests, about 2.5 minutes, so more shards save less and less.
 
-**What limits the time.** For a server change these are the longest jobs, `backend` and `container`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
+**What limits the time.** For a server change these are the slowest mutation shard, then `backend`, and the wait for free runners: such a change starts more jobs than the 20 that the plan of the account runs at once. Therefore:
 - `backend-services` verifies the export and authentication modules beside `backend`, which then waits for their build and for the client coverage of the `frontend` job before the SonarQube analysis.
-- `container` does in the background what needs no Maven build (`tools/ci/background.sh`).
+- `container` does in the background what needs no Maven build (`tools/ci/background.sh`), and checks the stack while the black-box tests still run. Here and in `monitoring`, `compose.ci.yaml` asks for the health of a starting container every second instead of every five and lets Keycloak start with half the processor time.
+- `monitoring` checks the Compose profile `monitoring` beside `container`, on a machine of its own with a second Maven build.
 - The short jobs wait for `changes`, so that it gets the first free runner.
+
+Median times (and range) of 28 and 29 December 2026, in minutes, without the wait for a runner:
+
+| Job | Before #432 | Since #432 |
+| --- | --- | --- |
+| `container` | 6.9 (6.4 to 7.3, runs 52340515650, 52338570509, 52338465675) | 3.6 (2.6 to 3.8, PR runs 52407748516, 52410261098, 52414682209) |
+| `monitoring` | the last part of `container` | 4.1 (4.0 to 4.3, same PR runs) |
+| slowest `mutation-shard` | 5.4 (5.3 to 7.7, 17 PR runs) | unchanged |
+| `backend` | 5.0 (4.3 to 9.0, same 17 PR runs) | unchanged |
+
+The mutation shards keep a server change above 5 minutes: `changes` 0.2, the slowest shard 5.4, `mutation` 0.2 and `ci-ok` 0.1 make a median of about 6.1. Every shard needs 2 to 3 minutes before its first planted fault (setup, build, coverage of all tests), and the slow ones then test their faults for 1.4 to 2.4 more. `backend` comes second, with about 5.3 in all: its SonarQube analysis needs the finished tests, so the two cannot overlap. When the mutation tests are left out (see "Reused results"), as in the three runs on `main` above, `backend` is the longest.
 
 The [times of the pipelines](../pipelines.md) show the current times of each job, measured daily (see [below](#times-of-the-pipelines)). How the jobs got their present form, with the measurements of single runs, is in the [history of the CI measurements](ci-history.md).
 

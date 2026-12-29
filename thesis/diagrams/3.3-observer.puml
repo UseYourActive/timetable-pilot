@@ -1,6 +1,6 @@
 @startuml
 ' Фиг. 3.x Шаблонът Observer в услугата за експорт.
-' латиница: OutboxPoller OutboxClaimer PlanningFinished ExamPlanningFinished ExamCalendarExporter onExamPlanningFinished examScheduleId ExportDispatcher Exporter HtmlExporter CalendarExporter Event fire handleNext tick poll onPlanningFinished format mediaType export eventId timetableId UUID String int Optional record Observes CDI event
+' латиница: OutboxPoller OutboxClaimer PlanningFinished ExamPlanningFinished ExamCalendarExporter onExamPlanningFinished examScheduleId ExportDispatcher Exporter HtmlExporter CalendarExporter Event fire handleNext tick poll onPlanningFinished format mediaType export eventId timetableId UUID String int Optional record failures ExportFailures Observes CDI event
 !include style.iuml
 skinparam ranksep 40
 skinparam nodesep 10
@@ -14,10 +14,12 @@ class OutboxClaimer {
 class "PlanningFinished" as PF <<record>> {
   + eventId: UUID
   + timetableId: UUID
+  + failures: ExportFailures
 }
 class "ExamPlanningFinished" as EPF <<record>> {
   + eventId: UUID
   + examScheduleId: UUID
+  + failures: ExportFailures
 }
 class ExportDispatcher {
   + onPlanningFinished(event)

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
@@ -458,6 +458,212 @@ describe('LessonEditor', () => {
     await waitFor(() => expect(moves(calls, true).at(-1)?.version).toBe(5));
     await screen.findByLabelText('Правила при преместването');
     expect(screen.getByText(/вече не е закрепено/)).toBeInTheDocument();
+  });
+
+  describe('when another timetable is chosen before the answer (#691)', () => {
+    const other = { ...run, id: '44444444-4444-4444-4444-444444444444', version: 20 } as TimetableStatus;
+    type Held = { action: string; id?: string; body: Body; succeed: (version: number) => Promise<void>; refuse: (status: number) => Promise<void> };
+
+    /** Answers previews at once and holds every other call until the test releases it. */
+    function holdAnswers() {
+      const held: Held[] = [];
+      const previews: { id?: string; body: Body }[] = [];
+      vi.spyOn(api, 'POST').mockImplementation(((path: string, init: { params?: { path: { timetableId: string } }; body: Body }) => {
+        const id = init.params?.path.timetableId;
+        if (init.body.preview) {
+          previews.push({ id, body: init.body });
+          return Promise.resolve({ data: result(), error: undefined, response: new Response() });
+        }
+        return new Promise((resolve) => {
+          // Everything that follows from the answer has happened when act() ends.
+          const release = (answer: unknown) => act(async () => {
+            resolve(answer);
+            await Promise.resolve();
+          });
+          held.push({
+            action: path.split('/').at(-1) ?? '',
+            id,
+            body: init.body,
+            succeed: (version) =>
+              release({ data: path.endsWith('/moves') ? result({ saved: true, version }) : { ...run, id, version }, error: undefined, response: new Response() }),
+            refuse: (status) => release({ data: undefined, error: { detail: STALE }, response: new Response(null, { status }) }),
+          });
+        });
+      }) as never);
+      return { held, previews };
+    }
+
+    /** Renders A; `show` chooses another timetable. */
+    function open() {
+      const answers = holdAnswers();
+      const onSaved = vi.fn();
+      const view = render(<Harness onSaved={onSaved} />);
+      return { ...answers, onSaved, show: (current: TimetableStatus) => view.rerender(<Harness onSaved={onSaved} current={current} />) };
+    }
+
+    const last = (held: Held[]) => held.at(-1) as Held;
+    const pressed = () => lesson().getAttribute('aria-pressed');
+    const nothingToUndo = () => expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+    const spinners = () => screen.queryAllByRole('progressbar', { name: 'Изпълнява се' });
+
+    /** Starts the action in A and leaves its answer open; returns the version A has by then. */
+    const actions: Record<string, (held: Held[]) => Promise<number>> = {
+      save: async () => {
+        await saveMove();
+        return 3;
+      },
+      undo: async (held) => {
+        await saveMove();
+        await last(held).succeed(4);
+        click('Отмени последното (Програмни среди)');
+        return 4;
+      },
+      pin: () => {
+        pinClass();
+        return Promise.resolve(3);
+      },
+      unpin: () => {
+        fireEvent.click(lesson());
+        click('Освободи');
+        return Promise.resolve(3);
+      },
+    };
+    const names = Object.keys(actions);
+
+    it.each(names)('a late successful %s leaves the editor of the new one alone and reads the list again', async (name) => {
+      const { held, onSaved, show } = open();
+      const version = await actions[name](held);
+      const late = last(held);
+      expect(late).toMatchObject({ id: run.id, body: { version } });
+      onSaved.mockClear();
+      show(other);
+      await late.succeed(version + 1);
+
+      expect(onSaved).toHaveBeenCalledTimes(1);
+      nothingToUndo();
+      expect(screen.queryByRole('alert')).toBeNull();
+      pinClass();
+      expect(last(held)).toMatchObject({ action: 'pins', id: other.id, body: { version: 20 } });
+    });
+
+    it.each([...names.map((name) => [name, 409] as const), ...names.map((name) => [name, 500] as const)])(
+      'a late refused %s (%i) shows no error and no reload',
+      async (name, status) => {
+        const { held, onSaved, show } = open();
+        await actions[name](held);
+        const late = last(held);
+        onSaved.mockClear();
+        show(other);
+        // Held, so an error beside the class would be seen too.
+        fireEvent.click(lesson());
+        await late.refuse(status);
+
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Зареди отново' })).toBeNull();
+        expect(onSaved).not.toHaveBeenCalled();
+        expect(pressed()).toBe('true');
+        click('Закрепи');
+        expect(last(held)).toMatchObject({ id: other.id, body: { version: 20 } });
+      },
+    );
+
+    it.each(['save', 'undo'])('a class held in the new one and its place stay after a late %s', async (name) => {
+      const { held, previews, show } = open();
+      const version = await actions[name](held);
+      const late = last(held);
+      show(other);
+      await hold();
+      const asked = previews.length;
+      await late.succeed(version + 1);
+
+      expect(pressed()).toBe('true');
+      expect(document.querySelector('td.target-good')).toHaveTextContent('✓ Допустимо');
+      expect(previews).toHaveLength(asked);
+      click('Запази преместването');
+      expect(last(held)).toMatchObject({ id: other.id, body: { day: 'MONDAY', startHour: 5, version: 20 } });
+    });
+
+    it('a move saved in the new one can still be undone after a late undo', async () => {
+      const { held, show } = open();
+      await actions.undo(held);
+      const late = last(held);
+      show(other);
+      await saveMove();
+      await last(held).succeed(21);
+      await late.succeed(5);
+
+      expect(screen.getByText(/Преместването на „Програмни среди“ е запазено/)).toBeInTheDocument();
+      click('Отмени последното (Програмни среди)');
+      expect(last(held)).toMatchObject({ id: other.id, body: { lessonId: 'lab', day: 'MONDAY', startHour: 3, version: 21 } });
+    });
+
+    it('a running action belongs to its timetable, and its end does not end one of the new one', async () => {
+      const { held, show } = open();
+      await actions.save(held);
+      const late = last(held);
+      expect(spinners()).toHaveLength(1);
+      show(other);
+      expect(spinners()).toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'Генерирай отново' })).toBeEnabled();
+
+      pinClass();
+      const pin = () => screen.getByRole('button', { name: /Закрепи/ });
+      const pinRuns = () => {
+        expect(within(pin()).getByRole('progressbar', { name: 'Изпълнява се' })).toBeInTheDocument();
+        expect(pin()).toBeDisabled();
+      };
+      pinRuns();
+      await late.succeed(4);
+      pinRuns();
+      await last(held).succeed(21);
+      expect(spinners()).toHaveLength(0);
+      expect(pin()).toBeEnabled();
+      expect(screen.getByText(/е закрепено/)).toBeInTheDocument();
+    });
+
+    it('a late refused solve again shows nothing in the new one', async () => {
+      const { held, show } = open();
+      click('Генерирай отново');
+      show(other);
+      expect(spinners()).toHaveLength(0);
+      await last(held).refuse(409);
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('a running reload does not block the new one, and its end does not end an action there', async () => {
+      const { held } = holdAnswers();
+      let loaded: () => void = () => undefined;
+      const onReload = () => new Promise<void>((resolve) => (loaded = resolve));
+      const view = render(<Harness onReload={onReload} />);
+      pinClass();
+      await last(held).refuse(409);
+      click('Зареди отново');
+      view.rerender(<Harness onReload={onReload} current={other} />);
+      expect(screen.getByRole('button', { name: 'Генерирай отново' })).toBeEnabled();
+      pinClass();
+      await act(async () => {
+        loaded();
+        await Promise.resolve();
+      });
+      expect(spinners()).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Генерирай отново' })).toBeDisabled();
+    });
+
+    it('back on the first one before the answer, the save counts as usual', async () => {
+      const { held, onSaved, show } = open();
+      await actions.save(held);
+      const late = last(held);
+      show(other);
+      show(run);
+      // Still running, so no second change can be sent with the old version.
+      expect(screen.getByRole('button', { name: 'Генерирай отново' })).toBeDisabled();
+      await late.succeed(4);
+
+      expect(onSaved).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/Преместването на „Програмни среди“ е запазено/)).toBeInTheDocument();
+      click('Отмени последното (Програмни среди)');
+      expect(last(held)).toMatchObject({ id: run.id, body: { lessonId: 'lab', day: 'MONDAY', startHour: 3, version: 4 } });
+    });
   });
 
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {

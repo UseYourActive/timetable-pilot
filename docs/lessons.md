@@ -521,6 +521,14 @@ The mutation tests ran for every commit whose files could not be proven unrelate
 The arc42 chapters linked the LikeC4 views as `…/c4/view/containers/`. GitHub Pages has no fallback for the paths of a single-page app, so it answered 404 with the page "not found" of VitePress; the check of the built site skipped `c4/` and nobody noticed. The first check of every markdown link against the live site found all eight.
 **Rule:** a single-page app below the site is built with hash links (`likec4 build --use-hash-history`, links `c4/#/view/<id>/`), and links to it are checked like any other page, not left out.
 
+### Testcontainers built an image in 28 s that Compose built in 3 s (2026-12-28, #432)
+`TimetableServiceIT` built the server and export images with `ImageFromDockerfile`. Testcontainers sends the files through the Docker API to the old builder, without BuildKit and without the layers of Compose: 18 to 28 s for the server and 10 to 20 s for the export service in `container`, on the longest path of the job. #280 had assumed that Compose could reuse these layers.
+**Rule:** before moving steps around, read the time stamps inside the longest step. An image that Compose builds too is built with `docker build`, from the same Dockerfile, so that both share their layers.
+
+### One CI run is no median, and `main` does not show what a pull request waits for (2026-12-28, #432 review)
+The first run of `container` took 3.65 min, the next three 4.35, 4.60 and 4.23: background work on the same 4 cores made the plugin step take 18 to 59 s instead of 10. The README named `backend` as the longest job from three runs on `main`, where the mutation shards had been left out.
+**Rule:** a time target is met by the median of at least three CI runs, never by one or by an agent's runner. The longest job of a pull request is read from pull request runs in which every job ran. When steps overlap, compare each with its time alone: extra work on busy cores lengthens the longest path.
+
 ### The PR description never got the measurement (#280 review)
 A criterion asked for step times "in the PR description". Two runs put them into the result `summary`, but the orchestrator writes the summary into the body only when it opens the PR (`tools/orchestrator/finish.mjs`, `openPr`); for an open PR it replaces just the criteria table. The body kept its first text, and its proof cell claimed a table that was not there.
 **Rule:** what must appear in an open PR's description goes into the proof of its criterion (the cell is one line: no pipes or line breaks needed), and a proof never claims text it cannot see in `gh pr view --json body`.

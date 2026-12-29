@@ -101,7 +101,7 @@ the collector 67 MiB of 128 MiB (its `memory_limiter` stops taking lines at 100 
   `promtool test rules` in the pinned Prometheus image when `monitoring/prometheus/` or the workflow changes. No
   Alertmanager yet: nothing is sent; `tools/monitoring/alert-status.mjs` gives the names of the firing alerts only.
   The server publishes `disk_free_bytes` and `disk_total_bytes` of its root for the disk alert.
-* The `container` job of CI starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
+* The `monitoring` job of CI (#432; before it, the end of `container`) starts the profile after the stack and runs `scripts/smoke.ps1 -Monitoring`:
   every container healthy, `up{job="server"} == 1`, and the data source answering.
 
 ### Consequences
