@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The export service starts with its default configuration without the warning "OpenTelemetry API usage
- * issue detected" (ticket #438), so a search for warnings finds only real ones.
+ * The export service starts with its default configuration without the warning "OpenTelemetry API
+ * usage issue detected" (ticket #438), so a search for warnings finds only real ones.
  */
 @QuarkusTest
 @WithTestResource(StartupLogTest.UsageLog.class)
