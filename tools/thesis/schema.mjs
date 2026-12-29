@@ -127,6 +127,7 @@ const TITLES = {
   exam_calendar_file: "календарни файлове на изпитния разпис",
   student: "факултетни номера",
   teacher_availability: "желания и забрани на преподавателите",
+  lifted_commitment: "заетости, които не блокират преподавателя",
   non_teaching_day: "неучебни дни",
   exam_session: "импортирани изпитни сесии",
   exam_schedule: "изпълнения на изпитния решател",
@@ -159,8 +160,8 @@ export function schemaMarkdown(tables) {
 export const FIGURES = {
   "4.1-schema-timetable": { title: "Физическа схема: седмичен разпис", tables: ["dataset", "timetable", "export_file", "calendar_file", "lesson_cancellation"], others: [] },
   "4.1-schema-exams": { title: "Физическа схема: изпити и събития", tables: ["exam_session", "exam_schedule", "exam_calendar_file", "outbox_event"], others: ["timetable"] },
-  "4.1-schema-catalogs": { title: "Физическа схема: каталози и настройки без външни ключове", tables: ["room", "app_setting", "student", "teacher_availability", "non_teaching_day"], others: [],
-    below: [["room", "teacher_availability"], ["app_setting", "student"], ["student", "non_teaching_day"]] },
+  "4.1-schema-catalogs": { title: "Физическа схема: каталози и настройки без външни ключове", tables: ["room", "app_setting", "student", "teacher_availability", "lifted_commitment", "non_teaching_day"], others: [],
+    below: [["room", "teacher_availability"], ["app_setting", "student"], ["student", "non_teaching_day"], ["teacher_availability", "lifted_commitment"]] },
 };
 
 const SHORT = { "TIMESTAMP WITH TIME ZONE": "TIMESTAMPTZ" };

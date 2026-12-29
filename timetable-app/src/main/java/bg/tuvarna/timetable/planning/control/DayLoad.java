@@ -123,6 +123,22 @@ public final class DayLoad {
     return false;
   }
 
+  /**
+   * True when the subgroup has exactly one class in some week of the day (R17). A joined class
+   * counts only until the end of the subgroup's own term, as in {@link #gapHours(List,
+   * StudentGroup)}.
+   */
+  public static boolean hasSingleClassWeek(List<Lesson> lessons, StudentGroup group) {
+    int once = 0;
+    int more = 0;
+    for (Lesson lesson : lessons) {
+      int weeks = weekBits(lesson, group);
+      more |= once & weeks;
+      once |= weeks;
+    }
+    return (once & ~more) != 0;
+  }
+
   private static int lastWeek(List<Lesson> lessons) {
     int last = 0;
     for (Lesson lesson : lessons) {

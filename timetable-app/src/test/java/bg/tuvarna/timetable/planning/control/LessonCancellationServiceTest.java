@@ -309,6 +309,7 @@ class LessonCancellationServiceTest {
         settings,
         DailyHours.of(DailyHoursLimits.DEFAULT),
         FixedAvailability.none(),
+        FixedCommitments.none(),
         PlanningMetrics.unregistered(),
         30);
   }

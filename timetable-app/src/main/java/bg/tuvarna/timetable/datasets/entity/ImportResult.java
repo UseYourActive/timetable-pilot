@@ -16,6 +16,7 @@ import java.util.List;
  * @param specialties sheet codes and streams of the specialties
  * @param absences one-off dated absences of teachers (need substitutes, do not block the week)
  * @param partTimeLessons part-time sessions, planned on the dates of a period (R9)
+ * @param commitments weekly commitments of the teachers with their notes, for staff only (R11)
  */
 public record ImportResult(
     List<LessonSpec> lessons,
@@ -25,7 +26,30 @@ public record ImportResult(
     List<String> warnings,
     List<SpecialtyInfo> specialties,
     List<DatedAbsence> absences,
-    List<LessonSpec> partTimeLessons) {
+    List<LessonSpec> partTimeLessons,
+    List<WeeklyCommitment> commitments) {
+
+  /** A result without the notes of the commitments. */
+  public ImportResult(
+      List<LessonSpec> lessons,
+      List<Teacher> teachers,
+      List<CourseProjectItem> courseProjects,
+      ImportCounts counts,
+      List<String> warnings,
+      List<SpecialtyInfo> specialties,
+      List<DatedAbsence> absences,
+      List<LessonSpec> partTimeLessons) {
+    this(
+        lessons,
+        teachers,
+        courseProjects,
+        counts,
+        warnings,
+        specialties,
+        absences,
+        partTimeLessons,
+        List.of());
+  }
 
   /** A result without part-time classes. */
   public ImportResult(
@@ -47,5 +71,6 @@ public record ImportResult(
     specialties = List.copyOf(specialties);
     absences = List.copyOf(absences);
     partTimeLessons = List.copyOf(partTimeLessons);
+    commitments = List.copyOf(commitments);
   }
 }

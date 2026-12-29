@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { holidayOn, localDate, parityOf, startWeek, teachingWeek, weekDates, weekLabel, weekOf } from './teachingWeek';
+import type { SheetEntry } from '../api/client';
+import { cancelledText, holidayOn, localDate, parityOf, startWeek, teachingWeek, weekDates, weekLabel, weekOf } from './teachingWeek';
 
 const START = '2026-09-14';
 
@@ -120,4 +121,28 @@ describe('the term of the server', () => {
 
 it('takes the calendar day of the reader, also just after midnight', () => {
   expect(localDate(new Date(2026, 8, 5, 0, 5))).toBe('2026-09-05');
+});
+
+describe('cancelledText (#888)', () => {
+  const term = { termStartDate: START, teachingWeeks: 15, nonTeachingDays: [] };
+  const tuesday = (cancelledDates?: string[] | null) => ({ day: 'TUESDAY', cancelledDates }) as SheetEntry;
+  const marked = tuesday(['2026-09-22', '2026-10-06']);
+
+  it.each([
+    [1, undefined],
+    [2, 'Отпада на 22.09'],
+    [3, undefined],
+    [4, 'Отпада на 06.10'],
+  ])('gives in week %i only the date of that week: %s', (number, text) => {
+    expect(cancelledText(marked, teachingWeek(term, number))).toBe(text);
+  });
+
+  it('gives all dates in the whole term', () => {
+    expect(cancelledText(marked)).toBe('Отпада на 22.09, 06.10');
+  });
+
+  it.each([[undefined], [null], [[]]])('gives nothing for the dates %s', (dates) => {
+    expect(cancelledText(tuesday(dates))).toBeUndefined();
+    expect(cancelledText(tuesday(dates), teachingWeek(term, 2))).toBeUndefined();
+  });
 });

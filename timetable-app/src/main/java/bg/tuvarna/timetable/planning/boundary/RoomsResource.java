@@ -11,16 +11,10 @@ import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.CatalogRoom;
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 /** The room catalog: reading, and correcting, confirming or closing one room. */
@@ -57,25 +51,7 @@ public class RoomsResource implements RoomsApi {
   /** The limits of the contract are checked before {@link #updateRoom}; the reason is shown. */
   @ServerExceptionMapper
   public Response outOfLimits(ConstraintViolationException e) {
-    return ProblemMappers.problem(
-        Response.Status.BAD_REQUEST,
-        e.getConstraintViolations().stream()
-            .map(RoomsResource::describe)
-            .sorted()
-            .collect(Collectors.joining(" ")));
-  }
-
-  private static String describe(ConstraintViolation<?> violation) {
-    String path = violation.getPropertyPath().toString();
-    String reason =
-        switch (violation.getConstraintDescriptor().getAnnotation()) {
-          case NotNull missing -> "липсва задължително поле.";
-          case Min limit -> "стойността трябва да е поне " + limit.value() + ".";
-          case Max limit -> "стойността трябва да е най-много " + limit.value() + ".";
-          case Size limit -> "текстът може да е най-много " + limit.max() + " знака.";
-          default -> violation.getMessage();
-        };
-    return "Грешно поле " + path.substring(path.lastIndexOf('.') + 1) + ": " + reason;
+    return ProblemMappers.problem(Response.Status.BAD_REQUEST, ProblemMappers.describe(e));
   }
 
   private static Room dto(CatalogRoom entry) {

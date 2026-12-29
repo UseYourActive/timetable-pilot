@@ -93,6 +93,7 @@ class DatasetServiceTest {
     assertThat(merged.lessons()).isEqualTo(read.lessons());
     assertThat(merged.counts()).isEqualTo(read.counts());
     assertThat(merged.partTimeLessons()).isEqualTo(read.partTimeLessons());
+    assertThat(merged.commitments()).isNotEmpty().isEqualTo(read.commitments());
     assertThat(DatasetService.withFindings(read, List.of())).isSameAs(read);
   }
 
