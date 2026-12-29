@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:12:28.407Z",
+  "at": "2026-12-29T20:13:28.156Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "pr",
-      "reason": "PR #909 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,909,null,null,null,null,null]",
-      "since": "2026-12-29T20:09:13.852Z"
+      "state": "[\"next\",null,null,909,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T20:13:28.156Z"
     },
     {
       "issue": 885,
@@ -239,11 +239,13 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,908,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T20:12:28.407Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #908",
+      "also": [
+        "PR #908 is being changed"
+      ],
+      "state": "[\"running\",null,null,908,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T20:13:28.156Z"
     },
     {
       "issue": 892,
@@ -347,31 +349,20 @@
       "since": "2026-12-29T20:09:13.852Z"
     },
     {
-      "issue": 910,
-      "title": "Thesis 4.4: take the screenshots again after the exam session from imported data",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T20:10:03.073Z"
-    },
-    {
       "issue": 911,
       "title": "CI: Maven sleeps through its whole try while it reads the repository prefixes from Maven Central",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T20:12:28.407Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T20:13:28.156Z"
     },
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
       "kind": "waits-for",
       "reason": "waits for ticket #884",
-      "also": [
-        "no epic yet: ticket upkeep gives it one"
-      ],
+      "also": [],
       "state": "[\"waits-for\",null,null,null,null,[884],null,null,null]",
       "since": "2026-12-29T20:12:28.407Z"
     }
