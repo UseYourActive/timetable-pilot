@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:45:40.877Z",
+  "at": "2026-12-29T05:46:53.467Z",
   "limit": null,
   "tickets": [
     {
@@ -466,11 +466,13 @@
     {
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,785,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:45:40.877Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #785",
+      "also": [
+        "PR #785 is being changed"
+      ],
+      "state": "[\"running\",null,null,785,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:46:53.467Z"
     },
     {
       "issue": 761,
