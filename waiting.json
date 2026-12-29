@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:26:20.390Z",
+  "at": "2026-12-29T02:29:25.730Z",
   "limit": null,
   "tickets": [
     {
@@ -141,10 +141,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #742: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as PR #719: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",742,null,null,null,null,null]",
-      "since": "2026-12-29T02:18:41.794Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",719,null,null,null,null,null]",
+      "since": "2026-12-29T02:29:25.730Z"
     },
     {
       "issue": 396,
@@ -473,13 +473,11 @@
     {
       "issue": 567,
       "title": "Генериране and Изпити: the time field cannot be emptied, so typing 30 gives 130",
-      "kind": "running",
-      "reason": "running: designer on PR #742",
-      "also": [
-        "PR #742 is being changed"
-      ],
-      "state": "[\"running\",null,null,742,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T02:26:20.390Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T02:29:25.730Z"
     },
     {
       "issue": 568,
@@ -503,10 +501,10 @@
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #742: `frontend/src/pages/GeneratePage.tsx`",
+      "reason": "same file as PR #714: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",742,null,null,null,null,null]",
-      "since": "2026-12-29T02:18:41.794Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",714,null,null,null,null,null]",
+      "since": "2026-12-29T02:29:25.730Z"
     },
     {
       "issue": 572,
