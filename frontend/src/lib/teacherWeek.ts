@@ -1,5 +1,5 @@
 import type { Sheet, SheetEntry } from '../api/client';
-import { DAYS } from './teachingWeek';
+import { DAYS, datedLabel, holidayText, runsIn, type TeachingWeek } from './teachingWeek';
 
 /** One class of a teacher, with everybody who attends it. */
 export interface TeacherClass {
@@ -16,6 +16,8 @@ export interface TeacherDay {
   label: string;
   /** Only for part-time classes (R9), whose hours differ from the weekly ones. */
   date?: string;
+  /** Text shown instead of the classes on a non-teaching day of the week. */
+  holiday?: string;
   classes: TeacherClass[];
 }
 
@@ -69,12 +71,14 @@ function inOrder({ entry: a }: Joined, { entry: b }: Joined): number {
 
 /**
  * Joins the sheets of one teacher, one per group, into the days with classes: each class once
- * (by its `lessonId`) with all the groups of these sheets that attend it (F11).
+ * (by its `lessonId`) with all the groups of these sheets that attend it (F11). With a teaching
+ * week, only the weekly classes of that week stay, under dated days; part-time classes (R9) all stay.
  */
-export function teacherDays(sheets: readonly Sheet[]): TeacherDay[] {
+export function teacherDays(sheets: readonly Sheet[], week?: TeachingWeek): TeacherDay[] {
   const lessons = new Map<string, Joined>();
   for (const sheet of sheets) {
     for (const entry of sheet.entries) {
+      if (week && !entry.date && !runsIn(entry, week)) continue;
       let joined = lessons.get(entry.lessonId);
       if (!joined) {
         const day = sheet.days.find((d) => d.day === entry.day && (d.date ?? '') === (entry.date ?? ''));
@@ -90,7 +94,13 @@ export function teacherDays(sheets: readonly Sheet[]): TeacherDay[] {
   for (const { entry, label, attending } of [...lessons.values()].sort(inOrder)) {
     const key = entry.date ?? entry.day;
     // The server writes a missing date as null, whatever the contract says.
-    const day = days.get(key) ?? { key, label, date: entry.date ?? undefined, classes: [] };
+    const day = days.get(key) ?? {
+      key,
+      label: week && !entry.date ? datedLabel(label, entry.day, week) : label,
+      date: entry.date ?? undefined,
+      holiday: week && !entry.date ? holidayText(entry.day, week) : undefined,
+      classes: [],
+    };
     day.classes.push({ entry, groups: groupLabels(attending, shared) });
     days.set(key, day);
   }

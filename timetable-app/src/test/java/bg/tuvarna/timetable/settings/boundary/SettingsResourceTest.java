@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.settings.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 
@@ -140,6 +141,30 @@ class SettingsResourceTest {
 
       save(next).then().statusCode(200);
       assertThat(stored()).isEqualTo(next);
+    } finally {
+      forgetSavedSettings();
+    }
+  }
+
+  @Test
+  void a_part_time_period_over_366_days_is_refused_and_changes_no_setting() {
+    Map<String, String> before = dates("2026-09-14", "2026-08-31", "2026-09-19");
+    try {
+      save(before).then().statusCode(200);
+
+      // 367 days, and the year 2926 typed for 2026.
+      for (String end : List.of("2027-09-01", "2926-09-19")) {
+        save(dates("2026-09-21", "2026-08-31", end))
+            .then()
+            .statusCode(400)
+            .body("detail", containsString("Задочно обучение"))
+            .body("detail", containsString("най-много 366 дни"));
+        assertThat(stored()).isEqualTo(before);
+      }
+
+      Map<String, String> longest = dates("2026-09-21", "2026-08-31", "2027-08-31");
+      save(longest).then().statusCode(200);
+      assertThat(stored()).isEqualTo(longest);
     } finally {
       forgetSavedSettings();
     }

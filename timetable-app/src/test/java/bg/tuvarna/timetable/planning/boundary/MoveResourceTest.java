@@ -205,6 +205,44 @@ class MoveResourceTest {
   }
 
   @Test
+  void placing_a_missing_class_by_hand_lowers_the_unplaced_classes_by_one() throws Exception {
+    int lessons = service.solution(solved("[]")).orElseThrow().getLessons().size();
+    UUID id = UUID.randomUUID();
+    TimetableRun run = run(id);
+    store.create(run);
+    store.finish(
+        id,
+        RunStatus.SOLVED,
+        run.createdAt().plusSeconds(1),
+        "0hard/0soft",
+        mapper.writeValueAsString(List.of(assignment(first, slotA, roomA))),
+        null,
+        null,
+        lessons - 1);
+    given()
+        .get(url(id))
+        .then()
+        .body("unassigned", equalTo(lessons - 1))
+        .body("feasible", equalTo(false));
+
+    Map<String, Object> place = body(second.getId(), day(slotB), slotB.startHour(), roomB, 0, true);
+    move(id, place).then().statusCode(200);
+    given().get(url(id)).then().body("unassigned", equalTo(lessons - 1));
+
+    place.put("preview", false);
+    move(id, place).then().statusCode(200).body("feasible", equalTo(false));
+    given()
+        .get(url(id))
+        .then()
+        .body("unassigned", equalTo(lessons - 2))
+        .body("feasible", equalTo(false));
+
+    // Moving a class that already has a place changes nothing in the number.
+    move(id, body(second.getId(), null, null, otherRoomB, 1, false)).then().statusCode(200);
+    given().get(url(id)).then().body("unassigned", equalTo(lessons - 2));
+  }
+
+  @Test
   void two_people_editing_the_same_class_the_second_gets_409() {
     UUID id = solved(solutionJson);
     move(id, body(second.getId(), day(slotA), slotA.startHour(), null, 0, false))

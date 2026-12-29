@@ -34,6 +34,15 @@ interface Props {
   /** Why the list of datasets could not be loaded, in Bulgarian. */
   loadError?: string;
   onImported: (dataset: DatasetSummary) => void;
+  /** Opens the page Generate, the next step after an import. */
+  onGenerate: () => void;
+}
+
+/** What was read from the file, in one or two sentences; the notes themselves are open in the card of the dataset. */
+function importedMessage({ name, teachers, lessons, warnings }: DatasetSummary): string {
+  const counts = `${teachers} ${teachers === 1 ? 'преподавател' : 'преподаватели'}, ${lessons} ${lessons === 1 ? 'седмично занятие' : 'седмични занятия'}`;
+  const notes = warnings.length === 0 ? 'Няма бележки по данните.' : 'Прегледайте бележките по данните по-долу, преди да генерирате разпис.';
+  return `Данните „${name}“ са импортирани: ${counts}. ${notes}`;
 }
 
 /** The notes on the data of one import, in pages when there are many (D5.3). */
@@ -52,16 +61,19 @@ function Warnings({ warnings }: { warnings: string[] }) {
 }
 
 /** Import: upload the perfokarta JSON and see what it contains. */
-export function ImportPage({ datasets, loaded = true, loadError, onImported }: Props) {
+export function ImportPage({ datasets, loaded = true, loadError, onImported, onGenerate }: Props) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [imported, setImported] = useState<DatasetSummary>();
+  const [openNotes, setOpenNotes] = useState<string[]>([]);
   const [projects, setProjects] = useState<Record<string, CourseProject[]>>({});
   const [projectErrors, setProjectErrors] = useState<Record<string, string | undefined>>({});
 
   async function upload(file: File) {
     setBusy(true);
     setError(undefined);
+    setImported(undefined);
     let body: PerfokartaExport;
     try {
       body = JSON.parse(await file.text()) as PerfokartaExport;
@@ -74,6 +86,10 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported }: P
       const dataset = unwrap(
         await api.POST('/api/datasets', { body, params: { query: { name: name || file.name } } }),
       );
+      setImported(dataset);
+      setOpenNotes([dataset.id]);
+      // The name belongs to this file; the next one gets its own.
+      setName('');
       onImported(dataset);
     } catch (e) {
       setError(`Данните не са импортирани. ${describeError(e, { 400: 'Сървърът не прие файла. Проверете, че е експортът на перфокартите.' })}`);
@@ -132,6 +148,27 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported }: P
             {error}
           </Alert>
         )}
+        {imported && (
+          <Alert
+            severity="success"
+            // On a phone the button goes under the text, which would get half the width beside it (D10.1).
+            sx={{
+              mt: 2,
+              overflowWrap: 'anywhere',
+              flexWrap: { xs: 'wrap', md: 'nowrap' },
+              alignItems: { md: 'center' },
+              '& .MuiAlert-action': { pt: { md: 0 } },
+              '& .MuiAlert-message': { flex: { xs: '1 1 70%', md: '1 1 auto' } },
+            }}
+            action={
+              <Button color="inherit" onClick={onGenerate} sx={{ whiteSpace: 'nowrap' }}>
+                Към генериране
+              </Button>
+            }
+          >
+            {importedMessage(imported)}
+          </Alert>
+        )}
         {loadError && (
           <Alert severity="error" sx={{ mt: 2 }}>
             Импортираните данни не могат да бъдат заредени. {loadError}
@@ -177,7 +214,13 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported }: P
             </Table>
           </Box>
           {d.warnings.length > 0 && (
-            <Accordion disableGutters>
+            <Accordion
+              disableGutters
+              expanded={openNotes.includes(d.id)}
+              onChange={(_, open) =>
+                setOpenNotes((current) => (open ? [...current, d.id] : current.filter((id) => id !== d.id)))
+              }
+            >
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 Бележки по данните ({d.warnings.length})
               </AccordionSummary>

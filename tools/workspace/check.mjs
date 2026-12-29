@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 const PLAYBOOK_TEST = 'tools/docs/playbooks.test.mjs';
 const ROLES_TEST = 'tools/docs/roles.test.mjs';
+const LESSONS_TEST = 'tools/docs/lessons.test.mjs';
 const WORKFLOWS_TEST = 'tools/github/workflows.test.mjs';
 
 /** The server modules of pom.xml; api, render and requests are used by the modules after them. */
@@ -151,6 +152,7 @@ export function plan(files, exists = existsSync, sources = javaSources) {
   const roles = playbooks || files.some((f) => /^agents\/(roles|mcp)\//.test(f)
     || ['.github/workflows/agent.yml', '.github/workflows/dependency-analysis.yml', 'tools/orchestrator/run-result.mjs'].includes(f));
   const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : []),
+    ...(files.includes('docs/lessons.md') ? [LESSONS_TEST] : []),
     ...(workflows.length ? [WORKFLOWS_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });

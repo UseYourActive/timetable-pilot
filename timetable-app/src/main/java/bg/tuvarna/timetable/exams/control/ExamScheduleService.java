@@ -17,6 +17,7 @@ import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.requests.entity.TraceParent;
+import bg.tuvarna.timetable.settings.entity.PeriodLimit;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -107,6 +108,7 @@ public class ExamScheduleService {
     if (session.lastDay().isBefore(session.firstDay())) {
       throw new IllegalArgumentException("session.lastDay е преди session.firstDay");
     }
+    PeriodLimit.check("Изпитна сесия", session.firstDay(), session.lastDay());
     List<Room> catalog = rooms.rooms();
     ExamSchedule problem = exams.problem(input, catalog);
     if (problem.getSlots().isEmpty()) {
