@@ -56,7 +56,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | |
 | T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | |
 | T6 | How does УМО make the timetable today: with which tool, how many people, how long does one semester take, how do changes from the departments arrive, and do the departments send УМО the perfokarta? | section 2.1 describes only what the published sources show and marks the place with `[АВТОР: …]` | author, УМО | |
-| T7 | Which article and paragraphs of the rules of the university say how exam schedules are made, and at which address is the document published? | the place in chapter 2 is marked with `[АВТОР: …]`; see the [exam findings](reference/exam-findings.md) | author | |
+| T7 | Which article and paragraphs of the rules of the university say how exam schedules are made, and at which address is the document published? | section 2.1 cites them; see the [exam findings](reference/exam-findings.md) | author | Found on 2026-12-29: чл. 11, ал. 3 (five sessions) and ал. 5 (УМО makes the schedule, the vice-rector approves it); the address is in `thesis/sources.md`. |
 | T8 | How many staff members will use the system at the same time? | a small number (НФИ-03 in section 3.1), marked with `[АВТОР: …]` | author, УМО | |
 | T9 | Which design decision was the hardest and why, and what would the author do differently today? | the place in section 3.3 is marked with `[АВТОР: …]` | author | |
 

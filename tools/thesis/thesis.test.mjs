@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, estimatePages, MIN_PAGES, outlinePages, SOURCE_CODE_PAGES, stripComments, templateSentences } from "./check.mjs";
-import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate } from "./docx.mjs";
+import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate, MAX_FIGURE_HEIGHT_PX } from "./docx.mjs";
 import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
 
@@ -32,6 +32,24 @@ test("a PNG figure with an SVG next to it is embedded as vector with the PNG as 
   const withoutSvg = readZip(buildSample().buffer);
   assert.doesNotMatch(withoutSvg.get("word/document.xml").toString("utf8"), /svgBlip/);
   assert.ok(![...withoutSvg.keys()].some((name) => name.endsWith(".svg")));
+});
+
+test("layout: a high figure fits on a page with its caption, and nothing is left alone at the end of a page", () => {
+  const template = loadTemplate(templateBuffer);
+  const png = Buffer.from(readFileSync(join(sample, "images/wide.png")));
+  png.writeUInt32BE(400, 16);
+  png.writeUInt32BE(1249, 20);
+  const code = Array.from({ length: 41 }, (_, i) => `line${i}();`).join("\n");
+  const text = `---\nsection: '1'\ntitle: Увод\n---\n\n# Увод\n\n**ФИ-04 Правила** (F1; СУ-02)\n\nТекст.\n\n**Важно.** Текст след удебелен текст.\n\n- Доказателство: ${"a".repeat(45)}\n- кратка точка\n\n![Висока](diagrams/high.png){#fig:high}\n\nListing: Дълъг {#lst:long}\n\n\`\`\`java\n${code}\n\`\`\`\n`;
+  const { buffer } = buildDocx({ template, sections: [parseSection(text, "1.md")], sources: new Map(), cover: {}, readImage: () => png });
+  const xml = readZip(buffer).get("word/document.xml").toString("utf8");
+  const paragraph = (words) => xml.split("<w:p>").find((p) => p.includes(words));
+  assert.match(xml, new RegExp(`<wp:extent cx="${Math.round((400 * MAX_FIGURE_HEIGHT_PX * 9525) / 1249)}" cy="${MAX_FIGURE_HEIGHT_PX * 9525}"/>`));
+  assert.match(paragraph("ФИ-04 Правила"), /<w:keepNext\/>/);
+  assert.doesNotMatch(paragraph("Важно."), /<w:keepNext\/>/);
+  assert.match(paragraph("Доказателство"), /<w:jc w:val="left"\/>/);
+  assert.doesNotMatch(paragraph("кратка точка"), /<w:jc /);
+  assert.match(paragraph("line40();"), /<w:keepLines w:val="0"\/>/);
 });
 
 test("zip: what is written is read back", () => {
@@ -246,6 +264,15 @@ test("check: objects that are not mentioned or do not exist", () => {
   assert.ok(found.includes("chapters/2.1-analiz.md:14: error: fig:none does not exist"), found.join("\n"));
   const anonymous = messages(run([section(`${GOOD}\n![Поток](images/wide.png)\n`)]));
   assert.ok(anonymous.some((m) => m.endsWith("figure has no id, so the text cannot mention it")));
+});
+
+test("check: a label used twice, in one section or in two", () => {
+  const twice = `${GOOD}\nКакто показва @fig:flow.\n\n![Поток](images/wide.png){#fig:flow}\n`;
+  const one = section(twice);
+  const found = messages(run([one, { ...section(twice), file: "chapters/2.2.md" }]));
+  assert.ok(found.includes("chapters/2.2.md:14: error: fig:flow is already the label of an object in chapters/2.1-analiz.md:14"), found.join("\n"));
+  const same = messages(run([section(`${twice}\n![Пак](images/wide.png){#fig:flow}\n`)]));
+  assert.ok(same.some((m) => m.endsWith("error: fig:flow is already the label of an object in chapters/2.1-analiz.md:14")), same.join("\n"));
 });
 
 test("check: missing sources", () => {

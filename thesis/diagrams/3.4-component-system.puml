@@ -6,7 +6,7 @@ skinparam componentStyle uml2
 skinparam ranksep 35
 
 component "Уеб клиент" as Client
-component "Услуга за\nекспортиране" as Export
+component "Услуга за\nекспорт" as Export
 interface "REST API" as Api
 interface "вход" as Login
 component "Сървър" as Server

@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MAX_FIGURE_HEIGHT_PX } from "./docx.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -118,13 +119,15 @@ export function checkSvg(svg, source = "") {
   const problems = [];
   const width = Number(/<svg[^>]*\swidth="([\d.]+)px"/.exec(svg)?.[1] ?? /viewBox="[\d.]+ [\d.]+ ([\d.]+)/.exec(svg)?.[1]);
   if (!width) return ["the SVG has no width"];
-  const scale = Math.min(1, TEXT_WIDTH_PX / width);
+  // A figure higher than its page is made smaller by docx.mjs, and its text with it.
+  const height = Number(/<svg[^>]*\sheight="([\d.]+)px"/.exec(svg)?.[1] ?? /viewBox="[\d.]+ [\d.]+ [\d.]+ ([\d.]+)/.exec(svg)?.[1] ?? 0);
+  const scale = Math.min(1, TEXT_WIDTH_PX / width, height ? MAX_FIGURE_HEIGHT_PX / height : 1);
   const texts = [...svg.matchAll(/<text([^>]*)>([^<]*)<\/text>/g)].map(([, attributes, content]) => ({ attributes, content: decode(content) }));
   for (const { attributes, content } of texts) {
     const size = Number(/font-size="([\d.]+)"/.exec(attributes)?.[1]);
     const printed = size * 0.75 * scale;
     if (printed < MIN_PRINTED_PT - 1e-9) {
-      problems.push(`"${content}" prints at ${printed.toFixed(1)} pt (font ${size}px, width ${width}px), at least ${MIN_PRINTED_PT} pt needed`);
+      problems.push(`"${content}" prints at ${printed.toFixed(1)} pt (font ${size}px, ${width}x${height}px), at least ${MIN_PRINTED_PT} pt needed`);
     }
     const fill = /fill="([^"]+)"/.exec(attributes)?.[1]?.toLowerCase() ?? "#000";
     if (fill !== "#000" && fill !== "#000000") problems.push(`"${content}" is not black (${fill})`);

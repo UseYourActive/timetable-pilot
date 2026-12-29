@@ -36,9 +36,14 @@ final class ExamSolveFixtures {
 
   /** A service on the exam solver XML; the run's time limit overrides the one given here. */
   static ExamService service() {
+    return service(defaultWeights());
+  }
+
+  /** The same service with other levels and weights of the rules. */
+  static ExamService service(ExamConstraintWeights weights) {
     SolverManager<ExamSchedule, UUID> manager =
         SolverManager.create(ExamSolving.factory(Duration.ofSeconds(60)));
-    return new ExamService(manager, ExamGaps.defaults(), defaultWeights());
+    return new ExamService(manager, ExamGaps.defaults(), weights);
   }
 
   /** The weights of application.properties. */
