@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:00:20.154Z",
+  "at": "2026-12-29T12:01:16.773Z",
   "limit": null,
   "tickets": [
     {
@@ -214,11 +214,11 @@
     {
       "issue": 836,
       "title": "Install Chromium in CI without apt-get, so a slow Ubuntu mirror cannot cancel ui-speed, e2e and design",
-      "kind": "next",
-      "reason": "next: debugger starts to start",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-29T12:00:20.154Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-29T12:01:16.773Z"
     }
   ]
 }
