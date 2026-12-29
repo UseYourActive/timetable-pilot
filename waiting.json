@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:41:12.499Z",
+  "at": "2026-12-29T18:42:06.050Z",
   "limit": null,
   "tickets": [
     {
@@ -169,13 +169,11 @@
     {
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #890",
-      "also": [
-        "PR #890 is being changed"
-      ],
-      "state": "[\"running\",null,null,890,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T18:39:43.437Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T18:42:06.050Z"
     },
     {
       "issue": 869,
@@ -216,11 +214,11 @@
     {
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
-      "kind": "same-file",
-      "reason": "same file as PR #890: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",890,null,null,null,null,null]",
-      "since": "2026-12-29T18:05:51.283Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T18:42:06.050Z"
     },
     {
       "issue": 884,
