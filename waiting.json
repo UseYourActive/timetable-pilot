@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:14:21.639Z",
+  "at": "2026-12-29T16:15:10.317Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 856,
       "title": "Release build: ignore the Maven repositories that dependencies declare, so only Maven Central is asked",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T16:14:21.639Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T16:15:10.317Z"
     }
   ]
 }
