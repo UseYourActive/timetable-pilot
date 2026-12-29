@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:36:18.604Z",
+  "at": "2026-12-29T04:40:08.029Z",
   "limit": null,
   "tickets": [
     {
@@ -14,13 +14,11 @@
     {
       "issue": 120,
       "title": "Thesis: presentation for the defence",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #767",
-      "also": [
-        "PR #767 is being changed"
-      ],
-      "state": "[\"running\",null,null,767,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T04:36:18.604Z"
+      "kind": "pr",
+      "reason": "PR #767 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,767,null,null,null,null,null]",
+      "since": "2026-12-29T04:40:08.029Z"
     },
     {
       "issue": 171,
@@ -286,11 +284,13 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "next",
-      "reason": "next: solver-engineer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T04:36:18.604Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #770",
+      "also": [
+        "PR #770 is being changed"
+      ],
+      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T04:40:08.029Z"
     },
     {
       "issue": 530,
@@ -369,11 +369,13 @@
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,763,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:36:18.604Z"
+      "kind": "running",
+      "reason": "running: designer on PR #763",
+      "also": [
+        "next: code-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,763,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T04:40:08.029Z"
     },
     {
       "issue": 558,
@@ -387,11 +389,13 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,765,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:36:18.604Z"
+      "kind": "running",
+      "reason": "running: designer on PR #765",
+      "also": [
+        "PR #765 is being changed"
+      ],
+      "state": "[\"running\",null,null,765,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T04:40:08.029Z"
     },
     {
       "issue": 566,
@@ -504,13 +508,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T04:36:18.604Z"
+      "kind": "pr",
+      "reason": "PR #747 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T04:40:08.029Z"
     },
     {
       "issue": 623,
