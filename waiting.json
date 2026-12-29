@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:37:26.004Z",
+  "at": "2026-12-29T22:38:15.431Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,13 @@
     {
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
-      "kind": "next",
-      "reason": "next: solver-engineer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,924,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T22:37:26.004Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #924",
+      "also": [
+        "PR #924 is being changed"
+      ],
+      "state": "[\"running\",null,null,924,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T22:38:15.431Z"
     },
     {
       "issue": 882,
@@ -185,11 +187,11 @@
     {
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
-      "kind": "pr",
-      "reason": "PR #922 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,922,null,null,null,null,null]",
-      "since": "2026-12-29T22:31:49.139Z"
+      "state": "[\"next\",null,null,922,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T22:38:15.431Z"
     },
     {
       "issue": 888,
