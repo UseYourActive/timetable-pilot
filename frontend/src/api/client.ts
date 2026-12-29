@@ -33,6 +33,8 @@ export interface SheetQuery {
 }
 
 export type CalendarLink = Schemas['CalendarLink'];
+export type StudentExam = Schemas['StudentExam'];
+export type StudentExams = Schemas['StudentExams'];
 export type StudentTimetable = Schemas['StudentTimetable'];
 
 /** A call the server answered with an error; `status` is its HTTP status. */
