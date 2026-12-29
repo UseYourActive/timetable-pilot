@@ -13,6 +13,7 @@ import bg.tuvarna.timetable.api.model.ExamSessionSummary;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
+import bg.tuvarna.timetable.api.model.SheetEntry;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import bg.tuvarna.timetable.export.control.CountingExporter;
 import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
@@ -33,6 +34,7 @@ import jakarta.transaction.UserTransaction;
 import jakarta.ws.rs.ProcessingException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -301,6 +303,43 @@ class ExportServiceTest {
 
     assertThat(calendars(timetableId).stream().map(f -> (String) f[0]).toList())
         .containsExactlyInAnyOrderElementsOf(first);
+  }
+
+  @Test
+  void the_event_of_a_marked_class_replaces_the_calendars_with_a_cancelled_event()
+      throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    pendingEvent(timetableId);
+    assertThat(poller.poll()).isEqualTo(1);
+    assertThat(calendars(timetableId))
+        .isNotEmpty()
+        .noneMatch(file -> ((String) file[1]).contains("STATUS:CANCELLED"));
+
+    List<Sheet> marked = json.readValue(resource("sheets.json"), new TypeReference<>() {});
+    SheetEntry entry =
+        marked.stream()
+            .flatMap(sheet -> sheet.getEntries().stream())
+            .filter(e -> e.getDate() == null)
+            .findFirst()
+            .orElseThrow();
+    // The term of this test starts on Monday 28 September 2026.
+    LocalDate date =
+        LocalDate.of(2026, 9, 28)
+            .plusWeeks(firstWeek(entry) - 1L)
+            .with(DayOfWeek.valueOf(entry.getDay()));
+    marked.stream()
+        .flatMap(sheet -> sheet.getEntries().stream())
+        .filter(e -> e.getLessonId().equals(entry.getLessonId()))
+        .forEach(e -> e.setCancelledDates(List.of(date)));
+    when(server.sheets(timetableId)).thenReturn(marked);
+    pendingEvent(timetableId);
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(calendars(timetableId))
+        .filteredOn(file -> file[0].equals("teacher-" + entry.getTeacherId()))
+        .singleElement()
+        .satisfies(
+            file -> assertThat((String) file[1]).contains("STATUS:CANCELLED", "SUMMARY:ОТПАДА: "));
   }
 
   @Test
@@ -971,6 +1010,12 @@ class ExportServiceTest {
         .getResultStream()
         .findFirst()
         .map(String.class::cast);
+  }
+
+  private static int firstWeek(SheetEntry entry) {
+    return entry.getWeekNumbers() == null || entry.getWeekNumbers().isEmpty()
+        ? ("EVEN".equals(entry.getParity().name()) ? 2 : 1)
+        : entry.getWeekNumbers().getFirst();
   }
 
   @Transactional

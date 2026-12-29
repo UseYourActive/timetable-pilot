@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.datasets.entity.CourseProjectItem;
 import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
+import bg.tuvarna.timetable.export.entity.CancelledDates;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.export.entity.SheetCell;
 import bg.tuvarna.timetable.export.entity.SheetDay;
@@ -28,6 +29,7 @@ import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -192,6 +194,28 @@ class SheetsTest {
     SheetEntry other = entryOf(sheets, A);
     assertThat(other.weeks()).isEmpty();
     assertThat(other.weekNumbers()).hasSize(15).endsWith(15);
+  }
+
+  @Test
+  void a_date_without_the_class_is_only_on_the_sheet_of_a_group_that_has_it_in_that_week() {
+    Lesson joined =
+        lesson().groups(MARITIME, A).shorterTerms(Map.of(MARITIME, 10)).at(MONDAY, 1).build();
+    LocalDate week3 = LocalDate.of(2026, 9, 28);
+    LocalDate week12 = LocalDate.of(2026, 11, 30);
+    List<Sheet> plain = sheets(joined, labA);
+
+    List<Sheet> marked =
+        new CancelledDates(Map.of(joined.getId(), Map.of(12, week12, 3, week3))).mark(plain);
+
+    assertThat(entryOf(marked, MARITIME).cancelledDates()).containsExactly(week3);
+    assertThat(entryOf(marked, A).cancelledDates()).containsExactly(week3, week12);
+    assertThat(marked.stream().flatMap(sheet -> sheet.entries().stream()))
+        .filteredOn(entry -> entry.lessonId().equals(labA.getId()))
+        .isNotEmpty()
+        .allSatisfy(entry -> assertThat(entry.cancelledDates()).isEmpty());
+    // Nothing else of the sheets changes.
+    assertThat(marked).extracting(Sheet::days).isEqualTo(plain.stream().map(Sheet::days).toList());
+    assertThat(CancelledDates.none().mark(marked)).isEqualTo(marked);
   }
 
   @Test

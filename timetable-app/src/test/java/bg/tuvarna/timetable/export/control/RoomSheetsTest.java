@@ -15,6 +15,7 @@ import static java.time.DayOfWeek.TUESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
+import bg.tuvarna.timetable.export.entity.CancelledDates;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.export.entity.SheetCell;
 import bg.tuvarna.timetable.export.entity.SheetEntry;
@@ -161,6 +162,27 @@ class RoomSheetsTest {
                 .in(HALL)
                 .build());
     assertThat(sheet.entries()).extracting(SheetEntry::groups).containsExactly("СИТ 1 к. гр. 1 а");
+  }
+
+  @Test
+  void a_room_sheet_has_every_date_without_the_class_and_keeps_its_room_and_groups() {
+    Lesson joined =
+        lesson().groups(A, OTHER).shorterTerms(Map.of(OTHER, 10)).in(HALL).at(MONDAY, 1).build();
+    LocalDate week12 = LocalDate.of(2026, 11, 30);
+    Sheet plain = sheet(HALL, joined);
+
+    Sheet marked =
+        new CancelledDates(Map.of(joined.getId(), Map.of(12, week12)))
+            .mark(List.of(plain))
+            .getFirst();
+
+    assertThat(marked.room()).isEqualTo(plain.room());
+    assertThat(marked.entries())
+        .singleElement()
+        .satisfies(entry -> {
+          assertThat(entry.cancelledDates()).containsExactly(week12);
+          assertThat(entry.groups()).isEqualTo(plain.entries().getFirst().groups()).isNotNull();
+        });
   }
 
   @Test

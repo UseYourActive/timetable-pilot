@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.planning.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
@@ -13,6 +14,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.SimultaneousSaves;
 import bg.tuvarna.timetable.commons.boundary.Tokens;
+import bg.tuvarna.timetable.planning.control.LessonCancellationService;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
@@ -23,6 +25,7 @@ import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.control.SettingsStore;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
@@ -60,6 +63,7 @@ class LessonCancellationsResourceTest {
 
   @Inject TimetableStore store;
   @Inject TimetableService service;
+  @Inject LessonCancellationService cancellations;
   @Inject ObjectMapper mapper;
   @Inject CalendarStore calendar;
   @Inject SettingsStore settings;
@@ -231,7 +235,7 @@ class LessonCancellationsResourceTest {
   }
 
   @Test
-  void marking_and_withdrawing_leave_the_timetable_as_it_was() {
+  void marking_and_withdrawing_leave_the_timetable_and_write_one_event_each() {
     UUID id = published(place(weekly, DayOfWeek.TUESDAY, 3));
     String before = staff().get(url(id)).then().statusCode(200).extract().asString();
     int events = store.events(id).size();
@@ -239,11 +243,109 @@ class LessonCancellationsResourceTest {
     String record =
         post(id, weekly, date(DayOfWeek.TUESDAY, 2)).then().statusCode(200).extract().path("id");
     assertThat(staff().get(url(id)).asString()).isEqualTo(before);
+    assertThat(store.events(id)).hasSize(events + 1);
+    post(id, weekly, date(DayOfWeek.TUESDAY, 2)).then().statusCode(200);
+    assertThat(store.events(id)).hasSize(events + 1);
     delete(id, record).then().statusCode(204);
 
     assertThat(staff().get(url(id)).asString()).isEqualTo(before);
-    assertThat(store.events(id)).hasSize(events);
+    assertThat(store.events(id)).hasSize(events + 2);
     list(id).then().statusCode(200).body("$", empty());
+  }
+
+  @Test
+  void marking_writes_one_event_for_each_draft_and_none_for_another_dataset() throws Exception {
+    UUID replaced = published(place(weekly, DayOfWeek.TUESDAY, 3));
+    UUID id = published(place(weekly, DayOfWeek.TUESDAY, 3));
+    UUID draft = solved(datasetId, place(weekly, DayOfWeek.TUESDAY, 5));
+    UUID secondDraft = solved(datasetId);
+    UUID other = solved(importSample());
+
+    post(id, weekly, date(DayOfWeek.TUESDAY, 2)).then().statusCode(200);
+
+    assertThat(List.of(id, draft, secondDraft))
+        .allSatisfy(run -> assertThat(store.events(run)).hasSize(2));
+    assertThat(List.of(replaced, other))
+        .allSatisfy(run -> assertThat(store.events(run)).hasSize(1));
+  }
+
+  @Test
+  void when_the_record_or_an_event_cannot_be_stored_neither_is_there() {
+    UUID id = published(place(weekly, DayOfWeek.TUESDAY, 3));
+    LocalDate date = date(DayOfWeek.TUESDAY, 2);
+    String tooLongUser = "x".repeat(101);
+    String tooLongRequestNumber = "x".repeat(65);
+
+    assertThatThrownBy(() -> cancellations.cancel(id, weekly.getId(), date, tooLongUser))
+        .isInstanceOf(RuntimeException.class);
+    assertThat(rows()).isZero();
+    assertThat(store.events(id)).hasSize(1);
+
+    assertThatThrownBy(() ->
+            RequestNumber.within(
+                tooLongRequestNumber,
+                () -> cancellations.cancel(id, weekly.getId(), date, "maria")))
+        .isInstanceOf(RuntimeException.class);
+    assertThat(rows()).isZero();
+    assertThat(store.events(id)).hasSize(1);
+  }
+
+  // ------------------------------------------------------------------ the sheets
+
+  @Test
+  void a_corrected_timetable_has_the_date_in_its_sheets_only_at_the_same_day_and_hour() {
+    UUID before = solved(datasetId, place(weekly, DayOfWeek.TUESDAY, 3));
+    assertThat(datesInSheets(before)).containsOnly(List.of());
+    markedInAFirstTimetable();
+    UUID after = solved(datasetId, place(weekly, DayOfWeek.TUESDAY, 3));
+    UUID otherHour = solved(datasetId, place(weekly, DayOfWeek.TUESDAY, 5));
+    UUID otherDay = solved(datasetId, place(weekly, DayOfWeek.WEDNESDAY, 3));
+    String date = date(DayOfWeek.TUESDAY, 2).toString();
+
+    for (UUID corrected : List.of(before, after)) {
+      assertThat(datesInSheets(corrected)).containsOnly(List.of(date));
+      service.publish(corrected, "maria");
+      assertThat(datesInSheets(corrected)).containsOnly(List.of(date));
+    }
+    for (UUID corrected : List.of(otherHour, otherDay)) {
+      assertThat(datesInSheets(corrected)).containsOnly(List.of());
+      service.publish(corrected, "maria");
+      assertThat(datesInSheets(corrected)).containsOnly(List.of());
+    }
+  }
+
+  @Test
+  void a_date_that_becomes_a_non_teaching_day_leaves_the_sheets() {
+    UUID id = published(place(weekly, DayOfWeek.TUESDAY, 3));
+    LocalDate date = date(DayOfWeek.TUESDAY, 2);
+    post(id, weekly, date).then().statusCode(200);
+    assertThat(datesInSheets(id)).containsOnly(List.of(date.toString()));
+
+    calendar.replace(List.of(new NonTeachingDay("Празник", date, date)));
+
+    assertThat(datesInSheets(id)).containsOnly(List.of());
+  }
+
+  /** The dates of each entry of the weekly class on the sheets of groups and rooms. */
+  private List<List<String>> datesInSheets(UUID id) {
+    List<List<String>> dates = new ArrayList<>();
+    for (String sheets : List.of("/sheets", "/room-sheets")) {
+      List<Map<String, Object>> entries =
+          staff()
+              .get(url(id) + sheets)
+              .then()
+              .statusCode(200)
+              .extract()
+              .jsonPath()
+              .getList("entries.flatten().findAll { it.lessonId == '" + weekly.getId() + "' }");
+      assertThat(entries).isNotEmpty();
+      for (Map<String, Object> entry : entries) {
+        @SuppressWarnings("unchecked")
+        List<String> found = (List<String>) entry.getOrDefault("cancelledDates", List.of());
+        dates.add(found);
+      }
+    }
+    return dates;
   }
 
   @Test

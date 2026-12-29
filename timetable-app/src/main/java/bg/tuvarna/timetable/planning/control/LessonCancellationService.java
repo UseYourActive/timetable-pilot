@@ -1,20 +1,26 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.export.entity.CancelledDates;
+import bg.tuvarna.timetable.planning.entity.CancellationsChanged;
 import bg.tuvarna.timetable.planning.entity.CancelledLesson;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonCancellation;
 import bg.tuvarna.timetable.planning.entity.Substitution;
+import bg.tuvarna.timetable.planning.entity.TermCalendar;
+import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.control.SettingsStore;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,18 +40,21 @@ public class LessonCancellationService {
   private final LessonCancellationStore store;
   private final SettingsStore settings;
   private final CalendarStore calendar;
+  private final Event<CancellationsChanged> changed;
 
   public LessonCancellationService(
       TimetableService timetables,
       TimetableStore runs,
       LessonCancellationStore store,
       SettingsStore settings,
-      CalendarStore calendar) {
+      CalendarStore calendar,
+      Event<CancellationsChanged> changed) {
     this.timetables = timetables;
     this.runs = runs;
     this.store = store;
     this.settings = settings;
     this.calendar = calendar;
+    this.changed = changed;
   }
 
   /**
@@ -128,18 +137,50 @@ public class LessonCancellationService {
                     OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS),
                     by));
     store.save(next);
+    changed.fire(new CancellationsChanged(datasetId));
     return next;
   }
 
   /**
-   * Withdraws a record, also when the timetable is not published.
+   * Withdraws a record, also when the timetable is not published. The events for the export service
+   * are written in the same transaction ({@link CancellationsChanged}).
    *
    * @return false when the timetable does not exist or its dataset has no such record
    */
+  @Transactional
   public boolean restore(UUID timetableId, UUID cancellationId) {
-    return runs.find(timetableId)
-        .map(run -> store.delete(run.datasetId(), cancellationId))
-        .orElse(false);
+    Optional<UUID> dataset =
+        runs.find(timetableId)
+            .map(TimetableRun::datasetId)
+            .filter(id -> store.delete(id, cancellationId));
+    dataset.ifPresent(id -> changed.fire(new CancellationsChanged(id)));
+    return dataset.isPresent();
+  }
+
+  /**
+   * The dates on which classes of a timetable are not held, for its sheets: only records that apply
+   * to it, whether it is published or a draft.
+   *
+   * @param datasetId the dataset of the timetable
+   * @param timetable the timetable with its assignments
+   */
+  public CancelledDates dates(UUID datasetId, Timetable timetable) {
+    List<LessonCancellation> stored = store.list(datasetId);
+    if (stored.isEmpty()) {
+      return CancelledDates.none();
+    }
+    LocalDate termStart = settings.termStart();
+    AcademicCalendar days = calendar.calendar();
+    Map<String, Lesson> lessons = byId(timetable);
+    Map<String, Map<Integer, LocalDate>> dates = new HashMap<>();
+    for (LessonCancellation cancellation : stored) {
+      if (seen(cancellation, lessons, termStart, days).applies()) {
+        dates
+            .computeIfAbsent(cancellation.lessonId(), id -> new HashMap<>())
+            .put(TermCalendar.week(termStart, cancellation.date()), cancellation.date());
+      }
+    }
+    return new CancelledDates(dates);
   }
 
   /**
@@ -186,10 +227,11 @@ public class LessonCancellationService {
   }
 
   private Optional<Map<String, Lesson>> lessons(UUID timetableId) {
-    return timetables
-        .assignments(timetableId)
-        .map(timetable ->
-            timetable.getLessons().stream()
-                .collect(Collectors.toMap(Lesson::getId, Function.identity())));
+    return timetables.assignments(timetableId).map(LessonCancellationService::byId);
+  }
+
+  private static Map<String, Lesson> byId(Timetable timetable) {
+    return timetable.getLessons().stream()
+        .collect(Collectors.toMap(Lesson::getId, Function.identity()));
   }
 }

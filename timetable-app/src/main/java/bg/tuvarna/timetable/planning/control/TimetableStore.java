@@ -210,10 +210,23 @@ public class TimetableStore {
   }
 
   /**
+   * A class of the dataset is not held on a date, or is held again, so the calendars of its solved
+   * drafts and its published timetable are old (#887): writes one event for each. Called inside the
+   * transaction of the change ({@link ChangedDatesObserver}).
+   */
+  @Transactional
+  public void announceCancellations(UUID datasetId) {
+    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+    timetables
+        .solvedIn(datasetId, List.of(Publication.DRAFT, Publication.PUBLISHED))
+        .forEach(id -> announce(id, now));
+  }
+
+  /**
    * Whether the stored export files can show the saved classes and dates. Every change after the
-   * end of the run (a move, other dates) writes an event of its own, so the files are right when
-   * there is only the event of the end, and otherwise once the export service has handled all of
-   * them. Until then a file may be older than the last change.
+   * end of the run (a move, other dates, a class not held) writes an event of its own, so the files
+   * are right when there is only the event of the end, and otherwise once the export service has
+   * handled all of them. Until then a file may be older than the last change.
    */
   @Transactional
   public boolean exportIsCurrent(UUID timetableId) {

@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.planning.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.planning.entity.CancellationsChanged;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -112,6 +113,22 @@ class SheetCacheTest {
     cache.sheets(two);
     assertThat(builds(one.id())).isEqualTo(2);
     assertThat(builds(two.id())).isEqualTo(2);
+  }
+
+  @Test
+  void a_class_that_is_not_held_drops_the_runs_of_its_dataset_only() {
+    TimetableRun marked = run(RunStatus.SOLVED, 0);
+    TimetableRun other = run(RunStatus.SOLVED, 0);
+    cache.sheets(marked);
+    cache.sheets(other);
+
+    cache.onCancellationsChanged(new CancellationsChanged(marked.datasetId()));
+
+    assertThat(cache.entries()).isEqualTo(1);
+    cache.sheets(marked);
+    cache.sheets(other);
+    assertThat(builds(marked.id())).isEqualTo(2);
+    assertThat(builds(other.id())).isEqualTo(1);
   }
 
   @Test

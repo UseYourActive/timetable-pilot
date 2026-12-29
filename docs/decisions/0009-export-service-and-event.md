@@ -97,15 +97,25 @@ save that changes several dates writes one event per timetable. The UID of a wee
 teaching week, not its date, so a moved term start moves the events that subscribers already have.
 Exam calendars are not written again: an exam keeps its date.
 
+### A class that is not held on a date announces itself too (ticket #887)
+
+The calendars show such a class as a cancelled event. Recording or withdrawing it fires
+`CancellationsChanged` with the dataset; `ChangedDatesObserver` hears it inside the transaction and
+writes one `planning-finished` event for every solved draft and the published timetable of that
+dataset, because the record belongs to the dataset and a draft's files are served once it is
+published. Record and events are stored together or not at all. A repeated request that changes
+nothing fires nothing, and timetables of other datasets get no event.
+
 ### Storage
 
 Each exporter stores its result in `export_file` (timetable id, format, media type, content, created
 at), unique per timetable and format. `GET /api/timetables/{id}/export` without a filter serves the
 stored HTML file when there is one, and renders it live otherwise or when a filter is set. Every
-change after the end of the run (a move, other dates) writes an event, so for a timetable with more than
-one event the stored file counts only when all of them are `HANDLED`; until then the export is rendered
-from the saved classes and dates. The old file is not deleted at the change, because an export
-that is running at that moment could store it once more.
+change after the end of the run (a move, other dates, a class recorded as not held on a date or that
+record withdrawn) writes an event, so for a timetable with more than one event the stored file counts
+only when all of them are `HANDLED`; until then the export is rendered from the saved classes and
+dates. The old file is not deleted at the change, because an export that is running at that moment
+could store it once more.
 
 The calendar exporter (ticket #40) writes several files per run, so it observes `PlanningFinished`
 itself instead of implementing `Exporter`: one iCalendar file per group and per teacher in
