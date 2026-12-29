@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:19:40.838Z",
+  "at": "2026-12-29T19:22:49.161Z",
   "limit": null,
   "tickets": [
     {
@@ -168,10 +168,10 @@
       "issue": 869,
       "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
       "kind": "same-file",
-      "reason": "same file as PR #905: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",905,null,null,null,null,null]",
-      "since": "2026-12-29T18:58:17.533Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T19:22:49.161Z"
     },
     {
       "issue": 870,
@@ -233,10 +233,10 @@
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
       "kind": "same-file",
-      "reason": "same file as ticket #891: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",null,891,null,null,null,null]",
-      "since": "2026-12-29T19:04:41.160Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T19:22:49.161Z"
     },
     {
       "issue": 888,
@@ -259,11 +259,11 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #908 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T19:04:41.160Z"
+      "state": "[\"pr\",\"checks\",null,908,null,null,null,null,null]",
+      "since": "2026-12-29T19:22:49.161Z"
     },
     {
       "issue": 892,
@@ -280,10 +280,10 @@
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
       "kind": "same-file",
-      "reason": "same file as ticket #891: `thesis/chapters/4.1-physical-model.md`",
+      "reason": "same file as PR #908: `thesis/chapters/4.1-physical-model.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",null,891,null,null,null,null]",
-      "since": "2026-12-29T19:03:37.625Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",908,null,null,null,null,null]",
+      "since": "2026-12-29T19:22:49.161Z"
     },
     {
       "issue": 895,
@@ -298,10 +298,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #905: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #908: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/ReSolveResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",905,null,null,null,null,null]",
-      "since": "2026-12-29T18:58:17.533Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/ReSolveResourceTest.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T19:22:49.161Z"
     },
     {
       "issue": 897,
@@ -316,10 +316,10 @@
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
       "kind": "same-file",
-      "reason": "same file as ticket #891: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java`",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java\",null,891,null,null,null,null]",
-      "since": "2026-12-29T19:03:37.625Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/DatasetService.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T19:22:49.161Z"
     },
     {
       "issue": 900,
