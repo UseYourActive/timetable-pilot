@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:04:53.257Z",
+  "at": "2026-12-29T09:05:43.482Z",
   "limit": null,
   "tickets": [
     {
@@ -223,11 +223,11 @@
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T09:04:53.257Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T09:05:43.482Z"
     },
     {
       "issue": 595,
