@@ -140,6 +140,34 @@ test('each curl of a line is judged by itself, and so is one in a code span', ()
   assert.deepEqual(curls('Use `curl` or `curl -s x`.'), ['curl -s x']);
 });
 
+/** The problems of the given commands when SettingsResourceTest and SettingsStoreTest are component tests. */
+const withTests = (lines) => problems('p.md', GOOD.replace('node --test tools/docs/playbooks.test.mjs', () => lines), () => true, [],
+  new Set(['SettingsResourceTest', 'SettingsStoreTest']));
+const skipped = (name) => `p.md: mvnw with -Pfast skips the component test ${name}; leave out -Pfast`;
+
+test('a component test named with -Pfast fails, alone, in a list, over two lines and in a code span (#715)', () => {
+  assert.deepEqual(withTests('./mvnw -B -o -q -Pfast -pl timetable-app test -Dtest=SettingsResourceTest # one'), [skipped('SettingsResourceTest')]);
+  assert.deepEqual(withTests('./mvnw -Pfast test -Dtest=SettingsResourceTest,PlanningRulesTest,SettingsStoreTest'),
+    [skipped('SettingsResourceTest'), skipped('SettingsStoreTest')]);
+  assert.deepEqual(withTests('./mvnw -B -Pfast -pl timetable-app \\\n  test -Dtest=PlanningRulesTest,SettingsStoreTest'), [skipped('SettingsStoreTest')]);
+  assert.deepEqual(problems('p.md', GOOD.replace('- None.', '- `./mvnw -Pfast test -Dtest=SettingsStoreTest`'), () => true, [], new Set(['SettingsStoreTest'])),
+    [skipped('SettingsStoreTest')]);
+});
+
+test('other ways to write the profile and the test are found too (#715)', () => {
+  for (const command of ['./mvnw -P fast test -Dtest=SettingsStoreTest', './mvnw -Psonar,fast test "-Dtest=SettingsStoreTest"',
+    "./mvnw test -Dtest='SettingsStoreTest#saves' -Pfast", './mvnw -Pfast test -Dtest=bg.tuvarna.timetable.SettingsStoreTest']) {
+    assert.deepEqual(withTests(command), [skipped('SettingsStoreTest')], command);
+  }
+});
+
+test('a component test without -Pfast, a unit test with it and a placeholder pass (#715)', () => {
+  assert.deepEqual(withTests('./mvnw -B -ntp -o -pl timetable-app test -Dtest=SettingsResourceTest  # not with -Pfast'), []);
+  assert.deepEqual(withTests('./mvnw -Pfast -pl timetable-app test -Dtest=PlanningRulesTest'), []);
+  assert.deepEqual(withTests('./mvnw -Pfast -pl timetable-app test -Dtest=<Name>Test'), []);
+  assert.deepEqual(withTests('./mvnw -Pfast install && ./mvnw test -Dtest=SettingsStoreTest'), [], 'two commands');
+});
+
 /** Runs the waiting loop of a playbook against answers of the server, on a clock that only sleep moves. */
 function wait(file, answers) {
   const loop = readFileSync(`agents/playbooks/${file}`, 'utf8').match(/^END=.*\nuntil .*; done$/m)[0];

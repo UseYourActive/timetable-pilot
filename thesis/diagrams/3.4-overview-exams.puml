@@ -10,7 +10,7 @@ skinparam ActivityDiamondBorderColor #000000
 skinparam PartitionBorderColor #000000
 start
 partition sd {
-  :Служител → POST /api/exam-sessions\n(importExamSession);
+  :Служител → POST /api/exam-sessions (importExamSession);
 }
 if (Сесията е валидна?) then ([не])
   partition sd {
@@ -18,10 +18,10 @@ if (Сесията е валидна?) then ([не])
   }
   stop
 else ([да])
+  partition ref {
+    :„Генериране\nна изпитен график“;
+  }
 endif
-partition ref {
-  :„Генериране на изпитен график“;
-}
 if (Графикът е SOLVED?) then ([не])
   stop
 else ([да])
@@ -37,10 +37,10 @@ fork again
 end fork
 if (Графикът е приемлив?) then ([да])
   partition sd {
-    :Служител → POST .../publish\n(publishExamSchedule);
+    :Служител → POST .../publish (publishExamSchedule);
   }
   partition sd {
-    :Календарно приложение →\nGET /api/exam-calendars/{calendarKey}\n(getExamCalendar);
+    :Календарно приложение → GET /api/exam-\ncalendars/{calendarKey} (getExamCalendar);
   }
   stop
 else ([не])

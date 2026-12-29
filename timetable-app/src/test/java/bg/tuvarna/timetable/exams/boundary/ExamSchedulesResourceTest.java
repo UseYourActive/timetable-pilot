@@ -12,7 +12,6 @@ import static org.hamcrest.Matchers.notNullValue;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
-import bg.tuvarna.timetable.exams.control.ExamService;
 import bg.tuvarna.timetable.exams.control.ExamSessionInput;
 import bg.tuvarna.timetable.exams.control.ExamStore;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
@@ -55,7 +54,6 @@ class ExamSchedulesResourceTest {
 
   @Inject ExamStore store;
   @Inject ExamScheduleService service;
-  @Inject ExamService exams;
   @Inject CalendarStore calendar;
   @Inject SessionFactory hibernate;
 
@@ -424,11 +422,20 @@ class ExamSchedulesResourceTest {
 
     UUID id = solvedSchedule(UUID.fromString(sessionId));
 
-    assertThat(exams.ignoredPreferences(service.schedule(id).orElseThrow()))
-        .filteredOn(one -> one.teacher().equals("Ивановв"))
+    String url = SCHEDULES + "/" + id;
+    Object before = json(url + "/exams");
+    List<Map<String, Object>> ignored =
+        given().get(url + "/ignored-wishes").then().statusCode(200).extract().path("$");
+    assertThat(ignored)
+        .filteredOn(one -> "Ивановв".equals(one.get("teacher")))
         .singleElement()
-        .satisfies(
-            one -> assertThat(one.reason()).isEqualTo("Преподавателят няма изпит в тази сесия"));
+        .satisfies(one ->
+            assertThat(one)
+                .containsEntry("kind", "UNAVAILABLE")
+                .containsEntry("wish", "Ивановв: не може всеки ден")
+                .containsEntry("reason", "Преподавателят няма изпит в тази сесия")
+                .doesNotContainKey("exam"));
+    assertThat(json(url + "/exams")).isEqualTo(before);
   }
 
   private static final LocalDate MONDAY = LocalDate.of(2027, 3, 8);
@@ -731,5 +738,109 @@ class ExamSchedulesResourceTest {
         .then()
         .statusCode(201)
         .body("lastDay", equalTo("2028-03-07"));
+  }
+
+  /** A run of the week with the wishes; it is SOLVED with e1 on Monday at 09:00, or as given. */
+  private UUID weekRun(String wishes, RunStatus status) {
+    UUID sessionId = UUID.randomUUID();
+    OffsetDateTime at = OffsetDateTime.now();
+    String document =
+        week(Map.of())
+            .replace("\"exams\":", "\"teacherPreferences\": [" + wishes + "], \"exams\":");
+    store.saveSession(new ExamStore.StoredSession(sessionId, "Желания", at, 5, document));
+    UUID id = UUID.randomUUID();
+    store.create(ExamRun.started(id, sessionId, at, 1, 5));
+    String placement =
+        "[{\"examId\": \"e1\", \"date\": \"2027-03-08\", \"start\": \"09:00\", \"roomId\": \"517 Е\"}]";
+    switch (status) {
+      case SOLVED -> store.finish(id, status, at, "0hard/0soft", placement, null, 4);
+      case FAILED -> store.finish(id, status, at, null, null, "x", 5);
+      default -> {}
+    }
+    return id;
+  }
+
+  private static String wish(String teacher, String kind, String weekday) {
+    return "{\"teacher\": \"%s\", \"kind\": \"%s\", \"weekdays\": [\"%s\"]}"
+        .formatted(teacher, kind, weekday);
+  }
+
+  private static String ignoredWishes(UUID id) {
+    return SCHEDULES + "/" + id + "/ignored-wishes";
+  }
+
+  @Test
+  @Order(17)
+  @TestSecurity(user = "maria", roles = "staff")
+  void staff_read_the_wishes_a_placed_exam_does_not_meet_and_the_exams_stay_the_same() {
+    UUID id =
+        weekRun(
+            wish("T1", "PREFERRED", "FRIDAY") + "," + wish("T1", "UNWANTED", "MONDAY"),
+            RunStatus.SOLVED);
+    Object before = json(SCHEDULES + "/" + id + "/exams");
+
+    given()
+        .get(ignoredWishes(id))
+        .then()
+        .statusCode(200)
+        .body("size()", equalTo(2))
+        .body("teacher", everyItem(equalTo("T1")))
+        .body("exam", everyItem(containsString("Дисциплина 1")))
+        .body("exam", everyItem(containsString("08.03.2027")))
+        .body("reason", everyItem(containsString("Решателят не намери по-добрия час")))
+        .body("find { it.kind == 'PREFERRED' }.wish", equalTo("T1: предпочита петък"))
+        .body("find { it.kind == 'UNWANTED' }.wish", equalTo("T1: не желае понеделник"));
+
+    assertThat(json(SCHEDULES + "/" + id + "/exams")).isEqualTo(before);
+  }
+
+  @Test
+  @Order(18)
+  @TestSecurity(user = "ivan", roles = "admin")
+  void a_schedule_that_meets_every_wish_has_an_empty_list() {
+    UUID id = weekRun(wish("T1", "PREFERRED", "MONDAY"), RunStatus.SOLVED);
+    given().get(ignoredWishes(id)).then().statusCode(200).body("size()", equalTo(0));
+  }
+
+  @Test
+  @Order(19)
+  void ignored_wishes_need_a_login_also_when_published() {
+    UUID id = weekRun(wish("T1", "UNWANTED", "MONDAY"), RunStatus.SOLVED);
+    service.publish(id, "maria");
+    given().get(SCHEDULES + "/" + id).then().statusCode(200);
+    given().get(ignoredWishes(id)).then().statusCode(401);
+  }
+
+  @Test
+  @Order(20)
+  @TestSecurity(user = "student", roles = "student")
+  void ignored_wishes_are_forbidden_to_other_roles_also_when_published() {
+    UUID id = weekRun(wish("T1", "UNWANTED", "MONDAY"), RunStatus.SOLVED);
+    service.publish(id, "maria");
+    given().get(SCHEDULES + "/" + id).then().statusCode(200);
+    given().get(ignoredWishes(id)).then().statusCode(403);
+  }
+
+  @Test
+  @Order(21)
+  @TestSecurity(user = "maria", roles = "staff")
+  void only_a_solved_schedule_has_ignored_wishes() {
+    given().get(ignoredWishes(UUID.randomUUID())).then().statusCode(404);
+    String wish = wish("T1", "UNWANTED", "MONDAY");
+    UUID solving = weekRun(wish, RunStatus.SOLVING);
+    try {
+      given()
+          .get(ignoredWishes(solving))
+          .then()
+          .statusCode(409)
+          .body("detail", containsString("още се изчислява"));
+    } finally {
+      store.finish(solving, RunStatus.FAILED, OffsetDateTime.now(), null, null, "x", 5);
+    }
+    given()
+        .get(ignoredWishes(weekRun(wish, RunStatus.FAILED)))
+        .then()
+        .statusCode(409)
+        .body("detail", containsString("е неуспешно"));
   }
 }

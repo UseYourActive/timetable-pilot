@@ -23,7 +23,7 @@ Short form of `template.docx`. When in doubt, read the place in `template.md`.
 - Numbered per chapter in separate sequences: `Фиг. 3.1` (caption below), `Таблица 2.1` and `Листинг 4.1` (caption above), `(5.1)`.
 - Each one is mentioned and explained in the text, and readable at printed size. Own diagrams say so; borrowed ones name the source.
 - The least number of figures per part is in `outline.md`. A process, a structure, a comparison of numbers or a screen is shown, not only described. Every figure shows something that no other figure shows.
-- UML diagrams are PlantUML files in `diagrams/` that include `style.iuml`: black on white, Bulgarian text (UML keywords and names from code stay as they are), at most 650 px wide so the text prints at 9 pt or more, and no border cuts through a text. Copy the notation from the example of the type in `diagrams/examples/` (ADR 0016).
+- UML diagrams are PlantUML files in `diagrams/` that include `style.iuml`: black on white, Bulgarian text (UML keywords and names from code stay as they are), at most 650 px wide and 930 px high so the text prints at 9 pt or more, and no border cuts through a text. Copy the notation from the example of the type in `diagrams/examples/` (ADR 0016).
 
 ## Sources
 - One numbered list, cited as `[3]` or `[1; 2]`. Web sources with visible address and date of access.
@@ -47,7 +47,9 @@ sources: [docs/architecture/README.md, docs/architecture/model.c4]
 ---
 ```
 
-`sources` lists the files of this repository that the section describes. When one of them changes, the section has to be read again.
+`sources` lists the files of this repository that the section describes. When one of them changes, the section has to be read again. `checked: 2026-12-29` is the day on which the whole section was last compared with its sources; renew it after reading, also when no word had to change. When `main` was merged on the same day, add its commit (`checked: 2026-12-29 1cfa4b48`).
+
+One name per thing: „решател“ (solver), „задължително“ and „препоръчително“ (HARD, SOFT), „прозорец“ (gap in a day), „отменен“ (cancelled), „ADR 0001“ (decision record), „услуга за удостоверяване“ (`timetable-auth`), „услуга за експорт“ (`timetable-export`), „клиент“ (`frontend`), „журнал“ (log), „учебен разпис“ (the „учебно разписание“ of the assignment). The dash between words is „–“, a negative number has „−“ outside code, and a space stands before „%“. Section 3.1 says once which other words the client shows.
 
 ## Markup
 The build (`node tools/thesis/build.mjs [--pdf] [--final]`, ADR 0013) understands this Markdown and nothing more:

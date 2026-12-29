@@ -16,3 +16,18 @@ hide circle
 skinparam classAttributeIconSize 0
 hide empty members
 !pragma layout smetana
+' UML 2.5.1: the initial node is a filled circle, the final node a circle around a filled one; the plain theme draws both hollow
+skinparam ActivityStartColor #000000
+skinparam StateStartColor #000000
+<style>
+circle {
+  stop {
+    BackGroundColor #000000
+    LineColor #000000
+  }
+  end {
+    BackGroundColor #000000
+    LineColor #000000
+  }
+}
+</style>

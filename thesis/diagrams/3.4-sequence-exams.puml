@@ -3,17 +3,17 @@
 ' на обзорната диаграма за изпитна сесия. Стъпките са тези на ExamScheduleService.start, finish и fail.
 ' латиница: ExamsPage ExamSchedulesResource ExamScheduleService ExamStore SolverManager startExamSchedule start problem create put solveBuilder run ExamScheduleStatus timeLimitSeconds sessionId live finish ExamEventRow persist remove fail SOLVED FAILED Exam Schedules Resource Schedule Service Store Solver Manager id stop Status startExam
 !include style.iuml
-skinparam maxMessageSize 80
+hide footbox
 participant ":ExamsPage" as C
 participant ":Exam\nSchedules\nResource" as R
 participant ":Exam\nSchedule\nService" as S
 participant ":Exam\nStore" as T
 participant ":Solver\nManager" as M
-C -> R : 1: startExam\nSchedule(заявка)
+C -> R : 1: startExam\nSchedule(...)
 activate R
-R -> S : 1.1: start(sessionId,\ntimeLimitSeconds)
+R -> S : 1.1: start(\nsessionId, ...)
 activate S
-S -> S : 1.1.1: problem(\nsessionId)
+S -> S : 1.1.1: problem(\nсесия, зали)
 S -> T : 1.1.2: create(\nrun)
 S -> S : 1.1.3: live.put(\nid, задача)
 S ->> M : 1.1.4: solveBuilder()\n...run()
