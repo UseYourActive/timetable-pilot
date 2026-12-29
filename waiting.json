@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:01:15.210Z",
+  "at": "2026-12-29T23:02:12.940Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T23:01:15.210Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T23:02:12.940Z"
     },
     {
       "issue": 881,
@@ -183,22 +183,13 @@
       "since": "2026-12-29T17:55:58.328Z"
     },
     {
-      "issue": 887,
-      "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T23:01:15.210Z"
-    },
-    {
       "issue": 888,
       "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
-      "kind": "waits-for",
-      "reason": "waits for ticket #887",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[887],null,null,null]",
-      "since": "2026-12-29T18:01:39.653Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T23:02:12.940Z"
     },
     {
       "issue": 889,
@@ -257,11 +248,11 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "pr",
-      "reason": "PR #923 is approved and waits to be merged; 3 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,923,null,null,null,null,null]",
-      "since": "2026-12-29T22:58:50.654Z"
+      "state": "[\"next\",null,null,923,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T23:02:12.940Z"
     },
     {
       "issue": 900,
@@ -311,11 +302,11 @@
     {
       "issue": 925,
       "title": "Fix SonarQube rule java:S1845: Rename field \"built\" to prevent any misunderstanding/clash with field \"BUILT\".",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T23:01:15.210Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T23:02:12.940Z"
     }
   ]
 }
