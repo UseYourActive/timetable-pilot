@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:58:08.066Z",
+  "at": "2026-12-29T20:02:34.455Z",
   "limit": null,
   "tickets": [
     {
@@ -147,22 +147,13 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 852,
-      "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
-      "kind": "pr",
-      "reason": "PR #901 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,901,null,null,null,null,null]",
-      "since": "2026-12-29T19:53:54.256Z"
-    },
-    {
       "issue": 853,
       "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
-      "kind": "waits-for",
-      "reason": "waits for ticket #852",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[852],null,null,null]",
-      "since": "2026-12-29T15:46:50.229Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T20:02:34.455Z"
     },
     {
       "issue": 869,
@@ -185,11 +176,11 @@
     {
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
-      "kind": "waits-for",
-      "reason": "waits for ticket #852",
+      "kind": "same-file",
+      "reason": "same file as PR #908: `thesis/chapters/3.3-design-decisions.md`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[852],null,null,null]",
-      "since": "2026-12-29T17:38:28.942Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/3.3-design-decisions.md\",908,null,null,null,null,null]",
+      "since": "2026-12-29T20:02:34.455Z"
     },
     {
       "issue": 882,
