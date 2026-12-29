@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fetches the build plugins (and the formatter that spotless loads when it runs) before the real build (#170).
-# Maven Central answers HTTP 429 when many jobs download at once; Maven's own retries wait about three minutes,
-# which was not enough when a PR restored a cache without the spotless and PIT plugins. Here every failed try waits
+# Maven Central answers HTTP 429 when many jobs download at once; Maven's own retries wait about three minutes for a
+# file, which was not enough when a PR restored a cache without the spotless and PIT plugins. Here every failed try waits
 # longer, and `-U` makes the next try ask Central again instead of reading the cached failure.
 # The dependency plugin is named with its full coordinates: a bare `dependency:` prefix makes Maven read the
 # metadata of every plugin group from Central, and when those reads answer 429 it reports "No plugin found for prefix"
@@ -46,6 +46,14 @@
 # - 480 s for one try (MAVEN_TRY), for what the first limit does not see: the wrapper that downloads Maven itself, or
 #   several slow files in a row. It is more than the six to seven minutes that Maven's own retries take on HTTP 429, and
 #   two full tries with the first wait (2 x 480 + 60 = 1020 s) still fit into the budget.
+# Maven's own waits between two attempts are no silence of a download, so neither limit names them (#913): on run
+# 52597894660 all three tries were ended in such a wait, for the optional list of prefixes (`/.meta/prefixes.txt`), and
+# `-q` hid the status. Three more options in .mvn/maven.config, for every Maven call:
+# - `resolvePrefixFiles=false`: Maven does not ask for that list; it works as usual without it.
+# - `retryHandler.intervalMax=40000`: no wait over 40 s, also when Central asks for more with `Retry-After`. The 8 waits
+#   for one file then take at most 320 s, less than one try.
+# - `ApacheTransporter=warn`: each wait is a warning with status and length, also with `-q`. It is no failure by itself,
+#   so the search for a failed download below does not look for it.
 # A try that its limit ended says what Maven was doing (#860): on run 52559700724 two tries hung for 480 s each and the
 # log named nothing, because a waiting Maven prints nothing with `-q -ntp`, and a download that sends a few bytes now and
 # then never reaches the 60 s above. After such a try, standard error holds the last 20 lines of the try, the unfinished

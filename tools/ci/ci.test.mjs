@@ -683,9 +683,28 @@ test('a try that timeout ends counts as a download failure and is tried again wh
 });
 
 // #846: on run 52536117155 one silent download used up the whole budget, without a second try or the name of the file.
+const mavenOptions = () => readFileSync(new URL('../../.mvn/maven.config', import.meta.url), 'utf8').split(/\r?\n/).filter(Boolean);
 test('Maven gives up on a download after 60 s of silence instead of the 30 minutes of its default', () => {
-  const options = readFileSync(new URL('../../.mvn/maven.config', import.meta.url), 'utf8').split(/\r?\n/);
-  assert.deepEqual(options.filter((line) => line.includes('requestTimeout')), ['-Daether.transport.http.requestTimeout=60000']);
+  assert.deepEqual(mavenOptions().filter((line) => line.includes('requestTimeout')), ['-Daether.transport.http.requestTimeout=60000']);
+});
+
+// #913: on run 52597894660 Maven slept through whole tries for an optional file, and `-q` hid the HTTP status.
+test('Maven retries 8 times, asks for no prefixes file, sleeps 40 s at most and says why it sleeps', () => {
+  const options = mavenOptions();
+  for (const [name, value] of [
+    ['aether.connector.http.retryHandler.count', '8'],
+    ['aether.transport.http.retryHandler.count', '8'],
+    ['aether.remoteRepositoryFilter.prefixes.resolvePrefixFiles', 'false'],
+    ['aether.transport.http.retryHandler.intervalMax', '40000'],
+    ['org.slf4j.simpleLogger.log.org.eclipse.aether.transport.apache.ApacheTransporter', 'warn'],
+  ]) assert.deepEqual(options.filter((line) => line.startsWith(`-D${name}=`)), [`-D${name}=${value}`]);
+});
+
+test('all sleeps of Maven for one refused file fit into one try', () => {
+  const option = (name) => Number(mavenOptions().find((line) => line.startsWith(`-Daether.transport.http.retryHandler.${name}=`))?.split('=')[1]);
+  const longest = Number(readFileSync(script, 'utf8').match(/^try_ms=\$\(ms "\$\{MAVEN_TRY:-(\d+)\}"\)$/m)?.[1]);
+  const sleeps = (option('count') * option('intervalMax')) / 1000;
+  assert.ok(sleeps < longest, `${sleeps} s of sleep do not fit into a try of ${longest} s`);
 });
 
 test('by default two full tries and the first wait fit into the budget, and one try outlasts the retries on HTTP 429', () => {
@@ -697,6 +716,16 @@ test('by default two full tries and the first wait fit into the budget, and one 
   assert.ok(longest <= 480, `one try may take ${longest} s`);
   assert.ok(longest > 7 * 60, `${longest} s cuts off a try on HTTP 429, which takes up to seven minutes`);
   assert.ok(2 * longest + wait < budget, `2 x ${longest} + ${wait} s do not fit into ${budget} s`);
+});
+
+// The warning of the real Maven with `-q`, from a local server that refuses every file with 429 and `Retry-After: 120`.
+const WAITS = '[WARNING] GET request to https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-dependency-plugin/maven-metadata.xml failed (attempt 1 of 9) due to status 429. Retrying in 40000 ms (due to Retry-After header with seconds value 120, capped at max value)...';
+
+test('the warning that Maven waits for a rate limit does not make unformatted code a failed download', () => {
+  const run = plugins(9, '', { lines: [WAITS, '[ERROR] The following files had format violations'] });
+  assert.equal(run.status, 0, run.err);
+  assert.equal(run.tries, 1);
+  assert.match(run.out, /the build will report: \[ERROR\] The following files had format violations$/m);
 });
 
 test('a download that Maven gave up as silent is named and tried again', () => {
@@ -809,6 +838,12 @@ test('an ended try shows its last 20 lines, then its unfinished downloads, then 
   assert.deepEqual(run.err.match(/^line \d+\.$/gm), Array.from({ length: 20 }, (_, i) => `line ${i + 11}.`));
   assert.match(run.err, /line 30\.\nUnfinished downloads of try 1:\n\S+\/new\.pom\.2\.tmp \(0 bytes, .*\)\n::group::/);
   assert.doesNotMatch(run.err, /old\.pom/);
+});
+
+test('a try that was ended while Maven waited for a rate limit shows the status and the length of the wait', () => {
+  const run = stalled({ before: [WAITS], env: { MAVEN_BUDGET: '1' } });
+  assert.equal(run.status, 1);
+  assert.ok(run.err.includes(`Last lines that Maven wrote in try 1:\n${WAITS}\n`), run.err);
 });
 
 test('without output, download and Java process the script says so and tries again', () => {
