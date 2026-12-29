@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:22:09.540Z",
+  "at": "2026-12-29T10:23:43.058Z",
   "limit": null,
   "tickets": [
     {
@@ -140,13 +140,11 @@
     {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #809",
-      "also": [
-        "PR #809 is being changed"
-      ],
-      "state": "[\"running\",null,null,809,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T10:22:09.540Z"
+      "kind": "pr",
+      "reason": "PR #809 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,809,null,null,null,null,null]",
+      "since": "2026-12-29T10:23:43.058Z"
     },
     {
       "issue": 450,
@@ -286,11 +284,11 @@
     {
       "issue": 821,
       "title": "Fix the agent runs for the regular work of improver",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #823 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T10:19:29.052Z"
+      "state": "[\"pr\",\"checks\",null,823,null,null,null,null,null]",
+      "since": "2026-12-29T10:23:43.058Z"
     }
   ]
 }
