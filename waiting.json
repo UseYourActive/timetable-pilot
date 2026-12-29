@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:08:43.739Z",
+  "at": "2026-12-29T00:09:51.346Z",
   "tickets": [
     {
       "issue": 105,
@@ -260,11 +260,11 @@
     {
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #704 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "state": "[\"pr\",\"checks\",null,704,null,null,null,null,null]",
+      "since": "2026-12-29T00:09:51.346Z"
     },
     {
       "issue": 457,
@@ -469,13 +469,11 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #695",
-      "also": [
-        "PR #695 is being changed"
-      ],
-      "state": "[\"running\",null,null,695,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:07:12.049Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,695,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T00:09:51.346Z"
     },
     {
       "issue": 543,
