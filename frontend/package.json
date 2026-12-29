@@ -16,7 +16,8 @@
     "coverage": "vitest run --coverage",
     "e2e": "playwright test -c playwright.search.config.ts",
     "e2e:client": "playwright test",
-    "e2e:browser": "playwright install --with-deps chromium",
+    "e2e:browser": "playwright install chromium",
+    "e2e:browser:deps": "playwright install --with-deps chromium",
     "e2e:stack": "playwright test -c playwright.stack.config.ts",
     "design:scan": "node ../tools/design/scan.mjs",
     "lint": "eslint --max-warnings 0 ."
