@@ -226,12 +226,14 @@ test('the threshold is read from timetable-app/pom.xml and stays at 80', () => {
 const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
 // One try makes two Maven calls (#602): the provider of Surefire, then the plugins. `at` names the call that fails in the
 // first `fails` tries and sleeps `sleep` seconds in the first `slow` tries; the other call succeeds at once.
+// It prints `error` as an error of Maven, or `lines` as they are (#635: the wrapper does not write `[ERROR]`).
 // `env` adds MAVEN_BUDGET and the like (#292). `calls` holds the arguments of every call, `args` those of the last one.
 const PROVIDER = 'org.apache.maven.surefire:surefire-junit-platform';
-const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, at = 'plugins', env = {} } = {}) => {
+const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, at = 'plugins', lines = [`[ERROR] ${error}`], env = {} } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'mvnw-'));
   const fake = join(dir, 'mvnw');
   writeFileSync(join(dir, 'calls'), '');
+  writeFileSync(join(dir, 'failure'), `${lines.join('\n')}\n`);
   writeFileSync(fake, `#!/usr/bin/env bash
 echo "$*" >> ${dir}/calls
 case "$*" in *${PROVIDER}*) call=provider ;; *) call=plugins ;; esac
@@ -239,7 +241,7 @@ echo x >> ${dir}/$call
 [ $call = ${at} ] || exit 0
 n=$(wc -l < ${dir}/$call)
 [ $n -gt ${slow} ] || sleep ${sleep}
-[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }
+[ $n -gt ${fails} ] || { cat ${dir}/failure >&2; exit 1; }
 `);
   chmodSync(fake, 0o755);
   const started = Date.now();
@@ -247,7 +249,7 @@ n=$(wc -l < ${dir}/$call)
   const seconds = (Date.now() - started) / 1000;
   const calls = readFileSync(join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
   const provider = calls.filter((args) => args.includes(PROVIDER)).length;
-  return { status: run.status, tries: Math.max(provider, calls.length - provider), calls, args: calls.at(-1) ?? '', err: run.stderr, seconds };
+  return { status: run.status, tries: Math.max(provider, calls.length - provider), calls, args: calls.at(-1) ?? '', out: run.stdout, err: run.stderr, seconds };
 };
 
 test('the plugin download tries again after a failure and asks Central again', () => {
@@ -361,6 +363,56 @@ test('a failure that is no download, such as unformatted code, is left to the bu
   const run = plugins(9, 'The following files had format violations');
   assert.equal(run.status, 0);
   assert.equal(run.tries, 1);
+});
+
+// #635: `./mvnw` downloads Maven itself first and writes other words than Maven when that fails. On run 52321560554 the
+// script took a 429 there for a failure of the build. The lines are those of the real wrapper.
+const ZIP = 'https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.zip';
+const http = (status) => `Failed to download ${ZIP}: HTTP ${status}`;
+const CHECKSUM = 'Failed to validate Maven distribution SHA-256, your Maven distribution might be compromised.';
+const LOST = 'Unexpected end of file from server';
+/** What the wrapper prints when its attempts fail with these messages: a warning for each but the last. */
+const wrapper = (...messages) => [
+  ...messages.slice(0, -1).map((message, i) => `Warning: ${message}, retrying in ${i + 1}s`),
+  `Error: ${messages.at(-1)}`, 'Failed to install the Maven distribution'];
+const thrice = (message) => wrapper(message, message, message);
+const noMaven = (fails, lines, env = {}) => plugins(fails, '', { at: 'provider', lines, env });
+
+for (const [name, message] of [['429', http('429 Too Many Requests')], ['503', http('503 Service Unavailable')], ['a lost connection', LOST]]) {
+  test(`${name} for Maven itself is tried again after a wait, and fails with its reason after four tries`, () => {
+    const passing = noMaven(2, thrice(message));
+    assert.equal(passing.status, 0);
+    assert.equal(passing.tries, 3);
+    assert.match(passing.out, /resolved on try 3$/m);
+    assert.ok(passing.err.includes(`Error: ${message}\nTry 1 failed; waiting 0.1 s before the next`), passing.err);
+    const failing = noMaven(9, thrice(message));
+    assert.equal(failing.status, 1);
+    assert.equal(failing.tries, 4);
+    assert.ok(failing.err.includes(message), failing.err);
+  });
+}
+
+// The last two failed for a passing fault first, so the log also says "retrying in"; what ended the wrapper decides.
+for (const [name, lines] of [
+  ['404', wrapper(http('404 Not Found'))],
+  ['a wrong checksum', wrapper(CHECKSUM)],
+  ['404 after a 429', wrapper(http('429 Too Many Requests'), http('404 Not Found'))],
+  ['a wrong checksum after a 503', wrapper(http('503 Service Unavailable'), CHECKSUM)],
+]) {
+  test(`${name} for Maven itself is left to the build without waiting, with its reason`, () => {
+    const run = noMaven(9, lines);
+    assert.equal(run.status, 0);
+    assert.equal(run.tries, 1);
+    assert.ok(run.out.includes(`the build will report: ${lines.at(-2)}\n`), run.out);
+  });
+}
+
+test('a wait for Maven itself that would end after the budget is not started', () => {
+  const run = noMaven(9, thrice(http('429 Too Many Requests')), { MAVEN_BUDGET: '3', MAVEN_WAITS: '5 5 5' });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.doesNotMatch(run.err, /waiting 5 s/);
+  assert.match(run.err, /HTTP 429 Too Many Requests[\s\S]*could not be resolved within 3 s \(1 tries\)/);
 });
 
 // #292: on run 52058397999 a long 429 period kept the script running until GitHub cancelled the shard at 30 minutes.
