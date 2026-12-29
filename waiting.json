@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:09:12.818Z",
+  "at": "2026-12-29T02:10:09.782Z",
   "limit": null,
   "tickets": [
     {
@@ -383,11 +383,11 @@
     {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
-      "kind": "pr",
-      "reason": "PR #739 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,739,null,null,null,null,null]",
-      "since": "2026-12-29T02:02:23.395Z"
+      "state": "[\"next\",null,null,739,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:10:09.782Z"
     },
     {
       "issue": 543,
@@ -635,22 +635,22 @@
     {
       "issue": 622,
       "title": "CodeQL in a PR: only the languages whose files changed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,733,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:09:12.818Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #733",
+      "also": [
+        "PR #733 is being changed"
+      ],
+      "state": "[\"running\",null,null,733,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T02:10:09.782Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #738",
-      "also": [
-        "PR #738 is being changed"
-      ],
-      "state": "[\"running\",null,null,738,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T02:07:37.796Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,738,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T02:10:09.782Z"
     },
     {
       "issue": 625,
