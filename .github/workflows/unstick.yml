@@ -17,6 +17,12 @@ jobs:
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: write # starts the dependency analysis and reruns failed jobs
+          permission-checks: read
+          permission-contents: write # deletes the branches of closed PRs
+          permission-issues: write # tickets, comments and labels
+          permission-pull-requests: write # closes PRs
+          permission-statuses: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main, persist-credentials: false }
       - run: node tools/orchestrator/unstick.mjs

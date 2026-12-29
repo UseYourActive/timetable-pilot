@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The clients take `fetch` when they are created, so the stand-in server is in place before the imports.
@@ -372,6 +372,112 @@ describe('App by role', () => {
     expect(calls('GET /api/teacher-availability')).toHaveLength(0);
   });
 
+  describe('with unsaved hours of a teacher (#565)', () => {
+    const availability = '/api/teacher-availability';
+    const painted = () => screen.findByRole('gridcell', { name: 'вторник, 3. час: Невъзможно' });
+    const press = async (name: string) =>
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name }));
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    async function paintAnHour() {
+      window.history.replaceState(null, '', '/#teachers');
+      serve([run('DRAFT')]);
+      route('GET /api/time-grid', () => json(DEFAULT_GRID));
+      route(`GET ${availability}`, () => json([{ teacher: 'ДОЦ А', slots: [] }]));
+      route(`PUT ${availability}`, async (r) => json(await r.json()));
+      route('POST /auth/refresh', () => json(staffSession));
+      route('POST /auth/logout', () => new Response(null, { status: 204 }));
+      render(<App />);
+      fireEvent.mouseDown(await screen.findByLabelText('Преподавател'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByText('ДОЦ А'));
+      fireEvent.mouseDown(screen.getByRole('gridcell', { name: 'вторник, 3. час: свободно' }));
+      await painted();
+    }
+
+    it('asks before another tab; „Остани“ keeps the hours and gives the focus back', async () => {
+      await paintAnHour();
+      const tab = screen.getByRole('tab', { name: 'Импорт' });
+      act(() => tab.focus());
+      fireEvent.click(tab);
+      await press('Остани');
+      await closed();
+      expect(await painted()).toBeInTheDocument();
+      expect(tab).toHaveFocus();
+      expect(window.location.hash).toBe('#teachers');
+
+      fireEvent.click(tab);
+      await press('Откажи промените');
+      await closed();
+      expect(window.location.hash).toBe('#import');
+      expect(calls(`PUT ${availability}`)).toHaveLength(0);
+
+      // The hours are given up, so the next change of tab does not ask.
+      fireEvent.click(screen.getByRole('tab', { name: 'Настройки' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(window.location.hash).toBe('#settings');
+    });
+
+    it('saves and then changes the tab; a failed save stays on the page', async () => {
+      await paintAnHour();
+      route(`PUT ${availability}`, () => json({ title: 'boom', status: 500 }, 500));
+      fireEvent.click(screen.getByRole('tab', { name: 'Импорт' }));
+      await press('Запиши');
+      expect(await screen.findByText(/^Не е записано\./)).toBeInTheDocument();
+      await closed();
+      expect(await painted()).toBeInTheDocument();
+      expect(window.location.hash).toBe('#teachers');
+
+      route(`PUT ${availability}`, async (r) => json(await r.json()));
+      fireEvent.click(screen.getByRole('tab', { name: 'Импорт' }));
+      await press('Запиши');
+      await waitFor(() => expect(window.location.hash).toBe('#import'));
+      expect(await calls(`PUT ${availability}`).at(-1)?.json()).toEqual({
+        teacher: 'ДОЦ А',
+        slots: [{ day: 'TUESDAY', hour: 3, kind: 'UNAVAILABLE' }],
+      });
+    });
+
+    it('asks before „Изход“ and logs out only after the answer', async () => {
+      await paintAnHour();
+      fireEvent.click(screen.getByRole('button', { name: 'Изход' }));
+      await press('Остани');
+      await closed();
+      expect(await painted()).toBeInTheDocument();
+      expect(calls('POST /auth/logout')).toHaveLength(0);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Изход' }));
+      await press('Запиши');
+      expect(await screen.findByRole('button', { name: 'Вход' })).toBeInTheDocument();
+      expect(calls(`PUT ${availability}`)).toHaveLength(1);
+      expect(calls('POST /auth/logout')).toHaveLength(1);
+    });
+
+    it('asks when another page is typed into the address', async () => {
+      await paintAnHour();
+      window.location.hash = '#import';
+      await press('Остани');
+      await closed();
+      expect(window.location.hash).toBe('#teachers');
+      expect(await painted()).toBeInTheDocument();
+    });
+
+    it('keeps the hours behind the login when the session has expired at the save', async () => {
+      await paintAnHour();
+      route(`PUT ${availability}`, unauthorized);
+      route('POST /auth/refresh', unauthorized);
+      route('POST /auth/login', () => json(staffSession));
+      fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+
+      expect(await screen.findByText('Сесията изтече. Влезте отново, за да продължите.')).toBeInTheDocument();
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Потребителско име/), { target: { value: 'planner' } });
+      fireEvent.change(screen.getByLabelText(/Парола/), { target: { value: 'secret' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Вход' }));
+      expect(await painted()).toBeInTheDocument();
+      expect(screen.getByText('Има незаписани промени')).toBeInTheDocument();
+    });
+  });
+
   it('tells a visitor that the timetables could not be loaded, not that none is published', async () => {
     serve([]);
     route('GET /api/timetables', () => {
@@ -409,8 +515,8 @@ describe('App by role', () => {
       route(sheets, () => json([sheet]));
       route('POST /auth/refresh', () => json(staffSession));
       render(<App />);
-      // The page asks for the sheets a second time when its search field settles; only then is a count reliable.
-      await waitFor(() => expect(calls(sheets)).toHaveLength(2));
+      // The page asks for the sheets once; a second request (the search field settling, #559) would spoil the counts below.
+      await waitFor(() => expect(calls(sheets)).toHaveLength(1));
       fireEvent.click(await lesson());
 
       route(lists, list);

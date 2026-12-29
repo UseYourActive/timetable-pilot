@@ -124,7 +124,11 @@ public class CalendarExporter {
         + sheet.getGroup();
   }
 
-  /** The classes of one calendar, each lesson once even when several sheets show it. */
+  /**
+   * The classes of one calendar, each lesson once even when several sheets show it. The sheets of a
+   * joined class differ in their weeks when a group's term is shorter; the longest one counts, so
+   * the teacher keeps every week of the class.
+   */
   private static final class Calendar {
     final String name;
     final Map<String, SheetEntry> byId = new LinkedHashMap<>();
@@ -135,7 +139,13 @@ public class CalendarExporter {
 
     void add(List<SheetEntry> entries) {
       for (SheetEntry entry : entries) {
-        byId.putIfAbsent(entry.getLessonId() + "|" + entry.getSubgroup(), entry);
+        byId.merge(
+            entry.getLessonId() + "|" + entry.getSubgroup(),
+            entry,
+            (first, other) ->
+                CalendarBuilder.weeks(other).size() > CalendarBuilder.weeks(first).size()
+                    ? other
+                    : first);
       }
     }
 

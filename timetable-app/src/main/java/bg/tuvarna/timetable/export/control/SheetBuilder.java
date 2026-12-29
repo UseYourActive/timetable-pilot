@@ -16,6 +16,7 @@ import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
+import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -328,16 +329,19 @@ public final class SheetBuilder {
       if (!lesson.isAssigned()) {
         continue;
       }
-      List<String> attending =
+      LessonSpec spec = lesson.getSpec();
+      // A joined class that starts after the term of these groups is not theirs (R2, R3).
+      List<StudentGroup> members =
           lesson.getGroups().stream()
               .filter(group -> group.cohortKey().equals(key))
-              .map(StudentGroup::subgroup)
-              .sorted()
+              .filter(group -> !spec.weeksOf(group).isEmpty())
               .toList();
-      if (attending.isEmpty()) {
+      if (members.isEmpty()) {
         continue;
       }
-      LessonSpec spec = lesson.getSpec();
+      List<String> attending = members.stream().map(StudentGroup::subgroup).sorted().toList();
+      // One specialty and course, so one term for all of them.
+      WeekSet weeks = spec.weeksOf(members.getFirst());
       academicYear = spec.academicYear();
       semester = spec.semester();
       String shortName = Names.abbreviation(spec.subject());
@@ -345,9 +349,9 @@ public final class SheetBuilder {
         abbreviations.put(shortName, spec.subject());
       }
       if (attending.equals(subgroups)) {
-        entries.add(entry(lesson, SheetEntry.ALL_SUBGROUPS, shortName));
+        entries.add(entry(lesson, weeks, SheetEntry.ALL_SUBGROUPS, shortName));
       } else {
-        attending.forEach(sub -> entries.add(entry(lesson, sub, shortName)));
+        attending.forEach(sub -> entries.add(entry(lesson, weeks, sub, shortName)));
       }
     }
     entries.sort(
@@ -376,7 +380,7 @@ public final class SheetBuilder {
         notes(entries, abbreviations, !electives.isEmpty()));
   }
 
-  private static SheetEntry entry(Lesson lesson, String subgroup, String shortName) {
+  private static SheetEntry entry(Lesson lesson, WeekSet weeks, String subgroup, String shortName) {
     LessonSpec spec = lesson.getSpec();
     return new SheetEntry(
         lesson.getId(),
@@ -390,10 +394,10 @@ public final class SheetBuilder {
         Names.shortTeacher(spec.teacher().name()),
         spec.teacher().id(),
         lesson.assignedRoom().id(),
-        spec.weeks().label(),
-        spec.weeks().parity(),
+        weeks.label(),
+        weeks.parity(),
         lesson.slot().date(),
-        spec.weeks().weeks());
+        weeks.weeks());
   }
 
   /** Course projects of the group: "к.пр. Web програмиране - 408ТВ". */

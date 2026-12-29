@@ -65,6 +65,10 @@ On #314 (2026-12-28, run 52219263317) a shard passed `maven-plugins.sh` and then
 On #423 (2026-12-28, run 52249625727) the `planning-constraints-rest` shard passed `maven-plugins.sh` and then failed in PIT on 429 for the pom of `pitest-junit5-plugin:1.2.3`. `dependency:resolve-plugins` leaves out the dependencies a plugin declares in the pom (checked locally: its list names `pitest-maven` and its own jars, not the JUnit 5 provider), and `-ntp` hid that the other shards downloaded it too.
 **Rule:** a plugin dependency declared in the pom is fetched by the pre-fetch explicitly (`dependency:get` in `tools/ci/maven-plugins.sh`, tested in `tools/ci/ci.test.mjs`); a step that passed the pre-fetch and still met 429 names an artifact the pre-fetch missed.
 
+### The plugins were there, but the Quarkus build still downloaded (2026-12-28, [#418](https://github.com/UseYourActive/timetable-pilot/issues/418))
+In the e2e matrix of PR #357 (runs 52240522655 and 52242186870) one job in ten passed `tools/ci/maven-plugins.sh` and then failed on HTTP 429 for `quarkus-rest-client-jackson-deployment:3.40.2.1`. The Quarkus build resolves the `*-deployment` artifacts only while it runs, no goal of the dependency plugin fetches them, and the job that had saved the cache builds neither export nor auth. The annotation processors of the compiler (Error Prone, NullAway) were missing in the same way.
+**Rule:** a pre-fetch also resolves what the Quarkus build resolves (`*-deployment`), not only plugins. The script calls `go-offline` of the Quarkus plugin and gets every path of `annotationProcessorPaths` (tested in `tools/ci/ci.test.mjs`). Prove a pre-fetch with an empty `-Dmaven.repo.local` and an offline build (`./mvnw -o ... verify -DskipTests`).
+
 ### The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
 GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
 **Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write`: `caches.yml` takes it from a narrow token of the agent App (#465); the read-only token of the agents gets HTTP 403.
@@ -156,6 +160,8 @@ CodeQL flagged `existsSync`/`statSync` followed by `readFileSync` of the same pa
 ### A budget on the wall clock got an extra try (2026-12-28, [#439](https://github.com/UseYourActive/timetable-pilot/issues/439), [#411](https://github.com/UseYourActive/timetable-pilot/issues/411))
 `tools/ci/maven-plugins.sh` measured its budget with `date +%s%3N`. On runs 52235275783 and 52250229034 the wall clock of the fresh runner went back about 0.7-0.9 s while `timeout` ended try 1, so the script still saw budget left and started try 2; the test `a try that outlasts the budget is ended ...` failed and passed on the same commit.
 **Rule:** a time budget that is compared with what `timeout` or `sleep` do is measured on a monotonic clock (`/proc/uptime` in bash, `performance.now()` or `process.hrtime` in Node), never on the wall clock. A test of such a budget puts a fake `date` that steps back first on `PATH`.
+The older test with a stopped `date` stayed green after the change but proved nothing any more, because the script no longer called `date`.
+**Rule:** when code reads another clock (or another source), look for the tests that fake the old one, and show with a planted fault that they still fail.
 
 ### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
 The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
@@ -347,6 +353,10 @@ The parser skipped a comment only where a block began, so `<!-- /requirements:wi
 `tools/thesis/diagrams.mjs` reported 0 problems, but two role labels at `Timeslot` were drawn on top of each other, and PlantUML drew visibility as small icons while the text described `-` and `+`.
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
 
+### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
+`main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
+**Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.
+
 ### One ticket was reviewed seven times for a goal it could not reach (2026-12-26)
 #99 asked for 5 minutes, and a comment allowed to stop earlier. Reviewers follow the criteria, not the comments, so builder and reviewers repeated the same round, and the PR kept six other tickets waiting.
 **Rule:** an exception belongs in the criterion itself. A criterion must be reachable by its own ticket; the rest is another ticket.
@@ -424,6 +434,10 @@ A parameter was overwritten because names ignore upper and lower case, and Bulga
 ### Tests in `tools/docs/playbooks.test.mjs` fail locally
 Three of them compare paths with `/`, and Windows gives `\`. They pass in CI, which runs on Linux.
 **Rule:** compare with `main` before searching in your own change. New code turns paths into `/` before comparing.
+
+### A page asked for everything twice, and its test failed at random (#559, run 52407100664)
+Two tests that hold an answer back failed only on a busy runner. 300 ms after opening, the search field of `TimetablesPage` stored an equal but new `query` object, so the page read the sheets again and dropped the answer that the test was holding.
+**Rule:** an update of a state that effects depend on returns the same object when nothing changed. When a held answer is never shown, count the requests before making a wait longer. The test 'reads the sheets once when the page opens' covers it.
 
 ### A stand-in `fetch` in Vitest never got called
 `openapi-fetch` takes `globalThis.fetch` when the client is created, at import time, and builds a `Request` from `/api/...`, which Node refuses ("Failed to parse URL") although a browser accepts it. Every call failed before it reached the stub.
@@ -514,6 +528,10 @@ A criterion asked for step times "in the PR description". Two runs put them into
 ### The page jumped when a result went away ([#552](https://github.com/UseYourActive/timetable-pilot/issues/552), found by the UI test)
 A filter or a failed lookup after a found timetable removed the result, the page became shorter than its scroll position, and the browser moved it. The browser tests tried both only on a fresh page, and the case "after a lookup" ran only in jsdom, which has no layout. The repair held the page only when the result went away: a second failed lookup in a row still moved it, because the old message was cleared before the request.
 **Rule:** test "the page does not move" in a real browser, scrolled down, while the answer loads and after it, and from every state that the feature itself leaves behind: a result and an error message. Hold the height before the first thing that is removed.
+
+### Weekly classes got the hours of the part-time grid ([#553](https://github.com/UseYourActive/timetable-pilot/issues/553), found with real answers)
+The contract says that `date` is absent for a weekly class, but the server writes `"date": null`. A check `date !== undefined` took every weekly class for a dated one, and the tests passed because their data left the field out.
+**Rule:** test an optional field of an answer for a value (`!!date`, `?? undefined`), not for `undefined`, give a test the `null` too, and look at a new view once with an answer of the real server.
 
 ### The newest model was asked for, but an older one answered (2026-12-28)
 The agents name their model without a version, which was meant to follow each new one. The program that knows what the name stands for was pinned with the action on 2026-12-12, so every run still used the older model.

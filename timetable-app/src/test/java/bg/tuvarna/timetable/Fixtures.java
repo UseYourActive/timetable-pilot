@@ -56,6 +56,16 @@ public final class Fixtures {
     }
   }
 
+  /** The perfokartas of the whole university, full-time (data/umo/zimen-export.json). */
+  public static PerfokartaExport universityExport() {
+    try {
+      return mapper()
+          .readValue(locate("data/umo/zimen-export.json").toFile(), PerfokartaExport.class);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   /** The sample with its first teacher added a second time at the end (ticket #542). */
   public static PerfokartaExport sampleWithFirstTeacherTwice() {
     PerfokartaExport export = sampleExport();
