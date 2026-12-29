@@ -313,6 +313,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A green build that ran no test (2026-12-29, [#715](https://github.com/UseYourActive/timetable-pilot/issues/715))
+Two playbooks ran a component test with `-Pfast -Dtest=SettingsResourceTest`. The profile leaves out `@Tag("component")` even when `-Dtest` names the class, Maven still says `BUILD SUCCESS`, and `-q` hid the line `Tests run: 0`. The quick check listed such classes as if they had passed.
+**Rule:** a green build with `-Dtest` proves nothing until `Tests run:` is above 0 for the class you named: run component tests without `-Pfast` and without `-q`. `tools/docs/playbooks.test.mjs` refuses such a command in a playbook, and the quick check names component tests as left to CI.
+
 ### Back changed the address but not the tab, only in Chrome (2026-12-29, [#568](https://github.com/UseYourActive/timetable-pilot/issues/568))
 The client followed the address with `hashchange`. Chrome sends none when two entries of the history differ in the query string as well as in the hash (`#import` and `?course=2#search`); jsdom does, so the tests were green.
 **Rule:** follow the history with `popstate`, and try back and forward in a real browser, also between entries with different filters. The test "follows back and forward between entries that also differ in the filters" covers it.

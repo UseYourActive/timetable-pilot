@@ -33,7 +33,8 @@ the JAX-RS interfaces, the Java DTOs and the TypeScript client are all generated
 ```bash
 ./mvnw -B -ntp -o -q -pl timetable-api install          # generates the interfaces and DTOs
 find timetable-api -name SettingsApi.java                # the generated interface
-./mvnw -B -ntp -o -q -Pfast -pl timetable-app test -Dtest=SettingsResourceTest
+# A component test: needs Docker; -Pfast would skip it and stay green, so look for "Tests run:" above 0
+./mvnw -B -ntp -o -pl timetable-app test -Dtest=SettingsResourceTest
 (cd frontend && npm run -s gen && npx tsc --noEmit -p tsconfig.json)
 # The running server (old code until restarted); staff and published paths want the token of the setup
 curl -s -H "Authorization: Bearer $(cat .run/staff-token)" localhost:8095/api/settings | jq .
