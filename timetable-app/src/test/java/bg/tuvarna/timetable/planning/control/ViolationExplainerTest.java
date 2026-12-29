@@ -209,6 +209,11 @@ class ViolationExplainerTest {
 
     List<ViolationSummary> violations = ViolationExplainer.explain(analysis);
 
+    HardSoftScore sum =
+        violations.stream()
+            .map(ViolationExplainerTest::contribution)
+            .reduce(HardSoftScore.ZERO, HardSoftScore::add);
+    assertThat(sum).isEqualTo(analysis.score());
     assertThat(violations)
         .filteredOn(ViolationSummary::hard)
         .extracting(ViolationSummary::rule)
@@ -220,11 +225,6 @@ class ViolationExplainerTest {
     // Every contribution is negative, so a rule missing from the list changes the sum.
     assertThat(violations)
         .allSatisfy(v -> assertThat(contribution(v)).isLessThan(HardSoftScore.ZERO));
-    HardSoftScore sum =
-        violations.stream()
-            .map(ViolationExplainerTest::contribution)
-            .reduce(HardSoftScore.ZERO, HardSoftScore::add);
-    assertThat(sum).isEqualTo(analysis.score());
   }
 
   /** The score as the list shows it, such as "-5hard" or "-3soft"; a level of zero is left out. */
