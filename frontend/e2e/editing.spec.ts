@@ -1,14 +1,14 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import type { MoveResult } from '../src/components/LessonEditor';
-import type { DatasetSummary, Schemas, Sheet, SheetEntry, TimeGrid, TimetableStatus } from '../src/api/client';
+import type { DatasetSummary, LessonRoom, Schemas, Sheet, SheetEntry, TimeGrid, TimetableStatus } from '../src/api/client';
 import { expectNoSeriousViolations } from './axe';
 import { PLAN_LIMIT_MS, untilSolved, watchApi } from './server';
 import { loginAsStaff, staffToken } from './staff';
 
 /**
  * Editing a timetable by hand (F2, F15, #295): staff move a class of a draft with the keyboard, undo it, pin it and
- * plan again. Client, server and database are real; only the login is answered by staff.ts. Every run plans a draft of
- * its own, since the published timetable of the global setup cannot be edited.
+ * plan again, and give a class another room (#867). Client, server and database are real; only the login is answered by
+ * staff.ts. Every run plans a draft of its own, since the published timetable of the global setup cannot be edited.
  */
 const PLAN_SECONDS = 5;
 /** The page draws the first ten sheets; a class is chosen from them. */
@@ -51,6 +51,12 @@ const sheetsOf = (request: APIRequestContext, id: string) => read<Sheet[]>(reque
 async function placesOf(request: APIRequestContext, id: string, lessonId: string): Promise<string[]> {
   const entries = (await sheetsOf(request, id)).flatMap((s) => s.entries).filter((e) => e.lessonId === lessonId);
   return [...new Set(entries.map((e) => name(e)))];
+}
+
+/** The rooms of a class on all sheets of the server. */
+async function roomsOf(request: APIRequestContext, id: string, lessonId: string): Promise<string[]> {
+  const entries = (await sheetsOf(request, id)).flatMap((s) => s.entries).filter((e) => e.lessonId === lessonId);
+  return [...new Set(entries.map((e) => e.room))];
 }
 
 const name = ({ day, startHour }: Place) => `${day} ${startHour}`;
@@ -115,6 +121,18 @@ async function firstMove(request: APIRequestContext, id: string, moves: Move[], 
     if (response.status() === 400) continue;
     expect(response.status(), 'preview of a move').toBe(200);
     if (fits((await response.json()) as MoveResult)) return move;
+  }
+  return undefined;
+}
+
+/** The first drawn weekly class with a second room that is free at its own hour, and that room. */
+async function classWithFreeRoom(request: APIRequestContext, id: string, sheets: Sheet[]): Promise<{ entry: SheetEntry; room: LessonRoom } | undefined> {
+  const drawn = sheets.slice(0, SHOWN_SHEETS).filter((s) => !s.days.some((d) => d.date)).flatMap((s) => s.entries);
+  for (const entry of drawn) {
+    const query = new URLSearchParams({ lessonId: entry.lessonId, day: entry.day, startHour: String(entry.startHour) });
+    const rooms = await read<LessonRoom[]>(request, `/api/timetables/${id}/lesson-rooms?${query}`);
+    const room = rooms.find((r) => r.free && r.id !== entry.room);
+    if (room) return { entry, room };
   }
   return undefined;
 }
@@ -243,6 +261,40 @@ test.describe.serial('editing a draft by hand', () => {
     await pin(page, entry);
     await expectInCell(page, entry, from);
     pinned.push({ lessonId: entry.lessonId, at: from });
+    await onlyServer();
+  });
+
+  test('only the room of a class is changed, and the undo brings the old room back', async ({ page, request }) => {
+    const onlyServer = watchApi(page);
+    const found = await classWithFreeRoom(request, draft.id, await sheetsOf(request, draft.id));
+    if (!found) throw new Error(`No drawn class of the draft ${draft.id} has a second free room at its hour`);
+    const { entry, room } = found;
+
+    const editor = await openDraft(page, draft.id);
+    await select(page, entry);
+    const rooms = editor.getByRole('combobox', { name: 'Нова зала' });
+    await expect(rooms).toBeEnabled();
+    await expect(rooms).toContainText(entry.room);
+    const answer = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/moves'));
+    await rooms.click();
+    await page.getByRole('option', { name: `${room.id} — ${room.capacity} места`, exact: true }).click();
+    const response = await answer;
+    expect(response.status(), 'preview of the page').toBe(200);
+    expect(response.request().postDataJSON(), 'question of the preview').toMatchObject({
+      lessonId: entry.lessonId, day: entry.day, startHour: entry.startHour, roomId: room.id, preview: true,
+    });
+    const preview = (await response.json()) as MoveResult;
+    await expect(editor.getByLabel('Правила при преместването')).toBeVisible();
+    await expectNoSeriousViolations(page);
+
+    await save(page, entry, preview);
+    expect(await roomsOf(request, draft.id, entry.lessonId), 'room after the save').toEqual([room.id]);
+    expect(await placesOf(request, draft.id, entry.lessonId), 'place after the save').toEqual([name(entry)]);
+
+    await editor.getByRole('button', { name: `Отмени последното (${entry.subject})`, exact: true }).click();
+    await expect(editor.getByText(`Преместването на „${entry.subject}“ е отменено.`)).toBeVisible();
+    expect(await roomsOf(request, draft.id, entry.lessonId), 'room after the undo').toEqual([entry.room]);
+    expect(await placesOf(request, draft.id, entry.lessonId), 'place after the undo').toEqual([name(entry)]);
     await onlyServer();
   });
 
