@@ -54,6 +54,7 @@ public final class ExamPlacements {
               .findFirst()
               .orElse(null);
       if (slot != null && room != null) {
+        exam.keepSlot(slot);
         exam.place(slot, room, false);
       }
     }

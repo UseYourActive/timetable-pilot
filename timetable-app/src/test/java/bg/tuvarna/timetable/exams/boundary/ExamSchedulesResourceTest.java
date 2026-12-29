@@ -570,7 +570,7 @@ class ExamSchedulesResourceTest {
     for (int hours : List.of(7, 20)) {
       given()
           .contentType(ContentType.JSON)
-          .body(changed(FIRST_ID, FIRST_ID + "\"durationHours\": " + hours + ","))
+          .body(changed("\"durationHours\": 3,", "\"durationHours\": " + hours + ","))
           .post(SESSIONS)
           .then()
           .statusCode(400)

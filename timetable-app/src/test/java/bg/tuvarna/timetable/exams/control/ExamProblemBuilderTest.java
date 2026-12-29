@@ -370,12 +370,21 @@ class ExamProblemBuilderTest {
     var stored = List.of(new ExamPlacement("late-exam", MONDAY, late, room));
     ExamPlacements.apply(free, stored);
     assertThat(ExamPlacements.of(free)).isEqualTo(stored);
-    // The late start is never offered as a better slot for a wish.
-    assertThat(usedStarts(free)).isEmpty();
+    assertThat(ExamSolveFixtures.service().explain(free)).isNotNull();
 
     var fixed = new ExamSessionInput.FixedSlot(MONDAY, late, "517 Е");
     ExamSchedule agreed =
         ExamSolveFixtures.service().problemToRead(timed(2, fixed, late), Fixtures.rooms());
     assertThat(agreed.getExams().getFirst().assignedSlot().start()).isEqualTo(late);
+    assertThat(ExamSolveFixtures.service().explain(agreed)).isNotNull();
+  }
+
+  @Test
+  void a_late_start_is_not_a_candidate_of_a_stored_exam_that_does_not_use_it() {
+    ExamSchedule read =
+        ExamSolveFixtures.service()
+            .problemToRead(
+                timed(2, null, LocalTime.of(9, 0), LocalTime.of(23, 0)), Fixtures.rooms());
+    assertThat(usedStarts(read)).containsExactly(LocalTime.of(9, 0));
   }
 }

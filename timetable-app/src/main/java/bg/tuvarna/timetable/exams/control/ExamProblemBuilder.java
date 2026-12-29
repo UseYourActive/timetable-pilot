@@ -243,6 +243,7 @@ public final class ExamProblemBuilder {
           fixed.room() == null
               ? null
               : rooms.stream().filter(r -> r.id().equals(fixed.room())).findFirst().orElse(null);
+      exam.keepSlot(slot);
       exam.place(slot, room, room != null);
       if (room == null) {
         // Only the slot is agreed: keep it out of the slot moves by giving it that slot alone.
