@@ -30,8 +30,7 @@ import org.jspecify.annotations.Nullable;
  * moves of {@code solverConfig.xml} still reach it. Pinned classes are never moved, and a class
  * only gets a time and a room from its own candidates.
  */
-public final class NextToMoveFactory
-    implements MoveIteratorFactory<Timetable, PlaceMove> {
+public final class NextToMoveFactory implements MoveIteratorFactory<Timetable, PlaceMove> {
 
   /** Targets tried for one move before the iterator returns a move that changes nothing. */
   private static final int TRIES = 20;
@@ -116,7 +115,8 @@ public final class NextToMoveFactory
       }
       this.movable =
           all.stream()
-              .filter(l -> !l.isPinned() && !related(l).isEmpty() && !l.getCandidateRooms().isEmpty())
+              .filter(
+                  l -> !l.isPinned() && !related(l).isEmpty() && !l.getCandidateRooms().isEmpty())
               .toList();
     }
 
@@ -151,9 +151,7 @@ public final class NextToMoveFactory
       }
       boolean after = random.nextBoolean();
       int start =
-          after
-              ? there.startHour() + other.getHours()
-              : there.startHour() - lesson.getHours();
+          after ? there.startHour() + other.getHours() : there.startHour() - lesson.getHours();
       Timeslot time = new Timeslot(there.day(), start, there.date());
       if (!times.get(lesson).contains(time)) {
         // Classes start with a period, so beside a class of three hours one hour stays free.
@@ -188,8 +186,7 @@ public final class NextToMoveFactory
       return room == null ? null : new Place(lesson, time, room);
     }
 
-    private @Nullable Room freeRoom(
-        Lesson lesson, Timeslot time, Lesson leaving, Random random) {
+    private @Nullable Room freeRoom(Lesson lesson, Timeslot time, Lesson leaving, Random random) {
       Set<Room> taken = new HashSet<>();
       for (Lesson other : all) {
         Room room = other.getRoom();

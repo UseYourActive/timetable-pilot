@@ -60,12 +60,11 @@ final class PlaceMove extends AbstractMove<Timetable> {
   public PlaceMove rebase(ScoreDirector<Timetable> director) {
     return new PlaceMove(
         places.stream()
-            .map(
-                place ->
-                    new Place(
-                        Objects.requireNonNull(director.lookUpWorkingObject(place.lesson())),
-                        place.timeslot(),
-                        place.room()))
+            .map(place ->
+                new Place(
+                    Objects.requireNonNull(director.lookUpWorkingObject(place.lesson())),
+                    place.timeslot(),
+                    place.room()))
             .toList());
   }
 
@@ -77,11 +76,10 @@ final class PlaceMove extends AbstractMove<Timetable> {
   @Override
   public List<Object> getPlanningValues() {
     return places.stream()
-        .<Object>mapMulti(
-            (place, values) -> {
-              values.accept(place.timeslot());
-              values.accept(place.room());
-            })
+        .<Object>mapMulti((place, values) -> {
+          values.accept(place.timeslot());
+          values.accept(place.room());
+        })
         .toList();
   }
 

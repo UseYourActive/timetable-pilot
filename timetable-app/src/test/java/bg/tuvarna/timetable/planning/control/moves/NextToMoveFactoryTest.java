@@ -47,8 +47,7 @@ class NextToMoveFactoryTest {
     Lesson other = pinned(placed(lesson().teacher(T2).groups(A), MONDAY_3, HALL));
 
     assertThat(places(far, other))
-        .containsExactlyInAnyOrder(
-            new Place(far, MONDAY_1, HALL), new Place(far, MONDAY_5, HALL));
+        .containsExactlyInAnyOrder(new Place(far, MONDAY_1, HALL), new Place(far, MONDAY_5, HALL));
   }
 
   @Test
