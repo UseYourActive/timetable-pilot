@@ -166,6 +166,11 @@ describe('formatDate and parseDate', () => {
     expect(withReadableDates('зала 114 М')).toBe('зала 114 М');
   });
 
+  it('adds the missing "г." to the Bulgarian dates inside a sentence of the server, once', () => {
+    expect(withReadableDates('не може 03.02.2027, 04.02.2027 08:00–12:00')).toBe('не може 03.02.2027 г., 04.02.2027 г. 08:00–12:00');
+    expect(withReadableDates('25.01.2027 г.–12.02.2027 г.')).toBe('25.01.2027 г.–12.02.2027 г.');
+  });
+
   it('reads one typed date in the Bulgarian or ISO form', () => {
     expect(parseDate('25.01.2027')).toBe('2027-01-25');
     expect(parseDate('5.1.2027 г.')).toBe('2027-01-05');

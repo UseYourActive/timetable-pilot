@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/client';
-import { describeError, NO_CONNECTION } from './errors';
+import { describeDetail, describeError, NO_CONNECTION } from './errors';
 
 describe('describeError', () => {
   it('says there is no connection when fetch itself failed', () => {
@@ -24,5 +24,13 @@ describe('describeError', () => {
     expect(describeError(new ApiError('Forbidden', 403))).toBe(
       'Нямате право за това действие. Влезте с профил, който го има.',
     );
+  });
+});
+
+describe('describeDetail', () => {
+  it('gives the reason of the server, and the general sentence when there is none', () => {
+    expect(describeDetail(new ApiError('Графикът още се изчислява', 409))).toBe('Графикът още се изчислява');
+    expect(describeDetail(new ApiError('HTTP 401', 401))).toBe('Сесията изтече. Влезте отново.');
+    expect(describeDetail(new TypeError('Failed to fetch'))).toBe(NO_CONNECTION);
   });
 });
