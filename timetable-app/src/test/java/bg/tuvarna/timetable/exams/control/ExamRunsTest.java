@@ -11,6 +11,9 @@ import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
+import bg.tuvarna.timetable.exams.entity.PreferenceKind;
+import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
@@ -27,6 +30,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -349,6 +354,55 @@ class ExamRunsTest {
   }
 
   @Test
+  void only_a_solved_run_has_ignored_wishes() {
+    ExamRun solving = stored(RunStatus.SOLVING);
+    ExamRun failed = stored(RunStatus.FAILED);
+
+    assertThat(service.ignoredWishes(UUID.randomUUID())).isEmpty();
+    assertThatThrownBy(() -> service.ignoredWishes(solving.id()))
+        .isInstanceOf(RunNotSolvedException.class)
+        .hasMessageContaining("още се изчислява");
+    assertThatThrownBy(() -> service.ignoredWishes(failed.id()))
+        .isInstanceOf(RunNotSolvedException.class)
+        .hasMessageContaining("неуспешно");
+    assertThat(service.ignoredWishes(stored(RunStatus.SOLVED).id())).contains(List.of());
+  }
+
+  @Test
+  void ignored_wishes_come_from_the_stored_schedule_never_from_the_live_one() {
+    // The teacher wants no exam at all, so every placed exam of theirs ignores the wish.
+    String teacher = "Синтетичен Преподавател Г";
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    ExamSessionInput never =
+        new ExamSessionInput(
+            input.synthetic(),
+            input.session(),
+            input.nonExamDays(),
+            input.exams(),
+            List.of(
+                new ExamSessionInput.PreferenceInput(
+                    teacher, PreferenceKind.UNWANTED, null, null, null, null, null)));
+    UUID session = service.importSession(never, "test").id();
+    AtomicReference<List<IgnoredPreference>> atTheEnd = new AtomicReference<>();
+    // The run is stored as solved, but its live schedule is not dropped yet. Without its stored
+    // placements, only the live schedule could still name a wish.
+    store.onFinish =
+        id -> {
+          String placements = store.solutions.remove(id);
+          atTheEnd.set(service.ignoredWishes(id).orElseThrow());
+          store.solutions.put(id, placements);
+        };
+
+    ExamRun run = awaitEnd(service.start(session, 1).orElseThrow().id());
+
+    assertThat(run.status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(atTheEnd.get()).isEmpty();
+    assertThat(service.ignoredWishes(run.id()).orElseThrow())
+        .isNotEmpty()
+        .allMatch(one -> one.teacher().equals(teacher) && one.exam() != null);
+  }
+
+  @Test
   void a_run_whose_session_is_gone_has_no_schedule() {
     ExamRun orphan = ExamRun.started(UUID.randomUUID(), UUID.randomUUID(), now(), 1, EXAMS);
     store.create(orphan);
@@ -509,6 +563,7 @@ class ExamRunsTest {
     final Map<UUID, String> solutions = new LinkedHashMap<>();
     final List<UUID> documentsRead = new ArrayList<>();
     boolean failNextFinish;
+    Consumer<UUID> onFinish = id -> {};
 
     MemoryExams() {
       super(null, null, null);
@@ -577,6 +632,7 @@ class ExamRunsTest {
       if (solutionJson != null) {
         solutions.put(id, solutionJson);
       }
+      onFinish.accept(id);
     }
 
     @Override

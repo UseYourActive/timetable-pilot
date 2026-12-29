@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.commons.boundary;
 
 import bg.tuvarna.timetable.api.model.Problem;
+import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import jakarta.ws.rs.NotFoundException;
@@ -21,6 +22,11 @@ public class ProblemMappers {
   @ServerExceptionMapper
   public Response badRequest(IllegalArgumentException e) {
     return problem(Response.Status.BAD_REQUEST, e.getMessage());
+  }
+
+  @ServerExceptionMapper
+  public Response conflict(RunNotSolvedException e) {
+    return problem(Response.Status.CONFLICT, e.getMessage());
   }
 
   /**

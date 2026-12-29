@@ -464,6 +464,14 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 
 ## Thesis
 
+### A figure label used twice sent the reader to the wrong figure (2026-12-29, #119 review)
+`{#fig:coverage}` stood in 2.2 and in 5.4, so the text of 5.4.7 named figure 2.8 for the chart below it, and the build reported 0 errors.
+**Rule:** the thesis check now fails on a label that is used twice. Facts kept in two data files (the module of a requirement in `4.5-realisation.json` and `test-cases.json`) need a test that compares them.
+
+### Tall figures were cut at the end of the page and every check was green ([#119](https://github.com/UseYourActive/timetable-pilot/issues/119), found on the page images)
+The build limited the width of a figure but not its height, so eight diagrams ran out of the page, and LibreOffice drew the `hsl()` colours of one chart black. No test looked at the height or at the PDF.
+**Rule:** `docx.mjs` limits the height too, `diagrams.mjs` counts it for the 9 pt, and charts write colours as hex. After a change of figures or layout, look at every page of the PDF as an image.
+
 ### A merge brought in a sentence that cites replaced numbers ([#591](https://github.com/UseYourActive/timetable-pilot/issues/591), found in review)
 `main` gained a sentence in 3.1 that quoted the medians of 5.4, while the branch replaced them. The merge had no conflict there, so 3.1 and 5.4 contradicted each other.
 **Rule:** after changing a measurement, and again after each merge of `main`, search all of `thesis/` (also `requirements.json` and `test-cases.json`) for the old value and for „раздел“ with the number of the changed section.

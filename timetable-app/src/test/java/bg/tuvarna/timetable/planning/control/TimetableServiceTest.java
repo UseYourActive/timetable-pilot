@@ -1,7 +1,10 @@
 package bg.tuvarna.timetable.planning.control;
 
+import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.SolverManagerConfig;
@@ -9,11 +12,19 @@ import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
+import bg.tuvarna.timetable.planning.entity.Availability;
+import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
+import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import bg.tuvarna.timetable.requests.entity.TraceParent;
 import bg.tuvarna.timetable.settings.control.FixedSettings;
 import io.opentelemetry.api.trace.Span;
@@ -21,17 +32,21 @@ import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.api.trace.TraceFlags;
 import io.opentelemetry.api.trace.TraceState;
 import io.opentelemetry.context.Scope;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +55,9 @@ import org.junit.jupiter.api.Test;
 class TimetableServiceTest {
 
   private static final int CLASSES = 6;
+
+  /** The 3-hour blocks of the part-time period of {@link FixedSettings}. */
+  private static final int BLOCKS = 34;
 
   /**
    * How long a run may take beyond its time limit, or after it was stopped, to store its end; it
@@ -273,7 +291,7 @@ class TimetableServiceTest {
     TimetableService withEntries =
         new TimetableService(
             solverManager,
-            new OneDataset(),
+            new OneDataset(SAMPLE),
             FixedRooms.of(Fixtures.rooms()),
             ConstraintWeights.defaults(),
             store,
@@ -379,19 +397,181 @@ class TimetableServiceTest {
     assertThat(store.find(left.id()).orElseThrow().error()).isEqualTo("Прекъснато от рестарт");
   }
 
+  @Test
+  void the_levels_and_weights_of_the_office_reach_the_problem() {
+    Office office = new Office();
+    office.weights =
+        new ConstraintWeights(
+            Map.of(
+                Rule.STUDENT_GAPS.id(), new ConstraintWeights.Setting(Rule.Level.HARD, 7),
+                Rule.ROOM_REQUEST.id(), new ConstraintWeights.Setting(Rule.Level.SOFT, 4),
+                Rule.SPORT_LAST.id(), new ConstraintWeights.Setting(Rule.Level.OFF, 1)));
+
+    var overrides = office.problem().getConstraintWeightOverrides();
+
+    Map<String, HardSoftScore> expected = new HashMap<>();
+    for (Rule rule : Rule.values()) {
+      expected.put(
+          rule.id(),
+          rule.defaultLevel() == Rule.Level.HARD ? HardSoftScore.ONE_HARD : HardSoftScore.ONE_SOFT);
+    }
+    expected.put(Rule.STUDENT_GAPS.id(), HardSoftScore.ofHard(7));
+    expected.put(Rule.ROOM_REQUEST.id(), HardSoftScore.ofSoft(4));
+    expected.put(Rule.SPORT_LAST.id(), HardSoftScore.ZERO);
+    assertThat(overrides.getKnownConstraintNames())
+        .containsExactlyInAnyOrderElementsOf(expected.keySet());
+    assertThat(expected)
+        .allSatisfy(
+            (id, weight) -> assertThat(overrides.getConstraintWeight(id)).as(id).isEqualTo(weight));
+  }
+
+  @Test
+  void the_daily_hours_of_each_programme_reach_the_problem() {
+    DailyHoursLimits limits =
+        new DailyHoursLimits(5, List.of(new DailyHoursLimits.Limit("Корабоводене", 2, 9)));
+    Office office = new Office();
+    office.dailyHours = limits;
+
+    assertThat(office.problem().getDailyHoursLimits()).containsExactly(limits);
+  }
+
+  @Test
+  void the_entered_availability_reaches_the_teachers_of_part_time_classes() {
+    BlockedTime council =
+        new BlockedTime(DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(16, 0), "Съвет");
+    Teacher entered = new Teacher("e", "Въведен Преподавател", "СИТ", List.of(council));
+    Teacher imported = new Teacher("i", "Друг Преподавател", "СИТ", List.of(council));
+    AvailabilitySlot impossible =
+        new AvailabilitySlot(DayOfWeek.MONDAY, 2, Availability.UNAVAILABLE);
+    Office office = new Office();
+    office.dataset =
+        partTimeOnly(
+            List.of(
+                lesson().teacher(entered).hours(3).spec(),
+                lesson().teacher(imported).hours(3).spec()));
+    office.availability = FixedAvailability.of(Map.of(entered.name(), List.of(impossible)));
+
+    List<Lesson> lessons = office.problem().getLessons();
+
+    assertThat(lessons)
+        .extracting(l -> l.getTeacher().name(), l -> l.getTeacher().blocked())
+        .containsExactly(
+            tuple(entered.name(), List.of(council, impossible.asBlockedTime())),
+            tuple(imported.name(), List.of(council)));
+  }
+
+  @Test
+  void the_dates_of_part_time_classes_follow_the_term_start() {
+    LocalDate termStart = LocalDate.of(2026, 9, 16);
+    Office office = new Office();
+    office.dataset = partTimeOnly(sessions(1));
+    office.termStart = termStart;
+
+    Timetable problem = office.problem();
+
+    Lesson session = problem.getLessons().getFirst();
+    List<LocalDate> inTerm = new ArrayList<>();
+    for (Timeslot slot : session.getCandidateTimeslots()) {
+      session.setTimeslot(slot);
+      if (session.inTerm()) {
+        inTerm.add(slot.date());
+      }
+    }
+    // The period ends on 19.09.2026; the dates before the term meet no weekly class.
+    assertThat(inTerm.stream().distinct())
+        .containsExactly(
+            termStart, termStart.plusDays(1), termStart.plusDays(2), termStart.plusDays(3));
+    assertThat(problem.getPartTimePeriods())
+        .singleElement()
+        .satisfies(period -> assertThat(period.termStart()).isEqualTo(termStart));
+  }
+
+  @Test
+  void the_violations_name_the_shortage_of_blocks_of_a_part_time_teacher() {
+    assertThat(teacherConflictWith(BLOCKS + 1).causes())
+        .containsExactly(
+            "ДОЦ ПЪРВИ ПРЕПОДАВАТЕЛ: 35 задочни занятия, а свободните 3-часови блока в периода са 34");
+  }
+
+  @Test
+  void a_teacher_conflict_without_a_shortage_of_blocks_has_no_causes() {
+    assertThat(teacherConflictWith(BLOCKS).causes()).isEmpty();
+  }
+
+  /**
+   * The teacher conflict of a solved run with this many part-time classes of one teacher, the last
+   * of them in the block of the first.
+   */
+  private ViolationSummary teacherConflictWith(int sessions) {
+    Office office = new Office();
+    office.dataset = partTimeOnly(sessions(sessions));
+    TimetableService planned = office.service(solverManager);
+    TimetableRun run = stored(RunStatus.SOLVING);
+    Timetable timetable = planned.solution(run.id()).orElseThrow();
+    List<Lesson> lessons = timetable.getLessons();
+    for (int i = 0; i < sessions; i++) {
+      Lesson session = lessons.get(i);
+      assertThat(session.getCandidateTimeslots()).hasSize(BLOCKS);
+      session.setTimeslot(session.getCandidateTimeslots().get(i % (sessions - 1)));
+      session.setRoom(session.getCandidateRooms().getFirst());
+    }
+    planned.finish(run.id(), timetable, false);
+
+    return planned.violations(run.id()).orElseThrow().stream()
+        .filter(violation -> violation.rule() == Rule.TEACHER_CONFLICT)
+        .findFirst()
+        .orElseThrow();
+  }
+
+  /** Part-time classes of one teacher, each as long as a block. */
+  private static List<LessonSpec> sessions(int count) {
+    return IntStream.range(0, count).mapToObj(i -> lesson().hours(3).spec()).toList();
+  }
+
+  /** An import with these part-time classes and nothing else. */
+  private static ImportResult partTimeOnly(List<LessonSpec> partTime) {
+    return new ImportResult(
+        List.of(),
+        List.of(),
+        List.of(),
+        SAMPLE.counts(),
+        List.of(),
+        List.of(),
+        List.of(),
+        partTime);
+  }
+
   private TimetableService serviceWith(SolverManager<Timetable, UUID> solvers) {
-    return new TimetableService(
-        solvers,
-        new OneDataset(),
-        FixedRooms.of(Fixtures.rooms()),
-        ConstraintWeights.defaults(),
-        store,
-        Fixtures.mapper(),
-        FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
-        DailyHours.of(DailyHoursLimits.DEFAULT),
-        FixedAvailability.none(),
-        PlanningMetrics.unregistered(),
-        30);
+    return new Office().service(solvers);
+  }
+
+  /** What the planning office entered; a test changes only the setting it is about. */
+  private final class Office {
+    ImportResult dataset = SAMPLE;
+    ConstraintWeights weights = ConstraintWeights.defaults();
+    LocalDate termStart = LocalDate.of(2026, 9, 14);
+    DailyHoursLimits dailyHours = DailyHoursLimits.DEFAULT;
+    AvailabilityStore availability = FixedAvailability.none();
+
+    TimetableService service(SolverManager<Timetable, UUID> solvers) {
+      return new TimetableService(
+          solvers,
+          new OneDataset(dataset),
+          FixedRooms.of(Fixtures.rooms()),
+          weights,
+          store,
+          Fixtures.mapper(),
+          FixedSettings.startingOn(termStart),
+          DailyHours.of(dailyHours),
+          availability,
+          PlanningMetrics.unregistered(),
+          30);
+    }
+
+    /** The unsolved timetable the service builds: that of a stored run without a solution. */
+    Timetable problem() {
+      return service(solverManager).solution(stored(RunStatus.FAILED).id()).orElseThrow();
+    }
   }
 
   private TimetableRun stored(RunStatus status) {
@@ -437,15 +617,18 @@ class TimetableServiceTest {
         full.absences());
   }
 
-  /** Only the sample dataset exists. */
+  /** Only one dataset exists. */
   private static final class OneDataset extends DatasetService {
-    OneDataset() {
+    private final ImportResult dataset;
+
+    OneDataset(ImportResult dataset) {
       super(null, null, null, null, null, null);
+      this.dataset = dataset;
     }
 
     @Override
     public Optional<ImportResult> load(UUID id) {
-      return DATASET.equals(id) ? Optional.of(SAMPLE) : Optional.empty();
+      return DATASET.equals(id) ? Optional.of(dataset) : Optional.empty();
     }
   }
 

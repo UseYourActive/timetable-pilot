@@ -109,7 +109,7 @@ function keys(table, column) {
 const TITLES = {
   room: "аудитории",
   dataset: "импортирани данни от перфокартите",
-  timetable: "изпълнения на седмичния планировчик",
+  timetable: "изпълнения на седмичния решател",
   app_setting: "настройки",
   outbox_event: "събития за другите модули (outbox)",
   export_file: "готови експорти",
@@ -119,7 +119,7 @@ const TITLES = {
   teacher_availability: "желания и забрани на преподавателите",
   non_teaching_day: "неучебни дни",
   exam_session: "импортирани изпитни сесии",
-  exam_schedule: "изпълнения на изпитния планировчик",
+  exam_schedule: "изпълнения на изпитния решател",
 };
 
 /** The Markdown of the generated part of 4.1: one table per database table, with its constraints and indexes. */
