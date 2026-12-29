@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:41:54.408Z",
+  "at": "2026-12-29T04:42:41.700Z",
   "limit": null,
   "tickets": [
     {
@@ -390,7 +390,7 @@
       "kind": "running",
       "reason": "running: ui-tester on PR #765",
       "also": [
-        "PR #765 is being changed"
+        "PR #765 is approved and waits to be merged; 1 ticket waits for its files"
       ],
       "state": "[\"running\",null,null,765,null,null,null,\"ui-tester\",null]",
       "since": "2026-12-29T04:41:54.408Z"
@@ -506,11 +506,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T04:40:08.029Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T04:42:41.700Z"
     },
     {
       "issue": 623,
