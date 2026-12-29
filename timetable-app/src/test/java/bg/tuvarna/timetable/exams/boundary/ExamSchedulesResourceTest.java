@@ -18,6 +18,7 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.settings.control.CalendarStore;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -39,6 +40,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The whole exam path through the API on the synthetic session: import, generate, read, explain,
@@ -842,5 +845,50 @@ class ExamSchedulesResourceTest {
         .then()
         .statusCode(409)
         .body("detail", containsString("е неуспешно"));
+  }
+
+  /** The synthetic session with one wish, and {@code [null]} as the list at {@code field}. */
+  private static String gap(String field) {
+    ObjectNode document = readTree(synthetic());
+    document.putArray("teacherPreferences").addObject().put("teacher", "Т").put("kind", "UNWANTED");
+    int dot = field.lastIndexOf('.');
+    String owner = dot < 0 ? "" : "/" + field.substring(0, dot).replace("[0]", "/0");
+    ((ObjectNode) document.at(owner)).putArray(field.substring(dot + 1)).addNull();
+    return document.toString();
+  }
+
+  private static ObjectNode readTree(String json) {
+    try {
+      return (ObjectNode) Fixtures.mapper().readTree(json);
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "exams",
+        "exams[0].examiners",
+        "exams[0].groups",
+        "exams[0].rooms",
+        "teacherPreferences",
+        "teacherPreferences[0].dates",
+        "teacherPreferences[0].weekdays",
+        "nonExamDays",
+        "session.weekdays",
+        "session.startTimes"
+      })
+  @Order(17)
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_list_with_a_gap_is_400_names_the_field_and_nothing_is_stored(String field) {
+    refused(gap(field), "Грешно поле " + field, "null");
+  }
+
+  @Test
+  @Order(18)
+  @TestSecurity(user = "maria", roles = "staff")
+  void the_character_0_is_400_names_the_field_and_nothing_is_stored() {
+    refused(changed(FIRST_ID, "\"id\": \"sit2\\u0000math\","), "Грешно поле exams[0].id", "U+0000");
   }
 }

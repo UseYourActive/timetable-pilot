@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.datasets.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -21,6 +22,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Import: upload the perfokarta JSON (spec "UI": Import). */
 @QuarkusTest
@@ -180,5 +184,47 @@ class DatasetsResourceTest {
         .statusCode(404)
         .body("status", equalTo(404));
     given().when().get("/api/datasets/" + unknown + "/course-projects").then().statusCode(404);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "teachers[0].teacherName, '{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"А\\u0000Б\"}]}'",
+    "sportClasses[0].weeks, '{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\"}],\"sportClasses\":[{\"specialty\":\"СИТ\",\"course\":1,\"group\":\"1\",\"weeks\":\"\\u0000\"}]}'",
+    "iaudActivities, '{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\",\"years\":[{\"perfokartas\":[{\"id\":\"p\",\"iaudActivities\":[{\"a\":\"\\u0000\"}]}]}]}]}'",
+    "U+0000, '{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\",\"years\":[{\"perfokartas\":[{\"id\":\"p\",\"iaudActivities\":[{\"\\u0000\":1}]}]}]}]}'"
+  })
+  void the_character_0_is_refused_with_its_place_and_nothing_is_stored(String place, String json) {
+    assertThat(json).contains("\\u0000");
+    List<String> before = storedDatasets();
+    given()
+        .contentType(ContentType.JSON)
+        .body(json)
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString(place))
+        .body("detail", containsString("U+0000"));
+    assertThat(storedDatasets()).isEqualTo(before);
+  }
+
+  @Test
+  void a_text_that_only_spells_the_escape_is_imported() {
+    importJson("{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"А\\\\u0000Б\"}]}");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"teachers\":[null,{\"teacherId\":\"t\",\"teacherName\":\"Т\"}]}",
+        "{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\",\"years\":[null]}]}",
+        "{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\","
+            + "\"years\":[{\"perfokartas\":[{\"id\":\"p\",\"rows\":[null]}]}]}]}"
+      })
+  void an_export_with_an_empty_teacher_year_or_row_is_imported(String json) {
+    importJson(json);
+  }
+
+  private static List<String> storedDatasets() {
+    return given().get("/api/datasets").then().statusCode(200).extract().path("id");
   }
 }
