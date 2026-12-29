@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:43:13.501Z",
+  "at": "2026-12-29T14:49:34.231Z",
   "limit": null,
   "tickets": [
     {
@@ -140,13 +140,11 @@
     {
       "issue": 596,
       "title": "Whole university over time: score and gap hours after 5, 10, 20 and 30 minutes (Q001)",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #841",
-      "also": [
-        "PR #841 is being changed"
-      ],
-      "state": "[\"running\",null,null,841,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T14:36:11.764Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T14:49:34.231Z"
     },
     {
       "issue": 597,
@@ -196,11 +194,11 @@
     {
       "issue": 846,
       "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #847 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T14:43:13.501Z"
+      "state": "[\"pr\",\"checks\",null,847,null,null,null,null,null]",
+      "since": "2026-12-29T14:49:34.231Z"
     }
   ]
 }
