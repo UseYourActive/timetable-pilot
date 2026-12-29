@@ -413,6 +413,24 @@ describe('SettingsPage', () => {
     expect(refused.closest('[role="alert"]')).not.toBeNull();
   });
 
+  // The whole way from `fetch`: the client keeps the header of the answer, the page shows it.
+  it.each([
+    ['the dates, server error', 'Запази', 500, {}, 'Не е записано. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.'],
+    ['the free days, reason of the server', 'Запази неучебните дни', 400, { detail: 'Дните се застъпват' }, 'Не е записано. Дните се застъпват.'],
+  ])('shows the request number of a failed save: %s (#383)', async (_, button, status, body, text) => {
+    mockGet();
+    const put = api.PUT as unknown as (path: string, init: object) => Promise<unknown>;
+    const headers = { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' };
+    const fetch = () => Promise.resolve(new Response(JSON.stringify(body), { status, headers }));
+    vi.spyOn(api, 'PUT').mockImplementation(((path: string, init: object) =>
+      put(path, { ...init, baseUrl: 'http://localhost', fetch })) as never);
+    render(<SettingsPage />);
+    await screen.findByLabelText('Име 1');
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    const message = await screen.findByText(`${text} Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001.`);
+    expect(message.closest('[role="alert"]')).not.toBeNull();
+  });
+
   it('adds only the suggested days that are not in the list yet', () => {
     expect(
       addMissing(days, [

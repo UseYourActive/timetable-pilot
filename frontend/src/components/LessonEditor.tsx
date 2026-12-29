@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, api, unwrap, type Schemas, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
-import { describeError } from '../lib/errors';
+import { describeError, withRequestNumber } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
 import type { MoveTarget, SheetEditing } from './SheetView';
 import { ViolationsList } from './ViolationsList';
@@ -73,10 +73,14 @@ interface EditError {
 /**
  * The sentence for a refused change. The editing endpoints state in Bulgarian why a place is not
  * allowed (400: R1, R9, R12) and why the timetable cannot be changed (409: a newer version, or no
- * longer a draft), so that reason is shown instead of the general sentence.
+ * longer a draft), so that reason is shown instead of the general sentence. A place that is not
+ * allowed is an answer to the preview, not a failure to report, so its reason has no request number.
  */
 function describeRefusal(e: unknown): string {
-  if (e instanceof ApiError && [400, 409].includes(e.status) && !e.message.startsWith('HTTP ')) return withReadableDates(e.message);
+  if (e instanceof ApiError && [400, 409].includes(e.status) && !e.message.startsWith('HTTP ')) {
+    const reason = withReadableDates(e.message);
+    return e.status === 409 ? withRequestNumber(reason, e) : reason;
+  }
   return describeError(e, { 409: EDIT_CONFLICT });
 }
 
