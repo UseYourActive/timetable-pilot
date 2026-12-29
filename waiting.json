@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:40:44.233Z",
+  "at": "2026-12-29T00:41:45.861Z",
   "tickets": [
     {
       "issue": 105,
@@ -194,12 +194,12 @@
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #665",
+      "reason": "running: code-reviewer on PR #665",
       "also": [
         "PR #665 is being changed"
       ],
-      "state": "[\"running\",null,null,665,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "state": "[\"running\",null,null,665,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:41:45.861Z"
     },
     {
       "issue": 435,
@@ -411,11 +411,13 @@
     {
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,709,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #709",
+      "also": [
+        "PR #709 is being changed"
+      ],
+      "state": "[\"running\",null,null,709,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:41:45.861Z"
     },
     {
       "issue": 540,
@@ -532,13 +534,11 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #707",
-      "also": [
-        "PR #707 is being changed"
-      ],
-      "state": "[\"running\",null,null,707,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,707,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T00:41:45.861Z"
     },
     {
       "issue": 562,
@@ -833,11 +833,11 @@
     {
       "issue": 691,
       "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "pr",
-      "reason": "PR #713 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,713,null,null,null,null,null]",
-      "since": "2026-12-29T00:33:01.826Z"
+      "state": "[\"next\",null,null,713,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:41:45.861Z"
     },
     {
       "issue": 699,
