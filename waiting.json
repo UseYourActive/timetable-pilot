@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:42:46.072Z",
+  "at": "2026-12-29T11:43:33.158Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "running",
-      "reason": "running: designer on PR #831",
+      "reason": "running: ui-tester on PR #831",
       "also": [
-        "PR #831 is being changed"
+        "PR #831 is approved and waits to be merged; 1 ticket waits for its files"
       ],
-      "state": "[\"running\",null,null,831,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T11:39:54.149Z"
+      "state": "[\"running\",null,null,831,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T11:43:33.158Z"
     },
     {
       "issue": 595,
