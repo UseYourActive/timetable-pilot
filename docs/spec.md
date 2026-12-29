@@ -42,8 +42,8 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | ID | Rule | Kind |
 | --- | --- | --- |
 | R1 | Full-time study is planned as one repeating week, Monday–Friday, inside the grid | Hard |
-| R2 | Class length: every course takes 2 academic hours (changed 2026-12-13 after the official timetables; was "course 4 takes 3"). 2-hour classes start at a period start; 3-hour classes may also start at 8:15 or 14:15. The final year (course 4) has a 10-week term | Hard |
-| R3 | Maritime specialties: courses 3–4 take 3 academic hours, courses 1–2 take 2; all their classes finish by week 10 (weeks 11–15 are ship practice) | Hard |
+| R2 | Class length: every course takes 2 academic hours (changed 2026-12-13 after the official timetables; was "course 4 takes 3"). 2-hour classes start at a period start; 3-hour classes may also start at 8:15 or 14:15. The final year (course 4) has a 10-week term. A joined class of groups with different terms runs until the longest one ends; the groups with the shorter term have it only until theirs ends (sheet, calendar), but stay busy for the solver in the later weeks (#529) | Hard |
+| R3 | Maritime specialties: courses 3–4 take 3 academic hours, courses 1–2 take 2; all their classes finish by week 10 (weeks 11–15 are ship practice). A class joined with other programmes goes on for them after week 10, as in R2 | Hard |
 | R4 | Maritime specialties are a configurable list: Корабоводене; Управление на транспорта и опазване чистотата на водните пътища; Корабостроене; Корабни машини и механизми. Match names through config, never hard-coded | Config |
 | R5 | No class between 12:45 and 13:30 | Hard |
 | R6 | At most 6 academic hours per student group per day, counted per week (odd and even weeks apart). Programmes whose weekly load does not fit into 5 × 6 hours have their own limit per specialty and course in `timetable.daily-hours.limits` (#21; default list: ЕОК 1, ИКТ 1, Изкуствен интелект 1, Корабоводене 4, Топлотехника и инвестиционно проектиране 1, each 7 hours); the explanation names the limit that applied | Hard |

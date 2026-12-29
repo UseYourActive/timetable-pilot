@@ -17,7 +17,9 @@ import static java.time.DayOfWeek.TUESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
+import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.api.model.PkMembership;
+import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.control.Memberships;
 import bg.tuvarna.timetable.planning.entity.Availability;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
@@ -111,6 +113,17 @@ class PlanningRulesTest {
     void regular_class_until_week_15_is_fine() {
       Lesson a = lesson().weeks(WeekSet.range(1, 15)).build();
       verifier.verifyThat(rule(Rule.TERM_WEEKS)).given(a).penalizesBy(0);
+    }
+
+    @Test
+    void no_class_matches_after_an_import_of_the_whole_university() {
+      Object[] placed =
+          new LessonAssembler(Fixtures.settings(), Fixtures.rooms())
+              .assemble(Fixtures.universityExport()).lessons().stream()
+                  .map(spec -> new Lesson(spec, List.of(HALL), new Timeslot(MONDAY, 1), HALL))
+                  .toArray();
+      assertThat(placed).hasSize(2437);
+      verifier.verifyThat(rule(Rule.TERM_WEEKS)).given(placed).penalizesBy(0);
     }
   }
 

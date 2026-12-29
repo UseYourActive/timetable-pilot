@@ -6,7 +6,10 @@ import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import bg.tuvarna.timetable.planning.control.PlanningConstraint;
 import bg.tuvarna.timetable.planning.entity.Rule;
 
-/** R3: classes run only in the weeks of their term (maritime and final year: weeks 1–10). */
+/**
+ * R3: classes run only in the weeks of their term (maritime and final year: weeks 1–10). A joined
+ * class may run until the longest term of its groups ends.
+ */
 public final class TermWeeks implements PlanningConstraint {
 
   @Override

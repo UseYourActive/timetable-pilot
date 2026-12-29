@@ -26,7 +26,9 @@ import bg.tuvarna.timetable.planning.entity.WeekParity;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -239,13 +241,8 @@ class LessonAssemblerTest {
     }
 
     @Test
-    void the_whole_university_has_no_repeated_perfokarta_and_keeps_its_counts() throws Exception {
-      PerfokartaExport export =
-          Fixtures.mapper()
-              .readValue(
-                  Fixtures.locateFile("data/umo/zimen-export.json").toFile(),
-                  PerfokartaExport.class);
-      ImportResult result = assembler.assemble(export);
+    void the_whole_university_has_no_repeated_perfokarta_and_keeps_its_counts() {
+      ImportResult result = assembler.assemble(Fixtures.universityExport());
 
       assertThat(result.counts())
           .isEqualTo(new ImportCounts(470, 577, 3952, 3952, 0, 2437, 106, 0));
@@ -650,6 +647,147 @@ class LessonAssemblerTest {
       row.setUnionNumber(null);
       row.setStudyForm(null);
       assertThat(assemble(row).lessons().getFirst().groups().getFirst().course()).isEqualTo(1);
+    }
+  }
+
+  /** Joined classes of groups whose terms end in different weeks (R2, R3; ticket #529). */
+  @Nested
+  class JoinedTerms {
+
+    private static final String MARITIME = "Корабоводене";
+
+    @Test
+    void a_maritime_and_another_programme_keep_the_weeks_of_the_longer_term() {
+      ImportResult result = assemble(joined(MARITIME, 2, "1-15"), joined("СИТ", 2, "1-15"));
+
+      assertThat(result.lessons()).hasSize(1);
+      LessonSpec lecture = result.lessons().getFirst();
+      assertThat(lecture.weeks()).isEqualTo(WeekSet.fullTerm());
+      assertThat(lecture.lastTermWeek()).isEqualTo(15);
+      assertThat(lecture.weeksOf(group(MARITIME, 2))).isEqualTo(WeekSet.range(1, 10));
+      assertThat(lecture.weeksOf(group("СИТ", 2))).isEqualTo(WeekSet.fullTerm());
+    }
+
+    @Test
+    void courses_3_and_4_keep_the_weeks_of_course_3() {
+      ImportResult result = assemble(joined("СИТ", 4, "1-15"), joined("СИТ", 3, "1-15"));
+
+      LessonSpec lecture = result.lessons().getFirst();
+      assertThat(lecture.weeks()).isEqualTo(WeekSet.fullTerm());
+      assertThat(lecture.lastTermWeek()).isEqualTo(15);
+      assertThat(lecture.weeksOf(group("СИТ", 4))).isEqualTo(WeekSet.range(1, 10));
+      assertThat(lecture.weeksOf(group("СИТ", 3))).isEqualTo(WeekSet.fullTerm());
+    }
+
+    @Test
+    void odd_weeks_stay_odd_in_both_cases() {
+      WeekSet odd = WeekSet.fullTerm().oddWeeks();
+      LessonSpec maritime =
+          assemble(joined(MARITIME, 2, "1-15 нечетни"), joined("СИТ", 2, "1-15 нечетни"))
+              .lessons()
+              .getFirst();
+      LessonSpec finalYear =
+          assemble(joined("СИТ", 4, "1-15 нечетни"), joined("СИТ", 3, "1-15 нечетни"))
+              .lessons()
+              .getFirst();
+
+      assertThat(maritime.weeks()).isEqualTo(odd);
+      assertThat(maritime.weeksOf(group(MARITIME, 2)).weeks()).containsExactly(1, 3, 5, 7, 9);
+      assertThat(maritime.weeksOf(group("СИТ", 2))).isEqualTo(odd);
+      assertThat(finalYear.weeks()).isEqualTo(odd);
+      assertThat(finalYear.weeksOf(group("СИТ", 4)).weeks()).containsExactly(1, 3, 5, 7, 9);
+      assertThat(finalYear.weeksOf(group("СИТ", 3))).isEqualTo(odd);
+    }
+
+    @Test
+    void the_note_names_only_the_groups_whose_weeks_are_cut() {
+      ImportResult result = assemble(joined(MARITIME, 2, "1-15"), joined("СИТ", 2, "1-15"));
+
+      assertThat(result.warnings())
+          .containsExactly(
+              "Общо занятие – седмици 1-15 са съкратени до 1-10 само за Корабоводене 2к. 1а:"
+                  + " Обща дисциплина (ИВАН ПЕТРОВ ИВАНОВ)");
+    }
+
+    @Test
+    void a_class_within_the_shorter_term_is_not_noted() {
+      ImportResult result = assemble(joined(MARITIME, 2, "1-7"), joined("СИТ", 2, "1-7"));
+
+      assertThat(result.warnings()).isEmpty();
+      assertThat(result.lessons().getFirst().weeksOf(group(MARITIME, 2)))
+          .isEqualTo(WeekSet.range(1, 7));
+    }
+
+    @Test
+    void a_class_after_the_shorter_term_has_no_weeks_for_its_groups_and_says_so() {
+      ImportResult result = assemble(joined(MARITIME, 2, "11-15"), joined("СИТ", 2, "11-15"));
+
+      LessonSpec lecture = result.lessons().getFirst();
+      assertThat(lecture.weeks()).isEqualTo(WeekSet.range(11, 15));
+      assertThat(lecture.weeksOf(group(MARITIME, 2)).isEmpty()).isTrue();
+      assertThat(result.warnings())
+          .singleElement()
+          .asString()
+          .startsWith("Общо занятие – седмици 11-15 отпадат само за Корабоводене 2к. 1а:");
+    }
+
+    @Test
+    void a_class_of_maritime_groups_only_is_cut_to_week_10_and_noted() {
+      ImportResult result = assemble(joined(MARITIME, 1, "1-15"), joined(MARITIME, 2, "1-15"));
+
+      LessonSpec lecture = result.lessons().getFirst();
+      assertThat(lecture.groups()).hasSize(2);
+      assertThat(lecture.weeks()).isEqualTo(WeekSet.range(1, 10));
+      assertThat(lecture.lastTermWeek()).isEqualTo(10);
+      assertThat(lecture.shorterTerms()).isEmpty();
+      assertThat(result.warnings())
+          .containsExactly(
+              "Морска специалност – седмици 1-15 са съкратени до 1-10: Обща дисциплина (ИВАН"
+                  + " ПЕТРОВ ИВАНОВ)");
+    }
+
+    @Test
+    void no_group_of_the_whole_university_loses_weeks_of_its_own_term() {
+      ImportSettings settings = Fixtures.settings();
+      int joined = 0;
+      Set<StudentGroup> longer = new HashSet<>();
+      for (LessonSpec spec : assembler.assemble(Fixtures.universityExport()).lessons()) {
+        List<Integer> terms = spec.groups().stream().map(g -> term(settings, g)).toList();
+        if (terms.stream().distinct().count() < 2) {
+          assertThat(spec.shorterTerms()).as(spec.id()).isEmpty();
+          continue;
+        }
+        joined++;
+        assertThat(spec.lastTermWeek()).as(spec.id()).isEqualTo(15);
+        for (StudentGroup group : spec.groups()) {
+          int last = spec.weeksOf(group).lastWeek();
+          if (term(settings, group) == 15) {
+            longer.add(group);
+            // Every one of these classes runs to the end of the term: 15, or 14 for even weeks.
+            assertThat(last).as(spec.id() + " " + group).isGreaterThanOrEqualTo(14);
+          } else {
+            assertThat(last).as(spec.id() + " " + group).isBetween(9, 10);
+          }
+        }
+      }
+      // The numbers of ticket #529.
+      assertThat(joined).isEqualTo(41);
+      assertThat(longer).hasSize(118);
+    }
+
+    private int term(ImportSettings settings, StudentGroup group) {
+      return settings.lastWeek(group.course(), settings.isMaritime(group.specialty()));
+    }
+
+    private StudentGroup group(String specialty, int course) {
+      return new StudentGroup(specialty, course, "BULGARIAN", "1", "а");
+    }
+
+    private PkRow joined(String specialty, int course, String weeks) {
+      return row("LECII", specialty, course, "1а", "")
+          .discipline(new PkIdName().id("d").name("Обща дисциплина"))
+          .unionNumber(1)
+          .weeks(weeks);
     }
   }
 
