@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:52:51.294Z",
+  "at": "2026-12-29T06:58:13.155Z",
   "limit": null,
   "tickets": [
     {
@@ -33,19 +33,19 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #796: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #782: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",782,null,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 270,
@@ -105,10 +105,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `frontend/src/api/client.ts`",
+      "reason": "same file as ticket #252: `frontend/vite.config.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",null,252,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 396,
@@ -194,11 +194,11 @@
     {
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #796 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T06:52:51.294Z"
+      "state": "[\"pr\",\"checks\",null,796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 499,
@@ -213,10 +213,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #796: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 519,
@@ -249,28 +249,28 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #796: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 592,
@@ -377,10 +377,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #498: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #796: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,498,null,null,null,null]",
-      "since": "2026-12-29T06:51:50.563Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",796,null,null,null,null,null]",
+      "since": "2026-12-29T06:58:13.155Z"
     },
     {
       "issue": 737,
