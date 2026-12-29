@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:47:54.284Z",
+  "at": "2026-12-29T03:50:04.083Z",
   "limit": null,
   "tickets": [
     {
@@ -239,11 +239,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "pr",
-      "reason": "PR #764 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,764,null,null,null,null,null]",
-      "since": "2026-12-29T03:41:55.647Z"
+      "state": "[\"next\",null,null,764,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T03:50:04.083Z"
     },
     {
       "issue": 498,
@@ -414,11 +414,11 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #765 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T03:44:44.673Z"
+      "state": "[\"pr\",\"checks\",null,765,null,null,null,null,null]",
+      "since": "2026-12-29T03:50:04.083Z"
     },
     {
       "issue": 566,
@@ -542,11 +542,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T03:39:09.191Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:50:04.083Z"
     },
     {
       "issue": 623,
@@ -605,11 +605,11 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "pr",
-      "reason": "PR #751 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,751,null,null,null,null,null]",
-      "since": "2026-12-29T03:44:44.673Z"
+      "state": "[\"next\",null,null,751,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:50:04.083Z"
     },
     {
       "issue": 727,
