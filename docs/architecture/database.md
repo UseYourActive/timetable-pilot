@@ -42,6 +42,7 @@ erDiagram
     uuid source_timetable_id FK
     integer moved_count
     integer unassigned
+    uuid replaced_timetable_id FK
   }
   app_setting {
     varchar setting_key PK
@@ -150,4 +151,5 @@ erDiagram
   dataset ||--o{ lesson_cancellation : has
   timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
+  timetable ||--o{ timetable : has
 ```

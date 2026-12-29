@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import bg.tuvarna.timetable.api.model.AcademicHour;
+import bg.tuvarna.timetable.api.model.ChangePlace;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.SheetEntry;
 import bg.tuvarna.timetable.api.model.TimeGrid;
@@ -346,5 +347,14 @@ class CalendarBuilderTest {
 
   static AcademicHour hour(int index, String start, String end) {
     return new AcademicHour().index(index).start(start).end(end).period(1);
+  }
+
+  @Test
+  void the_earlier_place_of_a_moved_class_changes_nothing_in_the_file() {
+    List<Integer> weeks = weeks(1, 15, 1);
+    ChangePlace earlier = new ChangePlace().day("FRIDAY").startHour(5).room("208 М");
+
+    assertThat(build(List.of(entry("moved", "MONDAY", 2, weeks).earlier(earlier))))
+        .isEqualTo(build(List.of(entry("moved", "MONDAY", 2, weeks))));
   }
 }

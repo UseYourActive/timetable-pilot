@@ -4,6 +4,7 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.RoomSheets;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.CancelledDates;
+import bg.tuvarna.timetable.export.entity.EarlierPlaces;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.planning.entity.CancellationsChanged;
 import bg.tuvarna.timetable.planning.entity.Lesson;
@@ -219,26 +220,51 @@ public class SheetCache {
     }
     Optional<ImportResult> dataset = timetables.dataset(id);
     CancelledDates cancelled = cancellations.dates(run.get().datasetId(), timetable.get());
-    return Optional.of(of(timetable.get(), dataset.orElse(null), cancelled));
+    EarlierPlaces earlier = earlier(run.get(), timetable.get(), timetables::assignments);
+    return Optional.of(of(timetable.get(), dataset.orElse(null), cancelled, earlier));
+  }
+
+  /**
+   * Where the classes of a published run were in the one it replaced (#894). Drafts and cancelled
+   * runs have none, and the comparison needs no score.
+   */
+  static EarlierPlaces earlier(
+      TimetableRun run, Timetable timetable, Function<UUID, Optional<Timetable>> assignments) {
+    UUID replaced = run.replacedTimetableId();
+    if (replaced == null || !run.isPublic()) {
+      return EarlierPlaces.none();
+    }
+    return assignments
+        .apply(replaced)
+        .map(older -> EarlierPlaces.of(TimetableChanges.compare(older, timetable, replaced)))
+        .orElseGet(EarlierPlaces::none);
   }
 
   /** Every sheet of a timetable and its teachers, with every class held on all its dates. */
   public static Sheets of(Timetable timetable, @Nullable ImportResult dataset) {
-    return of(timetable, dataset, CancelledDates.none());
+    return of(timetable, dataset, CancelledDates.none(), EarlierPlaces.none());
   }
 
-  /** Every sheet of a timetable and its teachers, with the dates on which classes are not held. */
-  static Sheets of(Timetable timetable, @Nullable ImportResult dataset, CancelledDates cancelled) {
+  /**
+   * Every sheet of a timetable and its teachers, with the dates on which classes are not held and
+   * the earlier places of moved classes.
+   */
+  static Sheets of(
+      Timetable timetable,
+      @Nullable ImportResult dataset,
+      CancelledDates cancelled,
+      EarlierPlaces earlier) {
     List<Sheet> sheets =
         dataset == null
             ? SheetBuilder.build(timetable, List.of(), List.of())
             : SheetBuilder.build(timetable, dataset.courseProjects(), dataset.specialties());
     return new Sheets(
-        cancelled.mark(sheets),
+        earlier.mark(cancelled.mark(sheets)),
         SheetBuilder.build(timetable, List.of()),
         teachers(timetable),
-        cancelled.mark(
-            RoomSheets.build(timetable, dataset == null ? List.of() : dataset.specialties())));
+        earlier.mark(
+            cancelled.mark(
+                RoomSheets.build(timetable, dataset == null ? List.of() : dataset.specialties()))));
   }
 
   /** The teachers of the timetable by id, for the department and faculty filters. */
