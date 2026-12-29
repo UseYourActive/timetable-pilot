@@ -13,7 +13,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import bg.tuvarna.timetable.exams.control.ExamMoves.Agreed;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamMove;
+import bg.tuvarna.timetable.exams.entity.ExamPlaces;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import java.time.LocalDate;
@@ -154,7 +156,7 @@ class ExamMovesTest {
   void an_exam_may_end_exactly_at_20() {
     // Four academic hours take 225 minutes.
     Exam exact = exam("E").hours(4).at(0, 9).build();
-    var latest = new bg.tuvarna.timetable.exams.entity.ExamSlot(MONDAY, LocalTime.of(16, 15), 0);
+    var latest = new ExamSlot(MONDAY, LocalTime.of(16, 15), 0);
     ExamSchedule own =
         new ExamSchedule(
             fullTime(4, 1),
@@ -269,5 +271,163 @@ class ExamMovesTest {
         .hasMessage("Зала 103 Е е затворена");
     assertThatThrownBy(() -> ExamMoves.requireRoom(read, single, "Спортна", NONE))
         .hasMessage("Няма зала за изпити Спортна");
+  }
+
+  // ---------------------------------------------------------------- where an exam may go (#869)
+
+  private ExamPlaces places(String exam, Agreed agreed, LocalDate... closed) {
+    return ExamMoves.places(schedule, exam, agreed, Set.of(closed));
+  }
+
+  private static List<ExamSlot> times(ExamPlaces places) {
+    return places.days().stream()
+        .flatMap(day ->
+            day.starts().stream()
+                .map(start ->
+                    slot((int) (day.date().toEpochDay() - MONDAY.toEpochDay()), start.getHour())))
+        .toList();
+  }
+
+  @Test
+  void a_single_exam_may_take_every_time_and_candidate_room() {
+    ExamPlaces places = places("A", NONE);
+
+    assertThat(places.days())
+        .containsExactly(
+            new ExamPlaces.Day(MONDAY, List.of(LocalTime.of(9, 0), LocalTime.of(13, 0))),
+            new ExamPlaces.Day(
+                MONDAY.plusDays(1), List.of(LocalTime.of(9, 0), LocalTime.of(13, 0))),
+            new ExamPlaces.Day(
+                MONDAY.plusDays(2), List.of(LocalTime.of(9, 0), LocalTime.of(17, 0))));
+    assertThat(places.rooms()).containsExactly(HALL, HALL_2, LAB);
+    assertThat(places.timeRefusal()).isNull();
+    assertThat(places.roomRefusal()).isNull();
+    assertThat(places.movedTogether()).isEmpty();
+  }
+
+  @Test
+  void the_longest_placed_exam_of_a_sitting_limits_the_times_of_all() {
+    ExamPlaces places = places("S1", NONE);
+
+    // S1 alone could start at 17:00 on the third day, S2 with its four hours could not.
+    assertThat(times(places))
+        .containsExactly(slot(0, 9), slot(0, 13), slot(1, 9), slot(1, 13), slot(2, 9));
+    assertThat(places.movedTogether()).containsExactly(partTwo);
+    assertThat(places("S2", NONE).movedTogether()).containsExactly(partOne);
+  }
+
+  @Test
+  void an_agreed_slot_with_a_room_leaves_no_place_and_names_the_rule() {
+    ExamPlaces places = places("A", new Agreed(Set.of("A"), Set.of("A")));
+
+    assertThat(places.days()).isEmpty();
+    assertThat(places.rooms()).isEmpty();
+    assertThat(places.timeRefusal())
+        .isEqualTo("Изпит A има уговорени дата и час и не се мести (E10)");
+    assertThat(places.roomRefusal()).isEqualTo("Изпит A има уговорена зала и тя не се сменя (E10)");
+  }
+
+  @Test
+  void an_agreed_slot_without_a_room_still_offers_the_rooms() {
+    ExamPlaces places = places("A", new Agreed(Set.of("A"), Set.of()));
+
+    assertThat(places.days()).isEmpty();
+    assertThat(places.timeRefusal()).contains("A", "E10");
+    assertThat(places.rooms()).containsExactly(HALL, HALL_2, LAB);
+    assertThat(places.roomRefusal()).isNull();
+  }
+
+  @Test
+  void an_agreed_exam_of_the_sitting_fixes_the_time_of_the_others() {
+    ExamPlaces places = places("S1", new Agreed(Set.of("S2"), Set.of("S2")));
+
+    assertThat(places.days()).isEmpty();
+    assertThat(places.timeRefusal()).contains("S2", "E10");
+    assertThat(places.rooms()).isNotEmpty();
+    assertThat(places.roomRefusal()).isNull();
+    assertThat(places("S2", new Agreed(Set.of("S1", "S2"), Set.of())).timeRefusal())
+        .as("its own agreed time comes first")
+        .startsWith("Изпит S2 ");
+  }
+
+  @Test
+  void a_non_teaching_day_is_offered_only_when_the_exam_is_on_it() {
+    ExamPlaces places = places("A", NONE, MONDAY, MONDAY.plusDays(2));
+
+    assertThat(times(places)).containsExactly(slot(0, 9), slot(0, 13), slot(1, 9), slot(1, 13));
+    assertThat(times(places("S3", NONE, MONDAY, MONDAY.plusDays(2))))
+        .containsExactly(slot(1, 9), slot(1, 13));
+  }
+
+  @Test
+  void an_unplaced_exam_gets_its_times_and_rooms() {
+    ExamPlaces places = places("S3", NONE);
+
+    assertThat(times(places)).hasSize(5);
+    assertThat(places.rooms()).isNotEmpty();
+    assertThat(places.movedTogether()).containsExactly(partOne, partTwo);
+  }
+
+  @Test
+  void an_unplaced_exam_may_join_its_sitting_at_the_agreed_time() {
+    Agreed agreed = new Agreed(Set.of("S2"), Set.of("S2"));
+    ExamPlaces places = places("S3", agreed);
+
+    assertThat(times(places)).containsExactly(slot(1, 9));
+    assertThat(places.timeRefusal()).isNull();
+    assertThat(places("S3", agreed, MONDAY.plusDays(1)).timeRefusal()).contains("S2", "E10");
+  }
+
+  @Test
+  void a_present_time_without_another_one_is_no_agreed_time() {
+    ExamSchedule own =
+        new ExamSchedule(
+            fullTime(4, 1),
+            List.of(slot(0, 9)),
+            List.of(LAB, HALL_2, HALL),
+            List.of(single),
+            ExamSolveFixtures.defaultWeights().overrides());
+
+    ExamPlaces places = ExamMoves.places(own, "A", NONE, Set.of());
+
+    assertThat(times(places)).containsExactly(slot(0, 9));
+    assertThat(places.timeRefusal()).isNull();
+    assertThat(places.rooms()).as("sorted by id").containsExactly(HALL, HALL_2, LAB);
+  }
+
+  @Test
+  void the_places_are_exactly_the_moves_that_are_accepted() {
+    for (Exam exam : schedule.getExams()) {
+      ExamPlaces places = places(exam.getId(), NONE, MONDAY);
+      for (ExamSlot slot : schedule.getSlots()) {
+        assertThat(
+                accepted(() ->
+                    ExamMoves.requireTime(
+                        schedule, exam, slot.date(), slot.start(), NONE, Set.of(MONDAY))))
+            .as("%s at %s", exam, slot)
+            .isEqualTo(times(places).contains(slot));
+      }
+      for (Room room : schedule.getRooms()) {
+        assertThat(accepted(() -> ExamMoves.requireRoom(schedule, exam, room.id(), NONE)))
+            .as("%s in %s", exam, room)
+            .isEqualTo(places.rooms().contains(room));
+      }
+    }
+  }
+
+  private static boolean accepted(Runnable check) {
+    try {
+      check.run();
+      return true;
+    } catch (IllegalArgumentException refused) {
+      return false;
+    }
+  }
+
+  @Test
+  void the_places_of_an_unknown_exam_are_refused() {
+    assertThatThrownBy(() -> places("X", NONE))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Няма изпит X");
   }
 }

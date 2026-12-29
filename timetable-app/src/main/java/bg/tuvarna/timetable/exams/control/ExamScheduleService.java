@@ -9,6 +9,7 @@ import ai.timefold.solver.core.api.solver.SolverStatus;
 import bg.tuvarna.timetable.exams.entity.ExamMove;
 import bg.tuvarna.timetable.exams.entity.ExamMoveResult;
 import bg.tuvarna.timetable.exams.entity.ExamPlacement;
+import bg.tuvarna.timetable.exams.entity.ExamPlaces;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
@@ -331,6 +332,27 @@ public class ExamScheduleService {
         version,
         ExamExplainer.changes(before, after),
         ExamExplainer.explain(after));
+  }
+
+  /**
+   * Where one exam of a solved draft may be moved by hand (F2, F8); nothing is stored.
+   *
+   * @return the places, or empty when the run does not exist
+   * @throws IllegalArgumentException when the schedule has no such exam
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the run is not a solved
+   *     draft
+   */
+  public Optional<ExamPlaces> places(UUID id, String examId) {
+    Optional<ExamRun> run = store.find(id);
+    run.ifPresent(ExamRun::requireDraft);
+    return run.flatMap(
+        found -> document(found.sessionId()).map(input -> places(found, input, examId)));
+  }
+
+  private ExamPlaces places(ExamRun run, ExamSessionInput input, String examId) {
+    ExamSchedule schedule = storedSchedule(run, input);
+    return ExamMoves.places(
+        schedule, examId, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
   }
 
   /** The rules a run's schedule breaks, hard ones first (F15). */

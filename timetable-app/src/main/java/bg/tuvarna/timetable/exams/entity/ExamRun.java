@@ -77,13 +77,22 @@ public record ExamRun(
    * @throws EditConflictException when the run is not a solved draft, or the version is another one
    */
   public void requireEditable(int loadedVersion) {
+    requireDraft();
+    if (loadedVersion != version) {
+      throw EditConflictException.staleVersion(SUBJECT, loadedVersion, version);
+    }
+  }
+
+  /**
+   * Checks that this run is a solved draft, whatever its version.
+   *
+   * @throws EditConflictException when it is not
+   */
+  public void requireDraft() {
     PublicationState current = publication;
     Publication state = current == null ? Publication.DRAFT : current.state();
     if (status != RunStatus.SOLVED || state != Publication.DRAFT) {
       throw EditConflictException.notADraft(SUBJECT, status, state);
-    }
-    if (loadedVersion != version) {
-      throw EditConflictException.staleVersion(SUBJECT, loadedVersion, version);
     }
   }
 

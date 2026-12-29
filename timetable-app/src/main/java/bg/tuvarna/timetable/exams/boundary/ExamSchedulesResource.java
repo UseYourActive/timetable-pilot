@@ -4,10 +4,12 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.ExamsApi;
 import bg.tuvarna.timetable.api.model.CalendarLink;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
+import bg.tuvarna.timetable.api.model.ExamDay;
 import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
 import bg.tuvarna.timetable.api.model.ExamInput;
 import bg.tuvarna.timetable.api.model.ExamKind;
 import bg.tuvarna.timetable.api.model.ExamMoveRequest;
+import bg.tuvarna.timetable.api.model.ExamPlaces;
 import bg.tuvarna.timetable.api.model.ExamProposal;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
@@ -15,6 +17,8 @@ import bg.tuvarna.timetable.api.model.ExamSessionSummary;
 import bg.tuvarna.timetable.api.model.IgnoredWish;
 import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.RoomOption;
+import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
@@ -37,6 +41,7 @@ import bg.tuvarna.timetable.exams.entity.Semester;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
+import bg.tuvarna.timetable.planning.entity.Room;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
@@ -225,6 +230,19 @@ public class ExamSchedulesResource implements ExamsApi {
         .orElseThrow(() -> notFound(examScheduleId));
   }
 
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamPlaces listExamPlaces(UUID examScheduleId, @Nullable String examId) {
+    if (examId == null || examId.isBlank()) {
+      throw new BadRequestException(
+          ProblemMappers.problem(Response.Status.BAD_REQUEST, "Липсва examId: посочете изпит."));
+    }
+    return schedules
+        .places(examScheduleId, examId)
+        .map(ExamSchedulesResource::places)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
   // ------------------------------------------------------------------ access
 
   private boolean isStaff() {
@@ -346,6 +364,28 @@ public class ExamSchedulesResource implements ExamsApi {
         start == null ? null : LocalTime.parse(start),
         request.getRoomId(),
         request.getVersion());
+  }
+
+  private static ExamPlaces places(bg.tuvarna.timetable.exams.entity.ExamPlaces places) {
+    return new ExamPlaces()
+        .times(
+            places.days().stream()
+                .map(day ->
+                    new ExamDay()
+                        .date(day.date())
+                        .starts(day.starts().stream().map(ExamMappers::time).toList()))
+                .toList())
+        .rooms(places.rooms().stream().map(ExamSchedulesResource::room).toList())
+        .timeRefusal(places.timeRefusal())
+        .roomRefusal(places.roomRefusal())
+        .movedTogether(places.movedTogether().stream().map(ExamSchedulesResource::exam).toList());
+  }
+
+  private static RoomOption room(Room room) {
+    return new RoomOption()
+        .id(room.id())
+        .type(RoomType.fromValue(room.type().name()))
+        .capacity(room.capacity());
   }
 
   private static MoveResult moveResult(ExamMoveResult result) {

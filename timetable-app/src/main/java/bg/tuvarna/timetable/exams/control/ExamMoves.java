@@ -2,19 +2,25 @@ package bg.tuvarna.timetable.exams.control;
 
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamMove;
+import bg.tuvarna.timetable.exams.entity.ExamPlaces;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.planning.entity.Room;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** Applies an exam moved by hand to a loaded exam schedule (F2, F8, F15). */
+/**
+ * Applies an exam moved by hand to a loaded exam schedule and lists where it may go (F2, F8, F15).
+ */
 final class ExamMoves {
 
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy 'г.'");
@@ -132,37 +138,57 @@ final class ExamMoves {
                         + ", "
                         + start
                         + " ч. не е сред дните и началните часове на сесията (E1)"));
-    ExamSlot now = exam.getSlot();
-    if (slot.equals(now)) {
-      return slot;
+    String refusal = timeRefusal(schedule, exam, slot, agreed, nonTeachingDays);
+    if (refusal != null) {
+      throw new IllegalArgumentException(refusal);
     }
-    for (Exam part : sitting(schedule, exam)) {
-      if (agreed.times().contains(part.getId()) && !slot.equals(part.getSlot())) {
-        throw new IllegalArgumentException(
-            "Изпит " + part.getId() + " има уговорени дата и час и не се мести (E10)");
-      }
-    }
-    if ((now == null || !now.date().equals(date)) && nonTeachingDays.contains(date)) {
-      throw new IllegalArgumentException(
-          DAY.format(date) + " е неучебен ден по академичния календар");
-    }
-    requireInTime(exam, slot);
-    placedWith(schedule, exam).forEach(other -> requireInTime(other, slot));
     return slot;
   }
 
-  private static void requireInTime(Exam exam, ExamSlot slot) {
-    int end = slot.startMinute() + Exam.minutes(exam.getDurationHours());
-    if (end > ExamProblemBuilder.DAY_END.toSecondOfDay() / 60) {
-      throw new IllegalArgumentException(
-          "Изпит "
-              + exam.getId()
-              + " няма да завърши до "
-              + ExamProblemBuilder.DAY_END
-              + " ч., ако започне в "
-              + slot.start()
-              + " ч. (E1)");
+  /** Why the exam may not start at this slot of the session, or null when it may. */
+  private static @Nullable String timeRefusal(
+      ExamSchedule schedule,
+      Exam exam,
+      ExamSlot slot,
+      Agreed agreed,
+      Set<LocalDate> nonTeachingDays) {
+    ExamSlot now = exam.getSlot();
+    if (slot.equals(now)) {
+      return null;
     }
+    for (Exam part : sitting(schedule, exam)) {
+      if (agreed.times().contains(part.getId()) && !slot.equals(part.getSlot())) {
+        return agreedTime(part);
+      }
+    }
+    LocalDate date = slot.date();
+    if ((now == null || !now.date().equals(date)) && nonTeachingDays.contains(date)) {
+      return DAY.format(date) + " е неучебен ден по академичния календар";
+    }
+    return Stream.concat(Stream.of(exam), placedWith(schedule, exam).stream())
+        .filter(part -> endsLate(part, slot))
+        .findFirst()
+        .map(part -> late(part, slot))
+        .orElse(null);
+  }
+
+  private static String agreedTime(Exam exam) {
+    return "Изпит " + exam.getId() + " има уговорени дата и час и не се мести (E10)";
+  }
+
+  private static boolean endsLate(Exam exam, ExamSlot slot) {
+    int end = slot.startMinute() + Exam.minutes(exam.getDurationHours());
+    return end > ExamProblemBuilder.DAY_END.toSecondOfDay() / 60;
+  }
+
+  private static String late(Exam exam, ExamSlot slot) {
+    return "Изпит "
+        + exam.getId()
+        + " няма да завърши до "
+        + ExamProblemBuilder.DAY_END
+        + " ч., ако започне в "
+        + slot.start()
+        + " ч. (E1)";
   }
 
   /**
@@ -177,21 +203,92 @@ final class ExamMoves {
       return now;
     }
     Room room = find(schedule.getRooms(), roomId);
-    if (room == null || room.isShared()) {
-      throw new IllegalArgumentException("Няма зала за изпити " + roomId);
+    if (room == null) {
+      throw new IllegalArgumentException(noExamRoom(roomId));
     }
-    if (room.closed()) {
-      throw new IllegalArgumentException("Зала " + roomId + " е затворена");
-    }
-    if (agreed.rooms().contains(exam.getId())) {
-      throw new IllegalArgumentException(
-          "Изпит " + exam.getId() + " има уговорена зала и тя не се сменя (E10)");
-    }
-    if (!exam.getCandidateRooms().contains(room)) {
-      throw new IllegalArgumentException(
-          "Зала " + roomId + " не отговаря на нуждите на изпит " + exam.getId() + " (E6, E7)");
+    String refusal = roomRefusal(exam, room, agreed);
+    if (refusal != null) {
+      throw new IllegalArgumentException(refusal);
     }
     return room;
+  }
+
+  /** Why the exam may not take this room of the catalogue, or null when it may. */
+  private static @Nullable String roomRefusal(Exam exam, Room room, Agreed agreed) {
+    if (room.equals(exam.getRoom())) {
+      return null;
+    }
+    if (room.isShared()) {
+      return noExamRoom(room.id());
+    }
+    if (room.closed()) {
+      return "Зала " + room.id() + " е затворена";
+    }
+    if (agreed.rooms().contains(exam.getId())) {
+      return agreedRoom(exam);
+    }
+    return exam.getCandidateRooms().contains(room)
+        ? null
+        : "Зала " + room.id() + " не отговаря на нуждите на изпит " + exam.getId() + " (E6, E7)";
+  }
+
+  private static String noExamRoom(String roomId) {
+    return "Няма зала за изпити " + roomId;
+  }
+
+  private static String agreedRoom(Exam exam) {
+    return "Изпит " + exam.getId() + " има уговорена зала и тя не се сменя (E10)";
+  }
+
+  /**
+   * Every time and room that {@link #apply} accepts for the exam, with its present place. An agreed
+   * time or room (E10) gives none and the reason instead. An exam that is not at the agreed time of
+   * its sitting, such as an unplaced one, may still join it, so it gets that time and no reason.
+   *
+   * @throws IllegalArgumentException when there is no such exam
+   */
+  static ExamPlaces places(
+      ExamSchedule schedule, String examId, Agreed agreed, Set<LocalDate> nonTeachingDays) {
+    Exam exam = exam(schedule, examId);
+    List<ExamSlot> slots =
+        schedule.getSlots().stream()
+            .filter(slot -> timeRefusal(schedule, exam, slot, agreed, nonTeachingDays) == null)
+            .sorted()
+            .toList();
+    String timeRefusal = null;
+    if (slots.stream().allMatch(slot -> slot.equals(exam.getSlot()))) {
+      timeRefusal =
+          Stream.concat(Stream.of(exam), sitting(schedule, exam).stream())
+              .filter(part -> agreed.times().contains(part.getId()))
+              .findFirst()
+              .map(ExamMoves::agreedTime)
+              .orElse(null);
+    }
+    String roomRefusal = agreed.rooms().contains(examId) ? agreedRoom(exam) : null;
+    return new ExamPlaces(
+        timeRefusal == null ? days(slots) : List.of(),
+        roomRefusal == null
+            ? schedule.getRooms().stream()
+                .filter(room -> roomRefusal(exam, room, agreed) == null)
+                .sorted(Comparator.comparing(Room::id))
+                .toList()
+            : List.of(),
+        timeRefusal,
+        roomRefusal,
+        placedWith(schedule, exam));
+  }
+
+  private static List<ExamPlaces.Day> days(List<ExamSlot> slots) {
+    return slots.stream()
+        .collect(
+            Collectors.groupingBy(
+                ExamSlot::date,
+                TreeMap::new,
+                Collectors.mapping(ExamSlot::start, Collectors.toList())))
+        .entrySet()
+        .stream()
+        .map(day -> new ExamPlaces.Day(day.getKey(), day.getValue()))
+        .toList();
   }
 
   private static @Nullable Room find(List<Room> rooms, String roomId) {
