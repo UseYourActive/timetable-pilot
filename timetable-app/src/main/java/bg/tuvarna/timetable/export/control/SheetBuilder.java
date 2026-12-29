@@ -397,7 +397,8 @@ public final class SheetBuilder {
         weeks.label(),
         weeks.parity(),
         lesson.slot().date(),
-        weeks.weeks());
+        weeks.weeks(),
+        lesson.isPinned());
   }
 
   /** Course projects of the group: "к.пр. Web програмиране - 408ТВ". */

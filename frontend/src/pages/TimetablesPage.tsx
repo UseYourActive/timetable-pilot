@@ -150,6 +150,7 @@ export function TimetablesPage({
   const editor = useLessonEditor({
     run,
     grid,
+    sheets,
     enabled: editable,
     onSaved: () => {
       setReload((n) => n + 1);
