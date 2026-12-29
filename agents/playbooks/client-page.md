@@ -73,7 +73,7 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
   `frontend/src/pages/GeneratePage.tsx`). A rule is switched off only in
   `frontend/eslint.config.js`, with its reason; only generated files are left out.
 - An effect that begins by resetting state, such as `setSheets(undefined)` before the call (rule
-  `react-hooks/set-state-in-effect`): React draws the page twice, and late answers and endless progress
+  set-state-in-effect of React hooks): React draws the page twice, and late answers and endless progress
   bars hide there (#519). `npm run lint` fails. Use one of these instead:
   - Keep the answer with its key: the effect stores `{ key, answer }`, and the page shows it only while its
     key is the present one, else it is loading (`frontend/src/components/ChangeSummary.tsx`; with an object
