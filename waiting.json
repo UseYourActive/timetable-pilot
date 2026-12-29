@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:48:24.077Z",
+  "at": "2026-12-29T20:49:11.545Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 853,
       "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
-      "kind": "pr",
-      "reason": "PR #916 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,916,null,null,null,null,null]",
-      "since": "2026-12-29T20:36:53.828Z"
+      "state": "[\"next\",null,null,916,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T20:49:11.545Z"
     },
     {
       "issue": 869,
@@ -195,12 +195,12 @@
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
       "kind": "running",
-      "reason": "running: designer on PR #909",
+      "reason": "running: ui-tester on PR #909",
       "also": [
         "PR #909 is being changed"
       ],
-      "state": "[\"running\",null,null,909,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T20:46:10.949Z"
+      "state": "[\"running\",null,null,909,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T20:49:11.545Z"
     },
     {
       "issue": 885,
@@ -362,11 +362,11 @@
     {
       "issue": 917,
       "title": "Fix the workflow \"Docs site\" on main",
-      "kind": "pr",
-      "reason": "PR #919 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,919,null,null,null,null,null]",
-      "since": "2026-12-29T20:46:10.949Z"
+      "state": "[\"next\",null,null,919,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T20:49:11.545Z"
     }
   ]
 }
