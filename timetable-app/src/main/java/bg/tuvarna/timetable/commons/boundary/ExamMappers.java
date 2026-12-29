@@ -6,6 +6,7 @@ import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -33,12 +34,17 @@ public final class ExamMappers {
             .students(exam.getStudents())
             .durationHours(exam.getDurationHours());
     if (exam.getSlot() != null) {
-      out.date(exam.assignedSlot().date()).start(exam.assignedSlot().start().format(HH_MM));
+      out.date(exam.assignedSlot().date()).start(time(exam.assignedSlot().start()));
     }
     if (exam.getRoom() != null) {
       out.room(exam.assignedRoom().id());
     }
     return out;
+  }
+
+  /** A start time as the contract writes it, such as 08:00. */
+  public static String time(LocalTime start) {
+    return start.format(HH_MM);
   }
 
   /** A stored exam calendar with its subscription address. */

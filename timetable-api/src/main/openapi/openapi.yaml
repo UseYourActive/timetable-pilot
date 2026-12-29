@@ -1414,6 +1414,46 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/places:
+    get:
+      tags: [exams]
+      operationId: listExamPlaces
+      summary: The times and rooms moveExam accepts for one exam (F2, F8, F13)
+      description: >-
+        Staff or admin only. The start hours of each day and the rooms the exam may take, with its
+        present place. Whether a room is free or a time breaks a rule is not checked here; the
+        preview of moveExam reports it. Needs a solved draft, otherwise the answer is 409. Nothing
+        is stored.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+        - name: examId
+          in: query
+          # Needed, but not marked so: the generated @NotNull would answer 400 without a detail.
+          required: false
+          description: The exam, as in ScheduledExam.id. Always send it; without it the answer is 400 and says why.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Where the exam may go
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamPlaces'
+        '400':
+          description: The exam is missing or unknown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/exam-schedules/{examScheduleId}/calendars:
     get:
       tags: [exams]
@@ -2765,6 +2805,43 @@ components:
           type: boolean
           default: false
           description: Only calculate; nothing is saved
+    ExamPlaces:
+      type: object
+      required: [times, rooms, movedTogether]
+      properties:
+        times:
+          type: array
+          description: The days with the start hours the exam may take, by date; empty when the time is agreed
+          items:
+            $ref: '#/components/schemas/ExamDay'
+        rooms:
+          type: array
+          description: The rooms the exam may take, sorted by id; empty when the room is agreed
+          items:
+            $ref: '#/components/schemas/RoomOption'
+        timeRefusal:
+          type: string
+          description: Why the time cannot change, in Bulgarian; only when it is agreed (E10)
+        roomRefusal:
+          type: string
+          description: Why the room cannot change, in Bulgarian; only when it is agreed (E10)
+        movedTogether:
+          type: array
+          description: The other placed exams of the sitting, which a new time moves too (E9)
+          items:
+            $ref: '#/components/schemas/ScheduledExam'
+    ExamDay:
+      type: object
+      required: [date, starts]
+      properties:
+        date:
+          type: string
+          format: date
+        starts:
+          type: array
+          description: Start times on that day, earliest first
+          items:
+            $ref: '#/components/schemas/ClockTime'
     LessonRoom:
       type: object
       required: [id, type, capacity, free]
