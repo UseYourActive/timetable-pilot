@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:22:45.790Z",
+  "at": "2026-12-29T18:23:37.391Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #890",
-      "also": [
-        "PR #890 is being changed"
-      ],
-      "state": "[\"running\",null,null,890,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T18:19:41.146Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,890,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T18:23:37.391Z"
     },
     {
       "issue": 869,
@@ -196,11 +194,11 @@
     {
       "issue": 880,
       "title": "Plan exams that fall in the term around the weekly classes of the same teachers and rooms",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T18:22:45.790Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T18:23:37.391Z"
     },
     {
       "issue": 881,
