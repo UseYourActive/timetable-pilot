@@ -1,7 +1,7 @@
 import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typography } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
-import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
+import { continueAsVisitor, getSession, isStaff, logout, renew, useSession } from './auth/session';
 import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
 import { AvailabilityPage, type AskFirst } from './pages/AvailabilityPage';
@@ -32,6 +32,11 @@ function pageFromHash(): Page {
 function entryNumber(): number | undefined {
   const state = globalThis.history.state as { entry?: number } | null;
   return state?.entry;
+}
+
+/** Why a list could not be read; nothing when the session has ended, because then the login says so (#570). */
+function loadFailure(e: unknown): string | undefined {
+  return getSession().status === 'expired' ? undefined : describeError(e);
 }
 
 export function App() {
@@ -120,17 +125,21 @@ export function App() {
       setDatasetsLoadedFor(staff);
       setDatasetsError(undefined);
     } catch (e) {
-      setDatasetsError(describeError(e));
+      setDatasetsError(loadFailure(e));
       throw e;
     }
   }, [staff]);
   const refresh = useCallback(async () => {
     try {
-      await loadRuns();
+      await loadRuns().catch((e: unknown) => {
+        // Now more than the datasets failed: one message for all of it.
+        setDatasetsError(undefined);
+        throw e;
+      });
       await loadDatasets();
       setLoadError(undefined);
     } catch (e) {
-      setLoadError(describeError(e));
+      setLoadError(loadFailure(e));
       throw e;
     }
   }, [loadRuns, loadDatasets]);

@@ -29,6 +29,7 @@ import {
 } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
+import { OutdatedWarning } from '../components/OutdatedWarning';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
@@ -224,6 +225,8 @@ export function GeneratePage({
           <Typography variant="h6" gutterBottom>
             Генерирани разписи
           </Typography>
+          {/* Without datasets the card above already gives the reason. */}
+          {datasets.length > 0 && loadError && <OutdatedWarning reason={loadError} />}
           <TableContainer>
             <Table>
               <TableHead>

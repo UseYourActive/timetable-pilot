@@ -25,6 +25,7 @@ import {
 import { CardProgress } from '../components/CardProgress';
 import { CoverageNote } from '../components/CoverageNote';
 import { MovePanel, useLessonEditor } from '../components/LessonEditor';
+import { OutdatedWarning } from '../components/OutdatedWarning';
 import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
@@ -360,6 +361,8 @@ export function TimetablesPage({
           {/* Last, so no field moves when it appears (D9.2). */}
           {(hasFilter(query) || text !== '') && <Button onClick={clearFilters}>Изчисти филтрите</Button>}
         </Stack>
+        {/* When only the datasets failed, the timetables are up to date and the message below says what is missing. */}
+        {run && loadError && !datasetsError && <OutdatedWarning reason={loadError} />}
         {datasetsError && (
           <Alert severity="error" sx={{ mt: 2 }}>
             Имената на данните не могат да бъдат заредени. {datasetsError}
