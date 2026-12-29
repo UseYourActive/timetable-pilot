@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:29:04.781Z",
+  "at": "2026-12-29T17:29:48.345Z",
   "limit": null,
   "tickets": [
     {
@@ -168,10 +168,10 @@
       "issue": 867,
       "title": "Change the room of a class in the grid",
       "kind": "pr",
-      "reason": "PR #877 is approved and waits to be merged; 2 tickets wait for its files",
+      "reason": "PR #877 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,877,null,null,null,null,null]",
-      "since": "2026-12-29T17:29:04.781Z"
+      "state": "[\"pr\",\"checks\",null,877,null,null,null,null,null]",
+      "since": "2026-12-29T17:29:48.345Z"
     },
     {
       "issue": 868,
@@ -203,11 +203,11 @@
     {
       "issue": 871,
       "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:10:06.985Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T17:29:48.345Z"
     },
     {
       "issue": 872,
@@ -266,11 +266,11 @@
     {
       "issue": 879,
       "title": "Show the imported commitments of a teacher with their note, and let staff say when the hours are the ones the teacher asks for",
-      "kind": "running",
-      "reason": "running: idea-judge",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
-      "since": "2026-12-29T17:29:04.781Z"
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:29:48.345Z"
     }
   ]
 }
