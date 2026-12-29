@@ -160,3 +160,13 @@ test('the page says why each open ticket waits, how long, and when the decision 
   assert.match(stale, /::: warning This is 1 h old/);
   assert.match(statusPage(statusNumbers({ now: NOW })), /The last decision of the orchestrator could not be read/);
 });
+
+test('the page says since when the plan has no capacity and when the next try is', () => {
+  const text = 'The plan has no capacity since 2026-12-24 08:00 UTC. Next try: about 2026-12-24 12:15 UTC, with one run.';
+  const waiting = { at: '2026-12-24T11:50:00.000Z', limit: { since: '2026-12-24T08:00:00.000Z', nextTry: '2026-12-24T12:15:00.000Z', text }, tickets: [] };
+  const page = statusPage(statusNumbers({ waiting, now: NOW }));
+  assert.ok(page.includes(`::: warning The agents wait for the plan\n${text}\n:::`));
+  assert.doesNotMatch(statusPage(statusNumbers({ waiting: { ...waiting, limit: null }, now: NOW })), /wait for the plan/);
+  // The browser shows the newest record in place of the one of the build
+  assert.match(readFileSync(new URL('../../site/.vitepress/theme/WaitingTickets.vue', import.meta.url), 'utf8'), /v-if="record\.limit"[\s\S]*\{\{ record\.limit\.text \}\}/);
+});
