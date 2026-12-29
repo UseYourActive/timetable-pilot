@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.settings.boundary;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -192,5 +193,24 @@ class AcademicCalendarResourceTest {
 
   private static List<String> storedDays() {
     return given().get(PATH).then().statusCode(200).extract().path("firstDay");
+  }
+
+  @Test
+  void a_name_has_at_most_200_characters_and_a_longer_one_keeps_the_list() {
+    List<String> before = storedDays();
+    for (int length : List.of(201, 300)) {
+      save(List.of(Map.of("name", "Ж".repeat(length), "firstDay", "2026-12-08")))
+          .then()
+          .statusCode(400)
+          .body("violations.field", hasItem(endsWith("[0].name")));
+    }
+    assertThat(storedDays()).isEqualTo(before);
+
+    String longest = "Ж".repeat(200);
+    save(List.of(Map.of("name", longest, "firstDay", "2026-12-08")))
+        .then()
+        .statusCode(200)
+        .body("[0].name", equalTo(longest));
+    assertThat(storedDays()).containsExactly("2026-12-08");
   }
 }

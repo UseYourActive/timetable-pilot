@@ -220,7 +220,7 @@ public class TimetableService {
     Timetable timetable = loaded.get();
     Pins.apply(timetable, lessonIds, pinned);
     String score = String.valueOf(solutionManager.update(timetable));
-    if (store.saveEdit(id, version, score, write(timetable), unassigned(timetable)).isEmpty()) {
+    if (store.savePins(id, version, score, write(timetable), unassigned(timetable)).isEmpty()) {
       return Optional.empty();
     }
     return find(id);
@@ -340,6 +340,11 @@ public class TimetableService {
     problem.ifPresent(timetable ->
         store.solutionJson(id).ifPresent(json -> Assignments.apply(timetable, read(json))));
     return problem;
+  }
+
+  /** Whether the stored export files can show the saved classes of a run (ADR 0009). */
+  public boolean exportIsCurrent(TimetableRun run) {
+    return store.exportIsCurrent(run);
   }
 
   /** The constraints a run's solution breaks, hard ones first. */

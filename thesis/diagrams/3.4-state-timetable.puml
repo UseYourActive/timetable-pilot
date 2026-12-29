@@ -12,9 +12,10 @@ SOLVING --> SOLVED : край на времето или stop\n/ finish
 SOLVING --> FAILED : грешка\n/ fail
 SOLVING --> FAILED : рестарт на сървъра\n/ store.failUnfinished
 state "\nSOLVED" as SOLVED {
-  [*] --> DRAFT : / събитие planning-finished
-  DRAFT --> DRAFT : move или pin\n[версията съвпада] / версия + 1
-  DRAFT --> PUBLISHED : publish\n/ отмяна на по-стария
+  [*] --> DRAFT : / събитие\nplanning-finished
+  DRAFT : move [версията съвпада]\n   / версия + 1, събитие planning-finished
+  DRAFT : pin [версията съвпада] / версия + 1
+  DRAFT --> PUBLISHED : publish\n/ отмяна на\nпо-стария
   PUBLISHED --> CANCELLED : cancel
 }
 FAILED --> [*]

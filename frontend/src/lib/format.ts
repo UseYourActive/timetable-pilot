@@ -1,4 +1,4 @@
-import type { SheetEntry, TimeGrid, TimetableStatus } from '../api/client';
+import type { DatasetSummary, SheetEntry, TimeGrid, TimetableStatus } from '../api/client';
 
 /** "7¹⁵" style hour label parts, as on the official sheet. */
 export function hourParts(time: string): { hour: string; minutes: string } {
@@ -86,6 +86,27 @@ export function parseDate(text: string): string | undefined {
 
 export function formatDateTime(iso?: string): string {
   return iso ? new Date(iso).toLocaleString('bg-BG') : '';
+}
+
+/**
+ * Name of a timetable in a list. Visitors read when it was published, never the score; staff read the
+ * name of its data (left out when the data is not in `datasets`), the creation time, score and state.
+ */
+export function timetableLabel(
+  run: Pick<TimetableStatus, 'datasetId' | 'status' | 'score' | 'createdAt' | 'publication' | 'publishedAt'>,
+  staff: boolean,
+  datasets: Pick<DatasetSummary, 'id' | 'name'>[] = [],
+): string {
+  if (!staff) {
+    return run.publishedAt
+      ? `Публикуван на ${formatDateTime(run.publishedAt)}`
+      : `Създаден на ${formatDateTime(run.createdAt)}`;
+  }
+  const name = datasets.find((d) => d.id === run.datasetId)?.name.trim();
+  const score = run.status === 'SOLVING' ? 'генерира се' : (run.score ?? 'без оценка');
+  const state = publicationLabel(run);
+  const parts = [name, formatDateTime(run.createdAt), score].filter(Boolean).join(' — ');
+  return state ? `${parts} (${state})` : parts;
 }
 
 /** The fallback grid used before /api/time-grid answers (matches the backend). */

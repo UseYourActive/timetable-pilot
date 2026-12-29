@@ -354,6 +354,10 @@ The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it lea
 `RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
 **Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
 
+### A browser test compared the final score with the rules of the score before (2026-12-29, PR #765, run 52445688171)
+Since #560 the page keeps the broken rules of the last score until the answer for a new one comes. `main-path.e2e.ts` read the rules once, right after "Готов" appeared, while that answer was 292 ms away: -33 instead of -31. The page was right a moment later, and `main` was green only by luck.
+**Rule:** text read with `allTextContents()` or `textContent()` does not wait. When the page may still show an earlier answer, compare it inside `expect.poll`. To repeat such a race, let a proxy delay the last answer.
+
 ### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
 A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200. The same race came back in `AvailabilityPage.test.tsx`, where an effect takes back the `beforeunload` question after a save (#494, run 52442913782): 2 of 150 repeats failed under load.
 **Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
@@ -464,6 +468,10 @@ The public page matched a sheet's calendar by its display name. The calendar exp
 
 ## Thesis
 
+### A changed class broke a listing of the thesis (2026-12-29, [#533](https://github.com/UseYourActive/timetable-pilot/issues/533), tools check)
+Appendix А copies code between two text marks. A new claim query no longer contained the end mark, so the tools check failed, while the quick check of the Java files was green. In `TimetableStore` the end mark had moved into another method: that listing silently grew over half of the class.
+**Rule:** after changing a class, search `thesis/chapters` for its file name; correct the marks and the text around each listing, and run `node --test tools/thesis/thesis.test.mjs`. Search the chapters and `thesis/diagrams/*.puml` for the name of the changed behaviour too (here `planning-finished` and „събитие“): the review found a state diagram and two sections that still gave the solver as the only source of the event.
+
 ### A figure label used twice sent the reader to the wrong figure (2026-12-29, #119 review)
 `{#fig:coverage}` stood in 2.2 and in 5.4, so the text of 5.4.7 named figure 2.8 for the chart below it, and the build reported 0 errors.
 **Rule:** the thesis check now fails on a label that is used twice. Facts kept in two data files (the module of a requirement in `4.5-realisation.json` and `test-cases.json`) need a test that compares them.
@@ -497,6 +505,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
 
 ## Documentation
+
+### A placeholder in angle brackets broke the site build (2026-12-29, [#556](https://github.com/UseYourActive/timetable-pilot/issues/556), docs check)
+`docs/spec.md` described a text of the client with a placeholder like `<date and time>` outside of inline code. Vue read it as an HTML element, and the `docs` job ended with "Element is missing end tag"; the quick check does not build the site.
+**Rule:** in Markdown, name a placeholder in words or write it as inline code, never in bare angle brackets. After a change of `docs/`, run `npm run build` in `site/`.
 
 ### The Lessons page was cut off and the build stayed green (2026-12-28, [#604](https://github.com/UseYourActive/timetable-pilot/issues/604))
 VitePress makes a Vue template of every page, and Vue evaluates `{{ … }}` in inline code too. An expression of GitHub Actions in this file threw an error there; Vue only logs that in production, so the page ended at that line and the build exited with 0.

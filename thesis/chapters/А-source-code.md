@@ -49,7 +49,13 @@ Listing: Задачата и решението, `Timetable.java` {#lst:app-time
 Когато планирането завърши успешно, сървърът записва резултата и събитие `planning-finished` в една транзакция (@lst:app-finish). Така или и двете са записани, или нито едното: няма решение без събитие и събитие без решение. Събитието носи номера на заявката, която е стартирала планирането, за да се свържат записите в журнала. Този начин (transactional outbox) е избран вместо брокер на съобщения, защото не изисква още един работещ компонент.
 
 Listing: Резултатът и събитието в една транзакция, `TimetableStore.java` {#lst:app-finish}
-```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="Records the end of a run, with the number" to="RequestNumber.current()));"
+```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="Records the end of a run, with the number" to="announce(id, finishedAt);"
+```
+
+Самото събитие се записва от метода `announce` (@lst:app-announce). Той работи в транзакцията на метода, който го вика. Вика го и `saveEdit`, когато служител премести занятие на ръка, затова файловете се изнасят отново и след ръчна промяна. Закрепването не мести занятие и не записва събитие.
+
+Listing: Записването на събитието, `TimetableStore.java` {#lst:app-announce}
+```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java from="private void announce(" to="RequestNumber.current()));"
 ```
 
 Услугата за експорт чете събитията от същата таблица (@lst:app-claim). Заявката заключва най-старото чакащо събитие с `FOR UPDATE SKIP LOCKED`, затова втори екземпляр на услугата го прескача и всеки опит за обработка на събитие се прави веднъж. Докато трае транзакцията на вземането, редът остава заключен. Всеки експорт записва своя файл в собствена транзакция: експорт, който завърши с грешка, се отменя и записва в журнала, а останалите продължават. Накрая методът от @lst:app-settle отбелязва събитието като обработено, а след грешка го оставя да чака следващия си опит или, след последния, го отбелязва като изоставено. Ако услугата спре, преди да го отбележи, транзакцията на вземането се отменя и събитието остава чакащо за следващата проверка.
@@ -64,10 +70,10 @@ Listing: Изходът от един опит, `OutboxClaimer.java` {#lst:app-s
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="private void settle(" to="given up after %d tries"
 ```
 
-Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Тя пропуска събитията, чийто следващ опит още не е дошъл. Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
+Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Тя пропуска събитията, чийто следващ опит още не е дошъл, и събитие, пред което има по-старо събитие от същия вид за същия разпис, готово за обработка или в работа. Така по-бавен екземпляр не може да запише занятията отпреди преместване върху по-новите файлове. Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
 
 Listing: Заявката, която заключва най-старото чакащо събитие, `OutboxClaimer.java` {#lst:app-claim-sql}
-```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="static final String CLAIM =" to="for update skip locked"
+```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="static final String CLAIM =" to="for update of e skip locked"
 ```
 
 Периодичната задача от @lst:app-poller проверява за чакащи събития на всеки две секунди по подразбиране и обработва всички, които намери. Настройката `concurrentExecution = SKIP` не позволява две проверки едновременно в един екземпляр. Преди проверката се записва колко дълго е чакало най-старото събитие; по тази стойност се задейства предупреждение, когато експортът изостава.
