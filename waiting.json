@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:25:01.511Z",
+  "at": "2026-12-29T16:25:44.990Z",
   "limit": null,
   "tickets": [
     {
@@ -77,11 +77,11 @@
     {
       "issue": 430,
       "title": "Decide on Harden-Runner block mode for the release workflow after two recorded releases",
-      "kind": "waits-for",
-      "reason": "waits for ticket #856",
+      "kind": "next",
+      "reason": "next: architect starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[856],null,null,null]",
-      "since": "2026-12-29T16:14:21.639Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"architect\",\"run\"]",
+      "since": "2026-12-29T16:25:44.990Z"
     },
     {
       "issue": 450,
@@ -172,15 +172,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[852],null,null,null]",
       "since": "2026-12-29T15:46:50.229Z"
-    },
-    {
-      "issue": 856,
-      "title": "Release build: ignore the Maven repositories that dependencies declare, so only Maven Central is asked",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T16:25:01.511Z"
     }
   ]
 }
