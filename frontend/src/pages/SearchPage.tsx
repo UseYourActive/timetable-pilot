@@ -19,6 +19,7 @@ import {
   ApiError,
   unwrap,
   type CalendarLink,
+  type FilterOptions,
   type Sheet,
   type SheetQuery,
   type StudentExams,
@@ -53,7 +54,11 @@ const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'редовно', PART_
 export const NOT_FOUND_NUMBER =
   'Няма публикуван разпис за този факултетен номер. Проверете номера или потърсете по специалност, курс и група.';
 export const NOT_FOUND_FILTERS = 'Няма разписи с тези филтри. Махнете някой филтър или изберете друга стойност.';
+/** Stands in the field for a teacher of whom only the id in the address is known. */
+const UNNAMED_TEACHER = 'Избран преподавател';
 const TOO_MANY = { 429: 'Твърде много опити за кратко време. Опитайте отново след минута.' };
+
+type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
@@ -120,6 +125,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
 
   const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(globalThis.location.search));
   const { options, whole, error: filtersError } = useFilterOptions(runId, query);
+  /** The chosen teacher as an answer named them last, so the name stays when a later answer leaves them out (#555). */
+  const [knownTeacher, setKnownTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
   // What the sheets are asked with, a new object for every change: also a return to a former filter is a new request.
   const [request, setRequest] = useState({ runId, query });
@@ -243,10 +250,23 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     void examsRef.current?.scrollIntoView?.({ block: 'start' });
   }, [student, exams]);
 
+  const named = useMemo(() => {
+    const chosen = (t: Teacher) => t.id === query.teacher;
+    return options?.teachers.find(chosen) ?? whole?.teachers.find(chosen);
+  }, [options, whole, query.teacher]);
+  if (named && (named.id !== knownTeacher?.id || named.name !== knownTeacher.name)) setKnownTeacher(named);
+  const teacherId = query.teacher;
+  const teacherName = named?.name ?? (knownTeacher?.id === teacherId ? knownTeacher?.name : undefined) ?? UNNAMED_TEACHER;
+  // The same object until the teacher or the name changes: a new value takes away what the visitor types in the field.
   const teacher = useMemo(
-    () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
-    [options, query.teacher],
+    () => (teacherId ? { id: teacherId, name: teacherName } : null),
+    [teacherId, teacherName],
   );
+  // A chosen teacher missing from the newest answer is still offered, so the field shows it and can be cleared (F11).
+  const teachers = useMemo(() => {
+    const offered = options?.teachers ?? [];
+    return teacher && !offered.some((t) => t.id === teacher.id) ? [...offered, teacher] : offered;
+  }, [options, teacher]);
   const teacherCalendar = query.teacher
     ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
     : undefined;
@@ -459,8 +479,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
             <Autocomplete
               size="small"
               sx={{ minWidth: { md: 260 } }}
-              options={options?.teachers ?? []}
+              options={teachers}
               getOptionLabel={(t) => t.name}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
               value={teacher}
               onChange={(_, t) => choose({ teacher: t?.id })}
               renderInput={(params) => (

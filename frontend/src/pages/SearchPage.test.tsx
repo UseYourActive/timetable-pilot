@@ -19,9 +19,11 @@ const server = vi.hoisted(() => {
   return state;
 });
 
+import { ThemeProvider } from '@mui/material';
 import axe from 'axe-core';
 import type { Sheet, TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
+import { theme } from '../theme';
 import { NOT_FOUND_FILTERS, NOT_FOUND_NUMBER, SearchPage, TERM_LIMIT_MS } from './SearchPage';
 
 const RUN = '11111111-1111-1111-1111-111111111111';
@@ -937,6 +939,101 @@ describe('SearchPage', () => {
       expect(screen.queryByText(/^Показани са/)).not.toBeInTheDocument();
       fireEvent.click(within(list).getByRole('option', { name: '2' }));
       await waitFor(() => expect(globalThis.location.search).toContain('course=2'));
+    });
+  });
+
+  describe('a chosen teacher that the other filters rule out (#555)', () => {
+    const filters = `GET /api/timetables/${RUN}/filters`;
+    const field = () => screen.getByRole('combobox', { name: 'Преподавател' });
+    const without = { ...options, teachers: [], courses: [2, 3], groups: ['7'] };
+    const asksFor = (r: Request, key: string) => new URL(r.url).searchParams.get(key);
+    async function chooseCourse(course: string) {
+      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Курс' }));
+      fireEvent.click(await within(await screen.findByRole('listbox')).findByRole('option', { name: course }));
+    }
+
+    /** Waits until the page has drawn the answer without the teacher: only that one offers group 7. */
+    async function laterAnswer() {
+      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Група' }));
+      const list = await screen.findByRole('listbox');
+      fireEvent.keyDown(await within(list).findByRole('option', { name: '7' }), { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    }
+
+    it('stays shown by name when a later answer leaves them out', async () => {
+      serve();
+      server.routes.set(filters, (r) => json(asksFor(r, 'course') ? without : { ...options, courses: [2, 3] }));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      fireEvent.mouseDown(field());
+      fireEvent.click(await screen.findByRole('option', { name: 'доц. Иванов' }));
+      await waitFor(() => expect(globalThis.location.search).toBe('?teacher=t1'));
+
+      await chooseCourse('3');
+      await laterAnswer();
+      expect(field()).toHaveValue('доц. Иванов');
+      expect(globalThis.location.search).toBe('?course=3&teacher=t1');
+    });
+
+    it('keeps the name of a teacher from a link when the answer for the whole timetable failed', async () => {
+      globalThis.history.replaceState(null, '', '/?teacher=t1#search');
+      serve();
+      server.routes.set(filters, (r) => {
+        if (!new URL(r.url).search) return json({}, 500);
+        return json(asksFor(r, 'course') ? without : { ...options, courses: [2, 3] });
+      });
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      await waitFor(() => expect(field()).toHaveValue('доц. Иванов'));
+
+      await chooseCourse('3');
+      await laterAnswer();
+      expect(field()).toHaveValue('доц. Иванов');
+    });
+
+    it('takes the name of a teacher from a link out of the answer for the whole timetable', async () => {
+      globalThis.history.replaceState(null, '', '/?teacher=t1&course=2#search');
+      serve([]);
+      server.routes.set(filters, (r) => json(new URL(r.url).search ? without : options));
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      await waitFor(() => expect(field()).toHaveValue('доц. Иванов'));
+    });
+
+    it('is shown as chosen when no answer names them, and clearing the field searches again without them', async () => {
+      globalThis.history.replaceState(null, '', '/?teacher=t9&course=2#search');
+      serve();
+      server.routes.set(filters, () => json(without));
+      server.routes.set(`GET /api/timetables/${RUN}/sheets`, (r) => json(asksFor(r, 'teacher') ? [] : [sheet]));
+      render(
+        <ThemeProvider theme={theme}>
+          <SearchPage runs={[published]} grid={DEFAULT_GRID} />
+        </ThemeProvider>,
+      );
+      expect(await screen.findByText(NOT_FOUND_FILTERS)).toBeInTheDocument();
+      expect(field()).toHaveValue('Избран преподавател');
+
+      // The clear button is there once the field has the focus or the pointer.
+      act(() => field().focus());
+      fireEvent.click(screen.getByRole('button', { name: 'Изчисти' }));
+      expect(await screen.findByRole('region', { name: /2 курс група 1$/ })).toBeInTheDocument();
+      expect(globalThis.location.search).toBe('?course=2');
+      expect(field()).toHaveValue('');
+      const last = calls(`/api/timetables/${RUN}/sheets`).at(-1)!;
+      expect(asksFor(last, 'teacher')).toBeNull();
+      expect(asksFor(last, 'course')).toBe('2');
+    });
+
+    it('gets the name from a later answer, also while the field has the focus', async () => {
+      globalThis.history.replaceState(null, '', '/?teacher=t9&course=2#search');
+      serve();
+      server.routes.set(filters, (r) =>
+        json(asksFor(r, 'course') === '3' ? { ...without, teachers: [{ id: 't9', name: 'доц. Петров' }] } : without),
+      );
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      await screen.findByText('Намерен е 1 разпис.');
+      expect(field()).toHaveValue('Избран преподавател');
+
+      await chooseCourse('3');
+      act(() => field().focus());
+      await waitFor(() => expect(field()).toHaveValue('доц. Петров'));
     });
   });
 
