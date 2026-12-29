@@ -29,6 +29,13 @@ jobs:
         with:
           app-id: ${{ vars.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-actions: write # starts agent.yml, ticket-upkeep.yml and the pulse
+          permission-checks: read
+          permission-contents: write # merges, updates branches, builds the merge train, writes the data branch
+          permission-issues: write # labels, comments, ticks the criteria and closes the ticket
+          permission-pull-requests: write # opens and closes the PR of the merge train, updates the branches of PRs
+          permission-statuses: read
+          permission-workflows: write # merges and moves branches over commits that change workflow files; GitHub refuses that without it
       # Plain git instead of actions/checkout, like gate-guard.yml: only main is fetched, never the code of the
       # triggering run, and no credentials stay behind in the working copy.
       - run: |

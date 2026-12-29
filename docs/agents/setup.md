@@ -8,19 +8,19 @@
 6. **Pages:** Settings > Pages > Source: GitHub Actions.
 
 ## Rights of the App token per workflow
-Each step that creates a token of the App names the rights its script needs with `permission-<name>` inputs; without any, the token carries every right of the installation. Every token may also read the metadata of the repository. A missing right shows as HTTP 403 in the run: add that one input and change its row here. `tools/github/workflows.test.mjs` compares this table and `.github/zizmor.yml` with the workflows.
+Each step that creates a token of the App names the rights its script needs with `permission-<name>` inputs; without any, the token carries every right of the installation. Every token may also read the metadata of the repository. A missing right shows as HTTP 403 in the run: add that one input and change its row here. `tools/github/workflows.test.mjs` compares this table with the workflows and accepts no token with every right.
 
 | Workflow | Step | Rights | Calls that need the write rights |
 | --- | --- | --- | --- |
-| `agent.yml` | `app` | all (until #457) | – |
+| `agent.yml` | `app` | contents: write, issues: read, pull-requests: read, workflows: write | contents: `git push` of the branch (`checkpoint.sh`); workflows: `git push` of commits that change workflow files |
 | `agent.yml` | `reader` | actions: read, checks: read, contents: read, issues: write, pull-requests: read | issues: only for the role `ticket-writer`, which creates and links tickets (`gh issue create`, `POST /issues/{n}/sub_issues`); every other role gets `read` |
-| `agent.yml` | `last` | all (until #457) | – |
+| `agent.yml` | `last` | actions: write, contents: write, issues: write, pull-requests: write, statuses: write, workflows: write | actions: `POST /actions/workflows/orchestrator.yml/dispatches`; contents: `git push` of the branch, and for the run record `POST /git/trees`, `POST /git/commits`, `POST /git/refs`, `PUT /contents/{path}` on the data branch; issues: `POST /issues`, `PATCH /issues/{n}`, `POST /issues/{n}/comments`, `PATCH /issues/comments/{id}`, `POST` and `DELETE /issues/{n}/labels`; pull-requests: `POST /pulls`, `PATCH /pulls/{n}`, `POST /pulls/{n}/reviews`; statuses: `POST /statuses/{sha}` (the verdict of a reviewer); workflows: `git push` of commits that change workflow files |
 | `agent-eval.yml` | `app` | contents: write | contents: `PUT /contents/{path}` on the data branch |
 | `caches.yml` | `app` | actions: write, pull-requests: read | actions: `DELETE /actions/caches/{id}` |
 | `ci-times.yml` | `app` | actions: read, contents: write, issues: write | contents: `PUT /contents/{path}` on the data branch; issues: `POST /issues`, `POST /labels` |
 | `dependency-analysis.yml` | `app` | contents: write, issues: write, pull-requests: write, workflows: write | contents: `enablePullRequestAutoMerge` (GraphQL), `PUT /pulls/{n}/merge`; issues: `POST /issues`, `PATCH /issues/{n}`, `POST /issues/{n}/comments`; pull-requests: `enablePullRequestAutoMerge`, `PATCH /pulls/{n}` (closes a rejected update); workflows: `enablePullRequestAutoMerge` and `PUT /pulls/{n}/merge` for Dependabot PRs of `github-actions`, which change workflow files |
 | `held-updates.yml` | `app` | issues: write | issues: `POST /issues/{n}/comments`, `PATCH /issues/{n}` (reopens), `POST /issues/{n}/labels`. The releases it reads are public |
-| `orchestrator.yml` | `app` | all (until #457) | – |
+| `orchestrator.yml` | `app` | actions: write, checks: read, contents: write, issues: write, pull-requests: write, statuses: read, workflows: write | actions: `POST /actions/workflows/{file}/dispatches` (`agent.yml`, `ticket-upkeep.yml`, `pulse.yml`); contents: `PUT /pulls/{n}/merge`, `POST /git/refs`, `POST /merges`, `DELETE /git/refs/heads/{branch}` (merge train), `PUT /contents/{path}` on the data branch; issues: `PATCH /issues/{n}`, `POST /issues/{n}/comments`, `POST` and `DELETE /issues/{n}/labels`; pull-requests: `POST /pulls`, `PATCH /pulls/{n}`, `PUT /pulls/{n}/update-branch`; workflows: `PUT /pulls/{n}/merge`, `PUT /pulls/{n}/update-branch`, `POST /git/refs` and `POST /merges` over commits that change workflow files |
 | `pulse.yml` | `app` | actions: write, contents: read | actions: `POST /actions/workflows/{file}/dispatches` |
 | `release.yml` | `app` | contents: write, pull-requests: read | contents: `gh release create` |
 | `repair.yml` | `first` | actions: read | – |
