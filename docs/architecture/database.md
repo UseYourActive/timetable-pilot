@@ -89,6 +89,7 @@ erDiagram
     varchar published_by
     timestamp cancelled_at
     varchar cancelled_by
+    integer version
   }
   calendar_file {
     uuid id PK

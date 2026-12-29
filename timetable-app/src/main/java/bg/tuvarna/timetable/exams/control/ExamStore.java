@@ -11,6 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -103,13 +104,7 @@ public class ExamStore {
           row.unassigned = unassigned;
           row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
-            events.persist(
-                new ExamEventRow(
-                    UUID.randomUUID(),
-                    ExamEventRow.EXAM_PLANNING_FINISHED,
-                    id,
-                    finishedAt,
-                    RequestNumber.current()));
+            announce(id, finishedAt);
           }
         });
   }
@@ -152,6 +147,46 @@ public class ExamStore {
     }
     row.setPublication(next.publication());
     return Optional.of(next);
+  }
+
+  /**
+   * Saves a schedule in which an exam was moved by hand when it is still at the version the editor
+   * loaded, and raises the version by one. The row is locked, so of two editors with the same
+   * version only the first one saves. The same transaction writes a new {@code
+   * exam-planning-finished} event, so the export service writes the files again (ADR 0009).
+   *
+   * @param unassigned exams without a time or room after the change
+   * @return the new version, or empty when the run does not exist
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the version is not the
+   *     stored one or the run is not a solved draft; nothing is changed then
+   */
+  @Transactional
+  public Optional<Integer> saveEdit(
+      UUID id, int expectedVersion, String score, String solutionJson, int unassigned) {
+    Optional<ExamScheduleRow> found =
+        schedules.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    ExamScheduleRow row = found.get();
+    row.toRun().requireEditable(expectedVersion);
+    row.solution = solutionJson;
+    row.score = score;
+    row.unassigned = unassigned;
+    row.version++;
+    announce(id, OffsetDateTime.now(ZoneOffset.UTC));
+    return Optional.of(row.version);
+  }
+
+  /** Tells the export service, in the current transaction, that the files have to be written. */
+  private void announce(UUID id, OffsetDateTime at) {
+    events.persist(
+        new ExamEventRow(
+            UUID.randomUUID(),
+            ExamEventRow.EXAM_PLANNING_FINISHED,
+            id,
+            at,
+            RequestNumber.current()));
   }
 
   /** Runs still marked as solving (after a restart they can no longer finish). */

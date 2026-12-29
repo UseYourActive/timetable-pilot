@@ -7,14 +7,20 @@ import static bg.tuvarna.timetable.exams.control.ExamMother.exam;
 import static bg.tuvarna.timetable.exams.control.ExamMother.fullTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamRule;
+import bg.tuvarna.timetable.exams.entity.ExamRuleChange;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
+import bg.tuvarna.timetable.exams.entity.PreferenceKind;
+import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class ExamExplainerTest {
@@ -23,15 +29,83 @@ class ExamExplainerTest {
       SolutionManager.create(ExamSolving.factory(Duration.ofSeconds(1)));
 
   private static List<ExamViolation> explain(Exam... exams) {
+    return ExamExplainer.explain(analyze(List.of(), exams));
+  }
+
+  private static ScoreAnalysis<HardSoftScore> analyze(
+      List<TeacherPreference> wishes, Exam... exams) {
     List<Exam> list = List.of(exams);
-    ExamSchedule schedule =
+    return ANALYSIS.analyze(
         new ExamSchedule(
             fullTime(4, 1),
             list.stream().map(Exam::assignedSlot).distinct().toList(),
             List.of(HALL, HALL_2, LAB),
             list,
-            ExamSolveFixtures.defaultWeights().overrides());
-    return ExamExplainer.explain(ANALYSIS.analyze(schedule));
+            wishes,
+            ExamSolveFixtures.defaultWeights().overrides()));
+  }
+
+  @Test
+  void changes_list_the_rules_that_get_worse_first_and_then_the_better_ones() {
+    // B leaves the room it shares with C (E5 better) for the day of A, an exam of its group (E2).
+    Exam a = exam("A").at(0, 9).build();
+    Exam c = exam("C").groups(ExamMother.G2).examiners("T3").at(8, 9).in(HALL_2).build();
+    Exam b = exam("B").examiners("T2").at(8, 9).in(HALL_2).build();
+    Exam moved = exam("B").examiners("T2").at(0, 13).in(HALL_2).build();
+
+    List<ExamRuleChange> changes =
+        ExamExplainer.changes(analyze(List.of(), a, b, c), analyze(List.of(), a, moved, c));
+
+    assertThat(changes)
+        .extracting(ExamRuleChange::rule)
+        .containsExactly(
+            ExamRule.GROUP_SAME_DAY,
+            ExamRule.MIN_DAYS_BETWEEN,
+            ExamRule.SPREAD,
+            ExamRule.ROOM_CONFLICT);
+    ExamRuleChange sameDay = changes.getFirst();
+    assertThat(sameDay.worse()).isTrue();
+    assertThat(sameDay.hard()).isTrue();
+    assertThat(sameDay.reward()).isFalse();
+    assertThat(sameDay.matchesBefore()).isZero();
+    assertThat(sameDay.matches()).isEqualTo(1);
+    assertThat(sameDay.scoreBefore()).isEqualTo("0");
+    assertThat(sameDay.score()).isEqualTo("-1hard");
+    assertThat(sameDay.examples()).singleElement().asString().contains("(A)", "(B)");
+    assertThat(changes.get(2).hard()).isFalse();
+    ExamRuleChange room = changes.getLast();
+    assertThat(room.worse()).isFalse();
+    assertThat(room.hard()).isTrue();
+    assertThat(room.matchesBefore()).isEqualTo(1);
+    assertThat(room.matches()).isZero();
+    assertThat(room.examples()).isEmpty();
+  }
+
+  @Test
+  void a_preferred_time_that_is_left_counts_as_a_reward_that_gets_worse() {
+    List<TeacherPreference> wishes =
+        List.of(
+            ExamMother.wish("T1", PreferenceKind.PREFERRED, Set.of(DayOfWeek.MONDAY), null, null));
+    ScoreAnalysis<HardSoftScore> met = analyze(wishes, exam("A").at(0, 9).build());
+    ScoreAnalysis<HardSoftScore> missed = analyze(wishes, exam("A").at(1, 9).build());
+
+    assertThat(ExamExplainer.changes(met, missed))
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.rule()).isEqualTo(ExamRule.TEACHER_PREFERRED);
+          assertThat(change.reward()).isTrue();
+          assertThat(change.worse()).isTrue();
+          assertThat(change.hard()).isFalse();
+          assertThat(change.matchesBefore()).isEqualTo(1);
+          assertThat(change.matches()).isZero();
+        });
+    assertThat(ExamExplainer.changes(missed, met))
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.worse()).isFalse();
+          assertThat(change.reward()).isTrue();
+        });
+    assertThat(ExamExplainer.changes(met, met)).isEmpty();
   }
 
   @Test

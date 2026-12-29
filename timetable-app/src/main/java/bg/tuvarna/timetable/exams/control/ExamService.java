@@ -84,6 +84,12 @@ public class ExamService {
     return ExamProblemBuilder.buildToRead(input, rooms, gaps, weights);
   }
 
+  /** The days of the session that are non-teaching in the academic calendar of today (F6). */
+  Set<LocalDate> nonTeachingDays(ExamSchedule schedule) {
+    ExamSession session = schedule.getSession();
+    return Set.copyOf(nonTeachingDays(session.firstDay(), session.lastDay()));
+  }
+
   private Collection<LocalDate> nonTeachingDays(LocalDate first, LocalDate last) {
     return calendar == null ? List.of() : calendar.calendar().datesBetween(first, last);
   }
@@ -119,10 +125,9 @@ public class ExamService {
    * works, so nobody else may use it meanwhile.
    */
   public List<IgnoredPreference> ignoredPreferences(ExamSchedule schedule) {
-    ExamSession session = schedule.getSession();
     return PreferenceExplainer.explain(
         schedule,
-        Set.copyOf(nonTeachingDays(session.firstDay(), session.lastDay())),
+        nonTeachingDays(schedule),
         s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW),
         ignoredWishesLimit,
         System::nanoTime);

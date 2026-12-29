@@ -1,7 +1,7 @@
 @startuml
 !include style.iuml
 ' Физическа схема: изпити и събития. Генерирано от миграциите: node tools/thesis/schema.mjs --write
-' латиница: table PK FK exam_session id name imported_at exam_count input exam_schedule session_id status created_at finished_at time_limit_seconds unassigned score error solution publication published_at published_by cancelled_at cancelled_by exam_calendar_file exam_schedule_id calendar_key content outbox_event event_type timetable_id state handled_at request_id trace_parent tries next_try_at timetable dataset_id lesson_count version source_timetable_id moved_count
+' латиница: table PK FK exam_session id name imported_at exam_count input exam_schedule session_id status created_at finished_at time_limit_seconds unassigned score error solution publication published_at published_by cancelled_at cancelled_by version exam_calendar_file exam_schedule_id calendar_key content outbox_event event_type timetable_id state handled_at request_id trace_parent tries next_try_at timetable dataset_id lesson_count source_timetable_id moved_count
 hide circle
 hide methods
 class exam_session <<table>> {
@@ -28,6 +28,7 @@ class exam_schedule <<table>> {
   {field} published_by : VARCHAR(100) [0..1]
   {field} cancelled_at : TIMESTAMPTZ [0..1]
   {field} cancelled_by : VARCHAR(100) [0..1]
+  {field} version : INTEGER
 }
 class exam_calendar_file <<table>> {
   {field} id : UUID {PK}

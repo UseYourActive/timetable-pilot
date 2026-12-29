@@ -39,7 +39,8 @@ class ExamScheduleRowTest {
             1,
             "0hard/-3soft",
             "note",
-            state);
+            state,
+            3);
 
     ExamScheduleRow row = new ExamScheduleRow(run);
 
@@ -63,7 +64,8 @@ class ExamScheduleRowTest {
             0,
             null,
             null,
-            state);
+            state,
+            3);
     ExamScheduleRow row = new ExamScheduleRow(run);
 
     row.setPublication(null);

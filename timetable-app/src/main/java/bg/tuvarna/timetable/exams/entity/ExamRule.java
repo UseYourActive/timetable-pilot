@@ -59,6 +59,11 @@ public enum ExamRule {
     return defaultLevel;
   }
 
+  /** Whether a match is a wish that is met (E12) and not a violation. */
+  public boolean isReward() {
+    return this == TEACHER_PREFERRED;
+  }
+
   public static Optional<ExamRule> byId(String id) {
     return Arrays.stream(values()).filter(rule -> rule.id.equals(id)).findFirst();
   }

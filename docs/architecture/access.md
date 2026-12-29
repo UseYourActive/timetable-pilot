@@ -82,6 +82,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | stopExamSchedule | POST | /api/exam-schedules/{examScheduleId}/stop | staff |
 | publishExamSchedule | POST | /api/exam-schedules/{examScheduleId}/publish | staff |
 | cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
+| moveExam | POST | /api/exam-schedules/{examScheduleId}/moves | staff |
 | listExamCalendars | GET | /api/exam-schedules/{examScheduleId}/calendars | published |
 | getExamCalendar | GET | /api/exam-calendars/{calendarKey} | public |
 | importStudents | PUT | /api/datasets/{datasetId}/students | staff |
