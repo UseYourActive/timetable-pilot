@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:05:39.831Z",
+  "at": "2026-12-29T01:07:32.807Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "running",
-      "reason": "running: thesis-writer",
+      "kind": "pr",
+      "reason": "PR #721 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T00:52:47.434Z"
+      "state": "[\"pr\",\"checks\",null,721,null,null,null,null,null]",
+      "since": "2026-12-29T01:07:32.807Z"
     },
     {
       "issue": 120,
@@ -347,10 +347,10 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "same-file",
-      "reason": "same file as PR #689: `thesis/chapters/4.3-algorithms.md`",
+      "reason": "same file as PR #721: `thesis/chapters/4.3-algorithms.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",689,null,null,null,null,null]",
-      "since": "2026-12-29T00:40:44.233Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",721,null,null,null,null,null]",
+      "since": "2026-12-29T01:07:32.807Z"
     },
     {
       "issue": 530,
@@ -617,21 +617,21 @@
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
       "kind": "running",
-      "reason": "running: code-reviewer on PR #658",
+      "reason": "running: security-reviewer on PR #658",
       "also": [
-        "next: security-reviewer starts for a review"
+        "PR #658 is being changed"
       ],
-      "state": "[\"running\",null,null,658,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T01:05:39.831Z"
+      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T01:07:32.807Z"
     },
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "same-file",
-      "reason": "same file as PR #714: `thesis/test-cases.json`",
+      "reason": "same file as PR #721: `thesis/test-cases.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/test-cases.json\",714,null,null,null,null,null]",
-      "since": "2026-12-29T00:56:12.975Z"
+      "state": "[\"same-file\",null,\"thesis/test-cases.json\",721,null,null,null,null,null]",
+      "since": "2026-12-29T01:07:32.807Z"
     },
     {
       "issue": 595,
