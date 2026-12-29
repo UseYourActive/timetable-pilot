@@ -15,7 +15,13 @@
 # the annotation processors of the compiler. In the e2e matrix of PR #357 (runs 52240522655 and 52242186870) this
 # script passed and the build then failed on 429 for quarkus-rest-client-jackson-deployment, because the cache was
 # saved by a job that does not build export or auth. Now every saved cache builds all modules offline.
-# All goals stay in one Maven call, so that one call is one try.
+# Surefire picks its JUnit provider (surefire-junit-platform) only while it runs tests, so `resolve-plugins` leaves it
+# out too, and a cache saved by a job that runs no test lacks it: on run 52306556715 the backend job passed this script
+# and then failed on 429 for the provider (#602). It is fetched here with its run-time dependencies, in the version of
+# Surefire in the root pom. That takes a Maven call of its own: with two `get` goals and two `-Dartifact` options in one
+# call the last option wins for both, and Maven still reports success.
+# One try is both calls under one `timeout`: first the provider, so that unformatted code, which ends the second call,
+# cannot keep it from being fetched, then everything else. A failure of either is a failed try.
 # All tries and waits together stay within MAVEN_BUDGET seconds (default 1200, #292): each try is ended by `timeout`
 # when the budget runs out, and a wait that would end after it is not started. Every job of ci.yml that runs this
 # script has a timeout-minutes of at least budget / 60 + 10 (tested in tools/ci/ci.test.mjs), so a long 429 period
@@ -35,9 +41,20 @@ waits="${MAVEN_WAITS:-60 120 240}"
 budget="${MAVEN_BUDGET:-1200}"
 pom="$(dirname "$0")/../../pom.xml"
 junit5=$(sed -n 's:.*<pitest-junit5.version>\(.*\)</pitest-junit5.version>.*:\1:p' "$pom")
+surefire=$(sed -n 's:.*<surefire-plugin.version>\(.*\)</surefire-plugin.version>.*:\1:p' "$pom")
 quarkus=$(sed -n 's:.*<quarkus.platform.version>\(.*\)</quarkus.platform.version>.*:\1:p' "$pom")
 dependency='org.apache.maven.plugins:maven-dependency-plugin:3.8.1'
 modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth'
+provider=("$mvnw" -B -ntp -U -N "$dependency:get"
+  -Dartifact="org.apache.maven.surefire:surefire-junit-platform:$surefire" -q)
+plugins=("$mvnw" -B -ntp -U -Pmutation -pl "$modules" "$dependency:resolve-plugins"
+  "$dependency:get" -Dartifact="org.pitest:pitest-junit5-plugin:$junit5"
+  "$dependency:get@fetch-error-prone" "$dependency:get@fetch-nullaway"
+  "io.quarkus.platform:quarkus-maven-plugin:$quarkus:go-offline"
+  spotless:check -q)
+# Runs the first $1 arguments after it as one command and, when that succeeds, the rest as a second one.
+# shellcheck disable=SC2016 # expanded by the inner bash
+both='n=$1; shift; "${@:1:n}" && "${@:n+1}"'
 ms() { awk -v s="$1" 'BEGIN { printf "%d", s * 1000 }'; }
 uptime="${MAVEN_UPTIME:-/proc/uptime}"
 if [ -r "$uptime" ]; then
@@ -61,11 +78,7 @@ for wait in $waits 0; do
   by_budget=1
   [ "$left" -le "$try_ms" ] || { left=$try_ms; by_budget=0; }
   limit=$(awk -v m="$left" 'BEGIN { printf "%.3f", m / 1000 }')
-  log=$(timeout -k 5 "$limit" "$mvnw" -B -ntp -U -Pmutation -pl "$modules" "$dependency:resolve-plugins" \
-    "$dependency:get" -Dartifact="org.pitest:pitest-junit5-plugin:$junit5" \
-    "$dependency:get@fetch-error-prone" "$dependency:get@fetch-nullaway" \
-    "io.quarkus.platform:quarkus-maven-plugin:$quarkus:go-offline" \
-    spotless:check -q 2>&1)
+  log=$(timeout -k 5 "$limit" bash -c "$both" try "${#provider[@]}" "${provider[@]}" "${plugins[@]}" 2>&1)
   status=$?
   if [ "$status" = 0 ]; then
     echo "Maven plugins resolved on try $try"
