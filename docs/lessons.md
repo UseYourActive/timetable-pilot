@@ -223,6 +223,10 @@ The commit after that failed `tools` for a real reason: CI tests the merge with 
 The mutation tests ran for every commit whose files could not be proven unrelated, such as `.gitignore` or any line of `ci.yml`, and again on `main` for the code that had just passed.
 **Rule:** a slow check whose result depends only on files is remembered by a fingerprint of those files. Unknown files count as read.
 
+### The filter of the slow jobs missed a script that another script calls (2026-12-29, [#625](https://github.com/UseYourActive/timetable-pilot/issues/625))
+`paths.mjs` counted `tools/monitoring/` and `docs/architecture/08-concepts.md` as files that no smoke check reads. But `scripts/smoke.ps1 -Monitoring` runs two scripts of that folder, and one of them reads the document, so a change of them left the job out that tests them.
+**Rule:** when you list what a job never reads, follow the scripts it calls into the scripts and files that those use. `tools/ci/reuse.test.mjs` follows the scripts; documents that they read are added by hand.
+
 ### A harmless `|| true` in ci.yml failed the gate guard (2026-12-27, [#196](https://github.com/UseYourActive/timetable-pilot/issues/196))
 A background pre-pull of the Keycloak image was written `(docker pull ... || true) &`. The gate guard (`tools/guard/guard.mjs`) counts every `|| true`, `continue-on-error: true` and `if: false` in `ci.yml` and fails when there are more than on `main`, whatever the step does.
 **Rule:** never write those three in `ci.yml`. A job started with `&` already cannot fail its step; a step whose failure must not count gets its exit code written down and judged later. Check with the guard function on the diff before you push.
