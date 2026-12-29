@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.equalTo;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.api.model.FilterOptions;
+import bg.tuvarna.timetable.api.model.RoomOption;
+import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TeacherOption;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
@@ -16,6 +18,7 @@ import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
@@ -215,7 +218,7 @@ class SheetCacheResourceTest {
         .toList();
   }
 
-  /** The filter values as the resource built them before #423. */
+  /** The filter values as the resource built them before #423, with every room (#185). */
   private FilterOptions expectedOptions(UUID id, SheetFilter filter) {
     Timetable timetable = service.solution(id).orElseThrow();
     Map<String, Teacher> teachers = teachers(timetable);
@@ -235,7 +238,16 @@ class SheetCacheResourceTest {
         .studyForms(values.studyForms())
         .academicYears(values.academicYears())
         .departments(values.departments())
-        .faculties(values.faculties());
+        .faculties(values.faculties())
+        .rooms(
+            timetable.getRooms().stream()
+                .sorted(Comparator.comparing(Room::id))
+                .map(room ->
+                    new RoomOption()
+                        .id(room.id())
+                        .type(RoomType.fromValue(room.type().name()))
+                        .capacity(room.capacity()))
+                .toList());
   }
 
   private static Map<String, Teacher> teachers(Timetable timetable) {
