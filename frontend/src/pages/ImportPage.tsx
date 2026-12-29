@@ -151,7 +151,13 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported, onG
         {imported && (
           <Alert
             severity="success"
-            sx={{ mt: 2, overflowWrap: 'anywhere' }}
+            // On a phone the button goes under the text, which would get half the width beside it (D10.1).
+            sx={{
+              mt: 2,
+              overflowWrap: 'anywhere',
+              flexWrap: { xs: 'wrap', md: 'nowrap' },
+              '& .MuiAlert-message': { flex: { xs: '1 1 70%', md: '1 1 auto' } },
+            }}
             action={
               <Button color="inherit" onClick={onGenerate} sx={{ whiteSpace: 'nowrap' }}>
                 Към генериране
