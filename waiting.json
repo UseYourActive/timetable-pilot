@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:18:41.288Z",
+  "at": "2026-12-29T04:21:19.464Z",
   "limit": null,
   "tickets": [
     {
@@ -15,12 +15,12 @@
       "issue": 120,
       "title": "Thesis: presentation for the defence",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #767",
+      "reason": "running: thesis-reviewer on PR #767",
       "also": [
         "PR #767 is being changed"
       ],
-      "state": "[\"running\",null,null,767,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T04:13:57.226Z"
+      "state": "[\"running\",null,null,767,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T04:21:19.464Z"
     },
     {
       "issue": 171,
@@ -277,11 +277,13 @@
     {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,766,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:18:41.288Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #766",
+      "also": [
+        "PR #766 is being changed"
+      ],
+      "state": "[\"running\",null,null,766,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:21:19.464Z"
     },
     {
       "issue": 527,
@@ -396,11 +398,13 @@
     {
       "issue": 562,
       "title": "Изпити: a session file with a wrong field does nothing, and the corrected file cannot be chosen again",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,765,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T04:18:41.288Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #765",
+      "also": [
+        "PR #765 is being changed"
+      ],
+      "state": "[\"running\",null,null,765,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T04:21:19.464Z"
     },
     {
       "issue": 566,
@@ -587,11 +591,13 @@
     {
       "issue": 728,
       "title": "Thesis diagrams: titles of states clear of borders and arrows, and a check for filled start and end symbols",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,771,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:18:41.288Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #771",
+      "also": [
+        "PR #771 is being changed"
+      ],
+      "state": "[\"running\",null,null,771,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T04:21:19.464Z"
     },
     {
       "issue": 737,
