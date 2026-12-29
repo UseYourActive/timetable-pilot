@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:01:39.653Z",
+  "at": "2026-12-29T18:02:28.449Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 875,
       "title": "Let staff correct the rooms (seats, type, equipment) and close a room that cannot be used",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:23:22.447Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T18:02:28.449Z"
     },
     {
       "issue": 876,
