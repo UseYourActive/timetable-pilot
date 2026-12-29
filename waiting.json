@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:58:23.786Z",
+  "at": "2026-12-29T08:00:13.835Z",
   "limit": null,
   "tickets": [
     {
@@ -147,15 +147,6 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 438,
-      "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T07:58:23.786Z"
-    },
-    {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
@@ -195,7 +186,7 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "reason": "next: frontend-developer starts to continue",
       "also": [],
       "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
       "since": "2026-12-29T07:58:23.786Z"
@@ -338,11 +329,11 @@
     {
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T07:58:23.786Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T08:00:13.835Z"
     }
   ]
 }
