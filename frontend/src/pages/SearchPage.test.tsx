@@ -741,6 +741,87 @@ describe('SearchPage', () => {
     });
   });
 
+  describe('the note about the departments of the data (#498)', () => {
+    const SIT = 'Софтуерни и интернет технологии';
+    const filters = `/api/timetables/${RUN}/filters`;
+    const whole = () => calls(filters).filter((c) => new URL(c.url).search === '');
+    /** Answers `/filters` with these departments, and with „Математика“ once a filter is chosen. */
+    const serveDepartments = (departments: string[]) => {
+      serve();
+      server.routes.set(`GET ${filters}`, (r) =>
+        json({ ...options, departments: new URL(r.url).search ? ['Математика'] : departments }),
+      );
+    };
+    const open = () => render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    const filtersLoaded = () => waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+
+    it('names the only department in one note above the filters', async () => {
+      serveDepartments([SIT]);
+      open();
+      const note = await screen.findByRole('note');
+      expect(note).toHaveTextContent(/само занятията .* „Софтуерни и интернет технологии“/);
+      expect(filterCard()).toContainElement(note);
+      expect(note.compareDocumentPosition(screen.getByLabelText('Специалност'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('names three departments', async () => {
+      serveDepartments(['А', 'Б', 'В']);
+      open();
+      expect(await screen.findByRole('note')).toHaveTextContent('от катедрите „А“, „Б“ и „В“.');
+    });
+
+    it.each([
+      ['no department', []],
+      ['six departments', ['А', 'Б', 'В', 'Г', 'Д', 'Е']],
+    ])('shows no note for %s', async (_, departments) => {
+      serveDepartments(departments);
+      open();
+      await filtersLoaded();
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('keeps the note and asks no second time when a filter is chosen', async () => {
+      serveDepartments([SIT]);
+      open();
+      const text = (await screen.findByRole('note')).textContent;
+      fireEvent.mouseDown(screen.getByLabelText('Курс'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
+      await screen.findByText('Намерен е 1 разпис.');
+      await waitFor(() => expect(calls(filters)).toHaveLength(2));
+      expect(screen.getByRole('note')).toHaveTextContent(text);
+      expect(whole()).toHaveLength(1);
+    });
+
+    it('asks once for the whole timetable when a shared link opens with a filter', async () => {
+      globalThis.history.replaceState(null, '', '/?course=2#search');
+      serveDepartments([SIT]);
+      open();
+      expect(await screen.findByRole('note')).toHaveTextContent(SIT);
+      expect(calls(filters)).toHaveLength(2);
+      expect(whole()).toHaveLength(1);
+    });
+
+    it('shows one error and no note when the call fails', async () => {
+      serve();
+      server.routes.set(`GET ${filters}`, () => json({}, 500));
+      open();
+      expect(await screen.findAllByText(/^Филтрите не могат да бъдат обновени/)).toHaveLength(1);
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('finds the timetable without an error when only the call for the whole timetable fails', async () => {
+      globalThis.history.replaceState(null, '', '/?course=2#search');
+      serve();
+      server.routes.set(`GET ${filters}`, (r) => (new URL(r.url).search ? json(options) : json({}, 500)));
+      open();
+      await screen.findByText('Намерен е 1 разпис.');
+      await waitFor(() => expect(whole()).toHaveLength(1));
+      await filtersLoaded();
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
   // jsdom cannot compute colours, so the contrast rules run only in a browser (axe-core README).
   it.each([
     ['phone', 'a course', true, 'course=2'],
@@ -751,8 +832,12 @@ describe('SearchPage', () => {
     phone(narrow);
     globalThis.history.replaceState(null, '', `/?${search}#search`);
     serve();
+    server.routes.set(`GET /api/timetables/${RUN}/filters`, () =>
+      json({ ...options, departments: ['Софтуерни и интернет технологии'] }),
+    );
     const { container } = render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
     await screen.findByDisplayValue('http://localhost:3000/api/calendars/group-703c63fa1abddef7');
+    expect(await screen.findByRole('note', { name: 'Обхват на данните' })).toBeInTheDocument();
 
     const result = await axe.run(container, {
       rules: { 'color-contrast': { enabled: false }, 'link-in-text-block': { enabled: false } },
