@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALL, FILTERED, alertsChanged, choose } from './changes.mjs';
+import { ALL, FILTERED, alertsChanged, choose, chosenFor } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
 
@@ -15,8 +15,8 @@ test('a document change runs none of the slow jobs', () => {
   assert.deepEqual(runs(['docs/spec.md', 'README.md', 'thesis/text/01.md', 'site/src/index.astro', 'agents/roles/x.md']), []);
 });
 
-test('a client change runs the backend (client coverage for the analysis) and the container, not mutation', () => {
-  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring']);
+test('a client change runs the backend (client coverage for the analysis), the container and the browser tests, not mutation', () => {
+  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring', 'e2e']);
 });
 
 test('a server change runs everything', () => {
@@ -35,11 +35,11 @@ test('shared files run every job that can test them', () => {
 });
 
 test('the authentication service and the black-box tests run backend or container, not mutation', () => {
-  assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring']);
-  assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring']);
-  assert.deepEqual(runs(['compose.yaml']), ['container', 'monitoring']);
-  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container', 'monitoring']);
-  assert.deepEqual(runs(['scripts/smoke.ps1']), ['container', 'monitoring']);
+  assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['compose.yaml']), ['container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['scripts/smoke.ps1']), ['container', 'monitoring', 'e2e']);
 });
 
 test('the access table is read by the backend tests, so a change to it runs them (Q004)', () => {
@@ -50,8 +50,8 @@ test('the access table is read by the backend tests, so a change to it runs them
 });
 
 test('the Keycloak realm and users run the backend, whose authentication tests import them', () => {
-  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container', 'monitoring']);
-  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container', 'monitoring']);
+  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container', 'monitoring', 'e2e']);
 });
 
 // The job that runs the tests of each module: its files outside the module are inputs of that job.
@@ -108,7 +108,40 @@ test('the alert rules are tested when they, the configuration of Prometheus or t
 });
 
 test('outside a pull request every job runs', () => {
-  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, mutation: true });
+  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, e2e: true, mutation: true });
+});
+
+// #578: e2e starts the stack of all modules with tools/e2e/stack.mjs and walks through the client.
+test('documents and agent tools leave the browser tests out', () => {
+  const paperwork = [
+    'docs/spec.md', 'docs/architecture/access.md', 'thesis/chapters/5.3-test-cases.md', 'site/src/index.astro',
+    'agents/roles/tester.md', 'tools/orchestrator/decide.mjs', 'README.md', 'CHANGELOG.md',
+  ];
+  for (const file of paperwork) assert.equal(choose([file]).e2e, false, file);
+  assert.equal(choose(paperwork).e2e, false, 'all of them together');
+});
+
+test('one file that the browser tests use, or an unknown one, is enough to run them', () => {
+  const modules = ['api', 'render', 'requests', 'app', 'export', 'auth'].map((name) => `timetable-${name}/src/main/java/A.java`);
+  const inputs = [
+    'frontend/e2e/main-path.e2e.ts', 'frontend/src/App.tsx', 'keycloak/realm/timetable-realm.json', 'data/ai-sit.json',
+    'tools/e2e/stack.mjs', 'tools/ci/maven-plugins.sh', ...modules, 'pom.xml', 'timetable-app/README.md',
+    'compose.yaml', 'compose.override.yaml', 'compose.ci.yaml', '.github/workflows/ci.yml', 'new-folder/file.txt',
+  ];
+  for (const file of inputs) {
+    assert.equal(choose([file]).e2e, true, file);
+    assert.equal(choose(['docs/spec.md', file, 'tools/orchestrator/decide.mjs']).e2e, true, `${file} among documents`);
+  }
+});
+
+test('main, manual runs and an empty list of files run every filtered job, the browser tests included', () => {
+  assert.equal(ALL.e2e, true);
+  for (const event of ['push', 'workflow_dispatch']) {
+    assert.deepEqual(chosenFor(event, []), ALL, event);
+    assert.deepEqual(chosenFor(event, ['docs/spec.md']), ALL, `${event} with a document`);
+  }
+  assert.deepEqual(chosenFor('pull_request', []), ALL, 'an empty list of files');
+  assert.equal(chosenFor('pull_request', ['docs/spec.md']).e2e, false, 'a document in a pull request');
 });
 
 const ok = { result: 'success' };
@@ -142,6 +175,18 @@ test('a failed monitoring job fails the gate, and one left out by changes passes
   assert.equal(gate({ changes: chosen('true'), container: ok, monitoring: { result: 'skipped' } }).length, 1, 'it was needed');
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bmonitoring\b/, 'ci-ok waits for it');
+});
+
+test('the gate accepts skipped browser tests only when changes succeeded and left them out (#578)', () => {
+  const skipped = { result: 'skipped' };
+  assert.deepEqual(gate({ changes: changes({ e2e: 'false' }), e2e: skipped }), []);
+  assert.equal(gate({ changes: changes({ e2e: 'true' }), e2e: skipped }).length, 1, 'they were needed');
+  assert.equal(gate({ changes: changes({}), e2e: skipped }).length, 1, 'changes said nothing about them');
+  assert.ok(gate({ changes: { result: 'failure', outputs: { e2e: 'false' } }, e2e: skipped }).includes('e2e: skipped without being left out on purpose'));
+  assert.ok(gate({ e2e: skipped }).includes('e2e: skipped without being left out on purpose'), 'without the changes job');
+  for (const result of ['failure', 'cancelled']) {
+    for (const e2e of ['true', 'false']) assert.deepEqual(gate({ changes: changes({ e2e }), e2e: { result } }), [`e2e: ${result}`]);
+  }
 });
 
 test('the gate rejects everything when the choice of jobs failed', () => {
@@ -472,6 +517,32 @@ test('every job that the changes job may leave out has an output of that job of 
     if (job !== 'mutation-shard') assert.equal(output, job, `${job} is left out by the output of another job`);
   }
   assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
+});
+
+/** The names of FILTERED that a workflow does not connect: no output of `changes`, or no job that waits for it and reads it. */
+function unconnected(yaml) {
+  const jobs = yaml.split(/^jobs:\n/m)[1].split(/^ {2}(?=[\w-]+:\n)/m);
+  const outputs = jobs.find((job) => job.startsWith('changes:'))?.match(/^ {4}outputs:\n((?: {6}.*\n)+)/m)?.[1] ?? '';
+  return FILTERED.flatMap((name) => {
+    const output = outputs.split('\n').includes(`      ${name}: \${{ steps.choose.outputs.${name} }}`);
+    const job = jobs.some((text) => {
+      const lines = text.split('\n');
+      return lines.includes('    needs: changes') && lines.includes(`    if: needs.changes.outputs.${name} == 'true'`);
+    });
+    return [...(output ? [] : [`${name} has no output`]), ...(job ? [] : [`${name} has no job`])];
+  });
+}
+
+test('every filtered job is connected in ci.yml: an output of changes, and a job that waits for it and reads it (#578)', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.deepEqual(unconnected(ci), []);
+  for (const name of FILTERED) {
+    const output = `      ${name}: \${{ steps.choose.outputs.${name} }}\n`;
+    const condition = `    needs: changes\n    if: needs.changes.outputs.${name} == 'true'\n`;
+    assert.deepEqual(unconnected(ci.replace(output, '')), [`${name} has no output`]);
+    assert.deepEqual(unconnected(ci.replace(condition, '    needs: changes\n')), [`${name} has no job`]);
+    assert.deepEqual(unconnected(ci.replace(condition, condition.split('\n')[1] + '\n')), [`${name} has no job`]);
+  }
 });
 
 // #388: the wait covers the queue time of the other jobs (backend-services waited 18 min for a runner in 52197712206).

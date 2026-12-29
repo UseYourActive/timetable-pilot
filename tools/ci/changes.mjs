@@ -7,7 +7,7 @@ import { UNRELATED } from './paths.mjs';
 import { fingerprint, passedBefore } from './reuse.mjs';
 
 /** The jobs whose `if:` reads the output of the `changes` job. */
-export const FILTERED = ['backend', 'container', 'monitoring', 'mutation'];
+export const FILTERED = ['backend', 'container', 'monitoring', 'e2e', 'mutation'];
 
 /**
  * @param {string[]} files changed paths, relative to the repository root
@@ -31,19 +31,23 @@ export const alertsChanged = (files) => files.some((f) => ALERT_FILES.some((re) 
 /** Everything runs: on main, on manual runs, and when the changed files are unknown. */
 export const ALL = Object.fromEntries(FILTERED.map((job) => [job, true]));
 
+/**
+ * The filtered jobs of a run. Only a pull request leaves jobs out, and never when its list of files is
+ * empty: that is unexpected, so everything runs instead of nothing.
+ * @param {string} event name of the event that started the run
+ * @param {string[]} files changed paths; empty when unknown
+ */
+export const chosenFor = (event, files) => (event === 'pull_request' && files.length ? choose(files) : ALL);
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { EVENT, BASE, GITHUB_OUTPUT } = process.env;
-  let chosen = ALL;
-  let alerts = true;
+  let files = [];
   if (EVENT === 'pull_request' && BASE) {
-    const files = execFileSync('git', ['diff', '--name-only', BASE, 'HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
-    // An empty diff is unexpected; run everything instead of nothing.
-    if (files.length) {
-      chosen = choose(files);
-      alerts = alertsChanged(files);
-    }
+    files = execFileSync('git', ['diff', '--name-only', BASE, 'HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     console.log(files.join('\n'));
   }
+  let chosen = chosenFor(EVENT, files);
+  const alerts = files.length ? alertsChanged(files) : true;
   // The same files have passed the mutation tests before: their result stands (reuse.mjs).
   let print = '';
   if (chosen.mutation) {
