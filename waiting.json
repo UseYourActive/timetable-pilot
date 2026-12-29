@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:37:16.528Z",
+  "at": "2026-12-29T00:40:44.233Z",
   "tickets": [
     {
       "issue": 105,
@@ -14,10 +14,10 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "waits-for",
-      "reason": "waits for ticket #591, #666",
+      "reason": "waits for ticket #591",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[591,666],null,null,null]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"waits-for\",null,null,null,null,[591],null,null,null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 120,
@@ -50,10 +50,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #702: `timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java`",
+      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/export/control/SheetBuilder.java\",702,null,null,null,null,null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",689,null,null,null,null,null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 252,
@@ -193,11 +193,13 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "pr",
-      "reason": "PR #665 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,665,null,null,null,null,null]",
-      "since": "2026-12-29T00:23:29.907Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #665",
+      "also": [
+        "PR #665 is being changed"
+      ],
+      "state": "[\"running\",null,null,665,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 435,
@@ -245,22 +247,13 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 456,
-      "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
-      "kind": "pr",
-      "reason": "PR #704 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,704,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
-    },
-    {
       "issue": 457,
       "title": "Narrow the App tokens of the orchestrator and the agent job",
-      "kind": "waits-for",
-      "reason": "waits for ticket #456",
+      "kind": "same-file",
+      "reason": "same file as ticket #323: `tools/orchestrator/rehearse-limit.sh`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[456],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"same-file\",null,\"tools/orchestrator/rehearse-limit.sh\",null,323,null,null,null,null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 470,
@@ -365,19 +358,10 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "same-file",
-      "reason": "same file as PR #702: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java`",
+      "reason": "same file as PR #689: `thesis/chapters/4.3-algorithms.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java\",702,null,null,null,null,null]",
-      "since": "2026-12-29T00:04:19.421Z"
-    },
-    {
-      "issue": 529,
-      "title": "Import: a joined class keeps weeks 11 to 15 for groups with a 15-week term",
-      "kind": "pr",
-      "reason": "PR #702 is approved and waits to be merged; 3 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,702,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.3-algorithms.md\",689,null,null,null,null,null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 530,
@@ -427,11 +411,11 @@
     {
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
-      "kind": "pr",
-      "reason": "PR #709 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,709,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"next\",null,null,709,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 540,
@@ -445,11 +429,13 @@
     {
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
-      "kind": "pr",
-      "reason": "PR #695 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,695,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #695",
+      "also": [
+        "PR #695 is being changed"
+      ],
+      "state": "[\"running\",null,null,695,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 543,
@@ -547,12 +533,12 @@
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
       "kind": "running",
-      "reason": "running: designer on PR #707",
+      "reason": "running: ui-tester on PR #707",
       "also": [
         "PR #707 is being changed"
       ],
-      "state": "[\"running\",null,null,707,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T00:37:16.528Z"
+      "state": "[\"running\",null,null,707,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 562,
@@ -665,11 +651,13 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,658,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T00:37:16.528Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #658",
+      "also": [
+        "PR #658 is being changed"
+      ],
+      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T00:40:44.233Z"
     },
     {
       "issue": 591,
@@ -823,15 +811,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",665,null,null,null,null,null]",
       "since": "2026-12-28T23:15:14.801Z"
-    },
-    {
-      "issue": 666,
-      "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "pr",
-      "reason": "PR #701 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,701,null,null,null,null,null]",
-      "since": "2026-12-29T00:12:54.833Z"
     },
     {
       "issue": 669,
