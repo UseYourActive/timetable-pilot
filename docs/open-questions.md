@@ -59,6 +59,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | T7 | Which article and paragraphs of the rules of the university say how exam schedules are made, and at which address is the document published? | section 2.1 cites them; see the [exam findings](reference/exam-findings.md) | author | Found on 2026-12-29: чл. 11, ал. 3 (five sessions) and ал. 5 (УМО makes the schedule, the vice-rector approves it); the address is in `thesis/sources.md`. |
 | T8 | How many staff members will use the system at the same time? | a small number (НФИ-03 in section 3.1), marked with `[АВТОР: …]` | author, УМО | |
 | T9 | Which design decision was the hardest and why, and what would the author do differently today? | the place in section 3.3 is marked with `[АВТОР: …]` | author | |
+| T10 | How long may the presentation at the defence take, and is the demonstration part of that time? | 10 minutes with a demonstration of 2 minutes inside (`thesis/presentation`) | supervisor | |
 
 ## Contact
 

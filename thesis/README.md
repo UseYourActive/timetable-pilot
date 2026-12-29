@@ -16,6 +16,7 @@ The text of the thesis, in Bulgarian, and everything needed to turn it into the 
 | `diagrams/` | UML diagrams as PlantUML code, shared style `style.iuml`, one example per type in `examples/` |
 | `sources.md` | The list of sources, `- [key] entry`; created with the first citation |
 | `words.txt` | Right words that the Bulgarian dictionary lacks: names, terms, abbreviations with a dot; one per line, sorted |
+| `presentation/` | The slides of the defence with notes, the plan of the demonstration, likely questions; see [its README](presentation/README.md) |
 | `out/` | The built `thesis.docx` and `thesis.pdf` (not committed) |
 
 Build: `node tools/thesis/build.mjs --pdf` (the PDF needs LibreOffice and `python3-uno`). CI builds it for every PR
@@ -50,4 +51,4 @@ The check names a written part that has fewer figures than the column Figures of
 
 The Word file is built from these files and is never edited by hand, except for the last personal changes of the author.
 
-The open questions T1-T5 are in [`docs/open-questions.md`](../docs/open-questions.md).
+The open questions T1-T10 are in [`docs/open-questions.md`](../docs/open-questions.md).
