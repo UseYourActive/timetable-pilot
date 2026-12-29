@@ -232,8 +232,9 @@ Kept on purpose:
 - The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
 - "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
   reads at the field what is missing.
-- Four failed calls show no message (D8.1), because the user misses nothing: without `/api/time-grid` (`App.tsx`) the
-  client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
+- Five failed calls show no message (D8.1): without `/api/term` (`SearchPage.tsx`) the public search shows the whole
+  term instead of one week, and nothing blocks the search. With the others the user misses nothing: without
+  `/api/time-grid` (`App.tsx`) the client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
   online version with sample data, so anywhere else its absence is normal. The publish dialog
   leaves out the time of the timetable it compares with (`ChangeSummary.tsx`), and a logout without a connection
   (`session.ts`) ends the session in the browser anyway.

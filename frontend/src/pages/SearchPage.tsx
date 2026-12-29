@@ -104,6 +104,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const narrow = useMediaQuery(theme.breakpoints.down('md'));
   const run = newestPublished(runs);
   const runId = run?.id;
+  const hasRun = run !== undefined;
 
   const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(window.location.search));
   const [options, setOptions] = useState<FilterOptions>();
@@ -143,6 +144,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   }, [runId]);
 
   useEffect(() => {
+    if (!hasRun) return;
     let current = true;
     api
       .GET('/api/term')
@@ -152,7 +154,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     return () => {
       current = false;
     };
-  }, []);
+  }, [hasRun]);
 
   useEffect(() => {
     const onPop = () => setQuery(queryFromAddress(window.location.search));
