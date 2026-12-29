@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T13:04:59.640Z",
+  "at": "2026-12-29T13:05:57.878Z",
   "limit": null,
   "tickets": [
     {
@@ -190,15 +190,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T05:39:35.784Z"
-    },
-    {
-      "issue": 839,
-      "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T13:04:59.640Z"
     }
   ]
 }
