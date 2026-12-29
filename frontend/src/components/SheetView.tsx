@@ -1,3 +1,4 @@
+import PushPinIcon from '@mui/icons-material/PushPin';
 import { Box } from '@mui/material';
 import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
@@ -46,6 +47,7 @@ const EDIT_STYLES = {
   '& td.target-refused': { backgroundColor: 'error.light' },
   '& td.target-failed': { backgroundColor: 'action.hover' },
   '& .target-label': { fontWeight: 'bold' },
+  '& .pin': { fontSize: 14, float: 'right' },
 } as const;
 
 /**
@@ -379,10 +381,12 @@ function Cell({
       {cell.entries.map((index, i) => {
         const entry = sheet.entries[index];
         const selected = editing?.selected === entry.lessonId;
+        // Pins matter only while editing (F2); the read-only sheet stays the official one.
+        const pinned = editing && entry.pinned ? ', закрепено' : '';
         return (
           <div
             key={`${entry.lessonId}-${i}`}
-            title={`${entry.subject} – ${entry.teacher}`}
+            title={`${entry.subject} – ${entry.teacher}${pinned}`}
             className={`entry ${entry.type === 'LECTURE' ? 'lecture' : 'exercise'}${selected ? ' selected' : ''}`}
             {...(editing && {
               'data-entry': index,
@@ -391,9 +395,10 @@ function Cell({
               tabIndex: 0,
               role: 'button',
               'aria-pressed': selected,
-              'aria-label': `${entry.typeLabel} ${entry.subject}, ${entry.teacher}, ${entry.room}`,
+              'aria-label': `${entry.typeLabel} ${entry.subject}, ${entry.teacher}, ${entry.room}${pinned}`,
             })}
           >
+            {pinned && <PushPinIcon className="pin" />}
             {entryLines(entry).map((line, j) => (
               <div key={j} className="line">
                 {line}

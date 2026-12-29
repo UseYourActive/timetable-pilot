@@ -21,8 +21,11 @@ import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -78,6 +81,32 @@ class ReSolveResourceTest {
   }
 
   @Test
+  void the_sheets_of_a_draft_mark_only_the_pinned_classes() {
+    UUID id = solved(twoPlaced());
+    // Read once before, so the pin has to replace the sheets kept in memory (#423).
+    assertThat(pinnedOnSheets(id)).containsOnlyNulls().hasSize(2);
+
+    pin(id, List.of(first.getId()), true, 0).then().statusCode(200);
+    Map<String, Object> pinned = new HashMap<>();
+    pinned.put(first.getId(), true);
+    pinned.put(second.getId(), null);
+    assertThat(pinnedByClass(id)).isEqualTo(pinned);
+
+    pin(id, List.of(first.getId()), false, 1).then().statusCode(200);
+    assertThat(pinnedOnSheets(id)).containsOnlyNulls().hasSize(2);
+  }
+
+  @Test
+  void the_sheets_of_a_published_timetable_have_no_pins() {
+    UUID id = solved(twoPlaced());
+    pin(id, List.of(first.getId()), true, 0).then().statusCode(200);
+    assertThat(pinnedByClass(id)).containsEntry(first.getId(), true);
+
+    given().post("/api/timetables/" + id + "/publish").then().statusCode(200);
+    assertThat(pinnedOnSheets(id)).containsOnlyNulls().hasSize(2);
+  }
+
+  @Test
   void pinning_with_an_old_version_is_409_and_unknown_or_unplaced_classes_400() {
     UUID id = solved(twoPlaced());
     pin(id, List.of(first.getId()), true, 0).then().statusCode(200);
@@ -120,6 +149,11 @@ class ReSolveResourceTest {
     assertThat(keptFirst.isPinned()).isTrue();
     assertThat(keptSecond.getTimeslot()).isEqualTo(second.getCandidateTimeslots().get(1));
     assertThat(keptSecond.getRoom()).isEqualTo(second.getCandidateRooms().get(0));
+    // The sheets of the new draft mark exactly the classes pinned in its source (#558).
+    Map<String, Object> marks = pinnedByClass(run);
+    assertThat(marks).hasSizeGreaterThan(2);
+    marks.values().removeIf(Objects::isNull);
+    assertThat(marks).containsOnlyKeys(first.getId(), second.getId()).doesNotContainValue(false);
   }
 
   @Test
@@ -189,6 +223,27 @@ class ReSolveResourceTest {
         .filter(lesson -> lesson.getId().equals(lessonId))
         .findFirst()
         .orElseThrow();
+  }
+
+  /** The field {@code pinned} of each class on the sheets; null when the answer leaves it out. */
+  private static Map<String, Object> pinnedByClass(UUID id) {
+    List<List<Map<String, Object>>> sheets =
+        given()
+            .get("/api/timetables/" + id + "/sheets")
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("entries");
+    Map<String, Object> pinned = new HashMap<>();
+    for (Map<String, Object> entry : sheets.stream().flatMap(List::stream).toList()) {
+      assertThat(entry.containsKey("pinned")).isEqualTo(entry.get("pinned") != null);
+      pinned.put((String) entry.get("lessonId"), entry.get("pinned"));
+    }
+    return pinned;
+  }
+
+  private static Collection<Object> pinnedOnSheets(UUID id) {
+    return pinnedByClass(id).values();
   }
 
   private static io.restassured.response.Response pin(

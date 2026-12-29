@@ -99,18 +99,27 @@ const otherSheet = {
   days: sheet.days.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, cells: empty(1) })) })),
 } as unknown as Sheet;
 
+/** One array for every render, as the page keeps the answer until it reads the sheets again. */
+const SHEETS = [sheet];
+
+/** `sheet` as the server sends it once its class is pinned. */
+const pinnedSheet = { ...sheet, entries: sheet.entries.map((e) => ({ ...e, pinned: true })) };
+
 function Harness({
   onSaved = () => undefined,
   onReload = () => Promise.resolve(),
   onSolving = () => undefined,
   others = false,
   current = run,
-}: { onSaved?: () => void; onReload?: () => Promise<void>; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus }) {
-  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, enabled: true, onSaved, onReload, onSolving });
+  sheets = SHEETS,
+}: { onSaved?: () => void; onReload?: () => Promise<void>; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus; sheets?: Sheet[] }) {
+  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, sheets, enabled: true, onSaved, onReload, onSolving });
   return (
     <>
       <MovePanel editor={editor} grid={DEFAULT_GRID} />
-      <SheetView sheet={sheet} grid={DEFAULT_GRID} editing={editor.editing} />
+      {sheets.map((s) => (
+        <SheetView key={s.key} sheet={s} grid={DEFAULT_GRID} editing={editor.editing} />
+      ))}
       {others && <SheetView sheet={otherSheet} grid={DEFAULT_GRID} editing={editor.editing} />}
     </>
   );
@@ -225,6 +234,48 @@ describe('LessonEditor', () => {
     expect(calls.find((c) => c.path === '/api/timetables')?.body).toEqual({ datasetId: run.datasetId, fromTimetableId: run.id });
   });
 
+  const pinButtons = () => screen.getAllByRole('button', { name: /^(Закрепи|Освободи)$/ }).map((b) => b.textContent);
+
+  it.each([
+    ['Освободи', pinnedSheet, false],
+    ['Закрепи', sheet, true],
+  ])('shows only „%s“ for the held class (#558)', async (name, shown, pinned) => {
+    const calls = mockPost();
+    render(<Harness sheets={[shown]} />);
+    fireEvent.click(lesson());
+    expect(pinButtons()).toEqual([name]);
+    click(name);
+    await screen.findByText(/закрепено( и няма да се мести.*)?\.$/);
+    expect(calls.at(-1)?.body).toMatchObject({ lessonIds: ['lab'], pinned });
+    // The other button now, with the class still held.
+    expect(pinButtons()).toEqual([pinned ? 'Освободи' : 'Закрепи']);
+    expect(lesson()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('takes the pin of the held class from newly read sheets, without a new preview (#558)', async () => {
+    const calls = mockPost();
+    const view = render(<Harness />);
+    await hold();
+    const asked = moves(calls, true).length;
+    view.rerender(<Harness sheets={[pinnedSheet]} />);
+    expect(pinButtons()).toEqual(['Освободи']);
+    expect(screen.getByLabelText('Правила при преместването')).toBeInTheDocument();
+    // A filter that leaves the class out says nothing about its pin.
+    view.rerender(<Harness sheets={[otherSheet]} />);
+    expect(pinButtons()).toEqual(['Освободи']);
+    view.rerender(<Harness />);
+    expect(pinButtons()).toEqual(['Закрепи']);
+    expect(moves(calls, true)).toHaveLength(asked);
+  });
+
+  it('keeps the button when the server refuses the pin (#558)', async () => {
+    refuse(500, {});
+    render(<Harness />);
+    pinClass();
+    await screen.findByText(/^Промяната не е възможна\./);
+    expect(pinButtons()).toEqual(['Закрепи']);
+  });
+
   /** Works like `mockPost` until `on`; from then on the calls that `on` names are refused. */
   function refuse(status: number, body: unknown, on: (path: string, body: Body) => boolean = () => true) {
     const calls = mockPost();
@@ -258,24 +309,25 @@ describe('LessonEditor', () => {
     fireEvent.click(lesson());
     click('Закрепи');
   };
+  const unpinClass = () => {
+    fireEvent.click(lesson());
+    click('Освободи');
+  };
 
-  it.each<[string, (path: string, body: Body) => boolean, () => unknown]>([
+  it.each<[string, (path: string, body: Body) => boolean, () => unknown, Sheet[]?]>([
     ['save', isMove(false), saveMove],
     // Only the undo goes back to the former hour.
     ['undo', (path, body) => isMove(false)(path, body) && body.startHour === 3, undoMove],
     ['pin', (path) => path.endsWith('/pins'), pinClass],
-    ['unpin', (path) => path.endsWith('/pins'), () => {
-      fireEvent.click(lesson());
-      click('Освободи');
-    }],
+    ['unpin', (path) => path.endsWith('/pins'), unpinClass, [pinnedSheet]],
     ['preview', isMove(true), () => {
       fireEvent.keyDown(lesson(), { key: 'Enter' });
       fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
     }],
     ['solve again', (path) => path === '/api/timetables', () => click('Генерирай отново')],
-  ])('shows the reason of the server and the reload for a 409 on %s (#557)', async (_, on, act) => {
+  ])('shows the reason of the server and the reload for a 409 on %s (#557)', async (_, on, act, sheets) => {
     refuse(409, { detail: STALE }, on);
-    render(<Harness />);
+    render(<Harness sheets={sheets} />);
     await act();
     const alert = (await screen.findByText(`Промяната не е възможна. ${STALE}`)).closest('[role="alert"]') as HTMLElement;
     expect(within(alert).getByRole('button', { name: 'Зареди отново' })).toBeEnabled();
@@ -435,8 +487,8 @@ describe('LessonEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
     const pin = screen.getByRole('button', { name: /Закрепи/ });
     expect(within(pin).getByRole('progressbar', { name: 'Изпълнява се' })).toBeInTheDocument();
-    expect(within(screen.getByRole('button', { name: 'Освободи' })).queryByRole('progressbar')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Освободи' })).toBeDisabled();
+    expect(pin).toBeDisabled();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
     answer({ data: { ...run, version: 4 }, error: undefined, response: new Response() });
     await screen.findByText(/е закрепено/);
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -506,13 +558,16 @@ describe('LessonEditor', () => {
       return { held, previews };
     }
 
-    /** Renders A; `show` chooses another timetable. */
-    function open() {
+    /** Renders A; `show` chooses another timetable, whose class is not pinned. */
+    function open(sheets?: Sheet[]) {
       const answers = holdAnswers();
       const onSaved = vi.fn();
-      const view = render(<Harness onSaved={onSaved} />);
+      const view = render(<Harness onSaved={onSaved} sheets={sheets} />);
       return { ...answers, onSaved, show: (current: TimetableStatus) => view.rerender(<Harness onSaved={onSaved} current={current} />) };
     }
+
+    /** Only a pinned class can be unpinned. */
+    const sheetsFor = (name: string) => (name === 'unpin' ? [pinnedSheet] : SHEETS);
 
     const last = (held: Held[]) => held.at(-1) as Held;
     const pressed = () => lesson().getAttribute('aria-pressed');
@@ -536,15 +591,14 @@ describe('LessonEditor', () => {
         return Promise.resolve(3);
       },
       unpin: () => {
-        fireEvent.click(lesson());
-        click('Освободи');
+        unpinClass();
         return Promise.resolve(3);
       },
     };
     const names = Object.keys(actions);
 
     it.each(names)('a late successful %s leaves the editor of the new one alone and reads the list again', async (name) => {
-      const { held, onSaved, show } = open();
+      const { held, onSaved, show } = open(sheetsFor(name));
       const version = await actions[name](held);
       const late = last(held);
       expect(late).toMatchObject({ id: run.id, body: { version } });
@@ -562,7 +616,7 @@ describe('LessonEditor', () => {
     it.each([...names.map((name) => [name, 409] as const), ...names.map((name) => [name, 500] as const)])(
       'a late refused %s (%i) shows no error and no reload',
       async (name, status) => {
-        const { held, onSaved, show } = open();
+        const { held, onSaved, show } = open(sheetsFor(name));
         await actions[name](held);
         const late = last(held);
         onSaved.mockClear();
@@ -630,7 +684,7 @@ describe('LessonEditor', () => {
       pinRuns();
       await last(held).succeed(21);
       expect(spinners()).toHaveLength(0);
-      expect(pin()).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Освободи' })).toBeEnabled();
       expect(screen.getByText(/е закрепено/)).toBeInTheDocument();
     });
 
@@ -682,13 +736,13 @@ describe('LessonEditor', () => {
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {
     mockPost();
     const days = DEFAULT_GRID.days.map((d) => d.day);
-    // Every hour of every day holds a class: the densest sheet the grid can show.
+    // Every hour of every day holds a class, and each is pinned (#558): the densest sheet the grid can show.
     const full = (n: number): Sheet => ({
       ...sheet,
       key: `k${n}`,
       group: String(n),
       entries: days.flatMap((day) =>
-        Array.from({ length: 13 }, (_, h) => ({ ...sheet.entries[0], lessonId: `${n}-${day}-${h}`, day, startHour: h + 1, hours: 1 })),
+        Array.from({ length: 13 }, (_, h) => ({ ...sheet.entries[0], lessonId: `${n}-${day}-${h}`, day, startHour: h + 1, hours: 1, pinned: true })),
       ),
       days: days.map((day, d) => ({
         day,
@@ -698,7 +752,7 @@ describe('LessonEditor', () => {
     });
     const sheets = Array.from({ length: 10 }, (_, n) => full(n));
     function Many() {
-      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
       return (
         <>
           <MovePanel editor={editor} grid={DEFAULT_GRID} />

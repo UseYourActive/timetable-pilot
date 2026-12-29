@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, api, unwrap, type Schemas, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
+import { ApiError, api, unwrap, type Schemas, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
 import type { MoveTarget, SheetEditing } from './SheetView';
@@ -85,6 +85,11 @@ function editError(e: unknown): EditError {
   return { text: `Промяната не е възможна. ${conflict ? describeRefusal(e) : describeError(e)}`, conflict };
 }
 
+/** The class with this pin; the same object when nothing changes, so nothing is drawn again. */
+function withPin(entry: SheetEntry, pinned: boolean): SheetEntry {
+  return !!entry.pinned === pinned ? entry : { ...entry, pinned };
+}
+
 /** The worse hard rules of a preview: a save needs a confirmation then. */
 export function brokenHard(result: MoveResult | undefined): RuleChange[] {
   return result?.changes.filter((c) => c.hard && c.worse) ?? [];
@@ -97,6 +102,7 @@ export function brokenHard(result: MoveResult | undefined): RuleChange[] {
 export function useLessonEditor({
   run,
   grid,
+  sheets,
   enabled,
   onSaved,
   onReload,
@@ -104,6 +110,8 @@ export function useLessonEditor({
 }: {
   run?: TimetableStatus;
   grid: TimeGrid;
+  /** The sheets on the screen; the held class takes its pin from them whenever they are read again. */
+  sheets?: Sheet[];
   enabled: boolean;
   /** Something was saved: the sheets and the run must be read again. */
   onSaved: () => void;
@@ -143,11 +151,20 @@ export function useLessonEditor({
     setError(undefined);
   }, [runId]);
 
+  // The newly read sheets say whether the held class is pinned; a filter may have left the class out.
+  useEffect(() => {
+    setSelected((held) => {
+      const read = held && sheets?.flatMap((s) => s.entries).find((e) => e.lessonId === held.lessonId);
+      return read ? withPin(held, !!read.pinned) : held;
+    });
+  }, [sheets]);
+
   // The preview of the place the class is held over, asked once the class rests there.
+  const heldId = selected?.lessonId;
   useEffect(() => {
     setPreview(undefined);
     setRefused(undefined);
-    if (!runId || !selected || !target || version === undefined) return;
+    if (!runId || !heldId || !target || version === undefined) return;
     let current = true;
     setChecking(true);
     setError(undefined);
@@ -155,7 +172,7 @@ export function useLessonEditor({
       api
         .POST('/api/timetables/{timetableId}/moves', {
           params: { path: { timetableId: runId } },
-          body: { lessonId: selected.lessonId, day: target.day, startHour: target.startHour, version, preview: true },
+          body: { lessonId: heldId, day: target.day, startHour: target.startHour, version, preview: true },
         })
         .then((r) => current && setPreview(unwrap(r)))
         .catch((e: unknown) => {
@@ -172,7 +189,7 @@ export function useLessonEditor({
       current = false;
       clearTimeout(timer);
     };
-  }, [runId, selected, target, version]);
+  }, [runId, heldId, target, version]);
 
   const cancel = useCallback(() => {
     setSelected(undefined);
@@ -329,7 +346,11 @@ export function useLessonEditor({
           body: { lessonIds: [selected.lessonId], pinned, version: version ?? 0 },
         }),
       );
-      if (isShown()) setVersion(status.version);
+      if (isShown()) {
+        setVersion(status.version);
+        // At once, so the button fits also while the sheets are read again or when that fails.
+        setSelected((held) => (held?.lessonId === selected.lessonId ? withPin(held, pinned) : held));
+      }
       onSaved();
       return pinned
         ? `„${selected.subject}“ е закрепено и няма да се мести при ново генериране.`
@@ -489,11 +510,13 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
               </TextField>
               <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
               {/* Text actions first, the main action last and rightmost (D6.2). */}
-              <Button startIcon={icon('pin', <PushPinIcon />)} disabled={!!busy} onClick={() => void editor.pin(true)}>
-                Закрепи
-              </Button>
-              <Button startIcon={icon('unpin')} disabled={!!busy} onClick={() => void editor.pin(false)}>
-                Освободи
+              {/* One button for both, so the keyboard focus stays on it when it changes. */}
+              <Button
+                startIcon={icon(selected.pinned ? 'unpin' : 'pin', <PushPinIcon />)}
+                disabled={!!busy}
+                onClick={() => void editor.pin(!selected.pinned)}
+              >
+                {selected.pinned ? 'Освободи' : 'Закрепи'}
               </Button>
               <Button disabled={!!busy} onClick={editor.cancel}>
                 Отказ
