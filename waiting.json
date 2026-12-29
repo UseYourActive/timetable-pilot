@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:00:20.003Z",
+  "at": "2026-12-29T10:01:03.448Z",
   "limit": null,
   "tickets": [
     {
@@ -32,13 +32,11 @@
     {
       "issue": 185,
       "title": "Room sheets with occupancy per room",
-      "kind": "running",
-      "reason": "running: backend-developer",
-      "also": [
-        "PR #819 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T09:49:48.665Z"
+      "kind": "pr",
+      "reason": "PR #819 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,819,null,null,null,null,null]",
+      "since": "2026-12-29T10:01:03.448Z"
     },
     {
       "issue": 270,
