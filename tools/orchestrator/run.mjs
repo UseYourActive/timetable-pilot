@@ -4,7 +4,7 @@ import { appendFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { readPulls } from './pulls.mjs';
 import { keepPulse } from './pulse.mjs';
-import { beingChanged, CI_JOBS, crashesOf, decideWithReasons, dependencies, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { beingChanged, CI_JOBS, CODEQL_LANGUAGES, crashesOf, decideWithReasons, dependencies, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
 import { LIMIT_PATH, startTry } from './limit.mjs';
 import { readFile, replaceFile, updateFile } from './run-store.mjs';
 import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiting.mjs';
@@ -20,7 +20,7 @@ const dryRun = process.argv.includes('--dry-run');
 async function failedNames(sha) {
   const [runs, statuses] = await Promise.all([all(`/{repo}/commits/${sha}/check-runs`, 'check_runs'), all(`/{repo}/commits/${sha}/statuses`)]);
   const guard = statuses.find((s) => s.context === 'gate-guard')?.state === 'failure' ? ['gate-guard'] : [];
-  return [...guard, ...runs.filter((r) => r.conclusion === 'failure' && [...CI_JOBS, 'CodeQL'].includes(r.name)).map((r) => r.name)];
+  return [...guard, ...runs.filter((r) => r.conclusion === 'failure' && [...CI_JOBS, 'CodeQL', CODEQL_LANGUAGES].includes(r.name)).map((r) => r.name)];
 }
 
 async function sameFailureCount(number, sha) {
