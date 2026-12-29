@@ -97,6 +97,15 @@ save that changes several dates writes one event per timetable. The UID of a wee
 teaching week, not its date, so a moved term start moves the events that subscribers already have.
 Exam calendars are not written again: an exam keeps its date.
 
+### A class that is not held on a date announces itself too (ticket #887)
+
+The calendars show such a class as a cancelled event. Recording or withdrawing it fires
+`CancellationsChanged` with the dataset; `ChangedDatesObserver` hears it inside the transaction and
+writes one `planning-finished` event for every solved draft and the published timetable of that
+dataset, because the record belongs to the dataset and a draft's files are served once it is
+published. Record and events are stored together or not at all. A repeated request that changes
+nothing fires nothing, and timetables of other datasets get no event.
+
 ### Storage
 
 Each exporter stores its result in `export_file` (timetable id, format, media type, content, created

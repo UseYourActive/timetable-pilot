@@ -97,7 +97,8 @@ the sessions themselves (`listExamSessions`) stay staff only.
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable, its substitutions (teacher absences) and its changes against another
 timetable (drafts included) are for staff. So are the records of classes that are not held on one date
-(ticket #886): they name the user who made them.
+(ticket #886): they name the user who made them. The public sheets, also those found by faculty number, and the
+calendars show only the date itself (`cancelledDates`, ticket #887), never who recorded it, when, or a reason.
 
 The ignored teacher wishes of an exam schedule (`listIgnoredWishes`, ticket #550) are for staff only, also when the
 schedule is published: they hold names, absences and wishes of teachers, which visitors do not need to read a schedule.
