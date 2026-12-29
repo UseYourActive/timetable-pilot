@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.settings.control;
 
 import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
+import bg.tuvarna.timetable.settings.entity.PeriodLimit;
 import bg.tuvarna.timetable.settings.entity.SettingsChanged;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -86,6 +87,7 @@ public class SettingsStore {
       throw new IllegalArgumentException(
           "Задочният период завършва преди да започне: " + start + " – " + end);
     }
+    PeriodLimit.check("Задочно обучение", start, end);
     lock.take(SaveLock.Saved.SETTINGS);
     save(PART_TIME_START, start.toString());
     save(PART_TIME_END, end.toString());
