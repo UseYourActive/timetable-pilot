@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:59:55.561Z",
+  "at": "2026-12-29T03:02:39.279Z",
   "limit": null,
   "tickets": [
     {
@@ -556,13 +556,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T02:58:23.331Z"
+      "kind": "pr",
+      "reason": "PR #747 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T03:02:39.279Z"
     },
     {
       "issue": 623,
@@ -652,11 +650,11 @@
     {
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
-      "kind": "pr",
-      "reason": "PR #751 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,751,null,null,null,null,null]",
-      "since": "2026-12-29T02:57:18.349Z"
+      "state": "[\"next\",null,null,751,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:02:39.279Z"
     },
     {
       "issue": 727,
