@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:34:15.237Z",
+  "at": "2026-12-29T14:35:02.812Z",
   "limit": null,
   "tickets": [
     {
@@ -140,13 +140,11 @@
     {
       "issue": 596,
       "title": "Whole university over time: score and gap hours after 5, 10, 20 and 30 minutes (Q001)",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #841",
-      "also": [
-        "PR #841 is being changed"
-      ],
-      "state": "[\"running\",null,null,841,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T14:23:29.298Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,841,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T14:35:02.812Z"
     },
     {
       "issue": 597,
@@ -192,6 +190,15 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T05:39:35.784Z"
+    },
+    {
+      "issue": 845,
+      "title": "CI: a stalled Maven download gets a second try in maven-plugins.sh",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T14:35:02.812Z"
     }
   ]
 }
