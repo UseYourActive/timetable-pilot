@@ -220,7 +220,7 @@ public class TimetableService {
     Timetable timetable = loaded.get();
     Pins.apply(timetable, lessonIds, pinned);
     String score = String.valueOf(solutionManager.update(timetable));
-    if (store.saveEdit(id, version, score, write(timetable)).isEmpty()) {
+    if (store.saveEdit(id, version, score, write(timetable), unassigned(timetable)).isEmpty()) {
       return Optional.empty();
     }
     return find(id);
@@ -379,18 +379,19 @@ public class TimetableService {
     ScoreAnalysis<HardSoftScore> before = solutionManager.analyze(timetable);
     Moves.apply(timetable, move);
     ScoreAnalysis<HardSoftScore> after = solutionManager.analyze(timetable);
+    int unassigned = unassigned(timetable);
     int version = run.version();
     if (!preview) {
       version =
           store
-              .saveEdit(id, move.version(), after.score().toString(), write(timetable))
+              .saveEdit(id, move.version(), after.score().toString(), write(timetable), unassigned)
               .orElseThrow();
     }
     return Optional.of(
         new MoveResult(
             before.score().toString(),
             after.score().toString(),
-            after.score().isFeasible() && unassigned(timetable) == 0,
+            after.score().isFeasible() && unassigned == 0,
             !preview,
             version,
             ViolationExplainer.changes(before, after),
@@ -515,7 +516,8 @@ public class TimetableService {
           score,
           mapper.writeValueAsString(Assignments.of(solution)),
           null,
-          moved);
+          moved,
+          unassigned(solution));
       metrics.finished(PlanningMetrics.Kind.TIMETABLE, id, solution.getScore());
       LOG.infof("Timetable %s solved: %s, moved %s", id, score, moved);
     } catch (JsonProcessingException | RuntimeException e) {
@@ -533,13 +535,16 @@ public class TimetableService {
     LOG.errorf(error, "Timetable %s failed", id);
     metrics.failed(PlanningMetrics.Kind.TIMETABLE, id);
     live.remove(id);
+    int lessons = store.find(id).map(TimetableRun::lessonCount).orElse(0);
     store.finish(
         id,
         RunStatus.FAILED,
         OffsetDateTime.now(clock),
         null,
         null,
-        String.valueOf(error.getMessage()));
+        String.valueOf(error.getMessage()),
+        null,
+        lessons);
   }
 
   private boolean solving(UUID id) {

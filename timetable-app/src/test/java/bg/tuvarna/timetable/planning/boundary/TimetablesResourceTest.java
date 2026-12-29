@@ -22,6 +22,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -109,6 +110,8 @@ class TimetablesResourceTest {
         .body("publication", equalTo("DRAFT"))
         .body("score", notNullValue())
         .body("finishedAt", notNullValue());
+    JsonPath status = given().get("/api/timetables/" + timetableId).jsonPath();
+    assertThat(status.getBoolean("feasible")).isEqualTo(status.getInt("hardScore") == 0);
     given().get("/api/timetables").then().statusCode(200).body("id", hasItem(timetableId));
   }
 
@@ -397,6 +400,80 @@ class TimetablesResourceTest {
       Thread.sleep(500);
     }
     throw new AssertionError("Run did not stop");
+  }
+
+  @Test
+  @Order(7)
+  void a_run_stopped_before_every_class_is_placed_says_how_many_are_missing()
+      throws InterruptedException {
+    String id = start();
+    given().post("/api/timetables/" + id + "/stop").then().statusCode(200);
+
+    JsonPath ended = awaitSolved(id);
+
+    // The stored solution lists only the placed classes.
+    int placed =
+        JsonPath.from(store.solutionJson(UUID.fromString(id)).orElseThrow()).getList("$").size();
+    assertThat(placed).isLessThan(ended.getInt("lessons"));
+    assertThat(ended.getInt("unassigned")).isEqualTo(ended.getInt("lessons") - placed);
+    assertThat(ended.getBoolean("feasible")).isFalse();
+    JsonPath listed = given().get("/api/timetables").jsonPath();
+    assertThat(listed.getInt("find { it.id == '" + id + "' }.unassigned"))
+        .isEqualTo(ended.getInt("unassigned"));
+    given()
+        .post("/api/timetables/" + id + "/publish")
+        .then()
+        .statusCode(200)
+        .body("unassigned", equalTo(ended.getInt("unassigned")))
+        .body("feasible", equalTo(false));
+  }
+
+  @Test
+  @Order(7)
+  void a_run_stopped_while_it_waits_for_a_free_solver_has_nothing_placed()
+      throws InterruptedException {
+    // Timefold solves at most one run per processor at a time, so the last one has to wait.
+    List<String> busy = new ArrayList<>();
+    try {
+      for (int i = 0; i < Runtime.getRuntime().availableProcessors(); i++) {
+        busy.add(start());
+      }
+      String waiting = start();
+
+      given().post("/api/timetables/" + waiting + "/stop").then().statusCode(200);
+
+      JsonPath ended = awaitSolved(waiting);
+      assertThat(ended.getInt("unassigned")).isEqualTo(ended.getInt("lessons"));
+      assertThat(ended.getBoolean("feasible")).isFalse();
+      assertThat(ended.getString("score")).as("never solved").isNull();
+    } finally {
+      busy.forEach(id -> given().post("/api/timetables/" + id + "/stop"));
+    }
+    for (String id : busy) {
+      awaitSolved(id);
+    }
+  }
+
+  private String start() {
+    return given()
+        .contentType(ContentType.JSON)
+        .body(Map.of("datasetId", datasetId, "timeLimitSeconds", 600))
+        .post("/api/timetables")
+        .then()
+        .statusCode(202)
+        .extract()
+        .path("id");
+  }
+
+  private static JsonPath awaitSolved(String id) throws InterruptedException {
+    for (int i = 0; i < 100; i++) {
+      JsonPath status = given().get("/api/timetables/" + id).jsonPath();
+      if ("SOLVED".equals(status.getString("status"))) {
+        return status;
+      }
+      Thread.sleep(200);
+    }
+    throw new AssertionError("Run " + id + " did not stop");
   }
 
   @Test
