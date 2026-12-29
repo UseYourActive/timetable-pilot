@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:48:22.820Z",
+  "at": "2026-12-29T00:49:08.061Z",
   "tickets": [
     {
       "issue": 105,
@@ -528,13 +528,11 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #707",
-      "also": [
-        "PR #707 is being changed"
-      ],
-      "state": "[\"running\",null,null,707,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T00:43:23.037Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
+      "also": [],
+      "state": "[\"next\",null,null,707,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T00:49:08.061Z"
     },
     {
       "issue": 562,
@@ -831,13 +829,11 @@
     {
       "issue": 691,
       "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #713",
-      "also": [
-        "PR #713 is being changed"
-      ],
-      "state": "[\"running\",null,null,713,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T00:48:22.820Z"
+      "kind": "pr",
+      "reason": "PR #713 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,713,null,null,null,null,null]",
+      "since": "2026-12-29T00:49:08.061Z"
     },
     {
       "issue": 699,
