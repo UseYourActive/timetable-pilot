@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T22:58:03.881Z",
+  "at": "2026-12-29T22:58:50.654Z",
   "limit": null,
   "tickets": [
     {
@@ -161,7 +161,7 @@
       "kind": "running",
       "reason": "running: code-reviewer on PR #924",
       "also": [
-        "PR #924 is being changed"
+        "PR #924 is approved and waits to be merged; no ticket waits for its files"
       ],
       "state": "[\"running\",null,null,924,null,null,null,\"code-reviewer\",null]",
       "since": "2026-12-29T22:54:42.917Z"
@@ -259,13 +259,11 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #923",
-      "also": [
-        "PR #923 is being changed"
-      ],
-      "state": "[\"running\",null,null,923,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T22:58:03.881Z"
+      "kind": "pr",
+      "reason": "PR #923 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,923,null,null,null,null,null]",
+      "since": "2026-12-29T22:58:50.654Z"
     },
     {
       "issue": 900,
