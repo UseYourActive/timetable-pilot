@@ -682,6 +682,33 @@ test('a try that timeout ends counts as a download failure and is tried again wh
   assert.ok(run.seconds < 5, `took ${run.seconds} s`);
 });
 
+// #846: on run 52536117155 one silent download used up the whole budget, without a second try or the name of the file.
+test('Maven gives up on a download after 60 s of silence instead of the 30 minutes of its default', () => {
+  const options = readFileSync(new URL('../../.mvn/maven.config', import.meta.url), 'utf8').split(/\r?\n/);
+  assert.deepEqual(options.filter((line) => line.includes('requestTimeout')), ['-Daether.transport.http.requestTimeout=60000']);
+});
+
+test('by default two full tries and the first wait fit into the budget, and one try outlasts the retries on HTTP 429', () => {
+  const text = readFileSync(script, 'utf8');
+  const number = (pattern) => Number(text.match(pattern)?.[1]);
+  const budget = number(/^budget="\$\{MAVEN_BUDGET:-(\d+)\}"$/m);
+  const wait = number(/^waits="\$\{MAVEN_WAITS:-(\d+)[\d ]*\}"$/m);
+  const longest = number(/^try_ms=\$\(ms "\$\{MAVEN_TRY:-(\d+)\}"\)$/m);
+  assert.ok(longest <= 480, `one try may take ${longest} s`);
+  assert.ok(longest > 7 * 60, `${longest} s cuts off a try on HTTP 429, which takes up to seven minutes`);
+  assert.ok(2 * longest + wait < budget, `2 x ${longest} + ${wait} s do not fit into ${budget} s`);
+});
+
+test('a download that Maven gave up as silent is named and tried again', () => {
+  const file = 'io.quarkus.platform:quarkus-bom:pom:3.40.2.1';
+  const run = plugins(1, `Non-resolvable import POM: Could not transfer artifact ${file} from/to central (https://repo.maven.apache.org/maven2): Read timed out`);
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 2);
+  assert.match(run.out, /resolved on try 2$/m);
+  assert.ok(run.err.includes(`Could not transfer artifact ${file} `), run.err);
+  assert.match(run.err, /Read timed out\nTry 1 failed; waiting 0\.1 s before the next/);
+});
+
 // #439 and #411: on runs 52235275783 and 52250229034 the wall clock of the runner went back during try 1, so the
 // script believed it had budget left and started a second try. A fake `date` first on PATH steps the wall clock back
 // (`step` -1000) or forward (+1000) by one second on every call, and records each call.
