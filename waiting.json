@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:16:11.612Z",
+  "at": "2026-12-29T19:18:51.745Z",
   "limit": null,
   "tickets": [
     {
@@ -203,11 +203,11 @@
     {
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
-      "kind": "pr",
-      "reason": "PR #905 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,905,null,null,null,null,null]",
-      "since": "2026-12-29T19:15:26.613Z"
+      "state": "[\"next\",null,null,905,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T19:18:51.745Z"
     },
     {
       "issue": 884,
