@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:58:59.929Z",
+  "at": "2026-12-29T12:00:20.154Z",
   "limit": null,
   "tickets": [
     {
@@ -28,15 +28,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[171],null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 295,
-      "title": "Browser test: move, undo and pin a class in the timetable grid",
-      "kind": "pr",
-      "reason": "PR #830 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,830,null,null,null,null,null]",
-      "since": "2026-12-29T11:52:14.155Z"
     },
     {
       "issue": 319,
@@ -140,11 +131,13 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,833,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T11:58:59.929Z"
+      "kind": "running",
+      "reason": "running: designer on PR #833",
+      "also": [
+        "PR #833 is being changed"
+      ],
+      "state": "[\"running\",null,null,833,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T12:00:20.154Z"
     },
     {
       "issue": 595,
@@ -219,22 +212,13 @@
       "since": "2026-12-29T11:51:17.022Z"
     },
     {
-      "issue": 813,
-      "title": "One main landmark for every page of the client",
-      "kind": "pr",
-      "reason": "PR #832 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,832,null,null,null,null,null]",
-      "since": "2026-12-29T11:49:48.950Z"
-    },
-    {
       "issue": 836,
       "title": "Install Chromium in CI without apt-get, so a slow Ubuntu mirror cannot cancel ui-speed, e2e and design",
-      "kind": "same-file",
-      "reason": "same file as PR #830: `frontend/playwright.config.ts`",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/playwright.config.ts\",830,null,null,null,null,null]",
-      "since": "2026-12-29T11:57:18.521Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T12:00:20.154Z"
     }
   ]
 }
