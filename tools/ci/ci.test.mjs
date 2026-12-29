@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ALL, FILTERED, alertsChanged, choose, chosenFor } from './changes.mjs';
 import { gate } from './gate.mjs';
+import { leaveOut } from './reuse.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
 
 const runs = (files) => Object.keys(choose(files)).filter((job) => choose(files)[job]);
@@ -186,6 +187,25 @@ test('the gate accepts skipped browser tests only when changes succeeded and lef
   assert.ok(gate({ e2e: skipped }).includes('e2e: skipped without being left out on purpose'), 'without the changes job');
   for (const result of ['failure', 'cancelled']) {
     for (const e2e of ['true', 'false']) assert.deepEqual(gate({ changes: changes({ e2e }), e2e: { result } }), [`e2e: ${result}`]);
+  }
+});
+
+test('the gate accepts container, monitoring and browser tests left out because they have passed, and no other skip (#625)', async () => {
+  const skipped = { result: 'skipped' };
+  const JOBS = ['container', 'monitoring', 'e2e'];
+  const outputs = async (hasPassed) => {
+    const { chosen } = await leaveOut('push', ALL, { printOf: () => 'print', hasPassed });
+    return Object.fromEntries(Object.entries(chosen).map(([job, run]) => [job, String(run)]));
+  };
+  const needs = Object.fromEntries(JOBS.map((job) => [job, skipped]));
+  assert.deepEqual(gate({ changes: changes(await outputs(async () => true)), backend: ok, ...needs }), []);
+  assert.deepEqual(gate({ changes: changes(await outputs(async () => false)), backend: ok, ...needs }),
+    JOBS.map((job) => `${job}: skipped without being left out on purpose`));
+});
+
+test('what the smoke checks of the monitoring profile read runs container and monitoring', () => {
+  for (const file of ['tools/monitoring/dashboards.mjs', 'tools/monitoring/alert-status.mjs', 'docs/architecture/08-concepts.md']) {
+    assert.deepEqual(runs([file]), ['container', 'monitoring'], file);
   }
 });
 
