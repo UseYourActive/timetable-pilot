@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:20:26.858Z",
+  "at": "2026-12-29T18:21:54.088Z",
   "limit": null,
   "tickets": [
     {
@@ -194,15 +194,6 @@
       "since": "2026-12-29T17:02:13.054Z"
     },
     {
-      "issue": 879,
-      "title": "Show the imported commitments of a teacher with their note, and let staff say when the hours are the ones the teacher asks for",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T18:18:23.679Z"
-    },
-    {
       "issue": 880,
       "title": "Plan exams that fall in the term around the weekly classes of the same teachers and rooms",
       "kind": "idea",
@@ -347,6 +338,24 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[896],null,null,null]",
       "since": "2026-12-29T18:16:43.076Z"
+    },
+    {
+      "issue": 899,
+      "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
+      "kind": "same-file",
+      "reason": "same file as PR #898: `thesis/chapters/4.1-physical-model.md`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",898,null,null,null,null,null]",
+      "since": "2026-12-29T18:21:54.088Z"
+    },
+    {
+      "issue": 900,
+      "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
+      "kind": "waits-for",
+      "reason": "waits for ticket #899",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[899],null,null,null]",
+      "since": "2026-12-29T18:21:54.088Z"
     }
   ]
 }
