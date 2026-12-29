@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T19:52:22.051Z",
+  "at": "2026-12-29T19:53:05.041Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #901",
-      "also": [
-        "PR #901 is being changed"
-      ],
-      "state": "[\"running\",null,null,901,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T19:48:41.137Z"
+      "kind": "pr",
+      "reason": "PR #901 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,901,null,null,null,null,null]",
+      "since": "2026-12-29T19:53:05.041Z"
     },
     {
       "issue": 853,
@@ -203,22 +201,13 @@
       "since": "2026-12-29T17:38:28.942Z"
     },
     {
-      "issue": 883,
-      "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #905",
-      "also": [],
-      "state": "[\"running\",null,null,905,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T19:52:22.051Z"
-    },
-    {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "waits-for",
-      "reason": "waits for ticket #883",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[883],null,null,null]",
-      "since": "2026-12-29T17:47:44.736Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T19:53:05.041Z"
     },
     {
       "issue": 885,
@@ -360,11 +349,11 @@
     {
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
-      "kind": "waits-for",
-      "reason": "waits for ticket #883",
+      "kind": "same-file",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[883],null,null,null]",
-      "since": "2026-12-29T19:04:41.160Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T19:53:05.041Z"
     }
   ]
 }
