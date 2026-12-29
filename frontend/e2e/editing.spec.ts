@@ -243,6 +243,7 @@ test.describe.serial('editing a draft by hand', () => {
     await select(page, entry);
     const preview = await nudge(page, move);
     expect(breaksHardRule(preview), 'the page sees the broken hard rule').toBe(true);
+    await expectNoSeriousViolations(page);
     await save(page, entry, preview, async () =>
       expect(await placesOf(request, draft.id, entry.lessonId), 'place before the tick').toEqual([name(entry)]),
     );
