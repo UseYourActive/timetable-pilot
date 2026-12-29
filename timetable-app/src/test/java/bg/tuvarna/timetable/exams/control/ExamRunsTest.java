@@ -642,7 +642,8 @@ class ExamRunsTest {
               error,
               status == RunStatus.SOLVED
                   ? bg.tuvarna.timetable.planning.entity.PublicationState.draft()
-                  : null));
+                  : null,
+              0));
       if (solutionJson != null) {
         solutions.put(id, solutionJson);
       }

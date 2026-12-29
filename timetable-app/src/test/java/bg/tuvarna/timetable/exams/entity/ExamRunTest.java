@@ -30,7 +30,8 @@ class ExamRunTest {
         0,
         "0hard/-3soft",
         null,
-        PublicationState.draft());
+        PublicationState.draft(),
+        0);
   }
 
   @Test

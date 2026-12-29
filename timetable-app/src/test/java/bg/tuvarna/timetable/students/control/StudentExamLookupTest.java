@@ -292,7 +292,8 @@ class StudentExamLookupTest {
         0,
         "0hard/0soft",
         null,
-        publication);
+        publication,
+        0);
   }
 
   private static ExamCalendarFile file(UUID id, String key, String name) {

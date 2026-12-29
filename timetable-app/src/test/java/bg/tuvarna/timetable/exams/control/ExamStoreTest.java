@@ -64,7 +64,8 @@ class ExamStoreTest {
                 2,
                 "0hard/-3soft",
                 null,
-                PublicationState.draft()));
+                PublicationState.draft(),
+                0));
     assertThat(store.solutionJson(run.id())).contains("[]");
   }
 

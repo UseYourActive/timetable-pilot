@@ -1180,6 +1180,46 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/moves:
+    post:
+      tags: [exams]
+      operationId: moveExam
+      summary: Move one exam to another date, start time, room or both (F2, F8, F15)
+      description: >-
+        Staff or admin only. Applies the change to the stored schedule and calculates the score
+        without solving. A new time moves every placed exam of the same sitting (E9); a new room
+        changes only the named exam. An agreed slot (E10) is refused; every other broken rule is
+        only reported. With preview set nothing is saved. A preview and a save both need a solved
+        draft and the version the editor loaded, otherwise the answer is 409.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamMoveRequest'
+      responses:
+        '200':
+          description: The new score and the rules that got better or worse
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveResult'
+        '400':
+          description: Unknown exam or room, a time or room the exam may not take, an agreed slot (E10), or nothing to change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/exam-schedules/{examScheduleId}/calendars:
     get:
       tags: [exams]
@@ -1667,6 +1707,9 @@ components:
           type: integer
         error:
           type: string
+        version:
+          type: integer
+          description: Grows with every exam moved by hand and saved; a move must send the one it loaded
         publication:
           $ref: '#/components/schemas/Publication'
         publishedAt:
@@ -2343,6 +2386,29 @@ components:
           type: boolean
           default: false
           description: Only calculate; nothing is saved
+    ExamMoveRequest:
+      type: object
+      required: [examId, version]
+      properties:
+        examId:
+          type: string
+          description: The exam to move, as in ScheduledExam.id
+        date:
+          type: string
+          format: date
+          description: New exam day; given together with start, or left out to keep the time
+        start:
+          $ref: '#/components/schemas/ClockTime'
+        roomId:
+          type: string
+          description: New room; left out to keep the room
+        version:
+          type: integer
+          description: The version of the exam schedule the editor loaded (ExamScheduleStatus.version)
+        preview:
+          type: boolean
+          default: false
+          description: Only calculate; nothing is saved
     LessonRoom:
       type: object
       required: [id, type, capacity, free]
@@ -2379,7 +2445,7 @@ components:
       properties:
         scoreBefore:
           type: string
-          description: Score of the timetable before the move
+          description: Score of the timetable or exam schedule before the move
         score:
           type: string
           description: Score after the move, such as 0hard/-120soft
@@ -2389,12 +2455,12 @@ components:
           type: integer
         feasible:
           type: boolean
-          description: No hard rule broken and every class placed
+          description: No hard rule broken and every class or exam placed
         saved:
           type: boolean
         version:
           type: integer
-          description: The version of the timetable now; send it with the next move
+          description: The version of the timetable or exam schedule now; send it with the next move
         changes:
           type: array
           description: Rules whose score changed, worse ones first
@@ -2402,7 +2468,7 @@ components:
             $ref: '#/components/schemas/RuleChange'
         violations:
           type: array
-          description: Every rule the timetable breaks after the move, hard ones first
+          description: Every rule the timetable or exam schedule breaks after the move, hard ones first
           items:
             $ref: '#/components/schemas/ConstraintViolation'
     RuleChange:
@@ -2427,9 +2493,14 @@ components:
         worse:
           type: boolean
           description: The move made this rule worse
+        reward:
+          type: boolean
+          description: >-
+            True when the matches count wishes that are met (E12), not violations, so fewer matches
+            are worse; left out or false for every other rule
         examples:
           type: array
-          description: Violations of this rule after the move
+          description: Violations of this rule after the move, or the wishes met when reward is true
           items:
             type: string
     ConstraintViolation:

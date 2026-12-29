@@ -70,6 +70,10 @@ class ExamScheduleRow {
   @Column(name = "cancelled_by", length = 100)
   @Nullable String cancelledBy;
 
+  /** Grows by one with every exam moved by hand and saved (F2, F15). */
+  @Column(name = "version", nullable = false)
+  int version;
+
   /** For Hibernate. */
   protected ExamScheduleRow() {}
 
@@ -85,6 +89,7 @@ class ExamScheduleRow {
     this.unassigned = run.unassigned();
     this.score = run.score();
     this.error = run.error();
+    this.version = run.version();
     setPublication(run.publication());
   }
 
@@ -114,7 +119,8 @@ class ExamScheduleRow {
             publishedAt,
             publishedBy,
             cancelledAt,
-            cancelledBy)
+            cancelledBy,
+            version)
         .toRun();
   }
 }
