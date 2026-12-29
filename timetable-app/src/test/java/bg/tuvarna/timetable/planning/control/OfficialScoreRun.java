@@ -124,7 +124,7 @@ final class OfficialScoreRun {
     return true;
   }
 
-  private static String gapLine(String name, int official, @Nullable Integer generated) {
+  static String gapLine(String name, int official, @Nullable Integer generated) {
     return generated == null
         ? String.format("%-29s %8d", name, official)
         : String.format(
@@ -137,10 +137,19 @@ final class OfficialScoreRun {
       ScoreAnalysis<HardSoftScore> official,
       @Nullable ScoreAnalysis<HardSoftScore> generated,
       PrintStream out) {
+    table(official, generated, "official", out);
+  }
+
+  /** The same with the heading of the first column of matches. */
+  static void table(
+      ScoreAnalysis<HardSoftScore> official,
+      @Nullable ScoreAnalysis<HardSoftScore> generated,
+      String heading,
+      PrintStream out) {
     Map<String, ConstraintAnalysis<HardSoftScore>> was = byName(official);
     Map<String, ConstraintAnalysis<HardSoftScore>> now =
         generated == null ? Map.of() : byName(generated);
-    String header = String.format("%-24s %-4s %8s %12s", "rule", "spec", "official", "score");
+    String header = String.format("%-24s %-4s %8s %12s", "rule", "spec", heading, "score");
     out.println(
         generated == null
             ? header

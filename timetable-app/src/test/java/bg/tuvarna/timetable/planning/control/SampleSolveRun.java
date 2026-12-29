@@ -2,6 +2,7 @@ package bg.tuvarna.timetable.planning.control;
 
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.localsearch.LocalSearchPhaseConfig;
 import ai.timefold.solver.core.config.solver.SolverConfig;
@@ -19,14 +20,18 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Manual benchmark (not a test): {@code java ... SampleSolveRun [seconds] [export.json]}. Without a
@@ -36,15 +41,52 @@ import java.util.Properties;
  * seed of Timefold); {@code -Ddaily-hours.limits=<specialty;course;hours,...>} replaces the R6
  * limits of {@code application.properties} ({@code Корабоводене;4;6} gives the old fixed 6 hours);
  * {@code -Dsteps=<n>} ends local search after n steps, so that a run is reproducible.
+ *
+ * <p>{@code -Dmarks=300,600,1200} (#596) also prints the best timetable after each of these seconds
+ * and at the end: score, every rule and the gap hours. One run gives the whole curve; the analysis
+ * is made after the solve, so it takes no solver time.
  */
 final class SampleSolveRun {
 
   static final String LIMITS_PROPERTY = "daily-hours.limits";
 
+  static final String MARKS_PROPERTY = "marks";
+
   private SampleSolveRun() {}
+
+  /**
+   * Keeps the best timetable at each mark. The solver hands out a copy of its own at every
+   * improvement, so keeping the reference is enough.
+   */
+  static final class Curve {
+
+    private final List<Long> marks;
+    private final Map<Long, Timetable> best = new HashMap<>();
+
+    Curve(List<Long> marks) {
+      this.marks = List.copyOf(marks);
+    }
+
+    /** A new best timetable, found {@code millis} after the start of the solve. */
+    void improved(long millis, Timetable timetable) {
+      marks.stream()
+          .filter(mark -> millis <= Duration.ofSeconds(mark).toMillis())
+          .forEach(mark -> best.put(mark, timetable));
+    }
+
+    /** The best timetable at the mark; null when the first placement was not finished by then. */
+    @Nullable Timetable at(long mark) {
+      return best.get(mark);
+    }
+
+    void print(PrintStream out) {
+      marks.forEach(mark -> block("MARK " + mark + " s", at(mark), out));
+    }
+  }
 
   public static void main(String[] args) throws IOException {
     long seconds = Long.parseLong(args.length > 0 ? args[0] : "60");
+    List<Long> marks = marks(System.getProperty(MARKS_PROPERTY), seconds);
     PerfokartaExport export =
         args.length > 1
             ? Fixtures.mapper().readValue(new File(args[1]), PerfokartaExport.class)
@@ -60,7 +102,14 @@ final class SampleSolveRun {
     Timetable problem = problem(result, limits);
     SolverFactory<Timetable> factory =
         SolverFactory.create(solverConfig(Duration.ofSeconds(seconds), seed, steps));
-    Timetable solved = factory.buildSolver().solve(problem);
+    Solver<Timetable> solver = factory.buildSolver();
+    Curve curve = new Curve(marks);
+    if (!marks.isEmpty()) {
+      solver.addEventListener(
+          event -> curve.improved(event.getTimeMillisSpent(), event.getNewBestSolution()));
+    }
+    Timetable solved = solver.solve(problem);
+    curve.print(System.out);
     System.out.println(
         "SCORE "
             + solved.getScore()
@@ -79,6 +128,57 @@ final class SampleSolveRun {
         .forEach(v ->
             System.out.println(
                 v.rule().id() + " " + v.score() + " x" + v.matches() + " " + v.examples()));
+    if (!marks.isEmpty()) {
+      block("END " + seconds + " s", solved, System.out);
+    }
+  }
+
+  /**
+   * The marks of {@code -Dmarks} in rising order, without repeats; none when it is not set.
+   *
+   * @throws IllegalArgumentException for a mark that is not a positive whole number or not below
+   *     the time limit; the message names it
+   */
+  static List<Long> marks(@Nullable String value, long seconds) {
+    if (value == null || value.isBlank()) {
+      return List.of();
+    }
+    return Arrays.stream(value.split(",", -1))
+        .map(String::trim)
+        .map(mark -> mark(mark, seconds))
+        .distinct()
+        .sorted()
+        .toList();
+  }
+
+  private static long mark(String text, long seconds) {
+    if (!text.matches("0*[1-9][0-9]*")) {
+      throw new IllegalArgumentException(
+          "-Dmarks: \"" + text + "\" is not a positive whole number of seconds");
+    }
+    if (new BigInteger(text).compareTo(BigInteger.valueOf(seconds)) >= 0) {
+      throw new IllegalArgumentException(
+          "-Dmarks: " + text + " is not below the time limit of " + seconds + " s");
+    }
+    return Long.parseLong(text);
+  }
+
+  /** One point of the curve: score, score and matches of every rule, and the gap hours. */
+  static void block(String title, @Nullable Timetable timetable, PrintStream out) {
+    if (timetable == null) {
+      out.println(title + ": no timetable yet, the first placement was not finished");
+      return;
+    }
+    out.println(
+        title
+            + ": "
+            + timetable.getScore()
+            + ", unplaced "
+            + timetable.getLessons().stream().filter(l -> !l.isAssigned()).count());
+    OfficialScoreRun.table(OfficialScoreRun.analyze(timetable), null, "matches", out);
+    OfficialScoreRun.Gaps gaps = OfficialScoreRun.gaps(timetable);
+    out.println(OfficialScoreRun.gapLine("teacher gap hours", gaps.teacherHours(), null));
+    out.println(OfficialScoreRun.gapLine("group gap hours", gaps.groupHours(), null));
   }
 
   /** The problem of an import, with the weights of the benchmark and the given R6 limits. */
