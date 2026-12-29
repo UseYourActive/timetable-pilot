@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:13:53.086Z",
+  "at": "2026-12-29T17:17:41.784Z",
   "limit": null,
   "tickets": [
     {
@@ -271,6 +271,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T17:11:10.897Z"
+    },
+    {
+      "issue": 878,
+      "title": "Continue from the existing timetable after a corrected perfokarta import",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:17:41.784Z"
     }
   ]
 }
