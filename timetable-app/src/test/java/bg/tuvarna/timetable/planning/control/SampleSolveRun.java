@@ -261,6 +261,8 @@ final class SampleSolveRun {
                     "student-gaps",
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 2),
                     "single-class-day",
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 5),
+                    "short-night",
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 5)))
             .overrides();
     Timetable problem =

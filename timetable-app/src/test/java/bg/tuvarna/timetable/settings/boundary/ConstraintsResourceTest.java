@@ -76,4 +76,19 @@ class ConstraintsResourceTest {
             "find { it.id == 'single-class-day' }.description",
             equalTo("Ден само с едно занятие за група"));
   }
+
+  @Test
+  void the_rule_against_short_nights_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.short-night.weight=5
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'short-night' }.specRule", equalTo("R18"))
+        .body("find { it.id == 'short-night' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'short-night' }.weight", equalTo(5))
+        .body(
+            "find { it.id == 'short-night' }.description",
+            equalTo("Начало в 7:15 след ден, завършил в 19:00 или по-късно, за група"));
+  }
 }

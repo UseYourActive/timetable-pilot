@@ -174,18 +174,67 @@ class ViolationExplainerTest {
         .isEqualTo(HardSoftScore.ZERO);
   }
 
+  @Test
+  void a_short_night_names_subgroup_and_both_days() {
+    ViolationSummary summary =
+        ViolationExplainer.explain(
+                SOLUTIONS.analyze(timetable(ConstraintWeights.defaults(), shortNight())))
+            .stream()
+            .filter(v -> v.rule() == Rule.SHORT_NIGHT)
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(1);
+    assertThat(summary.examples())
+        .containsExactly(A + " – понеделник: край в 19:00 или по-късно, вторник: начало в 7:15");
+  }
+
+  @Test
+  void short_nights_cost_the_weight_and_nothing_when_the_rule_is_off() {
+    // R7 and R17 are off here, because each of the two days has a single lecture
+    assertThat(SOLUTIONS.analyze(timetable(onlyShortNight(Rule.Level.SOFT), shortNight())).score())
+        .isEqualTo(HardSoftScore.ofSoft(-7));
+    assertThat(SOLUTIONS.analyze(timetable(onlyShortNight(Rule.Level.OFF), shortNight())).score())
+        .isEqualTo(HardSoftScore.ZERO);
+  }
+
+  private static ConstraintWeights onlyShortNight(Rule.Level level) {
+    var off = new ConstraintWeights.Setting(Rule.Level.OFF, 1);
+    return new ConstraintWeights(
+        Map.of(
+            Rule.SHORT_NIGHT.id(),
+            new ConstraintWeights.Setting(level, 7),
+            Rule.SINGLE_CLASS_DAY.id(),
+            off,
+            Rule.LECTURES_ONLY_DAY.id(),
+            off));
+  }
+
+  /** Monday 17:15–19:00 and Tuesday 7:15. */
+  private static Lesson[] shortNight() {
+    return new Lesson[] {
+      lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 11).build(),
+      lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.TUESDAY, 1).build()
+    };
+  }
+
   private static ConstraintWeights singleClassDay(Rule.Level level) {
     return new ConstraintWeights(
         Map.of(Rule.SINGLE_CLASS_DAY.id(), new ConstraintWeights.Setting(level, 7)));
   }
 
   private static Timetable single(Lesson lesson, ConstraintWeights weights) {
+    return timetable(weights, lesson);
+  }
+
+  private static Timetable timetable(ConstraintWeights weights, Lesson... lessons) {
     return new Timetable(
         bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
         List.of(HALL),
         List.of(A),
         List.of(T1),
-        new ArrayList<>(List.of(lesson)),
+        new ArrayList<>(List.of(lessons)),
         weights.overrides());
   }
 
