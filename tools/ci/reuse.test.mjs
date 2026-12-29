@@ -145,7 +145,8 @@ const readRepo = (path) => {
 function scriptsOf(check, yaml) {
   const found = new Set();
   const visit = (text, from) => {
-    const code = text.split('\n').filter((l) => !/^\s*(#|\/\/|\*)/.test(l)).join('\n');
+    // The help of a PowerShell script, <# ... #>, names commands without calling them.
+    const code = text.replace(/^<#[\s\S]*?^#>/gm, '').split('\n').filter((l) => !/^\s*(#|\/\/|\*)/.test(l)).join('\n');
     const named = [...code.matchAll(/(?:tools|scripts)\/[\w./-]+\.(?:mjs|sh|ps1)/g)].map((m) => m[0]);
     const beside = [...code.matchAll(/(?:from '\.\/|import\('\.\/|\$PSScriptRoot\/)([\w./-]+)/g)].map((m) => posix.join(posix.dirname(from), m[1]));
     const above = [...code.matchAll(/from '(\.\.\/[\w./-]+)'/g)].map((m) => posix.join(posix.dirname(from), m[1]));
