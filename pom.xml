@@ -167,6 +167,25 @@
           </executions>
         </plugin>
         <plugin>
+          <!-- Only for tools/ci/maven-plugins.sh (#418), which calls these executions by name: nothing else fetches
+               the annotationProcessorPaths of the compiler before it runs. -->
+          <artifactId>maven-dependency-plugin</artifactId>
+          <executions>
+            <execution>
+              <id>fetch-error-prone</id>
+              <configuration>
+                <artifact>com.google.errorprone:error_prone_core:${errorprone.version}</artifact>
+              </configuration>
+            </execution>
+            <execution>
+              <id>fetch-nullaway</id>
+              <configuration>
+                <artifact>com.uber.nullaway:nullaway:${nullaway.version}</artifact>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+        <plugin>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${surefire-plugin.version}</version>
           <configuration>

@@ -198,6 +198,39 @@ test('the plugin download fetches the JUnit 5 provider of PIT in the version of 
   assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
 });
 
+// #418: the Quarkus build resolves *-deployment artifacts while it runs; a cache without them cost PR #357 two runs.
+test('the download fetches the deployment dependencies of the Quarkus modules in the version of the root pom', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const version = pom.match(/<quarkus\.platform\.version>([^<]+)<\/quarkus\.platform\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  const args = run.args.trim().split(' ');
+  assert.ok(args.includes(`io.quarkus.platform:quarkus-maven-plugin:${version}:go-offline`), run.args);
+  const modules = args[args.indexOf('-pl') + 1].split(',');
+  for (const module of ['timetable-app', 'timetable-export', 'timetable-auth']) assert.ok(modules.includes(module), `${module} is fetched`);
+});
+
+test('the download fetches every annotation processor of the root pom, which only the compiler resolves', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const paths = pom.match(/<annotationProcessorPaths>([\s\S]*?)<\/annotationProcessorPaths>/)[1];
+  const processors = [...paths.matchAll(/<groupId>(.+?)<\/groupId>\s*<artifactId>(.+?)<\/artifactId>\s*<version>(.+?)<\/version>/g)].map((m) => m.slice(1).join(':'));
+  assert.ok(processors.length > 0, 'processors were found');
+  const called = [...plugins(0).args.matchAll(/maven-dependency-plugin:\d[\d.]*:get@(\S+)/g)].map((m) => m[1]);
+  const fetched = called.map((id) => pom.match(new RegExp(`<id>${id}</id>\\s*<configuration>\\s*<artifact>(.+?)</artifact>`))?.[1]);
+  assert.deepEqual(fetched.sort(), processors.sort());
+});
+
+test('a 429 for a deployment artifact is tried again after a wait, and fails after four tries', () => {
+  const error = 'Could not transfer artifact io.quarkus:quarkus-rest-client-jackson-deployment:pom:3.40.2.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)';
+  const passing = plugins(1, error);
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.err, /quarkus-rest-client-jackson-deployment[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  const failing = plugins(9, error);
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
+});
+
 test('a plugin prefix that could not be looked up counts as a download failure', () => {
   const run = plugins(2, "No plugin found for prefix 'dependency' in the current project and in the plugin groups");
   assert.equal(run.status, 0);
