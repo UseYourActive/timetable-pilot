@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:37:49.055Z",
+  "at": "2026-12-29T10:40:13.799Z",
   "limit": null,
   "tickets": [
     {
@@ -44,10 +44,10 @@
       "issue": 295,
       "title": "Browser test: move, undo and pin a class in the timetable grid",
       "kind": "same-file",
-      "reason": "same file as PR #825: `frontend/playwright.config.ts`",
+      "reason": "same file as PR #826: `frontend/src/components/LessonEditor.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/playwright.config.ts\",825,null,null,null,null,null]",
-      "since": "2026-12-29T10:32:23.401Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",826,null,null,null,null,null]",
+      "since": "2026-12-29T10:40:13.799Z"
     },
     {
       "issue": 319,
@@ -88,11 +88,11 @@
     {
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #826 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T10:32:23.401Z"
+      "state": "[\"pr\",\"checks\",null,826,null,null,null,null,null]",
+      "since": "2026-12-29T10:40:13.799Z"
     },
     {
       "issue": 396,
@@ -242,19 +242,19 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #295: `frontend/src/App.tsx`",
+      "reason": "same file as PR #826: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,295,null,null,null,null]",
-      "since": "2026-12-29T10:32:23.401Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",826,null,null,null,null,null]",
+      "since": "2026-12-29T10:40:13.799Z"
     },
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
       "kind": "same-file",
-      "reason": "same file as PR #825: `frontend/e2e/search.spec.ts`",
+      "reason": "same file as PR #826: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/e2e/search.spec.ts\",825,null,null,null,null,null]",
-      "since": "2026-12-29T10:32:23.401Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",826,null,null,null,null,null]",
+      "since": "2026-12-29T10:40:13.799Z"
     }
   ]
 }
