@@ -135,4 +135,19 @@ class MovesTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Посочете");
   }
+
+  @Test
+  void a_move_into_a_closed_room_is_refused_and_says_so() {
+    var spec = lesson().spec();
+    Timetable timetable =
+        ProblemBuilder.build(
+            List.of(spec),
+            List.of(),
+            List.of(HALL, FixedRooms.closed(HALL_2)),
+            ConstraintWeights.defaults().overrides());
+    assertThatThrownBy(() ->
+            Moves.apply(timetable, new Move(spec.id(), new Timeslot(DayOfWeek.MONDAY, 1), HALL_2.id(), 0)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Зала 212 Е е затворена");
+  }
 }

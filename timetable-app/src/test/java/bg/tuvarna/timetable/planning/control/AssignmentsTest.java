@@ -169,4 +169,47 @@ class AssignmentsTest {
     return ProblemBuilder.build(
         List.of(specs), List.of(), List.of(HALL, LAB), ConstraintWeights.defaults().overrides());
   }
+
+  @Test
+  void a_stored_class_stays_in_a_room_that_was_closed() {
+    LessonSpec a = lesson().spec();
+    LessonSpec b = lesson().spec();
+    Timetable timetable = withClosedHall(a, b);
+
+    int applied = Assignments.apply(timetable, inTheHall(a, b));
+
+    assertThat(applied).isEqualTo(2);
+    assertThat(timetable.getLessons())
+        .allSatisfy(lesson -> {
+          assertThat(lesson.assignedRoom().id()).isEqualTo(HALL.id());
+          assertThat(lesson.assignedRoom().closed()).isTrue();
+          assertThat(lesson.getCandidateRooms()).containsExactly(LAB);
+        });
+    assertThat(timetable.getLessons()).extracting(Lesson::isPinned).containsExactly(true, false);
+  }
+
+  @Test
+  void start_from_takes_pinned_and_other_classes_out_of_a_closed_room() {
+    LessonSpec a = lesson().spec();
+    LessonSpec b = lesson().spec();
+    Timetable timetable = withClosedHall(a, b);
+
+    assertThat(Assignments.startFrom(timetable, inTheHall(a, b))).isZero();
+
+    assertThat(timetable.getLessons()).noneMatch(Lesson::isAssigned).noneMatch(Lesson::isPinned);
+  }
+
+  private static Timetable withClosedHall(LessonSpec... specs) {
+    return ProblemBuilder.build(
+        List.of(specs),
+        List.of(),
+        List.of(FixedRooms.closed(HALL), LAB),
+        ConstraintWeights.defaults().overrides());
+  }
+
+  private static List<Assignment> inTheHall(LessonSpec pinned, LessonSpec other) {
+    return List.of(
+        new Assignment(pinned.id(), DayOfWeek.MONDAY, 3, HALL.id(), true),
+        new Assignment(other.id(), DayOfWeek.TUESDAY, 1, HALL.id()));
+  }
 }

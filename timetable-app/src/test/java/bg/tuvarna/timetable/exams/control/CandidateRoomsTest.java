@@ -2,6 +2,9 @@ package bg.tuvarna.timetable.exams.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import java.util.List;
@@ -50,5 +53,27 @@ class CandidateRoomsTest {
   void every_room_of_the_type_when_none_seats_everyone() {
     assertThat(ExamProblemBuilder.candidateRooms(ROOMS, RoomType.LECTURE_HALL, Set.of(), 500))
         .containsExactly(HALL_SMALL, HALL_BIG);
+  }
+
+  @Test
+  void a_new_run_has_no_closed_room_also_when_only_closed_ones_are_listed() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    List<Room> rooms =
+        Fixtures.rooms().stream()
+            .map(room -> room.id().endsWith(" ТВ") ? FixedRooms.closed(room) : room)
+            .toList();
+    assertThat(input.exams())
+        .as("an exam that lists only closed rooms")
+        .anyMatch(exam ->
+            exam.rooms() != null
+                && !exam.rooms().isEmpty()
+                && exam.rooms().stream().allMatch(id -> id.endsWith(" ТВ")));
+
+    ExamSchedule schedule = ExamSolveFixtures.service().problem(input, rooms);
+
+    assertThat(schedule.getRooms()).isNotEmpty().noneMatch(Room::closed);
+    assertThat(schedule.getExams())
+        .allSatisfy(exam ->
+            assertThat(exam.getCandidateRooms()).isNotEmpty().noneMatch(Room::closed));
   }
 }
