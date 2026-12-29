@@ -438,7 +438,7 @@ describe('App by role', () => {
       const replace = vi.spyOn(globalThis.history, 'replaceState');
       serve([run('PUBLISHED')]);
       route('GET /api/timetables/11111111-1111-1111-1111-111111111111/filters', () =>
-        json({ teachers: [], specialties: [], courses: [2], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [] }),
+        json({ teachers: [], specialties: [], courses: [2], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [], rooms: [] }),
       );
       route('GET /api/students/21621001/timetable', () => json({ title: 'not found', status: 404 }, 404));
       route('POST /auth/refresh', unauthorized);

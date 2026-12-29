@@ -44,6 +44,10 @@ const all: FilterOptions = {
   academicYears: ['2026/2027'],
   departments: ['Софтуерни и интернет технологии', 'Математика'],
   faculties: ['Факултет по изчислителна техника и автоматизация', 'Корабостроителен факултет'],
+  rooms: [
+    { id: '408 ТВ', type: 'COMPUTER_LAB', capacity: 30 },
+    { id: '608 Е', type: 'LECTURE_HALL', capacity: 150 },
+  ],
 };
 
 type Query = Record<string, unknown>;
@@ -1122,5 +1126,80 @@ describe('TimetablesPage when the list cannot be refreshed (#570)', () => {
   it('keeps the present error without timetables', () => {
     render(page({ runs: [], loadError: 'Няма връзка със сървъра.' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Разписите не могат да бъдат заредени. Няма връзка със сървъра.');
+  });
+});
+
+describe('TimetablesPage room sheets (#185)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const roomSheet = {
+    ...sheet, key: 'room|608 Е', course: 0, courseRoman: '', stream: '', specialty: '', specialtyShort: '', group: '', language: '',
+    subgroups: [], room: { id: '608 Е', type: 'LECTURE_HALL', capacity: 150, occupancy: 3.1 },
+  } as unknown as Sheet;
+
+  /** Mocks `api.GET`; returns the calls for sheets as "path query". */
+  function mockRooms(rooms: Sheet[] = [roomSheet]) {
+    const calls: string[] = [];
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { query?: Query } }) => {
+      if (path.endsWith('/filters')) return answer(all);
+      calls.push(`${path.split('/').at(-1)} ${JSON.stringify(sent(init.params.query ?? {}))}`);
+      return answer(path.endsWith('/room-sheets') ? rooms : [sheet]);
+    }) as never);
+    return calls;
+  }
+  const ROOM = '608 Е — лекционна зала, 150 места';
+  const groupSheet = { name: 'Разпис Софтуерни и интернет технологии 2 курс група 1' };
+
+  it('shows the sheet of the chosen room, and the group sheets again when it is cleared', async () => {
+    const calls = mockRooms();
+    show();
+    await loaded();
+    expect(await options('Зала')).toEqual(['408 ТВ — компютърна лаборатория, 30 места', ROOM]);
+    fireEvent.click(screen.getByRole('option', { name: ROOM }));
+
+    const view = within(await screen.findByRole('region', { name: 'Разпис на зала 608 Е' }));
+    for (const text of ['608 Е', 'лекционна зала', '150', '3,1 %']) expect(view.getByText(text)).toBeInTheDocument();
+    expect(calls.at(-1)).toBe('room-sheets {"room":"608 Е"}');
+    expect(screen.queryByRole('region', groupSheet)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Зала')).toHaveValue('608 Е');
+    expect(screen.getByText(/другите филтри и експортът не важат/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /HTML експорт/ })).toBeDisabled();
+
+    // Material UI shows the button on hover or focus only.
+    fireEvent.click(screen.getByTitle('Изчисти'));
+    expect(await screen.findByRole('region', groupSheet)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Разпис на зала 608 Е' })).not.toBeInTheDocument();
+    expect(calls.at(-1)).toBe('sheets {}');
+    expect(screen.getByRole('button', { name: /HTML експорт/ })).toBeEnabled();
+  });
+
+  it('is cleared together with the other filters', async () => {
+    mockRooms();
+    show();
+    await loaded();
+    await choose('Зала', ROOM);
+    await screen.findByRole('region', { name: 'Разпис на зала 608 Е' });
+    fireEvent.click(screen.getByRole('button', { name: 'Изчисти филтрите' }));
+    expect(await screen.findByRole('region', groupSheet)).toBeInTheDocument();
+    expect(screen.getByLabelText('Зала')).toHaveValue('');
+  });
+
+  it('says that the timetable has no such room', async () => {
+    mockRooms([]);
+    show();
+    await loaded();
+    await choose('Зала', ROOM);
+    expect(await screen.findByText(/В този разпис няма зала 608 Е/)).toBeInTheDocument();
+  });
+
+  it('only reads the sheet of a room, also on a draft', async () => {
+    mockRooms();
+    const draft = { ...run, publication: 'DRAFT', version: 1 } as TimetableStatus;
+    render(<TimetablesPage runs={[draft]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish />);
+    await loaded();
+    expect(screen.getByRole('region', { name: 'Редактиране на разписа' })).toBeInTheDocument();
+    await choose('Зала', ROOM);
+    await screen.findByRole('region', { name: 'Разпис на зала 608 Е' });
+    expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
   });
 });

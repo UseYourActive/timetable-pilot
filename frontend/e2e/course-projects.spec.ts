@@ -21,7 +21,7 @@ const FILTERS: FilterOptions = {
   studyForms: ['FULL_TIME'],
   academicYears: ['2026/2027'],
   departments: [],
-  faculties: [],
+  faculties: [], rooms: [],
 };
 
 test.use({ viewport: { width: 360, height: 740 } });

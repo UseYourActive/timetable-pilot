@@ -17,6 +17,7 @@ import {
   unwrap,
   type DatasetSummary,
   type FilterOptions,
+  type RoomOption,
   type Sheet,
   type SheetQuery,
   type TimeGrid,
@@ -31,7 +32,7 @@ import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
 import { hasFilter } from '../lib/address';
 import { describeError } from '../lib/errors';
-import { timetableLabel } from '../lib/format';
+import { ROOM_TYPES, timetableLabel } from '../lib/format';
 import { narrowedHint, WRAPPED_HINT } from '../lib/narrowedHint';
 import { useFilterOptions } from '../lib/useFilterOptions';
 
@@ -105,8 +106,11 @@ export function TimetablesPage({
 }: Props) {
   const [query, setQuery] = useState<SheetQuery>({});
   const [text, setText] = useState('');
-  // The sheets with the timetable they belong to, so they are never shown under the name of another one.
-  const [answer, setAnswer] = useState<{ runId: string; sheets: Sheet[] }>();
+  // The chosen room: its sheet is shown instead of the sheets of the groups (#185).
+  const [room, setRoom] = useState<RoomOption>();
+  const roomId = room?.id;
+  // The sheets with the timetable and room they belong to, so they are never shown under the name of another one.
+  const [answer, setAnswer] = useState<{ runId: string; roomId?: string; sheets: Sheet[] }>();
   // The chosen teacher as last offered, so it stays shown when a narrowed /filters answer leaves it out.
   const [chosenTeacher, setChosenTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
@@ -115,7 +119,7 @@ export function TimetablesPage({
   const listed = namesPending ? [] : runs.filter((r) => r.status !== 'FAILED');
   const run = namesPending ? undefined : (runs.find((r) => r.id === selectedRun) ?? listed[0]);
   const runId = run?.id;
-  const sheets = answer?.runId === runId ? answer?.sheets : undefined;
+  const sheets = answer?.runId === runId && answer?.roomId === roomId ? answer?.sheets : undefined;
   // A run without a score is still being solved; the sheets are read again once it has one.
   const unscored = run?.score === undefined || run?.score === null;
   const { options, whole, error: filtersError, loading: filtersLoading } = useFilterOptions(runId, query, unscored);
@@ -123,10 +127,10 @@ export function TimetablesPage({
   const [reload, setReload] = useState(0);
   const status = run?.status;
   // What the sheets are asked with, a new object for every change: also a return to a former timetable is a new request.
-  const [request, setRequest] = useState({ runId, query, status, unscored, reload });
-  const sameList = request.runId === runId && request.query === query;
+  const [request, setRequest] = useState({ runId, roomId, query, status, unscored, reload });
+  const sameList = request.runId === runId && request.roomId === roomId && request.query === query;
   if (!sameList || request.status !== status || request.unscored !== unscored || request.reload !== reload) {
-    setRequest({ runId, query, status, unscored, reload });
+    setRequest({ runId, roomId, query, status, unscored, reload });
     if (!sameList) setVisible(PAGE);
   }
   /** The last request that has ended; while it is not the present one, the sheets are loading. */
@@ -159,7 +163,8 @@ export function TimetablesPage({
     }
   }
   // Only a solved draft can be changed, and only by staff (#163).
-  const editable = canPublish && run?.status === 'SOLVED' && run.publication === 'DRAFT';
+  // The sheet of a room is only read; classes are moved on the sheets of their groups.
+  const editable = !roomId && canPublish && run?.status === 'SOLVED' && run.publication === 'DRAFT';
   const editor = useLessonEditor({
     run,
     grid,
@@ -187,16 +192,18 @@ export function TimetablesPage({
   }, [text]);
 
   useEffect(() => {
-    const { runId, query } = request;
+    const { runId, roomId, query } = request;
     if (!runId) return;
     let current = true;
-    void api
-      .GET('/api/timetables/{timetableId}/sheets', {
-        params: { path: { timetableId: runId }, query },
-      })
+    const path = { timetableId: runId };
+    const read =
+      roomId === undefined
+        ? api.GET('/api/timetables/{timetableId}/sheets', { params: { path, query } })
+        : api.GET('/api/timetables/{timetableId}/room-sheets', { params: { path, query: { room: roomId } } });
+    void read
       .then((r) => {
         if (!current) return;
-        setAnswer({ runId, sheets: unwrap(r) });
+        setAnswer({ runId, roomId, sheets: unwrap(r) });
         setEnded({ request });
       })
       .catch((e: unknown) => current && setEnded({ request, error: describeError(e) }));
@@ -217,6 +224,11 @@ export function TimetablesPage({
     const offered = options?.teachers ?? [];
     return teacher && !offered.some((t) => t.id === teacher.id) ? [...offered, teacher] : offered;
   }, [options, teacher]);
+  // As the teacher: a room that another timetable does not have stays shown, so it can be cleared.
+  const rooms = useMemo(() => {
+    const offered = options?.rooms ?? [];
+    return room && !offered.some((r) => r.id === room.id) ? [...offered, room] : offered;
+  }, [options, room]);
   const loading = sheetsLoading || filtersLoading || namesPending || (runs.length === 0 && !runsLoaded);
 
   const select = (
@@ -240,6 +252,7 @@ export function TimetablesPage({
 
   const clearFilters = () => {
     setChosenTeacher(undefined);
+    setRoom(undefined);
     setText('');
     // The same object when only text was typed that is not in the query yet: nothing has to be read again.
     setQuery((q) => (hasFilter(q) || q.q ? {} : q));
@@ -330,6 +343,32 @@ export function TimetablesPage({
               />
             )}
           />
+          <Autocomplete
+            size="small"
+            sx={{ minWidth: { md: 280 } }}
+            options={rooms}
+            getOptionLabel={(r) => r.id}
+            renderOption={({ key, ...props }, r) => (
+              <li key={key} {...props}>
+                {`${r.id} — ${ROOM_TYPES[r.type]}, ${r.capacity} места`}
+              </li>
+            )}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            clearText="Изчисти"
+            openText="Отвори"
+            closeText="Затвори"
+            noOptionsText="Няма зали"
+            value={room ?? null}
+            onChange={(_, r) => setRoom(r ?? undefined)}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Зала"
+                helperText={room && 'Показва се само разписът на залата; другите филтри и експортът не важат за него'}
+                sx={WRAPPED_HINT}
+              />
+            )}
+          />
           {select('Специалност', 'specialty', options?.specialties, whole?.specialties)}
           {select('Курс', 'course', options?.courses, whole?.courses)}
           {select('Група', 'group', options?.groups, whole?.groups)}
@@ -355,13 +394,14 @@ export function TimetablesPage({
                 )
               }
               onClick={() => void exportToTab(runId)}
-              disabled={exporting}
+              // The export has only the sheets of the groups (#185).
+              disabled={exporting || !!room}
             >
               HTML експорт
             </Button>
           )}
           {/* Last, so no field moves when it appears (D9.2). */}
-          {(hasFilter(query) || text !== '') && <Button onClick={clearFilters}>Изчисти филтрите</Button>}
+          {(hasFilter(query) || text !== '' || room) && <Button onClick={clearFilters}>Изчисти филтрите</Button>}
         </Stack>
         {/* When only the datasets failed, the timetables are up to date and the message below says what is missing. */}
         {outdated && <OutdatedWarning reason={loadError} sx={{ mt: 2 }} />}
@@ -395,11 +435,13 @@ export function TimetablesPage({
         )}
         {!error && !sheetsLoading && sheets?.length === 0 && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            Няма разписи, отговарящи на търсенето. Махнете някой филтър или потърсете друго.
+            {room
+              ? `В този разпис няма зала ${room.id}. Изберете друга зала или изчистете полето „Зала“.`
+              : 'Няма разписи, отговарящи на търсенето. Махнете някой филтър или потърсете друго.'}
           </Alert>
         )}
       </Paper>
-      {sheets && sheets.length > 0 && (
+      {!room && sheets && sheets.length > 0 && (
         <Typography variant="body2" color="text.secondary">
           {sheets.length === 1 ? '1 разпис' : `${sheets.length} разписа`}
           {sheets.length > visible ? `, показани ${visible}` : ''} — филтрирайте по

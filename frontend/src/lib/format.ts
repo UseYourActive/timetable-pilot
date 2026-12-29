@@ -1,4 +1,4 @@
-import type { DatasetSummary, SheetEntry, TimeGrid, TimetableStatus } from '../api/client';
+import type { DatasetSummary, Schemas, SheetEntry, TimeGrid, TimetableStatus } from '../api/client';
 
 /** "7¹⁵" style hour label parts, as on the official sheet. */
 export function hourParts(time: string): { hour: string; minutes: string } {
@@ -6,9 +6,24 @@ export function hourParts(time: string): { hour: string; minutes: string } {
   return { hour: String(Number(hour)), minutes };
 }
 
-/** Text of one class in a cell, following the official sheet. */
+/** The room types as the user reads them. */
+export const ROOM_TYPES: Record<Schemas['RoomType'], string> = {
+  LECTURE_HALL: 'лекционна зала',
+  SEMINAR_ROOM: 'семинарна зала',
+  COMPUTER_LAB: 'компютърна лаборатория',
+  SPORTS_HALL: 'спортна зала',
+};
+
+/** "3,1 %": a percentage with one decimal, as written in Bulgarian. */
+export function formatPercent(value: number): string {
+  return `${value.toFixed(1).replace('.', ',')} %`;
+}
+
+/** Text of one class in a cell, following the official sheet; on a room sheet (with `groups`) who is in the room. */
 export function entryLines(entry: SheetEntry): string[] {
   const weeks = entry.weeks ? `(${entry.weeks}) ` : '';
+  // The room is in the header of its own sheet, so the cell names the groups instead.
+  if (entry.groups) return [`${weeks}${entry.typeLabel} ${entry.subjectShort}`, entry.teacher, entry.groups];
   if (entry.type === 'LECTURE') {
     return [`${weeks}${entry.typeLabel} ${entry.subjectShort}`, entry.teacher, entry.room];
   }

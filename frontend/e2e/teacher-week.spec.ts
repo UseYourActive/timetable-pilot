@@ -17,7 +17,7 @@ const FILTERS: FilterOptions = {
   studyForms: ['FULL_TIME'],
   academicYears: ['2026/2027'],
   departments: [],
-  faculties: [],
+  faculties: [], rooms: [],
 };
 const LECTURE = {
   ...SHEETS[0].entries[0],

@@ -21,7 +21,7 @@ const FILTERS: FilterOptions = {
   studyForms: ['FULL_TIME'],
   academicYears: ['2026/2027'],
   departments: [],
-  faculties: [],
+  faculties: [], rooms: [],
 };
 const weeks = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
 const lesson = { ...SHEETS[0].entries[0], day: 'TUESDAY', subgroup: '*' };

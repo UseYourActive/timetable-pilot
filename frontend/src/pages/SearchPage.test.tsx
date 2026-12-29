@@ -86,7 +86,7 @@ const options = {
   studyForms: ['FULL_TIME'],
   academicYears: ['2026/2027'],
   departments: [],
-  faculties: [],
+  faculties: [], rooms: [],
 };
 // The key is CalendarExporter.groupKey('sit-2-1'): "group-" and 16 hex digits of the SHA-256 of the sheet key.
 const calendar = { key: 'group-703c63fa1abddef7', name: 'СИТ, 2 курс, група 1', kind: 'GROUP', url: '/api/calendars/group-703c63fa1abddef7' };

@@ -5,7 +5,7 @@ import { RUN, SHEETS } from './fixtures/sheets';
 /** The names in the select „Разпис“ fit on a phone, also with a long name of the data (F11, F14, #556). */
 
 const FILTERS: FilterOptions = {
-  teachers: [], specialties: [], courses: [], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [],
+  teachers: [], specialties: [], courses: [], groups: [], studyForms: [], academicYears: [], departments: [], faculties: [], rooms: [],
 };
 const TOKEN = `x.${btoa(JSON.stringify({ preferred_username: 'planner' }))}.y`;
 const LONG_NAMES = {
