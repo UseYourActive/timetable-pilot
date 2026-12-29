@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:33:20.170Z",
+  "at": "2026-12-29T03:34:36.610Z",
   "limit": null,
   "tickets": [
     {
@@ -60,10 +60,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 270,
@@ -239,11 +239,11 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/pages/SearchPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 498,
@@ -267,10 +267,10 @@
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
       "kind": "same-file",
-      "reason": "same file as ticket #558: `frontend/src/components/LessonEditor.tsx`",
+      "reason": "same file as ticket #556: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/LessonEditor.tsx\",null,558,null,null,null,null]",
-      "since": "2026-12-29T03:18:22.268Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,556,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 519,
@@ -282,22 +282,13 @@
       "since": "2026-12-28T22:47:47.388Z"
     },
     {
-      "issue": 522,
-      "title": "[deps] nginx 1.29-alpine to 1.31-alpine in the client image: security update, incomplete notes",
-      "kind": "pr",
-      "reason": "PR #748 is approved and waits to be merged; no ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,748,null,null,null,null,null]",
-      "since": "2026-12-29T03:16:54.294Z"
-    },
-    {
       "issue": 523,
       "title": "[deps] Node 24 to 26 in the client image: move CI and the docs in the same step",
-      "kind": "same-kind",
-      "reason": "no files named, and a frontend-developer is already at work",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-kind\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-28T12:20:30.785Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 527,
@@ -393,19 +384,19 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #494: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,494,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 556,
       "title": "Разписи names timetables by creation time and solver score, also for visitors",
-      "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/App.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 558,
@@ -429,28 +420,19 @@
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #494: `frontend/src/components/ExamScheduleView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
-    },
-    {
-      "issue": 568,
-      "title": "The back button leaves the application instead of returning to the last tab",
-      "kind": "pr",
-      "reason": "PR #750 is approved and waits to be merged; 9 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,750,null,null,null,null,null]",
-      "since": "2026-12-29T03:11:03.818Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/ExamScheduleView.tsx\",null,494,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
       "kind": "same-file",
-      "reason": "same file as PR #750: `frontend/src/App.tsx`",
+      "reason": "same file as ticket #494: `frontend/src/lib/errors.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",750,null,null,null,null,null]",
-      "since": "2026-12-29T02:54:48.478Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/errors.ts\",null,494,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 572,
@@ -473,13 +455,11 @@
     {
       "issue": 580,
       "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #741",
-      "also": [
-        "PR #741 is being changed"
-      ],
-      "state": "[\"running\",null,null,741,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T02:51:04.040Z"
+      "kind": "blocked",
+      "reason": "blocked: waits for the ticket writer to correct it",
+      "also": [],
+      "state": "[\"blocked\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 592,
@@ -556,11 +536,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 is approved and waits to be merged; 2 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T03:30:27.186Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 623,
@@ -592,15 +572,6 @@
       "since": "2026-12-29T02:46:55.081Z"
     },
     {
-      "issue": 635,
-      "title": "tools/ci/maven-plugins.sh waits and tries again when the download of Maven itself gets HTTP 429",
-      "kind": "pr",
-      "reason": "PR #730 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,730,null,null,null,null,null]",
-      "since": "2026-12-29T03:11:03.818Z"
-    },
-    {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
@@ -621,11 +592,11 @@
     {
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
-      "kind": "waits-for",
-      "reason": "waits for ticket #568",
+      "kind": "same-file",
+      "reason": "same file as ticket #494: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[568],null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,494,null,null,null,null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 715,
@@ -666,11 +637,11 @@
     {
       "issue": 758,
       "title": "Quick check: run the thesis listing tests when a class cited in the thesis changes",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T03:26:28.007Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T03:34:36.610Z"
     },
     {
       "issue": 759,
