@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:44:54.067Z",
+  "at": "2026-12-29T04:46:11.904Z",
   "limit": null,
   "tickets": [
     {
@@ -275,13 +275,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T04:40:08.029Z"
+      "kind": "pr",
+      "reason": "PR #770 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
+      "since": "2026-12-29T04:46:11.904Z"
     },
     {
       "issue": 530,
@@ -413,10 +411,10 @@
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "same-file",
-      "reason": "same file as PR #770: `thesis/chapters/5.5-analysis.md`",
+      "reason": "same file as PR #770: `thesis/test-cases.json`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/5.5-analysis.md\",770,null,null,null,null,null]",
-      "since": "2026-12-29T04:10:38.323Z"
+      "state": "[\"same-file\",null,\"thesis/test-cases.json\",770,null,null,null,null,null]",
+      "since": "2026-12-29T04:46:11.904Z"
     },
     {
       "issue": 595,
@@ -495,11 +493,13 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,738,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T04:44:54.067Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #738",
+      "also": [
+        "PR #738 is being changed"
+      ],
+      "state": "[\"running\",null,null,738,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T04:46:11.904Z"
     },
     {
       "issue": 625,
