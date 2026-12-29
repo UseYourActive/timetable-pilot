@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:50:48.436Z",
+  "at": "2026-12-29T05:51:56.198Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,13 @@
     {
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,786,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T05:50:48.436Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #786",
+      "also": [
+        "PR #786 is being changed"
+      ],
+      "state": "[\"running\",null,null,786,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T05:51:56.198Z"
     },
     {
       "issue": 319,
@@ -267,12 +269,12 @@
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #770",
+      "reason": "running: code-reviewer on PR #770",
       "also": [
         "PR #770 is being changed"
       ],
-      "state": "[\"running\",null,null,770,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:50:48.436Z"
+      "state": "[\"running\",null,null,770,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:51:56.198Z"
     },
     {
       "issue": 538,
@@ -490,7 +492,9 @@
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #788 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-29T05:45:40.877Z"
     }
