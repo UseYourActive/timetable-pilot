@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:07:01.692Z",
+  "at": "2026-12-29T17:07:45.404Z",
   "limit": null,
   "tickets": [
     {
@@ -244,6 +244,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T17:02:13.054Z"
+    },
+    {
+      "issue": 874,
+      "title": "Decide what happens to a class when its teacher is absent, and show it to students",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:07:45.404Z"
     }
   ]
 }
