@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:16:35.897Z",
+  "at": "2026-12-29T01:17:47.988Z",
   "tickets": [
     {
       "issue": 105,
@@ -503,11 +503,11 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "pr",
-      "reason": "PR #707 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,707,null,null,null,null,null]",
-      "since": "2026-12-29T00:57:20.129Z"
+      "state": "[\"next\",null,null,707,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:17:47.988Z"
     },
     {
       "issue": 562,
@@ -548,11 +548,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "pr",
-      "reason": "PR #714 waits for its checks",
+      "kind": "next",
+      "reason": "next: thesis-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,714,null,null,null,null,null]",
-      "since": "2026-12-29T01:03:21.549Z"
+      "state": "[\"next\",null,null,714,null,null,null,\"thesis-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:17:47.988Z"
     },
     {
       "issue": 570,
@@ -685,11 +685,11 @@
     {
       "issue": 602,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "pr",
-      "reason": "PR #718 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,718,null,null,null,null,null]",
-      "since": "2026-12-29T00:58:19.256Z"
+      "state": "[\"next\",null,null,718,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:17:47.988Z"
     },
     {
       "issue": 606,
