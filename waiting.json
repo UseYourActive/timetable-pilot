@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:02:47.345Z",
+  "at": "2026-12-29T08:04:20.590Z",
   "limit": null,
   "tickets": [
     {
@@ -294,10 +294,10 @@
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
       "kind": "same-file",
-      "reason": "same file as ticket #761: `tools/workspace/check.mjs`",
+      "reason": "same file as PR #803: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",null,761,null,null,null,null]",
-      "since": "2026-12-29T07:35:15.926Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",803,null,null,null,null,null]",
+      "since": "2026-12-29T08:04:20.590Z"
     },
     {
       "issue": 626,
@@ -323,7 +323,7 @@
       "kind": "running",
       "reason": "running: security-reviewer on PR #802",
       "also": [
-        "PR #802 is being changed"
+        "PR #802 is approved and waits to be merged; 2 tickets wait for its files"
       ],
       "state": "[\"running\",null,null,802,null,null,null,\"security-reviewer\",null]",
       "since": "2026-12-29T08:02:47.345Z"
@@ -331,11 +331,11 @@
     {
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #803 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T08:00:13.835Z"
+      "state": "[\"pr\",\"checks\",null,803,null,null,null,null,null]",
+      "since": "2026-12-29T08:04:20.590Z"
     }
   ]
 }
