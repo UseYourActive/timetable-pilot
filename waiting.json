@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:44:52.338Z",
+  "at": "2026-12-29T21:46:17.145Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 869,
       "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T21:44:52.338Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T21:46:17.145Z"
     },
     {
       "issue": 870,
@@ -167,11 +167,11 @@
     {
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T21:44:52.338Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T21:46:17.145Z"
     },
     {
       "issue": 882,
@@ -194,11 +194,11 @@
     {
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T21:44:52.338Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T21:46:17.145Z"
     },
     {
       "issue": 888,
@@ -219,24 +219,13 @@
       "since": "2026-12-29T19:04:41.160Z"
     },
     {
-      "issue": 891,
-      "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T21:44:52.338Z"
-    },
-    {
       "issue": 892,
       "title": "Зали: a page for staff with every room, a form to correct or close one, and the count of confirmed rooms",
-      "kind": "waits-for",
-      "reason": "waits for ticket #891",
-      "also": [
-        "waits until 2027-01-09 00:00 UTC (line `Not before:`)"
-      ],
-      "state": "[\"waits-for\",null,null,null,null,[891],null,null,null]",
-      "since": "2026-12-29T18:07:25.410Z"
+      "kind": "not-before",
+      "reason": "waits until 2027-01-09 00:00 UTC (line `Not before:`)",
+      "also": [],
+      "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T21:46:17.145Z"
     },
     {
       "issue": 894,
@@ -277,11 +266,11 @@
     {
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T21:44:52.338Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T21:46:17.145Z"
     },
     {
       "issue": 900,
