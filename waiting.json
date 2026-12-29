@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:03:19.035Z",
+  "at": "2026-12-29T18:05:51.283Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #890 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T17:40:22.822Z"
+      "state": "[\"pr\",\"checks\",null,890,null,null,null,null,null]",
+      "since": "2026-12-29T18:05:51.283Z"
     },
     {
       "issue": 869,
@@ -258,10 +258,10 @@
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
       "kind": "same-file",
-      "reason": "same file as ticket #868: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
+      "reason": "same file as PR #890: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",null,868,null,null,null,null]",
-      "since": "2026-12-29T17:47:44.736Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",890,null,null,null,null,null]",
+      "since": "2026-12-29T18:05:51.283Z"
     },
     {
       "issue": 884,
@@ -284,11 +284,11 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "same-file",
-      "reason": "same file as ticket #868: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/MoveResourceTest.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/MoveResourceTest.java\",null,868,null,null,null,null]",
-      "since": "2026-12-29T18:01:39.653Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T18:05:51.283Z"
     },
     {
       "issue": 887,
