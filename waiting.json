@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:26:39.006Z",
+  "at": "2026-12-29T04:27:53.482Z",
   "limit": null,
   "tickets": [
     {
@@ -232,11 +232,13 @@
     {
       "issue": 494,
       "title": "\"Моите изпити\" on the search page after the faculty number lookup",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,764,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T04:26:39.006Z"
+      "kind": "running",
+      "reason": "running: designer on PR #764",
+      "also": [
+        "PR #764 is being changed"
+      ],
+      "state": "[\"running\",null,null,764,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T04:27:53.482Z"
     },
     {
       "issue": 498,
@@ -528,13 +530,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #738",
-      "also": [
-        "PR #738 is being changed"
-      ],
-      "state": "[\"running\",null,null,738,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T03:59:07.089Z"
+      "kind": "pr",
+      "reason": "PR #738 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
+      "since": "2026-12-29T04:27:53.482Z"
     },
     {
       "issue": 625,
