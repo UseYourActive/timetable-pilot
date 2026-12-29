@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:21:53.400Z",
+  "at": "2026-12-29T23:22:57.620Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,929,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T23:21:53.400Z"
+      "kind": "running",
+      "reason": "running: designer on PR #929",
+      "also": [
+        "PR #929 is being changed"
+      ],
+      "state": "[\"running\",null,null,929,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T23:22:57.620Z"
     },
     {
       "issue": 882,
@@ -177,12 +179,12 @@
       "issue": 888,
       "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
       "kind": "running",
-      "reason": "running: designer on PR #928",
+      "reason": "running: ui-tester on PR #928",
       "also": [
         "PR #928 is being changed"
       ],
-      "state": "[\"running\",null,null,928,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T23:20:07.536Z"
+      "state": "[\"running\",null,null,928,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T23:22:57.620Z"
     },
     {
       "issue": 889,
@@ -242,12 +244,12 @@
       "issue": 899,
       "title": "Weekly commitments of a teacher with their notes, and the decision „Не е заетост“: GET and PUT /api/teacher-commitments",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #923",
+      "reason": "running: code-reviewer on PR #923",
       "also": [
         "PR #923 is being changed"
       ],
-      "state": "[\"running\",null,null,923,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T23:20:07.536Z"
+      "state": "[\"running\",null,null,923,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T23:22:57.620Z"
     },
     {
       "issue": 900,
