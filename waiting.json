@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:33:13.947Z",
+  "at": "2026-12-29T07:35:15.926Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #800: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",800,null,null,null,null,null]",
+      "since": "2026-12-29T07:35:15.926Z"
     },
     {
       "issue": 270,
@@ -161,10 +161,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as ticket #638: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #800: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,638,null,null,null,null]",
-      "since": "2026-12-29T07:30:14.394Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",800,null,null,null,null,null]",
+      "since": "2026-12-29T07:35:15.926Z"
     },
     {
       "issue": 447,
@@ -196,11 +196,11 @@
     {
       "issue": 499,
       "title": "Clear all filters on Разписи, and a hint when other filters narrow a select",
-      "kind": "pr",
-      "reason": "PR #799 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,799,null,null,null,null,null]",
-      "since": "2026-12-29T07:28:50.486Z"
+      "state": "[\"next\",null,null,799,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T07:35:15.926Z"
     },
     {
       "issue": 518,
@@ -336,10 +336,10 @@
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
       "kind": "same-file",
-      "reason": "same file as ticket #638: `tools/ci/paths.mjs`",
+      "reason": "same file as ticket #761: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",null,638,null,null,null,null]",
-      "since": "2026-12-29T07:30:14.394Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",null,761,null,null,null,null]",
+      "since": "2026-12-29T07:35:15.926Z"
     },
     {
       "issue": 626,
@@ -353,11 +353,11 @@
     {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #800 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T07:31:18.584Z"
+      "state": "[\"pr\",\"checks\",null,800,null,null,null,null,null]",
+      "since": "2026-12-29T07:35:15.926Z"
     },
     {
       "issue": 699,
@@ -372,10 +372,10 @@
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
       "kind": "same-file",
-      "reason": "same file as ticket #638: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #800: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,638,null,null,null,null]",
-      "since": "2026-12-29T07:30:14.394Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",800,null,null,null,null,null]",
+      "since": "2026-12-29T07:35:15.926Z"
     },
     {
       "issue": 761,
