@@ -103,8 +103,6 @@ An earlier approval is no proof, and any confirmed problem still rejects, also i
 ## New ideas
 Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
 
-The idea agent rests until 2027-01-15, a week after the thesis is handed in, so that the open tickets are finished first (decision of the owner, 2026-12-29). It starts again by itself the day after; the date is in `scheduled-agents.yml`.
-
 ## The thesis text
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.
 
