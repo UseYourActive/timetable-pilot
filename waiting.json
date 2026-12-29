@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:34:06.480Z",
+  "at": "2026-12-29T18:36:20.677Z",
   "limit": null,
   "tickets": [
     {
@@ -239,13 +239,11 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #898",
-      "also": [
-        "PR #898 is being changed"
-      ],
-      "state": "[\"running\",null,null,898,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T18:34:06.480Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,898,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T18:36:20.677Z"
     },
     {
       "issue": 887,
