@@ -96,4 +96,7 @@ A rule that is not in the table appears in the comment as *new* until it is judg
 1. `low-contrast` and `tiny-text`: measured, no taste in them, and they agree with axe and D3.2. Done: they block since #446.
 2. `nested-cards` and `line-length`: #218 repaired the six findings and the one above. Done: they block since #447.
 3. Not `flat-type-hierarchy` and `straggler` (off), and no new rule before it has a verdict here.
+Proof of 2: with an outlined `Paper` planted inside the first card of Импорт, `design` and `ci-ok` were red
+([run 52493104972](https://github.com/UseYourActive/timetable-pilot/actions/runs/52493104972)); the commit is reverted.
+
 Blocking means the verdict *block* in `rules.mjs` and in the table above.
