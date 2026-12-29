@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:24:26.606Z",
+  "at": "2026-12-29T23:28:21.313Z",
   "limit": null,
   "tickets": [
     {
@@ -295,11 +295,11 @@
     {
       "issue": 925,
       "title": "Fix SonarQube rule java:S1845: Rename field \"built\" to prevent any misunderstanding/clash with field \"BUILT\".",
-      "kind": "pr",
-      "reason": "PR #927 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,927,null,null,null,null,null]",
-      "since": "2026-12-29T23:17:46.932Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T23:28:21.313Z"
     }
   ]
 }
