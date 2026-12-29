@@ -374,6 +374,10 @@ The Q005 browser check called `page.goto('/#timetables')` once per run. From the
 `deploy/sample.sh` read its state with `sed … file | tail` in `x="$(state …)"`. On a new installation the file did not exist, so with `set -euo pipefail` the assignment failed and the script ended before it imported or logged anything. The same call inside `[ "$(state …)" = yes ]` survived, which hid the bug.
 **Rule:** a helper used in command substitutions never fails for an expected case (missing file, no match), and a script that must say what is missing has an `ERR` trap that names the line.
 
+### A second Docker daemon removed the network of the first (2026-12-29, [#474](https://github.com/UseYourActive/timetable-pilot/issues/474))
+To test `daemon.json` without restarting Docker, a second `dockerd` ran with its own data directory and `--bridge=none`. That option deletes the interface `docker0`, which both daemons share: the workspace database lost its connection and no container could start. Creating `docker0` again with its old address and attaching the container's interface repaired it.
+**Rule:** never start a second `dockerd` in the network of the machine; give it a network namespace of its own (`unshare --net`), or leave the test to `server-install.yml`.
+
 ### A fixed list of services missed the one `main` had just gained ([#318](https://github.com/UseYourActive/timetable-pilot/issues/318), found in review)
 `deploy/update.sh` removed the monitoring by five names, and `server-install.yml` looked for the same five. Meanwhile #315 added Tempo to the profile on `main`: the merge was clean, CI was green, and switching the monitoring off left Tempo running, with a volume without a limit.
 **Rule:** read the members of a Compose profile from `docker compose config`, never from a list, and let the check fail for a member it does not know. Test a switch on a running installation, not only on an empty one.
