@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:59:36.259Z",
+  "at": "2026-12-29T17:00:38.396Z",
   "limit": null,
   "tickets": [
     {
@@ -122,11 +122,11 @@
     {
       "issue": 597,
       "title": "A better search for the whole university: compare moves and acceptance, keep the best",
-      "kind": "pr",
-      "reason": "PR #849 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,849,null,null,null,null,null]",
-      "since": "2026-12-29T16:54:37.546Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T17:00:38.396Z"
     },
     {
       "issue": 598,
@@ -194,11 +194,13 @@
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,866,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T16:59:36.259Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #866",
+      "also": [
+        "PR #866 is being changed"
+      ],
+      "state": "[\"running\",null,null,866,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T17:00:38.396Z"
     },
     {
       "issue": 867,
