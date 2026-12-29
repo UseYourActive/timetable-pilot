@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:03:00.650Z",
+  "at": "2026-12-29T05:04:12.159Z",
   "limit": null,
   "tickets": [
     {
@@ -277,20 +277,20 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:04:12.159Z"
     },
     {
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:04:12.159Z"
     },
     {
       "issue": 538,
@@ -358,11 +358,11 @@
     {
       "issue": 573,
       "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-29T05:04:12.159Z"
     },
     {
       "issue": 592,
@@ -439,20 +439,20 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T04:59:44.060Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T05:04:12.159Z"
     },
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "pr",
-      "reason": "PR #738 is approved and waits to be merged; 5 tickets wait for its files",
+      "reason": "PR #738 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,738,null,null,null,null,null]",
-      "since": "2026-12-29T05:02:06.056Z"
+      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
+      "since": "2026-12-29T05:04:12.159Z"
     },
     {
       "issue": 625,
@@ -502,11 +502,11 @@
     {
       "issue": 727,
       "title": "Security: Executing a command with a relative path (java/relative-path-command)",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:03:00.650Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:04:12.159Z"
     },
     {
       "issue": 737,
