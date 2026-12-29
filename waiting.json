@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:28:26.114Z",
+  "at": "2026-12-29T03:30:27.186Z",
   "limit": null,
   "tickets": [
     {
@@ -14,13 +14,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #721",
-      "also": [
-        "PR #721 is approved and waits to be merged; 2 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,721,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T03:26:28.007Z"
+      "kind": "pr",
+      "reason": "PR #721 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,721,null,null,null,null,null]",
+      "since": "2026-12-29T03:30:27.186Z"
     },
     {
       "issue": 120,
@@ -376,11 +374,13 @@
     {
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
-      "kind": "pr",
-      "reason": "PR #754 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,754,null,null,null,null,null]",
-      "since": "2026-12-29T03:16:54.294Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #754",
+      "also": [
+        "PR #754 is being changed"
+      ],
+      "state": "[\"running\",null,null,754,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T03:30:27.186Z"
     },
     {
       "issue": 551,
@@ -558,13 +558,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #747",
-      "also": [
-        "PR #747 is being changed"
-      ],
-      "state": "[\"running\",null,null,747,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T03:27:31.833Z"
+      "kind": "pr",
+      "reason": "PR #747 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,747,null,null,null,null,null]",
+      "since": "2026-12-29T03:30:27.186Z"
     },
     {
       "issue": 623,
