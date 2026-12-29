@@ -1,6 +1,5 @@
 package bg.tuvarna.timetable.exams.control;
 
-import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -41,18 +40,5 @@ class ExamSessionRow {
     this.importedAt = importedAt;
     this.examCount = examCount;
     this.input = input;
-  }
-
-  ExamSessionInfo toInfo(ExamSessionInput parsed) {
-    ExamSessionInput.Session session = parsed.session();
-    return new ExamSessionInfo(
-        id,
-        name,
-        importedAt,
-        session.kind(),
-        session.studyForm(),
-        session.firstDay(),
-        session.lastDay(),
-        examCount);
   }
 }

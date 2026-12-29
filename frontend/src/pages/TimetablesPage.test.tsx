@@ -267,7 +267,7 @@ describe('TimetablesPage filters', () => {
   });
 
   it('sends the chosen filters only with the HTML export request', async () => {
-    vi.spyOn(window, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as never);
+    vi.spyOn(globalThis, 'open').mockReturnValue({ location: { href: '' }, close: vi.fn() } as never);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     const calls = mockGet();
     show();
@@ -438,7 +438,7 @@ describe('TimetablesPage HTML export (#356)', () => {
       close: vi.fn(),
       document: document.implementation.createHTMLDocument(''),
     };
-    const open = vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    const open = vi.spyOn(globalThis, 'open').mockReturnValue(tab as never);
     const blobs: Blob[] = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
       blobs.push(blob as Blob);
@@ -500,7 +500,7 @@ describe('TimetablesPage HTML export (#356)', () => {
         throw new DOMException('Blocked', 'SecurityError');
       },
     };
-    vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    vi.spyOn(globalThis, 'open').mockReturnValue(tab as never);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/export-1');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     mockGet();

@@ -128,7 +128,7 @@ export function TimetablesPage({
    * it through, and gets the export as a `blob:` URL once it has loaded with the login token.
    */
   async function exportToTab(timetableId: string) {
-    const tab = window.open('', '_blank');
+    const tab = globalThis.open('', '_blank');
     showLoading(tab);
     setExporting(true);
     setExportError(undefined);
@@ -136,7 +136,7 @@ export function TimetablesPage({
       const blob = await exportHtml(timetableId, query);
       const url = URL.createObjectURL(blob);
       if (tab) tab.location.href = url;
-      else window.open(url, '_blank');
+      else globalThis.open(url, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_LIFETIME);
     } catch (e) {
       tab?.close();
@@ -150,6 +150,7 @@ export function TimetablesPage({
   const editor = useLessonEditor({
     run,
     grid,
+    sheets,
     enabled: editable,
     onSaved: () => {
       setReload((n) => n + 1);

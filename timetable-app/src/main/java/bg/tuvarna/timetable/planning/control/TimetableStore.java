@@ -224,15 +224,13 @@ public class TimetableStore {
 
   @Transactional
   public Optional<TimetableRun> find(UUID id) {
-    return timetables.findByIdOptional(id).map(TimetableRow::toRun);
+    return timetables.listing(id).map(TimetableListing::toRun);
   }
 
   /** Newest first. */
   @Transactional
   public List<TimetableRun> list() {
-    return timetables.findAll(Sort.descending("createdAt")).stream()
-        .map(TimetableRow::toRun)
-        .toList();
+    return timetables.listings().stream().map(TimetableListing::toRun).toList();
   }
 
   /** The stored assignments as JSON, when the run has finished with a solution. */

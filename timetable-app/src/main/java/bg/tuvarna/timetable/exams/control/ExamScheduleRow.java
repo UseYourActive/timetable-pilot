@@ -1,9 +1,7 @@
 package bg.tuvarna.timetable.exams.control;
 
 import bg.tuvarna.timetable.exams.entity.ExamRun;
-import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
-import bg.tuvarna.timetable.planning.entity.RunStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -101,23 +99,22 @@ class ExamScheduleRow {
 
   /** The domain record of this row. */
   ExamRun toRun() {
-    String stored = publication;
-    PublicationState state =
-        stored == null
-            ? null
-            : new PublicationState(
-                Publication.valueOf(stored), publishedAt, publishedBy, cancelledAt, cancelledBy);
-    return new ExamRun(
-        id,
-        sessionId,
-        RunStatus.valueOf(status),
-        createdAt,
-        finishedAt,
-        timeLimitSeconds,
-        examCount,
-        unassigned,
-        score,
-        error,
-        state);
+    return new ExamScheduleListing(
+            id,
+            sessionId,
+            status,
+            createdAt,
+            finishedAt,
+            timeLimitSeconds,
+            examCount,
+            unassigned,
+            score,
+            error,
+            publication,
+            publishedAt,
+            publishedBy,
+            cancelledAt,
+            cancelledBy)
+        .toRun();
   }
 }

@@ -391,12 +391,14 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String academicYear,
       @Nullable String department,
       @Nullable String faculty) {
+    TimetableRun run = visible(timetableId);
+    boolean draft = run.isDraft();
     return sheets(
-            visible(timetableId),
+            run,
             new SheetFilter(
                 teacher, specialty, course, group, q, studyForm, academicYear, department, faculty))
         .stream()
-        .map(TimetablesResource::sheet)
+        .map(sheet -> draft ? draftSheet(sheet) : sheet(sheet))
         .toList();
   }
 
@@ -546,6 +548,15 @@ public class TimetablesResource implements TimetablesApi {
             .days(sheet.days().stream().map(TimetablesResource::day).toList())
             .electives(sheet.electives())
             .notes(sheet.notes());
+  }
+
+  /** The sheet of a draft: its pinned classes are marked for the editor (#558). */
+  private static Sheet draftSheet(bg.tuvarna.timetable.export.entity.Sheet sheet) {
+    return sheet(sheet)
+        .entries(
+            sheet.entries().stream()
+                .map(entry -> entry(entry).pinned(entry.pinned() ? true : null))
+                .toList());
   }
 
   static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {

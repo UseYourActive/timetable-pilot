@@ -19,6 +19,8 @@ import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -581,14 +583,26 @@ class ExamRunsTest {
     }
 
     @Override
-    public synchronized List<StoredSession> sessions(Set<UUID> ids) {
+    public synchronized List<SessionListing> sessions(Set<UUID> ids) {
       documentsRead.addAll(ids);
-      return ids.stream().map(sessions::get).toList();
+      return ids.stream().map(sessions::get).map(MemoryExams::listing).toList();
     }
 
     @Override
-    public synchronized List<StoredSession> sessions() {
-      return List.copyOf(sessions.values()).reversed();
+    public synchronized List<SessionListing> sessions() {
+      return List.copyOf(sessions.values()).reversed().stream().map(MemoryExams::listing).toList();
+    }
+
+    /** Takes the settings out of the document, as the database does. */
+    private static SessionListing listing(StoredSession stored) {
+      try {
+        String settings =
+            new ObjectMapper().readTree(stored.inputJson()).required("session").toString();
+        return new SessionListing(
+            stored.id(), stored.name(), stored.importedAt(), stored.examCount(), settings);
+      } catch (JsonProcessingException e) {
+        throw new IllegalStateException(e);
+      }
     }
 
     @Override

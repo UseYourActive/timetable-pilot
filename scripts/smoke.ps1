@@ -11,10 +11,11 @@
   local (default), stack, or a base URL.
 .PARAMETER Monitoring
   Checks the Compose profile monitoring instead (#311): Prometheus reports up == 1 for the server, and
-  Grafana answers with its provisioned Prometheus data source working and the three dashboards of #313
-  provisioned; then it plans the sample, waits for its export, logs in once and checks that every panel
+  Grafana answers with its provisioned Prometheus data source working and the dashboards of #313 and #316
+  provisioned; the statistics user of the databases can read no table and nothing
+  leads to the metrics of Keycloak; then it plans the sample, waits for its export, logs in once and checks that every panel
   of the dashboards has data and asks only for published metrics. Start it first with
-  `docker compose --profile monitoring up -d --wait`.
+  `COMPOSE_PROFILES=monitoring node tools/e2e/stack.mjs`.
 .EXAMPLE
   ./scripts/smoke.ps1 -Env local
 .EXAMPLE
@@ -124,6 +125,42 @@ function Test-Traces([string] $grafana, [hashtable] $headers) {
   Write-Step "Loki: $($lines.Count) log lines of the export carry trace_id $traceId; the link 'Trace' opens it in Tempo"
 }
 
+# The statistics user (#316) logs in over the network as the exporters do, and has no right on any table or sequence of
+# the application or of Keycloak; reading one is refused.
+function Test-StatisticsUser {
+  $password = if ($env:STATISTICS_PASSWORD) { $env:STATISTICS_PASSWORD } else { 'statistics' }
+  $rights = @"
+SELECT count(*) || ' ' || count(*) FILTER (WHERE CASE c.relkind WHEN 'S' THEN has_sequence_privilege(c.oid, 'USAGE, SELECT, UPDATE')
+  ELSE has_table_privilege(c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') OR has_any_column_privilege(c.oid, 'SELECT, INSERT, UPDATE') END)
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'
+"@
+  foreach ($target in @{ service = 'db'; database = 'timetable'; table = 'dataset' }, @{ service = 'keycloak-db'; database = 'keycloak'; table = 'user_entity' }) {
+    $psql = @('compose', 'exec', '-T', '-e', "PGPASSWORD=$password", $target.service, 'psql', '-h', $target.service, '-U', 'statistics', '-d', $target.database, '-qXAt', '-c')
+    $tables, $allowed = (& docker @psql $rights) -split ' '
+    if ($LASTEXITCODE -ne 0) { throw "The statistics user cannot log in to $($target.service)" }
+    if ([int] $tables -lt 10 -or $allowed -ne '0') { throw "The statistics user has rights on $allowed of $tables tables in $($target.service), expected none" }
+    $answer = & docker @psql "SELECT * FROM $($target.table) LIMIT 1" 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0 -or $answer -notmatch "permission denied for table $($target.table)") { throw "Reading $($target.table) as the statistics user answered: $answer" }
+    Write-Step "$($target.service): the statistics user has no right on any of $tables tables and sequences; $($target.table) is refused"
+  }
+}
+
+# The metrics of Keycloak (#316) exist on its management port inside the network only: neither the client nor the published
+# port of Keycloak answers them, and the management port is not published.
+function Test-KeycloakMetricsPrivate([string] $client, [string] $keycloak) {
+  $inside = docker compose exec -T prometheus wget -qO- http://keycloak:9000/metrics | Out-String
+  if ($inside -notmatch 'jvm_memory_used_bytes') { throw 'Keycloak has no metrics on port 9000 inside the network' }
+  $urls = @('/metrics', '/auth/metrics', '/q/metrics', '/api/metrics', '/auth/../metrics', '/realms/master/metrics' | ForEach-Object { "$client$_" }) + "$keycloak/metrics"
+  foreach ($url in $urls) {
+    $body = curl -s --path-as-is $url | Out-String
+    if ($body -match 'jvm_|agroal_|keycloak_user|http_server_requests') { throw "$url answers metrics" }
+  }
+  $ports = docker inspect (docker compose ps -q keycloak) --format '{{json .NetworkSettings.Ports}}' | ConvertFrom-Json
+  if ($ports.'9000/tcp') { throw 'The management port of Keycloak is published' }
+  Write-Step "Keycloak: metrics on port 9000 inside the network, on none of $($urls.Count) addresses from outside"
+}
+
 if ($Monitoring) {
   $prometheus = "http://localhost:$(if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' })"
   $grafana = "http://localhost:$(if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' })"
@@ -154,7 +191,7 @@ if ($Monitoring) {
   if ($health.status -ne 'OK') { throw "The Grafana data source is $($health.status): $($health.message)" }
   Write-Step "Grafana: data source $($source.name) provisioned and $($health.status)"
   # The dashboards of #313 are there without a click: provisioned from monitoring/grafana/dashboards.
-  foreach ($uid in 'timetable-overview', 'timetable-planning', 'timetable-export-login') {
+  foreach ($uid in 'timetable-overview', 'timetable-planning', 'timetable-export-login', 'timetable-databases') {
     $board = Invoke-RestMethod -Headers $headers "$grafana/api/dashboards/uid/$uid"
     Write-Step "Grafana: dashboard '$($board.dashboard.title)' provisioned with $(@($board.dashboard.panels).Count) panels"
   }
@@ -181,6 +218,8 @@ if ($Monitoring) {
     Invoke-RestMethod -Method Post -Uri "$client/auth/login" -ContentType 'application/json' `
       -Body (@{ username = 'staff.dev'; password = 'wrong' } | ConvertTo-Json) | Out-Null
   } catch { Write-Step "Login with a wrong password answered $([int] $_.Exception.Response.StatusCode)" }
+  Test-StatisticsUser
+  Test-KeycloakMetricsPrivate $client "http://localhost:$keycloakPort"
   # Two scrapes later every panel must show data, and no panel may ask for a name /q/metrics lacks.
   Start-Sleep -Seconds 35
   node (Join-Path $script:Root 'tools/monitoring/dashboards.mjs') --prometheus $prometheus --data

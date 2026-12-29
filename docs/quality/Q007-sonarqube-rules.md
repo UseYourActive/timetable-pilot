@@ -59,7 +59,7 @@ The other four conditions stay as built in. No limit is lower than before.
 | `typescript:S4204` the type `any` | | yes | 0 | The client is typed from the contract |
 | `typescript:S1135` TODO tags | | yes | 0 | Unfinished work goes into a ticket |
 | `typescript:S104` lines of a file | 1000 | yes | 0 | A page that grows splits into components |
-| `typescript:S7764` `globalThis` instead of `window` | | no | 37 | More than 20 findings: stays off until a ticket repairs them |
+| `typescript:S7764` `globalThis` instead of `window` | | yes | 0 | One way to reach the browser globals; works in the browser, in workers and in the tests on Node (repaired in #364) |
 
 A rule that is off produces no findings, so the numbers were counted on the code of `main` (generated
 `frontend/src/api/schema.d.ts` left out):
@@ -70,7 +70,7 @@ grep -h 'Thread.sleep' $(echo "$J" | grep src/test) | wc -l          # S2925: 11
 grep -h '@Deprecated' $J | wc -l; grep -h TODO $J | wc -l              # S1133, S1135: 0, 0
 wc -l $J | awk '$1>750 && $2!="total"' | wc -l                         # S104: 1
 grep -hE '(: any\b|as any\b|<any>|any\[\])' $T | wc -l; grep -h TODO $T | wc -l   # S4204, S1135: 0, 0
-grep -hE '\bwindow\.' $T | wc -l                                       # S7764: 37
+grep -hE '\bwindow\.' $T | wc -l                                       # S7764: 0
 ```
 
 Cognitive complexity (`S3776`) and method length (`S138`) are not in "Sonar way core" either; they

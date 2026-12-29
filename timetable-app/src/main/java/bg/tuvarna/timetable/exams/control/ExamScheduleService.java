@@ -122,7 +122,7 @@ public class ExamScheduleService {
         new ExamStore.StoredSession(
             UUID.randomUUID(), display, now(), input.exams().size(), write(input));
     store.saveSession(stored);
-    return info(stored);
+    return info(stored.id(), stored.name(), stored.importedAt(), stored.examCount(), session);
   }
 
   /** Imported sessions, newest first. */
@@ -130,7 +130,7 @@ public class ExamScheduleService {
     return store.sessions().stream().map(this::info).toList();
   }
 
-  /** The sessions of these runs by id; the document of each session is read once (#561). */
+  /** The sessions of these runs by id; each session is read once (#561). */
   public Map<UUID, ExamSessionInfo> sessionsOf(Collection<ExamRun> runs) {
     Set<UUID> ids = runs.stream().map(ExamRun::sessionId).collect(Collectors.toSet());
     return ids.isEmpty()
@@ -156,17 +156,19 @@ public class ExamScheduleService {
         .formatted(kind, form, DAY.format(session.firstDay()), DAY.format(session.lastDay()));
   }
 
-  private ExamSessionInfo info(ExamStore.StoredSession stored) {
-    ExamSessionInput.Session s = read(stored.inputJson(), ExamSessionInput.class).session();
-    return new ExamSessionInfo(
+  private ExamSessionInfo info(ExamStore.SessionListing stored) {
+    return info(
         stored.id(),
         stored.name(),
         stored.importedAt(),
-        s.kind(),
-        s.studyForm(),
-        s.firstDay(),
-        s.lastDay(),
-        stored.examCount());
+        stored.examCount(),
+        read(stored.settingsJson(), ExamSessionInput.Session.class));
+  }
+
+  private static ExamSessionInfo info(
+      UUID id, String name, OffsetDateTime importedAt, int exams, ExamSessionInput.Session s) {
+    return new ExamSessionInfo(
+        id, name, importedAt, s.kind(), s.studyForm(), s.firstDay(), s.lastDay(), exams);
   }
 
   /**

@@ -51,10 +51,39 @@ so every metric has at most the listed number of series. Names are as Prometheus
 | auth | `timetable_login_total` | counter | `outcome` (succeeded, failed, blocked, unavailable) | 4 | Login attempts; blocked is refused by the failed-login limit, unavailable means Keycloak did not answer |
 | server | `disk_free_bytes` | gauge | `path` (/) | 1 | Free space of the disk the server's container runs on, the disk of Docker (`DiskSpace`, #317) |
 | server | `disk_total_bytes` | gauge | `path` (/) | 1 | Size of that disk; the alert `LittleDiskSpace` fires below 10 % free |
+| db | `pg_up` | gauge | `job` (db, keycloak-db) | 2 | 1 when the exporter reaches its database (#316) |
+| db | `pg_database_size_bytes` | gauge | `job`, `datname` | 8 | Size of every database of the two PostgreSQL servers |
+| db | `pg_stat_database_numbackends` | gauge | `job`, `datname` | 8 | Open connections per database |
+| db | `pg_stat_database_deadlocks` | counter | `job`, `datname` | 8 | Deadlocks per database |
+| db | `pg_settings_max_connections` | gauge | `job` | 2 | Connections PostgreSQL allows |
+| db | `pg_stat_statements_seconds_total` | counter | `user`, `datname`, `queryid` | at most 200 | Time spent in a query of the timetable database |
+| db | `pg_stat_statements_calls_total` | counter | `user`, `datname`, `queryid` | at most 200 | How often that query ran |
+| db | `pg_stat_statements_query_id` | counter | `queryid`, `query` | at most 200 | Text of that query, 200 characters, `$1` instead of the values |
+| keycloak | `keycloak_user_events_total` | counter | `realm`, `event` (login, client_login, refresh_token, logout), `error` | one per error | Logins and token requests Keycloak answered; `error` is empty for a success |
+| keycloak | `agroal_active_count` | gauge | `datasource` | 1 | Connections Keycloak uses to its database |
+| keycloak | `agroal_available_count` | gauge | `datasource` | 1 | Free connections of that pool |
+| keycloak | `agroal_awaiting_count` | gauge | `datasource` | 1 | Requests that wait for a connection |
 
 The `format` values are the exporters of the code; a new exporter adds its own value. The component tests
 `PlanningMetricsResourceTest`, `ExportServiceTest` and `LoginMetricsResourceTest` read `/q/metrics` after an action
 and check that only these labels appear; `DiskSpaceResourceTest` checks the two disk numbers.
+
+The rows of `db` and `keycloak` are no code of ours (#316). Two exporters (`postgres_exporter`) read the statistics of the
+two PostgreSQL servers, and Keycloak answers `/metrics` on its management port 9000. That port is published nowhere, and
+neither the client's nginx nor Caddy forwards to it. Prometheus keeps only the names that a dashboard or an alert reads
+(`metric_relabel_configs`): about 200 series instead of 2600.
+
+The exporters log in as `statistics`. The service `statistics-user` (`monitoring/postgres/statistics-user.sh`) creates
+this user at every start with the profile: `pg_read_all_stats`, no right on any table, read-only transactions, at most
+five connections. The user and the extension `pg_stat_statements` live in the maintenance database `postgres`, so the
+timetable database and its backups stay as they are. PostgreSQL replaces the values of a query by `$1`, and commands
+such as `ALTER ROLE`, whose text could hold a password, are not recorded (`track_utility=off`).
+
+`COMPOSE_PROFILES=monitoring` switches it on: `db` then loads `pg_stat_statements`, and `keycloak` reads
+`monitoring/keycloak/monitoring.env`. The option `--profile monitoring` alone starts the containers, but Compose does not
+show it to other services: the slowest queries and Keycloak stay empty, and `statistics-user` says so in its log. Without
+the profile both run with their defaults. Switching the profile recreates `db` and `keycloak`, which takes some seconds.
+`tools/monitoring/databases.test.mjs` checks both settings, `scripts/smoke.ps1 -Monitoring` the rights and the ports.
 
 ### Alerts
 
@@ -67,7 +96,7 @@ firing alerts as JSON, without labels or values, for tickets from alerts (#319).
 
 ### Dashboards
 
-Grafana loads three dashboards at start (#313), folder *Timetable*, without a click: provisioning
+Grafana loads four dashboards at start (#313, #316), folder *Timetable*, without a click: provisioning
 `monitoring/grafana/provisioning/dashboards/timetable.yaml` reads the files of `monitoring/grafana/dashboards`,
 which `tools/monitoring/build-dashboards.mjs` writes (change that file, then run it; a test fails when the
 files differ). Every panel has a title, a unit and its question as description.
@@ -77,6 +106,7 @@ files differ). Every panel has a title, a unit and its question as description.
 | Timetable: overview | `timetable-overview` | services up, requests and 5xx answers per second, five slowest addresses, heap |
 | Timetable: planning | `timetable-planning` | runs by kind and event, average duration, score per kind and level over time, imports |
 | Timetable: export and login | `timetable-export-login` | oldest waiting event, export duration and count per format, failed exports, logins by outcome, blocked logins |
+| Timetable: databases and login | `timetable-databases` | both databases and Keycloak up, database size, free disk, connections, ten slowest queries of the timetable database; answer time, errors, logins, database connections and heap of Keycloak |
 
 Counters are shown as totals since the service started: they appear at their first event, so `increase()`
 would miss it. Counts of events that may not have happened end in `or on() vector(0)`, so a quiet system

@@ -143,6 +143,24 @@ describe('SheetView', () => {
   });
 });
 
+describe('SheetView with pinned classes (#558)', () => {
+  const pinned: Sheet = { ...sheet, entries: sheet.entries.map((e, i) => (i === 0 ? { ...e, pinned: true } : e)) };
+  const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+
+  it('marks only the pinned class of an editable sheet, with an icon and in words', () => {
+    render(<SheetView sheet={pinned} grid={DEFAULT_GRID} editing={editing} />);
+    const lecture = screen.getByRole('button', { name: 'л. Програмни среди, Р. Радков, 608 Е, закрепено' });
+    expect(within(lecture).getByTestId('PushPinIcon')).toBeInTheDocument();
+    const lab = screen.getByRole('button', { name: 'л.у. Програмни среди, Р. Радков, 404 ТВ' });
+    expect(within(lab).queryByTestId('PushPinIcon')).toBeNull();
+  });
+
+  it('renders a read-only sheet as without the pin', () => {
+    const plain = render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />).container.innerHTML;
+    expect(render(<SheetView sheet={pinned} grid={DEFAULT_GRID} />).container.innerHTML).toBe(plain);
+  });
+});
+
 describe('SheetView in one teaching week', () => {
   const all = Array.from({ length: 15 }, (_, i) => i + 1);
   const [lecture, lab] = sheet.entries;
