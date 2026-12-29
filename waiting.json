@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:49:08.061Z",
+  "at": "2026-12-29T00:49:59.388Z",
   "tickets": [
     {
       "issue": 105,
@@ -382,13 +382,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #689",
-      "also": [
-        "PR #689 is being changed"
-      ],
-      "state": "[\"running\",null,null,689,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:47:23.861Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,689,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T00:49:59.388Z"
     },
     {
       "issue": 537,
@@ -528,11 +526,13 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,707,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:49:08.061Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #707",
+      "also": [
+        "PR #707 is being changed"
+      ],
+      "state": "[\"running\",null,null,707,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:49:59.388Z"
     },
     {
       "issue": 562,
@@ -583,12 +583,12 @@
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
       "kind": "running",
-      "reason": "running: code-reviewer on PR #714",
+      "reason": "running: designer on PR #714",
       "also": [
         "PR #714 is being changed"
       ],
-      "state": "[\"running\",null,null,714,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:48:22.820Z"
+      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T00:49:59.388Z"
     },
     {
       "issue": 570,
@@ -647,13 +647,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #658",
-      "also": [
-        "PR #658 is approved and waits to be merged; 2 tickets wait for its files"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T00:48:22.820Z"
+      "kind": "pr",
+      "reason": "PR #658 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
+      "since": "2026-12-29T00:49:59.388Z"
     },
     {
       "issue": 591,
