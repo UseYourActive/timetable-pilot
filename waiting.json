@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:59:29.305Z",
+  "at": "2026-12-29T21:00:14.113Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 853,
       "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
       "kind": "pr",
-      "reason": "PR #916 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #916 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,916,null,null,null,null,null]",
-      "since": "2026-12-29T20:54:16.759Z"
+      "state": "[\"pr\",\"checks\",null,916,null,null,null,null,null]",
+      "since": "2026-12-29T21:00:14.113Z"
     },
     {
       "issue": 869,
@@ -190,15 +190,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[881],null,null,null]",
       "since": "2026-12-29T17:38:28.942Z"
-    },
-    {
-      "issue": 884,
-      "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T20:59:29.305Z"
     },
     {
       "issue": 885,
@@ -349,11 +340,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "waits-for",
-      "reason": "waits for ticket #884",
+      "kind": "next",
+      "reason": "next: thesis-writer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[884],null,null,null]",
-      "since": "2026-12-29T20:12:28.407Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"thesis-writer\",\"run\"]",
+      "since": "2026-12-29T21:00:14.113Z"
     }
   ]
 }
