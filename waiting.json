@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:12:41.827Z",
+  "at": "2026-12-29T09:14:31.252Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,806,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T09:12:41.827Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #806",
+      "also": [
+        "next: code-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,806,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T09:14:31.252Z"
     },
     {
       "issue": 447,
