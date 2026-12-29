@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:17:47.988Z",
+  "at": "2026-12-29T01:20:13.113Z",
   "tickets": [
     {
       "issue": 105,
@@ -13,11 +13,11 @@
     {
       "issue": 119,
       "title": "Thesis: complete check",
-      "kind": "pr",
-      "reason": "PR #721 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,721,null,null,null,null,null]",
-      "since": "2026-12-29T01:07:32.807Z"
+      "state": "[\"next\",null,null,721,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 120,
@@ -59,10 +59,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #720: `frontend/src/components/DayView.tsx`",
+      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",720,null,null,null,null,null]",
-      "since": "2026-12-29T01:05:39.831Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 270,
@@ -203,10 +203,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as ticket #578: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,578,null,null,null,null]",
-      "since": "2026-12-29T01:13:08.812Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 447,
@@ -256,13 +256,11 @@
     {
       "issue": 483,
       "title": "Week switcher on the public search page: this week by default, ‹ ›, and \"Цял семестър\"",
-      "kind": "running",
-      "reason": "running: designer on PR #719",
-      "also": [
-        "PR #719 is being changed"
-      ],
-      "state": "[\"running\",null,null,719,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T01:13:08.812Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,719,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 494,
@@ -366,13 +364,11 @@
     {
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #689",
-      "also": [
-        "PR #689 is being changed"
-      ],
-      "state": "[\"running\",null,null,689,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T01:15:20.956Z"
+      "kind": "pr",
+      "reason": "PR #689 is approved and waits to be merged; 10 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,689,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 537,
@@ -458,11 +454,11 @@
     {
       "issue": 554,
       "title": "Search on a phone leaves out the course projects of a group",
-      "kind": "pr",
-      "reason": "PR #720 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,720,null,null,null,null,null]",
-      "since": "2026-12-29T01:05:39.831Z"
+      "state": "[\"next\",null,null,720,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 555,
@@ -503,11 +499,13 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,707,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:17:47.988Z"
+      "kind": "running",
+      "reason": "running: designer on PR #707",
+      "also": [
+        "next: code-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,707,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 562,
@@ -548,11 +546,13 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "next",
-      "reason": "next: thesis-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,714,null,null,null,\"thesis-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:17:47.988Z"
+      "kind": "running",
+      "reason": "running: designer on PR #714",
+      "also": [
+        "PR #714 is being changed"
+      ],
+      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 570,
@@ -584,11 +584,11 @@
     {
       "issue": 578,
       "title": "CI: run the browser tests (e2e) only when something they test has changed",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #723 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:15:20.956Z"
+      "state": "[\"pr\",\"checks\",null,723,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 579,
@@ -611,13 +611,11 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "running",
-      "reason": "running: docs-keeper on PR #658",
-      "also": [
-        "PR #658 is being changed"
-      ],
-      "state": "[\"running\",null,null,658,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T01:16:35.897Z"
+      "kind": "pr",
+      "reason": "PR #658 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,658,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 592,
@@ -685,11 +683,13 @@
     {
       "issue": 602,
       "title": "Pre-fetch the Surefire JUnit provider in tools/ci/maven-plugins.sh, so a restored Maven cache can run the tests",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,718,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T01:17:47.988Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #718",
+      "also": [
+        "PR #718 is being changed"
+      ],
+      "state": "[\"running\",null,null,718,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 606,
@@ -722,10 +722,10 @@
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
       "kind": "same-file",
-      "reason": "same file as ticket #578: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,578,null,null,null,null]",
-      "since": "2026-12-29T01:13:08.812Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 625,
@@ -758,10 +758,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as ticket #578: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #723: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,578,null,null,null,null]",
-      "since": "2026-12-29T01:13:08.812Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",723,null,null,null,null,null]",
+      "since": "2026-12-29T01:20:13.113Z"
     },
     {
       "issue": 669,
