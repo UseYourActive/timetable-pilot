@@ -14,6 +14,7 @@ import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -193,19 +194,25 @@ final class OfficialScoreRun {
                     l -> List.<Object>of(l.getTeacher().id(), l.getCalendarDay()),
                     LinkedHashMap::new,
                     Collectors.toList()));
-    Map<List<Object>, List<Lesson>> groupDays = new LinkedHashMap<>();
+    Map<StudentGroup, Map<CalendarDay, List<Lesson>>> groupDays = new LinkedHashMap<>();
     for (Lesson lesson : timed) {
       CalendarDay day = lesson.getCalendarDay();
       lesson
           .getGroups()
           .forEach(group ->
-              groupDays.computeIfAbsent(List.of(group, day), k -> new ArrayList<>()).add(lesson));
+              groupDays
+                  .computeIfAbsent(group, k -> new LinkedHashMap<>())
+                  .computeIfAbsent(day, k -> new ArrayList<>())
+                  .add(lesson));
     }
-    return new Gaps(sum(teacherDays), sum(groupDays));
-  }
-
-  private static int sum(Map<List<Object>, List<Lesson>> days) {
-    return days.values().stream().mapToInt(DayLoad::gapHours).sum();
+    int teacherHours = teacherDays.values().stream().mapToInt(DayLoad::gapHours).sum();
+    int groupHours = 0;
+    for (var days : groupDays.entrySet()) {
+      for (List<Lesson> day : days.getValue().values()) {
+        groupHours += DayLoad.gapHours(day, days.getKey());
+      }
+    }
+    return new Gaps(teacherHours, groupHours);
   }
 
   private static Map<String, ConstraintAnalysis<HardSoftScore>> byName(
