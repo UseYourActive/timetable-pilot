@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:58:17.533Z",
+  "at": "2026-12-29T18:59:18.253Z",
   "limit": null,
   "tickets": [
     {
@@ -205,13 +205,11 @@
     {
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
-      "kind": "running",
-      "reason": "running: backend-developer",
-      "also": [
-        "PR #905 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T18:42:56.872Z"
+      "kind": "pr",
+      "reason": "PR #905 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,905,null,null,null,null,null]",
+      "since": "2026-12-29T18:59:18.253Z"
     },
     {
       "issue": 884,
@@ -234,11 +232,13 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,898,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T18:58:17.533Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #898",
+      "also": [
+        "PR #898 is being changed"
+      ],
+      "state": "[\"running\",null,null,898,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T18:59:18.253Z"
     },
     {
       "issue": 887,
@@ -367,6 +367,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[903],null,null,null]",
       "since": "2026-12-29T18:27:52.960Z"
+    },
+    {
+      "issue": 906,
+      "title": "A request refused by the generated validation answers 400 without `detail`, so staff see only „HTTP 400“",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T18:59:18.253Z"
     }
   ]
 }
