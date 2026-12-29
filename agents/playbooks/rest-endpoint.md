@@ -21,6 +21,8 @@ the JAX-RS interfaces, the Java DTOs and the TypeScript client are all generated
 5. Errors: throw `IllegalArgumentException` for 400 and `NotFoundException` for 404. Both become a
    `Problem` in `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`.
    The message is shown in the UI, so it is in Bulgarian.
+   A missing or unknown query parameter is refused in the resource with a `BadRequestException` around
+   `ProblemMappers.problem`: SonarQube counts an entity that throws for it as a bug (#883).
 6. Write one component test per endpoint in `timetable-app/src/test/java/bg/tuvarna/timetable/<component>/boundary/`
    with `@QuarkusTest` and `@Tag("component")`, using RestAssured: the success case, each error
    status from the contract, and the body fields the client reads.

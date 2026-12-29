@@ -43,6 +43,7 @@ PC ..> PE
 PB ..> X
 PB ..> Stu
 PC ..> D
+EC ..> D
 PC ..> S
 PC ..> TF
 EC ..> TF

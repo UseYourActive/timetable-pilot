@@ -5,8 +5,10 @@ import bg.tuvarna.timetable.api.ExamsApi;
 import bg.tuvarna.timetable.api.model.CalendarLink;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
+import bg.tuvarna.timetable.api.model.ExamInput;
 import bg.tuvarna.timetable.api.model.ExamKind;
 import bg.tuvarna.timetable.api.model.ExamMoveRequest;
+import bg.tuvarna.timetable.api.model.ExamProposal;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
@@ -17,9 +19,11 @@ import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
 import bg.tuvarna.timetable.commons.boundary.ExamMappers;
+import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.commons.boundary.Roles;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.exams.control.ExamPlacements;
+import bg.tuvarna.timetable.exams.control.ExamProposals;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamMove;
@@ -29,6 +33,7 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
+import bg.tuvarna.timetable.exams.entity.Semester;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -38,7 +43,9 @@ import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -63,19 +70,32 @@ public class ExamSchedulesResource implements ExamsApi {
   static final String ADMIN = Roles.ADMIN;
 
   private final ExamScheduleService schedules;
+  private final ExamProposals proposals;
   private final ExamCalendarFileStore calendarFiles;
   private final ObjectMapper mapper;
   private final SecurityIdentity identity;
 
   public ExamSchedulesResource(
       ExamScheduleService schedules,
+      ExamProposals proposals,
       ExamCalendarFileStore calendarFiles,
       ObjectMapper mapper,
       SecurityIdentity identity) {
     this.schedules = schedules;
+    this.proposals = proposals;
     this.calendarFiles = calendarFiles;
     this.mapper = mapper;
     this.identity = identity;
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamProposal proposeExams(UUID datasetId, @Nullable String semester) {
+    Semester asked = Semester.byName(semester).orElseThrow(() -> unknownSemester(semester));
+    return proposals
+        .propose(datasetId, asked)
+        .map(this::proposal)
+        .orElseThrow(() -> new NotFoundException("Няма импортирани данни " + datasetId));
   }
 
   @Override
@@ -354,6 +374,25 @@ public class ExamSchedulesResource implements ExamsApi {
         .worse(change.worse())
         .reward(change.reward())
         .examples(change.examples());
+  }
+
+  /** A 400 that tells staff which semesters there are. */
+  private static BadRequestException unknownSemester(@Nullable String name) {
+    String reason =
+        name == null || name.isBlank() ? "Липсва semester" : "Непознат semester „" + name + "“";
+    return new BadRequestException(
+        ProblemMappers.problem(
+            Response.Status.BAD_REQUEST, reason + ": изберете ZIMEN или LETEN."));
+  }
+
+  private ExamProposal proposal(bg.tuvarna.timetable.exams.control.ExamProposal proposal) {
+    return new ExamProposal()
+        .semester(ExamProposal.SemesterEnum.fromValue(proposal.semester().name()))
+        .academicYear(proposal.academicYear())
+        .exams(
+            proposal.exams().stream()
+                .map(exam -> mapper.convertValue(exam, ExamInput.class))
+                .toList());
   }
 
   static IgnoredWish ignoredWish(IgnoredPreference wish) {
