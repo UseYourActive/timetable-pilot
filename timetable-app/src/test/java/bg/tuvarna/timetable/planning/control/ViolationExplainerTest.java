@@ -22,6 +22,7 @@ import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ViolationExplainerTest {
@@ -181,6 +182,63 @@ class ViolationExplainerTest {
     ViolationSummary gaps =
         violations.stream().filter(v -> v.rule() == Rule.TEACHER_GAPS).findFirst().orElseThrow();
     assertThat(gaps.examples().getFirst()).contains("понеделник", "[л. Тест 07:15");
+  }
+
+  @Test
+  void the_contributions_of_the_listed_rules_add_up_to_the_score_of_the_timetable() {
+    List<Lesson> lessons = new ArrayList<>();
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build());
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build());
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 9).build());
+    ConstraintWeights weights =
+        new ConstraintWeights(
+            Map.of(
+                Rule.TEACHER_CONFLICT.id(),
+                new ConstraintWeights.Setting(Rule.Level.HARD, 5),
+                Rule.TEACHER_GAPS.id(),
+                new ConstraintWeights.Setting(Rule.Level.SOFT, 3)));
+    Timetable timetable =
+        new Timetable(
+            bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(A),
+            List.of(T1),
+            lessons,
+            weights.overrides());
+    var analysis = SOLUTIONS.analyze(timetable);
+
+    List<ViolationSummary> violations = ViolationExplainer.explain(analysis);
+
+    HardSoftScore sum =
+        violations.stream()
+            .map(ViolationExplainerTest::contribution)
+            .reduce(HardSoftScore.ZERO, HardSoftScore::add);
+    assertThat(sum).isEqualTo(analysis.score());
+    assertThat(violations)
+        .filteredOn(ViolationSummary::hard)
+        .extracting(ViolationSummary::rule)
+        .contains(Rule.ROOM_CONFLICT, Rule.TEACHER_CONFLICT, Rule.STUDENT_GROUP_CONFLICT);
+    assertThat(violations)
+        .filteredOn(violation -> !violation.hard())
+        .extracting(ViolationSummary::rule)
+        .contains(Rule.TEACHER_GAPS, Rule.STUDENT_GAPS);
+    // Every contribution is negative, so a rule missing from the list changes the sum.
+    assertThat(violations)
+        .allSatisfy(v -> assertThat(contribution(v)).isLessThan(HardSoftScore.ZERO));
+  }
+
+  /** The score as the list shows it, such as "-5hard" or "-3soft"; a level of zero is left out. */
+  private static HardSoftScore contribution(ViolationSummary violation) {
+    int hard = 0;
+    int soft = 0;
+    for (String part : violation.score().split("/")) {
+      if (part.endsWith("hard")) {
+        hard = Integer.parseInt(part.substring(0, part.length() - "hard".length()));
+      } else {
+        soft = Integer.parseInt(part.substring(0, part.length() - "soft".length()));
+      }
+    }
+    return HardSoftScore.of(hard, soft);
   }
 
   @Test
