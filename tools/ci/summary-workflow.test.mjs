@@ -37,13 +37,18 @@ for (const [name, runsTests] of Object.entries(TEST_JOBS)) {
 test('the summary steps can never fail or hide a failure: no step is allowed to fail and none has its own rights', () => {
   assert.doesNotMatch(ci, /continue-on-error/);
   assert.doesNotMatch(ci, /\|\|\s*true/);
-  // Job blocks may add read rights (the backend job reads artifacts of the run, #196), never write rights.
+  // Job blocks may add read rights (the backend job reads artifacts of the run, #196), never write rights. The one
+  // exception, by name and right: the job design keeps its comment on the pull request (#446).
+  const COMMENT = 'pull-requests: write';
+  assert.equal(ci.split(COMMENT).length - 1, 1, 'one job may write, and only comments');
+  assert.match(job(ci, 'design'), /\n {4}permissions:\n {6}contents: read\n {6}pull-requests: write #[^\n]*\n {4}steps:/);
+  assert.equal(steps(job(ci, 'design')).filter((s) => s.includes('github.token')).length, 1, 'only its comment step gets the token');
   const blocks = [...ci.matchAll(/^( *)permissions:(.*)\n((?:\1 {2}.*\n)*)/gm)];
   assert.equal(blocks.filter((m) => m[1] === '').length, 1, 'one permissions block at the top');
   for (const [, , inline, body] of blocks) {
     assert.equal(inline.trim(), '', 'rights are listed, not given as read-all or write-all');
     const rights = body.split('\n').filter((l) => l.trim()).map((l) => l.replace(/#.*/, '').trim());
-    assert.ok(rights.length > 0 && rights.every((r) => /^[\w-]+: read$/.test(r)), `only read rights: ${rights.join(', ')}`);
+    assert.ok(rights.length > 0 && rights.every((r) => r === COMMENT || /^[\w-]+: read$/.test(r)), `only read rights: ${rights.join(', ')}`);
   }
   assert.match(ci, /^permissions:\n {2}contents: read\njobs:|^permissions:\n {2}contents: read\nconcurrency:/m);
 });

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALL, FILTERED, alertsChanged, changedFiles, choose, chosenFor, sonarGithub } from './changes.mjs';
+import { ALL, FILTERED, alertsChanged, changedFiles, choose, chosenFor, designChanged, sonarGithub } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { leaveOut } from './reuse.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
@@ -112,6 +112,45 @@ test('the alert rules are tested when they, the configuration of Prometheus or t
   assert.equal(alertsChanged(['docs/spec.md', 'monitoring/prometheus/prometheus.yml']), true);
   assert.equal(alertsChanged(['.github/workflows/ci.yml']), true);
   assert.equal(alertsChanged(['monitoring/grafana/dashboards/overview.json', 'timetable-app/pom.xml', 'compose.yaml']), false);
+});
+
+test('the design scan runs when the client, the scan, the Node version or the workflow changes, and only then (#446)', () => {
+  for (const file of ['frontend/src/pages/ImportPage.tsx', 'tools/design/rules.mjs', '.nvmrc', '.github/workflows/ci.yml']) {
+    assert.equal(designChanged([file]), true, file);
+    assert.equal(designChanged(['docs/spec.md', file]), true, `${file} next to a document`);
+  }
+  assert.equal(designChanged(['docs/spec.md', 'timetable-app/pom.xml']), false);
+  assert.equal(designChanged(['docs/frontend/x.md', 'tools/ci/changes.mjs', '.github/workflows/agent.yml']), false);
+});
+
+test('changes.mjs prints the choice of design for a pull request, and design=true outside of one (#446)', (t) => {
+  const { cwd, edit } = repository(t, ['docs/spec.md', 'frontend/README.md']);
+  const script = fileURLToPath(new URL('./changes.mjs', import.meta.url));
+  assert.match(stepOutput(cwd, edit('docs/spec.md'), process.execPath, script), /^design=false$/m);
+  // Without the token no earlier result is asked for.
+  for (const event of ['push', 'workflow_dispatch']) {
+    const env = { ...PLAIN_GIT, EVENT: event, BASE: '', GITHUB_OUTPUT: '', GITHUB_REPOSITORY: '', GH_TOKEN: '' };
+    const { stdout, stderr } = spawnSync(process.execPath, [script], { cwd: fileURLToPath(new URL('../..', import.meta.url)), env, encoding: 'utf8' });
+    assert.match(stdout, /^design=true$/m, `${event} ${stderr}`);
+  }
+});
+
+test('ci.yml connects the design scan: an output of changes, a job that reads it, and ci-ok waits for it (#446)', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci, /^ {6}design: \$\{\{ steps\.choose\.outputs\.design \}\}$/m);
+  assert.match(ci, /\n {2}design:\n(?: {4}#.*\n)* {4}needs: changes\n {4}if: needs\.changes\.outputs\.design == 'true'\n/);
+  assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bdesign\b/);
+  assert.equal(existsSync(new URL('../../.github/workflows/design.yml', import.meta.url)), false, 'one place for the scan');
+  // A called workflow may ask for no more than its caller grants, else the nightly does not start.
+  assert.match(readFileSync(new URL('../../.github/workflows/nightly.yml', import.meta.url), 'utf8'), /\n {2}ci:\n {4}permissions:\n(?: {6}.*\n)* {6}pull-requests: write/);
+});
+
+test('the gate accepts a design scan left out on purpose, and no failed or unexplained skipped one (#446)', () => {
+  const end = (chosen, result) => gate({ changes: changes({ design: chosen }), design: { result } });
+  assert.deepEqual(end('false', 'skipped'), []);
+  assert.deepEqual(end('true', 'success'), []);
+  assert.deepEqual(end('true', 'failure'), ['design: failure']);
+  assert.deepEqual(end('true', 'skipped'), ['design: skipped without being left out on purpose']);
 });
 
 // #638: SonarQube reads .github/, which PAPERWORK leaves out of backend, so a small analysis takes its place.

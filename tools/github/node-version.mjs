@@ -12,7 +12,7 @@ export const OTHER_PATH = {
 };
 
 /** The workflows that start only for listed paths and have to start when the Node version changes. */
-export const STARTED_BY_NVMRC = ['benchmark', 'design', 'load', 'pages'].map((name) => `.github/workflows/${name}.yml`);
+export const STARTED_BY_NVMRC = ['benchmark', 'load', 'pages'].map((name) => `.github/workflows/${name}.yml`);
 
 /** The lines of a YAML text without comments; the line numbers stay. */
 const linesOf = (yaml) => yaml.split(/\r?\n/).map((l) => l.replace(/(^|\s)#.*$/, '').trimEnd());
