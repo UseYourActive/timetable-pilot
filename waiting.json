@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:58:13.155Z",
+  "at": "2026-12-29T06:58:57.411Z",
   "limit": null,
   "tickets": [
     {
@@ -275,11 +275,11 @@
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "pr",
-      "reason": "PR #793 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,793,null,null,null,null,null]",
-      "since": "2026-12-29T06:48:44.429Z"
+      "state": "[\"next\",null,null,793,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T06:58:57.411Z"
     },
     {
       "issue": 595,
