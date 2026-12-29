@@ -18,6 +18,8 @@ tags:
     description: The planning rules with the level and weight set in the configuration file (F3)
   - name: timetables
     description: Solver runs and their results
+  - name: lesson-cancellations
+    description: Weekly classes that are not held on one date (F2), recorded by staff
   - name: settings
     description: Settings edited in the UI
   - name: term
@@ -623,6 +625,84 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/SubstitutionNeed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/lesson-cancellations:
+    get:
+      tags: [lesson-cancellations]
+      operationId: listLessonCancellations
+      summary: The weekly classes recorded as not held on one date (F2)
+      description: |
+        The records belong to the dataset of the timetable, so every timetable of the dataset lists the
+        same ones. `applies` says whether a record holds for this timetable: the class is placed, is a
+        weekly class with the weekday of the date and the recorded first hour, runs in the teaching week
+        of the date, and the date is a teaching day. On a draft this shows before publishing which
+        records would no longer apply.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      responses:
+        '200':
+          description: Sorted by date, then by first hour
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LessonCancellation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [lesson-cancellations]
+      operationId: cancelLesson
+      summary: Record that a weekly class of the published timetable is not held on one date (F2)
+      description: |
+        The timetable, its score and its version stay as they are. A class and date that are already
+        recorded answer the stored record; when it no longer applied because the class now starts at
+        another hour, its hour is updated. A date in the past is allowed.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonCancellationRequest'
+      responses:
+        '200':
+          description: The stored record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonCancellation'
+        '400':
+          description: >-
+            Unknown, unplaced or part-time class, or a date on which the class is not held: another
+            weekday, a week in which it does not run, before the term start, or a non-teaching day
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/timetables/{timetableId}/lesson-cancellations/{cancellationId}:
+    delete:
+      tags: [lesson-cancellations]
+      operationId: restoreLesson
+      summary: Withdraw a record, so the class is held on the date again (F2)
+      description: Needs no published timetable, so an old record can always be removed.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - name: cancellationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Withdrawn
         '404':
           $ref: '#/components/responses/NotFound'
   /api/timetables/{timetableId}/filters:
@@ -2360,6 +2440,68 @@ components:
           type: array
           items:
             type: string
+        cancelled:
+          type: boolean
+          description: >-
+            True when the class is recorded as not held on this date, so it needs no substitute; left
+            out otherwise
+    LessonCancellationRequest:
+      type: object
+      required: [lessonId, date]
+      properties:
+        lessonId:
+          type: string
+          description: The weekly class, as in SheetEntry.lessonId
+        date:
+          type: string
+          format: date
+          description: The date on which the class is not held
+    LessonCancellation:
+      type: object
+      required: [id, lessonId, date, dayLabel, start, groups, createdAt, createdBy, applies]
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+        date:
+          type: string
+          format: date
+        dayLabel:
+          type: string
+          description: The weekday of the date
+          example: вторник
+        start:
+          type: string
+          description: Start of the class when it was recorded
+          example: '09:15'
+        end:
+          type: string
+          description: Its end; left out, like subject, typeLabel and teacherName, when the import no longer has the class
+          example: '11:00'
+        subject:
+          type: string
+        typeLabel:
+          type: string
+        teacherName:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: The user who recorded it
+        applies:
+          type: boolean
+          description: Whether the record holds for this timetable
+        reason:
+          type: string
+          description: Why it does not apply, in Bulgarian; left out when it applies
     SolveStatus:
       type: string
       enum: [SOLVING, SOLVED, FAILED]

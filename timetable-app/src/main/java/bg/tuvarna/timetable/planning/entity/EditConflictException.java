@@ -2,7 +2,7 @@ package bg.tuvarna.timetable.planning.entity;
 
 /**
  * A change by hand that cannot be saved (HTTP 409): someone else saved first, or the timetable or
- * exam schedule is not a solved draft.
+ * exam schedule is not in the state the change needs.
  */
 public class EditConflictException extends RuntimeException {
 
@@ -32,6 +32,12 @@ public class EditConflictException extends RuntimeException {
             + ", текуща "
             + stored
             + "); заредете го отново");
+  }
+
+  /** Only classes of the published timetable can be recorded as not held. */
+  public static EditConflictException notPublished() {
+    return new EditConflictException(
+        "Само занятие от публикуван разпис може да отпадне, а този разпис не е публикуван");
   }
 
   /** Only a solved draft of a timetable can be changed. */
