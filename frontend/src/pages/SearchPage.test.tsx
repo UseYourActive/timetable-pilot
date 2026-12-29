@@ -822,6 +822,48 @@ describe('SearchPage', () => {
     });
   });
 
+  describe('the hint of a select narrowed by other filters (#499)', () => {
+    const filters = `/api/timetables/${RUN}/filters`;
+    const teachers = [...options.teachers, { id: 't2', name: 'доц. Петров' }];
+    const HINT = 'Показани са 1 от 4 — ограничени от другите филтри';
+    const course = () => screen.getByRole('combobox', { name: 'Курс' });
+    /** Opens the page with a specialty chosen; `whole` answers `/filters` without a filter. */
+    const open = (whole: Handler) => {
+      globalThis.history.replaceState(null, '', `/?specialty=${encodeURIComponent(options.specialties[0])}#search`);
+      serve();
+      server.routes.set(`GET ${filters}`, (r) => (new URL(r.url).search ? json(options) : whole(r)));
+      return render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+    };
+
+    it('is linked to the select and the teacher, passes axe and goes with the filters', async () => {
+      const { container } = open(() => json({ ...options, teachers, courses: [1, 2, 3, 4], specialties: ['А', 'Б'] }));
+      await waitFor(() => expect(course()).toHaveAccessibleDescription(HINT));
+      expect(screen.getByLabelText('Преподавател')).toHaveAccessibleDescription(/^Показани са 1 от 2 /);
+      expect(screen.getAllByText(/^Показани са/)).toHaveLength(2);
+      const result = await axe.run(container, {
+        rules: { 'color-contrast': { enabled: false }, 'link-in-text-block': { enabled: false } },
+      });
+      expect(result.violations.map((v) => v.id)).toEqual([]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Изчисти филтрите' }));
+      await waitFor(() => expect(screen.queryByText(/^Показани са/)).not.toBeInTheDocument());
+    });
+
+    it.each<[string, Handler]>([
+      ['still loads', () => new Promise<Response>(() => undefined)],
+      ['failed', () => json({}, 500)],
+    ])('is not shown while the answer for the whole timetable %s, and the select works', async (_, whole) => {
+      open(whole);
+      await screen.findByText('Намерен е 1 разпис.');
+      fireEvent.mouseDown(course());
+      const list = await screen.findByRole('listbox');
+      await waitFor(() => expect(within(list).getByRole('option', { name: '2' })).toBeInTheDocument());
+      expect(screen.queryByText(/^Показани са/)).not.toBeInTheDocument();
+      fireEvent.click(within(list).getByRole('option', { name: '2' }));
+      await waitFor(() => expect(globalThis.location.search).toContain('course=2'));
+    });
+  });
+
   // jsdom cannot compute colours, so the contrast rules run only in a browser (axe-core README).
   it.each([
     ['phone', 'a course', true, 'course=2'],

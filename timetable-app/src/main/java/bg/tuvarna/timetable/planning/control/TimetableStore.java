@@ -187,16 +187,29 @@ public class TimetableStore {
   }
 
   /**
-   * Whether the stored export files can show the saved classes: always for a run nobody edited, and
-   * for an edited one only when the export service has handled all its events. Until then a file
-   * may be older than the last move.
+   * The dates of the term, the part-time period or the academic calendar changed, so the files of
+   * every solved draft or published timetable are old (#543): writes one event for each. Called
+   * inside the transaction of the change ({@link ChangedDatesObserver}).
    */
   @Transactional
-  public boolean exportIsCurrent(TimetableRun run) {
-    return run.version() == 0
-        || events.count(
-                "timetableId = ?1 and state <> ?2", run.id(), OutboxEvent.State.HANDLED.name())
-            == 0;
+  public void announceChangedDates() {
+    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+    timetables
+        .solvedIn(List.of(Publication.DRAFT, Publication.PUBLISHED))
+        .forEach(id -> announce(id, now));
+  }
+
+  /**
+   * Whether the stored export files can show the saved classes and dates. Every change after the
+   * end of the run (a move, other dates) writes an event of its own, so the files are right when
+   * there is only the event of the end, and otherwise once the export service has handled all of
+   * them. Until then a file may be older than the last change.
+   */
+  @Transactional
+  public boolean exportIsCurrent(UUID timetableId) {
+    List<OutboxEvent> all = events(timetableId);
+    return all.size() <= 1
+        || all.stream().allMatch(event -> event.state() == OutboxEvent.State.HANDLED);
   }
 
   /** The outbox events about one run, oldest first. */

@@ -114,6 +114,22 @@ class ExportServiceTest {
     assertThat(poller.poll()).isZero();
   }
 
+  /** Q003: CountingExporter is only in src/test, and no class of src/main names it. */
+  @Test
+  void a_new_format_is_called_and_stored_without_changing_another_class() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(counting.calls()).containsExactly(timetableId);
+    assertThat(storedContent(timetableId, counting.format())).contains("call 1");
+    assertThat(storedContent(timetableId, "html"))
+        .contains(
+            new String(resource("export-before-move.html").readAllBytes(), StandardCharsets.UTF_8));
+    assertThat(state(eventId)).isEqualTo("HANDLED");
+  }
+
   @Test
   void the_export_logs_under_the_request_number_of_the_outbox_event() throws Exception {
     throwing.failAlways();

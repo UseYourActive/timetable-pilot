@@ -52,7 +52,7 @@ class OutboxEventRow {
   /** For Hibernate. */
   protected OutboxEventRow() {}
 
-  /** A new, pending event under the request number of the run or move it announces (#314). */
+  /** A new, pending event under the request number of the change it announces (#314). */
   OutboxEventRow(
       UUID id,
       String type,
