@@ -46,7 +46,7 @@ Details: ${run}
 ## Acceptance criteria
 - [ ] The cause is written on this ticket, with the log line or number that proves it
 - [ ] The cause is repaired; no check is weakened or removed
-- [ ] A test would catch the same cause earlier, where that is possible, and \`docs/lessons.md\` has an entry`;
+- [ ] A test would catch the same cause earlier, where that is possible, and \`docs/lessons/\` has a lesson about it`;
 }
 
 export function summary({ before, after, done, works, ticket, on }) {
