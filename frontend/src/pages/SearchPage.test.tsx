@@ -22,7 +22,7 @@ const server = vi.hoisted(() => {
 import axe from 'axe-core';
 import type { Sheet, TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
-import { NOT_FOUND_FILTERS, NOT_FOUND_NUMBER, SearchPage } from './SearchPage';
+import { NOT_FOUND_FILTERS, NOT_FOUND_NUMBER, SearchPage, TERM_LIMIT_MS } from './SearchPage';
 
 const RUN = '11111111-1111-1111-1111-111111111111';
 const json = (body: unknown, status = 200) =>
@@ -531,7 +531,7 @@ describe('SearchPage', () => {
         { day: 'TUESDAY', label: 'вторник', rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [1], shaded: false }] }] },
       ],
     };
-    const open = (today: string, search = 'course=2', answer = () => json(term)) => {
+    const open = (today: string, search = 'course=2', answer: Handler = () => json(term)) => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${today}T00:30:00`) });
       window.history.replaceState(null, '', `/?${search}#search`);
       serve([weekly]);
@@ -602,6 +602,44 @@ describe('SearchPage', () => {
       expect(list).not.toHaveTextContent('Логика');
       toggle();
       expect(list).toHaveTextContent('Логика');
+    });
+
+    it('holds the place of the switcher and shows no sheet until the term answers', async () => {
+      let answer: (r: Response) => void = () => undefined;
+      open('2026-11-11', 'course=2', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      await waitFor(() => expect(calls('/api/term')).toHaveLength(1));
+      await waitFor(() => expect(calls(`/api/timetables/${RUN}/sheets`)).toHaveLength(1));
+      expect(await screen.findByRole('switch', { name: 'Цял семестър' })).toBeDisabled();
+      expect(screen.getByRole('progressbar', { name: 'Зареждане на разписите' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /^Разпис / })).not.toBeInTheDocument();
+      answer(json(term));
+      expect(await group()).not.toHaveTextContent('ЛОГ');
+      expect(screen.getByText(/^Седмица 9 /)).toBeInTheDocument();
+    });
+
+    it('shows the whole term after the time limit, and a later answer changes nothing', async () => {
+      let answer: (r: Response) => void = () => undefined;
+      open('2026-11-11', 'course=2', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      expect(await screen.findByRole('switch')).toBeDisabled();
+      expect(await screen.findByRole('region', { name: /^Разпис / }, { timeout: TERM_LIMIT_MS + 2000 })).toHaveTextContent('ЛОГ');
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      answer(json(term));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      expect(await group()).toHaveTextContent('ЛОГ');
+    }, TERM_LIMIT_MS + 5000);
+
+    it('brings a timetable found by number into view once the term is there', async () => {
+      let answer: (r: Response) => void = () => undefined;
+      open('2026-11-11', '', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      server.routes.set('GET /api/students/21621234/timetable', () => json({ timetableId: RUN, subgroup: 'а', sheets: [weekly] }));
+      fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '21621234' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+      await waitFor(() => expect(calls('/api/students/21621234/timetable')).toHaveLength(1));
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      answer(json(term));
+      expect(await screen.findByRole('status')).toHaveTextContent('Намерен е 1 разпис');
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
     });
 
     it('shows the whole term without a switcher or a message when the term cannot be loaded', async () => {

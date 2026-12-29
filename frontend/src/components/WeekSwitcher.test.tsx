@@ -8,8 +8,7 @@ function Switcher({ start }: { start: number }) {
   const [wholeTerm, setWholeTerm] = useState(false);
   return (
     <WeekSwitcher
-      termStart="2026-09-14"
-      teachingWeeks={15}
+      term={{ termStartDate: '2026-09-14', teachingWeeks: 15 }}
       week={week}
       wholeTerm={wholeTerm}
       onWeek={setWeek}
@@ -42,6 +41,15 @@ describe('WeekSwitcher', () => {
     expect(screen.getByText(/^Седмица 15 /)).toBeInTheDocument();
     expect(next()).toBeDisabled();
     expect(previous()).toBeEnabled();
+  });
+
+  it('keeps its place with disabled controls while the term loads', () => {
+    render(<WeekSwitcher wholeTerm={false} onWeek={() => undefined} onWholeTerm={() => undefined} />);
+    expect(screen.getByRole('region', { name: 'Учебна седмица' })).toHaveAttribute('aria-busy', 'true');
+    expect(previous()).toBeDisabled();
+    expect(next()).toBeDisabled();
+    expect(toggle()).toBeDisabled();
+    expect(screen.queryByText(/Седмица \d/)).not.toBeInTheDocument();
   });
 
   it('shows no week with the whole term, and the same week after it', () => {

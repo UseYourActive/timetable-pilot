@@ -222,6 +222,8 @@ Repaired by #218:
   (`withReadableDates`, D7.4).
 - The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
   lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
+- The week switcher of "Моят разпис" holds its place while the term loads, and the sheets wait for it (D9.2, #483).
+- A switch with the keyboard focus has a ring in `primary` (`theme.ts`); the built-in circle is white on white.
 
 Kept on purpose:
 - Titles: the login page uses `h5`, all other cards `h6`, and Import uses `subtitle1` for its items; this
@@ -232,7 +234,7 @@ Kept on purpose:
 - The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
 - "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
   reads at the field what is missing.
-- Five failed calls show no message (D8.1): without `/api/term` (`SearchPage.tsx`) the public search shows the whole
+- Five failed calls show no message (D8.1): without `/api/term` (`SearchPage.tsx`, also after 5 s) the public search shows the whole
   term instead of one week, and nothing blocks the search. With the others the user misses nothing: without
   `/api/time-grid` (`App.tsx`) the client uses the same official grid it has built in, and `/example.json` (`SearchPage.tsx`) exists only on the
   online version with sample data, so anywhere else its absence is normal. The publish dialog
