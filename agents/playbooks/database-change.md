@@ -33,7 +33,8 @@ steps exactly. Decision records: [ADR 0007](../../docs/decisions/0007-hibernate-
 ```bash
 ls timetable-app/src/main/resources/db/migration/          # the next number
 node tools/docs/generate.mjs                               # the database diagram and the ADR index
-./mvnw -B -ntp -o -q -Pfast -pl timetable-app test -Dtest=SettingsStoreTest   # your store test
+# Your store test, a component test: needs Docker; -Pfast would skip it and stay green, so look for "Tests run:" above 0
+./mvnw -B -ntp -o -pl timetable-app test -Dtest=SettingsStoreTest
 # The schema the running server has (setup database, port 55432)
 docker exec timetable-agent-db psql -U timetable -d timetable -c '\d app_setting'
 docker exec timetable-agent-db psql -U timetable -d timetable -c 'select version, script, success from flyway_schema_history'
@@ -76,5 +77,5 @@ fills the room catalogue (ADR 0002), mapped read-only by
 
 ## Check
 `node tools/workspace/check.mjs` compiles with the jOOQ classes generated from your migration and
-runs the changed classes' tests. Then confirm the schema with the `psql` commands above after a
+runs the changed classes' unit tests; it only names component tests, so run your store test with the command above. Then confirm the schema with the `psql` commands above after a
 fresh `node tools/workspace/setup.mjs`.

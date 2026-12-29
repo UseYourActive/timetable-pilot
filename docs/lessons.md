@@ -313,6 +313,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A green build that ran no test (2026-12-29, [#715](https://github.com/UseYourActive/timetable-pilot/issues/715))
+Two playbooks ran a component test with `-Pfast -Dtest=SettingsResourceTest`. The profile leaves out `@Tag("component")` even when `-Dtest` names the class, Maven still says `BUILD SUCCESS`, and `-q` hid the line `Tests run: 0`. The quick check listed such classes as if they had passed.
+**Rule:** a green build with `-Dtest` proves nothing until `Tests run:` is above 0 for the class you named: run component tests without `-Pfast` and without `-q`. `tools/docs/playbooks.test.mjs` refuses such a command in a playbook, and the quick check names component tests as left to CI.
+
 ### Weekly classes got the hours of the part-time grid ([#553](https://github.com/UseYourActive/timetable-pilot/issues/553), found with real answers)
 The contract says that `date` is absent for a weekly class, but the server writes `"date": null`. A check `date !== undefined` took every weekly class for a dated one, and the tests passed because their data left the field out.
 **Rule:** test an optional field of an answer for a value (`!!date`, `?? undefined`), not for `undefined`, give a test the `null` too, and look at a new view once with an answer of the real server.

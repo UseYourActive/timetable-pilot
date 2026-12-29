@@ -40,7 +40,8 @@ ADRs keep the decisions and their reasons; a playbook links to them and repeats 
   a path that git ignores, because a build or run creates it, counts as existing),
 * has 150 lines or more,
 * lacks a section or has them in another order, or does not end with Check,
-* is not listed exactly once in `AGENTS.md`, or `AGENTS.md` lists one that does not exist.
+* is not listed exactly once in `AGENTS.md`, or `AGENTS.md` lists one that does not exist,
+* names a component test in a `mvnw` command with `-Pfast`, which would skip it.
 
 ### Consequences
 
