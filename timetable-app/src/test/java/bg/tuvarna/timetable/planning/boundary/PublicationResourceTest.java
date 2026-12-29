@@ -1,6 +1,7 @@
 package bg.tuvarna.timetable.planning.boundary;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -8,10 +9,13 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
+import bg.tuvarna.timetable.SimultaneousSaves;
 import bg.tuvarna.timetable.datasets.control.DatasetStore;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import io.quarkus.test.junit.QuarkusTest;
@@ -22,6 +26,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -149,6 +154,33 @@ class PublicationResourceTest {
         .body("publication", equalTo("CANCELLED"))
         .body("cancelledBy", equalTo("maria"));
     given().get(url(newer)).then().body("publication", equalTo("PUBLISHED"));
+  }
+
+  /** Two drafts of one dataset, published at the same moment (#537). */
+  @Test
+  void two_simultaneous_publishes_leave_one_published_timetable() throws Exception {
+    for (int i = 0; i < SimultaneousSaves.PAIRS; i++) {
+      dataset();
+      UUID one = solved();
+      UUID other = solved();
+
+      SimultaneousSaves.bothAnswer200(
+          () -> given().post(url(one) + "/publish"), () -> given().post(url(other) + "/publish"));
+
+      List<PublicationState> states =
+          Stream.of(one, other).map(id -> store.find(id).orElseThrow().publication()).toList();
+      assertThat(states)
+          .extracting(PublicationState::state)
+          .as("pair %d", i)
+          .containsExactlyInAnyOrder(Publication.PUBLISHED, Publication.CANCELLED);
+      assertThat(states)
+          .filteredOn(state -> state.state() == Publication.CANCELLED)
+          .singleElement()
+          .satisfies(cancelled -> {
+            assertThat(cancelled.cancelledBy()).isEqualTo("maria");
+            assertThat(cancelled.cancelledAt()).isNotNull();
+          });
+    }
   }
 
   @Test

@@ -16,8 +16,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Turns dated absences into the classes that need a substitute: a class of the absent teacher on
- * that weekday, in that teaching week, at hours that overlap the absence.
+ * Turns dated absences into the classes that need a substitute: the classes of the absent teacher
+ * held on that date, at hours that overlap the absence. A part-time class (R9) is held on its own
+ * date, inside or outside the term; a weekly class on its weekday in its teaching weeks.
  */
 public final class Substitutions {
 
@@ -28,7 +29,7 @@ public final class Substitutions {
    * @param absences one-off absences
    * @param termStart the first teaching day; week 1 is the Monday-to-Sunday week that holds it
    * @return one entry per class to cover, plus one entry (without a class) for every absence
-   *     outside the term or on a day without classes of that teacher; sorted by date
+   *     without a class of that teacher on its date; sorted by date
    */
   public static List<Substitution> find(
       Timetable timetable, List<DatedAbsence> absences, LocalDate termStart) {
@@ -38,18 +39,13 @@ public final class Substitutions {
     List<Substitution> out = new ArrayList<>();
     for (DatedAbsence absence : absences) {
       String name = names.getOrDefault(absence.teacherId(), absence.teacherId());
-      int week = TermCalendar.week(termStart, absence.date());
-      if (week < 1 || week > WeekSet.MAX_WEEK) {
-        out.add(new Substitution(absence, name, 0, null));
-        continue;
-      }
+      int termWeek = TermCalendar.week(termStart, absence.date());
+      int week = termWeek > WeekSet.MAX_WEEK ? 0 : termWeek;
       List<Lesson> hit =
           timetable.getLessons().stream()
               .filter(Lesson::isAssigned)
               .filter(l -> l.getTeacher().id().equals(absence.teacherId()))
-              .filter(l -> l.getDay() == absence.date().getDayOfWeek())
-              .filter(l -> l.getWeeks().contains(week))
-              .filter(l -> overlaps(l, absence))
+              .filter(l -> isMissed(l, absence, week))
               .sorted(Comparator.comparingInt(Lesson::getStartHour))
               .toList();
       if (hit.isEmpty()) {
@@ -66,6 +62,19 @@ public final class Substitutions {
     return out;
   }
 
+  private static boolean isMissed(Lesson lesson, DatedAbsence absence, int week) {
+    LocalDate date = lesson.slot().date();
+    if (date != null) {
+      // The weeks of a part-time class are only a placeholder; its date alone decides.
+      return absence.overlaps(date, lesson.getStartHour(), lesson.getHours());
+    }
+    return week > 0
+        && lesson.getDay() == absence.date().getDayOfWeek()
+        && lesson.getWeeks().contains(week)
+        && overlaps(lesson, absence);
+  }
+
+  /** The hours of a weekly class; a part-time class has the hours of its own grid. */
   private static boolean overlaps(Lesson lesson, DatedAbsence absence) {
     for (int hour = lesson.getStartHour(); hour < lesson.getEndHour(); hour++) {
       if (hour <= TimeGrid.HOURS_PER_DAY

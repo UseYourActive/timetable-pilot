@@ -51,7 +51,7 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | R8 | Sport is a group's last class of the day (a strong preference, not a must — changed 2026-12-13). Only courses 1 and 2 have sport. Sport has no data source yet: support an empty sport input and the rule | Soft |
 | R9 | Part-time study is planned between a start and an end date entered in the UI, never on a holiday or a Sunday, in the blocks of the part-time grid (`part-time-period`, `part-time-holiday`, `part-time-block`) | Hard |
 | R10 | No conflicts: room, teacher, student group (subgroup), respecting odd/even weeks | Hard |
-| R11 | Teachers' fixed commitments (`additionalMemberships`) block their time, and so do the hours staff mark as impossible for a teacher (F6, `teacher-unavailable`). A commitment with dates blocks only the part-time classes of those dates; the weekly classes stay and are listed in „Замествания“ | Hard |
+| R11 | Teachers' fixed commitments (`additionalMemberships`) block their time, and so do the hours staff mark as impossible for a teacher (F6, `teacher-unavailable`). A commitment with dates blocks only the part-time classes of those dates; the weekly classes stay and are listed in „Замествания“, as is a part-time class that is still held on such a date | Hard |
 | R12 | Rooms: capacity, type, and multimedia needs (`multimediaPC`, `multimediaLaptop`) | Hard |
 | R13 | Minimize gaps for teachers and student groups | Soft |
 | R14 | Teacher notes (`zabelejka`, `personalRequests`) become constraints through the AI model (slice 2) | Soft by default |
