@@ -50,11 +50,21 @@ export const ALL = Object.fromEntries(FILTERED.map((job) => [job, true]));
  */
 export const chosenFor = (event, files) => (event === 'pull_request' && files.length ? choose(files) : ALL);
 
+/**
+ * The changed files of a pull request, a moved file with its old and its new name (#737). Without -z git puts names
+ * with Cyrillic letters in quotes, and without --no-renames it leaves out the old name of a moved file.
+ * @param {string} base commit to compare HEAD with
+ * @param {string} [cwd] folder of the repository
+ * @returns {string[]} paths relative to the repository root
+ */
+export const changedFiles = (base, cwd) =>
+  execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', base, 'HEAD'], { cwd, encoding: 'utf8' }).split('\0').filter(Boolean);
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { EVENT, BASE, GITHUB_OUTPUT } = process.env;
   let files = [];
   if (EVENT === 'pull_request' && BASE) {
-    files = execFileSync('git', ['diff', '--name-only', BASE, 'HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    files = changedFiles(BASE);
     console.log(files.join('\n'));
   }
   // The same files have passed a check before: its result stands (reuse.mjs).
