@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:57:01.922Z",
+  "at": "2026-12-29T01:58:50.846Z",
   "limit": null,
   "tickets": [
     {
@@ -60,10 +60,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #719: `frontend/src/theme.ts`",
+      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/theme.ts\",719,null,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
+      "since": "2026-12-29T01:58:50.846Z"
     },
     {
       "issue": 270,
@@ -195,10 +195,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as ticket #580: `tools/orchestrator/ci-budgets.json`",
+      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",null,580,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
+      "since": "2026-12-29T01:58:50.846Z"
     },
     {
       "issue": 447,
@@ -240,10 +240,10 @@
       "issue": 474,
       "title": "Limit the size of Docker's container logs on the server (json-file max-size and max-file)",
       "kind": "same-file",
-      "reason": "same file as ticket #623: `.github/workflows/server-install.yml`",
+      "reason": "same file as PR #738: `.github/workflows/server-install.yml`",
       "also": [],
-      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",null,623,null,null,null,null]",
-      "since": "2026-12-28T23:37:43.196Z"
+      "state": "[\"same-file\",null,\".github/workflows/server-install.yml\",738,null,null,null,null,null]",
+      "since": "2026-12-29T01:58:50.846Z"
     },
     {
       "issue": 483,
@@ -644,11 +644,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #738 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"pr\",\"checks\",null,738,null,null,null,null,null]",
+      "since": "2026-12-29T01:58:50.846Z"
     },
     {
       "issue": 625,
@@ -681,10 +681,10 @@
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
       "kind": "same-file",
-      "reason": "same file as ticket #580: `tools/orchestrator/ci-budgets.json`",
+      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/orchestrator/ci-budgets.json\",null,580,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
+      "since": "2026-12-29T01:58:50.846Z"
     },
     {
       "issue": 669,
@@ -750,13 +750,13 @@
       "since": "2026-12-29T01:35:58.777Z"
     },
     {
-      "issue": 735,
-      "title": "CI: a changed file with a Cyrillic name in thesis/ starts every slow job",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 737,
+      "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
+      "kind": "same-file",
+      "reason": "same file as PR #738: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T01:57:01.922Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
+      "since": "2026-12-29T01:58:50.846Z"
     }
   ]
 }
