@@ -47,9 +47,9 @@ sources: [docs/architecture/README.md, docs/architecture/model.c4]
 ---
 ```
 
-`sources` lists the files of this repository that the section describes. When one of them changes, the section has to be read again. `checked: 2026-12-29` is the day on which the whole section was last compared with its sources; renew it after reading, also when no word had to change.
+`sources` lists the files of this repository that the section describes. When one of them changes, the section has to be read again. `checked: 2026-12-29` is the day on which the whole section was last compared with its sources; renew it after reading, also when no word had to change. When `main` was merged on the same day, add its commit (`checked: 2026-12-29 2c8652c1`).
 
-One name per thing: „решател“ (solver), „задължително“ and „препоръчително“ (HARD, SOFT), „прозорец“ (gap in a day), „отменен“ (cancelled), „ADR 0001“ (decision record), „услуга за удостоверяване“ (`timetable-auth`), „услуга за експорт“ (`timetable-export`), „учебен разпис“ (the „учебно разписание“ of the assignment). The dash between words is „–“, a negative number has „−“ outside code, and a space stands before „%“. Section 3.1 says once which other words the client shows.
+One name per thing: „решател“ (solver), „задължително“ and „препоръчително“ (HARD, SOFT), „прозорец“ (gap in a day), „отменен“ (cancelled), „ADR 0001“ (decision record), „услуга за удостоверяване“ (`timetable-auth`), „услуга за експорт“ (`timetable-export`), „клиент“ (`frontend`), „журнал“ (log), „учебен разпис“ (the „учебно разписание“ of the assignment). The dash between words is „–“, a negative number has „−“ outside code, and a space stands before „%“. Section 3.1 says once which other words the client shows.
 
 ## Markup
 The build (`node tools/thesis/build.mjs [--pdf] [--final]`, ADR 0013) understands this Markdown and nothing more:

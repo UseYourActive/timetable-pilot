@@ -2,7 +2,7 @@
 section: '6'
 title: Заключение
 pages: 1
-checked: 2026-12-29
+checked: 2026-12-29 2c8652c1
 sources: [thesis/chapters/2.4-aim-and-tasks.md, thesis/chapters/2.1-problem-analysis.md, thesis/chapters/2.5-technologies.md, thesis/chapters/3.2-architecture.md, thesis/chapters/4.2-modules.md, thesis/chapters/4.3-algorithms.md, thesis/chapters/5.1-test-types.md, thesis/chapters/5.3-test-cases.md, thesis/chapters/4.5-tasks.md, thesis/chapters/5.4-results.md, thesis/chapters/5.5-analysis.md, thesis/test-cases.json, docs/annotation.md, timetable-app/pom.xml, timetable-export/pom.xml]
 ---
 

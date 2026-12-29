@@ -2,7 +2,7 @@
 section: 'В'
 title: Допълнителни материали към записката
 pages: 4
-checked: 2026-12-29
+checked: 2026-12-29 2c8652c1
 sources: [docs/annotation.md, thesis/chapters/4.1-physical-model.md, data/umo/zimen-export.json, docs/operations/server.md, README.md, docs/open-questions.md, data/ai-sit.json, data/umo/exams/exams.json, docs/reference/umo-findings.md, timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java, tools/thesis/docx.mjs]
 ---
 

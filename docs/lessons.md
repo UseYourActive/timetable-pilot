@@ -556,3 +556,7 @@ From 11:28 to 15:00 UTC nothing landed in a train. One line of a change failed t
 ### Standstill twice: no requests to GitHub were left, and the pulse died of it (2026-12-28)
 The App of the agents has 5,000 requests an hour for everything. The orchestrator took most of them: six for every open PR in each of its steps, so about 180 with 28 PRs, and all closed tickets as well. From 15:35 to 16:35 UTC it failed for this reason. Since #473 `first-failure.yml` also asked about every running CI three times a minute with the App's token. At 17:20 the limit was reached again, the orchestrator failed, and the last step of the pulse, which starts the next one, failed as well. The hourly schedule meant for this case came only every three to six hours.
 **Rule:** what grows with the number of PRs or tickets is read in one question (`pulls.mjs`), and every run of the orchestrator writes how many requests are left. Whatever asks GitHub again and again uses the job token, which has a limit of its own. A step that keeps the automation alive tries again until the limit is renewed. Moving work to another token also moves its requests.
+
+### A figure label used twice sent the reader to the wrong figure (2026-12-29, #119 review)
+`{#fig:coverage}` stood in 2.2 and in 5.4, so the text of 5.4.7 named figure 2.8 for the chart below it, and the build reported 0 errors.
+**Rule:** the thesis check now fails on a label that is used twice. Facts kept in two data files (the module of a requirement in `4.5-realisation.json` and `test-cases.json`) need a test that compares them.
