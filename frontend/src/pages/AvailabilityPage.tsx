@@ -51,12 +51,12 @@ export function AvailabilityPage({
 
   useEffect(() => {
     if (!unsaved) return;
-    // The browser asks with its own words when the window is closed or reloaded.
+    // The browser asks with its own words when the tab is closed or reloaded.
     const onClose = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', onClose);
+    globalThis.addEventListener('beforeunload', onClose);
     onUnsaved?.(ask);
     return () => {
-      window.removeEventListener('beforeunload', onClose);
+      globalThis.removeEventListener('beforeunload', onClose);
       onUnsaved?.(undefined);
     };
   }, [unsaved, ask, onUnsaved]);
