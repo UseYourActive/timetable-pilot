@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:36:11.764Z",
+  "at": "2026-12-29T14:42:22.153Z",
   "limit": null,
   "tickets": [
     {
@@ -194,13 +194,13 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 845,
-      "title": "CI: a stalled Maven download gets a second try in maven-plugins.sh",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 846,
+      "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T14:36:11.764Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-29T14:42:22.153Z"
     }
   ]
 }
