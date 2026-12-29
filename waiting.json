@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:04:19.421Z",
+  "at": "2026-12-29T00:07:12.049Z",
   "tickets": [
     {
       "issue": 105,
@@ -167,7 +167,7 @@
       "issue": 411,
       "title": "tools/ci/maven-plugins.sh measures its budget on the wall clock, so a clock step allows an extra try",
       "kind": "pr",
-      "reason": "PR #685 is approved and waits to be merged",
+      "reason": "PR #685 is approved and waits to be merged; no ticket waits for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,685,null,null,null,null,null]",
       "since": "2026-12-28T23:39:56.809Z"
@@ -175,13 +175,13 @@
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #694",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [
-        "PR #694 is being changed"
+        "blocked: waits for the ticket writer to correct it"
       ],
-      "state": "[\"running\",null,null,694,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 429,
@@ -204,13 +204,11 @@
     {
       "issue": 432,
       "title": "Run the monitoring checks of CI in a job of their own, so container finishes within 4 minutes",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #665",
-      "also": [
-        "PR #665 is being changed"
-      ],
-      "state": "[\"running\",null,null,665,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,665,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 435,
@@ -260,11 +258,11 @@
     {
       "issue": 456,
       "title": "Narrow the App tokens of dependency-analysis, held-updates and unstick, and test that every token is narrow",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 457,
@@ -333,7 +331,7 @@
       "issue": 514,
       "title": "README: start the whole system from a fresh clone up to the login, with a test for the Maven modules",
       "kind": "pr",
-      "reason": "PR #690 is approved and waits to be merged",
+      "reason": "PR #690 is approved and waits to be merged; no ticket waits for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,690,null,null,null,null,null]",
       "since": "2026-12-28T23:48:26.558Z"
@@ -451,11 +449,11 @@
     {
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 540,
@@ -470,12 +468,12 @@
       "issue": 541,
       "title": "A failed export is never tried again, so a timetable stays without calendars",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #695",
+      "reason": "running: code-reviewer on PR #695",
       "also": [
         "PR #695 is being changed"
       ],
-      "state": "[\"running\",null,null,695,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"running\",null,null,695,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 543,
@@ -516,13 +514,11 @@
     {
       "issue": 553,
       "title": "One list with the whole week of a teacher on the public search page",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #700",
-      "also": [
-        "PR #700 is being changed"
-      ],
-      "state": "[\"running\",null,null,700,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,700,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 554,
@@ -564,7 +560,7 @@
       "issue": 559,
       "title": "Разписи: sheets of the former timetable stay under the name of the newly chosen one, and can be edited",
       "kind": "pr",
-      "reason": "PR #683 is approved and waits to be merged",
+      "reason": "PR #683 is approved and waits to be merged; 11 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,683,null,null,null,null,null]",
       "since": "2026-12-28T23:52:14.183Z"
@@ -581,11 +577,11 @@
     {
       "issue": 561,
       "title": "Name published exam schedules by session, study form and dates, so visitors can tell them apart",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 562,
@@ -599,17 +595,17 @@
     {
       "issue": 564,
       "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 565,
       "title": "Преподаватели: painted hours are lost without a question when another teacher or tab is chosen",
       "kind": "pr",
-      "reason": "PR #686 is approved and waits to be merged",
+      "reason": "PR #686 is approved and waits to be merged; 7 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,686,null,null,null,null,null]",
       "since": "2026-12-28T23:48:26.558Z"
@@ -681,7 +677,7 @@
       "issue": 576,
       "title": "Изпити: tests for stopping, following and starting a run and for exams without a place",
       "kind": "pr",
-      "reason": "PR #688 is approved and waits to be merged",
+      "reason": "PR #688 is approved and waits to be merged; 2 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,688,null,null,null,null,null]",
       "since": "2026-12-28T23:43:23.833Z"
@@ -690,7 +686,7 @@
       "issue": 577,
       "title": "Client tests for Импорт, the substitutions on Генериране, and back and „Покажи още“ on Моят разпис",
       "kind": "pr",
-      "reason": "PR #696 is approved and waits to be merged",
+      "reason": "PR #696 is approved and waits to be merged; 6 tickets wait for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,696,null,null,null,null,null]",
       "since": "2026-12-29T00:01:01.797Z"
@@ -725,22 +721,20 @@
     {
       "issue": 586,
       "title": "docs/lessons.md: 17 lessons under 'Working on Windows' belong elsewhere, one is there three times",
-      "kind": "pr",
-      "reason": "PR #658 is approved and waits to be merged",
+      "kind": "next",
+      "reason": "next: docs-keeper starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,658,null,null,null,null,null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "state": "[\"next\",null,null,658,null,null,null,\"docs-keeper\",\"run\"]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 591,
       "title": "Thesis chapter 5: numbers of today's version (load after #423, whole university after #526)",
-      "kind": "running",
-      "reason": "running: thesis-writer on PR #648",
-      "also": [
-        "PR #648 is being changed"
-      ],
-      "state": "[\"running\",null,null,648,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T00:04:19.421Z"
+      "kind": "pr",
+      "reason": "PR #648 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,648,null,null,null,null,null]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 592,
@@ -889,11 +883,11 @@
     {
       "issue": 666,
       "title": "Thesis 4.4, appendix Б and 3.4.2: explanation and results of the solver from before #531",
-      "kind": "pr",
-      "reason": "PR #701 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,701,null,null,null,null,null]",
-      "since": "2026-12-28T23:55:11.538Z"
+      "state": "[\"next\",null,null,701,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T00:07:12.049Z"
     },
     {
       "issue": 669,
