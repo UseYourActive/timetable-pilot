@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T10:03:57.327Z",
+  "at": "2026-12-29T10:04:43.860Z",
   "limit": null,
   "tickets": [
     {
@@ -169,11 +169,11 @@
     {
       "issue": 519,
       "title": "Client: switch on react-hooks/set-state-in-effect and repair the other nine files",
-      "kind": "pr",
-      "reason": "PR #817 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,817,null,null,null,null,null]",
-      "since": "2026-12-29T09:59:28.043Z"
+      "state": "[\"next\",null,null,817,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T10:04:43.860Z"
     },
     {
       "issue": 527,
