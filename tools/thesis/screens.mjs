@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Screenshots of the running client for section 4.4 of the thesis (#115), always with the same data and size.
 //
-//   node tools/thesis/screens.mjs [--base http://localhost:5173] [--api http://localhost:8095] [--seconds 30]
+//   node tools/thesis/screens.mjs [--base http://localhost:5173] [--api http://localhost:8095] [--seconds 30] [--visitor]
+//
+// --visitor takes only the pictures of the visitor again, from the timetable an earlier execution on the same server
+// planned and published; the record in thesis/data/4.4-screens.txt then stays and must name that timetable.
 //
 // Needs the server with the sample (node tools/workspace/setup.mjs) and the client dev server
 // (cd frontend && npx vite, port 5173, which forwards /api to the server). The workspace has no Keycloak, so the
@@ -79,12 +82,12 @@ async function prepare() {
   return dataset;
 }
 
-/** A first-year student of Софтуерни и интернет технологии, taught in Bulgarian (the rule of deploy/sample.sh). */
+/** A third-year student of Софтуерни и интернет технологии, taught in Bulgarian: this group has classes on every day. */
 function exampleNumber() {
   const line = readFileSync(join(root, 'data/synthetic/students.csv'), 'utf8')
     .split('\n')
     .map((l) => l.split(';'))
-    .find((f) => f[1] === 'Софтуерни и интернет технологии' && f[3] === 'BULGARIAN');
+    .find((f) => f[1] === 'Софтуерни и интернет технологии' && f[2] === '3' && f[3] === 'BULGARIAN');
   return line[0];
 }
 
@@ -223,8 +226,19 @@ async function recordRun(commit, shown) {
   ];
 }
 
+/** The newest timetable of the server is the published one that the record names, planned by the same application. */
+async function requireRecorded(commit) {
+  const record = readFileSync(join(root, 'thesis', 'data', '4.4-screens.txt'), 'utf8');
+  const [newest] = (await api('GET', '/api/timetables')).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  if (!record.includes(`timetable: ${newest?.id}\n`) || newest.publication !== 'PUBLISHED' || !record.includes(`commit: ${commit}\n`)) {
+    throw new Error('the recorded timetable is not the newest published one of this server: run without --visitor');
+  }
+}
+
 async function main() {
   const commit = commitOfMain();
+  const visitorOnly = process.argv.includes('--visitor');
+  if (visitorOnly) await requireRecorded(commit);
   const dataset = await prepare();
   let record;
   const shown = {};
@@ -232,76 +246,78 @@ async function main() {
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     // The planner: import, plan, explanation, teachers, settings, publish, export.
-    const staff = await session(browser, true);
-    const page = await staff.newPage();
-    page.on('response', async (res) => {
-      const path = new URL(res.url()).pathname;
-      if (!/^\/api\/timetables\/[^/]+\/violations$/.test(path) || !res.ok()) return;
-      const answer = await res.json().catch(() => undefined);
-      if (answer) Object.assign(shown, { path, answer });
-    });
-    await page.goto(`${BASE}/#import`);
-    await page.getByRole('heading', { name: 'Импорт на перфокарти' }).waitFor();
-    await shot(page, 'import');
+    if (!visitorOnly) {
+      const staff = await session(browser, true);
+      const page = await staff.newPage();
+      page.on('response', async (res) => {
+        const path = new URL(res.url()).pathname;
+        if (!/^\/api\/timetables\/[^/]+\/violations$/.test(path) || !res.ok()) return;
+        const answer = await res.json().catch(() => undefined);
+        if (answer) Object.assign(shown, { path, answer });
+      });
+      await page.goto(`${BASE}/#import`);
+      await page.getByRole('heading', { name: 'Импорт на перфокарти' }).waitFor();
+      await shot(page, 'import');
 
-    await page.goto(`${BASE}/#generate`);
-    await page.getByRole('heading', { name: /Генериране на разпис/ }).waitFor();
-    await page.getByRole('combobox', { name: 'Данни' }).click();
-    await page.getByRole('option', { name: new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(251`) }).first().click();
-    await page.getByLabel('Време (секунди)').fill(String(SECONDS));
-    await page.getByRole('button', { name: 'Генерирай' }).click();
-    const started = page.locator('tr.Mui-selected');
-    await started.waitFor();
-    await page.waitForTimeout(4000);
-    await shot(page, 'generate-running');
-    await started.getByRole('cell', { name: /^Готов, / }).waitFor({ timeout: (SECONDS + 60) * 1000 });
-    await shot(page, 'generate');
-    // The explanation is already visible in the picture above, so open its first rule and bring the card to the
-    // top of the window: the second picture then shows every broken rule and the lessons that break the first one.
-    const rule = page.locator('.MuiAccordionSummary-root').first();
-    await rule.click();
-    await page.locator('.MuiAccordionDetails-root li').first().waitFor();
-    await page.waitForTimeout(500);
-    await cardOnTop(page, 'Обяснение на оценката');
-    await shot(page, 'explanation');
-    record = await recordRun(commit, shown);
+      await page.goto(`${BASE}/#generate`);
+      await page.getByRole('heading', { name: /Генериране на разпис/ }).waitFor();
+      await page.getByRole('combobox', { name: 'Данни' }).click();
+      await page.getByRole('option', { name: new RegExp(`^${dataset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(251`) }).first().click();
+      await page.getByLabel('Време (секунди)').fill(String(SECONDS));
+      await page.getByRole('button', { name: 'Генерирай' }).click();
+      const started = page.locator('tr.Mui-selected');
+      await started.waitFor();
+      await page.waitForTimeout(4000);
+      await shot(page, 'generate-running');
+      await started.getByRole('cell', { name: /^Готов, / }).waitFor({ timeout: (SECONDS + 60) * 1000 });
+      await shot(page, 'generate');
+      // The explanation is already visible in the picture above, so open its first rule and bring the card to the
+      // top of the window: the second picture then shows every broken rule and the lessons that break the first one.
+      const rule = page.locator('.MuiAccordionSummary-root').first();
+      await rule.click();
+      await page.locator('.MuiAccordionDetails-root li').first().waitFor();
+      await page.waitForTimeout(500);
+      await cardOnTop(page, 'Обяснение на оценката');
+      await shot(page, 'explanation');
+      record = await recordRun(commit, shown);
 
-    await page.getByRole('tab', { name: 'Разписи' }).click();
-    await page.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
-    await page.getByRole('button', { name: 'Публикувай' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Публикуване на разписа' });
-    await dialog.waitFor();
-    await shot(page, 'publish');
-    await dialog.getByRole('button', { name: 'Публикувай' }).click();
-    await page.getByText(/^Публикуван /).waitFor();
-    await shot(page, 'timetables-staff');
+      await page.getByRole('tab', { name: 'Разписи' }).click();
+      await page.getByRole('region', { name: /^Разпис .+ курс група / }).first().waitFor();
+      await page.getByRole('button', { name: 'Публикувай' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Публикуване на разписа' });
+      await dialog.waitFor();
+      await shot(page, 'publish');
+      await dialog.getByRole('button', { name: 'Публикувай' }).click();
+      await page.getByText(/^Публикуван /).waitFor();
+      await shot(page, 'timetables-staff');
 
-    const opened = page.waitForEvent('popup');
-    await page.getByRole('button', { name: 'HTML експорт' }).click();
-    const exported = await opened;
-    await exported.setViewportSize(VIEWPORT);
-    await exported.locator('section.sheet table').first().waitFor();
-    await shot(exported, 'html-export');
-    await exported.close();
-    await calendarShot(browser);
+      const opened = page.waitForEvent('popup');
+      await page.getByRole('button', { name: 'HTML експорт' }).click();
+      const exported = await opened;
+      await exported.setViewportSize(VIEWPORT);
+      await exported.locator('section.sheet table').first().waitFor();
+      await shot(exported, 'html-export');
+      await exported.close();
+      await calendarShot(browser);
 
-    await page.goto(`${BASE}/#teachers`);
-    await page.waitForLoadState('networkidle');
-    const teacher = page.getByRole('combobox').first();
-    await teacher.click();
-    await page.getByRole('option').first().click();
-    await shot(page, 'teachers');
+      await page.goto(`${BASE}/#teachers`);
+      await page.waitForLoadState('networkidle');
+      const teacher = page.getByRole('combobox').first();
+      await teacher.click();
+      await page.getByRole('option').first().click();
+      await shot(page, 'teachers');
 
-    await page.goto(`${BASE}/#settings`);
-    await page.getByRole('heading', { name: 'Настройки' }).waitFor();
-    await shot(page, 'settings');
-    await cardOnTop(page, 'Правила на планирането');
-    await shot(page, 'rules');
+      await page.goto(`${BASE}/#settings`);
+      await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+      await shot(page, 'settings');
+      await cardOnTop(page, 'Правила на планирането');
+      await shot(page, 'rules');
 
-    await page.goto(`${BASE}/#exams`);
-    await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();
-    await shot(page, 'exams-staff');
-    await staff.close();
+      await page.goto(`${BASE}/#exams`);
+      await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();
+      await shot(page, 'exams-staff');
+      await staff.close();
+    }
 
     // The visitor: the public search, the timetables and the exams, without login.
     const visitor = await session(browser, false);
@@ -311,6 +327,9 @@ async function main() {
     await guest.getByLabel('Факултетен номер').fill(exampleNumber());
     await guest.getByRole('button', { name: 'Покажи разписа' }).click();
     await guest.getByRole('region', { name: /^Разпис / }).first().waitFor();
+    // The page opens on the week of today; the picture shows the second one, as the calendar does, on every day of the year.
+    const week = guest.getByRole('region', { name: 'Учебна седмица' });
+    while (!(await week.getByText(/^Седмица 2 /).isVisible())) await week.getByRole('button', { name: 'Предишна седмица' }).click();
     // The client scrolls to the result; go back up to the search card, so both the number and the result are seen.
     await guest.waitForTimeout(1000);
     await guest.getByRole('heading', { name: 'Намерете своя разпис' }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -328,7 +347,7 @@ async function main() {
   } finally {
     await browser.close();
   }
-  writeFileSync(join(root, 'thesis', 'data', '4.4-screens.txt'), [...shots.map((f) => f.slice(root.length + 1)), ...record].join('\n') + '\n');
+  if (!visitorOnly) writeFileSync(join(root, 'thesis', 'data', '4.4-screens.txt'), [...shots.map((f) => f.slice(root.length + 1)), ...record].join('\n') + '\n');
 }
 
 main().catch((e) => {
