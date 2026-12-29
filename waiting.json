@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:26:32.684Z",
+  "at": "2026-12-29T20:27:42.037Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,13 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,909,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T20:26:32.684Z"
+      "kind": "running",
+      "reason": "running: designer on PR #909",
+      "also": [
+        "PR #909 is being changed"
+      ],
+      "state": "[\"running\",null,null,909,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T20:27:42.037Z"
     },
     {
       "issue": 885,
@@ -362,18 +364,20 @@
       "title": "Maven sleeps through a whole CI try for the optional prefixes file of Maven Central, and hides the HTTP status",
       "kind": "running",
       "reason": "running: debugger",
-      "also": [],
+      "also": [
+        "PR #915 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
       "since": "2026-12-29T20:22:10.535Z"
     },
     {
       "issue": 914,
       "title": "Thesis: take the screenshot of the tab „Изпити“ again with the button „Състави от импортирани данни“",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T20:26:32.684Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T20:27:42.037Z"
     }
   ]
 }
