@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:45:09.104Z",
+  "at": "2026-12-29T07:47:58.074Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #800: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #799: `frontend/src/pages/SearchPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",800,null,null,null,null,null]",
-      "since": "2026-12-29T07:35:15.926Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",799,null,null,null,null,null]",
+      "since": "2026-12-29T07:47:58.074Z"
     },
     {
       "issue": 270,
@@ -159,10 +159,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as PR #800: `tools/ci/changes.mjs`",
+      "reason": "same file as ticket #737: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",800,null,null,null,null,null]",
-      "since": "2026-12-29T07:35:15.926Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,737,null,null,null,null]",
+      "since": "2026-12-29T07:47:58.074Z"
     },
     {
       "issue": 447,
@@ -231,10 +231,10 @@
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "pr",
-      "reason": "PR #797 waits for its checks",
+      "reason": "PR #797 is approved and waits to be merged; 2 tickets wait for its files",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,797,null,null,null,null,null]",
-      "since": "2026-12-29T07:39:22.370Z"
+      "state": "[\"pr\",\"approved\",null,797,null,null,null,null,null]",
+      "since": "2026-12-29T07:47:58.074Z"
     },
     {
       "issue": 555,
@@ -347,11 +347,11 @@
     {
       "issue": 638,
       "title": "CI: a small SonarQube gate for pull requests that change .github/ but leave out the backend job",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"next\",null,null,800,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T07:45:09.104Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T07:47:58.074Z"
     },
     {
       "issue": 699,
@@ -365,11 +365,11 @@
     {
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
-      "kind": "same-file",
-      "reason": "same file as PR #800: `tools/ci/changes.mjs`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",800,null,null,null,null,null]",
-      "since": "2026-12-29T07:35:15.926Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T07:47:58.074Z"
     },
     {
       "issue": 761,
