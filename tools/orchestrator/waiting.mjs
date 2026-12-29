@@ -2,6 +2,8 @@
 // The orchestrator writes the result to the summary of its run and to `waiting.json` on the data branch, where the
 // status page reads it (tools/docs/status.mjs and site/.vitepress/theme/WaitingTickets.vue).
 
+import { limitText, workName } from './limit.mjs';
+
 /** The file on the data branch `agent-runs`. */
 export const WAITING_PATH = 'waiting.json';
 /** The record is written again after so many minutes even when nothing changed, so its age shows that the pulse runs. */
@@ -38,6 +40,7 @@ export function describe(r) {
     case 'same-kind': return `no files named, and a ${r.role} is already at work`;
     case 'no-free-place': return r.limit ? `no free place: ${LIMITS[r.limit](r)}` : `no free place for its next run ${WORK[r.work] ?? r.work}`;
     case 'resting': return r.cause === 'crash' ? `pauses after a crashed run until about ${clock(r.until)}` : `plan limit or a stop: rests until about ${clock(r.until)}`;
+    case 'limit': return `the plan has no capacity: ${r.trying ? `waits for the try with ${workName(r.trying)}` : `the next try is about ${clock(r.until)}, with one run`}`;
     case 'pr': return r.state === 'pauses' ? `PR ${ref(r.pr)} is older than a day and pauses until about ${clock(r.until)}` : {
       checks: `PR ${ref(r.pr)} waits for its checks`, approved: `PR ${ref(r.pr)} is approved and waits to be merged; ${holding(r.holds)}`,
       working: `PR ${ref(r.pr)} is being changed`,
@@ -57,12 +60,15 @@ const stateOf = (r) => JSON.stringify([r.kind, r.state, r.file, r.pr, r.issue, r
  * @param {{ issue: number, reasons: object[] }[]} reasons from decideWithReasons
  * @param {Map<number, string>} titles of the tickets
  * @param {object | null} previous the record before
+ * @param {object | null} limit the state of the plan's limit (limit.mjs); the record keeps it only while it holds work back
  */
-export function waitingRecord(reasons, { now, titles = new Map(), previous = null }) {
+export function waitingRecord(reasons, { now, titles = new Map(), previous = null, limit = null }) {
   const before = new Map((previous?.tickets ?? []).map((t) => [t.issue, t]));
   const at = new Date(now).toISOString();
+  const text = limitText(limit, now);
   return {
     at,
+    limit: text ? { since: limit.since, nextTry: limit.nextTry, text } : null,
     tickets: reasons.map(({ issue, reasons: [first, ...others] }) => {
       const old = before.get(issue);
       return {
@@ -76,7 +82,7 @@ export function waitingRecord(reasons, { now, titles = new Map(), previous = nul
 /** Whether the record must be written: something changed, or the one on the branch is getting old. */
 export function worthWriting(record, previous) {
   if (!previous?.at) return true;
-  const strip = (r) => JSON.stringify(r.tickets.map(({ issue, state, since, also }) => [issue, state, since, also]));
+  const strip = (r) => JSON.stringify([r.limit ?? null, r.tickets.map(({ issue, state, since, also }) => [issue, state, since, also])]);
   return strip(record) !== strip(previous) || Date.parse(record.at) - Date.parse(previous.at) >= REWRITE_MINUTES * 60_000;
 }
 
@@ -97,6 +103,9 @@ export function waitingTable(record, { now = Date.parse(record.at), url = (n) =>
   });
   return ['| Ticket | Why | For |', '| --- | --- | --- |', ...rows].join('\n');
 }
+
+/** The notice of a reached plan limit in Markdown, or nothing. */
+export const limitNotice = (record) => (record.limit ? `::: warning The agents wait for the plan\n${cell(record.limit.text)}\n:::\n\n` : '');
 
 /** How old the record is, and a warning when it is older than FRESH_MINUTES. */
 export function freshness(record, now) {

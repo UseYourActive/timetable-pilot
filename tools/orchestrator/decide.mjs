@@ -1,6 +1,7 @@
 // The orchestrator's brain: a pure function from GitHub state to the next actions.
 // No network and no LLM here, so every rule is unit-tested (decide.test.mjs).
 
+import { phaseOf, servedSince } from './limit.mjs';
 import { filesOfTicket, overlap, sharedFile } from './overlap.mjs';
 import { decideLanding } from './train.mjs';
 
@@ -238,7 +239,8 @@ function pausedByCrash(crash, now) {
 /**
  * @param {object} state enabled, now (ms), issues, prs, closedIssues (Set), running (agents at work:
  *   { role, issue, pr }), slots (how many agents may work at the same time), crashes (from crashesOf), train (train.mjs),
- *   mainRed (the newest finished run of CI on main failed: nothing lands but its repair)
+ *   mainRed (the newest finished run of CI on main failed: nothing lands but its repair),
+ *   limit (the state of a reached plan limit, limit.mjs: while it lasts, at most one run starts, marked `probe`)
  * @returns {object[]} everything that can happen now, most important first
  */
 export const decideAll = (state) => decideWithReasons(state).actions;
@@ -256,16 +258,21 @@ export function decideWithReasons(state) {
   const slots = state.slots ?? 1;
   const actions = [];
   const started = [];
+  const phase = phaseOf(state.limit, state.now);
+  const limited = phase !== 'over';
+  const served = servedSince(state.limit, state.now);
   const notes = new Map();
   const note = (number, reason) => {
     if (number === null || number === undefined) return;
     notes.set(number, [...(notes.get(number) ?? []), reason]);
   };
-  /** Adds the action and says whether it was added, or why not: 'full' (no free place) or 'crash' (pauses). */
+  /** Adds the action and says whether it was added, or why not: 'limit' (the plan has no capacity), 'full' (no free place) or 'crash' (pauses). */
   const add = (action) => {
     if (action.type === 'run') {
+      if (limited && (phase !== 'due' || started.length)) return 'limit';
       if (running.length + started.length >= slots) return 'full';
       if (pausedByCrash(state.crashes?.get(workOf(action)), state.now)) return 'crash';
+      if (limited) action.probe = true; // the one try of the plan
       started.push(action);
     }
     actions.push(action);
@@ -277,11 +284,15 @@ export function decideWithReasons(state) {
   };
   const noteMissed = (action, result) => {
     if (result === 'full') note(action.issue, { kind: 'no-free-place', slots, work: action.reason, pr: action.pr });
+    if (result === 'limit') note(action.issue, { kind: 'limit', trying: state.limit.trying ?? started[0] ?? null, until: Date.parse(state.limit.nextTry) });
     if (result === 'crash') note(action.issue, { kind: 'resting', cause: 'crash', until: crashUntil(action) });
   };
   const busy = (issue) => [...running, ...started].some((r) => r.issue === issue.number);
+  // While the plan has no capacity the common state decides who tries when, not the rest of each ticket; and once the
+  // plan serves again, a ticket that went to rest before starts at once.
+  const released = (issue) => issue.labels.includes(LABEL.waiting) && (limited || issue.updatedAt < served);
   const resting = (issue) =>
-    issue.labels.includes(LABEL.waiting) &&
+    issue.labels.includes(LABEL.waiting) && !released(issue) &&
     state.now - issue.updatedAt < RETRY_WAITING_MINUTES * 60_000;
   const issues = new Map(state.issues.map((i) => [i.number, i]));
   // A blocked ticket waits for the ticket writer's decision (step 3); a ticket whose new dependency is open waits for it.
@@ -330,7 +341,7 @@ export function decideWithReasons(state) {
     if (next.approved) approved.push({ number: pr.number, sha: pr.sha, behind: pr.behind, issue: issue?.number ?? null, repairs: issue?.title === MAIN_REPAIR });
     testing ||= Boolean(next.testing);
     const lastTouched = Math.max(pr.updatedAt, issue?.updatedAt ?? 0);
-    if (hard && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) {
+    if (hard && !(issue && released(issue)) && REWORK.has(next.actions[0]?.reason) && state.now - lastTouched < HARD_PR_PAUSE_HOURS * 3_600_000) {
       note(number, { kind: 'pr', pr: pr.number, state: 'pauses', until: lastTouched + HARD_PR_PAUSE_HOURS * 3_600_000 });
       continue;
     }
@@ -436,7 +447,11 @@ export function decideWithReasons(state) {
     : inProgress >= slots ? { limit: 'in-progress', count: inProgress }
       : inProgress + waiting >= slots + WAITING_PRS ? { limit: 'waiting-prs', count: waiting }
         : { limit: 'agents', count: running.length + started.length };
-  for (const i of candidates) note(i.number, free(i) ? { kind: 'no-free-place', slots, ...limit } : whyNotFree(i));
+  for (const i of candidates) {
+    if (!free(i)) note(i.number, whyNotFree(i));
+    else if (limited) noteMissed({ issue: i.number }, 'limit');
+    else note(i.number, { kind: 'no-free-place', slots, ...limit });
+  }
   const warnings = state.issues.flatMap((i) => unreadableNotBefore(i.body).map((line) => `#${i.number}: "${line}" is no date (2027-01-01 or 2027-01-01T00:00Z), so it does not hold the ticket`));
   return { actions, reasons: reasonsOf(), warnings };
 

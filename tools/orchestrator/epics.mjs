@@ -8,6 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { all, api } from './gh.mjs';
 import { createIssue } from './fields.mjs';
+import { LIMIT_PATH, phaseOf } from './limit.mjs';
+import { readFile } from './run-store.mjs';
 
 export const EPIC = 'epic';
 /** In the text of an epic that never ends, such as security. */
@@ -150,6 +152,11 @@ async function refresh() {
   const lines = await todo();
   console.log(lines.join('\n') || 'Every epic fits its tickets');
   if (!lines.length) return;
+  const limit = (await readFile(LIMIT_PATH).catch((error) => console.log(`::warning::${LIMIT_PATH} not read: ${error.message}`)))?.record;
+  if (phaseOf(limit, Date.now()) !== 'over') {
+    console.log('The plan has no capacity; the texts wait for the next upkeep');
+    return;
+  }
   const since = new Date(Date.now() - DAY / 4).toISOString();
   for (let page = 1; page <= 10; page++) { // GitHub lists at most 1,000 runs
     const { workflow_runs: runs } = await api(`/{repo}/actions/workflows/agent.yml/runs?per_page=100&page=${page}&created=${encodeURIComponent(`>=${since}`)}`);
