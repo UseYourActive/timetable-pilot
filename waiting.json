@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T23:54:43.433Z",
+  "at": "2026-12-29T23:56:24.562Z",
   "limit": null,
   "tickets": [
     {
@@ -147,15 +147,6 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 870,
-      "title": "Изпити: a dialog that moves one exam and shows first which rules change",
-      "kind": "pr",
-      "reason": "PR #929 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,929,null,null,null,null,null]",
-      "since": "2026-12-29T23:49:20.724Z"
-    },
-    {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
       "kind": "running",
@@ -178,11 +169,11 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "pr",
-      "reason": "PR #932 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,932,null,null,null,null,null]",
-      "since": "2026-12-29T23:54:43.433Z"
+      "state": "[\"next\",null,null,932,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T23:56:24.562Z"
     },
     {
       "issue": 892,
@@ -196,11 +187,11 @@
     {
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #934 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T23:40:57.832Z"
+      "state": "[\"pr\",\"checks\",null,934,null,null,null,null,null]",
+      "since": "2026-12-29T23:56:24.562Z"
     },
     {
       "issue": 895,
@@ -215,10 +206,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #929: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #934: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",929,null,null,null,null,null]",
-      "since": "2026-12-29T23:35:49.572Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",934,null,null,null,null,null]",
+      "since": "2026-12-29T23:56:24.562Z"
     },
     {
       "issue": 897,
@@ -241,11 +232,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "waits-for",
-      "reason": "waits for ticket #870",
+      "kind": "same-file",
+      "reason": "same file as PR #931: `timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[870],null,null,null]",
-      "since": "2026-12-29T22:32:32.975Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint\",931,null,null,null,null,null]",
+      "since": "2026-12-29T23:56:24.562Z"
     },
     {
       "issue": 903,
@@ -269,19 +260,19 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #932: `frontend/src/api/client.ts`",
+      "reason": "same file as PR #934: `thesis/chapters/4.2-modules.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",932,null,null,null,null,null]",
-      "since": "2026-12-29T23:54:43.433Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",934,null,null,null,null,null]",
+      "since": "2026-12-29T23:56:24.562Z"
     },
     {
       "issue": 933,
       "title": "Разписи on a phone: the timetable grids scroll sideways but cannot be reached with the keyboard",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T23:54:43.433Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T23:56:24.562Z"
     }
   ]
 }
