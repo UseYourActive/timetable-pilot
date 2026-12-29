@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:34:07.747Z",
+  "at": "2026-12-29T21:35:37.252Z",
   "limit": null,
   "tickets": [
     {
@@ -168,10 +168,10 @@
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "same-file",
-      "reason": "same file as PR #920: `thesis/presentation/slides.md`",
+      "reason": "same file as PR #908: `thesis/chapters/3.3-design-decisions.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/presentation/slides.md\",920,null,null,null,null,null]",
-      "since": "2026-12-29T21:22:46.050Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/3.3-design-decisions.md\",908,null,null,null,null,null]",
+      "since": "2026-12-29T21:35:37.252Z"
     },
     {
       "issue": 882,
@@ -195,10 +195,10 @@
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
       "kind": "same-file",
-      "reason": "same file as PR #920: `thesis/chapters/4.4-user-interface.md`",
+      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.4-user-interface.md\",920,null,null,null,null,null]",
-      "since": "2026-12-29T21:09:55.815Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",908,null,null,null,null,null]",
+      "since": "2026-12-29T21:35:37.252Z"
     },
     {
       "issue": 888,
@@ -331,11 +331,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "pr",
-      "reason": "PR #920 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,920,null,null,null,null,null]",
-      "since": "2026-12-29T21:33:07.374Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T21:35:37.252Z"
     }
   ]
 }
