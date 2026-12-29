@@ -8,12 +8,9 @@ import bg.tuvarna.timetable.planning.control.Feasibility;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import bg.tuvarna.timetable.planning.entity.Room;
-import bg.tuvarna.timetable.planning.entity.RoomsChanged;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
-import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -139,7 +136,7 @@ public class DatasetService {
    * Forgets every import: its room texts were resolved against the old catalogue. An import that is
    * being assembled now still belongs to the old generation, so it is not read from memory later.
    */
-  void onRoomsChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) RoomsChanged event) {
+  void forgetAll() {
     generation.incrementAndGet();
     cache.clear();
   }

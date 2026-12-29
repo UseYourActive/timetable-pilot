@@ -545,7 +545,7 @@ class ExamMoveResourceTest {
       refused(id, room("sit2-english-1", halls.get(0), 0), "Няма зала за изпити");
       correct(hall, hall.type(), hall.capacity(), true);
       refused(id, room("sit2-english-1", halls.get(0), 0), "е затворена");
-      move(id, with(time("sit2-math", "2027-02-01", "08:00", 0), "preview", true))
+      move(id, with(time("sit2-math", "2027-01-28", "08:00", 0), "preview", true))
           .then()
           .statusCode(200);
     } finally {

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Correcting, confirming, closing and reopening one room of the catalogue (#891). */
@@ -146,9 +147,9 @@ class RoomsResourceTest {
   }
 
   @ParameterizedTest
-  @ValueSource(ints = {0, -1, 1001})
-  void seats_out_of_range_are_refused(int seats) {
-    refused(body("COMPUTER_LAB", seats), "1 до 1000");
+  @CsvSource({"0, поне 1.", "-1, поне 1.", "1001, най-много 1000."})
+  void seats_out_of_range_are_refused(int seats, String reason) {
+    refused(body("COMPUTER_LAB", seats), "Грешно поле capacity", reason);
   }
 
   @ParameterizedTest
@@ -162,7 +163,9 @@ class RoomsResourceTest {
   void a_missing_required_field_is_refused(String field) {
     Map<String, Object> body = body("COMPUTER_LAB", 24);
     body.remove(field);
-    refused(body, "Липсва", field);
+    refused(body, "Грешно поле " + field, "липсва");
+    body.put(field, null);
+    refused(body, "Грешно поле " + field, "липсва");
   }
 
   @Test

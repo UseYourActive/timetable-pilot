@@ -183,7 +183,9 @@ class AssignmentsTest {
         .allSatisfy(lesson -> {
           assertThat(lesson.assignedRoom().id()).isEqualTo(HALL.id());
           assertThat(lesson.assignedRoom().closed()).isTrue();
-          assertThat(lesson.getCandidateRooms()).containsExactly(LAB);
+          assertThat(lesson.getCandidateRooms())
+              .as("scoring accepts only a candidate")
+              .contains(lesson.assignedRoom());
         });
     assertThat(timetable.getLessons()).extracting(Lesson::isPinned).containsExactly(true, false);
   }
@@ -196,7 +198,10 @@ class AssignmentsTest {
 
     assertThat(Assignments.startFrom(timetable, inTheHall(a, b))).isZero();
 
-    assertThat(timetable.getLessons()).noneMatch(Lesson::isAssigned).noneMatch(Lesson::isPinned);
+    assertThat(timetable.getLessons())
+        .noneMatch(Lesson::isAssigned)
+        .noneMatch(Lesson::isPinned)
+        .allSatisfy(lesson -> assertThat(lesson.getCandidateRooms()).containsExactly(LAB));
   }
 
   private static Timetable withClosedHall(LessonSpec... specs) {

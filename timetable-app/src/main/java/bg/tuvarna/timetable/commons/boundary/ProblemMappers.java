@@ -81,6 +81,10 @@ public class ProblemMappers {
     if (e instanceof ValueInstantiationException value && value.getType().isEnumType()) {
       return "непозволена стойност.";
     }
+    if (e instanceof MismatchedInputException
+        && e.getOriginalMessage().startsWith("Missing required creator property")) {
+      return "липсва задължително поле.";
+    }
     return e.getOriginalMessage();
   }
 

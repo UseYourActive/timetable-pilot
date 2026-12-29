@@ -21,7 +21,8 @@ public final class LessonRooms {
   /**
    * The candidate rooms of a weekly class, the free ones first and each part sorted by id. A room
    * is taken when another placed class that has it would meet the class there, as in the rule for
-   * room conflicts (R10); a shared room is always free. The timetable stays unchanged.
+   * room conflicts (R10); a shared room is always free. A closed room is not offered, also not to a
+   * class that is still in it (#891). The timetable stays unchanged.
    *
    * @throws IllegalArgumentException when the class does not exist or is part-time, or may not
    *     start at that time (R1)
@@ -36,7 +37,7 @@ public final class LessonRooms {
             .filter(other -> other != lesson && other.isAssigned() && placed.clashesWith(other))
             .map(Lesson::assignedRoom)
             .collect(Collectors.toSet());
-    return lesson.getCandidateRooms().stream()
+    return Room.open(lesson.getCandidateRooms()).stream()
         .map(room -> new RoomChoice(room, room.isShared() || !taken.contains(room)))
         .sorted(FREE_FIRST_THEN_BY_ID)
         .toList();

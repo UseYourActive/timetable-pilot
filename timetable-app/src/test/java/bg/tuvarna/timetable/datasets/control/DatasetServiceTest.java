@@ -16,7 +16,6 @@ import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
-import bg.tuvarna.timetable.planning.entity.RoomsChanged;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -281,7 +280,7 @@ class DatasetServiceTest {
         FixedRooms.with(
             catalogue.get(),
             new Room(LAB, RoomType.SEMINAR_ROOM, lab.capacity(), true, true, lab.department())));
-    changing.onRoomsChanged(new RoomsChanged());
+    changing.forgetAll();
   }
 
   private Room room(String id) {
@@ -327,7 +326,7 @@ class DatasetServiceTest {
     assertThat(departmentClasses(changing.load(imported).orElseThrow())).isEmpty();
 
     catalogue.set(Fixtures.rooms());
-    changing.onRoomsChanged(new RoomsChanged());
+    changing.forgetAll();
     whileAssembling = this::retypeLab;
     assertThat(departmentClasses(changing.load(imported).orElseThrow())).isNotEmpty();
     assertThat(departmentClasses(changing.load(imported).orElseThrow())).isEmpty();

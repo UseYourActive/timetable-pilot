@@ -16,6 +16,7 @@ public final class Moves {
    * Moves one class; the time or room that is not given stays as it was. The new room and start
    * time must be among the class's candidates (the solver's value ranges: rooms of a fitting type
    * and start times inside the grid); every other rule is then reported as broken, not refused.
+   * The room the class has now is always allowed, also when it was closed since (#891).
    *
    * @return the moved class
    * @throws IllegalArgumentException when the class, room or start time does not exist, or an
@@ -31,7 +32,7 @@ public final class Moves {
     requireStart(timetable, lesson, slot);
     Room room = lesson.getRoom();
     String roomId = move.roomId();
-    if (roomId != null) {
+    if (roomId != null && (room == null || !room.id().equals(roomId))) {
       room =
           timetable.getRooms().stream()
               .filter(candidate -> candidate.id().equals(roomId))

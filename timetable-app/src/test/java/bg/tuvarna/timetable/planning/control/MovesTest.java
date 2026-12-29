@@ -9,8 +9,10 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Move;
+import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
@@ -149,5 +151,28 @@ class MovesTest {
             Moves.apply(timetable, new Move(spec.id(), new Timeslot(DayOfWeek.MONDAY, 1), HALL_2.id(), 0)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Зала 212 Е е затворена");
+  }
+
+  @Test
+  void a_class_in_a_closed_room_moves_to_another_time_there_and_is_not_offered_the_room() {
+    var spec = lesson().spec();
+    Room closed = FixedRooms.closed(HALL_2);
+    Timetable timetable =
+        ProblemBuilder.build(
+            List.of(spec),
+            List.of(),
+            List.of(HALL, closed),
+            ConstraintWeights.defaults().overrides());
+    Timeslot monday = new Timeslot(DayOfWeek.MONDAY, 1);
+    Timeslot tuesday = new Timeslot(DayOfWeek.TUESDAY, 1);
+    Assignments.apply(
+        timetable, List.of(new Assignment(spec.id(), DayOfWeek.MONDAY, 1, HALL_2.id())));
+
+    assertThat(LessonRooms.at(timetable, spec.id(), monday))
+        .extracting(choice -> choice.room().id())
+        .containsExactly(HALL.id());
+    var moved = Moves.apply(timetable, new Move(spec.id(), tuesday, HALL_2.id(), 0));
+    assertThat(moved.slot()).isEqualTo(tuesday);
+    assertThat(moved.assignedRoom()).isEqualTo(closed);
   }
 }
