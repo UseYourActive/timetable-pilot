@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:44:46.626Z",
+  "at": "2026-12-29T20:46:10.949Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,13 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,909,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T20:44:46.626Z"
+      "kind": "running",
+      "reason": "running: designer on PR #909",
+      "also": [
+        "PR #909 is being changed"
+      ],
+      "state": "[\"running\",null,null,909,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T20:46:10.949Z"
     },
     {
       "issue": 885,
@@ -239,11 +241,13 @@
     {
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,908,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T20:44:46.626Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #908",
+      "also": [
+        "PR #908 is being changed"
+      ],
+      "state": "[\"running\",null,null,908,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T20:46:10.949Z"
     },
     {
       "issue": 892,
@@ -358,11 +362,11 @@
     {
       "issue": 917,
       "title": "Fix the workflow \"Docs site\" on main",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #919 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-29T20:42:58.988Z"
+      "state": "[\"pr\",\"checks\",null,919,null,null,null,null,null]",
+      "since": "2026-12-29T20:46:10.949Z"
     }
   ]
 }
