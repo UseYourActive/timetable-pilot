@@ -24,6 +24,7 @@ before the appendices and the list of sources); they move a little when text cha
 - T3: are appendices Б (manual) and В (abbreviations, summary, lists) wanted?
 - T4: can the public draft on GitHub cause trouble in the plagiarism check?
 - T5: which standard for the list of sources?
+- T10: how long may the presentation take, and is the demonstration part of it? Used until answered: 10 minutes in all.
 
 The questions with the values used meanwhile are in [`docs/open-questions.md`](../docs/open-questions.md).
 
@@ -32,3 +33,9 @@ The questions with the values used meanwhile are in [`docs/open-questions.md`](.
 1. Answer the marks in `chapters/`, then run `node tools/thesis/build.mjs --pdf --final`: it fails while a mark is left.
 2. Open `out/thesis.docx` in Word, press Ctrl+A and F9 (twice) so that contents, lists and numbers are filled in, and page through it once: Word breaks some pages differently from the PDF.
 3. Put in the signed assignment, export the PDF and print that file.
+
+## Before the defence
+
+1. Answer the two marks `[АВТОР` in `presentation/questions.md` (questions 29 and 30).
+2. Speak the slides of `presentation/defence.pptx` with their notes and a watch, and rehearse `presentation/demo.md` on the computer of the defence.
+3. Open `defence.pptx` once in PowerPoint on that computer; it was checked with the Open XML validator and LibreOffice.

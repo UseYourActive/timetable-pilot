@@ -89,7 +89,7 @@ function shape(id, name, ph, area, paragraphs, { body = "<a:bodyPr/>", geometry 
 }
 
 const TREE = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
-const pageNumber = (value) => `<a:p><a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr lang="bg-BG"/><a:t>${value}</a:t></a:fld><a:endParaRPr lang="bg-BG"/></a:p>`;
+const pageNumber = (value) => `<a:p><a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr lang="bg-BG" sz="1200"><a:latin typeface="+mn-lt"/></a:rPr><a:t>${value}</a:t></a:fld><a:endParaRPr lang="bg-BG"/></a:p>`;
 
 /** The picture inside its area, with its proportions kept after cropping. */
 function picture(id, area, size, crop, alt, svg) {
@@ -97,7 +97,7 @@ function picture(id, area, size, crop, alt, svg) {
   const ratio = (size.width * (100 - left - right)) / (size.height * (100 - top - bottom));
   const cx = Math.round(Math.min(area.cx, area.cy * ratio));
   const cy = Math.round(cx / ratio);
-  const place = { x: area.x + Math.round((area.cx - cx) / 2), y: area.y + Math.round((area.cy - cy) / 2), cx, cy };
+  const place = { x: area.x + Math.round((area.cx - cx) / 2), y: area.y, cx, cy }; // at the top, level with the text
   const vector = svg ? '<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId4"/></a:ext></a:extLst>' : "";
   const cut = crop.some(Boolean) ? `<a:srcRect l="${left * 1000}" t="${top * 1000}" r="${right * 1000}" b="${bottom * 1000}"/>` : "";
   return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Фигура" descr="${escapeXml(alt)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>` +
@@ -169,7 +169,7 @@ function slideXml(slide, index, figure) {
     const size = cover ? "" : ` sz="${areas.size}"`;
     return `<a:p>${runs(point).replaceAll("<a:rPr lang=\"bg-BG\"", `<a:rPr lang="bg-BG"${size}`) || '<a:endParaRPr lang="bg-BG"/>'}</a:p>`;
   }).join("");
-  const source = figure ? shape(5, "Източник", "", SOURCE, `<a:p><a:r><a:rPr lang="bg-BG" sz="1200" dirty="0">${FILL("folHlink")}</a:rPr><a:t>${escapeXml(`${figure.label} от дипломната работа, раздел ${figure.section}`)}</a:t></a:r></a:p>`, { geometry: true, body: '<a:bodyPr wrap="square" lIns="0" rIns="0" anchor="ctr"/>' }) : "";
+  const source = figure ? shape(5, "Източник", "", SOURCE, `<a:p><a:r><a:rPr lang="bg-BG" sz="1200" dirty="0">${FILL("folHlink")}<a:latin typeface="+mn-lt"/></a:rPr><a:t>${escapeXml(`${figure.label} от дипломната работа, раздел ${figure.section}`)}</a:t></a:r></a:p>`, { geometry: true, body: '<a:bodyPr wrap="square" lIns="0" rIns="0" anchor="ctr"/>' }) : "";
   return `${HEAD}<p:sld ${NS}><p:cSld><p:spTree>${TREE}` +
     shape(2, "Заглавие", cover ? 'type="ctrTitle"' : 'type="title"', null, `<a:p>${runs(slide.title)}</a:p>`) +
     shape(3, "Текст", cover ? 'type="subTitle" idx="1"' : 'idx="1"', cover || slide.layout === "text" ? null : areas.body, points) +
