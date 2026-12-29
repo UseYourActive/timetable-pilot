@@ -29,6 +29,16 @@ export const ALERT_FILES = [/^monitoring\/prometheus\//, /^\.github\/workflows\/
 /** @param {string[]} files @returns {boolean} must the job `alerts` run */
 export const alertsChanged = (files) => files.some((f) => ALERT_FILES.some((re) => re.test(f)));
 
+/**
+ * The job `sonar-github` (#638) analyses `.github/` alone when `backend`, whose SonarQube analysis reads it too, is
+ * left out. Never both: two analyses of one pull request replace each other, and on main, where `backend` always
+ * runs, an analysis of the root project alone would replace the full one. So it is not in FILTERED or ALL.
+ * @param {Record<string, boolean>} chosen the filtered jobs of the run (chosenFor)
+ * @param {string[]} files changed paths; empty when unknown
+ * @returns {boolean} must the job `sonar-github` run
+ */
+export const sonarGithub = (chosen, files) => !chosen.backend && files.some((f) => f.startsWith('.github/'));
+
 /** Everything is chosen: on main, on manual runs, and when the changed files are unknown. */
 export const ALL = Object.fromEntries(FILTERED.map((job) => [job, true]));
 
@@ -54,6 +64,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const { name, title } of REUSED) if (prints[name] && !chosen[name]) console.log(`${title} passed before with exactly these files: ${prints[name]}`);
   const alerts = files.length ? alertsChanged(files) : true;
   const lines = [...Object.entries(chosen).map(([job, run]) => `${job}=${run}`), `alerts=${alerts}`,
+    `sonar-github=${sonarGithub(chosen, files)}`,
     ...Object.entries(prints).map(([name, print]) => `${name}-inputs=${print}`)];
   console.log(lines.join('\n'));
   if (GITHUB_OUTPUT) appendFileSync(GITHUB_OUTPUT, `${lines.join('\n')}\n`);

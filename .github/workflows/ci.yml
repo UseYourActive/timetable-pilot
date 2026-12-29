@@ -37,6 +37,8 @@ jobs:
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
       alerts: ${{ steps.choose.outputs.alerts }}
+      # The SonarQube analysis of .github/ alone (#638), only in a pull request that leaves out the backend job.
+      sonar-github: ${{ steps.choose.outputs.sonar-github }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
@@ -182,6 +184,35 @@ jobs:
             timetable-render/target/site/jacoco
             timetable-requests/target/site/jacoco
           if-no-files-found: ignore
+  sonar-github:
+    # The backend job analyses .github/ with the server and the client. A pull request that changes .github/ but leaves
+    # that job out gets this small analysis (#638), so a finding is seen there and not first on main (#601).
+    # Never next to backend and never on main: this analysis would replace the full one (tools/ci/changes.mjs).
+    needs: changes
+    if: needs.changes.outputs.sonar-github == 'true'
+    runs-on: ubuntu-latest
+    # The scanner waits at most 5 minutes for the quality gate.
+    timeout-minutes: 10
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only, as in backend-services (#314): this job builds nothing. The entry that backend saved holds the scanner.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      - name: SonarQube quality gate (.github only)
+        # The root project alone: its sources are pom.xml and .github/. Scanner, project and host as in the backend job.
+        if: env.SONAR_TOKEN != ''
+        run: >
+          ./mvnw -B -ntp -pl . org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
   container:
     needs: changes
     if: needs.changes.outputs.container == 'true'
@@ -661,7 +692,7 @@ jobs:
           "$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' compose.yaml)" test rules timetable.test.yml
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts]
+    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts, sonar-github]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

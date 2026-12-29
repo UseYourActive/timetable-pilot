@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALL, FILTERED, alertsChanged, choose, chosenFor } from './changes.mjs';
+import { ALL, FILTERED, alertsChanged, choose, chosenFor, sonarGithub } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { leaveOut } from './reuse.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
@@ -108,6 +108,70 @@ test('the alert rules are tested when they, the configuration of Prometheus or t
   assert.equal(alertsChanged(['monitoring/grafana/dashboards/overview.json', 'timetable-app/pom.xml', 'compose.yaml']), false);
 });
 
+// #638: SonarQube reads .github/, which PAPERWORK leaves out of backend, so a small analysis takes its place.
+const analyses = (files, event = 'pull_request') => {
+  const chosen = chosenFor(event, files);
+  return { backend: chosen.backend, 'sonar-github': sonarGithub(chosen, files) };
+};
+
+test('a change in .github/ without backend gets the small SonarQube analysis, also among documents and agent tools (#638)', () => {
+  for (const file of ['.github/actions/agent/action.yml', '.github/scripts/caddy-ports-free.sh', '.github/workflows/agent.yml']) {
+    for (const files of [[file], ['docs/spec.md', file, 'tools/orchestrator/decide.mjs']]) {
+      assert.deepEqual(analyses(files), { backend: false, 'sonar-github': true }, files.join(', '));
+    }
+  }
+});
+
+test('the small SonarQube analysis never runs next to backend, nor without a change in .github/ (#638)', () => {
+  for (const files of [['.github/workflows/ci.yml'], ['.github/workflows/agent.yml', 'pom.xml'], ['frontend/src/App.tsx']]) {
+    assert.deepEqual(analyses(files), { backend: true, 'sonar-github': false }, files.join(', '));
+  }
+  for (const files of [['docs/spec.md'], ['tools/orchestrator/decide.mjs', 'README.md'], ['docs/.github/notes.md']]) {
+    assert.deepEqual(analyses(files), { backend: false, 'sonar-github': false }, files.join(', '));
+  }
+});
+
+test('on main, in a manual run and for an empty list of files only the full SonarQube analysis runs (#638)', () => {
+  const full = { backend: true, 'sonar-github': false };
+  for (const event of ['push', 'workflow_dispatch']) {
+    for (const files of [[], ['.github/workflows/agent.yml']]) assert.deepEqual(analyses(files, event), full, `${event} ${files}`);
+  }
+  assert.deepEqual(analyses([]), full, 'a pull request with an empty list');
+});
+
+test('every change under .github/ starts exactly one of backend and sonar-github (#638)', () => {
+  const root = new URL('../../', import.meta.url).pathname;
+  const tracked = spawnSync('git', ['ls-files', '.github'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+  assert.ok(tracked.includes('.github/workflows/ci.yml') && tracked.length > 30, 'the files of .github/ were listed');
+  const examples = ['.github/dependabot.yml', '.github/ISSUE_TEMPLATE/bug.yml', '.github/actions/new/action.yml', '.github/workflows/new.yml', '.github/new-folder/file.txt'];
+  for (const file of [...tracked, ...examples]) {
+    for (const others of [[], ['docs/spec.md'], ['pom.xml'], ['tools/ci/changes.mjs', 'scripts/smoke.ps1']]) {
+      const { backend, 'sonar-github': small } = analyses([file, ...others]);
+      assert.notEqual(backend, small, [file, ...others].join(', '));
+    }
+  }
+});
+
+test('changes.mjs prints the choice of sonar-github for the files of a pull request (#638)', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'choice-'));
+  const git = (...args) => {
+    const { status, stdout, stderr } = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+    return stdout.trim();
+  };
+  git('init', '-q');
+  git('commit', '-q', '--allow-empty', '-m', 'base');
+  const base = git('rev-parse', 'HEAD');
+  mkdirSync(join(cwd, '.github'));
+  writeFileSync(join(cwd, '.github/dependabot.yml'), 'version: 2\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'change');
+  const env = { ...process.env, EVENT: 'pull_request', BASE: base, GITHUB_OUTPUT: '' };
+  const { stdout, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL('./changes.mjs', import.meta.url))], { cwd, env, encoding: 'utf8' });
+  assert.match(stdout, /^backend=false$/m, stderr);
+  assert.match(stdout, /^sonar-github=true$/m);
+});
+
 test('outside a pull request every job runs', () => {
   assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, e2e: true, mutation: true });
 });
@@ -176,6 +240,15 @@ test('a failed monitoring job fails the gate, and one left out by changes passes
   assert.equal(gate({ changes: chosen('true'), container: ok, monitoring: { result: 'skipped' } }).length, 1, 'it was needed');
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bmonitoring\b/, 'ci-ok waits for it');
+});
+
+test('the gate accepts a skipped sonar-github only when it was left out, and reports every other end (#638)', () => {
+  const end = (chosen, result) => gate({ changes: changes({ backend: 'true', 'sonar-github': chosen }), backend: ok, 'sonar-github': { result } });
+  assert.deepEqual(end('false', 'skipped'), []);
+  assert.deepEqual(end('true', 'success'), []);
+  assert.deepEqual(end('true', 'failure'), ['sonar-github: failure']);
+  assert.deepEqual(end('true', 'cancelled'), ['sonar-github: cancelled']);
+  assert.deepEqual(end('true', 'skipped'), ['sonar-github: skipped without being left out on purpose']);
 });
 
 test('the gate accepts skipped browser tests only when changes succeeded and left them out (#578)', () => {

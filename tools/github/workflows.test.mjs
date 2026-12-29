@@ -217,6 +217,65 @@ export function runsOnMain(yaml) {
   return /^ {2}(pull_request|push|workflow_dispatch|schedule):/m.test(yaml);
 }
 
+/** The step of a job that runs the SonarQube scanner: its text and its command on one line; null without one. */
+function sonarStep(job = '') {
+  const text = job.split(/^ {6}(?=- )/m).find((step) => /^ +(?:run: )?\.\/mvnw .*sonar-maven-plugin/m.test(step));
+  if (!text) return null;
+  const command = text.slice(text.indexOf('./mvnw')).split(/\s+/).filter(Boolean);
+  const property = (name) => {
+    const at = text.match(new RegExp(`-D${name.replaceAll('.', '\\.')}=(\\$\\{\\{.*?\\}\\}|\\S+)`));
+    return at?.[1];
+  };
+  return {
+    text, property,
+    modules: command[command.indexOf('-pl') + 1],
+    scanner: command.find((word) => word.includes('sonar-maven-plugin')),
+  };
+}
+
+/** What is wrong with the job sonar-github of ci.yml (#638): its scan against the one of backend, and its connections. */
+export function sonarGithubProblems(yaml) {
+  const all = jobs(yaml);
+  const full = sonarStep(all.get('backend'));
+  const small = sonarStep(all.get('sonar-github'));
+  if (!full || !small) return [`no analysis in ${full ? 'sonar-github' : 'backend'}`];
+  const problems = [];
+  if (small.property('sonar.qualitygate.wait') !== 'true' || /continue-on-error/.test(all.get('sonar-github'))) problems.push('does not wait for the quality gate');
+  if (small.modules !== '.') problems.push(`analyses ${small.modules}, not the root project alone`);
+  if (small.scanner !== full.scanner) problems.push('another scanner');
+  for (const name of ['sonar.organization', 'sonar.projectKey', 'sonar.host.url']) {
+    if (!full.property(name) || small.property(name) !== full.property(name)) problems.push(`another ${name}`);
+  }
+  if (!/^ {4}needs: changes\n {4}if: needs\.changes\.outputs\.sonar-github == 'true'$/m.test(all.get('sonar-github'))) problems.push('does not read its choice');
+  if (!/^ {6}sonar-github: \$\{\{ steps\.choose\.outputs\.sonar-github \}\}$/m.test(all.get('changes'))) problems.push('changes has no output');
+  const needs = all.get('ci-ok').match(/^ {4}needs: \[([^\]]*)\]/m)[1].split(',').map((name) => name.trim());
+  if (!needs.includes('sonar-github')) problems.push('ci-ok does not need it');
+  return problems;
+}
+
+test('the small SonarQube analysis waits for the gate of the same project as backend, and ci-ok waits for it (#638)', () => {
+  const ci = read('.github/workflows/ci.yml');
+  assert.deepEqual(sonarGithubProblems(ci), []);
+  const job = jobs(ci).get('sonar-github');
+  /** The problems after a change of the job sonar-github alone. */
+  const after = (from, to) => {
+    assert.ok(job.includes(from), from);
+    return sonarGithubProblems(ci.replace(job, () => job.replace(from, () => to)));
+  };
+  assert.deepEqual(after(' -Dsonar.qualitygate.wait=true', ''), ['does not wait for the quality gate']);
+  assert.deepEqual(after('qualitygate.wait=true', 'qualitygate.wait=false'), ['does not wait for the quality gate']);
+  assert.deepEqual(after("        if: env.SONAR_TOKEN != ''\n", '        continue-on-error: true\n'), ['does not wait for the quality gate']);
+  assert.deepEqual(after('sonar-maven-plugin:5.9.0.7382', 'sonar-maven-plugin:5.8.0.1'), ['another scanner']);
+  assert.deepEqual(after('vars.SONAR_ORGANIZATION', 'vars.OTHER'), ['another sonar.organization']);
+  assert.deepEqual(after('vars.SONAR_PROJECT_KEY', 'vars.OTHER'), ['another sonar.projectKey']);
+  assert.deepEqual(after('https://sonarcloud.io', 'https://example.org'), ['another sonar.host.url']);
+  assert.deepEqual(after('-pl . ', '-pl .,frontend '), ['analyses .,frontend, not the root project alone']);
+  assert.equal(after('-pl . ', '').length, 1, 'without -pl it is every module');
+  assert.deepEqual(after("    if: needs.changes.outputs.sonar-github == 'true'\n", ''), ['does not read its choice']);
+  assert.deepEqual(sonarGithubProblems(ci.replace(', sonar-github]', ']')), ['ci-ok does not need it']);
+  assert.deepEqual(sonarGithubProblems(ci.replace(/^ {6}sonar-github: .*\n/m, '')), ['changes has no output']);
+});
+
 /** The jobs of a workflow running on main that save the Maven cache (setup-java `cache: maven`) without `verify`. */
 export function savesWithoutVerify(yaml) {
   if (!runsOnMain(yaml)) return [];
@@ -538,8 +597,8 @@ export function insecureDownloads(text) {
     .map((command) => command.trim());
 }
 
-// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody (#601):
-// a PR that changes nothing but .github/ leaves out the backend job (tools/ci/paths.mjs), which holds the quality gate.
+// SonarQube (githubactions:S6506) looked at these files only after the merge, and then main was red for everybody (#601).
+// Since #638 the job sonar-github judges them in the PR; this check also covers a PR without the token.
 test('a download that follows redirects never leaves HTTPS', () => {
   const files = readdirSync(new URL('../../.github/', import.meta.url), { recursive: true })
     .map((f) => `.github/${f.replaceAll('\\', '/')}`).filter((f) => /\.(?:ya?ml|sh)$/.test(f));
