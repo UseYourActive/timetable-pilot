@@ -9,6 +9,7 @@ the text are in `thesis/rules.md`.
    writes the event", "score 0 hard means feasible", "the client needs three actions".
 2. Search the whole of `thesis/` for the subject of each sentence: the Bulgarian word stem **and** the
    names in the code (first command). The text is prose, so a class name alone misses most places.
+   Keep `-i`: without it the search misses a word that starts a sentence („Събитието“).
 3. Read each hit as a sentence and correct the false ones. Look above all for „само“, „всеки“, „винаги“,
    for lists of causes or steps, for numbers, and for the records and messages in the `.puml` files.
 4. List the sections whose `sources` name a file you changed (second command) and open those that explain
@@ -22,7 +23,7 @@ the text are in `thesis/rules.md`.
 ## Commands
 ```bash
 # 1. The subject, in Bulgarian and as named in the code (here: what causes the export event)
-grep -rnE "събити|planning-finished" thesis --include=*.md --include=*.puml --include=*.json
+grep -rniE "събити|planning-finished" thesis --include=*.md --include=*.puml --include=*.json
 # 2. The sections that describe a changed file
 grep -lE "^sources:.*TimetableStore\.java" thesis/chapters/*.md
 # Generated parts, only those your change touches
