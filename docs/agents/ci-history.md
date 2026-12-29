@@ -1,6 +1,6 @@
 # History of the CI measurements
 
-The measurements and changes that made the checks of a pull request shorter (#99, #194, #196, #280), in the order they were made. Each entry describes its own day, so older ones are no longer true, such as the number of shards. What holds today is in [Length of CI](README.md#length-of-ci).
+The measurements and changes that made the checks of a pull request shorter (#99, #194, #196, #280, #580), in the order they were made. Each entry describes its own day, so older ones are no longer true, such as the number of shards. What holds today is in [Length of CI](README.md#length-of-ci).
 
 ## Measurements
 PRs are merged after a common test on the newest `main`, so the slowest check sets how many tickets can be
@@ -298,3 +298,23 @@ finished in a day (#99).
   In run 52399748541 it was 7.15 min, of which 3.2 were the plugin pre-fetch of one shard (0.2 in the median).
   Inside the slow shards of three runs, setup, plugins and build took about 1 min, the coverage of all tests 1.2 to 1.7
   and the planted faults 1.4 to 2.4.
+- #580, nine shards instead of fourteen: small shards were joined, because each pays for the build and the coverage of all
+  tests before its first planted fault. Read from the logs of eight green runs with 14 shards (52298394456, 52420449725,
+  52420652569, 52420876062, 52421159576, 52424802430, 52425199337, 52426388824; 28 and 29 December 2026): the shards took
+  59 to 62 min in all, of which the planted faults 20 to 22; the fixed cost of a shard had a median of 2.7 min (2.1 to 3.7),
+  1.4 of them for the coverage. Expected for nine shards from the same logs: 45 to 49 min in all, and per shard (median,
+  minutes), next to a `backend` of 6.2:
+
+  | Shard | Made of | Expected |
+  | --- | --- | --- |
+  | `planning-service` | as before | 4.8 |
+  | `planning-rest` | as before | 4.7 |
+  | `planning-constraints` | with `planning-capacity` | 4.8 |
+  | `planning-constraints-rs` | as before | 4.7 |
+  | `planning-constraints-rest` | as before | 5.0 |
+  | `exams-constraints` | with `exams-constraints-t` and `exams-constraints-rest` | 5.5 |
+  | `exams-rest` | with `exams-service` | 6.0 |
+  | `datasets` | `datasets-lessons` and `datasets-rest` | 5.6 |
+  | `others` | as before | 4.7 |
+
+  The 1779 planted faults in the reports of 52426388824, sorted by the lists of the nine shards, all belong to exactly one.
