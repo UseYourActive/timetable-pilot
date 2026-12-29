@@ -39,6 +39,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | importDataset | POST | /api/datasets | staff |
 | getDataset | GET | /api/datasets/{datasetId} | staff |
 | listCourseProjects | GET | /api/datasets/{datasetId}/course-projects | staff |
+| proposeExams | GET | /api/datasets/{datasetId}/exam-proposal | staff |
 | listRooms | GET | /api/rooms | staff |
 | getSettings | GET | /api/settings | staff |
 | updateSettings | PUT | /api/settings | staff |

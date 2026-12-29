@@ -58,6 +58,24 @@ Sessions stored before this check still open and can be planned. A stored sessio
 20:00 (#539) and its solved schedules still open too, but a new run of it is refused with the same message. A wish of a teacher who examines nothing in the
 session does not stop the import; it is listed with the ignored wishes of the schedule.
 
+## Proposed exams
+
+`GET /api/datasets/{datasetId}/exam-proposal?semester=ZIMEN|LETEN` (staff and admin, #883) proposes the `exams` of a
+full-time regular session from an imported dataset, so staff do not write them by hand. It stores nothing.
+
+* Only full-time classes of type `LECTURE` in the asked semester count; of several academic years only the newest one,
+  which `academicYear` names (2026 for 2026/2027). Without lectures `exams` is empty and `academicYear` is left out.
+* One exam per specialty, course, language, group and discipline name. It is always for the whole group, also when the
+  lecture names one subgroup. A lecture for several groups gives one exam for each.
+* `examiners` are the different teachers of these lectures, by name; `students` is 30 (open question E3). All other
+  fields are left out, so the defaults of the import apply: 2 hours, any room.
+* The order is specialty, course, language, group (2 before 10), discipline. The ids (`exam-1`, `exam-2`, ...) follow
+  it, so the same dataset always gives the same answer.
+
+Limits: the perfokarta does not say how a discipline is assessed, so the list also has disciplines without an exam
+(`data/ai-sit.json`: 104 exams of 45 disciplines, of which 21 have an official exam under the same name). Names are
+compared as written. Shared sittings, part-time studies, resits and wishes of teachers stay in the session file.
+
 ## Time grid
 
 * Slots exist only on exam days, so weekends (unless allowed), non-teaching days and dates outside
@@ -181,6 +199,7 @@ A preview and a save are both 409 when the run is not a solved draft (solving, f
 | EX-6 | The system shall explain an exam schedule's score: every broken rule with its level, count and example exams (F15). |
 | EX-7 | Where the input is marked synthetic, the system shall show that on every view and export of its schedule. |
 | EX-8 | When staff move one exam of a solved draft, the system shall show which rules change before saving, and shall change only that exam and, for a new time, its sitting (F2, F8, F15). |
+| EX-9 | When staff ask for the exams of a semester of an imported dataset, the system shall propose one exam per discipline and whole group with a full-time lecture, without storing anything (F8). |
 
 ## Acceptance criteria
 
@@ -210,3 +229,4 @@ A preview and a save are both 409 when the run is not a solved draft (solving, f
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
+| 18 | Given the sample dataset, when staff ask for the exams of `ZIMEN`, then 104 exams are proposed, nothing is stored, and with a first and last day they are imported unchanged | `ExamProposalsTest`, `ExamProposalResourceTest` (#883) |

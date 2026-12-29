@@ -5,8 +5,10 @@ import bg.tuvarna.timetable.api.ExamsApi;
 import bg.tuvarna.timetable.api.model.CalendarLink;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
+import bg.tuvarna.timetable.api.model.ExamInput;
 import bg.tuvarna.timetable.api.model.ExamKind;
 import bg.tuvarna.timetable.api.model.ExamMoveRequest;
+import bg.tuvarna.timetable.api.model.ExamProposal;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
@@ -20,6 +22,7 @@ import bg.tuvarna.timetable.commons.boundary.ExamMappers;
 import bg.tuvarna.timetable.commons.boundary.Roles;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.exams.control.ExamPlacements;
+import bg.tuvarna.timetable.exams.control.ExamProposals;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamMove;
@@ -29,6 +32,7 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
+import bg.tuvarna.timetable.exams.entity.Semester;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -63,19 +67,31 @@ public class ExamSchedulesResource implements ExamsApi {
   static final String ADMIN = Roles.ADMIN;
 
   private final ExamScheduleService schedules;
+  private final ExamProposals proposals;
   private final ExamCalendarFileStore calendarFiles;
   private final ObjectMapper mapper;
   private final SecurityIdentity identity;
 
   public ExamSchedulesResource(
       ExamScheduleService schedules,
+      ExamProposals proposals,
       ExamCalendarFileStore calendarFiles,
       ObjectMapper mapper,
       SecurityIdentity identity) {
     this.schedules = schedules;
+    this.proposals = proposals;
     this.calendarFiles = calendarFiles;
     this.mapper = mapper;
     this.identity = identity;
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamProposal proposeExams(UUID datasetId, @Nullable String semester) {
+    return proposals
+        .propose(datasetId, Semester.parse(semester))
+        .map(this::proposal)
+        .orElseThrow(() -> new NotFoundException("Няма импортирани данни " + datasetId));
   }
 
   @Override
@@ -354,6 +370,16 @@ public class ExamSchedulesResource implements ExamsApi {
         .worse(change.worse())
         .reward(change.reward())
         .examples(change.examples());
+  }
+
+  private ExamProposal proposal(bg.tuvarna.timetable.exams.control.ExamProposal proposal) {
+    return new ExamProposal()
+        .semester(ExamProposal.SemesterEnum.fromValue(proposal.semester().name()))
+        .academicYear(proposal.academicYear())
+        .exams(
+            proposal.exams().stream()
+                .map(exam -> mapper.convertValue(exam, ExamInput.class))
+                .toList());
   }
 
   static IgnoredWish ignoredWish(IgnoredPreference wish) {

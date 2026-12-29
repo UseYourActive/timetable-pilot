@@ -113,6 +113,45 @@ paths:
                   $ref: '#/components/schemas/CourseProject'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/datasets/{datasetId}/exam-proposal:
+    get:
+      tags: [exams]
+      operationId: proposeExams
+      summary: Proposed exams of a full-time regular session, from the lectures of a dataset (F8)
+      description: >-
+        Staff or admin only. One exam per discipline and whole group with a full-time lecture in the
+        semester, by specialty, course, language, group and discipline. The perfokarta does not say
+        how a discipline is assessed, so staff choose from the list. Nothing is stored; the exams fit
+        the exams of ExamSessionInput unchanged.
+      parameters:
+        - $ref: '#/components/parameters/DatasetId'
+        - name: semester
+          in: query
+          # Needed, but not marked so: the generated @NotNull would answer 400 without a detail.
+          required: false
+          description: ZIMEN or LETEN. Always send it; without it, or with another value, the answer is 400 and says why.
+          schema:
+            type: string
+            enum: [ZIMEN, LETEN]
+      responses:
+        '200':
+          description: The proposed exams; empty when the semester has no lectures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamProposal'
+        '400':
+          description: The semester is missing or unknown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/rooms:
     get:
       tags: [rooms]
@@ -1485,6 +1524,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TeacherPreferenceInput'
+    ExamProposal:
+      type: object
+      description: Exams proposed from the lectures of a dataset; staff choose and correct them
+      required: [semester, exams]
+      properties:
+        semester:
+          type: string
+          enum: [ZIMEN, LETEN]
+        academicYear:
+          type: integer
+          description: First year of the academic year the lectures are from; absent when it is not known or there are no exams
+          example: 2026
+        exams:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExamInput'
     ExamSessionSettings:
       type: object
       required: [kind, studyForm, firstDay, lastDay]
