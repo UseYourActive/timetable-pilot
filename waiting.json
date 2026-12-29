@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:43:12.327Z",
+  "at": "2026-12-29T05:44:14.356Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #779: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #775: `frontend/src/lib/format.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",779,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",775,null,null,null,null,null]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 252,
@@ -224,10 +224,10 @@
       "issue": 498,
       "title": "Say on Разписи and Моят разпис which departments the imported data covers",
       "kind": "same-file",
-      "reason": "same file as PR #779: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "reason": "same file as PR #775: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",779,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",775,null,null,null,null,null]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 499,
@@ -277,38 +277,29 @@
     {
       "issue": 530,
       "title": "Замествания: match part-time classes by their date, not by the weekday",
-      "kind": "pr",
-      "reason": "PR #779 is approved and waits to be merged; 3 tickets wait for its files",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,779,null,null,null,null,null]",
-      "since": "2026-12-29T05:32:25.096Z"
-    },
-    {
-      "issue": 537,
-      "title": "Publishing two drafts of the same data at the same time leaves both published",
-      "kind": "pr",
-      "reason": "PR #778 is approved and waits to be merged; 4 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,778,null,null,null,null,null]",
-      "since": "2026-12-29T05:29:28.228Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 538,
       "title": "The list of timetables reads every stored solution and answers above 4 s with 20 readers",
-      "kind": "same-file",
-      "reason": "same file as PR #778: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableRepository.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableRepository.java\",778,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 543,
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "same-file",
-      "reason": "same file as PR #778: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as ticket #538: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",778,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",null,538,null,null,null,null]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 551,
@@ -331,11 +322,11 @@
     {
       "issue": 558,
       "title": "Show in the grid which classes are pinned",
-      "kind": "same-file",
-      "reason": "same file as PR #779: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",779,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 566,
@@ -469,10 +460,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #252: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #538: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
-      "since": "2026-12-29T04:54:07.158Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,538,null,null,null,null]",
+      "since": "2026-12-29T05:44:14.356Z"
     },
     {
       "issue": 737,
@@ -504,11 +495,11 @@
     {
       "issue": 772,
       "title": "U+0000 in the parameter `name` of an import answers 500 or is cut off silently instead of 400",
-      "kind": "same-file",
-      "reason": "same file as PR #778: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",778,null,null,null,null,null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T05:44:14.356Z"
     }
   ]
 }
