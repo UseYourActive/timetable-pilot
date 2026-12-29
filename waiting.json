@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:45:26.941Z",
+  "at": "2026-12-29T00:47:23.861Z",
   "tickets": [
     {
       "issue": 105,
@@ -383,12 +383,12 @@
       "issue": 535,
       "title": "A run stopped early is shown as feasible with nothing unplaced, although classes are missing",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #689",
+      "reason": "running: code-reviewer on PR #689",
       "also": [
         "PR #689 is being changed"
       ],
-      "state": "[\"running\",null,null,689,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T00:45:26.941Z"
+      "state": "[\"running\",null,null,689,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T00:47:23.861Z"
     },
     {
       "issue": 537,
@@ -411,13 +411,11 @@
     {
       "issue": 539,
       "title": "Exams that end after 20:00 are accepted when they run past midnight",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #709",
-      "also": [
-        "PR #709 is being changed"
-      ],
-      "state": "[\"running\",null,null,709,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:41:45.861Z"
+      "kind": "pr",
+      "reason": "PR #709 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,709,null,null,null,null,null]",
+      "since": "2026-12-29T00:47:23.861Z"
     },
     {
       "issue": 540,
@@ -586,11 +584,13 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,714,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T00:45:26.941Z"
+      "kind": "running",
+      "reason": "running: designer on PR #714",
+      "also": [
+        "next: code-reviewer starts for a review"
+      ],
+      "state": "[\"running\",null,null,714,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T00:47:23.861Z"
     },
     {
       "issue": 570,
