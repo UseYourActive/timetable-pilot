@@ -15,8 +15,8 @@ function picturedRun(text) {
 
 const run = picturedRun(read("data/4.4-screens.txt"));
 
-test("4.4-screens.txt: 16 pictures and one complete run, whose rules add up to its hard score", () => {
-  assert.equal(new Set(run.pictures).size, 16);
+test("4.4-screens.txt: 17 pictures and one complete run, whose rules add up to its hard score", () => {
+  assert.equal(new Set(run.pictures).size, 17);
   for (const picture of run.pictures) assert.ok(existsSync(new URL(`../../${picture}`, import.meta.url)), picture);
   assert.match(run.commit, /^[0-9a-f]{40}$/);
   assert.match(run.seconds, /^\d+$/);
@@ -29,7 +29,7 @@ test("4.4: the explanation names the score, the broken hard rules and the teache
   const start = chapter.indexOf("{#fig:ui-explanation}");
   const text = chapter.slice(start, chapter.indexOf("\n![", start));
   assert.ok(text.includes(`\`${run.score}\``), run.score);
-  const rules = [...text.matchAll(/(R\d+) \((\d+) нарушения\)/g)].map(([, rule, matches]) => `${rule} ${matches}`);
+  const rules = [...text.matchAll(/(R\d+) \((1(?= нарушение\))|\d+(?= нарушения\))) нарушени[ея]\)/g)].map(([, rule, matches]) => `${rule} ${matches}`);
   assert.deepEqual(rules, run.rules.map((r) => `${r.rule} ${r.matches}`));
   const teachers = [...text.matchAll(/([А-Я][а-я]+) има (\d+) занятия при (\d+) свободни блока/g)].map(([, name, classes, blocks]) => `${name} ${classes}/${blocks}`);
   assert.deepEqual(teachers.sort(), run.teachers);
