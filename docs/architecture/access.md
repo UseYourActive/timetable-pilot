@@ -50,6 +50,8 @@ also sends expired, badly signed and wrong-audience tokens.
 | getTerm | GET | /api/term | public |
 | listTeacherAvailability | GET | /api/teacher-availability | staff |
 | updateTeacherAvailability | PUT | /api/teacher-availability | staff |
+| listTeacherCommitments | GET | /api/teacher-commitments | staff |
+| updateTeacherCommitment | PUT | /api/teacher-commitments | staff |
 | listConstraints | GET | /api/constraints | public |
 | getTimeGrid | GET | /api/time-grid | public |
 | listTimetables | GET | /api/timetables | published |

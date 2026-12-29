@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.api.model.PkMembership;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
+import bg.tuvarna.timetable.datasets.entity.WeeklyCommitment;
 import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.DayOfWeek;
@@ -148,5 +149,28 @@ class ParsersTest {
     assertThat(settings.isMaritime("Корабостроенето")).isFalse();
     assertThat(settings.isMaritime("Софтуерни и интернет технологии")).isFalse();
     assertThat(new ImportSettings(15, List.of(), 10).isMaritime("Корабоводене")).isFalse();
+  }
+
+  @Test
+  void a_note_has_single_spaces_and_a_blank_one_is_none() {
+    assertThat(Memberships.note(new PkMembership().zabelejka("  след\n 15:00\u00a0ч. ")))
+        .contains("след 15:00 ч.");
+    assertThat(Memberships.note(new PkMembership().zabelejka(" \n\u00a0"))).isEmpty();
+    assertThat(Memberships.note(new PkMembership())).isEmpty();
+  }
+
+  @ParameterizedTest(name = "kind ''{0}'' can be lifted: {1}")
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '"',
+      value = {
+        "ДРУГА ЗАЕТОСТ (КОМИСИИ)|true",
+        "\"  Друга заетост\"|true",
+        "КАТЕДРЕН СЪВЕТ|false",
+        "СЪВЕТ, ДРУГА ЗАЕТОСТ|false",
+        "\"\"|false"
+      })
+  void only_other_work_can_be_lifted(String kind, boolean liftable) {
+    assertThat(WeeklyCommitment.isLiftable(kind)).isEqualTo(liftable);
   }
 }

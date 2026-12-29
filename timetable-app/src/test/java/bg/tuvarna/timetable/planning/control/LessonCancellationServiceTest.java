@@ -268,6 +268,7 @@ class LessonCancellationServiceTest {
             settings,
             DailyHours.of(DailyHoursLimits.DEFAULT),
             FixedAvailability.none(),
+            FixedCommitments.none(),
             PlanningMetrics.unregistered(),
             30);
     return new LessonCancellationService(timetables, runs, store, settings, calendar);

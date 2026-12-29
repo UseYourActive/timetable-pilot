@@ -11,6 +11,7 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
 import bg.tuvarna.timetable.planning.entity.Publication;
@@ -40,6 +41,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -64,6 +66,7 @@ public class TimetableService {
   private final SettingsStore settings;
   private final DailyHours dailyHours;
   private final AvailabilityStore availability;
+  private final LiftedCommitmentStore commitments;
   private final PlanningMetrics metrics;
   private final Clock clock = Clock.systemUTC();
 
@@ -80,12 +83,14 @@ public class TimetableService {
       SettingsStore settings,
       DailyHours dailyHours,
       AvailabilityStore availability,
+      LiftedCommitmentStore commitments,
       PlanningMetrics metrics,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.settings = settings;
     this.dailyHours = dailyHours;
     this.availability = availability;
+    this.commitments = commitments;
     this.metrics = metrics;
     this.solverManager = solverManager;
     // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
@@ -499,15 +504,21 @@ public class TimetableService {
     return datasets
         .load(datasetId)
         .map(result -> {
-          // Entered availability (F6) is kept by teacher name, so every import picks it up.
+          // Both are kept by teacher name (F6), so every import picks them up. First the lifted
+          // commitments go, then the entered hours come: an impossible hour blocks in any case.
+          Set<LiftedCommitment> lifted = commitments.all();
           Map<String, List<AvailabilitySlot>> entries = availability.all();
           Timetable timetable =
               ProblemBuilder.build(
-                  AvailabilityStore.applyToSpecs(result.lessons(), entries),
-                  AvailabilityStore.applyToSpecs(result.partTimeLessons(), entries),
+                  AvailabilityStore.applyToSpecs(
+                      LiftedCommitmentStore.applyToSpecs(result.lessons(), lifted), entries),
+                  AvailabilityStore.applyToSpecs(
+                      LiftedCommitmentStore.applyToSpecs(result.partTimeLessons(), lifted),
+                      entries),
                   settings.partTimePeriod().withTermStart(settings.termStart()),
                   result.absences(),
-                  AvailabilityStore.apply(result.teachers(), entries),
+                  AvailabilityStore.apply(
+                      LiftedCommitmentStore.apply(result.teachers(), lifted), entries),
                   rooms.rooms(),
                   weights.overrides());
           timetable.setDailyHoursLimits(dailyHours.limits());
