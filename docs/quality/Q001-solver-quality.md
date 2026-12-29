@@ -93,7 +93,7 @@ The "before" run is a little worse than seed 0 of #220 and #89 (-28hard/-17439so
 
 ### A better search for the whole university
 
-#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The curve of #596 below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
+#597, 2026-12-29. Only the local search in `solverConfig.xml` changed, together with one move of our own (`planning/control/moves/NextToMoveFactory`); no rule, level, weight or limit. The [curve of #596](#whole-university-over-time) below says that the search was slow and did not stand still: after 1200 s it still gained 30 % soft in the next 600 s. So the variants try to gain more per step, and to spend less time on worse timetables.
 
 `SampleSolveRun` on `data/umo/zimen-export.json` (2437 weekly classes), two runs at a time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`), the server stopped. Machine: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. Nothing was unplaced in any run. Repeat with the command of #596; for a variant, put a folder with its own `solverConfig.xml` first on the classpath. `SampleSolveRun` now prints the score calculations per second (`SPEED`).
 
@@ -171,7 +171,7 @@ Not tried: tabu search, simulated annealing, great deluge and an acceptance shor
 
 This is the first generated timetable of the whole university with fewer gaps than the official one after 300 s. The caveats of #89 at the end of this file still apply: they make the official gaps look smaller, not larger.
 
-**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528.
+**What this makes old.** The curve of #596 and the time it recommends (1800 s) were measured with the search before this change, and so was the generated side of the comparison of #528. The curve and the time were measured again in [the entry of #853](#whole-university-over-time-with-the-new-search).
 
 ### The hard points of part-time classes
 
@@ -235,7 +235,66 @@ The limits of the rule are 250 gap hours of subgroups for seed 0 and 232 for see
 
 **Sample without part-time classes, 60 s**, chosen search, seeds 0, 1 and 2: 0hard/-38soft, 0hard/-56soft, 0hard/-92soft, median -56 soft (limit -130), nothing unplaced.
 
+### Whole university over time with the new search
+
+#853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed.
+
+`data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing was built or tested meanwhile. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
+
+```bash
+cd timetable-app
+taskset -c 0,1 java -Dseed=0 -Dmarks=60,120,300,600,1200 \
+  -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.SampleSolveRun 1800 ../data/umo/zimen-export.json
+```
+
+Rules: score (matches). The row of 1800 s is the block `END`.
+
+| Seed | Seconds | Hard | Soft | Better soft than the mark before | R6 | R7 | R8 | R13 teachers | R13 subgroups | Teacher gap hours | Subgroup gap hours | Unplaced |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 60 | -17 | -1299 | | -17 (13) | -860 (43) | 0 | -123 (55) | -316 (71) | 123 | 158 | 0 |
+| 0 | 120 | -17 | -1062 | 18.2 % | -17 (13) | -820 (41) | 0 | -34 (16) | -208 (45) | 34 | 104 | 0 |
+| 0 | 300 | -17 | -991 | 6.7 % | -17 (13) | -820 (41) | 0 | -23 (11) | -148 (32) | 23 | 74 | 0 |
+| 0 | 600 | -17 | -935 | 5.7 % | -17 (13) | -800 (40) | 0 | -19 (9) | -116 (30) | 19 | 58 | 0 |
+| 0 | 1200 | -17 | -917 | 1.9 % | -17 (13) | -800 (40) | 0 | -13 (6) | -104 (26) | 13 | 52 | 0 |
+| 0 | 1800 | -17 | -917 | 0.0 % | -17 (13) | -800 (40) | 0 | -13 (6) | -104 (26) | 13 | 52 | 0 |
+| 1 | 60 | -17 | -1395 | | -17 (13) | -840 (42) | -20 (1) | -115 (55) | -420 (88) | 115 | 210 | 0 |
+| 1 | 120 | -17 | -1119 | 19.8 % | -17 (13) | -820 (41) | 0 | -45 (23) | -254 (53) | 45 | 127 | 0 |
+| 1 | 300 | -17 | -1027 | 8.2 % | -17 (13) | -780 (39) | 0 | -31 (16) | -216 (45) | 31 | 108 | 0 |
+| 1 | 600 | -17 | -988 | 3.8 % | -17 (13) | -780 (39) | 0 | -20 (10) | -188 (38) | 20 | 94 | 0 |
+| 1 | 1200 | -17 | -970 | 1.8 % | -17 (13) | -780 (39) | 0 | -14 (7) | -176 (35) | 14 | 88 | 0 |
+| 1 | 1800 | -17 | -966 | 0.4 % | -17 (13) | -780 (39) | 0 | -12 (7) | -174 (35) | 12 | 87 | 0 |
+
+The first placement was finished before 60 s in both runs, and nothing is unplaced at any mark. The runs made 7656 (seed 0) and 7944 (seed 1) score calculations per second.
+
+**Why 600 s.** The rule is the one of #596: the first mark after which the next one brings no better hard score and less than 5 % better soft score in both runs. The hard score is the same at every mark, so the soft score decides:
+
+| Mark | Next mark | Seed 0: better soft | Seed 1: better soft | Less than 5 % in both |
+| --- | --- | --- | --- | --- |
+| 60 | 120 | 18.2 % | 19.8 % | no |
+| 120 | 300 | 6.7 % | 8.2 % | no |
+| 300 | 600 | 5.7 % | 3.8 % | no |
+| **600** | 1200 | 1.9 % | 1.8 % | **yes** |
+| 1200 | 1800 | 0.0 % | 0.4 % | yes |
+
+No later step brings 5 % or more again. The step from 300 to 600 s misses the limit in one run only, by 0.7 points (56 of 991 soft points), so 300 s is nearly as good. After 600 s another 20 minutes bring 18 and 22 soft points. With the old search 1800 s was too short to see the end of the curve; now the curve is almost flat after 600 s.
+
+**Hard points left by rule.** R6 (`max-daily-hours`): 17 points in 13 matches at every mark of both runs, the 7-hour limits that cannot be kept with whole classes (#527). All other hard rules: 0 at every mark. More time does not lower the hard score.
+
+**Gap hours against the official timetable**, both sides with the count of #528:
+
+| | Seed 0, 600 s | Seed 1, 600 s | Seed 0, 1800 s | Seed 1, 1800 s | Official |
+| --- | --- | --- | --- | --- | --- |
+| Subgroup gap hours | 58 | 94 | 52 | 87 | 422 |
+| Teacher gap hours | 19 | 20 | 13 | 12 | 346 |
+
+At the recommended time subgroups have 364 and 328 gap hours fewer than in the official timetable, and teachers 327 and 326 fewer. Waiting until 1800 s saves 6 and 7 more for subgroups, and 6 and 8 for teachers. The caveats of "vs official" at the end of this file apply: overlapping classes and the missing 98 sport classes make the official gaps look smaller, not larger.
+
+Two seeds show the direction, not the spread. A time limit does not repeat exactly, and a slower machine needs longer for the same result.
+
 ### Whole university over time
+
+**The recommended time of this entry is replaced by [the entry of #853](#whole-university-over-time-with-the-new-search)**, which measured the curve again with the search in use. The numbers below stay as a record of the search before #597.
 
 #596, 2026-12-29, commit `ab9969e2` (`main` at `0fb4d2a1` and the marks of `SampleSolveRun`; no rule, weight, limit or solver setting changed). `data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core (`taskset -c 0,1` and `taskset -c 2,3`). Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing else was built. Repeat with
 
