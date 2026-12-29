@@ -52,9 +52,11 @@ Validation (rejected with a problem detail, #37): unknown enum values, `firstDay
 366 days, both ends counted (#540, checked on import only, so a stored one still opens), no exam
 day in the session, duplicate exam ids, an exam with no examiner, or with no group outside a full-time resit session, a start time with no room
 for `durationHours` before 20:00, a fixed slot outside the session. The import also refuses names that lead nowhere (#532):
-a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, and a
+a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, or that is closed (#891), and a
 `resitOf` that names no exam of the document, or the exam itself. The answer names every such exam and value.
-Sessions stored before this check still open and can be planned. A stored session with an exam that cannot end by
+Sessions stored before this check still open and can be planned. When the `fixed.room` of a stored session was closed
+after the import, a new run keeps the agreed date and hour and gives the exam an open room. New runs use no closed room, also
+when `rooms[]` lists only closed ones; stored schedules keep their exams in a room that was closed or corrected. A stored session with an exam that cannot end by
 20:00 (#539) and its solved schedules still open too, but a new run of it is refused with the same message. A wish of a teacher who examines nothing in the
 session does not stop the import; it is listed with the ignored wishes of the schedule.
 
@@ -161,6 +163,7 @@ No other exam moves, except those of the sitting:
 | A new date that is non-teaching in today's academic calendar. A new room, or another hour on the exam's present date, stays possible when that date has become non-teaching | F6 |
 | Another time than the agreed one, when the exam or another exam of its sitting has a `fixed` slot | E10 |
 | Another room, when the exam's `fixed` names one; without a room in `fixed` the room is open | E10 |
+| A closed room (#891) | — |
 | A room outside the exam's candidates: wrong type, not in `rooms[]`, or too small while others seat the students | E6, E7 |
 
 Every other rule (E2–E5, E8, E11–E14, E16) is only reported, so staff decide. E12 is a reward: its `matches` are wishes
@@ -203,6 +206,8 @@ A preview and a save are both 409 when the run is not a solved draft (solving, f
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 10a | Given an unknown `fixed.room` or `resitOf`, when the session is submitted, then 400 names the exam and the value and nothing is stored | `ExamProblemBuilderTest`, `ExamSchedulesResourceTest` (#532) |
 | 10b | Given a published schedule, when some or all of its days become non-teaching, then its exams, violations and status stay the same, also with fixed slots, and a new run avoids the new days | `ExamSchedulesResourceTest`, `ExamPlacementsTest`, `ExamCalendarTest` (#534) |
+| 10c | Given a `fixed.room` that is closed, when the session is submitted, then 400 names the exam and says so; a session stored before still starts, with the agreed time and an open room | `ExamProblemBuilderTest`, `ExamMoveResourceTest` (#891) |
+| 10d | Given a stored schedule, when a room is closed, gets fewer seats or another type, then its exams stay there | `ExamPlacementsTest`, `ExamMoveResourceTest` (#891) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |
 | 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard, every exam placed and no two exams of a group under 4 days apart | `OfficialExamSessionSolveTest` (#34) |

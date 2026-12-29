@@ -9,7 +9,9 @@ import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.SimultaneousSaves;
 import bg.tuvarna.timetable.exams.control.ExamStore;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
+import bg.tuvarna.timetable.planning.control.ChangedRooms;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
+import bg.tuvarna.timetable.planning.entity.CatalogRoom;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
@@ -20,6 +22,7 @@ import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.agroal.api.AgroalDataSource;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -54,6 +57,7 @@ class ExamMoveResourceTest {
 
   @Inject ExamStore store;
   @Inject RoomCatalog catalog;
+  @Inject AgroalDataSource dataSource;
   @Inject CalendarStore calendar;
   @Inject EntityManager entityManager;
 
@@ -495,5 +499,106 @@ class ExamMoveResourceTest {
         .then()
         .statusCode(200)
         .body("version", equalTo(1));
+  }
+
+  // ------------------------------------------------------------------ corrected rooms (#891)
+
+  private Room room(String id) {
+    return catalog.rooms().stream().filter(room -> room.id().equals(id)).findFirst().orElseThrow();
+  }
+
+  private static void correct(Room room, RoomType type, int seats, boolean closed) {
+    Map<String, Object> body = new HashMap<>();
+    body.put("type", type.name());
+    body.put("capacity", seats);
+    body.put("hasProjector", room.hasProjector());
+    body.put("hasPc", room.hasPc());
+    body.put("closed", closed);
+    given()
+        .contentType(ContentType.JSON)
+        .body(body)
+        .put("/api/rooms/{roomId}", room.id())
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  void stored_exams_stay_in_a_room_that_is_closed_made_smaller_or_retyped() throws Exception {
+    List<CatalogRoom> seeded = catalog.catalogRooms();
+    UUID id = solved();
+    var before = exams(id);
+    Room hall = room(halls.get(0));
+    Room agreed = room("517 Е");
+    try {
+      for (Room room : List.of(hall, agreed)) {
+        correct(room, room.type(), room.capacity(), true);
+        assertThat(exams(id)).as("closed").isEqualTo(before);
+        correct(room, room.type(), 1, false);
+        assertThat(exams(id)).as("fewer seats").isEqualTo(before);
+        correct(room, RoomType.SEMINAR_ROOM, room.capacity(), false);
+        assertThat(exams(id)).as("another type").isEqualTo(before);
+        correct(room, RoomType.SPORTS_HALL, room.capacity(), true);
+        assertThat(exams(id)).as("a closed sports hall").isEqualTo(before);
+        given().get(SCHEDULES + id + "/violations").then().statusCode(200);
+      }
+      // By hand: another time in the same room is fine, another exam into the closed room is not.
+      refused(id, room("sit2-english-1", halls.get(0), 0), "Няма зала за изпити");
+      correct(hall, hall.type(), hall.capacity(), true);
+      refused(id, room("sit2-english-1", halls.get(0), 0), "е затворена");
+      move(id, with(time("sit2-math", "2027-02-01", "08:00", 0), "preview", true))
+          .then()
+          .statusCode(200);
+    } finally {
+      ChangedRooms.restore(catalog, dataSource, seeded);
+    }
+  }
+
+  @Test
+  void a_session_with_a_closed_agreed_room_is_refused_but_an_older_one_still_starts()
+      throws Exception {
+    List<CatalogRoom> seeded = catalog.catalogRooms();
+    String session = ExamSchedulesResourceTest.importSession().toString();
+    Room agreed = room("517 Е");
+    String run;
+    try {
+      correct(agreed, agreed.type(), agreed.capacity(), true);
+      String detail =
+          given()
+              .contentType(ContentType.JSON)
+              .body(ExamSchedulesResourceTest.synthetic())
+              .post("/api/exam-sessions")
+              .then()
+              .statusCode(400)
+              .extract()
+              .path("detail");
+      assertThat(detail).contains("sit2-networks", "517 Е", "затворена");
+
+      run =
+          given()
+              .contentType(ContentType.JSON)
+              .body(Map.of("sessionId", session, "timeLimitSeconds", 2))
+              .post("/api/exam-schedules")
+              .then()
+              .statusCode(202)
+              .extract()
+              .path("id");
+      UUID id = UUID.fromString(run);
+      for (int i = 0; i < 100 && status(id).getString("status").equals("SOLVING"); i++) {
+        Thread.sleep(200);
+      }
+      assertThat(status(id).getString("status")).isEqualTo("SOLVED");
+      assertThat(exams(id).values()).noneMatch(exam -> "517 Е".equals(exam.get("room")));
+      assertPlannedElsewhere(id);
+    } finally {
+      ChangedRooms.restore(catalog, dataSource, seeded);
+    }
+    assertPlannedElsewhere(UUID.fromString(run));
+  }
+
+  /** The exam has its agreed time and the open room of the run, also after the room is reopened. */
+  private static void assertPlannedElsewhere(UUID id) {
+    Map<String, Object> exam = exams(id).get("sit2-networks");
+    assertThat(exam).containsEntry("date", "2027-01-27").containsEntry("start", "08:00");
+    assertThat(exam.get("room")).isNotNull().isNotEqualTo("517 Е");
   }
 }

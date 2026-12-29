@@ -59,7 +59,7 @@ The settings table, #15 (PR #61):
 - test `timetable-app/src/test/java/bg/tuvarna/timetable/settings/control/SettingsStoreTest.java`.
 
 Seed data is a migration too: `timetable-app/src/main/resources/db/migration/V2__room_catalog.sql`
-fills the room catalogue (ADR 0002), mapped read-only by
+fills the room catalogue (ADR 0002), mapped by
 `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/RoomRow.java`.
 
 ## Known mistakes

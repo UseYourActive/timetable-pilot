@@ -58,6 +58,8 @@ The period is set on the settings page (saved in `app_setting` as `part-time-sta
 | R15 | A re-solve keeps classes at the time and room they had in the timetable it started from, unless moving them pays off (F2); weight 10, matches nothing in a fresh run | Soft |
 | R16 | Teachers' wishes entered by staff (F6, `teacher-preference`): every hour of a class in an hour marked unwanted, or outside the preferred hours when a teacher has any, counts once; the explanation names the ignored wishes. A teacher without entries is planned as before | Soft |
 
+Rooms (R12, #891): the catalogue starts with seeded guesses, and staff correct them with `PUT /api/rooms/{roomId}`: type, 1 to 1000 seats, projector and computer. Every save marks the room as confirmed. A closed room (with an optional reason) is no candidate in new weekly and exam runs. A class that names only closed rooms gets the open ones, and R12 reports it; a new import notes such a class. Stored timetables and exam schedules keep what they have in the room, a re-solve moves it out, and nothing is moved in by hand ([ADR 0002](decisions/0002-seeded-room-catalog.md)).
+
 Course projects (PROEKT) are not placed in the weekly grid in slice 1; keep them in the data and list them separately.
 
 ## Exam schedules (F8, F9)

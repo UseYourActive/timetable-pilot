@@ -1,7 +1,7 @@
 @startuml
 !include style.iuml
 ' Физическа схема: каталози и настройки без външни ключове. Генерирано от миграциите: node tools/thesis/schema.mjs --write
-' латиница: table PK FK room id room_type capacity has_projector has_pc department app_setting setting_key value student faculty_number group_key teacher_availability teacher_name day hour kind non_teaching_day name first_day last_day
+' латиница: table PK FK room id room_type capacity has_projector has_pc department confirmed closed closed_reason app_setting setting_key value student faculty_number group_key teacher_availability teacher_name day hour kind non_teaching_day name first_day last_day
 hide circle
 hide methods
 class room <<table>> {
@@ -11,6 +11,9 @@ class room <<table>> {
   {field} has_projector : BOOLEAN
   {field} has_pc : BOOLEAN
   {field} department : VARCHAR(20) [0..1]
+  {field} confirmed : BOOLEAN
+  {field} closed : BOOLEAN
+  {field} closed_reason : VARCHAR(200) [0..1]
 }
 class app_setting <<table>> {
   {field} setting_key : VARCHAR(100) {PK}

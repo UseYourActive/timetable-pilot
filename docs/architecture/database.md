@@ -11,6 +11,9 @@ erDiagram
     boolean has_projector
     boolean has_pc
     varchar department
+    boolean confirmed
+    boolean closed
+    varchar closed_reason
   }
   dataset {
     uuid id PK
