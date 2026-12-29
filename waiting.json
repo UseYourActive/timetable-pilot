@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:40:37.466Z",
+  "at": "2026-12-29T09:41:36.008Z",
   "limit": null,
   "tickets": [
     {
@@ -42,12 +42,12 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #810",
+      "reason": "running: thesis-reviewer on PR #810",
       "also": [
         "PR #810 is being changed"
       ],
-      "state": "[\"running\",null,null,810,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T09:37:46.687Z"
+      "state": "[\"running\",null,null,810,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T09:41:36.008Z"
     },
     {
       "issue": 270,
@@ -294,15 +294,6 @@
       "reason": "same file as PR #807: `frontend/src/App.tsx`",
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/App.tsx\",807,null,null,null,null,null]",
-      "since": "2026-12-29T09:40:37.466Z"
-    },
-    {
-      "issue": 808,
-      "title": "Unreliable test in frontend/src/App.test.tsx (7e775e66f639)",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T09:40:37.466Z"
     },
     {
