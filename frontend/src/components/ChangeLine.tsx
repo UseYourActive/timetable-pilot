@@ -5,7 +5,9 @@ import { withReadableDates } from '../lib/format';
 /** What happened to the matches: a reward (E12) counts wishes that are met, every other rule counts violations. */
 function sentence(change: RuleChange): string {
   if (change.reward) return `спазени предпочитани часове преди: ${change.matchesBefore}, след: ${change.matches}.`;
-  const verb = change.worse ? 'се нарушава повече' : 'се подобрява';
+  // A rule can cost more with fewer matches (E13): "broken more: 7 → 6" would contradict itself.
+  const worse = change.matches > change.matchesBefore ? 'се нарушава повече' : 'се влошава';
+  const verb = change.worse ? worse : 'се подобрява';
   return `${verb}: ${change.matchesBefore} → ${change.matches} пъти.`;
 }
 

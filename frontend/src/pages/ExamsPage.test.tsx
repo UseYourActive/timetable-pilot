@@ -736,6 +736,26 @@ describe('ExamsPage', () => {
       expect(within(day).getByRole('button', { name: MOVE })).toHaveFocus();
     });
 
+    it('gives the focus to the message when the exam moved behind the 50 shown ones', async () => {
+      const { server } = serve();
+      const many = Array.from({ length: 50 }, (_, i) => ({ ...other, id: `m${i}`, discipline: `Дисциплина ${i}` }));
+      server.exams = [exams[0], ...many];
+      vi.spyOn(api, 'POST').mockImplementation(((_: string, init: { body: { preview: boolean } }) => {
+        if (!init.body.preview) {
+          server.run = { ...server.run, version: 4 };
+          server.exams = [...many, { ...exams[0], date: '2027-01-26' }];
+        }
+        return answer(result);
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+      await pass(1000);
+      expect(screen.queryByRole('button', { name: MOVE })).not.toBeInTheDocument();
+      expect(screen.getByText(/^Изпитът „Математика 2“ е преместен/).closest('[role="alert"]')).toHaveFocus();
+    });
+
     it('returns the focus to the button when the dialog is closed without a save', async () => {
       serve();
       render(<ExamsPage staff />);

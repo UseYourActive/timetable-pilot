@@ -291,6 +291,42 @@ describe('ExamMoveDialog', () => {
     expect(save()).toBeEnabled();
   });
 
+  it('shows the error of a save after the rules and the tick, and scrolls to it (D8.1)', async () => {
+    const scroll = vi.fn<() => unknown>(() => Promise.resolve());
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      post.mockResolvedValue(ok({ ...result, changes: [change] }));
+      await open();
+      choose('Нова зала', '305 — 60 места');
+      await pass(250);
+      const tick = screen.getByRole('checkbox');
+      fireEvent.click(tick);
+      for (const [status, name] of [[500, ''], [409, 'Зареди отново']] as const) {
+        scroll.mockClear();
+        post.mockResolvedValue(refuse(status));
+        fireEvent.click(save());
+        await pass(0);
+        const message = screen.getByText(/^Изпитът не е преместен\./).closest<HTMLElement>('[role="alert"]')!;
+        expect(tick.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(scroll.mock.contexts).toEqual([message]);
+        expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+        expect(within(message).queryAllByRole('button').map((b) => b.textContent)).toEqual(name ? [name] : []);
+      }
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
+  it('does not say "broken more" of a worse rule with fewer matches', async () => {
+    post.mockResolvedValue(ok({
+      ...result, changes: [{ ...change, constraint: 'Редки изпити', rule: 'E13', hard: false, matchesBefore: 7, matches: 6, examples: [] }],
+    }));
+    await open();
+    choose('Нова зала', '305 — 60 места');
+    await pass(250);
+    expect(screen.getByRole('alert')).toHaveTextContent('E13 Редки изпити (меко) се влошава: 7 → 6 пъти.');
+  });
+
   it('explains a conflict and reads the schedule again on request, also after a failed try', async () => {
     await open();
     choose('Нова зала', '305 — 60 места');

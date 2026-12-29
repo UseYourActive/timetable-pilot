@@ -18,6 +18,7 @@ import { ApiError, api, unwrap, type ExamMoveRequest, type ExamPlaces, type Move
 import { describeError, withRequestNumber } from '../lib/errors';
 import { dateLabel, KIND_LABEL, type ScheduledExam } from '../lib/exams';
 import { withReadableDates } from '../lib/format';
+import { ActionError } from './ActionError';
 import { CardProgress } from './CardProgress';
 import { ChangeLine } from './ChangeLine';
 import { brokenHard } from './LessonEditor';
@@ -248,7 +249,11 @@ export function ExamMoveDialog({ examScheduleId, version, exam, onClose, onSaved
   const roomRefusal = places?.roomRefusal && withReadableDates(places.roomRefusal);
   const locked = !places || !!busy;
   // Long names wrap instead of being cut off on a phone (D10.1).
-  const wrap = { '& .MuiSelect-select.MuiSelect-select': { whiteSpace: 'normal' } };
+  const wrap = {
+    '& .MuiSelect-select.MuiSelect-select': { whiteSpace: 'normal' },
+    // The reason why a select is locked is read, so it is not as pale as the select.
+    '& .MuiFormHelperText-root.Mui-disabled': { color: 'text.secondary' },
+  };
 
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={() => !busy && onClose()} aria-labelledby="exam-move-title">
@@ -313,7 +318,7 @@ export function ExamMoveDialog({ examScheduleId, version, exam, onClose, onSaved
               {places.movedTogether.map(withGroups).join('; ')}.
             </Alert>
           )}
-          {failure && (
+          {failure && !actionFailure && (
             <Alert severity="error" action={failureAction}>
               {failure.text}
             </Alert>
@@ -343,6 +348,8 @@ export function ExamMoveDialog({ examScheduleId, version, exam, onClose, onSaved
               )}
             </Stack>
           )}
+          {/* Next to the buttons: the rules above can be many screens long (D8.1). */}
+          {actionFailure && <ActionError action={failureAction}>{actionFailure.text}</ActionError>}
         </Stack>
       </DialogContent>
       <DialogActions>

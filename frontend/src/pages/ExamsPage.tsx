@@ -66,6 +66,7 @@ function staffState(run: ExamScheduleStatus): string {
   return publication ? `${examStatusLabel(run)}, ${publication.toLowerCase()}` : examStatusLabel(run);
 }
 
+const MOVED_ID = 'exam-moved';
 const moveButtonId = (examId: string) => `move-exam-${examId}`;
 
 /** Exam sessions (F8, F9): settings, generation, the schedule by date, broken rules, publication. */
@@ -176,7 +177,9 @@ export function ExamsPage({ staff }: Props) {
     const examId = refocus.current;
     refocus.current = undefined;
     // Only when the row was drawn anew and the focus went with it, never away from what staff do meanwhile.
-    if (examId && document.activeElement === document.body) document.getElementById(moveButtonId(examId))?.focus();
+    if (!examId || document.activeElement !== document.body) return;
+    // The list shows 50 exams at a time: when the new date is further down, the message takes the focus.
+    (document.getElementById(moveButtonId(examId)) ?? document.getElementById(MOVED_ID))?.focus();
   }, [exams]);
 
   async function start() {
@@ -452,7 +455,7 @@ export function ExamsPage({ staff }: Props) {
             )}
             {moved?.runId === run.id && (
               // The list can be many screens long: the message stays at the lower edge of the window.
-              <Alert severity="success" onClose={() => setMoved(undefined)} sx={{ position: 'sticky', bottom: 8, zIndex: 1 }}>
+              <Alert id={MOVED_ID} tabIndex={-1} severity="success" onClose={() => setMoved(undefined)} sx={{ position: 'sticky', bottom: 8, zIndex: 1 }}>
                 {moved.text}
               </Alert>
             )}
