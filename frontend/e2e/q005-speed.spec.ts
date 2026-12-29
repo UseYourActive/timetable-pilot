@@ -18,7 +18,7 @@ const RUNS = 10;
 const FIRST = 10;
 /**
  * Makes the page slow on purpose, to see the check fail: every sheet put into the page holds the
- * main thread this many milliseconds (Q005_SLOW_MS=200 npm run e2e). Unset in CI.
+ * main thread this many milliseconds (Q005_SLOW_MS=200 npm run e2e:client). Unset in CI.
  */
 const SLOW_MS = Number(process.env.Q005_SLOW_MS ?? 0);
 

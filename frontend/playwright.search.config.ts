@@ -1,0 +1,33 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Browser tests of the public search (#252), `npm run e2e`, with real data at phone and desktop width. They need the
+ * workspace server and the client dev server (`node tools/workspace/setup.mjs --frontend`); E2E_BASE_URL points them
+ * at another client, for example the running containers. global-setup.ts makes sure a timetable is published.
+ * PLAYWRIGHT_CHROMIUM=/usr/bin/chromium uses a browser of the system, as in playwright.config.ts.
+ */
+export default defineConfig({
+  testDir: 'e2e',
+  testMatch: 'search.spec.ts',
+  globalSetup: './e2e/global-setup.ts',
+  outputDir: 'test-results',
+  forbidOnly: !!process.env.CI,
+  // No retries: a test that passes only on the second try is a flaky test, not a green one.
+  retries: 0,
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5173',
+    locale: 'bg-BG',
+    // A failure leaves a trace and a screenshot in test-results, which the CI job uploads.
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {},
+  },
+  projects: [
+    { name: 'phone', use: { viewport: { width: 390, height: 844 } } },
+    { name: 'desktop', use: { viewport: { width: 1400, height: 900 } } },
+  ],
+});
