@@ -1,27 +1,69 @@
 #!/usr/bin/env bash
-# Waits until another job of this CI run has uploaded an artifact (#196): the Sonar step of the backend job reads
-# the client coverage of the frontend job and the build of the backend-services job.
-# Usage: wait-artifact.sh <artifact> <job>. Fails at once when the job ended without the upload, so a failed job
-# does not cost the whole step timeout. Needs GH_TOKEN with actions: read, GITHUB_REPOSITORY and GITHUB_RUN_ID.
+# Waits until other jobs of this CI run have uploaded an artifact each (#196): the Sonar step of the backend job
+# reads the client coverage of the frontend job and the build of the backend-services job.
+# Usage: wait-artifact.sh <artifact> <job> [<artifact> <job>]... Fails at once when a job ended without its upload.
+# A job may wait for a runner far longer than it runs (18 min in run 52197712206), so a queued job is waited for,
+# with a line in the log once a minute. All artifacts of one call share BUDGET seconds (default 1200, #388), counted
+# from the start of the script: when they are over, it fails with the job and its last status. The step that calls it
+# has a timeout-minutes above that budget (tested in tools/ci/ci.test.mjs), so it is never cancelled without a reason.
+# The budget is measured on /proc/uptime, which never steps back as the wall clock of a fresh runner can (#411).
+# Needs GH_TOKEN with actions: read, GITHUB_REPOSITORY and GITHUB_RUN_ID.
 # GH and WAIT (seconds between looks) exist for tools/ci/ci.test.mjs.
 set -u
-artifact="$1"
-job="$2"
 gh="${GH:-gh}"
 wait="${WAIT:-5}"
-listed() {
-  "$gh" api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].name' | grep -qx "$artifact"
-}
-until listed; do
-  # Inside the condition, a failed API call only means: look again.
-  if state=$("$gh" api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$job\") | .conclusion") \
-    && [ -n "$state" ] && [ "$state" != "null" ]; then
-    # Finished: the upload may still be listed a moment later; one last look decides.
+budget="${BUDGET:-1200}"
+if [ -r /proc/uptime ]; then
+  now() { cut -d. -f1 /proc/uptime; }
+else
+  now() { date +%s; }
+fi
+start=$(now)
+began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+# One call that hangs must not outlast the budget unnoticed.
+api() { timeout 30 "$gh" api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/$1?per_page=100" --jq "$2"; }
+listed() { api artifacts '.artifacts[].name' | grep -qx "$1"; }
+
+wait_for() {
+  local artifact="$1" job="$2" answer state conclusion since spent minutes reason last='' logged=''
+  until listed "$artifact"; do
+    # Inside the condition, a failed API call or an answer without a status only means: look again.
+    if answer=$(api jobs ".jobs[] | select(.name == \"$job\") | [.status, .conclusion, .started_at] | map(. // \"\") | join(\"|\")") \
+      && IFS='|' read -r state conclusion since <<< "$answer" && [ -n "$state" ]; then
+      last="$state"
+      if [ "$state" = completed ]; then
+        # Finished: the upload may still be listed a moment later; one last look decides.
+        sleep "$wait"
+        listed "$artifact" && break
+        echo "::error::The $job job ended (${conclusion:-no conclusion}) without the $artifact artifact"
+        exit 1
+      fi
+    fi
+    spent=$(( $(now) - start ))
+    if [ "$spent" -ge "$budget" ]; then
+      minutes=$(( spent / 60 ))
+      case "$last" in
+        queued | waiting | pending | requested) reason='no runner was free (look at the mutation shards of this run)' ;;
+        '') last='of unknown status' reason='the jobs API gave no usable answer' ;;
+        *) reason="it has not uploaded the $artifact artifact" ;;
+      esac
+      echo "::error::The $job job is still $last after $minutes minutes; $reason"
+      exit 1
+    fi
+    case "$last" in
+      queued | waiting | pending | requested)
+        if [ -z "$logged" ] || [ $(( spent - logged )) -ge 60 ]; then
+          # GitHub sets started_at of a queued job to the time it was queued.
+          echo "$job is still $last (waiting for a runner since ${since:-$began})"
+          logged="$spent"
+        fi ;;
+    esac
     sleep "$wait"
-    listed && break
-    echo "::error::The $job job ended ($state) without the $artifact artifact"
-    exit 1
-  fi
-  sleep "$wait"
+  done
+  echo "Artifact $artifact of the $job job is uploaded"
+}
+
+while [ $# -ge 2 ]; do
+  wait_for "$1" "$2"
+  shift 2
 done
-echo "Artifact $artifact of the $job job is uploaded"

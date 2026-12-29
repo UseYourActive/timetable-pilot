@@ -51,7 +51,7 @@ test('a PR approved later does not stop the train, but does not travel with it e
   assert.deepEqual(merge.members.map((m) => m.number), [1, 2]);
 });
 
-test('when they fail together, the oldest is tested alone, so the others never wait for a bad one for good', () => {
+test('when they fail together, the first is tested alone, so the others never wait for a bad one for good', () => {
   const failed = train([1, 2, 3], { checks: 'failure' });
   assert.deepEqual(decideLanding([approved(1), approved(2), approved(3)], failed, false), [{ type: 'update-branch', pr: 1 }]);
   // Its new commit is being tested: the train is over, and nothing else starts

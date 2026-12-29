@@ -30,7 +30,8 @@ public final class ExamExplainer {
         .flatMap(constraint -> summary(constraint).stream())
         .sorted(
             Comparator.comparing((ExamViolation v) -> !v.hard())
-                .thenComparing(ExamViolation::matches, Comparator.reverseOrder()))
+                .thenComparing(ExamViolation::matches, Comparator.reverseOrder())
+                .thenComparing(ExamViolation::rule))
         .toList();
   }
 
@@ -41,9 +42,10 @@ public final class ExamExplainer {
               constraint.matches() == null ? List.of() : constraint.matches();
           List<String> examples =
               matches.stream()
-                  .sorted()
+                  .map(match -> new Example(match.score(), describe(match.justification())))
+                  .sorted(Comparator.comparing(Example::score).thenComparing(Example::text))
                   .limit(MAX_EXAMPLES)
-                  .map(match -> describe(match.justification()))
+                  .map(Example::text)
                   .toList();
           return new ExamViolation(
               rule,
@@ -53,6 +55,12 @@ public final class ExamExplainer {
               examples);
         });
   }
+
+  /**
+   * One match as text. The worst come first and equal ones by text, so that every read of a stored
+   * schedule names the same examples.
+   */
+  private record Example(HardSoftScore score, String text) {}
 
   /** A readable description of the facts behind one match. */
   static String describe(ConstraintJustification justification) {
