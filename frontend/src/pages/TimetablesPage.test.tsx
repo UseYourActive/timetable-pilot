@@ -59,6 +59,9 @@ interface Calls {
   exports: Query[];
 }
 
+/** The classes not held on a date (#889): the card of staff asks for them, the tests of the sheets have none. */
+const RECORDS = '/lesson-cancellations';
+
 function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
 }
@@ -74,6 +77,7 @@ function mockGet(
 ): Calls {
   const calls: Calls = { sheets: [], filters: [], exports: [] };
   vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { query?: Query; path?: Query }; parseAs?: string }) => {
+    if (path.endsWith(RECORDS)) return answer([]);
     const query = { ...(init.params.query ?? {}) };
     if (path.endsWith('/export')) {
       calls.exports.push({ path, ...init.params.path, query, parseAs: init.parseAs });
@@ -793,6 +797,7 @@ describe('TimetablesPage shows only the sheets of the chosen timetable (#559)', 
     let calls = 0;
     vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: Query } }) => {
       if (path.endsWith('/filters')) return answer(all);
+      if (path.endsWith(RECORDS)) return answer([]);
       calls += 1;
       if (calls === 1) return answer(first);
       return new Promise<never>((finish) => held.push({ id: init.params.path.timetableId, finish }));
@@ -1148,6 +1153,7 @@ describe('TimetablesPage room sheets (#185)', () => {
     const calls: string[] = [];
     vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { query?: Query } }) => {
       if (path.endsWith('/filters')) return answer(all);
+      if (path.endsWith(RECORDS)) return answer([]);
       calls.push(`${path.split('/').at(-1)} ${JSON.stringify(sent(init.params.query ?? {}))}`);
       return answer(path.endsWith('/room-sheets') ? rooms : [sheet]);
     }) as never);
@@ -1207,5 +1213,58 @@ describe('TimetablesPage room sheets (#185)', () => {
     await choose('Зала', ROOM);
     await screen.findByRole('region', { name: 'Разпис на зала 608 Е' });
     expect(screen.queryByRole('region', { name: 'Редактиране на разписа' })).not.toBeInTheDocument();
+  });
+});
+
+describe('TimetablesPage classes that are not held on a date (#889)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const record = {
+    id: 'c1', lessonId: 'l1', date: '2026-09-15', dayLabel: 'вторник', start: '09:15', end: '11:00', subject: 'Бази от данни',
+    typeLabel: 'л.', teacherName: 'доц. Иванов', groups: ['СИТ 2 к. гр. 1'], createdAt: '2026-09-14T08:00:00Z',
+    createdBy: 'staff', applies: true,
+  };
+  const page = (r: Partial<TimetableStatus>, canPublish: boolean) => (
+    <TimetablesPage runs={[{ ...run, ...r } as TimetableStatus]} selectedRun={RUN} onSelectRun={() => undefined} grid={DEFAULT_GRID} canPublish={canPublish} />
+  );
+
+  /** Answers every path and counts the calls for the records and for the sheets. */
+  function mockRecords() {
+    const calls: string[] = [];
+    vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
+      calls.push(path.split('/').at(-1) ?? '');
+      if (path.endsWith('/filters')) return answer(all);
+      return answer(path.endsWith(RECORDS) ? [record] : [sheet]);
+    }) as never);
+    return (name: string) => calls.filter((c) => c === name).length;
+  }
+
+  it('shows staff the card of a published timetable', async () => {
+    mockRecords();
+    render(page({ publication: 'PUBLISHED' }, true));
+    expect(await screen.findByRole('region', { name: 'Отпаднали занятия' })).toBeInTheDocument();
+    expect(await screen.findByText('л. Бази от данни')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a visitor', { publication: 'PUBLISHED' }, false],
+    ['staff on a cancelled timetable', { publication: 'CANCELLED' }, true],
+    ['staff on a timetable that still generates', { status: 'SOLVING', publication: undefined }, true],
+  ] as [string, Partial<TimetableStatus>, boolean][])('shows %s no card and asks for no records', async (_, state, staff) => {
+    const count = mockRecords();
+    render(page(state, staff));
+    await screen.findByText('1 разпис', { exact: false });
+    expect(count('lesson-cancellations')).toBe(0);
+    expect(screen.queryByText('Отпаднали занятия')).not.toBeInTheDocument();
+  });
+
+  it('reads the sheets again after a record was withdrawn', async () => {
+    const count = mockRecords();
+    vi.spyOn(api, 'DELETE').mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) } as never);
+    render(page({ publication: 'PUBLISHED' }, true));
+    fireEvent.click(await screen.findByRole('button', { name: /^Възстанови: / }));
+    const before = count('sheets');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Възстанови' }));
+    await waitFor(() => expect(count('sheets')).toBe(before + 1));
   });
 });
