@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:33:35.449Z",
+  "at": "2026-12-29T05:34:55.317Z",
   "limit": null,
   "tickets": [
     {
@@ -105,10 +105,10 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "same-file",
-      "reason": "same file as PR #675: `frontend/package.json`",
+      "reason": "same file as ticket #759: `tools/workspace/check.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/package.json\",675,null,null,null,null,null]",
-      "since": "2026-12-29T05:32:25.096Z"
+      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",null,759,null,null,null,null]",
+      "since": "2026-12-29T05:34:55.317Z"
     },
     {
       "issue": 365,
@@ -268,11 +268,13 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-29T05:33:35.449Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #770",
+      "also": [
+        "PR #770 is being changed"
+      ],
+      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-29T05:34:55.317Z"
     },
     {
       "issue": 530,
@@ -360,13 +362,11 @@
     {
       "issue": 573,
       "title": "Unit tests for moving, pinning, comparing and re-solving a timetable, so the mutation score leaves the edge of 80 %",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #780",
-      "also": [
-        "PR #780 is being changed"
-      ],
-      "state": "[\"running\",null,null,780,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:29:28.228Z"
+      "kind": "pr",
+      "reason": "PR #780 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,780,null,null,null,null,null]",
+      "since": "2026-12-29T05:34:55.317Z"
     },
     {
       "issue": 592,
