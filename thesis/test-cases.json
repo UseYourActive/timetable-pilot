@@ -67,7 +67,7 @@
       "input": "Едно загряващо и 10 измерени зареждания.",
       "steps": "`npm run e2e` в `frontend` (задачата `ui-speed` в CI).",
       "expected": "Медиана не повече от 2000 ms.",
-      "actual": "128-146 ms, медиана 134 ms; нарочно забавен клиент дава 2134 ms и 2637 ms и проверката отпада.",
+      "actual": "128-146 ms, медиана 134 ms; нарочно забавен клиент дава 2134 ms и 2637 ms и проверката не минава.",
       "status": "изпълнено",
       "evidence": [
         "frontend/e2e/q005-speed.spec.ts",
@@ -85,7 +85,7 @@
       "input": "`data/ai-sit.json`; документ без преподаватели (невалиден).",
       "steps": "`DatasetsResourceTest`: `imports_the_sample_export`, `a_document_without_teachers_is_rejected`. Сървърът с Dev Services (PostgreSQL в контейнер); `./mvnw -pl timetable-app test -Dtest=<клас>`.",
       "expected": "27 преподаватели, 49 перфокарти, 646 реда; невалидният документ връща 400 и не създава набор.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Невалидният документ дава 400.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`). Невалидният документ дава 400.",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/boundary/DatasetsResourceTest.java",
@@ -104,7 +104,7 @@
       "input": "Набор, ограничение на времето; команда за спиране.",
       "steps": "`TimetablesResourceTest`: `generation_finishes_with_every_class_placed`, `a_run_can_be_stopped_early`, `stopping_a_finished_run_keeps_its_result`; `TimetableServiceTest`.",
       "expected": "Заявката отговаря веднага (202); след края разписът е чернова с оценка; спиране запазва последното решение.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java",
@@ -122,7 +122,7 @@
       "input": "Двойки занятия в един час и зала, с един преподавател, с обща група; занятие извън разрешените начала; ден над лимита.",
       "steps": "`PortedConstraintsTest`, `PlanningRulesTest`, `DailyHoursTest`: за всяко правило случай с нарушение и случай без.",
       "expected": "Наказание при нарушение, 0 при спазване.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Напр. `same_slot_same_room_penalizes` и `different_room_does_not_penalize`.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`). Напр. `same_slot_same_room_penalizes` и `different_room_does_not_penalize`.",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
@@ -141,7 +141,7 @@
       "input": "`data/ai-sit.json`.",
       "steps": "`LessonAssemblerTest.course_projects_and_part_time_are_not_planned`; `DatasetsResourceTest` проверява полето `courseProjects`.",
       "expected": "232 реда с проекти, нито един в разписа.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Броят е 232 и в двата теста.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`). Броят е 232 и в двата теста.",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java",
@@ -159,7 +159,7 @@
       "input": "Две занятия на един преподавател; преместване на едното в часа на другото.",
       "steps": "`MoveResourceTest`: преглед, запис, опит за промяна на публикуван и на изпълняващ се разпис.",
       "expected": "Оценката показва новото нарушение; прегледът не променя записа; публикуван разпис не се променя.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/MoveResourceTest.java",
@@ -178,7 +178,7 @@
       "input": "Отменяне и публикуване от всяко състояние; заявки без вход и със служител.",
       "steps": "`PublicationResourceTest` (`wrong_steps_are_409_and_change_nothing`, `a_run_that_is_still_solving_or_has_failed_cannot_be_published`) и `AccessTest.without_login_only_published_timetables_are_visible`.",
       "expected": "Публикуваният разпис се отменя, изчезва от списъка, но се пази; отменяне на чернова, на отменен, на генериращ се и на неуспешен разпис дава 409 без промяна; непубликуван разпис дава 401 без вход; публикуван – 200 със същото съдържание.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/PublicationResourceTest.java",
@@ -196,7 +196,7 @@
       "input": "Ново тегло, ниво „препоръчително“ и „изключено“; непознато правило; тегло 0.",
       "steps": "`ConstraintWeightsTest.a_rule_can_be_reweighted_softened_or_switched_off`, `configuration_maps_to_settings`, `unknown_rules_and_non_positive_weights_are_rejected`; `ExamConstraintWeightsTest.level_off_switches_the_rule_off`; `ConstraintsResourceTest`.",
       "expected": "Изключено правило има тегло 0 в оценката; непознато правило и тегло под 1 дават `IllegalArgumentException`; `GET /api/constraints` показва зададеното тегло.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ConstraintWeightsTest.java",
@@ -215,7 +215,7 @@
       "input": "Две занятия на една група в един час.",
       "steps": "`PortedConstraintsTest.odd_vs_even_week_does_not_penalize`, `WeekSetTest`.",
       "expected": "Четна срещу нечетна – без конфликт; всяка срещу всяка – конфликт.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
@@ -233,7 +233,7 @@
       "input": "Занятие в по-малка зала, в зала от друг тип, без нужния проектор.",
       "steps": "`PortedConstraintsTest`: `too_small_penalizes`, `fits_does_not_penalize`, `wrong_type_penalizes`; `PlanningRulesTest.projector_needed_but_missing_penalizes`.",
       "expected": "Задължително нарушение при малка зала и грешен тип; 0 при подходяща.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
@@ -252,7 +252,7 @@
       "input": "Занятие в зает час; занятие в нежелан час и извън предпочитаните; преподавател без отбелязани часове.",
       "steps": "`PortedConstraintsTest.lesson_in_busy_slot_penalizes`, `PlanningRulesTest` (`class_wholly_in_unwanted_hours_penalizes_both_hours`, `class_partly_outside_preferred_hours_penalizes_the_hours_outside`, `teacher_without_entries_is_planned_as_before`), `ConstraintWeightsTest.teacher_availability_is_hard_and_wishes_soft_and_both_configurable`, `ViolationExplainerTest.the_explanation_names_the_ignored_wishes`.",
       "expected": "Заетостта е задължително нарушение; всеки нежелан час и всеки час извън предпочитаните – препоръчително с теглото на правилото; без отбелязани часове – 0.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
@@ -272,7 +272,7 @@
       "input": "Занятие на празник; календар на разписа.",
       "steps": "`PlanningRulesTest.class_on_a_holiday_penalizes`, `CalendarBuilderTest.holidays_have_no_classes`.",
       "expected": "Занятие на празник е нарушение; календарът няма събитие на неучебен ден.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PlanningRulesTest.java",
@@ -290,7 +290,7 @@
       "input": "Първи и трети период; трети и четвърти период.",
       "steps": "`PortedConstraintsTest`: `gap_between_lessons_penalizes_by_hours`, `back_to_back_does_not_penalize`, `gap_for_subgroup_penalizes_by_hours`; `PlanningRulesTest.gaps_add_up_over_the_day`.",
       "expected": "Наказание по часове прозорец; 0 при поредни занятия.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/PortedConstraintsTest.java",
@@ -308,7 +308,7 @@
       "input": "Сесия, чийто първи ден е след последния; сесия без изпитни дни.",
       "steps": "`ExamSessionForm.test.tsx`, `ExamSchedulesResourceTest`, `ExamProblemBuilderTest.a_session_without_exam_days_is_rejected`.",
       "expected": "Отказ с грешка, която назовава полето `session.lastDay`.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачите `backend` и `frontend`).",
       "status": "изпълнено",
       "evidence": [
         "frontend/src/components/ExamSessionForm.test.tsx",
@@ -327,7 +327,7 @@
       "input": "Сесия с фиксиран изпит, 30 s.",
       "steps": "`ExamServiceTest.synthetic_session_has_no_hard_violations`.",
       "expected": "0 задължителни нарушения, всички изпити поставени, фиксираният изпит на мястото си.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamServiceTest.java"
@@ -342,11 +342,11 @@
         "ФИ-19"
       ],
       "kind": "функционален, ConstraintVerifier",
-      "preconditions": "Правилата E1-E16.",
+      "preconditions": "Правилата E2-E16.",
       "input": "Изпити в понеделник и четвъртък при минимум 4 дни; поправителен изпит в деня на редовния; изпит в нежелано време.",
       "steps": "`ExamRulesTest`: `monday_and_thursday_full_time_miss_one_day`, `exactly_the_minimum_gap_is_fine`, `resit_on_the_same_day_penalizes_one`, `resit_before_its_regular_exam_is_a_hard_violation`, `an_exam_in_an_unwanted_time_penalizes_one`.",
       "expected": "Наказание 1 ден; нарушение на E16; наказание за нежелано време.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/exams/control/ExamRulesTest.java"
@@ -383,8 +383,8 @@
       "preconditions": "Четири листа в теста; публикуван разпис на примерните данни.",
       "input": "Всеки филтър поотделно и в комбинации; част от име на преподавател.",
       "steps": "`SheetFiltersTest.each_filter_alone`, `combinations_of_filters`; `TimetablesResourceTest.search_and_filters_by_teacher_specialty_course_and_group`; `SearchPage.test.tsx`.",
-      "expected": "Броят листове отговаря на филтъра; търсенето връща само листовете с занятие на преподавателя.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "expected": "Броят листове отговаря на филтъра; търсенето връща само листовете със занятие на преподавателя.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачите `backend` и `frontend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/export/control/SheetFiltersTest.java",
@@ -403,7 +403,7 @@
       "input": "Разпис и филтри; текст със специални знаци.",
       "steps": "`HtmlExportTest`, `HtmlRendererTest`, стъпката „HTML експорт“ в `main-path.e2e.ts`.",
       "expected": "Листове в официалния вид; текстът е екраниран.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`). Тестът от край до край минава в задачата `e2e`.",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`). Тестът от край до край минава в задачата `e2e`.",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/HtmlExportTest.java",
@@ -444,7 +444,7 @@
       "input": "Всяка операция на договора; посетител, служител, администратор и вход без наша роля.",
       "steps": "`AccessRulesTest.every_operation_of_the_contract_has_a_row_in_the_access_table`, `every_resource_method_carries_the_rule_of_its_row`; `AccessTest`.",
       "expected": "Всяка операция има ред в таблицата на достъпа и тест с трите роли; непубликувани данни дават 401 или 403.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/commons/boundary/AccessRulesTest.java",
@@ -464,7 +464,7 @@
       "input": "Изтекъл, лошо подписан и чужд токен.",
       "steps": "`AccessTest.expired_badly_signed_and_foreign_tokens_are_refused`; `TokensTest` в `timetable-auth`.",
       "expected": "401 и за трите.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/commons/boundary/AccessTest.java",
@@ -501,7 +501,7 @@
       "input": "`data/ai-sit.json` и редове на морски специалности.",
       "steps": "`LessonAssemblerTest.maritime_courses_3_and_4_take_3_hours_and_end_by_week_10`, `other_maritime_specialties_keep_2_hours_but_end_by_week_10`.",
       "expected": "3 часа за 3. и 4. курс; морските занятия свършват до 10. седмица.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/datasets/control/LessonAssemblerTest.java"
@@ -518,7 +518,7 @@
       "input": "Команда за спиране; грешка в решателя; рестарт по време на генериране.",
       "steps": "`TimetablesResourceTest.stopping_a_finished_run_keeps_its_result`, `TimetableServiceTest.a_failure_of_a_solving_run_is_stored`, `runs_left_solving_by_a_restart_are_failed_on_start`.",
       "expected": "Най-доброто решение е запазено; при грешка разписът е „неуспешен“, другите не се променят.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java",
@@ -536,7 +536,7 @@
       "input": "Миграциите в `db/migration`.",
       "steps": "Всеки тест на сървъра стартира с празна база и Flyway; `TimetableServiceIT` срещу готовия пакет.",
       "expected": "Всички миграции се прилагат без грешка.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/main/resources/db/migration",
@@ -609,7 +609,7 @@
       "preconditions": "Модул `timetable-app`.",
       "input": "Прагове в `timetable-app/pom.xml`: 0,90 редове, 0,90 разклонения, 80 % мутанти.",
       "steps": "JaCoCo `check` и PIT в CI при всяка заявка за сливане.",
-      "expected": "Компилацията отпада под праговете.",
+      "expected": "Компилацията завършва с грешка под праговете.",
       "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г.). Покритие на `timetable-app` според JaCoCo: 97,7 % от редовете (5007 от 5123) и 92,7 % от разклоненията (1917 от 2067). Нощното мутационно тестване 52183575643 (commit 3e5756e, 27.12.2026 г.) убива 1251 от 1559 мутанта (80,2 %). Над прага е общият дял; пакетът `planning.control` е на 70,0 %, а в `settings.control` нито един мутант не е покрит. Праговете не са намалявани.",
       "status": "изпълнено",
       "evidence": [
@@ -647,7 +647,7 @@
       "input": "Разпис с конфликт, ден над лимита и пренебрегнато желание; изпитен график с поправителен изпит без групи.",
       "steps": "`ViolationExplainerTest.lists_hard_violations_first_with_readable_examples`, `a_day_over_its_limit_names_the_limit_that_applied`; `ExamExplainerTest.hard_rules_come_first_with_their_exams`, `a_good_schedule_has_nothing_to_explain`.",
       "expected": "За всяко нарушено правило: правило, ниво, оценка и примерни занятия или изпити; задължителните са първи.",
-      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `build`).",
+      "actual": "Тестовете минават в CI (изпълнение 52256369600 на commit 6b6c13c от 28.12.2026 г., задачата `backend`).",
       "status": "изпълнено",
       "evidence": [
         "timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/ViolationExplainerTest.java",
@@ -724,7 +724,7 @@
     },
     "ФИ-13": {
       "decision": "Задочни занятия с дати (ADR 0015)",
-      "component": "settings, export"
+      "component": "settings, planning"
     },
     "ФИ-14": {
       "decision": "Правила като стратегии (ADR 0008)",
@@ -756,15 +756,15 @@
     },
     "ФИ-21": {
       "decision": "Филтри на листовете",
-      "component": "export"
+      "component": "planning, export"
     },
     "ФИ-22": {
       "decision": "Филтри на листовете",
-      "component": "export"
+      "component": "planning, export"
     },
     "ФИ-23": {
       "decision": "Отделна услуга за изобразяване (ADR 0009)",
-      "component": "render"
+      "component": "export, timetable-export"
     },
     "ФИ-24": {
       "decision": "Отделна услуга за експорт и събитие (ADR 0009)",
@@ -780,7 +780,7 @@
     },
     "ФИ-27": {
       "decision": "Жизнен цикъл на разписа",
-      "component": "planning"
+      "component": "planning, exams"
     },
     "ФИ-28": {
       "decision": "Обяснение по правила",

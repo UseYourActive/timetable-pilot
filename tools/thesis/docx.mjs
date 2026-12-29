@@ -5,6 +5,8 @@ import { readZip, writeZip } from "./zip.mjs";
 
 const TEXT_WIDTH_EMU = 9026 * 635; // A4 minus the margins of the template, 159.2 mm
 const EMU_PER_PIXEL = 9525; // 96 dpi
+/** The text of an A4 page is 930 px high at 96 dpi; a figure leaves room for a caption of two lines, or the page would cut it. */
+export const MAX_FIGURE_HEIGHT_PX = 864;
 const KINDS = {
   fig: { label: "Фиг.", sequence: "Фигура" },
   tbl: { label: "Таблица", sequence: "Таблица" },
@@ -100,8 +102,9 @@ class Writer {
     return id;
   }
 
-  paragraph(styleName, runs) {
-    const pPr = styleName ? `<w:pPr><w:pStyle w:val="${this.style(styleName)}"/></w:pPr>` : "";
+  paragraph(styleName, runs, props = "") {
+    const style = styleName ? `<w:pStyle w:val="${this.style(styleName)}"/>` : "";
+    const pPr = style || props ? `<w:pPr>${style}${props}</w:pPr>` : "";
     this.parts.push(`<w:p>${pPr}${runs}</w:p>`);
   }
 
@@ -200,6 +203,11 @@ function drawing(writer, block) {
     cy = Math.round((cy * TEXT_WIDTH_EMU) / cx);
     cx = TEXT_WIDTH_EMU;
   }
+  const maxHeight = MAX_FIGURE_HEIGHT_PX * EMU_PER_PIXEL;
+  if (cy > maxHeight) {
+    cx = Math.round((cx * maxHeight) / cy);
+    cy = maxHeight;
+  }
   const id = writer.figures = (writer.figures ?? 0) + 1;
   const name = `media/thesis${id}.${type === "png" ? "png" : "jpeg"}`;
   writer.media.set(`word/${name}`, buffer);
@@ -274,6 +282,13 @@ function table(writer, block) {
   writer.parts.push(`<w:tbl>${writer.template.tblPr}${grid}${rows.join("")}</w:tbl>`);
 }
 
+/** A paragraph that is only a bold title with an optional note in brackets. */
+const TITLE = /^\*\*[^*]+\*\*(\s*\([^)]*\))?$/;
+/** A path or test name this long cannot be broken, so justified text would tear the words of its line apart. */
+const LONG_WORD = /[^\s]{40,}/;
+/** Lines of code (14 pt each) that fit on a page together with a caption. */
+const MAX_KEPT_LINES = 40;
+
 function sectionBlocks(writer, section) {
   for (const block of section.blocks) {
     switch (block.type) {
@@ -287,13 +302,14 @@ function sectionBlocks(writer, section) {
         break;
       }
       case "paragraph":
-        writer.paragraph(null, inline(writer, block.text));
+        // A bold title, such as "**ФИ-04 …** (F1; СУ-02)" or "**ТС-05 …**", stays on the page of what follows it.
+        writer.paragraph(null, inline(writer, block.text), TITLE.test(block.text) ? "<w:keepNext/>" : "");
         break;
       case "item":
         if (block.numbered) writer.paragraph("List Number", run(`${block.marker} `) + inline(writer, block.text));
         else {
           // The numbering of List Bullet in the template shows "Глава 1"; its own bullet list is used instead.
-          const pPr = `<w:pPr><w:pStyle w:val="${writer.style("List Bullet")}"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${BULLET_NUM}"/></w:numPr></w:pPr>`;
+          const pPr = `<w:pPr><w:pStyle w:val="${writer.style("List Bullet")}"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${BULLET_NUM}"/></w:numPr>${LONG_WORD.test(block.text) ? '<w:jc w:val="left"/>' : ""}</w:pPr>`;
           writer.parts.push(`<w:p>${pPr}${inline(writer, block.text)}</w:p>`);
         }
         break;
@@ -308,7 +324,8 @@ function sectionBlocks(writer, section) {
       case "listing": {
         if (block.number) writer.paragraph("Listing Caption", caption(writer, block, block.caption));
         const lines = block.code.map((line, i) => `<w:r>${i ? "<w:br/>" : ""}<w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r>`);
-        writer.paragraph("Code Example", lines.join(""));
+        // The style keeps the lines together; a listing longer than a page would leave its caption alone on the page before.
+        writer.paragraph("Code Example", lines.join(""), lines.length > MAX_KEPT_LINES ? '<w:keepLines w:val="0"/>' : "");
         break;
       }
       case "equation": {

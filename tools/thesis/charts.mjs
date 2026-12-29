@@ -89,6 +89,17 @@ const arrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${
 export const OWN = "Собствена фигура";
 
 /** Heat map of classes by weekday and starting hour. */
+/** hsl(212, 60%, light%) as hex: LibreOffice draws an SVG colour written as hsl() black. */
+export function blue(light) {
+  const l = light / 100;
+  const a = 0.6 * Math.min(l, 1 - l);
+  const channel = (n) => {
+    const k = (n + 212 / 30) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
 export function heatmapSvg({ grid, perDay }) {
   const left = 112, top = 46, cw = 44, ch = 40;
   const max = Math.max(...grid.flat());
@@ -103,7 +114,7 @@ export function heatmapSvg({ grid, perDay }) {
     row.forEach((value, h) => {
       const t = value / max;
       const light = Math.round(97 - t * 62);
-      parts.push(`<rect x="${left + h * cw}" y="${top + d * ch}" width="${cw - 2}" height="${ch - 2}" fill="hsl(212, 60%, ${light}%)"/>`);
+      parts.push(`<rect x="${left + h * cw}" y="${top + d * ch}" width="${cw - 2}" height="${ch - 2}" fill="${blue(light)}"/>`);
       parts.push(text(left + h * cw + cw / 2 - 1, top + d * ch + ch / 2 - 1, value, { size: 12, fill: light < 55 ? "#ffffff" : "#1a1a1a" }));
     });
     parts.push(text(left + hours * cw + 8, top + d * ch + ch / 2, `${perDay[d]}`, { anchor: "start", size: 12, weight: "bold" }));
@@ -273,7 +284,7 @@ export const COVERAGE = {
     ["aSc Timetables", ["да", "частично", "–", "?", "?", "не", "?"]],
     ["Untis", ["да", "?", "–", "?", "?", "?", "?"]],
     ["Timefold,\nSchool timetabling", ["да", "?", "–", "?", "платено", "–", "?"]],
-    ["Предишен прототип", ["да", "не", "–", "да", "не", "да", "не"]],
+    ["Предишен прототип", ["да", "не", "–", "да", "частично", "да", "не"]],
   ],
 };
 const COLOURS = { "да": "#2f7d4f", "частично": "#e0b84a", "платено": "#e0b84a", "не": "#c0392b", "?": "#d9d9d9", "–": "#ffffff" };

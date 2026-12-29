@@ -103,8 +103,8 @@
 <text x="348.5" y="236.5" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a"></text>
 <rect x="390" y="222" width="77" height="29" fill="#2f7d4f" stroke="#999" stroke-width="0.6"/>
 <text x="428.5" y="236.5" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#ffffff">да</text>
-<rect x="470" y="222" width="77" height="29" fill="#c0392b" stroke="#999" stroke-width="0.6"/>
-<text x="508.5" y="236.5" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#ffffff">не</text>
+<rect x="470" y="222" width="77" height="29" fill="#e0b84a" stroke="#999" stroke-width="0.6"/>
+<text x="508.5" y="236.5" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">частично</text>
 <rect x="550" y="222" width="77" height="29" fill="#2f7d4f" stroke="#999" stroke-width="0.6"/>
 <text x="588.5" y="236.5" font-size="11" text-anchor="middle" dominant-baseline="central" font-weight="normal" fill="#ffffff">да</text>
 <rect x="630" y="222" width="77" height="29" fill="#c0392b" stroke="#999" stroke-width="0.6"/>

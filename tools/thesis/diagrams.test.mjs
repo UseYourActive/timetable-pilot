@@ -10,6 +10,11 @@ const svg = (width, text, fill = "#000000") => `<svg width="${width}px"><text fi
 
 test("text of a narrow diagram prints at 9.75 pt and passes", () => assert.deepEqual(checkSvg(svg(600, "Решател")), []));
 test("a wide diagram prints below 9 pt and fails", () => assert.match(checkSvg(svg(900, "Решател"))[0], /prints at 6\.5 pt/));
+test("a diagram higher than a page is made smaller by the build, so its text fails too", () => {
+  const high = (height) => `<svg width="300px" height="${height}px"><text fill="#000000" font-size="13">Решател</text></svg>`;
+  assert.deepEqual(checkSvg(high(930)), []);
+  assert.match(checkSvg(high(1249))[0], /prints at 6\.7 pt/);
+});
 test("coloured text fails", () => assert.ok(checkSvg(svg(600, "Решател", "#FF0000")).some((p) => /not black/.test(p))));
 test("English words fail, UML keywords and code names pass", () => {
   assert.ok(checkSvg(svg(600, "solve the plan")).some((p) => /not Bulgarian/.test(p)));
