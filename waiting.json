@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:52:52.513Z",
+  "at": "2026-12-29T05:54:15.458Z",
   "limit": null,
   "tickets": [
     {
@@ -69,12 +69,12 @@
       "issue": 316,
       "title": "Numbers of PostgreSQL and Keycloak in the monitoring",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #786",
+      "reason": "running: code-reviewer on PR #786",
       "also": [
         "PR #786 is being changed"
       ],
-      "state": "[\"running\",null,null,786,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:51:56.198Z"
+      "state": "[\"running\",null,null,786,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T05:54:15.458Z"
     },
     {
       "issue": 319,
@@ -268,13 +268,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T05:51:56.198Z"
+      "kind": "pr",
+      "reason": "PR #770 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,770,null,null,null,null,null]",
+      "since": "2026-12-29T05:54:15.458Z"
     },
     {
       "issue": 538,
@@ -470,13 +468,11 @@
     {
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #785",
-      "also": [
-        "PR #785 is being changed"
-      ],
-      "state": "[\"running\",null,null,785,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:46:53.467Z"
+      "kind": "pr",
+      "reason": "PR #785 is approved and waits to be merged; 4 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,785,null,null,null,null,null]",
+      "since": "2026-12-29T05:54:15.458Z"
     },
     {
       "issue": 761,
