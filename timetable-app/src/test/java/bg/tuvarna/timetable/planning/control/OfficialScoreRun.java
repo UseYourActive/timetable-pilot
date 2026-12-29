@@ -4,7 +4,9 @@ import ai.timefold.solver.core.api.score.analysis.ConstraintAnalysis;
 import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
+import ai.timefold.solver.core.impl.solver.DefaultSolver;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
@@ -24,6 +26,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -33,7 +36,9 @@ import org.jspecify.annotations.Nullable;
  * Manual evaluation (not a test, #89): {@code java ... OfficialScoreRun [seconds] [export.json]}.
  * Scores the official timetable ({@code _official} of {@code data/umo/zimen-export.json} by
  * default) with our rules and, when {@code seconds > 0}, solves the same problem for that long and
- * prints both side by side: per rule, and the gap hours of teachers and subgroups.
+ * prints both side by side: per rule, the gap hours of teachers and subgroups, and the single-class
+ * days and short nights of the subgroups ({@link StudentDays}). The line {@code SPEED} has the
+ * score calculations per second of the solve.
  *
  * <p>The weights and R6 limits are those of {@link SampleSolveRun}; {@code -Dseed=<long>} fixes the
  * seed of the solve.
@@ -121,7 +126,35 @@ final class OfficialScoreRun {
             "group gap hours",
             officialGaps.groupHours(),
             generatedGaps == null ? null : generatedGaps.groupHours()));
+    for (boolean withSport : new boolean[] {false, true}) {
+      dayLines(placed.timetable(), generated, withSport, out);
+    }
     return true;
+  }
+
+  /** The single-class days and short nights of both sides, with or without the sport classes. */
+  private static void dayLines(
+      Timetable official, @Nullable Timetable generated, boolean withSport, PrintStream out) {
+    String sport = withSport ? "with sport" : "without sport";
+    StudentDays was = StudentDays.of(official, withSport);
+    StudentDays now = generated == null ? null : StudentDays.of(generated, withSport);
+    out.println(
+        "single-class days, "
+            + sport
+            + ": official "
+            + singleClassDays(was)
+            + (now == null ? "" : ", generated " + singleClassDays(now)));
+    out.println(
+        "short nights, "
+            + sport
+            + ": official "
+            + was.shortNights()
+            + (now == null ? "" : ", generated " + now.shortNights()));
+  }
+
+  private static String singleClassDays(StudentDays days) {
+    return String.format(
+        Locale.ROOT, "%d of %d (%.1f %%)", days.singleClass(), days.days(), days.share());
   }
 
   static String gapLine(String name, int official, @Nullable Integer generated) {
@@ -247,6 +280,11 @@ final class OfficialScoreRun {
                 Duration.ofSeconds(seconds),
                 seed == null || seed.isBlank() ? null : Long.parseLong(seed.trim()),
                 null));
-    return factory.buildSolver().solve(problem);
+    Solver<Timetable> solver = factory.buildSolver();
+    Timetable solved = solver.solve(problem);
+    if (solver instanceof DefaultSolver<Timetable> speed) {
+      System.out.println("SPEED " + speed.getScoreCalculationSpeed() + " score calculations/s");
+    }
+    return solved;
   }
 }
