@@ -1,8 +1,9 @@
-import { Alert, Box, Chip, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Divider, Stack, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import type { CalendarLink, StudentExam } from '../api/client';
-import { byDate, dateLabel, KIND_LABEL } from '../lib/exams';
+import { byDate, dateLabel } from '../lib/exams';
 import { CalendarLinkPanel } from './CalendarLinkPanel';
+import { ExamRow } from './ExamRow';
 
 interface Props {
   exams: StudentExam[];
@@ -42,24 +43,7 @@ export function StudentExamList({ exams, calendars, today }: Props) {
             <Divider />
             <Stack divider={<Divider />}>
               {day.exams.map((exam) => (
-                <Stack key={exam.id} direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 2 }} sx={{ py: 1 }}>
-                  <Typography sx={{ minWidth: 64, fontWeight: 'bold' }}>{exam.start ?? '—'}</Typography>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
-                      <Typography>{exam.discipline}</Typography>
-                      <Chip
-                        size="small"
-                        color={exam.kind === 'RESIT' ? 'warning' : 'primary'}
-                        variant={exam.kind === 'RESIT' ? 'filled' : 'outlined'}
-                        label={KIND_LABEL[exam.kind]}
-                      />
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary">
-                      {exam.examiners.join(', ')}
-                    </Typography>
-                  </Box>
-                  <Typography variant="body2">{exam.room ? `зала ${exam.room}` : 'без зала'}</Typography>
-                </Stack>
+                <ExamRow key={exam.id} exam={exam} />
               ))}
             </Stack>
           </Box>
