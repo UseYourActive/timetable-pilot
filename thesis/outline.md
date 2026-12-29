@@ -1,6 +1,6 @@
 # Outline
 
-**120 pages without appendices is the minimum, not the target.** The plan adds up to 166.5, of which 157.5 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
+**120 pages without appendices is the minimum, not the target.** The plan adds up to 175, of which 166 are chapters, so a section that turns out shorter does not bring the thesis below it. A section that has said everything is finished, and its pages go to a section with more to show. Longer is welcome when there is more to show; only the introduction, 2.5 and the conclusion have an upper limit.
 
 | Part | Pages | Figures | Built from | Can be written |
 | --- | ---: | ---: | --- | --- |
@@ -12,8 +12,8 @@
 | 2.3 Изводи и добри практики | 1.5 | 0 | 2.2 | now |
 | 2.4 Цел и задачи | 1.5 | 1 | `docs/annotation.md` | now |
 | 2.5 Сравнение и избор на технологии | 4 | 2 | `docs/decisions` | now |
-| **3 Проектиране на системата** | **75.5** | **40** | | |
-| 3.1 Изисквания | 20 | 5 | `docs/annotation.md`, `docs/quality`, `docs/spec.md` | now |
+| **3 Проектиране на системата** | **83.5** | **40** | | |
+| 3.1 Изисквания | 25 | 5 | `docs/annotation.md`, `docs/quality`, `docs/spec.md` | now |
 | 3.2 Архитектура | 8 | 4 | `docs/architecture` | after the services exist |
 | 3.3 Логически модел и проектни решения | 6 | 3 | `docs/decisions` | after the services exist |
 | 3.4 UML диаграми (14 types) | 26.5 | 17 | code, `docs/architecture` | structure and behaviour as they are built |
@@ -32,7 +32,7 @@
 | 3.4.13 Обзорна диаграма на взаимодействията | 1.5 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.4.14 Времева диаграма | 1 | 1 | code, `docs/architecture` | with 3.4 |
 | 3.5 Диаграма на работния процес | 1.5 | 2 | `docs/process` | with 3.4 |
-| 3.6 Организация на данните | 5.5 | 4 | `docs/architecture/database.md` | with 3.4 |
+| 3.6 Организация на данните | 8.5 | 4 | `docs/architecture/database.md` | with 3.4 |
 | 3.7 Макет на системата | 8 | 5 | `frontend/src/pages` | with 3.4 |
 | **4 Реализация на системата** | **42** | **19** | | |
 | 4.1 Структура на данните и физически модел | 9 | 2 | migrations | after the data model is complete |
@@ -40,7 +40,7 @@
 | 4.3 Основни алгоритми | 9 | 4 | planning rules, solver configuration | after the exam solver |
 | 4.4 Потребителски интерфейс | 9 | 10 | screenshots | after the screens exist |
 | 4.5 Връзка с поставените задачи | 4 | 0 | 2.4 and 3.1 | last in chapter 4 |
-| **5 Тестове и резултати** | **19.5** | **8** | tests, `docs/quality`, measurements | after the features |
+| **5 Тестове и резултати** | **20** | **8** | tests, `docs/quality`, measurements | after the features |
 | **6 Заключение** | **1** | **0** | chapters 2 and 5 | at the end |
 | Използвани източници | 3 | | | grows with the text |
 

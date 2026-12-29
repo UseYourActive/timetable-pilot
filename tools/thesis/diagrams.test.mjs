@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -10,6 +10,11 @@ const svg = (width, text, fill = "#000000") => `<svg width="${width}px"><text fi
 
 test("text of a narrow diagram prints at 9.75 pt and passes", () => assert.deepEqual(checkSvg(svg(600, "Решател")), []));
 test("a wide diagram prints below 9 pt and fails", () => assert.match(checkSvg(svg(900, "Решател"))[0], /prints at 6\.5 pt/));
+test("a diagram higher than a page is made smaller by the build, so its text fails too", () => {
+  const high = (height) => `<svg width="300px" height="${height}px"><text fill="#000000" font-size="13">Решател</text></svg>`;
+  assert.deepEqual(checkSvg(high(930)), []);
+  assert.match(checkSvg(high(1249))[0], /prints at 6\.7 pt/);
+});
 test("coloured text fails", () => assert.ok(checkSvg(svg(600, "Решател", "#FF0000")).some((p) => /not black/.test(p))));
 test("English words fail, UML keywords and code names pass", () => {
   assert.ok(checkSvg(svg(600, "solve the plan")).some((p) => /not Bulgarian/.test(p)));
@@ -64,4 +69,17 @@ test("a missing file is not tried again, and the last answer is named after the 
   await assert.rejects(download("u", { ...limited, wait: async (ms) => waits.push(ms) }), /failed: 429 u/);
   assert.equal(limited.calls.length, 6);
   assert.deepEqual(waits, [1000, 2000, 4000, 8000, 16000]);
+});
+
+test("initial and final nodes of the rendered diagrams are filled, as UML 2.5.1 draws them (#119)", () => {
+  const dir = new URL("../../thesis/diagrams/", import.meta.url);
+  let nodes = 0;
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".svg"))) {
+    // PlantUML draws the initial node with radius 10 and the inside of the final node with radius 6
+    for (const [node, fill] of readFileSync(new URL(file, dir), "utf8").matchAll(/<ellipse [^>]*rx="(?:10|6)" ry="(?:10|6)" fill="([^"]*)"[^>]*>/g)) {
+      nodes++;
+      assert.match(fill, /^#0{3}(0{3})?$/, `${file}: ${node}`);
+    }
+  }
+  assert.ok(nodes > 20, `${nodes} nodes found`);
 });

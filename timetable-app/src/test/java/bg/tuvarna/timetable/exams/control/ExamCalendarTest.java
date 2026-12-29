@@ -68,7 +68,12 @@ class ExamCalendarTest {
             return calendar;
           }
         };
-    return new ExamService(manager, ExamGaps.defaults(), ExamConstraintWeights.defaults(), store);
+    return new ExamService(
+        manager,
+        ExamGaps.defaults(),
+        ExamConstraintWeights.defaults(),
+        store,
+        Duration.ofSeconds(10));
   }
 
   @Test

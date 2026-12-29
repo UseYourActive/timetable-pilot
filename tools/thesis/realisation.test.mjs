@@ -53,3 +53,28 @@ test('every operation and class named in the table exists (#455)', () => {
     else assert.match(sources, new RegExp(`\\b(class|record|interface|enum|function|const) ${name}\\b`), name);
   }
 });
+
+test('the tables of 4.2, 4.5 and 5.5 name the same modules for a requirement (#119)', () => {
+  const { requirements, realisation } = load();
+  const { trace } = JSON.parse(readFileSync(join(root, 'thesis', 'test-cases.json'), 'utf8'));
+  const overview = new Map();
+  const chapter = readFileSync(join(root, 'thesis/chapters/4.2-modules.md'), 'utf8');
+  for (const [, modules, ids] of chapter.split('{#tbl:modules-requirements}')[1].matchAll(/^\| ([a-z][\w, -]*) \| (.+) \|$/gm)) {
+    for (const [, kind, from, to] of ids.matchAll(/(Н?ФИ)-(\d+)(?: – Н?ФИ-(\d+))?/g)) {
+      for (let n = Number(from); n <= Number(to ?? from); n++) {
+        const id = `${kind}-${String(n).padStart(2, '0')}`;
+        overview.set(id, [...(overview.get(id) ?? []), ...modules.split(', ')]);
+      }
+    }
+  }
+  for (const { id, withdrawn } of requirementIds(requirements)) {
+    if (withdrawn) continue;
+    const modules = realisation[id][0];
+    assert.equal(trace[id].component, modules, `${id}: 5.5 against 4.5`);
+    if (id.startsWith('ФИ')) assert.ok(overview.has(id), `${id}: no module in 4.2`);
+    const known = [...overview.values()].flat();
+    if (overview.has(id)) {
+      for (const module of modules.split(', ').filter((m) => known.includes(m))) assert.ok(overview.get(id).includes(module), `${id}: ${module} is missing in 4.2`);
+    }
+  }
+});

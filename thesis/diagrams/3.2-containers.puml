@@ -15,7 +15,7 @@ database "db" as DB
 database "keycloak-db" as KDB
 B --> Client : HTTP :8088
 Client --> Auth : /auth\nвход
-Client --> Server : /api, /q\nJSON, Bearer
+Client --> Server : /api\nJSON, Bearer
 Auth --> KC : OIDC,\nAdmin API
 Server --> KC : ключове\nна подписа
 Export --> KC : токен\nна клиента
