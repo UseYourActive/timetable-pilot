@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ExamsPage } from './ExamsPage';
@@ -23,13 +23,16 @@ function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
 }
 
-function mockGet(runs: unknown[]) {
+/** The runs may be a function, so that the list can change between two calls. */
+function mockGet(runs: unknown[] | (() => unknown[]), sessions: unknown[] = [session]) {
   return vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
     answer(
       path === '/api/exam-sessions'
-        ? [session]
+        ? sessions
         : path === '/api/exam-schedules'
-          ? runs
+          ? typeof runs === 'function'
+            ? runs()
+            : runs
           : path.endsWith('/exams')
             ? exams
             : violations,
@@ -37,7 +40,10 @@ function mockGet(runs: unknown[]) {
 }
 
 describe('ExamsPage', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('explains the broken rules and ignored wishes of a run to staff', async () => {
     mockGet([draft]);
@@ -76,6 +82,117 @@ describe('ExamsPage', () => {
     await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest' }));
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
     await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it('stops the run whose button was pressed, once', async () => {
+    const first = { ...draft, status: 'SOLVING' };
+    const second = { ...first, id: 'r2', sessionId: 's2' };
+    let runs = [first, second];
+    mockGet(() => runs, [session, { ...session, id: 's2', name: 'Поправителна сесия 2027' }]);
+    const stopped = { ...second, status: 'SOLVED' };
+    let finish: () => void = () => undefined;
+    const post = vi.spyOn(api, 'POST').mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve({ data: stopped, error: undefined, response: new Response() });
+      }),
+    );
+    render(<ExamsPage staff />);
+    const row = (await screen.findByRole('cell', { name: 'Поправителна сесия 2027' })).closest('tr')!;
+    const button = within(row).getByRole('button', { name: 'Спри' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    runs = [first, stopped];
+    finish();
+    await waitFor(() => expect(within(row).queryByRole('button', { name: 'Спри' })).not.toBeInTheDocument());
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith('/api/exam-schedules/{examScheduleId}/stop', {
+      params: { path: { examScheduleId: 'r2' } },
+    });
+  });
+
+  it('reads the list again while a run is solved, and no more after it has ended', async () => {
+    vi.useFakeTimers();
+    let runs = [{ ...draft, status: 'SOLVING', score: '-9hard/-9soft' }];
+    const get = mockGet(() => runs);
+    const reads = () => (get.mock.calls as unknown[][]).filter((call) => call[0] === '/api/exam-schedules').length;
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    render(<ExamsPage staff />);
+    await pass(0);
+    expect(screen.getByRole('cell', { name: '-9hard/-9soft' })).toBeInTheDocument();
+    expect(reads()).toBe(1);
+
+    runs = [{ ...runs[0], score: '-4hard/-7soft' }];
+    await pass(1999);
+    expect(reads()).toBe(1);
+    await pass(1);
+    expect(reads()).toBe(2);
+    expect(screen.getByRole('cell', { name: '-4hard/-7soft' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /^Генерира се/ })).toBeInTheDocument();
+
+    runs = [{ ...runs[0], status: 'SOLVED', score: '-1hard/-5soft' }];
+    await pass(2000);
+    expect(reads()).toBe(3);
+    expect(screen.getByRole('cell', { name: '-1hard/-5soft' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /^Готов, с нарушения/ })).toBeInTheDocument();
+    await pass(20000);
+    expect(reads()).toBe(3);
+  });
+
+  it.each([
+    [404, 'Изпитният график не беше стартиран. Сесията не е намерена. Обновете страницата.'],
+    [500, 'Изпитният график не беше стартиран. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.'],
+  ])('says why the server refused the start (%i) and lets staff start again', async (status, message) => {
+    mockGet([]);
+    const post = vi
+      .spyOn(api, 'POST')
+      .mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status }) });
+    render(<ExamsPage staff />);
+    const button = await screen.findByRole('button', { name: 'Генерирай' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  // The new run is last in the list, so the page cannot show it only because it is the first one.
+  it.each([
+    ['no run was chosen', false],
+    ['another run was chosen', true],
+  ])('shows the newly started run when %s before', async (_, choose) => {
+    const names = ['Зимна сесия 2027', 'Лятна сесия 2027', 'Поправителна сесия 2027'];
+    const all = names.map((_name, i) => ({ ...draft, id: `r${i + 1}`, sessionId: `s${i + 1}` }));
+    let runs = all.slice(0, 2);
+    mockGet(() => runs, names.map((name, i) => ({ ...session, id: `s${i + 1}`, name })));
+    vi.spyOn(api, 'POST').mockImplementation((() => {
+      runs = [...runs, { ...all[2], status: 'SOLVING' }];
+      return answer(runs[2]);
+    }) as never);
+    render(<ExamsPage staff />);
+    expect(await screen.findByRole('heading', { name: names[0] })).toBeInTheDocument();
+    if (choose) {
+      const other = screen.getByRole('cell', { name: names[1] }).closest('tr')!;
+      fireEvent.click(within(other).getByRole('button', { name: 'Покажи' }));
+      expect(await screen.findByRole('heading', { name: names[1] })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('heading', { name: names[2] })).toBeInTheDocument();
+    expect(screen.getByText('Графикът се генерира; показан е най-добрият досега.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: names[choose ? 1 : 0] })).not.toBeInTheDocument();
+  });
+
+  it('warns staff how many exams are without a place, and only when there are any', async () => {
+    mockGet([{ ...draft, unassigned: 3 }]);
+    const { unmount } = render(<ExamsPage staff />);
+    expect(await screen.findByText('Неразпределени изпити: 3')).toBeInTheDocument();
+    unmount();
+    vi.restoreAllMocks();
+    mockGet([{ ...draft, unassigned: 0 }]);
+    render(<ExamsPage staff />);
+    expect(await screen.findByText('Математика 2')).toBeInTheDocument();
+    expect(screen.queryByText(/Неразпределени изпити/)).not.toBeInTheDocument();
   });
 
   it('publishes a solved draft after a confirmation', async () => {
