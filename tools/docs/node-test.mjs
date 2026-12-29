@@ -1,5 +1,6 @@
-// Checks the `node --test` commands in the docs: Node 24 no longer takes a directory as a test argument
-// (`Cannot find module` before any test runs), so a command must name test files or a glob.
+// Checks the `node --test` commands in the docs: Node 24 does not take a directory as a test argument
+// (`Cannot find module` before any test runs). Node 26, the version of CI, does, but `engines` in frontend/package.json
+// still allows 24, so a command must name test files or a glob, which both take.
 // Pure functions here; node-test.test.mjs runs them over the docs of this repository.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
