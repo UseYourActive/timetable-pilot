@@ -259,7 +259,9 @@ final class SampleSolveRun {
                     "sport-last",
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 20),
                     "student-gaps",
-                    new ConstraintWeights.Setting(Rule.Level.SOFT, 2)))
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 2),
+                    "single-class-day",
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 5)))
             .overrides();
     Timetable problem =
         partTime

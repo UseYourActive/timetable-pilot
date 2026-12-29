@@ -333,8 +333,7 @@ class OfficialTimetableTest {
   void single_class_days_look_at_odd_and_even_weeks_and_the_own_term() {
     Lesson odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(DayOfWeek.MONDAY, 1).build();
     Lesson every = lesson().at(DayOfWeek.MONDAY, 3).build();
-    Lesson ended =
-        lesson().groups(A, B).shorterTerms(Map.of(A, 2)).at(DayOfWeek.FRIDAY, 3).build();
+    Lesson ended = lesson().groups(A, B).shorterTerms(Map.of(A, 2)).at(DayOfWeek.FRIDAY, 3).build();
 
     assertThat(StudentDays.of(week(odd, every), false)).isEqualTo(new StudentDays(2, 1, 0));
     // only 1б still has the joined class in weeks 3 and 4
