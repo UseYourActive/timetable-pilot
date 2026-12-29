@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALL, FILTERED, alertsChanged, choose, chosenFor, sonarGithub } from './changes.mjs';
+import { ALL, FILTERED, alertsChanged, changedFiles, choose, chosenFor, sonarGithub } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { leaveOut } from './reuse.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
@@ -170,6 +170,97 @@ test('changes.mjs prints the choice of sonar-github for the files of a pull requ
   const { stdout, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL('./changes.mjs', import.meta.url))], { cwd, env, encoding: 'utf8' });
   assert.match(stdout, /^backend=false$/m, stderr);
   assert.match(stdout, /^sonar-github=true$/m);
+});
+
+// #737: git puts names with Cyrillic letters in quotes and lists a moved file by its new name only. Real commits show
+// it; the settings of the developer are left out, because core.quotePath=false or diff.renames=false would hide it.
+const CYRILLIC = ['thesis/chapters/А-source-code.md', 'thesis/chapters/Б-manual.md', 'thesis/chapters/В-additional.md', 'thesis/data/Б-manual-run.txt'];
+const MANUAL = CYRILLIC[1];
+const PLAIN_GIT = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
+/** A repository with these files in its first commit; `commit` makes one change and returns the commit before it. */
+function repository(t, files) {
+  const cwd = mkdtempSync(join(tmpdir(), 'changed-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => {
+    const { status, stdout, stderr } = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', ...args], { cwd, env: PLAIN_GIT, encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+    return stdout.trim();
+  };
+  const write = (path, text) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), text);
+  };
+  const save = () => {
+    git('add', '-A');
+    git('commit', '-q', '-m', 'change');
+  };
+  git('init', '-q');
+  for (const path of files) write(path, `first text of ${path}\n`);
+  save();
+  const commit = (change) => {
+    const before = git('rev-parse', 'HEAD');
+    change();
+    save();
+    return before;
+  };
+  return {
+    cwd,
+    edit: (...paths) => commit(() => paths.forEach((path) => write(path, 'new text\n'))),
+    remove: (path) => commit(() => rmSync(join(cwd, path))),
+    move: (from, to) => commit(() => {
+      mkdirSync(dirname(join(cwd, to)), { recursive: true });
+      git('mv', from, to);
+    }),
+  };
+}
+
+/** Runs a command as a step of a pull request and returns what it writes to GITHUB_OUTPUT. */
+function stepOutput(cwd, base, command, ...args) {
+  const out = join(cwd, '.git', 'step-output');
+  writeFileSync(out, '');
+  const { status, stderr } = spawnSync(command, args, { cwd, env: { ...PLAIN_GIT, EVENT: 'pull_request', BASE: base, GITHUB_OUTPUT: out }, encoding: 'utf8' });
+  assert.equal(status, 0, stderr);
+  return readFileSync(out, 'utf8');
+}
+
+test('changed files with Cyrillic names in the thesis run none of the slow jobs (#737)', (t) => {
+  const { cwd, edit, remove } = repository(t, CYRILLIC);
+  const noSlowJob = (base, what) => {
+    const output = stepOutput(cwd, base, process.execPath, fileURLToPath(new URL('./changes.mjs', import.meta.url)));
+    for (const job of FILTERED) assert.match(output, new RegExp(`^${job}=false$`, 'm'), what);
+  };
+  noSlowJob(edit(MANUAL), 'one changed');
+  noSlowJob(edit(...CYRILLIC), 'all four changed');
+  noSlowJob(remove(MANUAL), 'one deleted');
+  noSlowJob(edit(MANUAL), 'one added');
+});
+
+// These run `mutation`, for which the script would ask GitHub for earlier results, so only its choice is tested.
+test('a server file next to a Cyrillic name, a file moved to docs/ and an unknown Cyrillic name run every slow job (#737)', (t) => {
+  const properties = 'timetable-app/src/main/resources/application.properties';
+  const { cwd, edit, move } = repository(t, [MANUAL, properties]);
+  const chosen = (base) => runs(changedFiles(base, cwd));
+  assert.deepEqual(chosen(edit(MANUAL, 'timetable-app/src/main/java/A.java')), FILTERED);
+  const base = move(properties, 'docs/moved.txt');
+  assert.deepEqual(changedFiles(base, cwd).sort(), ['docs/moved.txt', properties], 'both names of the moved file');
+  assert.deepEqual(chosen(base), FILTERED);
+  const unknown = edit('нова-папка/файл.txt');
+  assert.deepEqual(changedFiles(unknown, cwd), ['нова-папка/файл.txt']);
+  assert.deepEqual(chosen(unknown), FILTERED);
+});
+
+test('the thesis job builds for a Cyrillic name and for a file moved out of thesis/, not for another document (#737)', (t) => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const [, block] = ci.match(/- name: Changes in the thesis\n(?: {8}.*\n)*? {8}run: \|\n((?: {10}.*\n)+)/) ?? [];
+  assert.ok(block, 'the step "Changes in the thesis" of ci.yml was found');
+  const script = block.replace(/^ {10}/gm, '').replaceAll('${{ github.event_name }}', 'pull_request');
+  assert.doesNotMatch(script, /\$\{\{/, 'no other expression is left');
+  const { cwd, edit, move } = repository(t, [MANUAL, 'thesis/notes.md', 'docs/spec.md']);
+  const thesis = (base) => stepOutput(cwd, base, 'bash', '-e', '-c', script);
+  assert.equal(thesis(edit(MANUAL)), 'thesis=true\n');
+  assert.equal(thesis(move('thesis/notes.md', 'docs/notes.md')), 'thesis=true\n');
+  assert.equal(thesis(edit('docs/spec.md')), '');
 });
 
 test('outside a pull request every job runs', () => {
