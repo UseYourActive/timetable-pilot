@@ -7,5 +7,8 @@ export function narrowedHint(offered: number | undefined, total: number | undefi
   return `Показани са ${offered} от ${total} — ограничени от другите филтри`;
 }
 
-/** For the `sx` of a field: its helper text wraps under it and never makes it wider. */
-export const WRAPPED_HINT = { '& .MuiFormHelperText-root': { boxSizing: 'border-box', width: 0, minWidth: '100%', mx: 0, px: 1 } };
+/**
+ * For the `sx` of a field: beside other fields its helper text wraps under it and does not make it wider. Not on a
+ * phone, where the field fills the row anyway: there the browser would keep the height of one word a line, a large gap.
+ */
+export const WRAPPED_HINT = { '& .MuiFormHelperText-root': { contain: { md: 'inline-size' } } };
