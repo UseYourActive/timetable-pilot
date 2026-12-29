@@ -3,7 +3,9 @@ package bg.tuvarna.timetable.planning.control;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.RoomSheets;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
+import bg.tuvarna.timetable.export.entity.CancelledDates;
 import bg.tuvarna.timetable.export.entity.Sheet;
+import bg.tuvarna.timetable.planning.entity.CancellationsChanged;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RoomsChanged;
@@ -38,7 +40,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>An entry is built again when the version, the status or the publication state of the run
  * differs from the one it was built for, after the first teaching day or the part-time period was
- * saved, after a room was corrected, and after it was dropped. A run that is solving is never kept:
+ * saved, after a room was corrected, after a class of its dataset was recorded as not held on a date
+ * or the record was withdrawn, and after it was dropped. A run that is solving is never kept:
  * it is built from its live best solution on every request. The least recently used entry goes when
  * more than {@code timetable.sheets.cache-size} runs are kept. Two requests for the same missing
  * entry build it once; the second waits for the first.
@@ -77,7 +80,8 @@ public class SheetCache {
     }
   }
 
-  private record Entry(Stamp stamp, long generation, CompletableFuture<Optional<Sheets>> value) {}
+  private record Entry(
+      UUID datasetId, Stamp stamp, long generation, CompletableFuture<Optional<Sheets>> value) {}
 
   private final Function<UUID, Optional<Sheets>> builder;
   private final int size;
@@ -88,9 +92,10 @@ public class SheetCache {
   @Inject
   public SheetCache(
       TimetableService timetables,
+      LessonCancellationService cancellations,
       MeterRegistry registry,
       @ConfigProperty(name = "timetable.sheets.cache-size", defaultValue = "8") int size) {
-    this(id -> build(timetables, id), registry, size);
+    this(id -> build(timetables, cancellations, id), registry, size);
   }
 
   SheetCache(Function<UUID, Optional<Sheets>> builder, MeterRegistry registry, int size) {
@@ -129,7 +134,7 @@ public class SheetCache {
     synchronized (entries) {
       entry = entries.get(run.id());
       if (entry == null || !entry.stamp().equals(stamp) || entry.generation() != current) {
-        entry = new Entry(stamp, current, new CompletableFuture<>());
+        entry = new Entry(run.datasetId(), stamp, current, new CompletableFuture<>());
         entries.put(run.id(), entry);
         mine = true;
       }
@@ -190,6 +195,14 @@ public class SheetCache {
     dropAll();
   }
 
+  /** Classes of a dataset got or lost a date on which they are not held; heard after the commit. */
+  void onCancellationsChanged(
+      @Observes(during = TransactionPhase.AFTER_SUCCESS) CancellationsChanged event) {
+    synchronized (entries) {
+      entries.values().removeIf(entry -> entry.datasetId().equals(event.datasetId()));
+    }
+  }
+
   /** How many runs are kept now. */
   int entries() {
     synchronized (entries) {
@@ -197,26 +210,36 @@ public class SheetCache {
     }
   }
 
-  static Optional<Sheets> build(TimetableService timetables, UUID id) {
+  static Optional<Sheets> build(
+      TimetableService timetables, LessonCancellationService cancellations, UUID id) {
+    Optional<TimetableRun> run = timetables.find(id);
     Optional<Timetable> timetable = timetables.assignments(id);
-    if (timetable.isEmpty()) {
+    if (run.isEmpty() || timetable.isEmpty()) {
       return Optional.empty();
     }
     Optional<ImportResult> dataset = timetables.dataset(id);
-    return Optional.of(of(timetable.get(), dataset.orElse(null)));
+    CancelledDates cancelled = cancellations.dates(run.get().datasetId(), timetable.get());
+    return Optional.of(of(timetable.get(), dataset.orElse(null), cancelled));
   }
 
-  /** Every sheet of a timetable and its teachers. */
+  /** Every sheet of a timetable and its teachers, with every class held on all its dates. */
   public static Sheets of(Timetable timetable, @Nullable ImportResult dataset) {
+    return of(timetable, dataset, CancelledDates.none());
+  }
+
+  /** Every sheet of a timetable and its teachers, with the dates on which classes are not held. */
+  static Sheets of(
+      Timetable timetable, @Nullable ImportResult dataset, CancelledDates cancelled) {
     List<Sheet> sheets =
         dataset == null
             ? SheetBuilder.build(timetable, List.of(), List.of())
             : SheetBuilder.build(timetable, dataset.courseProjects(), dataset.specialties());
     return new Sheets(
-        sheets,
+        cancelled.mark(sheets),
         SheetBuilder.build(timetable, List.of()),
         teachers(timetable),
-        RoomSheets.build(timetable, dataset == null ? List.of() : dataset.specialties()));
+        cancelled.mark(
+            RoomSheets.build(timetable, dataset == null ? List.of() : dataset.specialties())));
   }
 
   /** The teachers of the timetable by id, for the department and faculty filters. */

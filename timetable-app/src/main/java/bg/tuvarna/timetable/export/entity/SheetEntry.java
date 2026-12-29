@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
  * @param pinned fixed by staff; a re-solve keeps the class where it is (F2)
  * @param groups the attending groups, such as "СИТ 2 к. гр. 3 а,б", on a room sheet; null on the
  *     sheet of a group
+ * @param cancelledDates the dates on which a weekly class is not held (F2), ascending
  */
 public record SheetEntry(
     String lessonId,
@@ -47,10 +48,12 @@ public record SheetEntry(
     @Nullable LocalDate date,
     List<Integer> weekNumbers,
     boolean pinned,
-    @Nullable String groups) {
+    @Nullable String groups,
+    List<LocalDate> cancelledDates) {
 
   public SheetEntry {
     weekNumbers = List.copyOf(weekNumbers);
+    cancelledDates = List.copyOf(cancelledDates);
   }
 
   /** A class on the sheet of a group. */
@@ -88,7 +91,8 @@ public record SheetEntry(
         date,
         weekNumbers,
         pinned,
-        null);
+        null,
+        List.of());
   }
 
   /** A class that is not pinned. */
@@ -198,6 +202,15 @@ public record SheetEntry(
 
   /** The same class with the label of the groups that attend it, for a room sheet. */
   public SheetEntry withGroups(String label) {
+    return with(label, cancelledDates);
+  }
+
+  /** The same class with the dates on which it is not held. */
+  public SheetEntry withCancelledDates(List<LocalDate> dates) {
+    return with(groups, dates);
+  }
+
+  private SheetEntry with(@Nullable String label, List<LocalDate> dates) {
     return new SheetEntry(
         lessonId,
         day,
@@ -215,7 +228,8 @@ public record SheetEntry(
         date,
         weekNumbers,
         pinned,
-        label);
+        label,
+        dates);
   }
 
   public int endHour() {
