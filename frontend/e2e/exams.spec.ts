@@ -1,8 +1,9 @@
-import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Response } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Schemas } from '../src/api/client';
 import { expectNoSeriousViolations } from './axe';
+import { PLAN_LIMIT_MS, untilSolved, watchApi } from './server';
 import { loginAsStaff, staffToken } from './staff';
 
 /**
@@ -12,7 +13,6 @@ import { loginAsStaff, staffToken } from './staff';
 const SESSION_FILE = fileURLToPath(new URL('../../data/synthetic/exam-session-regular.json', import.meta.url));
 const SESSION = JSON.parse(readFileSync(SESSION_FILE, 'utf8')) as Schemas['ExamSessionInput'];
 const PLAN_SECONDS = 10;
-const PLAN_LIMIT_MS = 120_000;
 /** Course 2, group 1 of the specialty „Софтуерни и интернет технологии“, as the server names it. */
 const GROUP = 'Софтуерни и интернет технологии 2к. 1';
 const GROUP_EXAMS = SESSION.exams.filter((e) =>
@@ -30,25 +30,6 @@ async function schedule(request: APIRequestContext, id: string): Promise<Schemas
   const response = await request.get(`/api/exam-schedules/${id}`, { headers: auth() });
   expect(response.status(), `GET /api/exam-schedules/${id}`).toBe(200);
   return (await response.json()) as Schemas['ExamScheduleStatus'];
-}
-
-/**
- * Watches the calls of the page. The returned check fails when a route answered one under /api/: such an answer
- * came over no connection, so it has no server address.
- */
-function watchApi(page: Page): () => Promise<void> {
-  const answers: Promise<{ call: string; real: boolean }>[] = [];
-  page.on('response', (response) => {
-    const { pathname } = new URL(response.url());
-    if (!pathname.startsWith('/api/')) return;
-    const call = `${response.request().method()} ${pathname}`;
-    answers.push(response.serverAddr().then((address) => ({ call, real: address !== null })));
-  });
-  return async () => {
-    const all = await Promise.all(answers);
-    expect(all.length, 'calls of the page under /api/').toBeGreaterThan(0);
-    expect(all.filter((a) => !a.real).map((a) => a.call), 'calls under /api/ that a route answered').toEqual([]);
-  };
 }
 
 test.describe.serial('an exam session from the file to the visitor', () => {
@@ -84,19 +65,10 @@ test.describe.serial('an exam session from the file to the visitor', () => {
     await page.getByRole('button', { name: 'Генерирай' }).click();
     const started = await answer;
     expect(started.status(), 'POST /api/exam-schedules').toBe(202);
-    const id = ((await started.json()) as Schemas['ExamScheduleStatus']).id;
+    const answered = (await started.json()) as Schemas['ExamScheduleStatus'];
+    const { id } = answered;
     scheduleId = id;
-
-    const deadline = Date.now() + PLAN_LIMIT_MS;
-    let run = await schedule(request, id);
-    while (run.status === 'SOLVING' && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      run = await schedule(request, id);
-    }
-    expect(
-      run.status,
-      `The exam schedule ${id} is ${run.status} after at most ${PLAN_LIMIT_MS / 1000} s: ${run.error ?? 'no error given'}`,
-    ).toBe('SOLVED');
+    const run = await untilSolved('exam schedule', answered, () => schedule(request, id));
     expect(run.publishedAt ?? null, 'a draft is not published').toBeNull();
 
     await page.getByRole('button', { name: 'Публикувай' }).click();
