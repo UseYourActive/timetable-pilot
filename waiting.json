@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:18:20.320Z",
+  "at": "2026-12-29T08:19:21.381Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "pr",
-      "reason": "PR #804 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,804,null,null,null,null,null]",
-      "since": "2026-12-29T08:11:53.283Z"
+      "state": "[\"next\",null,null,804,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T08:19:21.381Z"
     },
     {
       "issue": 519,
