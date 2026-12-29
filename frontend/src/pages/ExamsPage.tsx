@@ -213,10 +213,11 @@ export function ExamsPage({ staff }: Props) {
                 value={chosenSession}
                 disabled={!sessions}
                 onChange={(e) => setSessionId(e.target.value)}
-                sx={{ width: { md: 440 } }}
+                // The names are longer than a phone is wide: they wrap instead of being cut off.
+                sx={{ width: { md: 440 }, '& .MuiSelect-select.MuiSelect-select': { whiteSpace: 'normal' } }}
               >
                 {(sessions ?? []).map((s) => (
-                  <MenuItem key={s.id} value={s.id}>
+                  <MenuItem key={s.id} value={s.id} sx={{ whiteSpace: 'normal' }}>
                     {s.name} (
                     {s.name !== sessionLabel(s) &&
                       `${KIND_LABEL[s.kind]}, ${FORM_LABEL[s.studyForm]}, ${shortDate(s.firstDay)}–${shortDate(s.lastDay)}, `}

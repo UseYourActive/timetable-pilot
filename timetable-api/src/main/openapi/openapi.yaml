@@ -849,7 +849,7 @@ paths:
         - name: name
           in: query
           required: false
-          description: Display name; defaults to the session kind, study form and first day
+          description: Display name; defaults to the session kind, study form, first and last day in Bulgarian
           schema:
             type: string
             maxLength: 200

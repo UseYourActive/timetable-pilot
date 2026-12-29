@@ -134,6 +134,16 @@ describe('ExamsPage', () => {
     expect(screen.getAllByRole('cell', { name: 'Готов, без нарушения на твърдите правила, публикуван' })).toHaveLength(2);
   });
 
+  it('wraps the long names in the list of sessions, so a phone shows them to the end', async () => {
+    mockGet([]);
+    render(<ExamsPage staff />);
+    const field = await screen.findByRole('combobox', { name: 'Сесия' });
+    await waitFor(() => expect(field).toHaveTextContent('Зимна сесия 2027'));
+    expect(field).toHaveStyle({ whiteSpace: 'normal' });
+    fireEvent.mouseDown(field);
+    expect(await screen.findByRole('option', { name: /12\.02\.2027 г\., 2 изпита/ })).toHaveStyle({ whiteSpace: 'normal' });
+  });
+
   it('says when nothing is published yet and when the server cannot be reached', async () => {
     mockGet([]);
     const { unmount } = render(<ExamsPage staff={false} />);
