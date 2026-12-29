@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:57:18.521Z",
+  "at": "2026-12-29T11:58:59.929Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
-      "kind": "pr",
-      "reason": "PR #833 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,833,null,null,null,null,null]",
-      "since": "2026-12-29T11:51:17.022Z"
+      "state": "[\"next\",null,null,833,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T11:58:59.929Z"
     },
     {
       "issue": 595,
