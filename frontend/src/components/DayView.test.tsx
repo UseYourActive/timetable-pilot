@@ -131,3 +131,43 @@ describe('DayView in one teaching week', () => {
     expect(render(<DayView sheet={partTime} grid={DEFAULT_GRID} week={w} />).container.innerHTML).toBe(plain);
   });
 });
+
+describe('DayView with a class that is not held on a date (#888)', () => {
+  const weekly = {
+    ...partTime,
+    entries: [
+      entry({ lessonId: 'odd', subject: 'Логика', weekNumbers: [1, 3], cancelledDates: ['2026-09-14', '2026-09-28'] }),
+      entry({ lessonId: 'even', subject: 'Статистика', weekNumbers: [2, 4] }),
+      entry({ lessonId: 'every', subject: 'Химия', startHour: 3, weekNumbers: [1, 2, 3, 4] }),
+    ],
+    days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }],
+  } as unknown as Sheet;
+  const week = (number: number, date: string, holidays: Record<string, string> = {}): TeachingWeek => ({
+    number, dates: { MONDAY: date }, holidays,
+  });
+  const item = (subject: RegExp) => screen.getByText(subject).closest('li')!;
+
+  it('says so in the class in the week of the date, which keeps its hour, subject and room', () => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(1, '2026-09-14')} />);
+    expect(item(/Логика/)).toHaveTextContent('07:15 – 09:00 · Логика (л.у.)Отпада на 14.09 зала 301 Е · гл. ас. Петров');
+    expect(item(/Химия/)).not.toHaveTextContent('Отпада');
+  });
+
+  it.each([[2, '2026-09-21'], [4, '2026-10-05']])('says nothing in week %i', (number, date) => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(number, date)} />);
+    expect(screen.getByText(/Химия/)).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+
+  it('lists all dates in the whole term, only on the marked class', () => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} />);
+    expect(item(/Логика/)).toHaveTextContent('Отпада на 14.09, 28.09');
+    expect(screen.getAllByText(/Отпада/)).toHaveLength(1);
+  });
+
+  it('shows only the name of a non-teaching day', () => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(1, '2026-09-14', { MONDAY: 'Празник' })} />);
+    expect(screen.getByText('Неучебен ден: Празник')).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+});
