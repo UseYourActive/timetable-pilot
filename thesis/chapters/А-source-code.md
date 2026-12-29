@@ -70,7 +70,7 @@ Listing: Изходът от един опит, `OutboxClaimer.java` {#lst:app-s
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="private void settle(" to="given up after %d tries"
 ```
 
-Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Тя пропуска събитията, чийто следващ опит още не е дошъл, и събитие, пред което има по-старо събитие от същия вид за същия разпис, готово за обработка или в работа. Така по-бавен екземпляр не може да запише занятията отпреди преместване върху по-новите файлове. Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
+Заявката, която @lst:app-claim изпълнява, е константа на същия клас (@lst:app-claim-sql). Тя пропуска събитията, чийто следващ опит още не е дошъл, и събитие, пред което има по-старо събитие от същия вид за същия разпис или изпитен график, готово за обработка или в работа. Така по-бавен екземпляр не може да запише занятията или изпитите отпреди преместване върху по-новите файлове. Последният ѝ ред подрежда събитията по време на създаване, взема само едно и го заключва.
 
 Listing: Заявката, която заключва най-старото чакащо събитие, `OutboxClaimer.java` {#lst:app-claim-sql}
 ```java include=timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java from="static final String CLAIM =" to="for update of e skip locked"

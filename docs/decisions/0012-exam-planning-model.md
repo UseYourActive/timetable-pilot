@@ -102,7 +102,8 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   JSONB in `exam_session`, each run in `exam_schedule` with the solution as placements (exam id,
   date, start time, room) and the publication states of weekly timetables (V10). A solved run
   writes an `exam-planning-finished` event to the shared outbox (`exam_schedule_id` instead of
-  `timetable_id`).
+  `timetable_id`). An exam moved by hand is saved into the same placements, raises the column
+  `version` (V21) and writes such an event again (#868).
 
 ### Consequences
 
