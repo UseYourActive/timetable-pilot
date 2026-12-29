@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:57:44.054Z",
+  "at": "2026-12-29T18:01:39.653Z",
   "limit": null,
   "tickets": [
     {
@@ -192,15 +192,6 @@
       "since": "2026-12-29T17:02:13.054Z"
     },
     {
-      "issue": 874,
-      "title": "Decide what happens to a class when its teacher is absent, and show it to students",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T17:57:44.054Z"
-    },
-    {
       "issue": 875,
       "title": "Let staff correct the rooms (seats, type, equipment) and close a room that cannot be used",
       "kind": "idea",
@@ -289,6 +280,42 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[882],null,null,null]",
       "since": "2026-12-29T17:55:58.328Z"
+    },
+    {
+      "issue": 886,
+      "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
+      "kind": "same-file",
+      "reason": "same file as ticket #868: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/MoveResourceTest.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/MoveResourceTest.java\",null,868,null,null,null,null]",
+      "since": "2026-12-29T18:01:39.653Z"
+    },
+    {
+      "issue": 887,
+      "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
+      "kind": "waits-for",
+      "reason": "waits for ticket #886",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[886],null,null,null]",
+      "since": "2026-12-29T18:01:39.653Z"
+    },
+    {
+      "issue": 888,
+      "title": "Моят разпис: show „Отпада на <дата>“ on a class that is not held",
+      "kind": "waits-for",
+      "reason": "waits for ticket #887",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[887],null,null,null]",
+      "since": "2026-12-29T18:01:39.653Z"
+    },
+    {
+      "issue": 889,
+      "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
+      "kind": "waits-for",
+      "reason": "waits for ticket #886, #888",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[886,888],null,null,null]",
+      "since": "2026-12-29T18:01:39.653Z"
     }
   ]
 }
