@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:35:43.661Z",
+  "at": "2026-12-29T05:36:48.097Z",
   "limit": null,
   "tickets": [
     {
@@ -441,11 +441,13 @@
     {
       "issue": 625,
       "title": "Do not repeat container, monitoring and browser tests for files with which they have passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to solve a merge conflict",
-      "also": [],
-      "state": "[\"next\",null,null,782,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:35:43.661Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #782",
+      "also": [
+        "PR #782 is being changed"
+      ],
+      "state": "[\"running\",null,null,782,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:36:48.097Z"
     },
     {
       "issue": 626,
