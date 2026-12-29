@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:06:55.901Z",
+  "at": "2026-12-29T15:07:38.010Z",
   "limit": null,
   "tickets": [
     {
@@ -165,15 +165,6 @@
       "since": "2026-12-28T14:58:06.582Z"
     },
     {
-      "issue": 600,
-      "title": "Генериране: suggest a time that fits the size of the data",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T15:06:55.901Z"
-    },
-    {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
       "kind": "not-before",
@@ -185,13 +176,11 @@
     {
       "issue": 846,
       "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #847",
-      "also": [
-        "PR #847 is being changed"
-      ],
-      "state": "[\"running\",null,null,847,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T15:04:08.438Z"
+      "kind": "pr",
+      "reason": "PR #847 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,847,null,null,null,null,null]",
+      "since": "2026-12-29T15:07:38.010Z"
     }
   ]
 }
