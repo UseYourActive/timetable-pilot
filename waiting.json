@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:54:05.239Z",
+  "at": "2026-12-29T18:54:52.695Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 852,
       "title": "Solver with part-time classes: repeatable measurement, and a search that loses no hard point (Q001)",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #901",
-      "also": [
-        "PR #901 is being changed"
-      ],
-      "state": "[\"running\",null,null,901,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T18:40:27.192Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,901,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T18:54:52.695Z"
     },
     {
       "issue": 853,
