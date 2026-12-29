@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:59:42.661Z",
+  "at": "2026-12-29T13:02:33.612Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 839,
       "title": "Security: Pinned-Dependencies (PinnedDependenciesID)",
-      "kind": "pr",
-      "reason": "PR #840 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,840,null,null,null,null,null]",
-      "since": "2026-12-29T12:59:42.661Z"
+      "state": "[\"next\",null,null,840,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T13:02:33.612Z"
     }
   ]
 }
