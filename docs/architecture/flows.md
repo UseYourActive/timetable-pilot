@@ -118,6 +118,30 @@ sequenceDiagram
 
 - **Which rooms (#867).** Before a move, `GET /api/timetables/{id}/lesson-rooms?lessonId=…&day=…&startHour=…` lists the rooms a weekly class may use (`Lesson.getCandidateRooms`, the rooms a move accepts) with `free`: `LessonRooms` places a copy of the class at the asked time and compares it with every other placed class (`Lesson.clashesWith`, as R10 does), so opposite weeks and touching hours leave a room free, and a shared sports hall always is. Free rooms come first, each part sorted by id. It reads the stored assignments without calculating the score and changes nothing. An unknown or part-time class, an unknown day, a start hour outside R1 or a missing parameter is 400, an unknown timetable 404, one that is not solved 409. Staff only. The grid editor sends `roomId` only when the room differs from the present one.
 
+### A class that is not held on one date (F2)
+
+`POST /api/timetables/{id}/lesson-cancellations` takes a `lessonId` and a `date` and stores one row in `lesson_cancellation` (migration `V21`). The run, its version and its events are not touched.
+
+```mermaid
+sequenceDiagram
+  actor Staff
+  participant R as LessonCancellationsResource
+  participant S as LessonCancellationService
+  participant DB as Stores
+  Staff->>R: POST /lesson-cancellations {lessonId, date}
+  R->>S: cancel(id, lessonId, date, user)
+  S->>DB: lock the dataset, as publishing does
+  S->>DB: find(id): published? else 409
+  S->>S: LessonCancellations.requireHeld (class held on the date? else 400)
+  S->>DB: store the record, or keep the one there (new hour when it changed)
+  S-->>R: the record
+  R-->>Staff: 200, applies = true
+```
+
+- **Locks.** Marking and publishing lock the same dataset row, so a class is never checked against a timetable that is being replaced, and two equal requests leave one record. The constraint `lesson_cancellation_once` guards the same.
+- **One rule.** `LessonCancellations.whyNotApplied` decides whether a record applies to a timetable, or gives the reason in Bulgarian. `GET` and `cancelled` in `/substitutions` use it; it is computed on every read, because another timetable, term start or academic calendar changes the answer.
+- **Dataset, not run.** Class ids are the same in every run of a dataset, so nothing is copied on publishing. `DELETE …/{cancellationId}` finds the record through the dataset of the timetable in the path; a record of another dataset is 404.
+
 ### Pinning classes and re-solving (F2)
 
 Staff pin the classes that must stay where they are and let the solver plan the rest around them, starting from the current timetable instead of from nothing.
