@@ -4,7 +4,6 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
@@ -217,19 +216,14 @@ class ExamProposalsTest {
 
   @ParameterizedTest
   @NullSource
-  @ValueSource(strings = {"", " "})
-  void a_missing_semester_is_refused(String name) {
-    assertThatThrownBy(() -> Semester.parse(name))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Липсва semester: изберете ZIMEN или LETEN.");
+  @ValueSource(strings = {"", " ", "zimen", "SUMMER"})
+  void a_missing_or_unknown_semester_is_none(String name) {
+    assertThat(Semester.byName(name)).isEmpty();
   }
 
   @Test
   void a_semester_is_read_by_its_exact_name() {
-    assertThat(Semester.parse("ZIMEN")).isEqualTo(Semester.ZIMEN);
-    assertThat(Semester.parse("LETEN")).isEqualTo(Semester.LETEN);
-    assertThatThrownBy(() -> Semester.parse("zimen"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Непознат semester „zimen“: изберете ZIMEN или LETEN.");
+    assertThat(Semester.byName("ZIMEN")).contains(Semester.ZIMEN);
+    assertThat(Semester.byName("LETEN")).contains(Semester.LETEN);
   }
 }

@@ -2,7 +2,6 @@ package bg.tuvarna.timetable.exams.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 
 import bg.tuvarna.timetable.Fixtures;
@@ -116,6 +115,18 @@ class ExamProposalResourceTest {
   }
 
   @ParameterizedTest
+  @ValueSource(strings = {"", " "})
+  @TestSecurity(user = "maria", roles = "staff")
+  void a_blank_semester_is_400_as_a_missing_one(String semester) {
+    given()
+        .queryParam("semester", semester)
+        .get(path(UUID.randomUUID()))
+        .then()
+        .statusCode(400)
+        .body("detail", equalTo("Липсва semester: изберете ZIMEN или LETEN."));
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = {"zimen", "SUMMER"})
   @TestSecurity(user = "maria", roles = "staff")
   void an_unknown_semester_is_400_with_the_reason(String semester) {
@@ -124,7 +135,7 @@ class ExamProposalResourceTest {
         .get(path(UUID.randomUUID()))
         .then()
         .statusCode(400)
-        .body("detail", containsString("Непознат semester „" + semester + "“"));
+        .body("detail", equalTo("Непознат semester „" + semester + "“: изберете ZIMEN или LETEN."));
   }
 
   @Test

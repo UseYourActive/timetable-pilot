@@ -1,5 +1,7 @@
 package bg.tuvarna.timetable.exams.entity;
 
+import java.util.Arrays;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /** The semester an exam session follows, named as in the perfokarta. */
@@ -18,21 +20,8 @@ public enum Semester {
     return label;
   }
 
-  /**
-   * The semester with that name.
-   *
-   * @throws IllegalArgumentException when the name is missing or unknown, with the reason for staff
-   */
-  public static Semester parse(@Nullable String name) {
-    if (name == null || name.isBlank()) {
-      throw new IllegalArgumentException("Липсва semester: изберете ZIMEN или LETEN.");
-    }
-    for (Semester semester : values()) {
-      if (semester.name().equals(name)) {
-        return semester;
-      }
-    }
-    throw new IllegalArgumentException(
-        "Непознат semester „" + name + "“: изберете ZIMEN или LETEN.");
+  /** The semester with exactly that name; empty when it is missing or unknown. */
+  public static Optional<Semester> byName(@Nullable String name) {
+    return Arrays.stream(values()).filter(semester -> semester.name().equals(name)).findFirst();
   }
 }
