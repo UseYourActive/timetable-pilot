@@ -37,6 +37,7 @@ import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
 import bg.tuvarna.timetable.planning.control.SheetCache;
 import bg.tuvarna.timetable.planning.control.TimetableService;
+import bg.tuvarna.timetable.planning.entity.AcademicHour;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonChange;
@@ -311,22 +312,21 @@ public class TimetablesResource implements TimetablesApi {
             .from(a.from().format(HH_MM))
             .to(a.to().equals(LocalTime.MAX) ? "24:00" : a.to().format(HH_MM))
             .status(
-                s.week() == 0
-                    ? SubstitutionNeed.StatusEnum.OUTSIDE_TERM
-                    : s.lesson() == null
-                        ? SubstitutionNeed.StatusEnum.NO_CLASS
-                        : SubstitutionNeed.StatusEnum.NEEDED)
+                s.lesson() != null
+                    ? SubstitutionNeed.StatusEnum.NEEDED
+                    : s.week() == 0
+                        ? SubstitutionNeed.StatusEnum.OUTSIDE_TERM
+                        : SubstitutionNeed.StatusEnum.NO_CLASS)
             .groups(List.of());
     Lesson lesson = s.lesson();
     if (lesson != null) {
+      List<AcademicHour> hours = lesson.isDated() ? TimeGrid.partTimeHours() : TimeGrid.hours();
+      int lastHour = Math.min(lesson.getEndHour() - 1, TimeGrid.HOURS_PER_DAY);
       need.lessonId(lesson.getId())
           .subject(lesson.getSpec().subject())
           .typeLabel(lesson.getType().label())
-          .start(TimeGrid.hour(lesson.getStartHour()).start().format(HH_MM))
-          .end(
-              TimeGrid.hour(Math.min(lesson.getEndHour() - 1, TimeGrid.HOURS_PER_DAY))
-                  .end()
-                  .format(HH_MM))
+          .start(hours.get(lesson.getStartHour() - 1).start().format(HH_MM))
+          .end(hours.get(lastHour - 1).end().format(HH_MM))
           .room(lesson.assignedRoom().id())
           .groups(lesson.getGroups().stream().map(StudentGroup::toString).toList());
     }
