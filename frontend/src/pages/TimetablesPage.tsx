@@ -15,6 +15,7 @@ import {
   api,
   exportHtml,
   unwrap,
+  type DatasetSummary,
   type FilterOptions,
   type Sheet,
   type SheetQuery,
@@ -27,7 +28,7 @@ import { SheetView } from '../components/SheetView';
 import { PublicationActions } from '../components/PublicationActions';
 import { FilterSelect } from '../components/FilterSelect';
 import { describeError } from '../lib/errors';
-import { formatDateTime, publicationLabel } from '../lib/format';
+import { timetableLabel } from '../lib/format';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -55,10 +56,19 @@ function showLoading(tab: Window | null) {
 /** How the codes of the study form are shown; they are sent as they are. */
 const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
 
+/** Text that breaks into lines, also inside a file name without spaces. */
+const WRAPPED = { whiteSpace: 'normal', overflowWrap: 'anywhere' };
+
 type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
+  /** The imported data, for the names staff read; visitors get none. */
+  datasets?: Pick<DatasetSummary, 'id' | 'name'>[];
+  /** False until the datasets have arrived; staff see the timetables together with the names of their data. */
+  datasetsLoaded?: boolean;
+  /** Why the datasets could not be loaded, if they could not. */
+  datasetsError?: string;
   /** False until the list of timetables has arrived; until then the page does not say that there is none. */
   runsLoaded?: boolean;
   selectedRun?: string;
@@ -76,6 +86,9 @@ interface Props {
 /** View: the sheets of a generated timetable, with search and filters and the HTML export. */
 export function TimetablesPage({
   runs,
+  datasets,
+  datasetsLoaded = true,
+  datasetsError,
   runsLoaded = true,
   selectedRun,
   onSelectRun,
@@ -97,7 +110,10 @@ export function TimetablesPage({
   // The chosen teacher as last offered, so it stays shown when a narrowed /filters answer leaves it out.
   const [chosenTeacher, setChosenTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
-  const run = runs.find((r) => r.id === selectedRun) ?? runs.find((r) => r.status !== 'FAILED');
+  // The names of the data come after the timetables: staff wait for both, so the fields move only once (D9.2).
+  const namesPending = canPublish && runs.length > 0 && !datasetsLoaded && !loadError;
+  const listed = namesPending ? [] : runs.filter((r) => r.status !== 'FAILED');
+  const run = namesPending ? undefined : (runs.find((r) => r.id === selectedRun) ?? listed[0]);
   const runId = run?.id;
   const sheets = answer?.runId === runId ? answer?.sheets : undefined;
   // A run without a score is still being solved; the sheets are read again once it has one.
@@ -206,7 +222,7 @@ export function TimetablesPage({
     const offered = options?.teachers ?? [];
     return teacher && !offered.some((t) => t.id === teacher.id) ? [...offered, teacher] : offered;
   }, [options, teacher]);
-  const loading = sheetsLoading || filtersLoading || (runs.length === 0 && !runsLoaded);
+  const loading = sheetsLoading || filtersLoading || namesPending || (runs.length === 0 && !runsLoaded);
 
   const select = (
     label: string,
@@ -241,7 +257,7 @@ export function TimetablesPage({
   }
   // While the list loads, the fields are already there under a loading bar, so nothing moves later (D9.2).
   // A list with failed runs only has nothing to show either.
-  if (!run && (runs.length > 0 || runsLoaded)) {
+  if (!run && !namesPending && (runs.length > 0 || runsLoaded)) {
     return (
       <Paper sx={{ p: 2 }}>
         {title}
@@ -272,16 +288,15 @@ export function TimetablesPage({
             label="Разпис"
             value={runId ?? ''}
             onChange={(e) => onSelectRun(e.target.value)}
-            sx={{ minWidth: { md: 260 } }}
+            // A fixed width beside the other fields, so a name does not push them aside when it arrives (D9.2).
+            // A long name wraps instead of being cut off; `&&` wins over the nowrap of the Select.
+            sx={{ width: { md: 440 }, '&& .MuiSelect-select': WRAPPED }}
           >
-            {runs
-              .filter((r) => r.status !== 'FAILED')
-              .map((r) => (
-                <MenuItem key={r.id} value={r.id}>
-                  {formatDateTime(r.createdAt)} — {r.score ?? 'генерира се'}
-                  {publicationLabel(r) ? ` (${publicationLabel(r)})` : ''}
-                </MenuItem>
-              ))}
+            {listed.map((r) => (
+              <MenuItem key={r.id} value={r.id} sx={WRAPPED}>
+                {timetableLabel(r, canPublish, datasets)}
+              </MenuItem>
+            ))}
           </TextField>
           {run && <PublicationActions run={run} canPublish={canPublish} onChanged={onChanged} />}
           <Autocomplete
@@ -332,6 +347,11 @@ export function TimetablesPage({
             </Button>
           )}
         </Stack>
+        {datasetsError && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Имената на данните не могат да бъдат заредени. {datasetsError}
+          </Alert>
+        )}
         {exportError && (
           <Alert severity="error" onClose={() => setExportError(undefined)} sx={{ mt: 2 }}>
             Експортът не може да бъде зареден. {exportError}

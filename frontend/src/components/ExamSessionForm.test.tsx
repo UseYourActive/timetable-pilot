@@ -87,6 +87,43 @@ describe('ExamSessionForm', () => {
     expect(await screen.findByText('Файлът не е във формат JSON. Изберете файла на сесията (.json) и опитайте отново.')).toBeInTheDocument();
   });
 
+  it.each([
+    ['firstDay', { ...doc, session: { ...doc.session, firstDay: 20270125 } }],
+    ['nonExamDays', { ...doc, nonExamDays: '2027-02-01' }],
+    ['kind', { ...doc, session: { ...doc.session, kind: 'WINTER' } }],
+  ])('names the wrong field %s without a form, and a corrected file replaces the error', async (field, wrong) => {
+    render(<ExamSessionForm onImported={() => undefined} />);
+    const file = new File([JSON.stringify(wrong)], 'session.json', { type: 'application/json' });
+    fireEvent.change(screen.getByLabelText('Файл на сесия'), { target: { files: [file] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(`Полето „${field}“`);
+    expect(screen.queryByLabelText('Първи ден')).not.toBeInTheDocument();
+
+    await chooseFile(JSON.stringify(doc));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Първи ден')).toHaveValue('25.01.2027');
+  });
+
+  it('empties the input after each choice, so the same file can be chosen again', async () => {
+    render(<ExamSessionForm onImported={() => undefined} />);
+    const emptied = vi.spyOn(screen.getByLabelText<HTMLInputElement>('Файл на сесия'), 'value', 'set');
+    await chooseFile(JSON.stringify(doc));
+    expect(emptied.mock.calls).toEqual([['']]);
+    await chooseFile(JSON.stringify(doc));
+    expect(emptied.mock.calls).toEqual([[''], ['']]);
+  });
+
+  it('says when the file cannot be read and removes the form of the file before', async () => {
+    render(<ExamSessionForm onImported={() => undefined} />);
+    await chooseFile(JSON.stringify(doc));
+    const file = new File(['{}'], 'session.json', { type: 'application/json' });
+    vi.spyOn(file, 'text').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    fireEvent.change(screen.getByLabelText('Файл на сесия'), { target: { files: [file] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Файлът не може да бъде прочетен. Проверете дали още е на същото място и го изберете отново.',
+    );
+    expect(screen.queryByLabelText('Първи ден')).not.toBeInTheDocument();
+  });
+
   it('imports the session with the changed dates, gap and non-exam days', async () => {
     const summary = { id: 's1', name: 'Зимна', importedAt: '', kind: 'REGULAR', studyForm: 'FULL_TIME', firstDay: '2027-01-26', lastDay: '2027-02-12', exams: 1 };
     const post = vi.spyOn(api, 'POST').mockReturnValue(answer(summary));

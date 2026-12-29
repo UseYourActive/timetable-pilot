@@ -32,7 +32,7 @@ Chosen option 2, because:
   `abstractNum`, because the template's own `List Bullet` numbering renders as "Глава 1", and `settings.xml` gets
   `<w:updateFields>`, so that Word updates the fields when the file is opened. The equality test leaves these two
   parts out.
-- It runs with Node 24 alone, like the other `tools/`, and its tests run in the existing `tools` CI job.
+- It runs with Node 26 alone, like the other `tools/`, and its tests run in the existing `tools` CI job.
 
 The writer supports the Markdown that `thesis/rules.md` describes, nothing more.
 

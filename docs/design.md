@@ -231,7 +231,7 @@ Kept on purpose:
 - The non-teaching days (`NonTeachingDays.tsx`): the head of the column is the visible label of its fields and one
   sentence above the table gives the date format (D7.1), because a label and a hint in each of about thirty rows
   would double the height of the table. All rows are shown (D5.3), because the list is checked and saved as a whole.
-- The exams of a schedule are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
+- The exams of a schedule and "Моите изпити" are a list by date, not a table (D5.1): a day has few exams, and it reads better on a phone.
 - "Покажи разписа" of the public search stays enabled while the field is empty (D7.3): a visitor who presses it
   reads at the field what is missing.
 - Five failed calls show no message (D8.1): without `/api/term` (`SearchPage.tsx`, also after 5 s) the public search shows the whole
@@ -244,7 +244,7 @@ Kept on purpose:
   (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
   server writes it for the user: a refused place of a class, an edit conflict (its version numbers
   are accepted, #557), the non-teaching days and the wishes of a teacher.
-- "В тези данни няма курсови проекти.", "Няма отсъствия с дати." and "Няма нарушени правила." name no next step (D9.1):
+- "В тези данни няма курсови проекти.", "Няма отсъствия с дати.", "Няма предстоящи изпити." and "Няма нарушени правила." name no next step (D9.1):
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
 - "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.

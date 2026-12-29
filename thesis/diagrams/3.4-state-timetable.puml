@@ -11,7 +11,7 @@ SOLVING : exit / live.remove
 SOLVING --> SOLVED : край на времето или stop\n/ finish
 SOLVING --> FAILED : грешка\n/ fail
 SOLVING --> FAILED : рестарт на сървъра\n/ store.failUnfinished
-state SOLVED {
+state "\nSOLVED" as SOLVED {
   [*] --> DRAFT : / събитие planning-finished
   DRAFT --> DRAFT : move или pin\n[версията съвпада] / версия + 1
   DRAFT --> PUBLISHED : publish\n/ отмяна на по-стария

@@ -21,7 +21,7 @@ The ticket asked to start `release.yml` by hand to record its connections; `gh w
 **Rule:** before changing the token of a step, search its script for `user.login` and names ending in `[bot]`. A fake GitHub takes the author from the token the workflow really passes.
 
 ### A directory as the argument of `node --test` ([#301](https://github.com/UseYourActive/timetable-pilot/issues/301))
-The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 no longer takes a directory as a test argument.
+The tickets #282 and #288 asked for the directory `tools/thesis/` as the argument of `node --test` to pass. On Node 24 (the version of CI until #523) that run stops with `Cannot find module '…/tools/thesis'` (MODULE_NOT_FOUND) before any test runs and counts as failed, so a builder could not meet the criterion, or might call a broken command passed. Node 24 does not take a directory as a test argument; Node 26.15.1 runs the tests in it again (tried in #523), but `engines` still allows Node 24.
 **Rule:** name test files or a glob, never a directory, as the argument of `node --test`, in docs and in ticket criteria: `node --test "tools/thesis/*.test.mjs"`. `tools/docs/node-test.mjs` reports the directory form in the Markdown files of `docs/`, `agents/`, `thesis/` and in `AGENTS.md`.
 
 ### Text from a pull request almost became a trusted ticket (#327 review)
@@ -313,6 +313,10 @@ the fact explicitly, as the R6 and R9 tests in `PlanningRulesTest` do.
 
 ## Application
 
+### A green build that ran no test (2026-12-29, [#715](https://github.com/UseYourActive/timetable-pilot/issues/715))
+Two playbooks ran a component test with `-Pfast -Dtest=SettingsResourceTest`. The profile leaves out `@Tag("component")` even when `-Dtest` names the class, Maven still says `BUILD SUCCESS`, and `-q` hid the line `Tests run: 0`. The quick check listed such classes as if they had passed.
+**Rule:** a green build with `-Dtest` proves nothing until `Tests run:` is above 0 for the class you named: run component tests without `-Pfast` and without `-q`. `tools/docs/playbooks.test.mjs` refuses such a command in a playbook, and the quick check names component tests as left to CI.
+
 ### Back changed the address but not the tab, only in Chrome (2026-12-29, [#568](https://github.com/UseYourActive/timetable-pilot/issues/568))
 The client followed the address with `hashchange`. Chrome sends none when two entries of the history differ in the query string as well as in the hash (`#import` and `?course=2#search`); jsdom does, so the tests were green.
 **Rule:** follow the history with `popstate`, and try back and forward in a real browser, also between entries with different filters. The test "follows back and forward between entries that also differ in the filters" covers it.
@@ -350,8 +354,12 @@ The search API of Tempo returned the id `aee5f4d9…` with 31 characters: it lea
 `RequestNumber` and `RequestNumberFilter` were copied into `timetable-app`, `timetable-export` and `timetable-auth`, because no module was shared by all three. All tests passed, but SonarCloud measured 26 % duplicated new lines against a limit of 3 %.
 **Rule:** code that more than one service needs goes into a plain library module (like `timetable-render`, `timetable-requests`), with `META-INF/beans.xml` when it holds a bean. Never copy it, and never exclude it from the duplication check.
 
+### A browser test compared the final score with the rules of the score before (2026-12-29, PR #765, run 52445688171)
+Since #560 the page keeps the broken rules of the last score until the answer for a new one comes. `main-path.e2e.ts` read the rules once, right after "Готов" appeared, while that answer was 292 ms away: -33 instead of -31. The page was right a moment later, and `main` was green only by luck.
+**Rule:** text read with `allTextContents()` or `textContent()` does not wait. When the page may still show an earlier answer, compare it inside `expect.poll`. To repeat such a race, let a proxy delay the last answer.
+
 ### An effect asserted right after the text appeared failed now and then (#620, run 52325618448)
-A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200.
+A test of `ExamsPage` waited for an error with `findByText` and then asserted at once that the page had scrolled to it. The scroll happens in an effect, which React may run after the text is already in the page. The PR did not touch the client; next to other work on the machine 7 of 750 repeats failed, alone none of 200. The same race came back in `AvailabilityPage.test.tsx`, where an effect takes back the `beforeunload` question after a save (#494, run 52442913782): 2 of 150 repeats failed under load.
 **Rule:** what an effect does (scroll, focus, a call) is asserted inside `waitFor`, also after a `findBy…`. A failure that comes and goes is repeated under load before and after the repair.
 
 ### An effect on mount took back the first click (#331, run 52321560554)
@@ -497,6 +505,10 @@ The thesis tools removed comments with `<!--.*-->`, so a comment over two lines 
 **Rule:** open the rendered image of every diagram you change, and compare the notation the text names with what is drawn. Smetana ignores edge directions; to separate two edges that end on one class, move the class to another rank with a `-[hidden]->` link.
 
 ## Documentation
+
+### A placeholder in angle brackets broke the site build (2026-12-29, [#556](https://github.com/UseYourActive/timetable-pilot/issues/556), docs check)
+`docs/spec.md` described a text of the client with a placeholder like `<date and time>` outside of inline code. Vue read it as an HTML element, and the `docs` job ended with "Element is missing end tag"; the quick check does not build the site.
+**Rule:** in Markdown, name a placeholder in words or write it as inline code, never in bare angle brackets. After a change of `docs/`, run `npm run build` in `site/`.
 
 ### The Lessons page was cut off and the build stayed green (2026-12-28, [#604](https://github.com/UseYourActive/timetable-pilot/issues/604))
 VitePress makes a Vue template of every page, and Vue evaluates `{{ … }}` in inline code too. An expression of GitHub Actions in this file threw an error there; Vue only logs that in production, so the page ended at that line and the build exited with 0.
