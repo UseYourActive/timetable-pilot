@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T14:56:23.632Z",
+  "at": "2026-12-29T15:02:53.074Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 600,
       "title": "Генериране: suggest a time that fits the size of the data",
-      "kind": "pr",
-      "reason": "PR #848 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,848,null,null,null,null,null]",
-      "since": "2026-12-29T14:56:23.632Z"
+      "state": "[\"next\",null,null,848,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T15:02:53.074Z"
     },
     {
       "issue": 626,
@@ -185,11 +185,11 @@
     {
       "issue": 846,
       "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "pr",
-      "reason": "PR #847 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,847,null,null,null,null,null]",
-      "since": "2026-12-29T14:56:23.632Z"
+      "state": "[\"next\",null,null,847,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T15:02:53.074Z"
     }
   ]
 }
