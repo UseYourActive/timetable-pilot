@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:30:56.934Z",
+  "at": "2026-12-29T21:32:24.365Z",
   "limit": null,
   "tickets": [
     {
@@ -222,12 +222,12 @@
       "issue": 891,
       "title": "Correct, confirm and close a room of the catalogue: PUT /api/rooms/{roomId}",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #908",
+      "reason": "running: code-reviewer on PR #908",
       "also": [
         "PR #908 is being changed"
       ],
-      "state": "[\"running\",null,null,908,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-29T21:30:56.934Z"
+      "state": "[\"running\",null,null,908,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T21:32:24.365Z"
     },
     {
       "issue": 892,
@@ -333,13 +333,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #920",
-      "also": [
-        "PR #920 is being changed"
-      ],
-      "state": "[\"running\",null,null,920,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T21:30:56.934Z"
+      "kind": "pr",
+      "reason": "PR #920 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,920,null,null,null,null,null]",
+      "since": "2026-12-29T21:32:24.365Z"
     }
   ]
 }
