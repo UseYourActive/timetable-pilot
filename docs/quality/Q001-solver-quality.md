@@ -50,6 +50,30 @@ Dated absences in R11 (#531, 2026-12-28), sample with part-time classes (364 cla
 
 The hard score is lower because the rule now counts what it did not see before, not because the plan is worse. `PartTimeCapacity` names two teachers as short of blocks in this run: И. Иванова (32 sessions, 25 free blocks; 29 before, her absences on 12, 14 and 15 September take four) and Г. Копчев (35 sessions, 32 free blocks). They lack 7 + 3 = 10 blocks, so -10 is the best this placement of the weekly classes allows. The three other absent teachers have enough blocks and no class during an absence any more. The fourth R11 match is a weekly commitment of И. Иванова on 17.09. Repeat with the timetable tool: `plan_sample` with 60 seconds, then `explain_result` for R11 lists the classes and the causes.
 
+### Commitments that are the hours a teacher asks for
+
+#899, 2026-12-29. **With the entries of three teachers lifted and their other hours painted as impossible, 11 of their 12 weekly classes lie at a time their note allows; as imported it is 5 of 12.** No rule, weight or solver setting changed.
+
+Sample `data/ai-sit.json` with part-time classes, server from `tools/workspace/setup.mjs`, 25 s per run, the runs one after the other in the order a, b, a, b, nothing else built or tested meanwhile. Machine: AMD EPYC 7763, 4 CPUs, Linux. Teachers are named by their position in the file, from 0.
+
+| Teacher | The note allows (a class counts when all its hours lie there) |
+| --- | --- |
+| 1 | Monday to Wednesday 17:15-19:00 |
+| 21 | Thursday 9:00-13:00 |
+| 24 | Monday, Wednesday, Friday; Tuesday and Thursday from 15:00 |
+
+- (a) as imported: no decision, no painted hours.
+- (b) every liftable entry of the three lifted (`PUT /api/teacher-commitments`, `lifted: true`), and every hour of Monday to Saturday outside the table painted `UNAVAILABLE` (`PUT /api/teacher-availability`).
+
+| Run | Score | R10 / R11 | Teacher 1 | Teacher 21 | Teacher 24 | Together |
+| --- | --- | --- | --- | --- | --- | --- |
+| a, first | -10hard/-295soft | 6 / 4 | 0 of 3 | 0 of 3 | 5 of 6 | 5 of 12 |
+| b, first | -10hard/-361soft | 4 / 6 | 3 of 3 | 2 of 3 | 6 of 6 | 11 of 12 |
+| a, second | -10hard/-295soft | 6 / 4 | 0 of 3 | 0 of 3 | 5 of 6 | 5 of 12 |
+| b, second | -10hard/-361soft | 4 / 6 | 3 of 3 | 2 of 3 | 6 of 6 | 11 of 12 |
+
+Both runs of a side gave the same places for these classes and the same score, so the second run repeats the first and says nothing about the spread between seeds. The class left over in (b) is of teacher 21, on Monday at 11:15: an hour painted as impossible, so it is one of the hard points of R11. All ten hard points of (a) are part-time classes of the two teachers with too few free blocks (#46, #531). The hard score is the same on both sides, although (b) has this extra point; the soft score is 66 points lower. The idea (#879) had found 4 and 11 of 12.
+
 ### R6 limits per specialty, whole university, 300 s, seeds 0-2
 
 #220, 2026-12-26. `SampleSolveRun 300 data/umo/zimen-export.json` (no part-time lessons, the weights of the runner), 6 runs one after the other on the same machine (4 CPUs, Linux), order old 0, list 0, old 1, list 1, old 2, list 2. Old limit: `-Ddaily-hours.limits='Корабоводене;4;6'` (6 hours for every subgroup). List: no property, the five 7-hour entries of `application.properties` (ЕОК 1, ИКТ 1, Изкуствен интелект 1, Корабоводене 4, Топлотехника и инвестиционно проектиране 1). Seed with `-Dseed=<n>`. R6 is the `max-daily-hours` line (score and matches). A short unit-test run overlapped the first run (old, seed 0).

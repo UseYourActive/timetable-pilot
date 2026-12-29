@@ -18,17 +18,22 @@ import bg.tuvarna.timetable.datasets.entity.BiweeklyRule;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
+import bg.tuvarna.timetable.datasets.entity.WeeklyCommitment;
+import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -52,6 +57,20 @@ class LessonAssemblerTest {
       assertThat(counts.courseProjects()).isEqualTo(232);
       assertThat(counts.memberships()).isEqualTo(148);
       assertThat(counts.lessons()).isEqualTo(result.lessons().size()).isBetween(200, 300);
+    }
+
+    @Test
+    void other_work_has_notes_and_councils_have_none() {
+      List<WeeklyCommitment> liftable =
+          result.commitments().stream().filter(WeeklyCommitment::liftable).toList();
+      assertThat(liftable).hasSize(49).noneMatch(c -> c.notes().isEmpty());
+      assertThat(liftable.stream().map(WeeklyCommitment::teacher).distinct()).hasSize(14);
+      assertThat(liftable.stream().filter(c -> c.notes().size() == 2)).hasSize(5);
+      assertThat(liftable.stream().flatMap(c -> c.notes().stream()).mapToInt(String::length).max())
+          .hasValue(249);
+      assertThat(result.commitments().stream().filter(c -> !c.liftable()))
+          .isNotEmpty()
+          .allMatch(c -> c.kind().contains("СЪВЕТ") && c.notes().isEmpty());
     }
 
     @Test
@@ -577,6 +596,50 @@ class LessonAssemblerTest {
           assembler.assemble(new PerfokartaExport().teachers(List.of(teacher(first))));
       assertThat(result.teachers().getFirst().blocked()).hasSize(1);
       assertThat(result.counts().memberships()).isEqualTo(2);
+    }
+
+    @Test
+    void a_commitment_of_two_perfokartas_is_one_entry_with_the_different_notes() {
+      Perfokarta first = perfokarta("BULGARIAN", row("LECII", "СИТ", 1, "1а", ""));
+      first.setAdditionalMemberships(
+          List.of(
+              work("Друга заетост", "Сутрин не мога."),
+              work(" Друга заетост ", "Сутрин\nне  мога."),
+              work("Друга заетост", " ")));
+      Perfokarta second = perfokarta("BULGARIAN", row("LECII", "СИТ", 1, "1б", ""));
+      second.setAdditionalMemberships(
+          List.of(
+              work("Друга заетост", "Само следобед."),
+              work("Друга заетост", "Сутрин не мога."),
+              work("Съвет", null)));
+
+      ImportResult result =
+          assembler.assemble(new PerfokartaExport().teachers(List.of(teacher(first, second))));
+
+      LocalTime from = LocalTime.of(8, 0);
+      LocalTime to = LocalTime.of(10, 0);
+      String name = result.teachers().getFirst().name();
+      assertThat(result.commitments())
+          .containsExactly(
+              new WeeklyCommitment(
+                  name,
+                  DayOfWeek.MONDAY,
+                  from,
+                  to,
+                  "Друга заетост",
+                  List.of("Сутрин не мога.", "Само следобед.")),
+              new WeeklyCommitment(name, DayOfWeek.MONDAY, from, to, "Съвет", List.of()));
+      assertThat(result.teachers().getFirst().blocked())
+          .extracting(BlockedTime::reason)
+          .allMatch(reason -> Set.of("Друга заетост", "Съвет").contains(reason.strip()));
+    }
+
+    private PkMembership work(String kind, @Nullable String note) {
+      return new PkMembership()
+          .syvet(kind)
+          .dayOfTheWeek("MONDAY")
+          .duration("08:00 - 10:00")
+          .zabelejka(note);
     }
 
     @Test

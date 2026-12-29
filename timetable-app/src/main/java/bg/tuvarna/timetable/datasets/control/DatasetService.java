@@ -120,6 +120,11 @@ public class DatasetService {
     return store.find(id);
   }
 
+  /** What the newest import turned into; empty when nothing is imported. */
+  public Optional<ImportResult> newest() {
+    return list().stream().findFirst().flatMap(info -> load(info.id()));
+  }
+
   /** The weekly classes and everything else derived from a stored export. */
   public Optional<ImportResult> load(UUID id) {
     long current = generation.get();
@@ -163,7 +168,8 @@ public class DatasetService {
         warnings,
         result.specialties(),
         result.absences(),
-        result.partTimeLessons());
+        result.partTimeLessons(),
+        result.commitments());
   }
 
   private PerfokartaExport read(String json) {
