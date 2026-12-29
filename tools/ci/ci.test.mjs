@@ -179,24 +179,30 @@ test('the threshold is read from timetable-app/pom.xml and stays at 80', () => {
 // #170: a PR restored a Maven cache without the spotless and PIT plugins, and Central answered HTTP 429 for longer
 // than Maven's own retries wait. tools/ci/maven-plugins.sh fetches the plugins first and waits longer between tries.
 const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
-// `sleep` seconds before each of the first `slow` tries; `env` adds MAVEN_BUDGET and the like (#292).
-const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, env = {} } = {}) => {
+// One try makes two Maven calls (#602): the provider of Surefire, then the plugins. `at` names the call that fails in the
+// first `fails` tries and sleeps `sleep` seconds in the first `slow` tries; the other call succeeds at once.
+// `env` adds MAVEN_BUDGET and the like (#292). `calls` holds the arguments of every call, `args` those of the last one.
+const PROVIDER = 'org.apache.maven.surefire:surefire-junit-platform';
+const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, at = 'plugins', env = {} } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'mvnw-'));
-  const counter = join(dir, 'count');
   const fake = join(dir, 'mvnw');
-  writeFileSync(counter, '0');
-  writeFileSync(join(dir, 'args'), '');
-  writeFileSync(fake, `#!/usr/bin/env bash\nn=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; echo "$*" > ${dir}/args\n[ $n -gt ${slow} ] || sleep ${sleep}\n[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }\n`);
+  writeFileSync(join(dir, 'calls'), '');
+  writeFileSync(fake, `#!/usr/bin/env bash
+echo "$*" >> ${dir}/calls
+case "$*" in *${PROVIDER}*) call=provider ;; *) call=plugins ;; esac
+echo x >> ${dir}/$call
+[ $call = ${at} ] || exit 0
+n=$(wc -l < ${dir}/$call)
+[ $n -gt ${slow} ] || sleep ${sleep}
+[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }
+`);
   chmodSync(fake, 0o755);
   const started = Date.now();
   const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: fake, MAVEN_WAITS: '0.1 0.1 0.1', ...env }, encoding: 'utf8', timeout: 30000 });
-  return {
-    status: run.status,
-    tries: Number(readFileSync(counter, 'utf8')),
-    args: readFileSync(join(dir, 'args'), 'utf8'),
-    err: run.stderr,
-    seconds: (Date.now() - started) / 1000,
-  };
+  const seconds = (Date.now() - started) / 1000;
+  const calls = readFileSync(join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
+  const provider = calls.filter((args) => args.includes(PROVIDER)).length;
+  return { status: run.status, tries: Math.max(provider, calls.length - provider), calls, args: calls.at(-1) ?? '', err: run.stderr, seconds };
 };
 
 test('the plugin download tries again after a failure and asks Central again', () => {
@@ -213,6 +219,52 @@ test('the plugin download fetches the JUnit 5 provider of PIT in the version of 
   const run = plugins(0);
   assert.equal(run.status, 0);
   assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
+});
+
+// #602: Surefire picks its provider only while it runs tests; run 52306556715 passed the pre-fetch and met 429 for it.
+const provider429 = `Could not transfer artifact ${PROVIDER}:pom:3.7.0 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)`;
+
+test('the download fetches the JUnit provider of Surefire in the version of the root pom', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const version = pom.match(/<surefire-plugin\.version>([^<]+)<\/surefire-plugin\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  const args = run.calls.flatMap((call) => call.split(' '));
+  assert.ok(args.includes(`-Dartifact=${PROVIDER}:${version}`), run.calls.join('\n'));
+});
+
+test('no Maven call of the download carries two -Dartifact options, of which the last would win for every get', () => {
+  const run = plugins(0);
+  const artifacts = run.calls.map((call) => call.split(' ').filter((arg) => arg.startsWith('-Dartifact=')));
+  for (const [i, options] of artifacts.entries()) assert.ok(options.length <= 1, run.calls[i]);
+  const names = artifacts.flat().map((option) => option.replace('-Dartifact=', '').replace(/:[^:]+$/, ''));
+  assert.deepEqual(names.sort(), [PROVIDER, 'org.pitest:pitest-junit5-plugin']);
+});
+
+test('a 429 for the provider of Surefire alone is tried again after a wait, and fails after four tries', () => {
+  const passing = plugins(1, provider429, { at: 'provider' });
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.err, /surefire-junit-platform[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  assert.match(passing.args, /pitest-junit5-plugin/, 'the plugins follow once the provider is there');
+  const failing = plugins(9, provider429, { at: 'provider' });
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
+});
+
+test('a download of the provider that hangs is ended by the budget', () => {
+  const run = plugins(0, provider429, { at: 'provider', sleep: 10, env: { MAVEN_BUDGET: '2' } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.ok(run.seconds < 4, `took ${run.seconds} s`);
+  assert.match(run.err, /could not be resolved within 2 s \(1 tries\)/);
+});
+
+test('unformatted code does not keep the provider of Surefire from being fetched', () => {
+  const run = plugins(9, 'The following files had format violations');
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 1);
+  assert.equal(run.calls.filter((call) => call.includes(PROVIDER)).length, 1);
 });
 
 // #418: the Quarkus build resolves *-deployment artifacts while it runs; a cache without them cost PR #357 two runs.
