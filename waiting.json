@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:42:06.050Z",
+  "at": "2026-12-29T18:42:56.872Z",
   "limit": null,
   "tickets": [
     {
@@ -167,31 +167,22 @@
       "since": "2026-12-29T15:46:50.229Z"
     },
     {
-      "issue": 868,
-      "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T18:42:06.050Z"
-    },
-    {
       "issue": 869,
       "title": "Where an exam may go: GET /api/exam-schedules/{examScheduleId}/places",
-      "kind": "waits-for",
-      "reason": "waits for ticket #868",
+      "kind": "same-file",
+      "reason": "same file as ticket #883: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[868],null,null,null]",
-      "since": "2026-12-29T17:02:13.054Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java\",null,883,null,null,null,null]",
+      "since": "2026-12-29T18:42:56.872Z"
     },
     {
       "issue": 870,
       "title": "Изпити: a dialog that moves one exam and shows first which rules change",
       "kind": "waits-for",
-      "reason": "waits for ticket #868, #869",
+      "reason": "waits for ticket #869",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[868,869],null,null,null]",
-      "since": "2026-12-29T17:02:13.054Z"
+      "state": "[\"waits-for\",null,null,null,null,[869],null,null,null]",
+      "since": "2026-12-29T18:42:56.872Z"
     },
     {
       "issue": 881,
@@ -214,11 +205,11 @@
     {
       "issue": 883,
       "title": "Propose the exams of a session from an imported dataset: GET /api/datasets/{datasetId}/exam-proposal",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T18:42:06.050Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T18:42:56.872Z"
     },
     {
       "issue": 884,
@@ -241,11 +232,11 @@
     {
       "issue": 886,
       "title": "Record that a weekly class is not held on one date: /api/timetables/{timetableId}/lesson-cancellations",
-      "kind": "pr",
-      "reason": "PR #898 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,898,null,null,null,null,null]",
-      "since": "2026-12-29T18:41:12.499Z"
+      "state": "[\"next\",null,null,898,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T18:42:56.872Z"
     },
     {
       "issue": 887,
@@ -352,10 +343,10 @@
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
       "kind": "waits-for",
-      "reason": "waits for ticket #868, #869, #870",
+      "reason": "waits for ticket #869, #870",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[868,869,870],null,null,null]",
-      "since": "2026-12-29T18:27:52.960Z"
+      "state": "[\"waits-for\",null,null,null,null,[869,870],null,null,null]",
+      "since": "2026-12-29T18:42:56.872Z"
     },
     {
       "issue": 903,
