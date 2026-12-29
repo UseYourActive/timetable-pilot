@@ -85,7 +85,7 @@ otherwise.
 | setup-qemu (`tonistiigi/binfmt`), setup-buildx (`moby/buildkit`), base images `eclipse-temurin`, `node`, `nginx` | `registry-1.docker.io`, `auth.docker.io`, `production.cloudfront.docker.com`, `production.cloudflare.docker.com` | `production.cloudflare.docker.com`: Docker Hub answered with its other CDN, `production.cloudfront.docker.com`; either may come |
 | setup-qemu, first pull by Docker 29 | `tuf-repo-cdn.sigstore.dev` (called by `dockerd`, which contains `moby/policy-helpers` and with it the trust roots of Sigstore for signed images) | |
 | `npm ci` in `frontend/Dockerfile` | `registry.npmjs.org` | |
-| attest-build-provenance (public Sigstore) | `run-actions-*.actions.githubusercontent.com` (seen: `run-actions-3-azure-eastus`) and `token.actions.githubusercontent.com` for the OIDC token; `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `api.github.com` | |
+| attest-build-provenance (public Sigstore) | `run-actions-*.actions.githubusercontent.com` (seen: `run-actions-3-azure-eastus.actions.githubusercontent.com`) and `token.actions.githubusercontent.com` for the OIDC token; `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `api.github.com` | |
 | sbom-action (installs Syft, `SYFT_CHECK_FOR_APP_UPDATE=false`) | `raw.githubusercontent.com`, `github.com` and its release download host | |
 
 Any other address in the recording of a release is a finding: it is compared with this table and either explained
