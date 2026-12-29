@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:17:31.742Z",
+  "at": "2026-12-29T08:18:20.320Z",
   "limit": null,
   "tickets": [
     {
@@ -293,11 +293,11 @@
     {
       "issue": 606,
       "title": "[build] One .nvmrc for the Node version of all CI jobs, checked against the client image",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T08:17:31.742Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T08:18:20.320Z"
     },
     {
       "issue": 626,
@@ -316,15 +316,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
       "since": "2026-12-29T07:58:23.786Z"
-    },
-    {
-      "issue": 761,
-      "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T08:17:31.742Z"
     }
   ]
 }
