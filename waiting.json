@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T07:48:56.346Z",
+  "at": "2026-12-29T07:52:39.337Z",
   "limit": null,
   "tickets": [
     {
@@ -42,10 +42,10 @@
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
       "kind": "same-file",
-      "reason": "same file as PR #799: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as PR #802: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",799,null,null,null,null,null]",
-      "since": "2026-12-29T07:47:58.074Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",802,null,null,null,null,null]",
+      "since": "2026-12-29T07:52:39.337Z"
     },
     {
       "issue": 270,
@@ -159,10 +159,10 @@
       "issue": 446,
       "title": "Let low-contrast and tiny-text of the design scan block a merge",
       "kind": "same-file",
-      "reason": "same file as ticket #737: `tools/ci/changes.mjs`",
+      "reason": "same file as PR #802: `tools/ci/changes.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",null,737,null,null,null,null]",
-      "since": "2026-12-29T07:47:58.074Z"
+      "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",802,null,null,null,null,null]",
+      "since": "2026-12-29T07:52:39.337Z"
     },
     {
       "issue": 447,
@@ -356,11 +356,11 @@
     {
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #802 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T07:48:56.346Z"
+      "state": "[\"pr\",\"checks\",null,802,null,null,null,null,null]",
+      "since": "2026-12-29T07:52:39.337Z"
     },
     {
       "issue": 761,
