@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:21:54.088Z",
+  "at": "2026-12-29T18:22:45.790Z",
   "limit": null,
   "tickets": [
     {
@@ -196,11 +196,11 @@
     {
       "issue": 880,
       "title": "Plan exams that fall in the term around the weekly classes of the same teachers and rooms",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:43:36.183Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T18:22:45.790Z"
     },
     {
       "issue": 881,
