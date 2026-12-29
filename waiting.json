@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:03:25.507Z",
+  "at": "2026-12-29T20:09:13.852Z",
   "limit": null,
   "tickets": [
     {
@@ -177,10 +177,10 @@
       "issue": 881,
       "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
       "kind": "same-file",
-      "reason": "same file as PR #908: `thesis/chapters/3.3-design-decisions.md`",
+      "reason": "same file as PR #909: `thesis/chapters/3.1-requirements.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/3.3-design-decisions.md\",908,null,null,null,null,null]",
-      "since": "2026-12-29T20:02:34.455Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/3.1-requirements.md\",909,null,null,null,null,null]",
+      "since": "2026-12-29T20:09:13.852Z"
     },
     {
       "issue": 882,
@@ -194,11 +194,11 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #909 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T19:53:54.256Z"
+      "state": "[\"pr\",\"checks\",null,909,null,null,null,null,null]",
+      "since": "2026-12-29T20:09:13.852Z"
     },
     {
       "issue": 885,
@@ -213,10 +213,10 @@
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
       "kind": "same-file",
-      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
+      "reason": "same file as PR #909: `thesis/chapters/4.4-user-interface.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",908,null,null,null,null,null]",
-      "since": "2026-12-29T19:22:49.161Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.4-user-interface.md\",909,null,null,null,null,null]",
+      "since": "2026-12-29T20:09:13.852Z"
     },
     {
       "issue": 888,
@@ -280,10 +280,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "same-file",
-      "reason": "same file as PR #908: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/ReSolveResourceTest.java`",
+      "reason": "same file as PR #909: `thesis/chapters/4.2-modules.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/ReSolveResourceTest.java\",908,null,null,null,null,null]",
-      "since": "2026-12-29T19:22:49.161Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",909,null,null,null,null,null]",
+      "since": "2026-12-29T20:09:13.852Z"
     },
     {
       "issue": 897,
@@ -343,10 +343,19 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java`",
+      "reason": "same file as PR #909: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/commons/boundary/ProblemMappers.java\",908,null,null,null,null,null]",
-      "since": "2026-12-29T19:53:05.041Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",909,null,null,null,null,null]",
+      "since": "2026-12-29T20:09:13.852Z"
+    },
+    {
+      "issue": 910,
+      "title": "Thesis 4.4: take the screenshots again after the exam session from imported data",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T20:09:13.852Z"
     }
   ]
 }
