@@ -96,6 +96,14 @@ describe('App by role', () => {
     expect(calls('GET /api/datasets')).toHaveLength(0);
   });
 
+  it('names a timetable by its imported data for staff (#556)', async () => {
+    serve([run('DRAFT')]);
+    route('GET /api/datasets', () => json([{ id: run('DRAFT').datasetId, name: 'зимен.json', warnings: [] }]));
+    route('POST /auth/refresh', () => json(staffSession));
+    render(<App />);
+    expect(await screen.findByText(/^зимен\.json — .+ — 0hard\/-10soft \(Чернова\)$/)).toBeInTheDocument();
+  });
+
   it('opens the public search first when the address names no page', async () => {
     window.history.replaceState(null, '', '/');
     serve([run('PUBLISHED')]);
