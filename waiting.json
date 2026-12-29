@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:15:43.390Z",
+  "at": "2026-12-29T18:16:43.076Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,13 @@
     {
       "issue": 868,
       "title": "Move one exam of a draft exam schedule: POST /api/exam-schedules/{examScheduleId}/moves with preview",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,890,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T18:15:43.390Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #890",
+      "also": [
+        "PR #890 is being changed"
+      ],
+      "state": "[\"running\",null,null,890,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T18:16:43.076Z"
     },
     {
       "issue": 869,
@@ -190,15 +192,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[868,869],null,null,null]",
       "since": "2026-12-29T17:02:13.054Z"
-    },
-    {
-      "issue": 878,
-      "title": "Continue from the existing timetable after a corrected perfokarta import",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T18:13:00.868Z"
     },
     {
       "issue": 879,
@@ -336,6 +329,24 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[894],null,null,null]",
       "since": "2026-12-29T18:11:28.445Z"
+    },
+    {
+      "issue": 896,
+      "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
+      "kind": "same-file",
+      "reason": "same file as PR #890: `thesis/chapters/4.2-modules.md`",
+      "also": [],
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",890,null,null,null,null,null]",
+      "since": "2026-12-29T18:16:43.076Z"
+    },
+    {
+      "issue": 897,
+      "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
+      "kind": "waits-for",
+      "reason": "waits for ticket #896",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[896],null,null,null]",
+      "since": "2026-12-29T18:16:43.076Z"
     }
   ]
 }
