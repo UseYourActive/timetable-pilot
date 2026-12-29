@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:35:27.097Z",
+  "at": "2026-12-29T09:36:36.457Z",
   "limit": null,
   "tickets": [
     {
@@ -41,11 +41,11 @@
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
-      "kind": "pr",
-      "reason": "PR #810 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,810,null,null,null,null,null]",
-      "since": "2026-12-29T09:29:54.545Z"
+      "state": "[\"next\",null,null,810,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T09:36:36.457Z"
     },
     {
       "issue": 270,
@@ -149,13 +149,11 @@
     {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #809",
-      "also": [
-        "PR #809 is being changed"
-      ],
-      "state": "[\"running\",null,null,809,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T09:35:27.097Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,809,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T09:36:36.457Z"
     },
     {
       "issue": 450,
@@ -297,11 +295,11 @@
     {
       "issue": 808,
       "title": "Unreliable test in frontend/src/App.test.tsx (7e775e66f639)",
-      "kind": "pr",
-      "reason": "PR #812 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,812,null,null,null,null,null]",
-      "since": "2026-12-29T09:30:44.367Z"
+      "state": "[\"next\",null,null,812,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T09:36:36.457Z"
     },
     {
       "issue": 813,
