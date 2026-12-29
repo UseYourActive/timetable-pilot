@@ -24,13 +24,13 @@ const PAGES: Page[] = ['search', 'timetables', 'exams', ...STAFF_PAGES];
  * one, the public search is the start page (#45).
  */
 function pageFromHash(): Page {
-  const name = window.location.hash.slice(1);
+  const name = globalThis.location.hash.slice(1);
   return (PAGES as string[]).includes(name) ? (name as Page) : 'search';
 }
 
 /** The place of the present entry among those of the application; undefined when the browser made the entry. */
 function entryNumber(): number | undefined {
-  const state = window.history.state as { entry?: number } | null;
+  const state = globalThis.history.state as { entry?: number } | null;
   return state?.entry;
 }
 
@@ -58,7 +58,7 @@ export function App() {
   const entry = useRef(0);
   useEffect(() => {
     entry.current = entryNumber() ?? 0;
-    window.history.replaceState({ entry: entry.current }, '');
+    globalThis.history.replaceState({ entry: entry.current }, '');
   }, []);
 
   /** For a page the user chooses: a new entry in the history, so "back" returns to the page before (#568). */
@@ -66,12 +66,12 @@ export function App() {
     if (next === page) return;
     setPageState(next);
     entry.current += 1;
-    window.history.pushState({ entry: entry.current }, '', `#${next}`);
+    globalThis.history.pushState({ entry: entry.current }, '', `#${next}`);
   };
   /** For a page the program chooses, after logout or without login: no new entry. */
   const replacePage = (next: Page) => {
     setPageState(next);
-    window.history.replaceState(window.history.state, '', `#${next}`);
+    globalThis.history.replaceState(globalThis.history.state, '', `#${next}`);
   };
 
   // Set while the open page has unsaved changes: the question to ask before it is left (#565).
@@ -85,7 +85,7 @@ export function App() {
       const next = pageFromHash();
       // An address typed by the user is a new entry without a number; the same address again is the same entry.
       const reached = entryNumber() ?? entry.current + (next === page ? 0 : 1);
-      window.history.replaceState({ entry: reached }, '');
+      globalThis.history.replaceState({ entry: reached }, '');
       const steps = reached - entry.current;
       if (!askFirst || next === page) {
         entry.current = reached;
@@ -94,14 +94,14 @@ export function App() {
         return;
       }
       // Return to the entry of the page on the screen until the user has decided; no entry is lost.
-      window.history.go(-steps);
+      globalThis.history.go(-steps);
       askFirst(() => {
         setPageState(next);
-        window.history.go(steps);
+        globalThis.history.go(steps);
       });
     };
-    window.addEventListener('popstate', onMove);
-    return () => window.removeEventListener('popstate', onMove);
+    globalThis.addEventListener('popstate', onMove);
+    return () => globalThis.removeEventListener('popstate', onMove);
   }, [askFirst, page]);
 
   // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).
