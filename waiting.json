@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:24:18.134Z",
+  "at": "2026-12-29T03:26:28.007Z",
   "limit": null,
   "tickets": [
     {
@@ -15,12 +15,12 @@
       "issue": 119,
       "title": "Thesis: complete check",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #721",
+      "reason": "running: code-reviewer on PR #721",
       "also": [
-        "next: code-reviewer starts for a review"
+        "PR #721 is being changed"
       ],
-      "state": "[\"running\",null,null,721,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T03:24:18.134Z"
+      "state": "[\"running\",null,null,721,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T03:26:28.007Z"
     },
     {
       "issue": 120,
@@ -331,13 +331,11 @@
     {
       "issue": 533,
       "title": "HTML export and calendars keep the old place of a class after a move by hand",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #752",
-      "also": [
-        "PR #752 is being changed"
-      ],
-      "state": "[\"running\",null,null,752,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T03:16:54.294Z"
+      "kind": "pr",
+      "reason": "PR #752 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,752,null,null,null,null,null]",
+      "since": "2026-12-29T03:26:28.007Z"
     },
     {
       "issue": 537,
@@ -560,11 +558,11 @@
     {
       "issue": 621,
       "title": "One file per lesson, so that PRs no longer conflict in docs/lessons.md",
-      "kind": "pr",
-      "reason": "PR #747 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,747,null,null,null,null,null]",
-      "since": "2026-12-29T03:13:49.516Z"
+      "state": "[\"next\",null,null,747,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T03:26:28.007Z"
     },
     {
       "issue": 623,
@@ -666,6 +664,24 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
       "since": "2026-12-29T01:58:50.846Z"
+    },
+    {
+      "issue": 757,
+      "title": "Quick check fails offline for timetable-export: the workspace lacks its Quarkus deployment artifacts",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T03:26:28.007Z"
+    },
+    {
+      "issue": 758,
+      "title": "Quick check: run the thesis listing tests when a class cited in the thesis changes",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T03:26:28.007Z"
     }
   ]
 }
