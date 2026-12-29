@@ -385,9 +385,14 @@ jobs:
         run: tools/ci/maven-plugins.sh
       - name: Build the modules of the images (verify, so the saved Maven cache holds its plugins)
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
-      - name: Client packages and the browser
+      - name: Client packages
         working-directory: frontend
-        run: npm ci --ignore-scripts && npm run e2e:browser
+        run: npm ci --ignore-scripts
+      - name: Chromium of the pinned Playwright version
+        # Without apt-get, and with a limit of its own (#836): see the job ui-speed
+        timeout-minutes: 5
+        working-directory: frontend
+        run: npm run e2e:browser
       - name: Start the stack with the development users and the secrets of its Keycloak clients
         run: node tools/e2e/stack.mjs
       - name: Main path from import to export, then accessibility of every page
@@ -475,6 +480,9 @@ jobs:
       - run: npm run gen
       - name: Chromium of the pinned Playwright version
         # The locally installed @playwright/test, not npx, so nothing is fetched outside the lock file.
+        # No system packages: the runner image has every library of Chromium, and a slow Ubuntu mirror cancelled the
+        # job (#836). A step that reaches its own limit fails with a message; a job that reaches its limit is cancelled.
+        timeout-minutes: 5
         run: npm run e2e:browser
       - name: First 10 of 182 sheets within the Q005 limit
         env: { CI: 'true' }
@@ -738,17 +746,23 @@ jobs:
       - name: Build the modules of the images (verify, like the e2e job, so a saved Maven cache holds its plugins)
         id: build
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
-      - name: Client packages (the detector is pinned in the lock file) and the browser
+      - name: Client packages (the detector is pinned in the lock file)
         id: packages
         working-directory: frontend
-        run: npm ci --ignore-scripts && npm run e2e:browser
+        run: npm ci --ignore-scripts
+      - name: Chromium of the pinned Playwright version
+        id: browser
+        # Without apt-get, and with a limit of its own (#836): see the job ui-speed
+        timeout-minutes: 5
+        working-directory: frontend
+        run: npm run e2e:browser
       - name: The detector reports a page with planted faults
         id: planted
         run: node --test --test-reporter=spec tools/design/planted.test.mjs
       # The pages are scanned also after a failed planted-fault test: the job is red then, and the findings still help.
       - name: Start the stack with the development users and the secrets of its Keycloak clients
         id: stack
-        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' && steps.browser.outcome == 'success' }}
         run: node tools/e2e/stack.mjs
       - name: Fill the pages with the sample (main path of the browser tests)
         id: sample
@@ -762,7 +776,7 @@ jobs:
       - name: A report also when the scan never started
         if: always() && hashFiles('design-scan/report.md') == ''
         env:
-          WHY: 'a step before the scan failed: build ${{ steps.build.outcome }}, packages ${{ steps.packages.outcome }}, planted ${{ steps.planted.outcome }}, stack ${{ steps.stack.outcome }}, sample ${{ steps.sample.outcome }}'
+          WHY: 'a step before the scan failed: build ${{ steps.build.outcome }}, packages ${{ steps.packages.outcome }}, browser ${{ steps.browser.outcome }}, planted ${{ steps.planted.outcome }}, stack ${{ steps.stack.outcome }}, sample ${{ steps.sample.outcome }}'
         run: node tools/design/report.mjs --crash "$WHY"
       - name: Report into the job summary
         if: always()

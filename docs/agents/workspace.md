@@ -26,7 +26,7 @@ When the server does not start, the setup says so and why, for example `setup fa
 ```bash
 node tools/workspace/setup.mjs --frontend
 cd frontend
-npm run e2e:browser   # once: Chromium of the pinned Playwright version
+npm run e2e:browser   # once: Chromium of the pinned Playwright version (a Linux machine without its libraries: npm run e2e:browser:deps)
 npm run e2e
 ```
 
