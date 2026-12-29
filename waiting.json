@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:51:48.222Z",
+  "at": "2026-12-29T20:52:31.163Z",
   "limit": null,
   "tickets": [
     {
@@ -197,10 +197,10 @@
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
       "kind": "pr",
-      "reason": "PR #909 is approved and waits to be merged; 4 tickets wait for its files",
+      "reason": "PR #909 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,909,null,null,null,null,null]",
-      "since": "2026-12-29T20:51:48.222Z"
+      "state": "[\"pr\",\"checks\",null,909,null,null,null,null,null]",
+      "since": "2026-12-29T20:52:31.163Z"
     },
     {
       "issue": 885,
