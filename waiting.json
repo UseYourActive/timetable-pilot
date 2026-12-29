@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T15:15:48.810Z",
+  "at": "2026-12-29T15:16:44.689Z",
   "limit": null,
   "tickets": [
     {
@@ -172,15 +172,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T05:39:35.784Z"
-    },
-    {
-      "issue": 846,
-      "title": "A stalled Maven download uses up the whole budget of tools/ci/maven-plugins.sh and gets no second try",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T15:15:48.810Z"
     }
   ]
 }
