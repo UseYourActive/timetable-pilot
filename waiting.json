@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:00:13.835Z",
+  "at": "2026-12-29T08:01:43.229Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T07:58:23.786Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T08:01:43.229Z"
     },
     {
       "issue": 519,
@@ -320,11 +320,11 @@
     {
       "issue": 737,
       "title": "CI: Cyrillic names and moved files make a pull request run the wrong jobs",
-      "kind": "pr",
-      "reason": "PR #802 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,802,null,null,null,null,null]",
-      "since": "2026-12-29T07:52:39.337Z"
+      "state": "[\"next\",null,null,802,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T08:01:43.229Z"
     },
     {
       "issue": 761,
