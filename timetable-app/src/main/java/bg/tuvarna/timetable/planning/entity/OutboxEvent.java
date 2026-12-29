@@ -32,6 +32,8 @@ public record OutboxEvent(
     /** Written, not yet handled by a reader. */
     PENDING,
     /** A reader has handled it. */
-    HANDLED
+    HANDLED,
+    /** Every allowed try of the reader failed; it is not tried again (ticket #541). */
+    GIVEN_UP
   }
 }

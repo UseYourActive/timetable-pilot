@@ -12,7 +12,8 @@ import org.jboss.logging.Logger;
  * Observes {@link PlanningFinished} and calls every {@link Exporter} on its own (ADR 0009). Each
  * exporter builds and stores its file in its own transaction, apart from the claim transaction that
  * holds the event's row lock: one that throws, or whose file the database rejects, is rolled back
- * and logged, and the others still run, store their files and the event is still marked handled.
+ * and logged, and the others still run and store their files. The failure is reported to the event,
+ * so the claimer tries it again later (ticket #541); files that were stored are then replaced.
  */
 @ApplicationScoped
 public class ExportDispatcher {
@@ -43,6 +44,7 @@ public class ExportDispatcher {
             "Exporter %s failed for timetable %s",
             exporter.getClass().getName(),
             event.timetableId());
+        event.failures().add(exporter.format());
       }
     }
   }

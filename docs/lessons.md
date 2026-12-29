@@ -140,6 +140,10 @@ When the plan has no tokens left, the model step ends within a second and the wo
 
 ## CI and outside services
 
+### The plugins were there, but the JUnit provider of Surefire was not (2026-12-28, [#602](https://github.com/UseYourActive/timetable-pilot/issues/602))
+On #571 (2026-12-28, run 52306556715) the `backend` job passed `maven-plugins.sh` and then failed on 429 for `surefire-junit-platform:3.7.0`, before the first test. Surefire picks its JUnit provider only while it runs tests, so `resolve-plugins` does not list it, and a cache saved by a job that runs no test (`e2e`, the mutation shards) lacks it ([#602](https://github.com/UseYourActive/timetable-pilot/issues/602)).
+**Rule:** an artifact that a plugin chooses only while it runs is fetched explicitly too, with one `dependency:get -Dartifact` per Maven call: with two in one call the last option wins for both, and Maven still says BUILD SUCCESS.
+
 ### Testcontainers built an image in 28 s that Compose built in 3 s (2026-12-28, #432)
 `TimetableServiceIT` built the server and export images with `ImageFromDockerfile`. Testcontainers sends the files through the Docker API to the old builder, without BuildKit and without the layers of Compose: 18 to 28 s for the server and 10 to 20 s for the export service in `container`, on the longest path of the job. #280 had assumed that Compose could reuse these layers.
 **Rule:** before moving steps around, read the time stamps inside the longest step. An image that Compose builds too is built with `docker build`, from the same Dockerfile, so that both share their layers.

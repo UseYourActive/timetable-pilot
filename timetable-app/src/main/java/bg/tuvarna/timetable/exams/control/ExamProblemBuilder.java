@@ -45,13 +45,35 @@ public final class ExamProblemBuilder {
   private ExamProblemBuilder() {}
 
   /**
+   * The problem to plan.
+   *
    * @param input the session document
    * @param rooms the room catalog
    * @param gaps the configured minimum gaps
    * @param weights the rule levels and weights
+   * @throws IllegalArgumentException when it cannot be planned, such as an exam that no start time
+   *     lets end by 20:00 (rule E1)
    */
   public static ExamSchedule build(
       ExamSessionInput input, List<Room> rooms, ExamGaps gaps, ExamConstraintWeights weights) {
+    return build(input, rooms, gaps, weights, true);
+  }
+
+  /**
+   * The problem to put stored placements back into. Exams that end after 20:00 are not refused, so
+   * schedules stored before they were (#539) still open.
+   */
+  static ExamSchedule buildToRead(
+      ExamSessionInput input, List<Room> rooms, ExamGaps gaps, ExamConstraintWeights weights) {
+    return build(input, rooms, gaps, weights, false);
+  }
+
+  private static ExamSchedule build(
+      ExamSessionInput input,
+      List<Room> rooms,
+      ExamGaps gaps,
+      ExamConstraintWeights weights,
+      boolean refuseLate) {
     ExamSessionInput.Session in = input.session();
     ExamSession session = session(in, gaps);
     List<ExamSlot> slots = slots(in, input.nonExamDays() == null ? List.of() : input.nonExamDays());
@@ -65,7 +87,7 @@ public final class ExamProblemBuilder {
       if (!ids.add(exam.id())) {
         throw new IllegalArgumentException("Duplicate exam id " + exam.id());
       }
-      exams.add(exam(exam, in.kind(), slots, usable));
+      exams.add(exam(exam, in.kind(), slots, usable, refuseLate));
     }
     return new ExamSchedule(
         session,
@@ -164,16 +186,28 @@ public final class ExamProblemBuilder {
   }
 
   private static Exam exam(
-      ExamInput in, ExamKind sessionKind, List<ExamSlot> slots, List<Room> rooms) {
+      ExamInput in,
+      ExamKind sessionKind,
+      List<ExamSlot> slots,
+      List<Room> rooms,
+      boolean refuseLate) {
     if (in.examiners().isEmpty()) {
       throw new IllegalArgumentException("Exam " + in.id() + " has no examiner");
     }
     int duration = in.durationHours() == null ? DEFAULT_DURATION : in.durationHours();
-    int minutes = Exam.minutes(duration);
+    // Minutes of the day, because LocalTime starts again at 00:00 after midnight.
+    int latestStart = DAY_END.toSecondOfDay() / 60 - Exam.minutes(duration);
     List<ExamSlot> fitting =
-        slots.stream().filter(slot -> !slot.start().plusMinutes(minutes).isAfter(DAY_END)).toList();
-    if (fitting.isEmpty()) {
-      throw new IllegalArgumentException("Exam " + in.id() + " does not fit before " + DAY_END);
+        slots.stream().filter(slot -> slot.startMinute() <= latestStart).toList();
+    if (fitting.isEmpty() && refuseLate) {
+      throw new IllegalArgumentException(
+          "Изпит "
+              + in.id()
+              + ": "
+              + duration
+              + " ак. ч. не завършват до "
+              + DAY_END
+              + " от нито един начален час");
     }
     Set<String> allowed = in.rooms() == null ? Set.of() : Set.copyOf(in.rooms());
     List<StudentGroup> groups =
@@ -198,16 +232,18 @@ public final class ExamProblemBuilder {
     ExamSessionInput.FixedSlot fixed = in.fixed();
     if (fixed != null) {
       ExamSlot slot =
-          fitting.stream()
-              .filter(s -> s.date().equals(fixed.date()) && s.start().equals(fixed.start()))
-              .findFirst()
-              .orElseThrow(() ->
-                  new IllegalArgumentException(
-                      "Fixed slot of " + in.id() + " is outside the session"));
+          (refuseLate ? fitting : slots)
+              .stream()
+                  .filter(s -> s.date().equals(fixed.date()) && s.start().equals(fixed.start()))
+                  .findFirst()
+                  .orElseThrow(() ->
+                      new IllegalArgumentException(
+                          "Fixed slot of " + in.id() + " is outside the session"));
       Room room =
           fixed.room() == null
               ? null
               : rooms.stream().filter(r -> r.id().equals(fixed.room())).findFirst().orElse(null);
+      exam.keepSlot(slot);
       exam.place(slot, room, room != null);
       if (room == null) {
         // Only the slot is agreed: keep it out of the slot moves by giving it that slot alone.
