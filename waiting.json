@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T20:13:28.156Z",
+  "at": "2026-12-29T20:14:24.251Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,13 @@
     {
       "issue": 884,
       "title": "Изпити: make an exam session from the imported perfokartas, with a checkbox per exam",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,909,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T20:13:28.156Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #909",
+      "also": [
+        "PR #909 is being changed"
+      ],
+      "state": "[\"running\",null,null,909,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T20:14:24.251Z"
     },
     {
       "issue": 885,
@@ -351,11 +353,11 @@
     {
       "issue": 911,
       "title": "CI: Maven sleeps through its whole try while it reads the repository prefixes from Maven Central",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-29T20:13:28.156Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-29T20:14:24.251Z"
     },
     {
       "issue": 912,
