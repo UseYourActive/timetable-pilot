@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T18:06:41.289Z",
+  "at": "2026-12-29T18:07:25.410Z",
   "limit": null,
   "tickets": [
     {
@@ -192,22 +192,13 @@
       "since": "2026-12-29T17:02:13.054Z"
     },
     {
-      "issue": 875,
-      "title": "Let staff correct the rooms (seats, type, equipment) and close a room that cannot be used",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T18:03:19.035Z"
-    },
-    {
       "issue": 876,
       "title": "Tell students and teachers what changed since the previous published timetable",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T17:25:47.250Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T18:07:25.410Z"
     },
     {
       "issue": 878,
@@ -325,6 +316,17 @@
       "also": [],
       "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",890,null,null,null,null,null]",
       "since": "2026-12-29T18:06:41.289Z"
+    },
+    {
+      "issue": 892,
+      "title": "Зали: a page for staff with every room, a form to correct or close one, and the count of confirmed rooms",
+      "kind": "waits-for",
+      "reason": "waits for ticket #891",
+      "also": [
+        "waits until 2027-01-09 00:00 UTC (line `Not before:`)"
+      ],
+      "state": "[\"waits-for\",null,null,null,null,[891],null,null,null]",
+      "since": "2026-12-29T18:07:25.410Z"
     }
   ]
 }
