@@ -5,7 +5,7 @@ skinparam defaultFontSize 13
 skinparam defaultFontColor #000000
 skinparam backgroundColor #FFFFFF
 {
-  { <b>Учебен разпис — ТУ Варна (пилот)   | . | {+ Вход   } }
+  { <b>Учебен разпис – ТУ Варна (пилот)   | . | {+ Вход   } }
   {/ <b>Моят разпис</b> | Разписи | Изпити }
   <b>Намерете своя разпис  
   {+

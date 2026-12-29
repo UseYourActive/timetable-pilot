@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="438" viewBox="0 0 640 438" font-family="DejaVu Sans" font-size="13">
 <rect width="640" height="438" fill="#ffffff"/>
-<text x="70" y="16.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Твърда част на оценката (0 = всички твърди правила спазени)</text>
+<text x="70" y="16.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Задължителна част на оценката (0 = всички задължителни правила спазени)</text>
 <line x1="70" y1="180.0" x2="610" y2="180.0" stroke="#ddd" stroke-width="0.8"/>
 <text x="64" y="180.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-50</text>
 <line x1="70" y1="150.0" x2="610" y2="150.0" stroke="#ddd" stroke-width="0.8"/>
@@ -16,7 +16,7 @@
 <path d="M77.9,156.0 L87.0,141.0 L95.5,129.0 L103.2,117.0 L110.9,105.0 L118.6,99.0 L126.3,87.0 L134.0,84.0 L141.7,75.0 L149.5,63.0 L157.9,63.0 L165.7,60.0 L173.4,60.0 L181.1,60.0 L188.8,60.0 L196.5,60.0 L204.2,60.0 L211.9,60.0 L219.7,60.0 L227.4,60.0 L235.9,60.0 L243.6,60.0 L251.3,60.0 L259.0,60.0 L266.7,60.0 L274.4,60.0 L282.1,60.0 L289.9,60.0 L297.6,60.0 L305.3,60.0 L313.0,60.0 L320.7,60.0 L329.2,60.0 L336.9,60.0 L344.6,60.0 L352.3,60.0 L360.1,60.0 L367.8,60.0 L375.5,60.0 L383.2,60.0 L390.9,60.0 L398.6,60.0 L406.3,60.0 L414.8,60.0 L422.5,60.0 L430.3,60.0 L438.0,60.0 L445.7,60.0 L453.4,60.0 L461.1,60.0 L468.8,60.0 L476.5,60.0 L484.3,60.0 L492.0,60.0 L500.5,60.0 L508.2,60.0 L515.9,60.0 L523.6,60.0 L531.3,60.0 L539.0,60.0" fill="none" stroke="#c0392b" stroke-width="2"/>
 <circle cx="77.9" cy="156.0" r="4" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
 <rect x="70" y="30" width="540" height="150" fill="none" stroke="#999" stroke-width="0.8"/>
-<text x="70" y="212.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Мека част на оценката (по-близо до 0 е по-добре)</text>
+<text x="70" y="212.0" font-size="12" text-anchor="start" dominant-baseline="central" font-weight="bold" fill="#1a1a1a">Препоръчителна част на оценката (по-близо до 0 е по-добре)</text>
 <line x1="70" y1="376.0" x2="610" y2="376.0" stroke="#ddd" stroke-width="0.8"/>
 <text x="64" y="376.0" font-size="11" text-anchor="end" dominant-baseline="central" font-weight="normal" fill="#1a1a1a">-2500</text>
 <line x1="70" y1="346.0" x2="610" y2="346.0" stroke="#ddd" stroke-width="0.8"/>
