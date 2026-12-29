@@ -230,4 +230,14 @@ class DatasetServiceTest {
       return Optional.empty();
     }
   }
+
+  @Test
+  void the_escape_of_character_0_is_told_from_its_spelling() {
+    assertThat(DatasetService.hasCharacterZero("{\"a\":\"\\u0000\"}")).isTrue();
+    assertThat(DatasetService.hasCharacterZero("\\u0000")).isTrue();
+    assertThat(DatasetService.hasCharacterZero("\\\\\\u0000")).isTrue();
+    assertThat(DatasetService.hasCharacterZero("\\\\u0000 \\u0000")).isTrue();
+    assertThat(DatasetService.hasCharacterZero("{\"a\":\"\\\\u0000\"}")).isFalse();
+    assertThat(DatasetService.hasCharacterZero("{\"a\":\"0000\"}")).isFalse();
+  }
 }

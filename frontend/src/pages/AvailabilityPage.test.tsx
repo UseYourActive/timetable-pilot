@@ -237,8 +237,11 @@ describe('AvailabilityPage', () => {
       expect(close()).toBe(true);
       fireEvent.mouseDown(cell(FREE));
       expect(close()).toBe(false);
+      const removed = vi.spyOn(window, 'removeEventListener');
       fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
       await screen.findByText('Записано.');
+      // An effect takes the question back, which may run after the text is in the page.
+      await waitFor(() => expect(removed).toHaveBeenCalledWith('beforeunload', expect.any(Function)));
       expect(close()).toBe(true);
     });
   });

@@ -269,6 +269,88 @@ describe('SearchPage', () => {
     });
   });
 
+  describe('the exams of the student (#494)', () => {
+    const calendars = ['g1', 'g2'].map((key) => ({ key, name: `Изпити ${key}`, kind: 'GROUP', url: `/api/exam-calendars/${key}` }));
+    const exam = {
+      id: '1', discipline: 'Физика', kind: 'REGULAR', examiners: ['Иванов'], groups: ['СИТ 2 к. гр. 1'],
+      students: 30, durationHours: 3, date: '2999-01-25', start: '08:00', room: '201',
+    };
+    const withExams = () =>
+      json({ group: 'СИТ 2к. 1а', exams: [{ examScheduleId: 'a', studyForm: 'FULL_TIME', exam }], calendars });
+    const withTimetable = () => json({ timetableId: RUN, subgroup: 'а', sheets: [sheet] });
+    const refused = (status: number) => () => json({ title: 'no', status }, status);
+    const lookUp = (timetable: Handler, exams: Handler) => {
+      serve();
+      server.routes.set('GET /api/students/1/timetable', timetable);
+      server.routes.set('GET /api/students/1/exams', exams);
+      render(<SearchPage runs={[published]} grid={DEFAULT_GRID} />);
+      fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '1' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+    };
+    const heading = () => screen.queryByRole('heading', { name: 'Моите изпити' });
+    const timetableRegion = () => screen.findByRole('region', { name: /^Разпис .* 2 курс група 1$/ });
+
+    it.each([
+      ['with a timetable', withTimetable],
+      ['without a timetable', refused(404)],
+    ])('shows the exams by date and every calendar %s', async (_, timetable) => {
+      lookUp(timetable, withExams);
+      expect(await screen.findByRole('heading', { name: 'Моите изпити', level: 2 })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^25\.01\.2999 г\./, level: 3 })).toBeInTheDocument();
+      expect(screen.getByText('Физика')).toBeInTheDocument();
+      expect(screen.getAllByRole('region', { name: /^Календар Изпити/ })).toHaveLength(2);
+      if (timetable === withTimetable) expect(await timetableRegion()).toBeInTheDocument();
+      else expect(screen.getByText(NOT_FOUND_NUMBER)).toBeInTheDocument();
+    });
+
+    it('moves to the exams only when no timetable was found', async () => {
+      lookUp(refused(404), withExams);
+      await waitFor(() => expect(heading()).toHaveFocus());
+      server.routes.set('GET /api/students/1/timetable', withTimetable);
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+      await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+      expect(heading()).toBeInTheDocument();
+    });
+
+    it('shows neither the section nor an error when the number has no exams', async () => {
+      lookUp(withTimetable, refused(404));
+      expect(await timetableRegion()).toBeInTheDocument();
+      expect(calls('/api/students/1/exams')).toHaveLength(1);
+      expect(heading()).not.toBeInTheDocument();
+      expect(screen.queryByText(/Изпитите не могат/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [429, /Твърде много опити/],
+      [500, /Сървърът не успя/],
+    ])('warns in the section after an answer %i and still shows the timetable', async (status, reason) => {
+      lookUp(withTimetable, refused(status));
+      expect(await timetableRegion()).toBeInTheDocument();
+      const card = heading()!.closest<HTMLElement>('.MuiPaper-root')!;
+      const warning = within(card).getByRole('alert');
+      expect(warning).toHaveTextContent('Изпитите не могат да бъдат заредени.');
+      expect(warning).toHaveTextContent(reason);
+    });
+
+    it('removes the exams when a filter is chosen', async () => {
+      lookUp(withTimetable, withExams);
+      await screen.findByRole('heading', { name: 'Моите изпити' });
+      fireEvent.mouseDown(await screen.findByLabelText('Курс'));
+      fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '2' }));
+      expect(await screen.findByText('Намерен е 1 разпис.')).toBeInTheDocument();
+      expect(heading()).not.toBeInTheDocument();
+    });
+
+    it('removes the exams of the former number while the next search runs', async () => {
+      lookUp(withTimetable, withExams);
+      await screen.findByRole('heading', { name: 'Моите изпити' });
+      server.routes.set('GET /api/students/1/exams', () => new Promise<Response>(() => undefined));
+      fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+      expect(heading()).not.toBeInTheDocument();
+    });
+  });
+
   it('opens a shared link with its filters and asks the server for them', async () => {
     window.history.replaceState(null, '', '/?specialty=Софтуерни+и+интернет+технологии&course=2&group=1#search');
     serve();

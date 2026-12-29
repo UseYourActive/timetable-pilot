@@ -41,7 +41,15 @@ export function ExamSessionForm({ onImported }: Props) {
 
   async function read(file: File) {
     setError(undefined);
-    const { doc: read, error: problem } = parseSessionDocument(await file.text());
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setDoc(undefined);
+      setFileError('Файлът не може да бъде прочетен. Проверете дали още е на същото място и го изберете отново.');
+      return;
+    }
+    const { doc: read, error: problem } = parseSessionDocument(text);
     setFileError(problem);
     setDoc(read);
     if (!read) return;
@@ -109,6 +117,8 @@ export function ExamSessionForm({ onImported }: Props) {
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) void read(file);
+              // a corrected file with the same name must start a new change event
+              e.target.value = '';
             }}
           />
         </Button>

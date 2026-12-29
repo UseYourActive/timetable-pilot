@@ -2,6 +2,8 @@ package bg.tuvarna.timetable.planning.boundary;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -151,5 +153,52 @@ class TeachersResourceTest {
 
   private static io.restassured.response.Response put(Map<String, Object> body) {
     return given().contentType(ContentType.JSON).body(body).put("/api/teacher-availability");
+  }
+
+  @Test
+  void a_list_with_a_gap_names_the_field_and_keeps_the_stored_one() {
+    put(Map.of("teacher", TEACHER, "slots", List.of(slot("MONDAY", 5, "UNWANTED"))))
+        .then()
+        .statusCode(200);
+
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"teacher\": \"" + TEACHER + "\", \"slots\": [null]}")
+        .put("/api/teacher-availability")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Грешно поле slots"))
+        .body("detail", containsString("null"));
+    assertThat(storedSlots()).containsExactly("5 UNWANTED");
+  }
+
+  @Test
+  void a_teacher_name_has_at_most_200_characters() {
+    List<Map<String, Object>> slots = List.of(slot("MONDAY", 5, "UNWANTED"));
+    List<String> before = storedTeachers();
+    for (int length : List.of(201, 300)) {
+      put(Map.of("teacher", "Ж".repeat(length), "slots", slots))
+          .then()
+          .statusCode(400)
+          .body("violations.field", hasItem(endsWith(".teacher")));
+    }
+    assertThat(storedTeachers()).isEqualTo(before);
+
+    String longest = "Ж".repeat(200);
+    put(Map.of("teacher", longest, "slots", slots))
+        .then()
+        .statusCode(200)
+        .body("teacher", equalTo(longest));
+    assertThat(storedTeachers()).contains(longest);
+    put(Map.of("teacher", longest, "slots", List.of())).then().statusCode(200);
+  }
+
+  private static List<String> storedTeachers() {
+    return given()
+        .get("/api/teacher-availability")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("teacher");
   }
 }

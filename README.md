@@ -22,7 +22,7 @@ The [milestones](https://github.com/UseYourActive/timetable-pilot/milestones) an
 
 ## Start it on your computer
 
-You need JDK 21, Node 24, Docker and PowerShell.
+You need JDK 21, Node 26, Docker and PowerShell.
 
 ```powershell
 ./scripts/bootstrap.ps1   # check the tools and install packages, once
@@ -34,7 +34,7 @@ Then open <http://localhost:5173>. The API is described at <http://localhost:809
 
 ## Start the whole system with Docker Compose
 
-Each module runs in its own container: client (nginx serving the built app and forwarding `/api` and `/auth`), server, export service, authentication service, Keycloak and two PostgreSQL databases. You need JDK 21, Node 24 (no `npm install`) and Docker.
+Each module runs in its own container: client (nginx serving the built app and forwarding `/api` and `/auth`), server, export service, authentication service, Keycloak and two PostgreSQL databases. You need JDK 21, Node 26 (no `npm install`) and Docker.
 
 ```sh
 ./mvnw -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests
