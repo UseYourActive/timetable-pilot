@@ -32,7 +32,7 @@
     Moves: half of them are the two general kinds Timefold takes by default (change, swap), which reach
     every timetable. The other half put a class directly beside another class of the same subgroup or
     teacher, together with a free room: that closes a gap in one step, and a random change rarely does.
-    Late acceptance compares with the score 50 steps ago, not 400 (the default): with 2,400 classes and
+    Late acceptance compares with the score 10 steps ago, not 400 (the default): with 2,400 classes and
     a few minutes the longer memory keeps accepting worse timetables until the time is over.
   -->
   <localSearch>
@@ -49,7 +49,7 @@
       </moveIteratorFactory>
     </unionMoveSelector>
     <acceptor>
-      <lateAcceptanceSize>50</lateAcceptanceSize>
+      <lateAcceptanceSize>10</lateAcceptanceSize>
     </acceptor>
     <forager>
       <acceptedCountLimit>1</acceptedCountLimit>
