@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T08:55:06.669Z",
+  "at": "2026-12-29T08:58:30.604Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #804: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #570: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",804,null,null,null,null,null]",
-      "since": "2026-12-29T08:11:53.283Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,570,null,null,null,null]",
+      "since": "2026-12-29T08:58:30.604Z"
     },
     {
       "issue": 252,
@@ -105,10 +105,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as ticket #252: `frontend/vite.config.ts`",
+      "reason": "same file as ticket #570: `frontend/src/lib/errors.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",null,252,null,null,null,null]",
-      "since": "2026-12-29T08:55:06.669Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/errors.ts\",null,570,null,null,null,null]",
+      "since": "2026-12-29T08:58:30.604Z"
     },
     {
       "issue": 396,
@@ -187,11 +187,11 @@
     {
       "issue": 518,
       "title": "Client: Разписи and the lesson editor reset no state at the start of an effect",
-      "kind": "pr",
-      "reason": "PR #804 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,804,null,null,null,null,null]",
-      "since": "2026-12-29T08:51:43.562Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T08:58:30.604Z"
     },
     {
       "issue": 519,
@@ -215,28 +215,28 @@
       "issue": 555,
       "title": "Моят разпис: a chosen teacher that the other filters rule out disappears from the field but still filters",
       "kind": "same-file",
-      "reason": "same file as PR #804: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #570: `frontend/src/pages/TimetablesPage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",804,null,null,null,null,null]",
-      "since": "2026-12-29T08:11:53.283Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",null,570,null,null,null,null]",
+      "since": "2026-12-29T08:58:30.604Z"
     },
     {
       "issue": 566,
       "title": "Search fields say \"No options\", \"Open\" and \"Clear\" in English",
       "kind": "same-file",
-      "reason": "same file as PR #804: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as ticket #252: `frontend/src/theme.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",804,null,null,null,null,null]",
-      "since": "2026-12-29T08:11:53.283Z"
+      "state": "[\"same-file\",null,\"frontend/src/theme.ts\",null,252,null,null,null,null]",
+      "since": "2026-12-29T08:58:30.604Z"
     },
     {
       "issue": 570,
       "title": "Генериране and Разписи are silent when the server stops answering during a run",
-      "kind": "same-file",
-      "reason": "same file as PR #804: `frontend/src/pages/TimetablesPage.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",804,null,null,null,null,null]",
-      "since": "2026-12-29T08:11:53.283Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T08:58:30.604Z"
     },
     {
       "issue": 595,
@@ -305,10 +305,10 @@
       "issue": 699,
       "title": "Моят разпис: \"back\" and \"forward\" move through the chosen filters",
       "kind": "same-file",
-      "reason": "same file as ticket #252: `frontend/src/pages/SearchPage.tsx`",
+      "reason": "same file as ticket #570: `frontend/src/App.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/SearchPage.tsx\",null,252,null,null,null,null]",
-      "since": "2026-12-29T07:58:23.786Z"
+      "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,570,null,null,null,null]",
+      "since": "2026-12-29T08:58:30.604Z"
     }
   ]
 }
