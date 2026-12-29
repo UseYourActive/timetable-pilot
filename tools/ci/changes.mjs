@@ -21,13 +21,19 @@ export function choose(files) {
 }
 
 /**
- * The job `alerts` (#317) runs `promtool` on the alert rules; it is the only job that runs when listed files
+ * The job `alerts` (#317) runs `promtool` on the alert rules; like `design` it runs when listed files
  * change, not unless they are unrelated: the rules, the configuration of Prometheus and the workflow itself.
  */
 export const ALERT_FILES = [/^monitoring\/prometheus\//, /^\.github\/workflows\/ci\.yml$/];
 
 /** @param {string[]} files @returns {boolean} must the job `alerts` run */
 export const alertsChanged = (files) => files.some((f) => ALERT_FILES.some((re) => re.test(f)));
+
+/** The job `design` (#446) scans the rendered pages: when the client, the scan, the Node version or the workflow changes. */
+export const DESIGN_FILES = [/^frontend\//, /^tools\/design\//, /^\.nvmrc$/, /^\.github\/workflows\/ci\.yml$/];
+
+/** @param {string[]} files @returns {boolean} must the job `design` run */
+export const designChanged = (files) => files.some((f) => DESIGN_FILES.some((re) => re.test(f)));
 
 /**
  * The job `sonar-github` (#638) analyses `.github/` alone when `backend`, whose SonarQube analysis reads it too, is
@@ -73,7 +79,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
   for (const { name, title } of REUSED) if (prints[name] && !chosen[name]) console.log(`${title} passed before with exactly these files: ${prints[name]}`);
   const alerts = files.length ? alertsChanged(files) : true;
-  const lines = [...Object.entries(chosen).map(([job, run]) => `${job}=${run}`), `alerts=${alerts}`,
+  const design = files.length ? designChanged(files) : true;
+  const lines = [...Object.entries(chosen).map(([job, run]) => `${job}=${run}`), `alerts=${alerts}`, `design=${design}`,
     `sonar-github=${sonarGithub(chosen, files)}`,
     ...Object.entries(prints).map(([name, print]) => `${name}-inputs=${print}`)];
   console.log(lines.join('\n'));

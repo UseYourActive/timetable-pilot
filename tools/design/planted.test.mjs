@@ -1,7 +1,7 @@
 // A page with planted faults goes through the same chain as the real pages (Chromium, DevTools port,
 // `impeccable detect --cdp`, report.mjs) and must come out reported (#217). Needs the client packages and a
-// browser: the workflow design.yml installs both and runs this file first. Without them (the tools job of
-// ci.yml) the test says so and is skipped.
+// browser: the job `design` of ci.yml installs both and runs this file first. Without them (its job
+// `tools`) the test says so and is skipped.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -28,7 +28,7 @@ const PLANTED = `<!doctype html><html lang="bg"><head><title>planted-fault</titl
 <p style="font-size:10px;color:#222">Твърде дребен текст на тялото, който се чете трудно от всеки потребител.</p>
 </main></body></html>`;
 
-test('a page with low-contrast and tiny text is reported', { skip: ready ? false : 'needs frontend/node_modules and a Chromium (design.yml)', timeout: 180_000 }, async () => {
+test('a page with low-contrast and tiny text is reported', { skip: ready ? false : 'needs frontend/node_modules and a Chromium (job design of ci.yml)', timeout: 180_000 }, async () => {
   const port = 9334;
   const browser = await launch(port);
   try {
@@ -39,7 +39,7 @@ test('a page with low-contrast and tiny text is reported', { skip: ready ? false
     assert.ok(rules.includes('low-contrast'), `low contrast is found, got ${rules.join(', ')}`);
     assert.ok(rules.includes('tiny-text'), `tiny text is found, got ${rules.join(', ')}`);
     const md = comment({ results: [{ page: 'planted', role: 'visitor', viewport: 'desktop', findings }] });
-    assert.match(md, /`low-contrast` Low contrast text \| useful \|/);
+    assert.match(md, /`low-contrast` Low contrast text \| block \|/);
     assert.match(md, /#cccccc on #ffffff/);
   } finally {
     await browser.close();

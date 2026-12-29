@@ -37,6 +37,8 @@ jobs:
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
       alerts: ${{ steps.choose.outputs.alerts }}
+      # The design scan of the rendered pages (#446), only when frontend/, tools/design/, .nvmrc or this file changes.
+      design: ${{ steps.choose.outputs.design }}
       # The SonarQube analysis of .github/ alone (#638), only in a pull request that leaves out the backend job.
       sonar-github: ${{ steps.choose.outputs.sonar-github }}
     steps:
@@ -691,9 +693,112 @@ jobs:
         run: >-
           docker run --rm -v "$PWD/monitoring/prometheus/rules:/rules:ro" -w /rules --entrypoint promtool
           "$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' compose.yaml)" test rules timetable.test.yml
+  design:
+    # The detector of Impeccable scans every rendered page, filled with the sample, at 1280 px and 390 px
+    # (docs/quality/Q009-design-detector.md). A finding of a rule with the verdict "block" (tools/design/rules.mjs), a
+    # detector that misses the planted faults and a scan that did not run fail the job (#446); other findings are a hint.
+    needs: changes
+    if: needs.changes.outputs.design == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write # the one design comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          # Same key as the other Maven jobs (#304): the pom files and the plugin pre-fetch.
+          cache-dependency-path: |
+            **/pom.xml
+            tools/ci/maven-plugins.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
+      - name: Build the modules of the images (verify, like the e2e job, so a saved Maven cache holds its plugins)
+        id: build
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
+      - name: Client packages (the detector is pinned in the lock file) and the browser
+        id: packages
+        working-directory: frontend
+        run: npm ci --ignore-scripts && npm run e2e:browser
+      - name: The detector reports a page with planted faults
+        id: planted
+        run: node --test --test-reporter=spec tools/design/planted.test.mjs
+      # The pages are scanned also after a failed planted-fault test: the job is red then, and the findings still help.
+      - name: Start the stack with the development users and the secrets of its Keycloak clients
+        id: stack
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: node tools/e2e/stack.mjs
+      - name: Fill the pages with the sample (main path of the browser tests)
+        id: sample
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run e2e:stack -- --project main-path
+      - name: Scan every page at desktop and phone width
+        if: ${{ !cancelled() && steps.sample.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run design:scan
+      - name: A report also when the scan never started
+        if: always() && hashFiles('design-scan/report.md') == ''
+        env:
+          WHY: 'a step before the scan failed: build ${{ steps.build.outcome }}, packages ${{ steps.packages.outcome }}, planted ${{ steps.planted.outcome }}, stack ${{ steps.stack.outcome }}, sample ${{ steps.sample.outcome }}'
+        run: node tools/design/report.mjs --crash "$WHY"
+      - name: Report into the job summary
+        if: always()
+        env:
+          PLANTED: ${{ steps.planted.outcome }}
+        run: |
+          if [ "$PLANTED" != success ]; then
+            printf '\n> [!WARNING]\n> The test with planted faults did not pass (%s): the detector may miss faults, so the pull request cannot merge.\n' "$PLANTED" >> design-scan/report.md
+          fi
+          cat design-scan/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: One comment on the pull request, updated on every push
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        # The comment only informs: when GitHub refuses it, a warning says so and the gate below still decides.
+        run: |
+          keep_comment() {
+            local id
+            id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- design-scan -->"))) | .id') || return 1
+            id=${id%%$'\n'*}
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@design-scan/report.md" > /dev/null
+            else
+              gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@design-scan/report.md" > /dev/null
+            fi
+          }
+          if ! keep_comment; then echo "::warning title=Design scan::the comment could not be written; the report is in the job summary"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: design-scan, path: design-scan, if-no-files-found: ignore }
+      - name: Stop the stack
+        if: always()
+        run: node tools/e2e/stack.mjs --down
+      - name: Gate (no blocking finding, a detector that finds the planted faults, and a scan that ran)
+        if: always()
+        env:
+          PLANTED: ${{ steps.planted.outcome }}
+        run: |
+          failed=0
+          node tools/design/report.mjs --gate || failed=1
+          if [ "$PLANTED" != success ]; then
+            echo "Design gate: the test with planted faults did not pass ($PLANTED), so the detector cannot be trusted" >&2
+            failed=1
+          fi
+          exit "$failed"
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts, sonar-github]
+    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts, design, sonar-github]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:
