@@ -63,7 +63,7 @@ The build (`node tools/thesis/build.mjs [--pdf] [--final]`, ADR 0013) understand
 | `![Caption](diagrams/x.png){#fig:name}` | Figure Image and Figure Caption `Фиг. 3.1` below (PNG or JPEG) |
 | `Table: Caption {#tbl:name}` and a pipe table | Table Caption `Таблица 2.1` above, header row repeated |
 | `Listing: Caption {#lst:name}` and a fenced code block | Listing Caption `Листинг 4.1` above, Code Example |
-| `Listing: Caption {#lst:name}` and an empty fence `` ```java include=path from="text" to="text" `` | a listing copied by the build from the file of the repository, from the first line containing `from` to the next containing `to`; a missing file or line fails the build and `tools/thesis/thesis.test.mjs` |
+| `Listing: Caption {#lst:name}` and an empty fence `` ```java include=path from="text" to="text" `` | a listing copied by the build from the file of the repository, from the first line containing `from` to the next containing `to`; at most 60 lines (`LISTING_LINES`), because a `to` that moved copies far too much; a missing file or line and a longer listing fail the build and `tools/thesis/thesis.test.mjs` |
 | `$$ P = N / M $$ {#eq:name}` | Example Equation with `(5.1)` on the right |
 | `@fig:name`, `@tbl:name`, `@lst:name`, `@eq:name` | a cross-reference field (`Фиг. 3.1`; for formulas only `5.1`) |
 | `[@key]`, `[@a; @b]` | `[3]`, `[1; 2]` from `sources.md` (`- [key] entry`), numbered by first citation |
