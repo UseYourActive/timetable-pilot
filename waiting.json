@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:58:23.331Z",
+  "at": "2026-12-29T02:59:55.561Z",
   "limit": null,
   "tickets": [
     {
@@ -615,10 +615,10 @@
       "issue": 669,
       "title": "docs/lessons.md: the lesson of #191 still forbids double braces in inline code, which are safe since #604",
       "kind": "pr",
-      "reason": "PR #745 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #745 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,745,null,null,null,null,null]",
-      "since": "2026-12-29T02:58:23.331Z"
+      "state": "[\"pr\",\"checks\",null,745,null,null,null,null,null]",
+      "since": "2026-12-29T02:59:55.561Z"
     },
     {
       "issue": 680,
@@ -641,11 +641,13 @@
     {
       "issue": 711,
       "title": "A run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,746,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T02:58:23.331Z"
+      "kind": "running",
+      "reason": "running: designer on PR #746",
+      "also": [
+        "PR #746 is being changed"
+      ],
+      "state": "[\"running\",null,null,746,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T02:59:55.561Z"
     },
     {
       "issue": 715,
