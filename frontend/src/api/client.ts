@@ -17,6 +17,7 @@ export type Sheet = Schemas['Sheet'];
 export type SheetEntry = Schemas['SheetEntry'];
 export type SheetCell = Schemas['SheetCell'];
 export type RoomOption = Schemas['RoomOption'];
+export type LessonRoom = Schemas['LessonRoom'];
 export type TimeGrid = Schemas['TimeGrid'];
 export type Term = Schemas['Term'];
 export type PerfokartaExport = Schemas['PerfokartaExport'];

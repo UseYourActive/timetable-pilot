@@ -27,6 +27,7 @@ import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomChoice;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RuleChange;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
@@ -185,6 +186,37 @@ class TimetableServiceEditTest {
           () -> service.move(run.id(), toFriday(run.version()), preview),
           "не е завършен успешно");
     }
+  }
+
+  // The rooms of a class
+
+  @Test
+  void the_rooms_of_a_class_are_free_unless_another_stored_class_has_them_then() {
+    TimetableRun run = draft(PLACES);
+    Snapshot stored = snapshot(run);
+
+    assertThat(service.lessonRooms(run.id(), DATABASES.id(), MONDAY).orElseThrow())
+        .contains(new RoomChoice(HALL, false), new RoomChoice(HALL_2, true));
+    assertThat(service.lessonRooms(run.id(), DATABASES.id(), TUESDAY).orElseThrow())
+        .contains(new RoomChoice(HALL, true), new RoomChoice(HALL_2, true));
+    assertThat(snapshot(run)).isEqualTo(stored);
+  }
+
+  @Test
+  void an_unknown_run_or_one_without_its_dataset_has_no_rooms_for_a_class() {
+    TimetableRun orphan = draft(OTHER_DATASET, PLACES);
+
+    assertThat(service.lessonRooms(UNKNOWN, DATABASES.id(), MONDAY)).isEmpty();
+    assertThat(service.lessonRooms(orphan.id(), DATABASES.id(), MONDAY)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = RunStatus.class, names = "SOLVED", mode = EnumSource.Mode.EXCLUDE)
+  void a_run_that_is_not_solved_refuses_to_list_rooms(RunStatus status) {
+    TimetableRun run = stored(DATASET, status, null, null, PLACES);
+
+    assertRefused(
+        run, () -> service.lessonRooms(run.id(), DATABASES.id(), MONDAY), "не е завършен успешно");
   }
 
   @Test

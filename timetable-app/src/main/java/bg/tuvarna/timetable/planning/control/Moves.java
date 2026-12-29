@@ -23,36 +23,12 @@ public final class Moves {
    *     part-time classes by hand is not supported); the timetable is unchanged then
    */
   public static Lesson apply(Timetable timetable, Move move) {
-    Lesson lesson =
-        timetable.getLessons().stream()
-            .filter(candidate -> candidate.getId().equals(move.lessonId()))
-            .findFirst()
-            .orElseThrow(() ->
-                new IllegalArgumentException("Няма занятие " + move.lessonId() + " в разписа"));
-    if (isPartTime(lesson)) {
-      throw new IllegalArgumentException(
-          "Задочните занятия не се местят ръчно: сменете периода и генерирайте отново (R9)");
-    }
+    Lesson lesson = weeklyLesson(timetable, move.lessonId());
     Timeslot slot = move.timeslot() == null ? lesson.getTimeslot() : move.timeslot();
     if (slot == null) {
       throw new IllegalArgumentException("Занятието не е разпределено: посочете ден и начален час");
     }
-    if (!timetable.getTimeslots().contains(slot)) {
-      throw new IllegalArgumentException(
-          "Няма начален час "
-              + slot.startHour()
-              + " в "
-              + TimeGrid.dayLabel(slot.day())
-              + " в учебната седмица");
-    }
-    if (!lesson.getCandidateTimeslots().contains(slot)) {
-      throw new IllegalArgumentException(
-          "Занятието не може да започне в "
-              + slot
-              + ": не е допустим начален час за занятие от "
-              + lesson.getHours()
-              + " учебни часа (R1)");
-    }
+    requireStart(timetable, lesson, slot);
     Room room = lesson.getRoom();
     String roomId = move.roomId();
     if (roomId != null) {
@@ -74,6 +50,49 @@ public final class Moves {
     lesson.setTimeslot(slot);
     lesson.setRoom(room);
     return lesson;
+  }
+
+  /**
+   * The weekly class with this id.
+   *
+   * @throws IllegalArgumentException when there is none, or the class is part-time
+   */
+  static Lesson weeklyLesson(Timetable timetable, String lessonId) {
+    Lesson lesson =
+        timetable.getLessons().stream()
+            .filter(candidate -> candidate.getId().equals(lessonId))
+            .findFirst()
+            .orElseThrow(
+                () -> new IllegalArgumentException("Няма занятие " + lessonId + " в разписа"));
+    if (isPartTime(lesson)) {
+      throw new IllegalArgumentException(
+          "Задочните занятия не се местят ръчно: сменете периода и генерирайте отново (R9)");
+    }
+    return lesson;
+  }
+
+  /**
+   * Checks that the class may start at this time (R1).
+   *
+   * @throws IllegalArgumentException when it may not, or the week has no such start
+   */
+  static void requireStart(Timetable timetable, Lesson lesson, Timeslot slot) {
+    if (!timetable.getTimeslots().contains(slot)) {
+      throw new IllegalArgumentException(
+          "Няма начален час "
+              + slot.startHour()
+              + " в "
+              + TimeGrid.dayLabel(slot.day())
+              + " в учебната седмица");
+    }
+    if (!lesson.getCandidateTimeslots().contains(slot)) {
+      throw new IllegalArgumentException(
+          "Занятието не може да започне в "
+              + slot
+              + ": не е допустим начален час за занятие от "
+              + lesson.getHours()
+              + " учебни часа (R1)");
+    }
   }
 
   /** A part-time class, placed on a date or with dates as candidates (R9). */

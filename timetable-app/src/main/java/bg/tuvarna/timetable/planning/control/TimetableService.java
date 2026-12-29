@@ -14,8 +14,10 @@ import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
 import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.RoomChoice;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Substitution;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -401,6 +403,22 @@ public class TimetableService {
             version,
             ViolationExplainer.changes(before, after),
             PartTimeCapacity.explain(ViolationExplainer.explain(after), timetable)));
+  }
+
+  /**
+   * The rooms one weekly class may use, and which of them are free at a time (F2, F5, F15), read
+   * from the stored assignments without calculating the score.
+   *
+   * @return the rooms, free ones first, or empty when the run or its dataset does not exist
+   * @throws IllegalArgumentException for an unknown or part-time class, or a time it may not start
+   * @throws EditConflictException when the run is not solved
+   */
+  public Optional<List<RoomChoice>> lessonRooms(UUID id, String lessonId, Timeslot slot) {
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isPresent() && run.get().status() != RunStatus.SOLVED) {
+      throw EditConflictException.notADraft(run.get().status(), Publication.DRAFT);
+    }
+    return assignments(id).map(timetable -> LessonRooms.at(timetable, lessonId, slot));
   }
 
   /**
