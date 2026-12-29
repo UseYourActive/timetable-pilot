@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T01:29:08.165Z",
+  "at": "2026-12-29T01:31:04.578Z",
   "tickets": [
     {
       "issue": 105,
@@ -106,12 +106,12 @@
       "issue": 323,
       "title": "One probe instead of many while the plan limit lasts, and a visible notice",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #725",
+      "reason": "running: code-reviewer on PR #725",
       "also": [
         "PR #725 is being changed"
       ],
-      "state": "[\"running\",null,null,725,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:29:08.165Z"
+      "state": "[\"running\",null,null,725,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T01:31:04.578Z"
     },
     {
       "issue": 359,
@@ -534,13 +534,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #714",
-      "also": [
-        "PR #714 is being changed"
-      ],
-      "state": "[\"running\",null,null,714,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T01:27:47.171Z"
+      "kind": "pr",
+      "reason": "PR #714 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,714,null,null,null,null,null]",
+      "since": "2026-12-29T01:31:04.578Z"
     },
     {
       "issue": 570,
@@ -572,24 +570,22 @@
     {
       "issue": 578,
       "title": "CI: run the browser tests (e2e) only when something they test has changed",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #723",
-      "also": [
-        "PR #723 is being changed"
-      ],
-      "state": "[\"running\",null,null,723,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:29:08.165Z"
+      "kind": "pr",
+      "reason": "PR #723 is approved and waits to be merged; 4 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,723,null,null,null,null,null]",
+      "since": "2026-12-29T01:31:04.578Z"
     },
     {
       "issue": 579,
       "title": "CI: a time budget for every job and shard, with a test that compares it with ci.yml",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #724",
+      "reason": "running: code-reviewer on PR #724",
       "also": [
         "PR #724 is being changed"
       ],
-      "state": "[\"running\",null,null,724,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T01:29:08.165Z"
+      "state": "[\"running\",null,null,724,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T01:31:04.578Z"
     },
     {
       "issue": 580,
@@ -797,6 +793,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",658,null,null,null,null,null]",
       "since": "2026-12-29T00:51:33.043Z"
+    },
+    {
+      "issue": 726,
+      "title": "Thesis diagrams: draw the start and end symbols of state and activity diagrams filled, as UML does",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T01:31:04.578Z"
     }
   ]
 }
