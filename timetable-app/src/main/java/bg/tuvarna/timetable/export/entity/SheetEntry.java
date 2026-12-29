@@ -27,6 +27,8 @@ import org.jspecify.annotations.Nullable;
  * @param weekNumbers the teaching weeks of the class, ascending (the calendar export turns them
  *     into dates)
  * @param pinned fixed by staff; a re-solve keeps the class where it is (F2)
+ * @param groups the attending groups, such as "СИТ 2 к. гр. 3 а,б", on a room sheet; null on the
+ *     sheet of a group
  */
 public record SheetEntry(
     String lessonId,
@@ -44,10 +46,49 @@ public record SheetEntry(
     WeekParity parity,
     @Nullable LocalDate date,
     List<Integer> weekNumbers,
-    boolean pinned) {
+    boolean pinned,
+    @Nullable String groups) {
 
   public SheetEntry {
     weekNumbers = List.copyOf(weekNumbers);
+  }
+
+  /** A class on the sheet of a group. */
+  public SheetEntry(
+      String lessonId,
+      DayOfWeek day,
+      int startHour,
+      int hours,
+      String subgroup,
+      LessonType type,
+      String subject,
+      String subjectShort,
+      String teacher,
+      String teacherId,
+      String room,
+      String weeks,
+      WeekParity parity,
+      @Nullable LocalDate date,
+      List<Integer> weekNumbers,
+      boolean pinned) {
+    this(
+        lessonId,
+        day,
+        startHour,
+        hours,
+        subgroup,
+        type,
+        subject,
+        subjectShort,
+        teacher,
+        teacherId,
+        room,
+        weeks,
+        parity,
+        date,
+        weekNumbers,
+        pinned,
+        null);
   }
 
   /** A class that is not pinned. */
@@ -154,6 +195,28 @@ public record SheetEntry(
 
   /** Marks a class that every subgroup of the sheet attends. */
   public static final String ALL_SUBGROUPS = "*";
+
+  /** The same class with the label of the groups that attend it, for a room sheet. */
+  public SheetEntry withGroups(String label) {
+    return new SheetEntry(
+        lessonId,
+        day,
+        startHour,
+        hours,
+        subgroup,
+        type,
+        subject,
+        subjectShort,
+        teacher,
+        teacherId,
+        room,
+        weeks,
+        parity,
+        date,
+        weekNumbers,
+        pinned,
+        label);
+  }
 
   public int endHour() {
     return startHour + hours;

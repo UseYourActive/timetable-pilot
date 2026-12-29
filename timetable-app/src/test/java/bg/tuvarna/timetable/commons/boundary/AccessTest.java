@@ -165,7 +165,7 @@ class AccessTest {
 
     // A draft, a cancelled and an unknown timetable give the same answer: nothing tells it exists.
     UUID unknown = UUID.randomUUID();
-    for (String part : List.of("", "/sheets", "/filters", "/export")) {
+    for (String part : List.of("", "/sheets", "/room-sheets", "/filters", "/export")) {
       String hidden =
           given().get(base + unknown + part).then().statusCode(401).extract().asString();
       for (UUID id : List.of(draft, cancelled)) {

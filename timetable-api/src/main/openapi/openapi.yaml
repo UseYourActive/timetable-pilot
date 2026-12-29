@@ -628,6 +628,39 @@ paths:
                   $ref: '#/components/schemas/Sheet'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/room-sheets:
+    get:
+      tags: [timetables]
+      operationId: listRoomSheets
+      summary: One weekly sheet per room with its classes and occupancy
+      description: >-
+        Every room of the timetable, sorted by id, also a room without classes. Part-time (dated)
+        classes are left out. An unknown room gives an empty list.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - name: room
+          in: query
+          required: false
+          description: Room id, exact, such as "608 Е"
+          schema:
+            type: string
+        - name: roomType
+          in: query
+          required: false
+          description: Keeps only rooms of this type
+          schema:
+            $ref: '#/components/schemas/RoomType'
+      responses:
+        '200':
+          description: The room sheets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sheet'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/timetables/{timetableId}/export:
     get:
       tags: [timetables]
@@ -2359,7 +2392,7 @@ components:
             type: string
     FilterOptions:
       type: object
-      required: [teachers, specialties, courses, groups, studyForms, academicYears, departments, faculties]
+      required: [teachers, specialties, courses, groups, studyForms, academicYears, departments, faculties, rooms]
       properties:
         teachers:
           type: array
@@ -2396,6 +2429,21 @@ components:
           description: Faculties of the teachers with classes (perfokarta facultyName)
           items:
             type: string
+        rooms:
+          type: array
+          description: Every room of the timetable, sorted by id; the chosen filters do not narrow it
+          items:
+            $ref: '#/components/schemas/RoomOption'
+    RoomOption:
+      type: object
+      required: [id, type, capacity]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/RoomType'
+        capacity:
+          type: integer
     TeacherOption:
       type: object
       required: [id, name]
@@ -2406,7 +2454,7 @@ components:
           type: string
     Sheet:
       type: object
-      description: One official timetable sheet (year, semester, course, stream, specialty, group). It always has at least one class.
+      description: One official timetable sheet (year, semester, course, stream, specialty, group), which always has at least one class, or the sheet of one room, which may have none.
       required: [key, academicYear, semester, course, stream, specialty, specialtyShort, group, language, subgroups, entries, days, electives, notes]
       properties:
         key:
@@ -2453,6 +2501,26 @@ components:
           type: array
           items:
             type: string
+        room:
+          $ref: '#/components/schemas/SheetRoom'
+    SheetRoom:
+      type: object
+      description: The room of a room sheet; absent on the sheet of a group
+      required: [id, type, capacity, occupancy]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/RoomType'
+        capacity:
+          type: integer
+        occupancy:
+          type: number
+          format: double
+          description: >-
+            Percent of the 130 half-slots (5 days, 13 hours, odd and even weeks) taken by weekly
+            classes, with one decimal
+          example: 3.1
     SheetEntry:
       type: object
       required: [lessonId, day, startHour, hours, subgroup, type, typeLabel, subject, subjectShort, teacher, teacherId, room, weeks, parity]
@@ -2497,6 +2565,10 @@ components:
           type: string
           format: date
           description: Date of a part-time class (R9); absent for a weekly class
+        groups:
+          type: string
+          description: The groups that attend, on a room sheet only; absent on the sheet of a group
+          example: СИТ 2 к. гр. 3 а,б
         pinned:
           type: boolean
           description: True for a pinned class of a draft, which a re-solve keeps in place (F2); absent for every other class and timetable
