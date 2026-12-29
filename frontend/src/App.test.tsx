@@ -528,6 +528,14 @@ describe('App by role', () => {
     const press = async (name: string) =>
       fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name }));
     const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    /**
+     * The question after a move in the history. The application returns to the entry of the page with a second move,
+     * which ends after the question has come; an answer before that mixes its own move with the one under way (#808).
+     */
+    const askedAndReturned = async () => {
+      await screen.findByRole('dialog');
+      await waitFor(() => expect(globalThis.location.hash).toBe('#teachers'));
+    };
 
     /** Paints an hour on „Преподаватели“, opened at once or by its tab from the page `from`. */
     async function paintAnHour(from = '#teachers') {
@@ -607,6 +615,7 @@ describe('App by role', () => {
     it('asks when another page is typed into the address', async () => {
       await paintAnHour();
       globalThis.location.hash = '#import';
+      await askedAndReturned();
       await press('Остани');
       await closed();
       expect(globalThis.location.hash).toBe('#teachers');
@@ -616,12 +625,14 @@ describe('App by role', () => {
     it('asks before „back“ and keeps the entries of the history, whatever the answer', async () => {
       await paintAnHour('#settings');
       globalThis.history.back();
+      await askedAndReturned();
       await press('Остани');
       await closed();
       expect(globalThis.location.hash).toBe('#teachers');
       expect(await painted()).toBeInTheDocument();
 
       globalThis.history.back();
+      await askedAndReturned();
       await press('Откажи промените');
       await waitFor(() => expect(globalThis.location.hash).toBe('#settings'));
       expect(await screen.findByRole('tab', { name: 'Настройки', selected: true })).toBeInTheDocument();
