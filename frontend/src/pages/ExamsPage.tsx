@@ -24,6 +24,7 @@ import { CardProgress } from '../components/CardProgress';
 import { ExamScheduleView } from '../components/ExamScheduleView';
 import { ExamSessionForm } from '../components/ExamSessionForm';
 import { PublicationActions } from '../components/PublicationActions';
+import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
 import { describeError } from '../lib/errors';
@@ -68,7 +69,7 @@ export function ExamsPage({ staff }: Props) {
   const [loadError, setLoadError] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [sessionId, setSessionId] = useState('');
-  const [seconds, setSeconds] = useState(60);
+  const [seconds, setSeconds] = useState<number | undefined>(60);
   const [startError, setStartError] = useState<string>();
   const [stopError, setStopError] = useState<string>();
   const [starting, setStarting] = useState(false);
@@ -137,7 +138,7 @@ export function ExamsPage({ staff }: Props) {
   }, [runId, runStatus, runScore, staff, keep]);
 
   async function start() {
-    if (starting || !chosenSession) return;
+    if (starting || !chosenSession || seconds === undefined) return;
     setStartError(undefined);
     setStarting(true);
     try {
@@ -221,7 +222,8 @@ export function ExamsPage({ staff }: Props) {
               }}
               direction={{ xs: 'column', md: 'row' }}
               spacing={2}
-              sx={{ alignItems: { md: 'center' } }}
+              // At the top, so the row stays in place when the time shows its error.
+              sx={{ alignItems: { md: 'flex-start' } }}
             >
               <TextField
                 select
@@ -242,19 +244,11 @@ export function ExamsPage({ staff }: Props) {
                   </MenuItem>
                 ))}
               </TextField>
-              <TextField
-                size="small"
-                type="number"
-                label="Време (секунди)"
-                value={seconds}
-                disabled={!sessions}
-                onChange={(e) => setSeconds(Math.max(1, Math.min(3600, Number(e.target.value))))}
-                sx={{ width: { md: 160 } }}
-              />
+              <SecondsField value={seconds} onChange={setSeconds} disabled={!sessions} />
               <Button
                 type="submit"
                 variant="contained"
-                disabled={!sessions || starting}
+                disabled={!sessions || starting || seconds === undefined}
                 startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
               >
                 Генерирай
