@@ -1,0 +1,15 @@
+{
+  "job": "frontend",
+  "sha": "09b355a849acc64a8fe9261ce3caab15d1808127",
+  "runId": "52486439647",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "client:frontend/src/App.test.tsx:App by role > with unsaved hours of a teacher (#565) > asks before „back“ and keeps the entries of the history, whatever the answer",
+      "name": "App by role > with unsaved hours of a teacher (#565) > asks before „back“ and keeps the entries of the history, whatever the answer",
+      "file": "frontend/src/App.test.tsx",
+      "line": 630,
+      "message": "expected '#settings' to be '#teachers' // Object.is equality"
+    }
+  ]
+}
