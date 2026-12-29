@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T12:29:03.799Z",
+  "at": "2026-12-29T12:29:49.047Z",
   "limit": null,
   "tickets": [
     {
@@ -200,15 +200,6 @@
         "PR #838 is being changed"
       ],
       "state": "[\"running\",null,null,838,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T12:29:03.799Z"
-    },
-    {
-      "issue": 836,
-      "title": "Install Chromium in CI without apt-get, so a slow Ubuntu mirror cannot cancel ui-speed, e2e and design",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T12:29:03.799Z"
     }
   ]
