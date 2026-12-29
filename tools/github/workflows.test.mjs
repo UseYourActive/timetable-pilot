@@ -867,3 +867,74 @@ test('the table in docs/agents/setup.md lists the rights of every token and the 
     }
   }
 });
+
+/**
+ * What lets a slow Ubuntu mirror or a hanging download cancel a job that needs the browser (#836).
+ * @param {string} browser the npm script `e2e:browser`
+ * @param {Record<string, string>} files workflows and actions, by name
+ */
+export function browserProblems(browser, files) {
+  const problems = browser.includes('--with-deps') ? ['package.json: e2e:browser installs system packages (--with-deps)'] : [];
+  for (const [file, source] of Object.entries(files)) {
+    const yaml = withoutComments(source, SHELL_COMMENT);
+    if (yaml.includes('--with-deps')) problems.push(`${file}: uses --with-deps`);
+    if (yaml.includes('e2e:browser:deps')) problems.push(`${file}: calls e2e:browser:deps`);
+    const install = /npm run e2e:browser(?![\w:-])/;
+    if (!/^jobs:/m.test(yaml)) {
+      // The steps of a composite action cannot have a time limit
+      if (install.test(yaml)) problems.push(`${file}: installs the browser in an action, where a step has no timeout-minutes`);
+      continue;
+    }
+    for (const [name, job] of jobs(yaml)) {
+      const at = `${file} ${name}`;
+      const jobLimit = Number(job.match(/^ {4}timeout-minutes: (\d+)\s*$/m)?.[1] ?? 360); // the default of GitHub
+      for (const step of job.split(/^ {6}- /m).slice(1).filter((s) => install.test(s))) {
+        const limit = Number(step.match(/^(?: {8})?timeout-minutes: (\d+)\s*$/m)?.[1]);
+        if (!limit) problems.push(`${at}: the browser step has no timeout-minutes`);
+        else if (limit >= jobLimit) problems.push(`${at}: the browser step may take ${limit} min, the job ${jobLimit}`);
+        if (!/^(?: {8})?run: npm run e2e:browser\s*$/m.test(step)) problems.push(`${at}: the browser step does something else as well`);
+      }
+    }
+  }
+  return problems;
+}
+
+test('browserProblems finds system packages, a missing or too long time limit and a shared step', () => {
+  const plain = 'playwright install chromium';
+  const step = (run, limit) => `      - name: Browser\n${limit ? `        timeout-minutes: ${limit}\n` : ''}        run: ${run}\n`;
+  const workflow = (steps, limit = '    timeout-minutes: 15\n') => `jobs:\n  ui:\n${limit}    steps:\n      - run: npm ci\n${steps}      - run: npm run e2e:client\n`;
+  const found = (yaml, script = plain) => browserProblems(script, { 'x.yml': yaml });
+  const good = workflow(step('npm run e2e:browser', 5));
+  assert.deepEqual(found(good), []);
+  assert.deepEqual(found(workflow(`      # never --with-deps\n${step('npm run e2e:browser', 5)}`)), [], 'a comment may name it');
+  assert.deepEqual(found(good, 'playwright install --with-deps chromium'), ['package.json: e2e:browser installs system packages (--with-deps)']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser:deps', 5))), ['x.yml: calls e2e:browser:deps']);
+  assert.deepEqual(found(workflow(step('npm exec -- playwright install --with-deps chromium', 5))), ['x.yml: uses --with-deps']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser'))), ['x.yml ui: the browser step has no timeout-minutes']);
+  assert.deepEqual(found(workflow('      - run: npm run e2e:browser\n')), ['x.yml ui: the browser step has no timeout-minutes']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser', 15))), ['x.yml ui: the browser step may take 15 min, the job 15']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser', 400), '')), ['x.yml ui: the browser step may take 400 min, the job 360']);
+  assert.deepEqual(found(workflow(step('npm ci && npm run e2e:browser', 5))), ['x.yml ui: the browser step does something else as well']);
+  const action = 'runs:\n  using: composite\n  steps:\n    - run: npm run e2e:browser\n';
+  assert.deepEqual(found(action), ['x.yml: installs the browser in an action, where a step has no timeout-minutes']);
+});
+
+test('the browser jobs of CI get Chromium without apt-get, in a step that ends before its job (#836)', () => {
+  const { scripts } = JSON.parse(read('frontend/package.json'));
+  const files = Object.fromEntries([
+    ...allWorkflows().map((f) => [f, read(`.github/workflows/${f}`)]),
+    ...readdirSync(ACTION_DIR).map((d) => [`actions/${d}`, read(`.github/actions/${d}/action.yml`)]),
+  ]);
+  assert.deepEqual(browserProblems(scripts['e2e:browser'], files), []);
+  assert.equal(scripts['e2e:browser:deps'], 'playwright install --with-deps chromium');
+  const withBrowser = [...jobs(files['ci.yml'])].filter(([, job]) => /run: npm run e2e:browser$/m.test(job)).map(([name]) => name);
+  assert.deepEqual(withBrowser.sort(), ['design', 'e2e', 'ui-speed']);
+});
+
+test('the design job starts no stack without its browser, and its crash report names the browser step (#836)', () => {
+  const steps = jobs(read('.github/workflows/ci.yml')).get('design').split(/^ {6}- /m);
+  const step = (text) => steps.find((s) => s.includes(text)) ?? '';
+  assert.match(step('run: npm run e2e:browser'), /^ {8}id: browser$/m);
+  assert.match(step('run: node tools/e2e/stack.mjs\n'), /^ {8}if: .*&& steps\.browser\.outcome == 'success'/m);
+  assert.match(step('--crash'), /WHY: .*browser \$\{\{ steps\.browser\.outcome \}\}/);
+});
