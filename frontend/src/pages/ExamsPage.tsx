@@ -31,17 +31,25 @@ import {
   examStatusLabel,
   FORM_LABEL,
   KIND_LABEL,
+  publishedLabel,
+  sessionLabel,
   shortDate,
   type ExamScheduleStatus,
   type ScheduledExam,
 } from '../lib/exams';
-import { formatDateTime, progress, publicationLabel } from '../lib/format';
+import { progress, publicationLabel } from '../lib/format';
 
 type Session = Schemas['ExamSessionSummary'];
 
 interface Props {
   /** Staff and admin enter, generate and publish sessions; visitors read published schedules. */
   staff: boolean;
+}
+
+/** "Готов, с нарушения, чернова": how the run ended and its publication. */
+function staffState(run: ExamScheduleStatus): string {
+  const publication = publicationLabel(run);
+  return publication ? `${examStatusLabel(run)}, ${publication.toLowerCase()}` : examStatusLabel(run);
 }
 
 /** Exam sessions (F8, F9): settings, generation, the schedule by date, broken rules, publication. */
@@ -91,7 +99,6 @@ export function ExamsPage({ staff }: Props) {
   const runId = run?.id;
   const runStatus = run?.status;
   const runScore = run?.score;
-  const sessionOf = (id: string) => sessions?.find((s) => s.id === id);
   const chosenSession = sessionId || sessions?.[0]?.id || '';
 
   useEffect(() => {
@@ -143,10 +150,7 @@ export function ExamsPage({ staff }: Props) {
     setStopping(undefined);
   }
 
-  const runName = (r: ExamScheduleStatus) => {
-    const s = sessionOf(r.sessionId);
-    return s ? s.name : `Изпитен график от ${formatDateTime(r.finishedAt ?? r.createdAt)}`;
-  };
+  const runName = (r: ExamScheduleStatus) => (staff ? r.sessionName : sessionLabel(r));
 
   // The sessions come after the schedules: either call can be the one that failed.
   const sessionsFailed = staff && !sessions && loadError;
@@ -209,12 +213,15 @@ export function ExamsPage({ staff }: Props) {
                 value={chosenSession}
                 disabled={!sessions}
                 onChange={(e) => setSessionId(e.target.value)}
-                sx={{ width: { md: 440 } }}
+                // The names are longer than a phone is wide: they wrap instead of being cut off.
+                sx={{ width: { md: 440 }, '& .MuiSelect-select.MuiSelect-select': { whiteSpace: 'normal' } }}
               >
                 {(sessions ?? []).map((s) => (
-                  <MenuItem key={s.id} value={s.id}>
-                    {s.name} ({KIND_LABEL[s.kind]}, {FORM_LABEL[s.studyForm]}, {shortDate(s.firstDay)}–
-                    {shortDate(s.lastDay)}, {s.exams} изпита)
+                  <MenuItem key={s.id} value={s.id} sx={{ whiteSpace: 'normal' }}>
+                    {s.name} (
+                    {s.name !== sessionLabel(s) &&
+                      `${KIND_LABEL[s.kind]}, ${FORM_LABEL[s.studyForm]}, ${shortDate(s.firstDay)}–${shortDate(s.lastDay)}, `}
+                    {s.exams} изпита)
                   </MenuItem>
                 ))}
               </TextField>
@@ -275,11 +282,15 @@ export function ExamsPage({ staff }: Props) {
               <TableBody>
                 {runs.slice(0, visible).map((r) => (
                   <TableRow key={r.id} selected={r.id === run?.id}>
-                    <TableCell>{runName(r)}</TableCell>
                     <TableCell>
-                      {examStatusLabel(r)}
-                      {publicationLabel(r) ? `, ${publicationLabel(r)!.toLowerCase()}` : ''}
+                      {runName(r)}
+                      {runName(r) !== sessionLabel(r) && (
+                        <Typography variant="body2" color="text.secondary">
+                          {sessionLabel(r)}
+                        </Typography>
+                      )}
                     </TableCell>
+                    <TableCell>{staff ? staffState(r) : publishedLabel(r)}</TableCell>
                     {staff && (
                       <TableCell>
                         <LinearProgress variant="determinate" value={progress(r)} aria-label={`Напредък ${progress(r)}%`} />
