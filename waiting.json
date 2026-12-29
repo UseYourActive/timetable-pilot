@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:30:22.645Z",
+  "at": "2026-12-29T06:31:16.988Z",
   "limit": null,
   "tickets": [
     {
@@ -105,12 +105,12 @@
       "issue": 364,
       "title": "Client: use globalThis instead of window and switch on typescript:S7764",
       "kind": "running",
-      "reason": "running: designer on PR #792",
+      "reason": "running: code-reviewer on PR #792",
       "also": [
-        "next: code-reviewer starts for a review"
+        "PR #792 is being changed"
       ],
-      "state": "[\"running\",null,null,792,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T06:30:22.645Z"
+      "state": "[\"running\",null,null,792,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-29T06:31:16.988Z"
     },
     {
       "issue": 365,
