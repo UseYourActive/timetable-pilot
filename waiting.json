@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T04:43:49.845Z",
+  "at": "2026-12-29T04:44:54.067Z",
   "limit": null,
   "tickets": [
     {
@@ -410,15 +410,6 @@
       "since": "2026-12-29T03:54:02.702Z"
     },
     {
-      "issue": 580,
-      "title": "CI: nine mutation shards instead of fourteen, with the same planted faults and the same 80 %",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T04:43:49.845Z"
-    },
-    {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
       "kind": "same-file",
@@ -504,11 +495,11 @@
     {
       "issue": 623,
       "title": "Do not repeat the server installation test for files with which it has passed",
-      "kind": "pr",
-      "reason": "PR #738 is approved and waits to be merged; 5 tickets wait for its files",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,738,null,null,null,null,null]",
-      "since": "2026-12-29T04:36:18.604Z"
+      "state": "[\"next\",null,null,738,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-29T04:44:54.067Z"
     },
     {
       "issue": 625,
