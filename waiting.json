@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:32:25.096Z",
+  "at": "2026-12-29T05:33:35.449Z",
   "limit": null,
   "tickets": [
     {
@@ -168,10 +168,10 @@
       "issue": 438,
       "title": "Startup logs 'OpenTelemetry API usage issue detected' in server, export and auth when tracing is off",
       "kind": "same-file",
-      "reason": "same file as ticket #316: `compose.yaml`",
+      "reason": "same file as ticket #759: `timetable-export/pom.xml`",
       "also": [],
-      "state": "[\"same-file\",null,\"compose.yaml\",null,316,null,null,null,null]",
-      "since": "2026-12-29T05:18:47.881Z"
+      "state": "[\"same-file\",null,\"timetable-export/pom.xml\",null,759,null,null,null,null]",
+      "since": "2026-12-29T05:33:35.449Z"
     },
     {
       "issue": 446,
@@ -268,13 +268,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T05:29:28.228Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,770,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-29T05:33:35.449Z"
     },
     {
       "issue": 530,
@@ -316,12 +314,12 @@
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
       "kind": "running",
-      "reason": "running: designer on PR #775",
+      "reason": "running: ui-tester on PR #775",
       "also": [
         "PR #775 is being changed"
       ],
-      "state": "[\"running\",null,null,775,null,null,null,\"designer\",null]",
-      "since": "2026-12-29T05:30:42.864Z"
+      "state": "[\"running\",null,null,775,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-29T05:33:35.449Z"
     },
     {
       "issue": 555,
@@ -456,11 +454,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to start",
+      "kind": "running",
+      "reason": "running: docs-keeper",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-29T05:32:25.096Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-29T05:33:35.449Z"
     },
     {
       "issue": 638,
@@ -492,11 +490,11 @@
     {
       "issue": 759,
       "title": "Quick check reports a correct change of timetable-export as failed when Quarkus deployment artifacts are missing",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T05:32:25.096Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T05:33:35.449Z"
     },
     {
       "issue": 761,
