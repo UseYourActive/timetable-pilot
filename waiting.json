@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:28:10.352Z",
+  "at": "2026-12-29T09:29:10.238Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #809 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-29T09:26:38.464Z"
+      "state": "[\"pr\",\"checks\",null,809,null,null,null,null,null]",
+      "since": "2026-12-29T09:29:10.238Z"
     },
     {
       "issue": 450,
