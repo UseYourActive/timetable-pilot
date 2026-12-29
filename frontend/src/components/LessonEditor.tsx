@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, api, unwrap, type Schemas, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
+import { ApiError, api, unwrap, type LessonRoom, type Schemas, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError, withRequestNumber } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
 import type { MoveTarget, SheetEditing } from './SheetView';
@@ -33,9 +33,18 @@ interface SavedMove {
   subject: string;
   day: string;
   startHour: number;
+  /** The former room, only when the move changed it. */
+  roomId?: string;
 }
 
-/** Wait after the last place a class was held over before asking for a preview. */
+/** Where the held class would go: a day, a start hour and a room. */
+interface Place {
+  day: string;
+  startHour: number;
+  room: string;
+}
+
+/** Wait after the last place a class was held over before asking the server about it. */
 const PREVIEW_DELAY = 250;
 
 /** An editing action that talks to the server; its button shows that it runs. */
@@ -94,6 +103,11 @@ function withPin(entry: SheetEntry, pinned: boolean): SheetEntry {
   return !!entry.pinned === pinned ? entry : { ...entry, pinned };
 }
 
+/** The room a move to `to` sends: left out when the class stays in its room. */
+function roomChange(from: string | undefined, to: string): { roomId?: string } {
+  return from === to ? {} : { roomId: to };
+}
+
 /** The worse hard rules of a preview: a save needs a confirmation then. */
 export function brokenHard(result: MoveResult | undefined): RuleChange[] {
   return result?.changes.filter((c) => c.hard && c.worse) ?? [];
@@ -131,7 +145,7 @@ export function useLessonEditor({
     shownRun.current = runId;
   }, [runId]);
   const [selected, setSelected] = useState<SheetEntry>();
-  const [target, setTarget] = useState<{ day: string; startHour: number }>();
+  const [target, setTarget] = useState<Place>();
   /** The running action of each timetable: its end must not end an action of another one. */
   const [running, setRunning] = useState<Partial<Record<string, EditAction>>>({});
   const runKey = runId ?? '';
@@ -170,15 +184,16 @@ export function useLessonEditor({
 
   // The preview of the place the class is held over, asked once the class rests there.
   const heldId = selected?.lessonId;
+  const heldRoom = selected?.room;
   // What is asked, a new object for every change, so an answer is never shown for another place.
-  const [question, setQuestion] = useState({ runId, heldId, target, version });
+  const [question, setQuestion] = useState({ runId, heldId, heldRoom, target, version });
   const asking = !!runId && !!heldId && !!target && version !== undefined;
   /** The last question that has ended: with the preview, with the reason of a refusal, or with another error. */
   const [answered, setAnswered] = useState<{ question: typeof question; preview?: MoveResult; refused?: string; failure?: EditError }>();
   /** The last answer whose failure was looked at. */
   const [seen, setSeen] = useState(answered);
   if (question.runId !== runId || question.heldId !== heldId || question.target !== target || question.version !== version) {
-    setQuestion({ runId, heldId, target, version });
+    setQuestion({ runId, heldId, heldRoom, target, version });
     if (asking) setError(undefined);
   } else if (seen !== answered) {
     setSeen(answered);
@@ -194,14 +209,21 @@ export function useLessonEditor({
   const refused = answer?.refused;
   const checking = asking && !answer;
   useEffect(() => {
-    const { runId, heldId, target, version } = question;
+    const { runId, heldId, heldRoom, target, version } = question;
     if (!runId || !heldId || !target || version === undefined) return;
     let current = true;
     const timer = setTimeout(() => {
       api
         .POST('/api/timetables/{timetableId}/moves', {
           params: { path: { timetableId: runId } },
-          body: { lessonId: heldId, day: target.day, startHour: target.startHour, version, preview: true },
+          body: {
+            lessonId: heldId,
+            day: target.day,
+            startHour: target.startHour,
+            ...roomChange(heldRoom, target.room),
+            version,
+            preview: true,
+          },
         })
         .then((r) => current && setAnswered({ question, preview: unwrap(r) }))
         .catch((e: unknown) => {
@@ -215,6 +237,40 @@ export function useLessonEditor({
       clearTimeout(timer);
     };
   }, [question]);
+
+  // The rooms the held class may use where it is held, read again for another class, place or version, not for another room.
+  const day = target?.day ?? selected?.day;
+  const startHour = target?.startHour ?? selected?.startHour;
+  const [roomsQuestion, setRoomsQuestion] = useState({ runId, heldId, day, startHour, version });
+  /** The last question about rooms that has ended, with the rooms or with the reason why there are none. */
+  const [roomsAnswered, setRoomsAnswered] = useState<{ question: typeof roomsQuestion; rooms?: LessonRoom[]; failure?: string }>();
+  if (
+    roomsQuestion.runId !== runId ||
+    roomsQuestion.heldId !== heldId ||
+    roomsQuestion.day !== day ||
+    roomsQuestion.startHour !== startHour ||
+    roomsQuestion.version !== version
+  ) {
+    setRoomsQuestion({ runId, heldId, day, startHour, version });
+  }
+  const roomsAnswer = roomsAnswered?.question === roomsQuestion ? roomsAnswered : undefined;
+  useEffect(() => {
+    const { runId, heldId, day, startHour } = roomsQuestion;
+    if (!runId || !heldId || day === undefined || startHour === undefined) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      api
+        .GET('/api/timetables/{timetableId}/lesson-rooms', {
+          params: { path: { timetableId: runId }, query: { lessonId: heldId, day, startHour } },
+        })
+        .then((r) => current && setRoomsAnswered({ question: roomsQuestion, rooms: unwrap(r) }))
+        .catch((e: unknown) => current && setRoomsAnswered({ question: roomsQuestion, failure: describeRefusal(e) }));
+    }, PREVIEW_DELAY);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [roomsQuestion]);
 
   const cancel = useCallback(() => {
     setSelected(undefined);
@@ -251,14 +307,16 @@ export function useLessonEditor({
   // The grid comes from the server; until it arrives it may lack its hours and days.
   const dayOrder = useMemo(() => grid.days?.map((d) => d.day) ?? [], [grid.days]);
   const startsOf = useCallback((entry: SheetEntry) => startHoursFor(grid, entry.hours), [grid]);
-  const moveTo = useCallback((entry: SheetEntry, day: string, startHour: number) => {
+  /** Holds the class over a place; without a room it keeps the one chosen before. */
+  const moveTo = useCallback((entry: SheetEntry, day: string, startHour: number, newRoom?: string) => {
     // A new place makes the result of the last action stale. The preview does not clear it, since a
     // pin changes the version and so starts a preview, which would wipe the pin result (D8.1).
     setMessage(undefined);
     const hour = entry.startHour === startHour ? startHour : snapStart(startsOf(entry), startHour, entry.hours);
     setTarget((t) => {
-      if (entry.day === day && entry.startHour === hour) return undefined;
-      return t?.day === day && t.startHour === hour ? t : { day, startHour: hour };
+      const room = newRoom ?? t?.room ?? entry.room;
+      if (entry.day === day && entry.startHour === hour && entry.room === room) return undefined;
+      return t?.day === day && t.startHour === hour && t.room === room ? t : { day, startHour: hour, room };
     });
   }, [startsOf]);
 
@@ -274,7 +332,7 @@ export function useLessonEditor({
             : brokenHard(preview).length > 0 ? 'bad' : 'good';
     return {
       selected: selected?.lessonId,
-      target: selected && target ? { ...target, hours: selected.hours, state: markState() } : undefined,
+      target: selected && target ? { day: target.day, startHour: target.startHour, hours: selected.hours, state: markState() } : undefined,
       onSelect: (entry) => {
         if (selected?.lessonId === entry.lessonId) return;
         setSelected(entry);
@@ -327,14 +385,27 @@ export function useLessonEditor({
       const result = unwrap(
         await api.POST('/api/timetables/{timetableId}/moves', {
           params: { path: { timetableId: runId } },
-          body: { lessonId: selected.lessonId, day: target.day, startHour: target.startHour, version: version ?? 0, preview: false },
+          body: {
+            lessonId: selected.lessonId,
+            day: target.day,
+            startHour: target.startHour,
+            ...roomChange(selected.room, target.room),
+            version: version ?? 0,
+            preview: false,
+          },
         }),
       );
       if (isShown()) {
         setVersion(result.version);
         setHistory((h) => [
           ...h,
-          { lessonId: selected.lessonId, subject: selected.subject, day: selected.day, startHour: selected.startHour },
+          {
+            lessonId: selected.lessonId,
+            subject: selected.subject,
+            day: selected.day,
+            startHour: selected.startHour,
+            ...roomChange(target.room, selected.room),
+          },
         ]);
         cancel();
       }
@@ -350,7 +421,14 @@ export function useLessonEditor({
       const result = unwrap(
         await api.POST('/api/timetables/{timetableId}/moves', {
           params: { path: { timetableId: runId } },
-          body: { lessonId: last.lessonId, day: last.day, startHour: last.startHour, version: version ?? 0, preview: false },
+          body: {
+            lessonId: last.lessonId,
+            day: last.day,
+            startHour: last.startHour,
+            roomId: last.roomId,
+            version: version ?? 0,
+            preview: false,
+          },
         }),
       );
       if (isShown()) {
@@ -392,7 +470,12 @@ export function useLessonEditor({
       return 'Генерирането отново започна: закрепените занятия остават на местата си.';
     });
 
-  return { editing, selected, target, preview, checking, refused, busy, error, message, aboutClass, history, save, undo, pin, solveAgain, reload, cancel, moveTo };
+  /** The rooms the server names for the held class at its place; undefined until they are read. */
+  const rooms = roomsAnswer?.rooms;
+  /** Why the rooms could not be read, when they could not. */
+  const roomsFailure = roomsAnswer?.failure;
+
+  return { editing, selected, target, rooms, roomsFailure, preview, checking, refused, busy, error, message, aboutClass, history, save, undo, pin, solveAgain, reload, cancel, moveTo };
 }
 
 export type LessonEditorState = ReturnType<typeof useLessonEditor>;
@@ -403,6 +486,16 @@ function dayLabel(grid: TimeGrid, day: string) {
 
 function hourLabel(grid: TimeGrid, startHour: number) {
   return grid.hours.find((h) => h.index === startHour)?.start ?? String(startHour);
+}
+
+/**
+ * The rooms to choose from, in the order of the server. The present and the chosen room are always
+ * among them, also while the rooms load or when the server does not name them.
+ */
+function roomOptions(rooms: LessonRoom[] | undefined, present: string, chosen: string): { id: string; label: string }[] {
+  const named = rooms?.map((r) => ({ id: r.id, label: `${r.id} — ${r.capacity} места${r.free ? '' : ', заета'}` })) ?? [];
+  const missing = [...new Set([present, chosen])].filter((id) => !named.some((r) => r.id === id));
+  return [...missing.map((id) => ({ id, label: id })), ...named];
 }
 
 /** One rule that changed with the previewed move, in words. */
@@ -424,7 +517,7 @@ function ChangeLine({ change }: { change: RuleChange }) {
  * rule gets broken.
  */
 export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: TimeGrid }) {
-  const { selected, target, preview, checking, refused, busy, error, message, aboutClass, history } = editor;
+  const { selected, target, rooms, roomsFailure, preview, checking, refused, busy, error, message, aboutClass, history } = editor;
   /** The icon of a button: a small spinner while its own action runs (D6.4). */
   const icon = (action: EditAction, idle?: ReactNode) =>
     busy === action ? <CircularProgress size={16} color="inherit" aria-label="Изпълнява се" /> : idle;
@@ -433,7 +526,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
   const [accepted, setAccepted] = useState(false);
   const hard = brokenHard(preview);
   const last = history.at(-1);
-  const place = target ?? (selected && { day: selected.day, startHour: selected.startHour });
+  const place = target ?? (selected && { day: selected.day, startHour: selected.startHour, room: selected.room });
   // Only the starts the class may use (R1), and the one it has now.
   const starts = selected ? startHoursFor(grid, selected.hours) : [];
   const startOptions = place && !starts.includes(place.startHour) ? [...starts, place.startHour].sort((a, b) => a - b) : starts;
@@ -533,6 +626,22 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
                   </MenuItem>
                 ))}
               </TextField>
+              <TextField
+                select
+                size="small"
+                label="Нова зала"
+                value={place.room}
+                disabled={!rooms && !roomsFailure}
+                onChange={(e) => editor.moveTo(selected, place.day, place.startHour, e.target.value)}
+                // Wide enough for a room with its seats, so nothing moves when they are read (D9.2).
+                sx={{ minWidth: 260 }}
+              >
+                {roomOptions(rooms, selected.room, place.room).map((r) => (
+                  <MenuItem key={r.id} value={r.id}>
+                    {r.label}
+                  </MenuItem>
+                ))}
+              </TextField>
               <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
               {/* Text actions first, the main action last and rightmost (D6.2). */}
               {/* One button for both, so the keyboard focus stays on it when it changes. */}
@@ -555,6 +664,11 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
                 Запази преместването
               </Button>
             </Stack>
+            {roomsFailure && (
+              <Alert severity="warning">
+                Залите за това занятие не могат да бъдат заредени; денят и часът могат да се сменят и без тях. {roomsFailure}
+              </Alert>
+            )}
             {aboutClass && result}
             {target && refused && (
               <Alert severity="error">Това място не е допустимо: {refused}</Alert>

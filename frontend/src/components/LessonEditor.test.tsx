@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
-import { useLayoutEffect, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
+import { useLayoutEffect, useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api, ApiError, type LessonRoom, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import { EDIT_CONFLICT, MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
 import { SheetView } from './SheetView';
@@ -130,6 +130,27 @@ const lesson = () => screen.getByRole('button', { name: /^л\.у\. ПС - 404 Т
 const moves = (calls: { path: string; body: Body }[], preview: boolean) =>
   calls.filter((c) => c.path.endsWith('/moves') && Boolean(c.body.preview) === preview).map((c) => c.body);
 
+/** The rooms of the held class as the server sorts them: the free ones first. */
+const ROOMS: LessonRoom[] = [
+  { id: '404 ТВ', type: 'COMPUTER_LAB', capacity: 24, free: true },
+  { id: '410 ТВ', type: 'COMPUTER_LAB', capacity: 30, free: true },
+  { id: '303 ТВ', type: 'COMPUTER_LAB', capacity: 26, free: false },
+];
+
+type RoomsInit = { params: { path: { timetableId: string }; query: { lessonId: string; day: string; startHour: number } } };
+
+/** Answers every question for the rooms at once; returns what was asked. */
+function mockRooms(answer: (init: RoomsInit) => unknown = () => ({ data: ROOMS, response: new Response() })) {
+  const asked: { id: string; day: string; startHour: number; lessonId: string }[] = [];
+  vi.spyOn(api, 'GET').mockImplementation(((path: string, init: RoomsInit) => {
+    expect(path).toBe('/api/timetables/{timetableId}/lesson-rooms');
+    asked.push({ id: init.params.path.timetableId, ...init.params.query });
+    return Promise.resolve(answer(init));
+  }) as never);
+  return asked;
+}
+
+beforeEach(() => void mockRooms());
 afterEach(() => vi.restoreAllMocks());
 
 describe('LessonEditor', () => {
@@ -937,6 +958,276 @@ describe('LessonEditor', () => {
         const next = await holdOver('TUESDAY', 5);
         expect(next.body).toMatchObject({ version: 20 });
         expect(hook.current).toMatchObject({ history: [], message: undefined });
+      });
+    });
+  });
+
+  describe('changes the room (#867)', () => {
+    const other = { ...run, id: '66666666-6666-6666-6666-666666666666', version: 20 } as TimetableStatus;
+    const roomSelect = () => screen.getByRole('combobox', { name: 'Нова зала' });
+    const saveButton = () => screen.getByRole('button', { name: 'Запази преместването' });
+    const enabled = () => waitFor(() => expect(roomSelect()).not.toHaveAttribute('aria-disabled'));
+    const openRooms = () => {
+      fireEvent.mouseDown(roomSelect());
+      return within(screen.getByRole('listbox')).getAllByRole('option');
+    };
+    const labels = () => openRooms().map((o) => o.textContent);
+    const choose = (id: string) => fireEvent.click(openRooms().find((o) => o.textContent?.startsWith(id)) as HTMLElement);
+    const take = async () => {
+      fireEvent.keyDown(lesson(), { key: 'Enter' });
+      await enabled();
+    };
+    const nudge = (key: string) => fireEvent.keyDown(lesson(), { key });
+    const checked = () => screen.findByLabelText('Правила при преместването');
+
+    it('lists the rooms in the order of the server, with their seats and the taken ones marked', async () => {
+      mockPost();
+      render(<Harness />);
+      await take();
+      expect(roomSelect()).toHaveTextContent('404 ТВ — 24 места');
+      expect(labels()).toEqual(['404 ТВ — 24 места', '410 ТВ — 30 места', '303 ТВ — 26 места, заета']);
+    });
+
+    it('keeps the present room in the list when the server does not name it', async () => {
+      mockPost();
+      mockRooms(() => ({ data: ROOMS.slice(1), response: new Response() }));
+      render(<Harness />);
+      await take();
+      expect(roomSelect()).toHaveTextContent('404 ТВ');
+      expect(labels()).toEqual(['404 ТВ', '410 ТВ — 30 места', '303 ТВ — 26 места, заета']);
+    });
+
+    it('previews and saves only another room, and undoes it with the old day, hour and room', async () => {
+      const calls = mockPost();
+      render(<Harness />);
+      await take();
+      expect(saveButton()).toBeDisabled();
+      choose('410 ТВ');
+      await checked();
+      const place = { lessonId: 'lab', day: 'MONDAY', startHour: 3 };
+      expect(moves(calls, true)).toEqual([{ ...place, roomId: '410 ТВ', version: 3, preview: true }]);
+      expect(saveButton()).toBeEnabled();
+
+      click('Запази преместването');
+      fireEvent.click(await screen.findByRole('button', { name: 'Отмени последното (Програмни среди)' }));
+      await screen.findByText(/е отменено/);
+      expect(moves(calls, false)).toEqual([
+        { ...place, roomId: '410 ТВ', version: 3, preview: false },
+        { ...place, roomId: '404 ТВ', version: 4, preview: false },
+      ]);
+    });
+
+    it('lets a taken room be chosen and shows the rule it breaks', async () => {
+      mockPost(conflict);
+      render(<Harness />);
+      await take();
+      choose('303 ТВ');
+      expect(within(await checked()).getByText(/се нарушава повече: 0 → 1 пъти/)).toBeInTheDocument();
+      expect(roomSelect()).toHaveTextContent('303 ТВ — 26 места, заета');
+      expect(saveButton()).toBeEnabled();
+    });
+
+    it('has nothing to save when the present room and place are chosen again', async () => {
+      const calls = mockPost();
+      render(<Harness />);
+      await take();
+      choose('410 ТВ');
+      await checked();
+      choose('404 ТВ');
+      expect(saveButton()).toBeDisabled();
+      expect(screen.queryByLabelText('Правила при преместването')).toBeNull();
+      expect(document.querySelector('td[class*="target-"]')).toBeNull();
+      expect(moves(calls, true)).toHaveLength(1);
+    });
+
+    const steps: [string, () => void, { day: string; startHour: number }][] = [
+      ['the arrow keys', () => nudge('ArrowDown'), { day: 'TUESDAY', startHour: 3 }],
+      [
+        'the select of the hour',
+        () => {
+          fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нов начален час' }));
+          fireEvent.click(screen.getByRole('option', { name: '11:15' }));
+        },
+        { day: 'MONDAY', startHour: 5 },
+      ],
+      [
+        'the select of the day',
+        () => {
+          fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нов ден' }));
+          fireEvent.click(screen.getByRole('option', { name: 'вторник' }));
+        },
+        { day: 'TUESDAY', startHour: 3 },
+      ],
+      [
+        'dragging',
+        () => {
+          const dataTransfer = { setData: vi.fn(), getData: () => 'lab' };
+          fireEvent.dragStart(lesson(), { dataTransfer });
+          fireEvent.drop(document.querySelector('td[data-day="TUESDAY"][data-hour="7"]') as HTMLElement, { dataTransfer });
+        },
+        { day: 'TUESDAY', startHour: 7 },
+      ],
+    ];
+    it.each(steps)('keeps the chosen room and reads the rooms again after %s', async (_, step, to) => {
+      const calls = mockPost();
+      const asked = mockRooms(({ params: { query } }) => ({
+        data: query.day === 'MONDAY' && query.startHour === 3 ? ROOMS : [ROOMS[0], ROOMS[2], { ...ROOMS[1], free: false }],
+        response: new Response(),
+      }));
+      render(<Harness />);
+      await take();
+      choose('410 ТВ');
+      await checked();
+      // Another room is no other place, so the rooms are not read again.
+      expect(asked).toEqual([{ id: run.id, lessonId: 'lab', day: 'MONDAY', startHour: 3 }]);
+
+      step();
+      expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+      expect(roomSelect()).toHaveTextContent('410 ТВ');
+      await enabled();
+      expect(asked.slice(1)).toEqual([{ id: run.id, lessonId: 'lab', ...to }]);
+      expect(roomSelect()).toHaveTextContent('410 ТВ — 30 места, заета');
+      await checked();
+      expect(moves(calls, true).at(-1)).toEqual({ lessonId: 'lab', ...to, roomId: '410 ТВ', version: 3, preview: true });
+
+      click('Запази преместването');
+      await screen.findByText(/е запазено/);
+      expect(moves(calls, false)).toEqual([{ lessonId: 'lab', ...to, roomId: '410 ТВ', version: 3, preview: false }]);
+    });
+
+    it('sends no room when only the hour changes, not even as an empty field', async () => {
+      const calls = mockPost();
+      render(<Harness />);
+      await take();
+      nudge('ArrowRight');
+      await checked();
+      click('Запази преместването');
+      await screen.findByText(/е запазено/);
+      expect([...moves(calls, true), ...moves(calls, false)].map((m) => 'roomId' in m)).toEqual([false, false]);
+    });
+
+    it('says that the rooms cannot be read, and still moves by day and hour', async () => {
+      const calls = mockPost();
+      mockRooms(() => ({ error: {}, response: new Response(null, { status: 500 }) }));
+      render(<Harness />);
+      await take();
+      expect(screen.getByText(/^Залите за това занятие не могат да бъдат заредени;.*Сървърът не успя/)).toBeInTheDocument();
+      expect(labels()).toEqual(['404 ТВ']);
+      fireEvent.click(screen.getByRole('option', { name: '404 ТВ' }));
+
+      nudge('ArrowRight');
+      await checked();
+      expect(moves(calls, true)).toEqual([{ lessonId: 'lab', day: 'MONDAY', startHour: 5, version: 3, preview: true }]);
+      expect(saveButton()).toBeEnabled();
+    });
+
+    describe('while the rooms are read', () => {
+      type Held = { id: string; startHour: number; lessonId: string; finish: (ids: string[]) => Promise<void> };
+
+      /** Holds every question for the rooms until the test answers it. */
+      function holdRooms() {
+        const held: Held[] = [];
+        vi.spyOn(api, 'GET').mockImplementation(((_path: string, init: RoomsInit) =>
+          new Promise((resolve) =>
+            held.push({
+              id: init.params.path.timetableId,
+              ...init.params.query,
+              finish: (ids) =>
+                act(async () => {
+                  resolve({ data: ids.map((id) => ({ ...ROOMS[0], id })), response: new Response() });
+                  await Promise.resolve();
+                }),
+            }),
+          )) as never);
+        return held;
+      }
+
+      /** A second class, in the hour after the first. */
+      const second = { ...sheet.entries[0], lessonId: 'second', subject: 'Бази от данни', subjectShort: 'БД', startHour: 5 };
+      const twoClasses = [
+        {
+          ...sheet,
+          entries: [sheet.entries[0], second],
+          days: [
+            { ...sheet.days[0], rows: [{ subgroup: 'а', cells: [...empty(1).slice(0, 2), { startHour: 3, colSpan: 2, rowSpan: 1, entries: [0], shaded: false }, { startHour: 5, colSpan: 2, rowSpan: 1, entries: [1], shaded: false }, ...empty(7)] }] },
+            sheet.days[1],
+          ],
+        },
+      ];
+
+      it('disables the select and shows the present room', async () => {
+        mockPost();
+        const held = holdRooms();
+        render(<Harness />);
+        nudge('Enter');
+        expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+        expect(roomSelect()).toHaveTextContent('404 ТВ');
+        await waitFor(() => expect(held).toHaveLength(1));
+        expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+        await held[0].finish(['404 ТВ', '410 ТВ']);
+        expect(roomSelect()).not.toHaveAttribute('aria-disabled');
+      });
+
+      it.each<[string, (rerender: (ui: ReactElement) => void) => void, Partial<Held>]>([
+        ['place', () => nudge('ArrowRight'), { startHour: 5 }],
+        ['class', () => fireEvent.click(screen.getByRole('button', { name: /Бази от данни/ })), { lessonId: 'second' }],
+        ['version', (rerender) => rerender(<Harness sheets={twoClasses} current={{ ...run, version: 9 }} />), { lessonId: 'lab' }],
+        [
+          'timetable',
+          (rerender) => {
+            rerender(<Harness sheets={twoClasses} current={other} />);
+            nudge('Enter');
+          },
+          { id: other.id },
+        ],
+      ])('never shows a late answer for another %s', async (_, change, next) => {
+        mockPost();
+        const held = holdRooms();
+        const view = render(<Harness sheets={twoClasses} />);
+        nudge('Enter');
+        await waitFor(() => expect(held).toHaveLength(1));
+        change(view.rerender);
+        await held[0].finish(['late']);
+        expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+
+        await waitFor(() => expect(held).toHaveLength(2));
+        expect(held[1]).toMatchObject(next);
+        await held[1].finish(['404 ТВ', '410 ТВ']);
+        expect(labels()).toEqual(['404 ТВ — 24 места', '410 ТВ — 24 места']);
+      });
+
+      it('never shows a late answer that comes after the drawing, but before the effects (#518)', async () => {
+        const answers: ((v: unknown) => void)[] = [];
+        vi.spyOn(api, 'GET').mockImplementation((() => new Promise((resolve) => answers.push(resolve))) as never);
+        const gap: { late?: () => void } = {};
+        const drawn: { startHour?: number; rooms?: string[] }[] = [];
+        const { result: hook } = renderHook(() => {
+          const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+          useLayoutEffect(() => {
+            drawn.push({ startHour: editor.target?.startHour, rooms: editor.rooms?.map((r) => r.id) });
+            if (editor.target?.startHour !== 7) return;
+            gap.late?.();
+            gap.late = undefined;
+          });
+          return editor;
+        });
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        try {
+          mockPost();
+          const entry = sheet.entries[0];
+          const answer = (id: string) => ({ data: [{ ...ROOMS[0], id }], response: new Response() });
+          hook.current.editing?.onSelect(entry);
+          await waitFor(() => expect(answers).toHaveLength(1));
+          gap.late = () => answers[0](answer('late'));
+          hook.current.moveTo(entry, 'TUESDAY', 7);
+          await waitFor(() => expect(answers).toHaveLength(2));
+          expect(gap.late).toBeUndefined();
+          answers[1](answer('410 ТВ'));
+          await waitFor(() => expect(hook.current.rooms?.map((r) => r.id)).toEqual(['410 ТВ']));
+          expect(drawn.some((d) => d.rooms?.includes('late'))).toBe(false);
+        } finally {
+          vi.unstubAllGlobals();
+        }
       });
     });
   });
