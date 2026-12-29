@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:56:16.860Z",
+  "at": "2026-12-29T16:57:18.924Z",
   "limit": null,
   "tickets": [
     {
@@ -185,29 +185,31 @@
     {
       "issue": 863,
       "title": "Move one exam of a draft schedule by hand, with the broken rules shown first",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T16:53:00.431Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T16:57:18.924Z"
     },
     {
       "issue": 864,
       "title": "Continue a full epic in a next part, and let the upkeep go on when one link fails",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,866,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T16:56:16.860Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #866",
+      "also": [
+        "PR #866 is being changed"
+      ],
+      "state": "[\"running\",null,null,866,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-29T16:57:18.924Z"
     },
     {
       "issue": 867,
       "title": "Change the room of a class in the grid",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T16:56:16.860Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T16:57:18.924Z"
     }
   ]
 }
