@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:30:44.367Z",
+  "at": "2026-12-29T09:33:18.304Z",
   "limit": null,
   "tickets": [
     {
@@ -300,13 +300,13 @@
       "since": "2026-12-29T09:30:44.367Z"
     },
     {
-      "issue": 811,
-      "title": "Give the pages of the client a main landmark, which axe misses on the public search",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 813,
+      "title": "One main landmark for every page of the client",
+      "kind": "waits-for",
+      "reason": "waits for ticket #252",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T09:30:44.367Z"
+      "state": "[\"waits-for\",null,null,null,null,[252],null,null,null]",
+      "since": "2026-12-29T09:33:18.304Z"
     }
   ]
 }
