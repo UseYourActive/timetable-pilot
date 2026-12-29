@@ -1,11 +1,11 @@
 import type { FullConfig } from '@playwright/test';
 import type { DatasetSummary, TimetableStatus } from '../src/api/client';
+import { untilSolved } from './server';
 import { SETUP, staffToken } from './staff';
 
 const DATASET = 'ai-sit.json';
 /** The sample is planned for a few seconds; it may keep some hard rules broken, which the search does not mind. */
 const PLAN_SECONDS = 5;
-const PLAN_LIMIT_MS = 120_000;
 /** One call; a server that is away must be reported within 30 s, not by a timeout of each test. */
 const CALL_LIMIT_MS = 10_000;
 
@@ -39,19 +39,12 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   const dataset = (await call<DatasetSummary[]>('/api/datasets', { headers })).find((d) => d.name === DATASET);
   if (!dataset) throw new Error(`The server at ${base} has no dataset ${DATASET}. Import it with: ${SETUP}`);
 
-  let run = await call<TimetableStatus>('/api/timetables', {
+  const started = await call<TimetableStatus>('/api/timetables', {
     method: 'POST',
     headers,
     body: JSON.stringify({ datasetId: dataset.id, timeLimitSeconds: PLAN_SECONDS }),
   });
-  const deadline = Date.now() + PLAN_LIMIT_MS;
-  while (run.status === 'SOLVING' && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    run = await call<TimetableStatus>(`/api/timetables/${run.id}`, { headers });
-  }
-  if (run.status !== 'SOLVED') {
-    throw new Error(`The timetable ${run.id} is ${run.status} after at most ${PLAN_LIMIT_MS / 1000} s: ${run.error ?? 'no error given'}`);
-  }
+  const run = await untilSolved('timetable', started, (id) => call<TimetableStatus>(`/api/timetables/${id}`, { headers }));
   await call(`/api/timetables/${run.id}/publish`, { method: 'POST', headers });
   console.log(`Global setup: planned and published the timetable ${run.id}`);
 }
