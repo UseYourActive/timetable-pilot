@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T06:58:57.411Z",
+  "at": "2026-12-29T07:00:18.080Z",
   "limit": null,
   "tickets": [
     {
@@ -33,10 +33,10 @@
       "issue": 185,
       "title": "Room sheets with occupancy per room",
       "kind": "same-file",
-      "reason": "same file as PR #796: `frontend/src/pages/TimetablesPage.tsx`",
+      "reason": "same file as PR #797: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/pages/TimetablesPage.tsx\",796,null,null,null,null,null]",
-      "since": "2026-12-29T06:58:13.155Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",797,null,null,null,null,null]",
+      "since": "2026-12-29T07:00:18.080Z"
     },
     {
       "issue": 252,
@@ -241,7 +241,9 @@
       "title": "Calendar files keep the old dates after the term start or a non-teaching day changes",
       "kind": "running",
       "reason": "running: backend-developer",
-      "also": [],
+      "also": [
+        "PR #797 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
       "since": "2026-12-29T06:45:03.113Z"
     },
@@ -275,11 +277,13 @@
     {
       "issue": 592,
       "title": "Tests that prove ФИ-28 (sum of the score) and НФИ-14 (new export format), and Q003 up to date",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,793,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T06:58:57.411Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #793",
+      "also": [
+        "PR #793 is being changed"
+      ],
+      "state": "[\"running\",null,null,793,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-29T07:00:18.080Z"
     },
     {
       "issue": 595,
@@ -395,10 +399,10 @@
       "issue": 761,
       "title": "Quick check: find a broken or suddenly longer code listing of the thesis before CI does",
       "kind": "same-file",
-      "reason": "same file as PR #793: `thesis/chapters`",
+      "reason": "same file as PR #797: `thesis/chapters`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters\",793,null,null,null,null,null]",
-      "since": "2026-12-29T06:20:43.761Z"
+      "state": "[\"same-file\",null,\"thesis/chapters\",797,null,null,null,null,null]",
+      "since": "2026-12-29T07:00:18.080Z"
     }
   ]
 }
