@@ -94,7 +94,7 @@ describe('ExamsPage', () => {
 
   it('stops the run whose button was pressed, once', async () => {
     const first = { ...draft, status: 'SOLVING' };
-    const second = { ...first, id: 'r2', sessionId: 's2' };
+    const second = { ...first, id: 'r2', sessionId: 's2', sessionName: 'Поправителна сесия 2027' };
     let runs = [first, second];
     mockGet(() => runs, [session, { ...session, id: 's2', name: 'Поправителна сесия 2027' }]);
     const stopped = { ...second, status: 'SOLVED' };
@@ -105,7 +105,7 @@ describe('ExamsPage', () => {
       }),
     );
     render(<ExamsPage staff />);
-    const row = (await screen.findByRole('cell', { name: 'Поправителна сесия 2027' })).closest('tr')!;
+    const row = (await screen.findByRole('cell', { name: `Поправителна сесия 2027 ${REGULAR_LABEL}` })).closest('tr')!;
     const button = within(row).getByRole('button', { name: 'Спри' });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -171,7 +171,7 @@ describe('ExamsPage', () => {
     ['another run was chosen', true],
   ])('shows the newly started run when %s before', async (_, choose) => {
     const names = ['Зимна сесия 2027', 'Лятна сесия 2027', 'Поправителна сесия 2027'];
-    const all = names.map((_name, i) => ({ ...draft, id: `r${i + 1}`, sessionId: `s${i + 1}` }));
+    const all = names.map((sessionName, i) => ({ ...draft, id: `r${i + 1}`, sessionId: `s${i + 1}`, sessionName }));
     let runs = all.slice(0, 2);
     mockGet(() => runs, names.map((name, i) => ({ ...session, id: `s${i + 1}`, name })));
     vi.spyOn(api, 'POST').mockImplementation((() => {
@@ -181,7 +181,7 @@ describe('ExamsPage', () => {
     render(<ExamsPage staff />);
     expect(await screen.findByRole('heading', { name: names[0] })).toBeInTheDocument();
     if (choose) {
-      const other = screen.getByRole('cell', { name: names[1] }).closest('tr')!;
+      const other = screen.getByRole('cell', { name: `${names[1]} ${REGULAR_LABEL}` }).closest('tr')!;
       fireEvent.click(within(other).getByRole('button', { name: 'Покажи' }));
       expect(await screen.findByRole('heading', { name: names[1] })).toBeInTheDocument();
     }
