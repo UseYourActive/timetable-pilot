@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:18:31.045Z",
+  "at": "2026-12-29T11:20:57.360Z",
   "limit": null,
   "tickets": [
     {
@@ -239,11 +239,11 @@
     {
       "issue": 827,
       "title": "Fix the agent runs for the regular work of improver",
-      "kind": "pr",
-      "reason": "PR #829 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,829,null,null,null,null,null]",
-      "since": "2026-12-29T11:18:31.045Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T11:20:57.360Z"
     }
   ]
 }
