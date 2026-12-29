@@ -1,6 +1,6 @@
 # List for the author
 
-What is left before the thesis is printed, ordered by page. The pages are those of the PDF built on 2026-12-29 (262 pages, 231 of them
+What is left before the thesis is printed, ordered by page. The pages are those of the PDF built on 2026-12-29 (263 pages, 231 of them
 before the appendices and the list of sources); they move a little when text changes, so search for `[АВТОР`. Handing in: **2027-01-08**, printed and bound.
 
 ## Places in the text
@@ -16,7 +16,7 @@ before the appendices and the list of sources); they move a little when text cha
 | 230 | 5.5.3 | Mark: will the calendars be imported by hand in Google Calendar and Outlook, and the client tried in Firefox and Edge, before the defence? With which result? If yes, ФИ-24, НФИ-12 and part of НФИ-13 change in `test-cases.json` |
 | 231 | 6.4 | Mark: confirm your own contribution; decide on the declaration about help from tools (T1) |
 | 232 | Използвани източници | The style of the entries (T5) |
-| 242, 252 | Приложения Б and В | Keep them only if the supervisor wants them (T3) |
+| 243, 253 | Приложения Б and В | Keep them only if the supervisor wants them (T3) |
 
 ## Decisions that wait for the supervisor (#105)
 
