@@ -25,6 +25,8 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -323,6 +325,78 @@ class TimetableServiceIT {
     String key = "teacher-" + move.teacherId();
     assertThat(given().get("/api/calendars/" + key).then().statusCode(200).extract().asString())
         .isEqualTo(after.get(key));
+
+    changed_dates_reach_the_published_calendars(id, key);
+  }
+
+  /** Changes the academic calendar and the term start and reads the published calendar (#543). */
+  private static void changed_dates_reach_the_published_calendars(UUID id, String key)
+      throws Exception {
+    // Without holidays every teaching week counts, before and after the term start moves.
+    put("/api/non-teaching-days", List.of());
+    awaitHandledEvents(id, 3);
+    Map<String, LocalDate> all = publishedDates(key);
+    assertThat(all).hasSizeGreaterThan(1);
+
+    LocalDate free = all.values().iterator().next();
+    put(
+        "/api/non-teaching-days",
+        List.of(Map.of("name", "Ректорски ден", "firstDay", free.toString())));
+    awaitHandledEvents(id, 4);
+    Map<String, LocalDate> withoutTheDay = new TreeMap<>(all);
+    withoutTheDay.values().removeIf(free::equals);
+    assertThat(publishedDates(key)).isEqualTo(withoutTheDay);
+
+    put("/api/non-teaching-days", List.of());
+    awaitHandledEvents(id, 5);
+    String termStart = given().get("/api/settings").path("termStartDate");
+    Map<String, String> moved =
+        Map.of("termStartDate", LocalDate.parse(termStart).plusWeeks(1).toString());
+    put("/api/settings", moved);
+    awaitHandledEvents(id, 6);
+    Map<String, LocalDate> aWeekLater = new TreeMap<>(all);
+    // The UID of a part-time class ends with its own date, which does not follow the term start.
+    aWeekLater.replaceAll((uid, date) -> uid.contains("/w") ? date.plusWeeks(1) : date);
+    assertThat(aWeekLater).isNotEqualTo(all);
+    assertThat(publishedDates(key)).isEqualTo(aWeekLater);
+
+    put("/api/settings", moved);
+    assertThat(count("select count(*) from outbox_event where timetable_id = ?", id)).isEqualTo(6);
+  }
+
+  private static void put(String path, Object body) {
+    given().contentType(ContentType.JSON).body(body).put(path).then().statusCode(200);
+  }
+
+  /** Waits until the run has exactly this many events and the export service has handled them. */
+  private static void awaitHandledEvents(UUID id, long expected) throws Exception {
+    assertThat(count("select count(*) from outbox_event where timetable_id = ?", id))
+        .isEqualTo(expected);
+    long handled = 0;
+    for (int i = 0; i < 60 && handled < expected; i++) {
+      Thread.sleep(1000);
+      handled =
+          count(
+              "select count(*) from outbox_event where timetable_id = ? and state = 'HANDLED'", id);
+    }
+    assertThat(handled).isEqualTo(expected);
+  }
+
+  /** The date of every event at the subscription address, by UID. */
+  private static Map<String, LocalDate> publishedDates(String key) {
+    String ics = given().get("/api/calendars/" + key).then().statusCode(200).extract().asString();
+    Map<String, LocalDate> dates = new TreeMap<>();
+    String[] parts = ics.replaceAll("\\r?\\n[ \\t]", "").split("BEGIN:VEVENT");
+    for (String event : List.of(parts).subList(1, parts.length)) {
+      String start = line(event, "DTSTART");
+      String day = start.substring(start.lastIndexOf(':') + 1, start.lastIndexOf('T'));
+      dates.put(line(event, "UID:"), LocalDate.parse(day, DateTimeFormatter.BASIC_ISO_DATE));
+    }
+    return dates;
+  }
+
+  private static String line(String event, String name) {
+    return event.lines().filter(line -> line.startsWith(name)).findFirst().orElseThrow();
   }
 
   /** A weekly class with another start hour on its day and another room that the server accepts. */

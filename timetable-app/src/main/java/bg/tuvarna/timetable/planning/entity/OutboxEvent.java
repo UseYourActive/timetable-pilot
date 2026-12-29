@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
  * @param createdAt when the event was written
  * @param state whether a reader has handled it
  * @param handledAt when it was handled, null while pending
- * @param requestId the number of the request that planned or moved (ticket #314), null when none
+ * @param requestId the number of the request that planned, moved or changed the dates (ticket
+ *     #314), null when none
  */
 public record OutboxEvent(
     UUID id,
@@ -24,7 +25,10 @@ public record OutboxEvent(
     @Nullable OffsetDateTime handledAt,
     @Nullable String requestId) {
 
-  /** A run has a new solution, from the solver or a move by hand; exporters react to it. */
+  /**
+   * The files of a run have to be written: it has a new solution, from the solver or a move by
+   * hand, or the dates of the term or the academic calendar changed. Exporters react to it.
+   */
   public static final String PLANNING_FINISHED = "planning-finished";
 
   /** Handling state of an event. */
