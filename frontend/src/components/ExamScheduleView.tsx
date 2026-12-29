@@ -1,6 +1,7 @@
-import { Alert, Autocomplete, Box, Chip, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
-import { byDate, dateLabel, filterExams, filterOptions, KIND_LABEL, type ScheduledExam } from '../lib/exams';
+import { byDate, dateLabel, filterExams, filterOptions, type ScheduledExam } from '../lib/exams';
+import { ExamRow } from './ExamRow';
 import { useShowMore } from './ShowMore';
 
 interface Props {
@@ -70,31 +71,7 @@ export function ExamScheduleView({ exams }: Props) {
           <Divider />
           <Stack divider={<Divider />}>
             {day.exams.map((exam) => (
-              <Stack
-                key={exam.id}
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={{ xs: 0.5, sm: 2 }}
-                sx={{ py: 1 }}
-              >
-                <Typography sx={{ minWidth: 64, fontWeight: 'bold' }}>{exam.start ?? '—'}</Typography>
-                <Box sx={{ flexGrow: 1 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
-                    <Typography>{exam.discipline}</Typography>
-                    <Chip
-                      size="small"
-                      color={exam.kind === 'RESIT' ? 'warning' : 'primary'}
-                      variant={exam.kind === 'RESIT' ? 'filled' : 'outlined'}
-                      label={KIND_LABEL[exam.kind]}
-                    />
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary">
-                    {exam.groups.join(', ')} · {exam.examiners.join(', ')}
-                  </Typography>
-                </Box>
-                <Typography variant="body2">
-                  {exam.room ? `зала ${exam.room}` : 'без зала'} · {exam.durationHours} ч. · {exam.students} студ.
-                </Typography>
-              </Stack>
+              <ExamRow key={exam.id} exam={exam} detailed />
             ))}
           </Stack>
         </Box>
