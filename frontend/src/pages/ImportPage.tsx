@@ -157,6 +157,7 @@ export function ImportPage({ datasets, loaded = true, loadError, onImported, onG
               overflowWrap: 'anywhere',
               flexWrap: { xs: 'wrap', md: 'nowrap' },
               alignItems: { md: 'center' },
+              '& .MuiAlert-action': { pt: { md: 0 } },
               '& .MuiAlert-message': { flex: { xs: '1 1 70%', md: '1 1 auto' } },
             }}
             action={
