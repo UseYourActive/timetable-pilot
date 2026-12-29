@@ -35,6 +35,7 @@ export interface SheetQuery {
   faculty?: string;
 }
 
+export type LessonCancellation = Schemas['LessonCancellation'];
 export type CalendarLink = Schemas['CalendarLink'];
 export type StudentExam = Schemas['StudentExam'];
 export type StudentExams = Schemas['StudentExams'];

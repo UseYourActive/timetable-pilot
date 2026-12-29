@@ -23,6 +23,7 @@ import {
   type TimeGrid,
   type TimetableStatus,
 } from '../api/client';
+import { CancelledClasses } from '../components/CancelledClasses';
 import { CardProgress } from '../components/CardProgress';
 import { CoverageNote } from '../components/CoverageNote';
 import { MovePanel, useLessonEditor } from '../components/LessonEditor';
@@ -435,6 +436,10 @@ export function TimetablesPage({
           </Alert>
         )}
       </Paper>
+      {/* The key gives every timetable a card of its own, so a late answer never reaches the card of another one. */}
+      {canPublish && run?.status === 'SOLVED' && (run.publication === 'PUBLISHED' || run.publication === 'DRAFT') && (
+        <CancelledClasses key={run.id} run={run} grid={grid} onChanged={() => setReload((n) => n + 1)} />
+      )}
       {!room && sheets && sheets.length > 0 && (
         <Typography variant="body2" color="text.secondary">
           {sheets.length === 1 ? '1 разпис' : `${sheets.length} разписа`}

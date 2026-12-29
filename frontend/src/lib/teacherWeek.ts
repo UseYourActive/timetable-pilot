@@ -115,3 +115,10 @@ export function teacherDays(sheets: readonly Sheet[], week?: TeachingWeek): Teac
   }
   return [...days.values()];
 }
+
+/** The weekly classes of a teacher on a weekday of a teaching week, each once (F2); part-time classes are left out. */
+export function weeklyClassesOn(sheets: readonly Sheet[], week: TeachingWeek, date: string): TeacherClass[] {
+  return teacherDays(sheets, week)
+    .filter((day) => !day.date && week.dates[day.key] === date)
+    .flatMap((day) => day.classes);
+}
