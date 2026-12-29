@@ -109,6 +109,10 @@ about 0.4 GB, with limits of 1.3 GB in all and bounded storage (Prometheus 512 M
 machine the solver keeps the memory. Nothing of it is public: Grafana listens on `127.0.0.1:3000` and is opened through
 an SSH tunnel. The numbers are in [docs/operations/server.md](../operations/server.md).
 
+Docker's own log files are limited to 3 files of 10 MB per container (#474), in `/etc/docker/daemon.json` and not in a
+`logging:` section of each Compose service: one place covers every container, also a service added later or a container
+started by hand.
+
 ### Sample data
 
 Visitors see published timetables without an account (ADR 0010). Whether the sample of `data/` may be published on

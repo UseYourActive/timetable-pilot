@@ -1,12 +1,16 @@
 package bg.tuvarna.timetable.planning.control;
 
+import static bg.tuvarna.timetable.planning.control.LessonMother.A;
+import static bg.tuvarna.timetable.planning.control.LessonMother.B;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static java.time.DayOfWeek.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class DayLoadTest {
@@ -32,6 +36,61 @@ class DayLoadTest {
     var parallel = lesson().at(MONDAY, 1).build(); // hours 1-2
     var next = lesson().at(MONDAY, 5).build(); // gap: hour 4
     assertThat(DayLoad.gapHours(List.of(parallel, longOne, next))).isEqualTo(1);
+  }
+
+  @Test
+  void a_gap_of_even_weeks_only_counts() {
+    var first = lesson().at(MONDAY, 1).build();
+    var odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 3).build();
+    var last = lesson().at(MONDAY, 5).build();
+    assertThat(DayLoad.gapHours(List.of(first, odd, last))).isEqualTo(2);
+  }
+
+  @Test
+  void a_gap_filled_in_odd_and_in_even_weeks_is_none() {
+    var first = lesson().at(MONDAY, 1).build();
+    var odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 3).build();
+    var even = lesson().weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 3).build();
+    var last = lesson().at(MONDAY, 5).build();
+    assertThat(DayLoad.gapHours(List.of(first, odd, even, last))).isZero();
+  }
+
+  @Test
+  void classes_that_share_no_week_make_no_gap() {
+    var odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 1).build();
+    var even = lesson().weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 5).build();
+    assertThat(DayLoad.gapHours(List.of(odd, even))).isZero();
+    var firstHalf = lesson().weeks(WeekSet.range(1, 7)).at(MONDAY, 1).build();
+    var secondHalf = lesson().weeks(WeekSet.range(8, 15)).at(MONDAY, 5).build();
+    assertThat(DayLoad.gapHours(List.of(firstHalf, secondHalf))).isZero();
+  }
+
+  @Test
+  void the_week_with_the_most_idle_hours_counts_wherever_it_is() {
+    var every = lesson().at(MONDAY, 1).build();
+    var firstHalf = lesson().weeks(WeekSet.range(1, 7)).at(MONDAY, 5).build(); // 2 idle
+    var secondHalf = lesson().weeks(WeekSet.range(8, 14)).at(MONDAY, 9).build(); // 6 idle
+    var lastWeek = lesson().weeks(WeekSet.range(15, 15)).at(MONDAY, 7).build(); // 4 idle
+    assertThat(DayLoad.gapHours(List.of(every, firstHalf, secondHalf, lastWeek))).isEqualTo(6);
+    assertThat(DayLoad.gapHours(List.of(lastWeek, secondHalf, firstHalf, every))).isEqualTo(6);
+  }
+
+  @Test
+  void part_time_classes_of_one_date_meet_whatever_their_weeks() {
+    var date = LocalDate.of(2026, 9, 21);
+    var early = lesson().weeks(WeekSet.range(1, 1)).on(date, 2).build();
+    var late = lesson().weeks(WeekSet.range(2, 2)).on(date, 8).build();
+    assertThat(DayLoad.gapHours(List.of(early, late))).isEqualTo(4);
+  }
+
+  @Test
+  void a_subgroup_has_no_gap_after_the_end_of_its_own_term() {
+    var shorter = Map.of(A, 10);
+    var first = lesson().groups(A, B).shorterTerms(shorter).at(MONDAY, 1).build();
+    var middle = lesson().groups(A).weeks(WeekSet.range(1, 10)).at(MONDAY, 3).build();
+    var last = lesson().groups(A, B).shorterTerms(shorter).at(MONDAY, 5).build();
+    assertThat(DayLoad.gapHours(List.of(first, middle, last), A)).isZero();
+    assertThat(DayLoad.gapHours(List.of(first, last), B)).isEqualTo(2);
   }
 
   @Test

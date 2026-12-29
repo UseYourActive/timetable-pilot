@@ -168,6 +168,26 @@ export function installClientPackages({
   return true;
 }
 
+/**
+ * Fetches what export and auth need, which the server build does not: the quick check runs Maven offline, and the
+ * Quarkus build looks up the `*-deployment` artifacts only while it runs (#759). The server does not need them and
+ * the check can still fetch them, so a failure is only written to the log. Returns whether it fetched them.
+ */
+export function fetchQuarkusArtifacts({ pom = 'pom.xml', run = step, note = log } = {}) {
+  const name = 'libraries of export and auth';
+  try {
+    const version = /<quarkus\.platform\.version>([^<]+)</.exec(readFileSync(pom, 'utf8'))?.[1];
+    if (!version) throw new SetupError(`${name}: no quarkus.platform.version in ${pom}`);
+    run(name, './mvnw', [
+      '-B', '-ntp', '-pl', 'timetable-export,timetable-auth', `io.quarkus.platform:quarkus-maven-plugin:${version}:go-offline`,
+    ], { timeout: 120_000 });
+    return true;
+  } catch (error) {
+    note(`${error.message}\nThe setup goes on; the quick check fetches them when it needs them.`);
+    return false;
+  }
+}
+
 async function setup({ frontend }) {
   need('java', ['-version'], 'Java 21');
   need('node', ['--version'], 'Node');
@@ -181,6 +201,7 @@ async function setup({ frontend }) {
     '-B', '-ntp', '-Pfast', '-pl', 'timetable-api,timetable-app', '-am', 'install',
     '-Dtest=ArchitectureTest', '-Dsurefire.failIfNoSpecifiedTests=false',
   ]);
+  fetchQuarkusArtifacts();
   // A copy, so that later builds in target/ do not change the running server.
   rmSync('.run/app', { recursive: true, force: true });
   cpSync('timetable-app/target/quarkus-app', '.run/app', { recursive: true });
