@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:36:48.097Z",
+  "at": "2026-12-29T05:37:56.584Z",
   "limit": null,
   "tickets": [
     {
@@ -268,13 +268,11 @@
     {
       "issue": 528,
       "title": "R13: count idle hours per week, so gaps in odd or even weeks are seen",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #770",
-      "also": [
-        "PR #770 is being changed"
-      ],
-      "state": "[\"running\",null,null,770,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-29T05:34:55.317Z"
+      "kind": "pr",
+      "reason": "PR #770 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,770,null,null,null,null,null]",
+      "since": "2026-12-29T05:37:56.584Z"
     },
     {
       "issue": 530,
@@ -452,11 +450,13 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "running",
-      "reason": "running: docs-keeper",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-29T05:33:35.449Z"
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [
+        "blocked: waits for the ticket writer to correct it"
+      ],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T05:37:56.584Z"
     },
     {
       "issue": 638,
