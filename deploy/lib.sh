@@ -24,6 +24,44 @@ die() { log "ERROR: $*"; exit 1; }
 # Reads one setting from timetable.env without sourcing the whole file into the shell.
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
 
+# Docker's own log files (#474): at most DOCKER_LOG_MAX_FILE files of DOCKER_LOG_MAX_SIZE for each container. The driver
+# has to stay json-file: the collector reads /var/lib/docker/containers/*/*-json.log (monitoring/collector/collector.yaml).
+DOCKER_LOG_MAX_SIZE=10m
+DOCKER_LOG_MAX_FILE=3
+DOCKER_CONFIG_FILE="${TIMETABLE_DOCKER_CONFIG_FILE:-/etc/docker/daemon.json}"
+
+# Writes the log limits into the configuration of the Docker daemon, keeps every other key, and restarts Docker only
+# when a setting changed. Containers that exist already keep their old settings until they are created again.
+limit_docker_logs() {
+  local file="$DOCKER_CONFIG_FILE" old='{}' new
+  if [ -e "$file" ]; then
+    # An empty file is an empty configuration, as for Docker itself.
+    old="$(jq -es 'if length == 0 then {} elif length == 1 and (.[0] | type) == "object" then .[0]
+                   else error("not one JSON object") end' "$file")" ||
+      die "$file is not valid JSON; it was left as it is and Docker was not restarted. Correct it and install again"
+  fi
+  new="$(jq --arg size "$DOCKER_LOG_MAX_SIZE" --arg files "$DOCKER_LOG_MAX_FILE" \
+    '. * {"log-driver": "json-file", "log-opts": {"max-size": $size, "max-file": $files}}' <<<"$old")" ||
+    die "cannot add the log limits to $file"
+  if jq -en --argjson old "$old" --argjson new "$new" '$old == $new' >/dev/null; then return 0; fi
+
+  mkdir -p "$(dirname "$file")"
+  rm -f "$file.new" "$file.before"
+  # Copied first, so the new file keeps the owner and the rights of the old one.
+  if [ -e "$file" ]; then cp -p "$file" "$file.before"; cp -p "$file" "$file.new"; fi
+  printf '%s\n' "$new" > "$file.new"
+  mv "$file.new" "$file"
+  if ! systemctl restart docker; then
+    # Back to the old file: Docker runs again, and the next installation tries again instead of finding nothing to do.
+    if [ -e "$file.before" ]; then mv "$file.before" "$file"; else rm -f "$file"; fi
+    systemctl reset-failed docker || true
+    systemctl restart docker || true
+    die "Docker does not start with the log limits in $file; the file is as it was before (journalctl -u docker)"
+  fi
+  rm -f "$file.before"
+  log "Docker keeps at most $DOCKER_LOG_MAX_FILE log files of $DOCKER_LOG_MAX_SIZE for each container ($file)"
+}
+
 # Settings that came after a server was installed (#318); written once, with the default, so an update of an older
 # installation finds them as a new installation would.
 ensure_settings() {

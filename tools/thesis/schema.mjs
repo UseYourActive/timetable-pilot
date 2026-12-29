@@ -86,8 +86,8 @@ export function readSchema(dir = MIGRATIONS) {
           else if ((inner = /^ADD CONSTRAINT (\w+) CHECK (.+)$/is.exec(action))) table.checks.push({ name: inner[1], expression: inner[2].replace(/\s+/g, " ") });
           else throw new Error(`${file}: unknown change ${action}`);
         }
-      } else if ((match = /^CREATE (UNIQUE )?INDEX (\w+) ON (\w+) \(([^)]+)\)$/i.exec(statement))) {
-        tables.get(match[3]).indexes.push({ name: match[2], unique: Boolean(match[1]), columns: match[4].split(",").map((c) => c.trim()) });
+      } else if ((match = /^CREATE (UNIQUE )?INDEX (\w+) ON (\w+) \(([^)]+)\)(?:\s+WHERE\s+([\s\S]+))?$/i.exec(statement))) {
+        tables.get(match[3]).indexes.push({ name: match[2], unique: Boolean(match[1]), columns: match[4].split(",").map((c) => c.trim()), ...(match[5] && { where: match[5].replace(/\s+/g, " ") }) });
       } else if (!/^(INSERT|UPDATE|DELETE)\b/i.test(statement)) {
         throw new Error(`${file}: statement not understood: ${statement.slice(0, 60)}`);
       }
@@ -136,7 +136,7 @@ export function schemaMarkdown(tables) {
     out.push("");
     const extra = [
       ...table.checks.map((check) => `проверка \`${check.name}\`: \`${check.expression}\``),
-      ...table.indexes.map((index) => `индекс \`${index.name}\` (${index.columns.join(", ")})`),
+      ...table.indexes.map((index) => `${index.unique ? "уникален " : ""}индекс \`${index.name}\` (${index.columns.join(", ")})${index.where ? ` само за редовете с \`${index.where}\`` : ""}`),
     ];
     const ref = `@tbl:schema-${table.name.replace(/_/g, "-")}`;
     out.push(extra.length ? `Освен ключовете ${ref} има: ${extra.join("; ")}.` : `Освен ключовете ${ref} няма индекси и проверки.`, "");

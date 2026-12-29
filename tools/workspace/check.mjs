@@ -166,7 +166,7 @@ export function plan(files, exists = existsSync, sources = javaSources) {
   const roles = playbooks || files.some((f) => /^agents\/(roles|mcp)\//.test(f)
     || ['.github/workflows/agent.yml', '.github/workflows/dependency-analysis.yml', 'tools/orchestrator/run-result.mjs'].includes(f));
   const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : []),
-    ...(files.includes('docs/lessons.md') ? [LESSONS_TEST] : []),
+    ...(files.some((f) => f === 'docs/lessons.md' || f.startsWith('docs/lessons/')) ? [LESSONS_TEST] : []),
     ...(workflows.length ? [WORKFLOWS_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });
@@ -239,8 +239,35 @@ export function unableReason(output) {
   return line ? line.replace(/^\[ERROR\]\s*/, '').trim().slice(0, 200) : null;
 }
 
+/** How the Quarkus build words an artifact that is missing (`<extension>-deployment`), offline and online alike (#759). */
+const QUARKUS_MISSING = /either its POM could not be resolved/;
+
 /** Maven offline could not find an artifact that setup did not fetch: worth one try online. */
-export const missingOffline = (check, output) => check.cmd === './mvnw' && check.args.includes('-o') && /in offline mode/.test(output);
+export const missingOffline = (check, output) => check.cmd === './mvnw' && check.args.includes('-o')
+  && (/in offline mode/.test(output) || QUARKUS_MISSING.test(output));
+
+/** Why the online run after an offline one could not run either, or null when it found a problem. */
+function stillMissing(output) {
+  const line = output.split(/\r?\n/).find((l) => QUARKUS_MISSING.test(l));
+  // The goal and the phase before it would push the artifact out of the shortened reason.
+  return line ? line.replace(/^.*?(?=Failed to collect dependencies of )/, '').replace(/^\[ERROR\]\s*/, '').trim().slice(0, 200) : null;
+}
+
+/**
+ * Runs a check with `spawnOne`, once more online when Maven offline missed an artifact, and says what came out:
+ * { state: 'passed' }, { state: 'unable', reason } or { state: 'failed', out }.
+ */
+export async function runCheck(check, spawnOne) {
+  let run = await spawnOne(check);
+  // Setup does not build every module: the libraries of another one may still have to be fetched.
+  const again = run.status !== 0 && missingOffline(check, run.out);
+  if (again) run = await spawnOne({ ...check, args: check.args.filter((a) => a !== '-o') });
+  if (run.status === 0) return { state: 'passed' };
+  if (check.optional && run.error) return { state: 'passed', skipped: true };
+  // Only after a second run: one that was online from the start may miss an artifact because the changed pom is wrong.
+  const reason = unableReason(run.out) ?? (again ? stillMissing(run.out) : null);
+  return reason ? { state: 'unable', reason } : { state: 'failed', out: run.out };
+}
 
 /**
  * The result that finish.mjs reads: the state, and the tree of the checked files, so a commit of exactly
@@ -339,26 +366,12 @@ async function main(argv) {
       child.on('error', (error) => done(null, error));
       child.on('close', (status) => done(status));
     });
-  const runOne = async (original) => {
-    let check = original;
-    let run = await spawnOne(check);
-    // Setup builds only api, render and app: the libraries of another module may still have to be fetched.
-    if (run.status !== 0 && missingOffline(check, run.out)) {
-      check = { ...check, args: check.args.filter((a) => a !== '-o') };
-      run = await spawnOne(check);
-    }
-    if (run.status === 0) return true;
-    if (check.optional && run.error) {
-      log.push(`skipped: ${check.optional} is not available`);
-      return true;
-    }
-    const reason = unableReason(run.out);
-    if (reason) {
-      unable.push({ check, reason });
-      return false;
-    }
-    failed.push({ check, lines: problems(run.out.replaceAll(`${root}/`, '')) });
-    return false;
+  const runOne = async (check) => {
+    const { state, skipped, reason, out } = await runCheck(check, spawnOne);
+    if (skipped) log.push(`skipped: ${check.optional} is not available`);
+    if (state === 'unable') unable.push({ check, reason });
+    if (state === 'failed') failed.push({ check, lines: problems(out.replaceAll(`${root}/`, '')) });
+    return state === 'passed';
   };
   // The client checks run in order (the type check needs the generated client); the rest in parallel.
   const chain = async (list) => {

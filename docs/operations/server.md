@@ -139,6 +139,14 @@ to spare. Use **4 GB or more**, 1 to 2 CPU cores and 20 GB of disk (images about
 On Oracle Cloud Always Free this is an Ampere A1 machine with 1 OCPU and 6 GB, well within its free limit
 (4 OCPU, 24 GB). The memory limits in `compose.server.yaml` (server 2 GB, Keycloak 768 MB) leave room for larger data.
 
+### Docker's own log files (#474)
+What a container writes to the console, Docker keeps in `/var/lib/docker/containers/<id>/<id>-json.log`. `deploy/install.sh`
+limits it in `/etc/docker/daemon.json` to 3 files of 10 MB (`max-size`, `max-file`), so 30 MB for each container and
+about 0.5 GB of the 20 GB of disk for all 17 containers, the monitoring included. Older lines are deleted.
+Other keys of an existing `daemon.json` stay; the driver has to stay `json-file`, because the collector reads these files.
+If the file is not valid JSON, the installation stops and leaves it as it is. A container gets the limits when it is created.
+To look at it on the server: `sudo du -sh /var/lib/docker/containers`.
+
 ### With and without monitoring (#318)
 The steps of `server-install.yml` run on the agent workspace (4 cores, 16 GB, x86), 2026-12-28, both stacks installed
 by `deploy/install.sh` and measured right after the example (weekly timetable and exam schedule) was planned:

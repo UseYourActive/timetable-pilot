@@ -1,0 +1,7 @@
+---
+date: 2026-12-27
+---
+# The caches filled up with CodeQL bases and closed pull requests (2026-12-27, [#328](https://github.com/UseYourActive/timetable-pilot/issues/328))
+
+GitHub removes the oldest caches above 10 GB, and the oldest can be the Maven cache of `main`; jobs then download from Central and meet HTTP 429. On 2026-12-27 there were 159 caches with 10.6 GB: 119 were CodeQL overlay bases of `main` (5.6 GB, one per commit and language, read only by the run that made them), 9 old Maven and 4 old npm generations of `main`, and 27 caches of pull requests merged long before. Removing by key alone would have been wrong: `main` holds several npm and Maven caches at once (one per lock file, and the agent runs start on `main` with the poms of their branch), and each still in use looks like an "old generation".
+**Rule:** `caches.yml` (`tools/orchestrator/caches.mjs`) removes the caches of closed pull requests when one closes and at least every hour from the pulse, and on `main` an older cache of the same purpose once nothing read it since the newest appeared (two hours of grace) or for a day; the newest of each purpose always stays (tested against the recorded list). Pull requests only read the PlantUML cache. The total is in the summary of each run. Deleting needs `actions: write`: `caches.yml` takes it from a narrow token of the agent App (#465); the read-only token of the agents gets HTTP 403.

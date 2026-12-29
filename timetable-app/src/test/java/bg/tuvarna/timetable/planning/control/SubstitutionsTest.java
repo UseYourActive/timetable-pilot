@@ -85,6 +85,92 @@ class SubstitutionsTest {
   }
 
   @Test
+  void a_part_time_class_is_found_on_its_date_before_the_term() {
+    Lesson saturday = partTime(LocalDate.of(2026, 9, 5), 2);
+    assertThat(findIn(List.of(saturday), absent(LocalDate.of(2026, 9, 5), 8, 12)))
+        .singleElement()
+        .satisfies(need -> {
+          assertThat(need.lesson()).isSameAs(saturday);
+          assertThat(need.week()).isZero();
+        });
+  }
+
+  @Test
+  void a_part_time_class_is_found_on_its_date_after_the_last_week() {
+    Lesson late = partTime(LocalDate.of(2027, 9, 9), 2);
+    assertThat(findIn(List.of(late), absent(LocalDate.of(2027, 9, 9), 8, 12)))
+        .extracting(Substitution::lesson)
+        .containsExactly(late);
+  }
+
+  @Test
+  void a_part_time_class_is_not_found_on_another_date_of_its_weekday() {
+    Lesson saturday = partTime(LocalDate.of(2026, 9, 5), 2);
+    assertThat(findIn(List.of(saturday), absent(LocalDate.of(2026, 10, 10), 8, 12)))
+        .singleElement()
+        .satisfies(need -> {
+          assertThat(need.lesson()).isNull();
+          assertThat(need.week()).isEqualTo(4);
+        });
+    assertThat(findIn(List.of(saturday), absent(LocalDate.of(2026, 8, 29), 8, 12)))
+        .singleElement()
+        .satisfies(need -> {
+          assertThat(need.lesson()).isNull();
+          assertThat(need.week()).isZero();
+        });
+  }
+
+  @Test
+  void a_part_time_class_at_other_hours_is_not_found() {
+    // 8:15-11:00, in the term and before it
+    for (LocalDate date : List.of(LocalDate.of(2026, 9, 5), LocalDate.of(2026, 9, 19))) {
+      assertThat(findIn(List.of(partTime(date, 2)), absent(date, 11, 17)))
+          .extracting(Substitution::lesson)
+          .containsOnlyNulls()
+          .hasSize(1);
+    }
+  }
+
+  @Test
+  void a_part_time_class_has_the_hours_of_the_part_time_grid() {
+    // 11:15-13:00 on the part-time sheet; the same weekly hours end at 12:45.
+    LocalDate date = LocalDate.of(2026, 9, 15);
+    DatedAbsence atOne =
+        new DatedAbsence("t1", date, LocalTime.of(12, 50), LocalTime.of(13, 15), "");
+    Lesson dated = lesson().teacher(T1).on(date, 5).in(HALL).build();
+    Lesson weekly = lesson().teacher(T1).at(TUESDAY, 5).in(HALL).build();
+    assertThat(findIn(List.of(dated, weekly), atOne))
+        .extracting(Substitution::lesson)
+        .containsExactly(dated);
+  }
+
+  @Test
+  void a_weekly_and_a_part_time_class_of_the_same_date_are_both_found() {
+    LocalDate tuesday = LocalDate.of(2026, 9, 15);
+    Lesson dated = partTime(tuesday, 8);
+    Lesson nextTuesday = partTime(tuesday.plusWeeks(1), 8);
+    assertThat(findIn(List.of(dated, nextTuesday, tuesdayMorning), absent(tuesday, 9, 17)))
+        .extracting(Substitution::lesson)
+        .containsExactly(tuesdayMorning, dated);
+  }
+
+  private static Lesson partTime(LocalDate date, int startHour) {
+    return lesson().teacher(T1).hours(3).on(date, startHour).in(HALL).build();
+  }
+
+  private static List<Substitution> findIn(List<Lesson> lessons, DatedAbsence absence) {
+    Timetable timetable =
+        new Timetable(
+            TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(),
+            List.of(T1),
+            new ArrayList<>(lessons),
+            ConstraintWeights.defaults().overrides());
+    return Substitutions.find(timetable, List.of(absence), TERM_START);
+  }
+
+  @Test
   void a_term_starting_mid_week_counts_from_that_week_s_monday() {
     Timetable timetable =
         new Timetable(

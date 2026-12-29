@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { componentTests, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
+import { componentTests, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, runCheck, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { ensurePortFree, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, fetchQuarkusArtifacts, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
 /** plan() without reading the repository: no other Java sources unless a test gives them. */
 const plan = (files, exists, sources = () => []) => planOf(files, exists, sources);
@@ -167,6 +167,66 @@ test('a check that cannot run is told apart from a failed one (#210)', () => {
   assert.equal(resultOf({ ...base, failed: [{ check }], unable: [{ check, reason: 'x' }] }).state, 'failed');
 });
 
+const QUARKUS_MISSING = '[ERROR] Failed to execute goal io.quarkus.platform:quarkus-maven-plugin:3.40.2.1:generate-code (default) on project timetable-export: '
+  + 'Quarkus code generation phase has failed: Failed to collect dependencies of io.quarkus:quarkus-scheduler-deployment:jar:3.40.2.1: '
+  + 'either its POM could not be resolved from the available Maven repositories or the artifact does not have any dependencies';
+const COMPILE_ERROR = '[ERROR] /w/timetable-export/src/main/java/A.java:[3,1] cannot find symbol';
+const OFFLINE = { name: 'backend', cmd: './mvnw', args: ['-B', '-o', 'test'] };
+const ONLINE = { ...OFFLINE, args: ['-B', 'test'] };
+
+test('a missing artifact in the words of Quarkus is worth an online run, a real problem is not (#759)', () => {
+  assert.ok(missingOffline(OFFLINE, QUARKUS_MISSING));
+  assert.ok(missingOffline(OFFLINE, 'Cannot access central in offline mode and the artifact x has not been downloaded'));
+  assert.ok(!missingOffline(ONLINE, QUARKUS_MISSING));
+  assert.ok(!missingOffline({ ...OFFLINE, cmd: 'npm' }, QUARKUS_MISSING));
+  for (const real of [COMPILE_ERROR, '[ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0', '[ERROR] The following files had format violations:']) {
+    assert.ok(!missingOffline(OFFLINE, real), real);
+  }
+});
+
+test('the online run after a missing artifact decides the result (#759)', async () => {
+  const run = async (check, ...outputs) => {
+    const commands = [];
+    const result = await runCheck(check, async ({ args }) => {
+      commands.push(args.join(' '));
+      const out = outputs.shift();
+      return { status: out === '' ? 0 : 1, out };
+    });
+    return { ...result, commands };
+  };
+  const both = ['-B -o test', '-B test'];
+  assert.deepEqual(await run(OFFLINE, QUARKUS_MISSING, ''), { state: 'passed', commands: both });
+  const unable = await run(OFFLINE, QUARKUS_MISSING, QUARKUS_MISSING);
+  assert.deepEqual([unable.state, unable.commands], ['unable', both]);
+  assert.match(unable.reason, /^Failed to collect dependencies of io\.quarkus:quarkus-scheduler-deployment:jar:3\.40\.2\.1/);
+  assert.deepEqual(await run(OFFLINE, QUARKUS_MISSING, COMPILE_ERROR), { state: 'failed', out: COMPILE_ERROR, commands: both });
+  assert.deepEqual(await run(OFFLINE, COMPILE_ERROR), { state: 'failed', out: COMPILE_ERROR, commands: ['-B -o test'] });
+  // Online from the start, because a pom changed: the artifact may be missing because the pom is wrong.
+  assert.equal((await run(ONLINE, QUARKUS_MISSING)).state, 'failed');
+});
+
+test('setup fetches the Quarkus artifacts of export and auth, and goes on without them (#759)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'setup-'));
+  try {
+    const pom = join(dir, 'pom.xml');
+    writeFileSync(pom, '<properties><quarkus.platform.version>9.8.7</quarkus.platform.version></properties>');
+    const runs = [];
+    assert.equal(fetchQuarkusArtifacts({ pom, run: (_, cmd, args) => runs.push([cmd, ...args].join(' ')), note: assert.fail }), true);
+    assert.deepEqual(runs, ['./mvnw -B -ntp -pl timetable-export,timetable-auth io.quarkus.platform:quarkus-maven-plugin:9.8.7:go-offline']);
+    const notes = [];
+    const fail = () => {
+      throw new SetupError('libraries failed (exit code 1): HTTP 429');
+    };
+    assert.equal(fetchQuarkusArtifacts({ pom, run: fail, note: (text) => notes.push(text) }), false);
+    writeFileSync(pom, '<project/>');
+    assert.equal(fetchQuarkusArtifacts({ pom, run: assert.fail, note: (text) => notes.push(text) }), false);
+    assert.match(notes[0], /HTTP 429/);
+    assert.match(notes[1], /no quarkus\.platform\.version/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('client code runs the type check and only the related tests', () => {
   const checks = plan(['frontend/src/pages/Timetable.tsx', 'frontend/src/api/schema.d.ts'], only());
   assert.deepEqual(names(checks), ['frontend types', 'frontend tests (related)']);
@@ -234,9 +294,11 @@ test('a changed role, MCP file, agent workflow, playbook or prompt runs the role
 });
 
 test('changed lessons run the test of their form (#586)', () => {
-  const checks = plan(['docs/lessons.md'], only('tools/docs/lessons.test.mjs'));
-  assert.deepEqual(names(checks), ['tool tests']);
-  assert.deepEqual(checks[0].args, ['--test', 'tools/docs/lessons.test.mjs']);
+  for (const file of ['docs/lessons.md', 'docs/lessons/ci/621-a-new-one.md']) {
+    const checks = plan([file], only('tools/docs/lessons.test.mjs'));
+    assert.deepEqual(names(checks), ['tool tests'], file);
+    assert.deepEqual(checks[0].args, ['--test', 'tools/docs/lessons.test.mjs'], file);
+  }
 });
 
 test('docs or tickets alone need no server build', () => {
