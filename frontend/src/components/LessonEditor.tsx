@@ -516,7 +516,7 @@ export function MovePanel({ editor, grid }: { editor: LessonEditorState; grid: T
               <Stack spacing={1} aria-label="Правила при преместването">
                 <Typography variant="body2">
                   Оценка: {preview.scoreBefore} → {preview.score}
-                  {preview.feasible ? '' : ' (има нарушени твърди правила)'}
+                  {preview.hardScore < 0 ? ' (има нарушени твърди правила)' : ''}
                 </Typography>
                 {preview.changes.length === 0 && <Alert severity="info">Никое правило не се променя.</Alert>}
                 {preview.changes.map((c) => (
