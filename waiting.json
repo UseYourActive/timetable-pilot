@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T17:33:25.429Z",
+  "at": "2026-12-29T17:38:28.942Z",
   "limit": null,
   "tickets": [
     {
@@ -201,15 +201,6 @@
       "since": "2026-12-29T17:02:13.054Z"
     },
     {
-      "issue": 871,
-      "title": "Day quality rules: fewer days with a single class, and no 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T17:30:38.811Z"
-    },
-    {
       "issue": 872,
       "title": "Start an exam session from the imported perfokartas instead of a hand-written JSON file",
       "kind": "idea",
@@ -280,6 +271,24 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T17:33:25.429Z"
+    },
+    {
+      "issue": 881,
+      "title": "R17: a soft rule against days with a single class, and the count of such days and short nights in OfficialScoreRun",
+      "kind": "waits-for",
+      "reason": "waits for ticket #852",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[852],null,null,null]",
+      "since": "2026-12-29T17:38:28.942Z"
+    },
+    {
+      "issue": 882,
+      "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
+      "kind": "waits-for",
+      "reason": "waits for ticket #881",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[881],null,null,null]",
+      "since": "2026-12-29T17:38:28.942Z"
     }
   ]
 }
