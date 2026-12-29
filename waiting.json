@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T21:09:00.529Z",
+  "at": "2026-12-29T21:09:55.815Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 853,
       "title": "Whole university over time with the new search: measure the curve again and suggest the new time (Q001)",
-      "kind": "pr",
-      "reason": "PR #916 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,916,null,null,null,null,null]",
-      "since": "2026-12-29T21:00:14.113Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T21:09:55.815Z"
     },
     {
       "issue": 869,
@@ -204,10 +204,10 @@
       "issue": 887,
       "title": "Carry a class that is not held on a date into the public sheets and the calendar files",
       "kind": "same-file",
-      "reason": "same file as PR #908: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java`",
+      "reason": "same file as PR #920: `thesis/chapters/4.4-user-interface.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/SheetCache.java\",908,null,null,null,null,null]",
-      "since": "2026-12-29T20:59:29.305Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.4-user-interface.md\",920,null,null,null,null,null]",
+      "since": "2026-12-29T21:09:55.815Z"
     },
     {
       "issue": 888,
@@ -342,11 +342,11 @@
     {
       "issue": 912,
       "title": "Thesis 4.4: new pictures from today's client and solver, and one of the exams proposed from imported data",
-      "kind": "running",
-      "reason": "running: thesis-writer",
+      "kind": "pr",
+      "reason": "PR #920 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"thesis-writer\",null]",
-      "since": "2026-12-29T21:01:26.018Z"
+      "state": "[\"pr\",\"checks\",null,920,null,null,null,null,null]",
+      "since": "2026-12-29T21:09:55.815Z"
     }
   ]
 }
