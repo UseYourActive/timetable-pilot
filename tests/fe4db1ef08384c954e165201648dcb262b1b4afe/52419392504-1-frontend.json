@@ -1,0 +1,29 @@
+{
+  "job": "frontend",
+  "sha": "fe4db1ef08384c954e165201648dcb262b1b4afe",
+  "runId": "52419392504",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "client:frontend/src/pages/ExamsPage.test.tsx:ExamsPage > stops the run whose button was pressed, once",
+      "name": "ExamsPage > stops the run whose button was pressed, once",
+      "file": "frontend/src/pages/ExamsPage.test.tsx",
+      "line": 108,
+      "message": "Unable to find role=\"cell\" and name \"Поправителна сесия 2027\" Ignored nodes: comments, script, style <body>"
+    },
+    {
+      "id": "client:frontend/src/pages/ExamsPage.test.tsx:ExamsPage > shows the newly started run when no run was chosen before",
+      "name": "ExamsPage > shows the newly started run when no run was chosen before",
+      "file": "frontend/src/pages/ExamsPage.test.tsx",
+      "line": 189,
+      "message": "Unable to find role=\"heading\" and name \"Поправителна сесия 2027\" Ignored nodes: comments, script, style <body>"
+    },
+    {
+      "id": "client:frontend/src/pages/ExamsPage.test.tsx:ExamsPage > shows the newly started run when another run was chosen before",
+      "name": "ExamsPage > shows the newly started run when another run was chosen before",
+      "file": "frontend/src/pages/ExamsPage.test.tsx",
+      "line": 184,
+      "message": "Unable to find an accessible element with the role \"cell\" and name \"Лятна сесия 2027\" Here are the accessible roles: heading:"
+    }
+  ]
+}
