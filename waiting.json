@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T16:09:26.660Z",
+  "at": "2026-12-29T16:10:08.972Z",
   "limit": null,
   "tickets": [
     {
@@ -89,10 +89,10 @@
       "issue": 430,
       "title": "Decide on Harden-Runner block mode for the release workflow after two recorded releases",
       "kind": "waits-for",
-      "reason": "waits for ticket #429",
+      "reason": "waits for ticket #429, #856",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[429],null,null,null]",
-      "since": "2026-12-28T11:03:52.475Z"
+      "state": "[\"waits-for\",null,null,null,null,[429,856],null,null,null]",
+      "since": "2026-12-29T16:10:08.972Z"
     },
     {
       "issue": 450,
@@ -185,13 +185,13 @@
       "since": "2026-12-29T15:46:50.229Z"
     },
     {
-      "issue": 855,
-      "title": "Release build: ask only Maven Central, not the repositories declared by dependencies",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 856,
+      "title": "Release build: ignore the Maven repositories that dependencies declare, so only Maven Central is asked",
+      "kind": "waits-for",
+      "reason": "waits for ticket #429",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T16:06:55.378Z"
+      "state": "[\"waits-for\",null,null,null,null,[429],null,null,null]",
+      "since": "2026-12-29T16:10:08.972Z"
     }
   ]
 }
