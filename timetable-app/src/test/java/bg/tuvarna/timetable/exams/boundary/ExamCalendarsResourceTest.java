@@ -203,7 +203,7 @@ class ExamCalendarsResourceTest {
     ExamRun run = ExamRun.started(id, session, now(), 1, 0);
     store.create(run);
     store.finish(
-        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "{}", null, 0);
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "[]", null, 0);
     return id;
   }
 
