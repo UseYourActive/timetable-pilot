@@ -5,7 +5,7 @@ const SMALL_SECONDS = 60;
 /** The weekly classes of the whole university, the largest data measured in Q001. */
 const UNIVERSITY_LESSONS = 2437;
 /** "Recommended time" for the whole university in docs/quality/Q001-solver-quality.md; change both together. */
-const UNIVERSITY_SECONDS = 1800;
+const UNIVERSITY_SECONDS = 600;
 
 /** The longest `timeLimitSeconds` of the contract. */
 const MAX_SECONDS = 3600;
