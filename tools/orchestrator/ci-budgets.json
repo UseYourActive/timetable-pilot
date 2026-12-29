@@ -5,6 +5,7 @@
   "backend": 8.5,
   "backend-services": 8.5,
   "container": 7,
+  "monitoring": 5,
   "e2e": 6,
   "frontend": 1,
   "docs": 1,

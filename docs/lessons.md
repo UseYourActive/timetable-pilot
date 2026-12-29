@@ -140,6 +140,14 @@ When the plan has no tokens left, the model step ends within a second and the wo
 
 ## CI and outside services
 
+### Testcontainers built an image in 28 s that Compose built in 3 s (2026-12-28, #432)
+`TimetableServiceIT` built the server and export images with `ImageFromDockerfile`. Testcontainers sends the files through the Docker API to the old builder, without BuildKit and without the layers of Compose: 18 to 28 s for the server and 10 to 20 s for the export service in `container`, on the longest path of the job. #280 had assumed that Compose could reuse these layers.
+**Rule:** before moving steps around, read the time stamps inside the longest step. An image that Compose builds too is built with `docker build`, from the same Dockerfile, so that both share their layers.
+
+### One CI run is no median, and `main` does not show what a pull request waits for (2026-12-28, #432 review)
+The first run of `container` took 3.65 min, the next three 4.35, 4.60 and 4.23: background work on the same 4 cores made the plugin step take 18 to 59 s instead of 10. The README named `backend` as the longest job from three runs on `main`, where the mutation shards had been left out.
+**Rule:** a time target is met by the median of at least three CI runs, never by one or by an agent's runner. The longest job of a pull request is read from pull request runs in which every job ran. When steps overlap, compare each with its time alone: extra work on busy cores lengthens the longest path.
+
 ### The plugins were there, but the Quarkus build still downloaded (2026-12-28, [#418](https://github.com/UseYourActive/timetable-pilot/issues/418))
 In the e2e matrix of PR #357 (runs 52240522655 and 52242186870) one job in ten passed `tools/ci/maven-plugins.sh` and then failed on HTTP 429 for `quarkus-rest-client-jackson-deployment:3.40.2.1`. The Quarkus build resolves the `*-deployment` artifacts only while it runs, no goal of the dependency plugin fetches them, and the job that had saved the cache builds neither export nor auth. The annotation processors of the compiler (Error Prone, NullAway) were missing in the same way.
 **Rule:** a pre-fetch also resolves what the Quarkus build resolves (`*-deployment`), not only plugins. The script calls `go-offline` of the Quarkus plugin and gets every path of `annotationProcessorPaths` (tested in `tools/ci/ci.test.mjs`). Prove a pre-fetch with an empty `-Dmaven.repo.local` and an offline build (`./mvnw -o ... verify -DskipTests`).
