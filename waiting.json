@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:54:20.991Z",
+  "at": "2026-12-29T09:55:30.085Z",
   "limit": null,
   "tickets": [
     {
@@ -41,11 +41,11 @@
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
-      "kind": "pr",
-      "reason": "PR #810 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,810,null,null,null,null,null]",
-      "since": "2026-12-29T09:49:48.665Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-29T09:55:30.085Z"
     },
     {
       "issue": 270,
@@ -105,10 +105,10 @@
       "issue": 383,
       "title": "Show the request number in the error messages of the web client",
       "kind": "same-file",
-      "reason": "same file as PR #810: `frontend/vite.config.ts`",
+      "reason": "same file as ticket #519: `frontend/src/pages/GeneratePage.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/vite.config.ts\",810,null,null,null,null,null]",
-      "since": "2026-12-29T09:29:54.545Z"
+      "state": "[\"same-file\",null,\"frontend/src/pages/GeneratePage.tsx\",null,519,null,null,null,null]",
+      "since": "2026-12-29T09:55:30.085Z"
     },
     {
       "issue": 396,
@@ -293,22 +293,13 @@
       "since": "2026-12-29T09:33:18.304Z"
     },
     {
-      "issue": 815,
-      "title": "Keep reviews valid when a builder merged main and added nothing of its own",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T09:52:06.054Z"
-    },
-    {
       "issue": 816,
       "title": "Keep the reviews of a PR when a builder only merged main into it",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-29T09:54:20.991Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-29T09:55:30.085Z"
     }
   ]
 }
