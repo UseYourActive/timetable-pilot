@@ -564,9 +564,11 @@ jobs:
           # The exams in two parts: all their rules with the provider and the weights, and everything else.
           - { shard: exams-constraints, classes: 'bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
           - { shard: exams-rest, classes: 'bg.tuvarna.timetable.exams.control.*', excluded: 'bg.tuvarna.timetable.exams.control.constraints.*,bg.tuvarna.timetable.exams.control.ExamConstraintProvider*,bg.tuvarna.timetable.exams.control.ExamConstraintWeights*' }
-          - { shard: datasets, classes: 'bg.tuvarna.timetable.datasets.control.*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
-          # Every other component (export, settings, students, ...), so a new component needs no new line either.
-          - { shard: others, classes: 'bg.tuvarna.timetable.*.control.*', excluded: 'bg.tuvarna.timetable.planning.*,bg.tuvarna.timetable.exams.*,bg.tuvarna.timetable.datasets.*' }
+          # The import and the lessons it makes; as one shard with the other classes of datasets it took longer than backend.
+          - { shard: datasets, classes: 'bg.tuvarna.timetable.datasets.control.LessonAssembler*,bg.tuvarna.timetable.datasets.control.Dataset*,bg.tuvarna.timetable.datasets.control.Import*', excluded: 'bg.tuvarna.timetable.none.Nothing' }
+          # The other classes of datasets and every other component (export, settings, students, ...), so a new component
+          # needs no new line either.
+          - { shard: others, classes: 'bg.tuvarna.timetable.*.control.*', excluded: 'bg.tuvarna.timetable.planning.*,bg.tuvarna.timetable.exams.*,bg.tuvarna.timetable.datasets.control.LessonAssembler*,bg.tuvarna.timetable.datasets.control.Dataset*,bg.tuvarna.timetable.datasets.control.Import*' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

@@ -18,7 +18,7 @@
   "mutation-shard (datasets)": 6.5,
   "mutation-shard (exams-constraints)": 6.5,
   "mutation-shard (exams-rest)": 7,
-  "mutation-shard (others)": 5.5,
+  "mutation-shard (others)": 6,
   "mutation-shard (planning-constraints)": 5.5,
   "mutation-shard (planning-constraints-rest)": 5.5,
   "mutation-shard (planning-constraints-rs)": 5.5,
