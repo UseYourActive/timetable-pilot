@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T00:18:43.453Z",
+  "at": "2026-12-29T00:20:24.179Z",
   "tickets": [
     {
       "issue": 105,
@@ -166,13 +166,11 @@
     {
       "issue": 418,
       "title": "Pre-fetch the Quarkus deployment artifacts in tools/ci/maven-plugins.sh, so the saved Maven cache lets every build job run without Central",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #694",
-      "also": [
-        "PR #694 is being changed"
-      ],
-      "state": "[\"running\",null,null,694,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "kind": "pr",
+      "reason": "PR #694 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,694,null,null,null,null,null]",
+      "since": "2026-12-29T00:20:24.179Z"
     },
     {
       "issue": 429,
@@ -568,11 +566,13 @@
     {
       "issue": 564,
       "title": "Настройки: \"Записано\" after clearing the part-time period, although nothing was cleared",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,705,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "kind": "running",
+      "reason": "running: designer on PR #705",
+      "also": [
+        "PR #705 is being changed"
+      ],
+      "state": "[\"running\",null,null,705,null,null,null,\"designer\",null]",
+      "since": "2026-12-29T00:20:24.179Z"
     },
     {
       "issue": 566,
@@ -604,11 +604,11 @@
     {
       "issue": 569,
       "title": "Импорт: the page jumps to Генериране at once, so nobody sees the notes on the data",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T00:20:24.179Z"
     },
     {
       "issue": 570,
@@ -860,11 +860,11 @@
     {
       "issue": 691,
       "title": "Editing: a save, undo or pin that ends after another timetable was chosen changes the editor of the new one",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-29T00:20:24.179Z"
     },
     {
       "issue": 699,
@@ -876,22 +876,22 @@
       "since": "2026-12-29T00:18:43.453Z"
     },
     {
-      "issue": 706,
-      "title": "Генериране: a run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-29T00:18:43.453Z"
-    },
-    {
       "issue": 708,
       "title": "Playbook for REST endpoints: the command for a component test runs no test",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T00:18:43.453Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T00:20:24.179Z"
+    },
+    {
+      "issue": 711,
+      "title": "A run with unplaced classes but no broken rule is labelled „Готов, с нарушения“",
+      "kind": "waits-for",
+      "reason": "waits for ticket #535",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[535],null,null,null]",
+      "since": "2026-12-29T00:20:24.179Z"
     }
   ]
 }
