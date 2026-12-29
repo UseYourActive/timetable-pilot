@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T02:01:38.364Z",
+  "at": "2026-12-29T02:02:23.395Z",
   "limit": null,
   "tickets": [
     {
@@ -221,11 +221,11 @@
     {
       "issue": 457,
       "title": "Narrow the App tokens of the orchestrator and the agent job",
-      "kind": "pr",
-      "reason": "PR #734 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,734,null,null,null,null,null]",
-      "since": "2026-12-29T01:54:04.387Z"
+      "state": "[\"next\",null,null,734,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-29T02:02:23.395Z"
     },
     {
       "issue": 470,
@@ -366,10 +366,10 @@
       "issue": 537,
       "title": "Publishing two drafts of the same data at the same time leaves both published",
       "kind": "same-file",
-      "reason": "same file as PR #689: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java`",
+      "reason": "same file as PR #739: `timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableStore.java\",689,null,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResourceTest.java\",739,null,null,null,null,null]",
+      "since": "2026-12-29T02:02:23.395Z"
     },
     {
       "issue": 538,
@@ -383,11 +383,11 @@
     {
       "issue": 540,
       "title": "A mistyped year in a period can use up the memory of the server",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #739 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-29T01:51:27.125Z"
+      "state": "[\"pr\",\"checks\",null,739,null,null,null,null,null]",
+      "since": "2026-12-29T02:02:23.395Z"
     },
     {
       "issue": 543,
@@ -411,10 +411,10 @@
       "issue": 550,
       "title": "Ignored teacher wishes of an exam schedule: GET /api/exam-schedules/{examScheduleId}/ignored-wishes",
       "kind": "same-file",
-      "reason": "same file as ticket #540: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #739: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,540,null,null,null,null]",
-      "since": "2026-12-29T01:49:40.945Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",739,null,null,null,null,null]",
+      "since": "2026-12-29T02:02:23.395Z"
     },
     {
       "issue": 551,
@@ -726,10 +726,10 @@
       "issue": 715,
       "title": "Playbooks and quick check: component tests named with -Pfast are skipped, and the build is green",
       "kind": "same-file",
-      "reason": "same file as PR #658: `tools/workspace/check.mjs`",
+      "reason": "same file as PR #739: `timetable-app/src/test/java/bg/tuvarna/timetable/settings/boundary/SettingsResourceTest.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/workspace/check.mjs\",658,null,null,null,null,null]",
-      "since": "2026-12-29T00:51:33.043Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/settings/boundary/SettingsResourceTest.java\",739,null,null,null,null,null]",
+      "since": "2026-12-29T02:02:23.395Z"
     },
     {
       "issue": 727,
@@ -757,6 +757,15 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/changes.mjs\",738,null,null,null,null,null]",
       "since": "2026-12-29T01:58:50.846Z"
+    },
+    {
+      "issue": 740,
+      "title": "The quick check lists component tests that it does not run",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-29T02:02:23.395Z"
     }
   ]
 }
