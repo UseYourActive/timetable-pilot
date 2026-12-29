@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type DatasetSummary } from '../api/client';
 import { ImportPage } from './ImportPage';
@@ -100,5 +100,84 @@ describe('ImportPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Покажи още (20 оставащи)' }));
     expect(within(table).getAllByRole('row')).toHaveLength(121);
     expect(screen.queryByRole('button', { name: /Покажи още/ })).not.toBeInTheDocument();
+  });
+
+  it('lets the user try another file after the server refused one, and takes the message away', async () => {
+    const post = vi.spyOn(api, 'POST').mockResolvedValueOnce({
+      data: undefined,
+      error: { detail: 'bad' },
+      response: new Response(null, { status: 400 }),
+    });
+    const onImported = vi.fn();
+    render(<ImportPage datasets={[]} onImported={onImported} />);
+    upload('{}');
+    const message = await screen.findByText(/Данните не са импортирани\. Сървърът не прие файла/);
+    expect(message.closest('[role="alert"]')).not.toBeNull();
+    const button = await screen.findByText('Избери JSON файл');
+    expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    expect(onImported).not.toHaveBeenCalled();
+
+    post.mockResolvedValueOnce({ data: dataset, error: undefined, response: new Response() });
+    upload('{}');
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(dataset));
+    expect(screen.queryByText(/Данните не са импортирани/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the typed name', 'Зимен семестър', 'Зимен семестър'],
+    ['the name of the file when none is typed', '', 'data.json'],
+  ])('sends the file with %s and hands over the answer of the server', async (_, typed, sent) => {
+    const post = vi
+      .spyOn(api, 'POST')
+      .mockResolvedValue({ data: dataset, error: undefined, response: new Response() });
+    const onImported = vi.fn();
+    render(<ImportPage datasets={[]} onImported={onImported} />);
+    if (typed) fireEvent.change(screen.getByLabelText('Име (по избор)'), { target: { value: typed } });
+    upload('{"perfokartas":[]}');
+
+    await waitFor(() => expect(onImported).toHaveBeenCalledTimes(1));
+    expect(onImported).toHaveBeenCalledWith(dataset);
+    expect(post.mock.calls).toEqual([
+      ['/api/datasets', { body: { perfokartas: [] }, params: { query: { name: sent } } }],
+    ]);
+  });
+
+  it('shows every number of a dataset under its head, and its notes', () => {
+    const warnings = ['Ред 7: няма зала', 'Ред 9: няма преподавател'];
+    render(<ImportPage datasets={[{ ...dataset, warnings }]} onImported={() => undefined} />);
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    const values = screen.getAllByRole('cell').map((c) => c.textContent);
+    expect(heads.map((h, i) => [h, values[i]])).toEqual([
+      ['Преподаватели', '40'],
+      ['Перфокарти', '12'],
+      ['Редове', '300'],
+      ['Редовно', '250'],
+      ['Задочно', '50'],
+      ['Седмични занятия', '251'],
+      ['Курсови проекти', '3'],
+      ['Заетости', '7'],
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Бележки по данните (2)' }));
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(warnings);
+  });
+
+  it('loads the course projects of the opened import only when they are opened', async () => {
+    const project = {
+      discipline: 'Бази от данни', teacherName: 'доц. Иванов', specialty: 'СИТ', course: 2, group: '1б', language: 'BULGARIAN',
+    };
+    const get = vi
+      .spyOn(api, 'GET')
+      .mockResolvedValue({ data: [project], error: undefined, response: new Response() });
+    render(<ImportPage datasets={[dataset, { ...dataset, id: 'd2', name: 'second.json' }]} onImported={() => undefined} />);
+    expect(get).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Курсови проекти/ })[1]);
+    const table = await screen.findByRole('table', { name: 'Курсови проекти' });
+    for (const name of ['Бази от данни', 'доц. Иванов', '1б']) {
+      expect(within(table).getByRole('cell', { name })).toBeInTheDocument();
+    }
+    expect(get.mock.calls).toEqual([
+      ['/api/datasets/{datasetId}/course-projects', { params: { path: { datasetId: 'd2' } } }],
+    ]);
   });
 });

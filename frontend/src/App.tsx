@@ -4,7 +4,7 @@ import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus }
 import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
 import { describeError } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
-import { AvailabilityPage } from './pages/AvailabilityPage';
+import { AvailabilityPage, type AskFirst } from './pages/AvailabilityPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { GeneratePage } from './pages/GeneratePage';
 import { ImportPage } from './pages/ImportPage';
@@ -52,11 +52,25 @@ export function App() {
     window.history.replaceState(null, '', `#${next}`);
   }, []);
 
+  // Set while the open page has unsaved changes: the question to ask before it is left (#565).
+  const [askFirst, setAskFirst] = useState<AskFirst>();
+  const onUnsaved = useCallback((ask: AskFirst | undefined) => setAskFirst(() => ask), []);
+  const leave: AskFirst = (go) => (askFirst ? askFirst(go) : go());
+
   useEffect(() => {
-    const onHash = () => setPageState(pageFromHash());
+    const onHash = () => {
+      const next = pageFromHash();
+      if (!askFirst || next === page) {
+        setPageState(next);
+        return;
+      }
+      // The address names the page on the screen until the user has decided.
+      window.history.replaceState(null, '', `#${page}`);
+      askFirst(() => setPage(next));
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [askFirst, page, setPage]);
 
   // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).
   useEffect(() => {
@@ -122,10 +136,12 @@ export function App() {
               <Typography variant="body2">{session.username ?? 'Служител'}</Typography>
               <Button
                 color="inherit"
-                onClick={() => {
-                  void logout();
-                  setPage('timetables');
-                }}
+                onClick={() =>
+                  leave(() => {
+                    void logout();
+                    setPage('timetables');
+                  })
+                }
               >
                 Изход
               </Button>
@@ -140,7 +156,7 @@ export function App() {
         {!showLogin && (
           <Tabs
             value={page}
-            onChange={(_, value: Page) => setPage(value)}
+            onChange={(_, value: Page) => value !== page && leave(() => setPage(value))}
             textColor="inherit"
             indicatorColor="secondary"
             variant="scrollable"
@@ -164,11 +180,13 @@ export function App() {
           <LoginPage
             expired={expired}
             onLoggedIn={() => setLoginWanted(false)}
-            onCancel={() => {
-              if (expired) continueAsVisitor();
-              setLoginWanted(false);
-              setPage('timetables');
-            }}
+            onCancel={() =>
+              leave(() => {
+                if (expired) continueAsVisitor();
+                setLoginWanted(false);
+                setPage('timetables');
+              })
+            }
           />
         )}
         {!showLogin && ready && page === 'import' && (
@@ -193,7 +211,12 @@ export function App() {
             onChanged={() => void refresh().catch(() => undefined)}
           />
         )}
-        {!showLogin && ready && page === 'teachers' && <AvailabilityPage grid={grid} />}
+        {/* Unsaved hours wait behind the login when the session expires, also when a save is refused for it. */}
+        {page === 'teachers' && (showLogin ? expired && askFirst : ready) && (
+          <Box hidden={showLogin}>
+            <AvailabilityPage grid={grid} onUnsaved={onUnsaved} />
+          </Box>
+        )}
         {!showLogin && ready && page === 'settings' && <SettingsPage />}
         {!showLogin && ready && page === 'exams' && <ExamsPage staff={staff} />}
         {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
