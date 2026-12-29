@@ -9,7 +9,6 @@ import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.SolverManagerConfig;
 import bg.tuvarna.timetable.Fixtures;
-import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Availability;
@@ -40,12 +39,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -291,7 +287,7 @@ class TimetableServiceTest {
     TimetableService withEntries =
         new TimetableService(
             solverManager,
-            new OneDataset(SAMPLE),
+            new OneDataset(DATASET, SAMPLE),
             FixedRooms.of(Fixtures.rooms()),
             ConstraintWeights.defaults(),
             store,
@@ -556,7 +552,7 @@ class TimetableServiceTest {
     TimetableService service(SolverManager<Timetable, UUID> solvers) {
       return new TimetableService(
           solvers,
-          new OneDataset(dataset),
+          new OneDataset(DATASET, dataset),
           FixedRooms.of(Fixtures.rooms()),
           weights,
           store,
@@ -615,101 +611,5 @@ class TimetableServiceTest {
         full.warnings(),
         full.specialties(),
         full.absences());
-  }
-
-  /** Only one dataset exists. */
-  private static final class OneDataset extends DatasetService {
-    private final ImportResult dataset;
-
-    OneDataset(ImportResult dataset) {
-      super(null, null, null, null, null, null);
-      this.dataset = dataset;
-    }
-
-    @Override
-    public Optional<ImportResult> load(UUID id) {
-      return DATASET.equals(id) ? Optional.of(dataset) : Optional.empty();
-    }
-  }
-
-  /** Runs and solutions in memory, newest first. */
-  private static final class MemoryRuns extends TimetableStore {
-    final Map<UUID, TimetableRun> runs = new LinkedHashMap<>();
-    final Map<UUID, String> solutions = new LinkedHashMap<>();
-    Consumer<UUID> onFinish = id -> {};
-
-    MemoryRuns() {
-      super(null, null);
-    }
-
-    @Override
-    public synchronized void create(TimetableRun run) {
-      runs.put(run.id(), run);
-    }
-
-    @Override
-    public synchronized void finish(
-        UUID id,
-        RunStatus status,
-        OffsetDateTime finishedAt,
-        @Nullable String score,
-        @Nullable String solutionJson,
-        @Nullable String error,
-        @Nullable Integer moved,
-        int unassigned) {
-      TimetableRun run = runs.get(id);
-      if (run == null) {
-        return;
-      }
-      runs.put(
-          id,
-          new TimetableRun(
-              id,
-              run.datasetId(),
-              status,
-              run.createdAt(),
-              finishedAt,
-              run.timeLimitSeconds(),
-              run.lessonCount(),
-              unassigned,
-              score,
-              error,
-              run.publication(),
-              run.version(),
-              run.sourceTimetableId(),
-              moved));
-      if (solutionJson != null) {
-        solutions.put(id, solutionJson);
-      }
-      onFinish.accept(id);
-    }
-
-    @Override
-    public synchronized int failUnfinished(OffsetDateTime now, String reason) {
-      List<UUID> solving = new ArrayList<>();
-      runs.forEach((id, run) -> {
-        if (run.status() == RunStatus.SOLVING) {
-          solving.add(id);
-        }
-      });
-      solving.forEach(id ->
-          finish(id, RunStatus.FAILED, now, null, null, reason, null, runs.get(id).lessonCount()));
-      return solving.size();
-    }
-
-    @Override
-    public synchronized Optional<TimetableRun> find(UUID id) {
-      return Optional.ofNullable(runs.get(id));
-    }
-
-    @Override
-    public synchronized List<TimetableRun> list() {
-      return List.copyOf(runs.values()).reversed();
-    }
-
-    @Override
-    public synchronized Optional<String> solutionJson(UUID id) {
-      return Optional.ofNullable(solutions.get(id));
-    }
   }
 }
