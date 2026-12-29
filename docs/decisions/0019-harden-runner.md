@@ -54,6 +54,22 @@ Reasons:
   job only; their logs name only `github.com`). The first real release corrected them (#429, "Recorded in release
   runs").
 
+**2026-12-29, block mode (#430): not decided yet, audit stays.** The decision needs the records of two releases with an
+`image` job, and there is one: run 52501735208 (release 0.1.0). In the other three runs of `release.yml` (52240281537,
+51971976403, 51942816208) the `image` job was skipped. That one run also happened before #856, so no release has shown
+yet that Maven asks Maven Central only. Look again after the next release whose `image` job ran: add its run to
+"Recorded in release runs", name the hosts that are new in it, and then choose. Known for that choice, from the source of
+the agent v0.18.2:
+
+* Block mode needs no key: `allowed-endpoints` is a plain input and takes wildcards (`*.example.org:443`).
+* It covers containers on Docker's default bridge: the same rules go into the chains `OUTPUT` and `DOCKER-USER`
+  (`firewall.go`). That it lets a whole build through has not been tried.
+* Some hosts are always allowed, without being on the list (`addImplicitEndpoints` in `agent.go`, and the line
+  `fetched GitHub meta domains` in the log of the run): `github.com`, `*.github.com`, `*.githubapp.com`, `ghcr.io`,
+  `*.actions.githubusercontent.com`, `productionresultssa*.blob.core.windows.net` and the two hosts of StepSecurity. So
+  the changing names of GitHub's storage would not stop a release, but block mode would not stop data sent to a
+  foreign repository on GitHub either.
+
 ### What it sends to StepSecurity
 
 From the source named above, with `egress-policy: audit`:

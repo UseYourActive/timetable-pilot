@@ -42,6 +42,21 @@ After a release, compare the hosts it recorded with the table of addresses in AD
 security finding. Read them from the log (`gh run view <id> --log`, lines `domain resolved` and `endpoint called`); the
 job summary may say that there were no connections although there were.
 
+### When Harden-Runner blocks a host of a release (#430)
+In audit mode, which `release.yml` uses today, only hosts on StepSecurity's global block list are blocked. Such a host is
+a security finding: do not work around it. With `egress-policy: block`, every host missing from `allowed-endpoints` is.
+
+- **Which host:** `gh run view <id> --log | grep -E 'domain not allowed|domain resolution blocked|ip address dropped'`.
+  `domain not allowed` is a host missing from the list, `domain resolution blocked` one on the global block list, and
+  `ip address dropped` a call to an address that was not allowed. The lines are in the output of Harden-Runner's post step.
+- **Is it ours:** look for the host in the table of ADR 0019. If no step explains it, keep the block and report a
+  security finding.
+- **Back to audit:** in `release.yml`, set `with: { egress-policy: audit }` in the Harden-Runner step of the job and remove
+  its `allowed-endpoints`; change the test in `tools/github/workflows.test.mjs` and ADR 0019 in the same PR.
+- **Release again:** after the merge the owner starts `release.yml` on `main` ("Run workflow"; the agents' token may not).
+  "Re-run failed jobs" does not help, because it uses the workflow file of the old commit. As long as the GitHub release
+  does not exist, the new run builds the same version again.
+
 ## When the images of a release are not public (#516)
 The servers and everybody who follows `README.md` pull the images without an account. So before `latest` moves,
 `release.yml` asks `ghcr.io` for all four without credentials (step "Check that everybody can pull the images",
