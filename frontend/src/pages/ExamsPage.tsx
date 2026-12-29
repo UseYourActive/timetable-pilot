@@ -28,7 +28,7 @@ import { PublicationActions } from '../components/PublicationActions';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
-import { describeDetail, describeError } from '../lib/errors';
+import { describeDetail, describeError, keepNumber } from '../lib/errors';
 import {
   examStatusLabel,
   FORM_LABEL,
@@ -90,7 +90,7 @@ export function ExamsPage({ staff }: Props) {
           return staff ? api.GET('/api/exam-sessions').then((s) => setSessions(unwrap(s))) : undefined;
         })
         .then(() => setLoadError(undefined))
-        .catch((e: unknown) => setLoadError(describeError(e))),
+        .catch((e: unknown) => setLoadError((shown) => keepNumber(shown, describeError(e)))),
     [staff],
   );
 

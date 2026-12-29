@@ -85,6 +85,18 @@ describe('GeneratePage', () => {
     expect(screen.queryByText(/HTTP 500|Internal Server Error/)).not.toBeInTheDocument();
   });
 
+  it('shows the request number of a start that failed (#383)', async () => {
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: {},
+      response: new Response(null, { status: 500, headers: { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' } }),
+    });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^Разписът не беше стартиран\. .* Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001\.$/,
+    );
+  });
+
   it('says in Bulgarian that there is no connection when starting a run cannot reach the server', async () => {
     vi.spyOn(api, 'POST').mockRejectedValue(new TypeError('Failed to fetch'));
     show();
