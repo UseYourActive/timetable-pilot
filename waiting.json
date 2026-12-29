@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T05:13:59.624Z",
+  "at": "2026-12-29T05:15:24.445Z",
   "limit": null,
   "tickets": [
     {
@@ -311,13 +311,11 @@
     {
       "issue": 551,
       "title": "Show the ignored teacher wishes of an exam schedule on the tab \"Изпити\"",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #775",
-      "also": [
-        "PR #775 is being changed"
-      ],
-      "state": "[\"running\",null,null,775,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T05:13:59.624Z"
+      "kind": "next",
+      "reason": "next: frontend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,775,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T05:15:24.445Z"
     },
     {
       "issue": 555,
@@ -475,13 +473,11 @@
     {
       "issue": 680,
       "title": "[deps] ESLint 9.39.5 to 10.17.0: take it, with an override for the accessibility plugin",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #776",
-      "also": [
-        "PR #776 is being changed"
-      ],
-      "state": "[\"running\",null,null,776,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-29T05:12:29.143Z"
+      "kind": "pr",
+      "reason": "PR #776 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,776,null,null,null,null,null]",
+      "since": "2026-12-29T05:15:24.445Z"
     },
     {
       "issue": 699,
