@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T09:17:52.152Z",
+  "at": "2026-12-29T09:18:45.016Z",
   "limit": null,
   "tickets": [
     {
@@ -41,11 +41,11 @@
     {
       "issue": 252,
       "title": "Browser tests of the public search at phone and desktop width, with every axe rule",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-29T09:17:52.152Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-29T09:18:45.016Z"
     },
     {
       "issue": 270,
@@ -147,22 +147,13 @@
       "since": "2026-12-28T11:03:52.475Z"
     },
     {
-      "issue": 446,
-      "title": "Let low-contrast and tiny-text of the design scan block a merge",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T09:17:52.152Z"
-    },
-    {
       "issue": 447,
       "title": "Let nested-cards and line-length of the design scan block a merge after the design pass",
-      "kind": "waits-for",
-      "reason": "waits for ticket #446",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[446],null,null,null]",
-      "since": "2026-12-28T14:58:06.582Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-29T09:18:45.016Z"
     },
     {
       "issue": 450,
