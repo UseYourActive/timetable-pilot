@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:20:57.360Z",
+  "at": "2026-12-29T11:21:47.104Z",
   "limit": null,
   "tickets": [
     {
@@ -235,15 +235,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/App.tsx\",null,295,null,null,null,null]",
       "since": "2026-12-29T11:09:51.926Z"
-    },
-    {
-      "issue": 827,
-      "title": "Fix the agent runs for the regular work of improver",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-29T11:20:57.360Z"
     }
   ]
 }
