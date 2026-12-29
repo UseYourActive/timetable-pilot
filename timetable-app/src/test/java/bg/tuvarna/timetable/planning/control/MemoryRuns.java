@@ -67,6 +67,10 @@ final class MemoryRuns extends TimetableStore {
     onFinish.accept(id);
   }
 
+  /** Nothing else writes here at the same time. */
+  @Override
+  public void lockDataset(UUID id) {}
+
   @Override
   public synchronized int failUnfinished(OffsetDateTime now, String reason) {
     List<UUID> solving = new ArrayList<>();

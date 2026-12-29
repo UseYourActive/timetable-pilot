@@ -82,6 +82,16 @@ public class TimetableStore {
   }
 
   /**
+   * Locks the dataset of a run until the current transaction ends, as publishing does, so what is
+   * stored for the published timetable is not checked while another one takes its place. Call it
+   * before the run is read.
+   */
+  @Transactional(Transactional.TxType.MANDATORY)
+  public void lockDataset(UUID id) {
+    timetables.lockDataset(id);
+  }
+
+  /**
    * Publishes or cancels a run, recording who and when. Publishing also cancels the timetable of
    * the same dataset that was published before, so a dataset has at most one published timetable.
    *

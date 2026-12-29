@@ -130,6 +130,7 @@ const TITLES = {
   non_teaching_day: "неучебни дни",
   exam_session: "импортирани изпитни сесии",
   exam_schedule: "изпълнения на изпитния решател",
+  lesson_cancellation: "отпаднали занятия",
 };
 
 /** The Markdown of the generated part of 4.1: one table per database table, with its constraints and indexes. */
@@ -156,7 +157,7 @@ export function schemaMarkdown(tables) {
 
 /** The three figures of 4.1: which tables each shows. A table of another figure is drawn without columns. */
 export const FIGURES = {
-  "4.1-schema-timetable": { title: "Физическа схема: седмичен разпис", tables: ["dataset", "timetable", "export_file", "calendar_file"], others: [] },
+  "4.1-schema-timetable": { title: "Физическа схема: седмичен разпис", tables: ["dataset", "timetable", "export_file", "calendar_file", "lesson_cancellation"], others: [] },
   "4.1-schema-exams": { title: "Физическа схема: изпити и събития", tables: ["exam_session", "exam_schedule", "exam_calendar_file", "outbox_event"], others: ["timetable"] },
   "4.1-schema-catalogs": { title: "Физическа схема: каталози и настройки без външни ключове", tables: ["room", "app_setting", "student", "teacher_availability", "non_teaching_day"], others: [],
     below: [["room", "teacher_availability"], ["app_setting", "student"], ["student", "non_teaching_day"]] },

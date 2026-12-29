@@ -123,12 +123,22 @@ erDiagram
     text content
     timestamp created_at
   }
+  lesson_cancellation {
+    uuid id PK
+    uuid dataset_id FK
+    text lesson_id
+    date cancelled_date
+    integer start_hour
+    timestamp created_at
+    varchar created_by
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
   exam_session ||--o{ exam_schedule : has
   timetable ||--o{ calendar_file : has
   exam_schedule ||--o{ exam_calendar_file : has
+  dataset ||--o{ lesson_cancellation : has
   timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
 ```
