@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T11:46:34.803Z",
+  "at": "2026-12-29T11:49:48.950Z",
   "limit": null,
   "tickets": [
     {
@@ -221,13 +221,11 @@
     {
       "issue": 813,
       "title": "One main landmark for every page of the client",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #832",
-      "also": [
-        "PR #832 is being changed"
-      ],
-      "state": "[\"running\",null,null,832,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-29T11:42:46.072Z"
+      "kind": "pr",
+      "reason": "PR #832 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,832,null,null,null,null,null]",
+      "since": "2026-12-29T11:49:48.950Z"
     }
   ]
 }
